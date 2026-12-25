@@ -230,3 +230,23 @@ describe('UnifiedTable hideWhenEmpty columns', () => {
     ).toBeGreaterThan(0);
   });
 });
+
+it.each([RELEASES, []].map(rows => ({ rows })))(
+  'keeps content and one semantic header in the same scroll container',
+  ({ rows }) => {
+    const { container } = render(
+      <UnifiedTable
+        data={rows}
+        columns={columns}
+        getRowId={row => row.id}
+        emptyState={<p>Empty</p>}
+        beforeTable={<p>Growth</p>}
+      />
+    );
+    const table = screen.getByRole('table');
+    expect(table.parentElement).toContainElement(screen.getByText('Growth'));
+    expect(container.querySelectorAll('thead tr')).toHaveLength(1);
+    for (const header of screen.getAllByRole('columnheader'))
+      expect(header).toHaveClass('sticky');
+  }
+);

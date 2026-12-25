@@ -18,9 +18,28 @@ const baseDashboardResponse = {
   },
 };
 
-const withDbSessionTxMock = vi.fn(async () => ({
-  ...baseDashboardResponse,
-}));
+type DashboardArtist = {
+  id: string;
+  username: string | null;
+  displayName: string;
+  isPublic: boolean;
+  onboardingCompletedAt: Date;
+};
+
+type DashboardFixture = Omit<
+  typeof baseDashboardResponse,
+  'user' | 'selectedProfile' | 'creatorProfiles'
+> & {
+  user: { id: string } | null;
+  selectedProfile: DashboardArtist | null;
+  creatorProfiles: DashboardArtist[];
+};
+
+const withDbSessionTxMock = vi.fn(
+  async (): Promise<DashboardFixture> => ({
+    ...baseDashboardResponse,
+  })
+);
 
 const withDbSessionMock = vi.fn(
   async (handler: (userId: string) => Promise<unknown>) => handler('user_123')
@@ -282,6 +301,36 @@ describe('dashboard data prefetch', () => {
 
     expect(first).toEqual(second);
     expect(withDbSessionTxMock).toHaveBeenCalled();
+  });
+
+  it('reads approval through a fresh load even after checkout cached the private artist', async () => {
+    const { getDashboardData, getDashboardDataFresh } = await import(
+      '@/app/app/(shell)/dashboard/actions/dashboard-data'
+    );
+    const artist = {
+      id: 'profile_1',
+      username: 'testartist',
+      displayName: 'Test Artist',
+      onboardingCompletedAt: new Date(0),
+      isPublic: false,
+    };
+
+    withDbSessionTxMock.mockResolvedValue({
+      ...baseDashboardResponse,
+      user: null,
+      selectedProfile: artist,
+    });
+    const before = await getDashboardData();
+    expect(before).toMatchObject({ selectedProfile: artist });
+    withDbSessionTxMock.mockResolvedValue({
+      ...baseDashboardResponse,
+      user: null,
+      selectedProfile: { ...artist, isPublic: true },
+    });
+    expect((await getDashboardDataFresh()).selectedProfile).toMatchObject({
+      id: artist.id,
+      isPublic: true,
+    });
   });
 
   it('refreshes shell data when the cached snapshot has no selected profile', async () => {

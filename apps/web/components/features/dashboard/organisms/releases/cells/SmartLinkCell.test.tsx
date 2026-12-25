@@ -1,11 +1,17 @@
-import { render, screen } from '@testing-library/react';
+import { TooltipProvider } from '@jovie/ui';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { toast } from '@/components/feedback';
 import type { ReleaseViewModel } from '@/lib/discography/types';
+import { requestReleaseCopy } from '@/lib/library/artist-copy';
 import { SmartLinkCell } from './SmartLinkCell';
 
 vi.mock('@/components/feedback', () => ({
-  toast: { success: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn() },
 }));
+
+vi.mock('@/lib/library/artist-copy', () => ({ requestReleaseCopy: vi.fn() }));
 
 const baseRelease: ReleaseViewModel = {
   profileId: 'profile-1',
@@ -44,5 +50,23 @@ describe('SmartLinkCell', () => {
       'title',
       'Smart link goes live on release day. Upgrade to Artist Presence for pre-release pages.'
     );
+  });
+
+  it('leaves the clipboard alone when the artist link cannot be resolved', async () => {
+    const user = userEvent.setup();
+    await navigator.clipboard.writeText('previous');
+    vi.mocked(requestReleaseCopy).mockRejectedValueOnce(
+      new Error('unavailable')
+    );
+    render(
+      <TooltipProvider>
+        <SmartLinkCell release={baseRelease} />
+      </TooltipProvider>
+    );
+    await user.click(screen.getByRole('button', { name: /Copy smart link/i }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Unable to copy link')
+    );
+    expect(await navigator.clipboard.readText()).toBe('previous');
   });
 });

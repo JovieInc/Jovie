@@ -55,6 +55,49 @@ describe('PaySection', () => {
     await expectNoA11yViolations(container);
   });
 
+  it.each(['20', '27'])(
+    'hands Venmo the selected $%s with visit tracking',
+    async amount => {
+      const user = userEvent.setup();
+      const open = vi.spyOn(globalThis, 'open').mockReturnValue(window);
+      const handoff = vi.fn();
+      try {
+        render(
+          <PaySection
+            handle='artist'
+            venmoLink='https://venmo.com/u/artist?source=profile'
+            venmoUsername='artist'
+            onVenmoPayment={handoff}
+          />
+        );
+        if (amount === '20') {
+          await user.click(
+            screen.getByRole('button', { name: 'Select $20 payment amount' })
+          );
+        } else {
+          await user.click(
+            screen.getByRole('button', { name: 'Custom Amount' })
+          );
+          const input = screen.getByRole('textbox', { name: 'Custom Amount' });
+          await user.clear(input);
+          await user.type(input, amount);
+        }
+        await user.click(
+          screen.getByRole('button', { name: 'Continue with Venmo' })
+        );
+        const url = new URL(String(open.mock.calls[0]?.[0]));
+        expect(url.searchParams.get('amount')).toBe(amount);
+        expect(url.searchParams.get('txn')).toBe('pay');
+        expect(url.searchParams.get('source')).toBe('profile');
+        expect(url.searchParams.get('utm_amount')).toBe(amount);
+        expect(url.searchParams.get('utm_username')).toBe('artist');
+        expect(handoff).toHaveBeenCalledWith(url.href);
+      } finally {
+        open.mockRestore();
+      }
+    }
+  );
+
   it('asks for a valid custom amount before payment is possible', async () => {
     const user = userEvent.setup();
     render(

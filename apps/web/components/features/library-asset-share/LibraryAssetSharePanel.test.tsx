@@ -6,6 +6,12 @@ import { toast } from '@/components/feedback';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import { LibraryAssetSharePanel } from './LibraryAssetSharePanel';
 
+vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
+  useOptionalDashboardData: () => ({
+    selectedProfile: { id: 'profile-1', isPublic: true },
+  }),
+}));
+
 vi.mock('@/components/feedback', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
@@ -278,6 +284,11 @@ describe('LibraryAssetSharePanel', () => {
         })
       );
       await user.click(await screen.findByRole('menuitem', { name: action }));
+      if (action === 'Reset Access') {
+        expect(await screen.findByText('Reset Access?')).toBeVisible();
+        expect(fetchMock).not.toHaveBeenCalled();
+        await user.click(screen.getByRole('button', { name: 'Reset Access' }));
+      }
 
       await waitFor(() => {
         expect(
@@ -343,3 +354,83 @@ describe('LibraryAssetSharePanel', () => {
     expect(onShareChange).not.toHaveBeenCalled();
   });
 });
+
+it.each([
+  [{}, 'Anyone can open it.'],
+  [{ profileId: 'profile-1' }, "Anyone can open it. It's on your profile."],
+  [{ profileId: 'other' }, 'Anyone can open it.'],
+  [
+    {
+      profileId: 'profile-1',
+      status: 'scheduled',
+      releaseDate: '2999-01-22',
+      revealDate: '2000-01-22',
+    },
+    'Anyone can open it.',
+  ],
+  [{ profileVisibility: 'hidden' }, 'Only people you send it to can open it.'],
+  [
+    { status: 'scheduled', releaseDate: '2999-01-22' },
+    'Opens to everyone on January 22.',
+  ],
+  [
+    {
+      status: 'scheduled',
+      releaseDate: '2999-01-22',
+      revealDate: '2999-01-10',
+    },
+    'Opens to everyone on January 10.',
+  ],
+  [{ approvalStatus: 'draft' }, 'Approve the release to open it.'],
+  [{ providerCount: 0 }, 'Add a streaming link to open it.'],
+  [{ artworkUrl: null }, 'Add a cover to open it.'],
+  [{ releaseDate: null }, 'Set a release date to open it.'],
+  [{ status: 'draft' }, 'Publish the draft to open it.'],
+  [
+    { lifecycleStatus: 'archived' },
+    'Restore the release to allow public access.',
+  ],
+] satisfies [Partial<LibraryReleaseAsset>, string][])(
+  'keeps one visible address for %o and explains access',
+  async (overrides, description) => {
+    const user = userEvent.setup();
+    render(
+      <LibraryAssetSharePanel
+        asset={{
+          ...asset,
+          profileVisibility: 'visible',
+          status: 'released',
+          approvalStatus: 'approved',
+          releaseDate: '2001-01-22',
+          artworkUrl: 'https://example.com/art',
+          providerCount: 1,
+          ...overrides,
+        }}
+        profileId='profile-1'
+        artistHandle='artist'
+        disabled={false}
+        initialShare={privateShare}
+        onShareChange={vi.fn()}
+        access={{ disabled: false, onValueChange: vi.fn() }}
+      />
+    );
+    expect(screen.getByText(description)).toBeVisible();
+    if (
+      'lifecycleStatus' in overrides &&
+      overrides.lifecycleStatus === 'archived'
+    ) {
+      expect(screen.getByRole('radio', { name: 'Public' })).toBeDisabled();
+    }
+    const field = screen.getByTestId('library-asset-share-url-release-1');
+    expect(field).toHaveTextContent('jov.ie/tim/take-me-over');
+    expect(field).not.toHaveTextContent('token-1');
+    await user.click(screen.getByRole('button', { name: /copy link/i }));
+    const url = new URL(await navigator.clipboard.readText());
+    expect(url.pathname).toBe(asset.smartLinkPath);
+    expect(url.searchParams.get('key')).toBe(
+      description.startsWith('Anyone can open it.')
+        ? null
+        : privateShare.accessToken
+    );
+  }
+);

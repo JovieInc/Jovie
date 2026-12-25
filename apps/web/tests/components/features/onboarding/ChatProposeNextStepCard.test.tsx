@@ -47,6 +47,21 @@ describe('ChatProposeNextStepCard waitlist truthfulness', () => {
     trackMock.mockClear();
   });
 
+  it('offers sign-in without a waitlist or admission promise while checks are undecided', () => {
+    const value = waitlistPayload;
+    const { container } = render(
+      <ChatProposeNextStepCard
+        payload={{
+          ...value,
+          decision: { ...value.decision, rationale: 'signup_undecided' },
+        }}
+        claimHandle='artist'
+      />
+    );
+    expect(screen.getByTestId('waitlist-signup')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/list|spot|reserve|you.re in/i);
+    expect(trackMock).not.toHaveBeenCalled();
+  });
   it('requires verified signup and never claims the request is saved', () => {
     render(<ChatProposeNextStepCard payload={waitlistPayload} />);
 

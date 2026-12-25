@@ -19,6 +19,7 @@ export const VIRTUALIZATION_INITIAL_VIEWPORT_PX = 1080;
  */
 export interface TableVirtualizationConfig {
   /** Total number of rows */
+  readonly scrollMargin?: number;
   readonly rowCount: number;
   /** Reference to scroll container element */
   readonly scrollElementRef: RefObject<HTMLDivElement | null>;
@@ -65,6 +66,7 @@ export interface TableVirtualizationResult {
  * });
  */
 export function useTableVirtualization({
+  scrollMargin = 0,
   rowCount,
   scrollElementRef,
   estimatedRowHeight,
@@ -75,6 +77,7 @@ export function useTableVirtualization({
   'use no memo';
   // Initialize virtualizer with stable estimateSize function
   const virtualizer = useVirtualizer({
+    scrollMargin,
     count: rowCount,
     getScrollElement: () => scrollElementRef.current,
     estimateSize: useCallback(() => estimatedRowHeight, [estimatedRowHeight]),
@@ -89,12 +92,16 @@ export function useTableVirtualization({
   // Calculate padding for virtual scrolling
   // Top padding: distance from container start to first virtual row
   const paddingTop =
-    enabled && virtualRows.length > 0 ? (virtualRows[0]?.start ?? 0) : 0;
+    enabled && virtualRows.length > 0
+      ? Math.max(0, (virtualRows[0]?.start ?? 0) - scrollMargin)
+      : 0;
 
   // Bottom padding: distance from last virtual row to container end
   const paddingBottom =
     enabled && virtualRows.length > 0
-      ? totalSize - (virtualRows[virtualRows.length - 1]?.end ?? 0)
+      ? totalSize +
+        scrollMargin -
+        (virtualRows[virtualRows.length - 1]?.end ?? 0)
       : 0;
 
   return {

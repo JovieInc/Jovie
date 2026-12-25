@@ -15,6 +15,7 @@ import {
   ShellListRowDisclosureIcon,
 } from '@/components/organisms/table';
 import { TypeBadge } from '@/components/shell/TypeBadge';
+import { copyReleaseFromMenu } from '@/features/dashboard/organisms/releases/release-actions';
 import { mobileReleaseTokens } from '@/features/dashboard/tokens/mobile-tokens';
 import {
   formatCompactReleaseArtistLine,
@@ -111,11 +112,7 @@ const SwipeActions = memo(function SwipeActions({
 }) {
   const handleCopy = useCallback(() => {
     if (onCopy && !isLocked) {
-      void onCopy(
-        release.smartLinkPath,
-        `${release.title} smart link`,
-        `smart-link-copy-${release.id}`
-      );
+      void copyReleaseFromMenu(release);
     }
   }, [onCopy, isLocked, release]);
 

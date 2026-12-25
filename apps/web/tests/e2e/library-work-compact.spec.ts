@@ -38,6 +38,11 @@ for (const width of [320, 390]) {
       if (!addBox || !searchBox) throw new Error('Missing Work actions');
       expect(width - addBox.x - addBox.width).toBeLessThanOrEqual(12);
       expect(searchBox.width).toBeGreaterThan(140);
+      await work.getByRole('button', { name: 'Display', exact: true }).click();
+      const menu = page.getByRole('menu');
+      await expect(menu.getByText('Table View')).toBeVisible();
+      await expect(menu.getByText('More Columns')).toHaveCount(0);
+      await page.keyboard.press('Escape');
     }
     const searchFits = await search.evaluate(input => {
       const { left, right } = input.getBoundingClientRect();

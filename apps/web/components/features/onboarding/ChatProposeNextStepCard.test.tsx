@@ -42,10 +42,11 @@ vi.mock('@/features/auth', () => ({
 vi.mock('@/lib/analytics', () => ({ track: trackMock }));
 
 const payload = (
-  kind: NextStepCardPayload['decision']['kind']
+  kind: NextStepCardPayload['decision']['kind'],
+  rationale = 'fixture'
 ): NextStepCardPayload => ({
   action: 'propose_next_step',
-  decision: { kind, rationale: 'fixture', score: 0.8 },
+  decision: { kind, rationale, score: 0.8 },
 });
 
 // State and accessibility coverage for each render path. Waitlist
@@ -358,9 +359,13 @@ describe('ChatProposeNextStepCard states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('defers copy when signup checks are unknown and auth has not loaded', () => {
+    authState.canRenderClerkUi = false;
+    const pending = payload('waitlist', 'signup_undecided');
+    render(<ChatProposeNextStepCard payload={pending} />);
+    expect(document.body.textContent).not.toMatch(/spot|list|you.re in/i);
+  });
   it.each([
-    // ONB-46: without a claim-handoff provider, status stays idle → preparing
-    // copy (not forever-receipt).
     [true, true, /preparing to save your request/i],
     [false, false, /save your spot/i],
     [false, true, /save your spot/i],

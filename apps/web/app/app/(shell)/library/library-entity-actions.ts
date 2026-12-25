@@ -4,7 +4,7 @@ import { resolvePrimaryShareTarget } from '@/lib/library/share-targets';
 import { defaultCopyText, defaultOpenUrl } from './library-browser-actions';
 import { buildLibraryAskJovieDraft } from './library-chat-context';
 import { buildPrivatePromotionAction } from './library-promotion-action';
-import { buildShareAction } from './library-share-action';
+import { buildResetAction, buildShareAction } from './library-share-action';
 
 export { buildLibraryAskJovieDraft } from './library-chat-context';
 
@@ -19,6 +19,7 @@ import {
   EyeOff,
   FileCheck2,
   ImageIcon,
+  Link2,
   type LucideIcon,
   Pause,
   PlayCircle,
@@ -47,6 +48,7 @@ export const LIBRARY_ENTITY_ACTION_ORDER = [
   'share',
   'ask-jovie',
   'draft-promotion',
+  'reset-access',
   'archive',
   'restore',
 ] as const;
@@ -100,6 +102,8 @@ export interface BuildLibraryEntityActionsOptions {
       status: LibraryEntityLifecycleStatus
     ) => Promise<void>;
   };
+  readonly onShareFiles?: () => void;
+  readonly onResetAccess?: () => void;
   readonly onTogglePreview: (asset: LibraryReleaseAsset) => void;
   readonly onApprovalStatusChange: (
     asset: LibraryReleaseAsset,
@@ -145,6 +149,10 @@ function buildLifecycleAction({
   };
 }
 
+function selectedCheck() {
+  return createElement(Check, { role: 'img', 'aria-label': 'selected' });
+}
+
 function buildProfileVisibilityAction({
   asset,
   profileId,
@@ -154,34 +162,46 @@ function buildProfileVisibilityAction({
   'asset' | 'profileId' | 'profileVisibility'
 >): LibraryEntityAction | null {
   if (!profileVisibility) return null;
+  const release = (asset.itemKind ?? 'release') === 'release';
+  const options = release
+    ? (['hidden', 'visible'] as const)
+    : (['visible', 'hidden'] as const);
+  const labels = release
+    ? { hidden: 'Private', visible: 'Public' }
+    : { hidden: 'Hidden from Profile', visible: 'Shown on Profile' };
 
   const unavailableReason = !profileId
     ? 'Requires an owned creator profile'
     : profileVisibility.isSaving
-      ? 'Saving profile visibility'
+      ? release
+        ? 'Saving link access'
+        : 'Saving profile visibility'
       : undefined;
 
   return {
     id: 'profile-visibility',
-    label: 'Visibility',
-    icon: Eye,
+    label: release ? 'Link' : 'Visibility',
+    icon: release ? Link2 : Eye,
     authority: 'profile-owner',
     disabled: false,
     destructive: false,
-    children: (['visible', 'hidden'] as const).map(visibility => {
+    children: options.map(visibility => {
       const isCurrent = visibility === profileVisibility.value;
+      const icon = visibility === 'visible' ? Eye : EyeOff;
+      const check = release ? selectedCheck() : Check;
       return {
         id: `profile-visibility:${visibility}`,
-        label:
-          visibility === 'visible' ? 'Shown on Profile' : 'Hidden from Profile',
-        icon: isCurrent ? Check : visibility === 'visible' ? Eye : EyeOff,
+        label: labels[visibility],
+        icon: isCurrent ? check : icon,
         authority: 'profile-owner',
-        disabled: Boolean(unavailableReason) || isCurrent,
+        disabled: Boolean(unavailableReason) || (!release && isCurrent),
         disabledReason:
           unavailableReason ??
-          (isCurrent ? 'Current profile visibility' : undefined),
+          (!release && isCurrent ? 'Current profile visibility' : undefined),
         destructive: false,
-        onExecute: () => profileVisibility.onChange(asset, visibility),
+        onExecute: isCurrent
+          ? undefined
+          : () => profileVisibility.onChange(asset, visibility),
       } satisfies LibraryEntityAction;
     }),
   };
@@ -214,14 +234,14 @@ function buildApprovalActions({
       return {
         id: `approval-status:${status}`,
         label: formatLibraryApprovalStatus(status),
-        icon: isCurrent ? Check : Circle,
+        icon: isCurrent ? selectedCheck() : Circle,
         authority: 'profile-owner',
-        disabled: Boolean(unavailableReason) || isCurrent,
-        disabledReason:
-          unavailableReason ??
-          (isCurrent ? 'Current approval status' : undefined),
+        disabled: Boolean(unavailableReason),
+        disabledReason: unavailableReason,
         destructive: false,
-        onExecute: () => onApprovalStatusChange(asset, status),
+        onExecute: isCurrent
+          ? undefined
+          : () => onApprovalStatusChange(asset, status),
       };
     }),
   };
@@ -316,6 +336,8 @@ export function buildLibraryEntityActions({
   profileVisibility,
   lifecycle,
   onTogglePreview,
+  onShareFiles,
+  onResetAccess,
   onApprovalStatusChange,
   onAskJovie,
   openUrl = defaultOpenUrl,
@@ -392,7 +414,12 @@ export function buildLibraryEntityActions({
   }
 
   actions.push(openPrimary, buildCopyAction({ asset, copyText }));
-  const shareAction = buildShareAction({ asset, copyText });
+  const song = profileId && (asset.itemKind ?? 'release') === 'release';
+  const shareAction = buildShareAction({
+    asset,
+    copyText,
+    onShareFiles: song ? onShareFiles : undefined,
+  });
   if (!isPrivateDocument && shareAction) actions.push(shareAction);
 
   actions.push({
@@ -414,13 +441,11 @@ export function buildLibraryEntityActions({
   });
 
   if (isPrivateDocument) return actions;
-  const promotionAction = buildPrivatePromotionAction(
-    asset,
-    profileId,
-    openUrl
-  );
-  if (promotionAction) actions.push(promotionAction);
+  const promo = buildPrivatePromotionAction(asset, profileId, openUrl);
+  if (promo) actions.push(promo);
 
+  const reset = song && onResetAccess && buildResetAction(asset, onResetAccess);
+  if (reset) actions.push(reset);
   const lifecycleAction = buildLifecycleAction({
     asset,
     profileId,
@@ -465,6 +490,7 @@ export function libraryEntityActionsToContextMenuItems(
   actions: readonly LibraryEntityAction[]
 ): ContextMenuItemType[] {
   const items = actions.map(toContextMenuItem);
-  if (actions.at(-1)?.destructive) items.splice(-1, 0, { type: 'separator' });
+  const danger = actions.findIndex(action => action.destructive);
+  if (danger > 0) items.splice(danger, 0, { type: 'separator' });
   return items;
 }

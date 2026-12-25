@@ -311,6 +311,14 @@ describe('POST /api/links', () => {
       providers?: Array<{ key: string }>;
     };
     expect(first.status).toBe('created');
+    const cookie = created.headers.get('set-cookie');
+    expect(cookie).toContain('jovie_link_creator=');
+    expect(cookie).toContain('Path=' + new URL(first.shortUrl).pathname);
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=lax/i);
+    expect(JSON.stringify(first)).not.toContain(
+      cookie?.split(';')[0]?.split('=')[1]
+    );
     expect(first.shortUrl).toMatch(/^https?:\/\/.+\/l\/[a-z2-9]{8}$/);
     expect(first.claimed).toBe(false);
     expect(first.claimUrl).toBe(`${first.shortUrl}/claim`);
@@ -324,6 +332,7 @@ describe('POST /api/links', () => {
     const again = await post({ query: TRACK });
     const second = (await again.json()) as { status: string; shortUrl: string };
     expect(second.status).toBe('existing');
+    expect(again.headers.get('set-cookie')).toBeNull();
     expect(second.shortUrl).toBe(first.shortUrl);
     // Artist profiles are made claimable once, after the first create.
     expect(credits.schedule).toHaveBeenCalledTimes(1);

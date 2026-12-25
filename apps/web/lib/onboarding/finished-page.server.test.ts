@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
-  getDashboardData: mocks.dashboard,
+  getDashboardDataFresh: mocks.dashboard,
 }));
 vi.mock('@/lib/claim/checkout-claim-state.server', () => ({
   readCheckoutClaimState: mocks.claimState,

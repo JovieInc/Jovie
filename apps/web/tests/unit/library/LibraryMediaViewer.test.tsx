@@ -159,12 +159,12 @@ describe('Work media viewer', () => {
     );
   });
 
-  it('opens a direct video from the Files tab without changing row clicks', () => {
+  it('opens a direct video from the Files tab without changing row clicks', async () => {
     renderLibrary([release, other]);
     const drawer = openInspector('Take Me Over');
     fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
 
-    fireEvent.click(drawer.getByRole('button', { name: 'Open video' }));
+    fireEvent.click(await drawer.findByRole('button', { name: 'Open video' }));
 
     const viewer = screen.getByTestId('media-canvas-viewer');
     expect(viewer).toHaveAttribute('role', 'dialog');

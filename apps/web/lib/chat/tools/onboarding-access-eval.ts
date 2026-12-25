@@ -314,6 +314,14 @@ export function decideOnboardingAccess(
         proofRequired: true,
       };
     }
+    // Preserve the claim endpoint's terminal handoff without predicting its
+    // answer. Known identity, capacity and learning holds still take priority.
+    if (
+      goldenPathHold === 'hold_golden_path_not_green' &&
+      (input.goldenPathVerdict == null || input.goldenPathVerdict === 'UNKNOWN')
+    ) {
+      return { kind: 'waitlist', rationale: 'signup_undecided', score: 0 };
+    }
     // Artists are admitted first; everyone else reserves their name (Tim
     // 2026-09-29, JOV-3379). Either a confirmed Spotify artist or any public
     // profile link is enough evidence to save the reservation.
@@ -344,4 +352,10 @@ export function decideOnboardingAccess(
     metrics: musicJob ? input.metrics : null,
     turnCount: input.turnCount,
   });
+}
+
+export function nextStepSummary(decision: AccessDecision) {
+  return decision.rationale === 'signup_undecided'
+    ? 'Continue with sign-in.'
+    : `Next step: ${decision.kind.replaceAll('_', ' ')}.`;
 }

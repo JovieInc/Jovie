@@ -325,3 +325,39 @@ describe('reportGoldenPathResult', () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 });
+
+it('refreshes the deployed job when main differs, never treats dispatch as proof', () => {
+  const step = stepNamed(dispatchJob, 'Renew the live Golden Path attempt');
+  const sha = 'a'.repeat(40);
+  const result = spawnSync(
+    'bash',
+    [
+      '-c',
+      `
+  curl() { echo '{"commitSha":"${sha}"}'; }
+  gh() {
+    case "$*" in
+      *"head_sha=${sha}"*) echo '{"workflow_runs":[{"event":"push","id":41,"status":"completed","head_sha":"${sha}"}]}' ;;
+      *"runs/41/jobs"*) echo '{"jobs":[{"name":"Golden Path (manual)","id":72,"completed_at":"2025-01-01T00:00:00Z","conclusion":"success"}]}' ;;
+      *"jobs/72/rerun"*) echo restarted ;;
+      *) return 1 ;;
+    esac
+  }
+  export -f gh
+  export GITHUB_WORKSPACE="$PWD"
+  ${step.run}
+  `,
+    ],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        REPO: 'JovieInc/Jovie',
+        MAIN_SHA: 'b'.repeat(40),
+      },
+    }
+  );
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('restarted');
+});

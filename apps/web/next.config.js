@@ -455,12 +455,12 @@ const nextConfig = {
       { source: '/account', destination: '/app/settings/account' },
       { source: '/app/dashboard', destination: '/app' },
       { source: '/app/dashboard/overview', destination: '/app' },
+      {
+        source: '/app/dashboard/audience',
+        destination: '/app/contacts?tab=audience',
+      },
       ...legacyReleaseRedirects,
-      // NOTE: shell-owned aliases such as /app/profile, /app/tipping,
-      // /app/earnings, /app/contacts, /app/tour-dates, and dashboard profile
-      // aliases are intentionally omitted here. App Router pages handle their
-      // final destination so middleware can preserve the requested deep link
-      // for unauthenticated users.
+      // Leave other shell aliases to App Router to preserve sign-in deep links.
       { source: '/app/dashboard/chat', destination: '/app/chat' },
       { source: '/app/settings', destination: '/app/settings/account' },
       {

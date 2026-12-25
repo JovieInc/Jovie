@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { getDashboardData } from '@/app/app/(shell)/dashboard/actions';
+import { getDashboardDataFresh } from '@/app/app/(shell)/dashboard/actions';
 import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
 import { loadUpgradePreview } from '@/lib/billing/upgrade-preview.server';
 import { readCheckoutClaimState } from '@/lib/claim/checkout-claim-state.server';
@@ -19,9 +19,10 @@ export interface FinishedPage {
 export async function loadFinishedPage(
   appUserId: string
 ): Promise<FinishedPage | null> {
+  // Checkout can cache the private profile before approval clears the hold.
   const [claimState, { selectedProfile: profile }] = await Promise.all([
     readCheckoutClaimState(appUserId),
-    getDashboardData(),
+    getDashboardDataFresh(),
   ]);
   const live = Boolean(
     profile?.isPublic && profile.isClaimed && profile.onboardingCompletedAt

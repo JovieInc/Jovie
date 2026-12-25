@@ -11,6 +11,7 @@ import { forgetSpotifyArtist } from '@/lib/chat/tools/forget-spotify-artist';
 import {
   type AccessDecision,
   decideOnboardingAccess,
+  nextStepSummary,
 } from '@/lib/chat/tools/onboarding-access-eval';
 import {
   type InterviewSignal,
@@ -638,14 +639,11 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
               'Ask where people find them today (a Spotify artist or any public profile link) before reserving.',
           };
         }
-        const payload: NextStepCardPayload = {
+        return {
           action: 'propose_next_step',
           decision,
-        };
-        return {
-          ...payload,
-          summary: `Next step: ${decision.kind.replaceAll('_', ' ')}.`,
-        };
+          summary: nextStepSummary(decision),
+        } satisfies NextStepCardPayload & { summary: string };
       },
     }),
 

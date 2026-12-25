@@ -7,6 +7,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
+  IconButton,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -32,6 +33,7 @@ import {
   PlayCircle,
   RefreshCw,
   Video,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -39,6 +41,7 @@ import { parseAsString, useQueryState } from 'nuqs';
 import {
   type ComponentPropsWithRef,
   createContext,
+  lazy,
   type MouseEvent,
   memo,
   type ReactNode,
@@ -68,8 +71,6 @@ import { ArtworkFrame } from '@/components/atoms/ArtworkFrame';
 import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
-import { LibraryFilesPanel } from '@/components/features/library/LibraryFilesPanel';
-import { LibraryLinkAccess } from '@/components/features/library/LibraryLinkAccess';
 import {
   formatLibraryItemType,
   formatLibraryStatus,
@@ -153,13 +154,13 @@ import type { ProviderKey } from '@/lib/discography/types';
 import { captureError } from '@/lib/error-tracking';
 import {
   formatLibraryApprovalStatus,
+  isLibraryReleaseApprovedForPublic,
   LIBRARY_APPROVAL_STATUSES,
   type LibraryApprovalStatus,
   libraryApprovalStatusDotClasses,
 } from '@/lib/library/approval-status';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import type { LibraryMerchProductOption } from '@/lib/library/graph-types';
-import { releaseLinkBlocker } from '@/lib/library/item-link';
 import {
   LIBRARY_LIFECYCLE_STAGES,
   LIBRARY_STAGE_LABELS,
@@ -262,6 +263,11 @@ import {
   YouTubeOptimizationPanel,
 } from './YouTubeAssetDrawerPanels';
 import { YouTubeLinkPanel } from './YouTubeLinkPanel';
+
+const LibraryFilesPanel = lazy(async () => ({
+  default: (await import('@/components/features/library/LibraryFilesPanel'))
+    .LibraryFilesPanel,
+}));
 
 const EMPTY_RELATIONSHIPS: readonly LibraryRelationshipView[] = [];
 const LIBRARY_CONTENT_INSET_CLASS =
@@ -663,11 +669,7 @@ function createLibraryActionColumn() {
   });
 }
 
-// Dense Tracks-catalog table (JOV-4846): status · artwork · title · artist ·
-// type · BPM · key · energy · rating · length · waveform · DSP providers,
-// recreated from the /exp/shell-v1 Tracks table in the shared layer. The
-// action menu column is appended here because it needs this surface's
-// entity-action context.
+// Dense Tracks catalog plus the surface's entity action menu (JOV-4846).
 export const LIBRARY_CATALOG_COLUMNS = [
   ...LIBRARY_CATALOG_TABLE_COLUMNS,
   createLibraryActionColumn(),
@@ -1369,7 +1371,8 @@ function LibraryToolbar({
 }) {
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   // Match the toolbar's @5xl container breakpoint for the portaled menu.
-  const compact = useContainerWidth(toolbar, 1024) < 1024;
+  const toolbarWidth = useContainerWidth(toolbar, 1024);
+  const compact = toolbarWidth < 1024;
   return (
     <PageToolbar
       ref={setToolbar}
@@ -1420,7 +1423,7 @@ function LibraryToolbar({
             onSort={onSort}
             compactView={compact ? { view, onView } : undefined}
             columns={
-              view === 'table'
+              view === 'table' && toolbarWidth >= 640
                 ? { expanded: expandedColumns, onChange: onExpandedColumns }
                 : undefined
             }
@@ -1985,7 +1988,14 @@ function MetadataRow({
   readonly label: string;
   readonly value: ReactNode;
 }) {
-  return <InspectorRow definitionList label={label} value={value} />;
+  return (
+    <InspectorRow
+      className='min-h-8'
+      definitionList
+      label={label}
+      value={value}
+    />
+  );
 }
 
 function PreviewActionButton({
@@ -2026,13 +2036,14 @@ function PreviewActionButton({
       aria-label={`${label} for ${asset.title}`}
       aria-pressed={isPreviewPlaying}
       tabIndex={disabledTabIndex}
-      className={cn(
-        'system-b-library-action inline-flex items-center justify-center gap-1.5',
+      className={
         compact
-          ? 'system-b-library-action--icon'
-          : 'system-b-library-action--standard border border-subtle',
-        LIBRARY_BUTTON_FOCUS_CLASS
-      )}
+          ? cn(
+              'system-b-library-action system-b-library-action--icon',
+              LIBRARY_BUTTON_FOCUS_CLASS
+            )
+          : undefined
+      }
     >
       {isPreviewPlaying ? (
         <Pause className='h-3 w-3' strokeWidth={2.5} />
@@ -2122,11 +2133,7 @@ function ApprovalStatusEditor({
   );
 }
 
-/**
- * Name the header link by where it goes. A release without its own target
- * falls back to its public smart-link page, which "Open Full View" misnamed
- * as an in-app view.
- */
+// A release can open a public smart link instead of an in-app view.
 export function workPrimaryActionLabel(
   asset: Pick<LibraryReleaseAsset, 'primaryActionHref'>
 ): string {
@@ -2135,7 +2142,15 @@ export function workPrimaryActionLabel(
   return href.startsWith('/app') ? 'Open Full View' : 'Open Original';
 }
 
+type InspectorSelection = {
+  objectId: string | null;
+  tab: WorkInspectorTabId;
+  action?: 'files' | 'reset';
+};
+
 function AssetDrawer({
+  selection,
+  setSelection,
   asset,
   open,
   onClose,
@@ -2158,6 +2173,8 @@ function AssetDrawer({
   onVisibilityChange,
   savingVisibility,
 }: {
+  readonly selection: InspectorSelection;
+  readonly setSelection: (next: InspectorSelection) => void;
   readonly asset: LibraryReleaseAsset | null;
   readonly open: boolean;
   readonly onClose: () => void;
@@ -2199,8 +2216,7 @@ function AssetDrawer({
     if (asset) setStickyAsset(asset);
   }, [asset]);
 
-  // Keep the last object only while the drawer closes for its exit animation.
-  // An open drawer with no resolved selection must never show the prior work.
+  // Retain the previous work only during the exit animation.
   const current = asset ?? (open ? null : stickyAsset);
   const workKind = current ? getLibraryItemKind(current) : null;
   const isMerch = workKind === 'merch';
@@ -2220,38 +2236,23 @@ function AssetDrawer({
         .filter(Boolean)
         .join(' · ')
     : '';
-  const [tabSelection, setTabSelection] = useState<{
-    readonly objectId: string | null;
-    readonly tab: WorkInspectorTabId;
-  }>({ objectId: null, tab: 'overview' });
   const closedTabIndex = open ? undefined : -1;
   const currentId = current?.id ?? null;
-  const activeTab =
-    tabSelection.objectId === currentId ? tabSelection.tab : 'overview';
+  const selected = selection.objectId === currentId;
+  // Keep Overview mounted while the Files editor loads. Reset immediately on selection changes.
+  const tab = selected ? selection.tab : 'overview';
+  const loadedTab = useDeferredValue(tab, 'overview');
+  const activeTab = tab === 'files' ? loadedTab : tab;
   const handleTabChange = useCallback(
-    (tab: WorkInspectorTabId) => {
-      if (!currentId) return;
-      setTabSelection({ objectId: currentId, tab });
-    },
-    [currentId]
+    (tab: WorkInspectorTabId) => setSelection({ objectId: currentId, tab }),
+    [currentId, setSelection]
   );
-  // The pinned link row also opens the separate private-file share flow.
-  const [privateShareObjectId, setPrivateShareObjectId] = useState<
-    string | null
-  >(null);
   const privateShareRef = useRef<HTMLDivElement>(null);
-  const privateShareOpen =
-    currentId !== null && privateShareObjectId === currentId;
-  const openPrivateShare = useCallback(() => {
-    if (!currentId) return;
-    setTabSelection({ objectId: currentId, tab: 'overview' });
-    setPrivateShareObjectId(currentId);
-    privateShareRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [currentId]);
-  const handlePrivateShareOpenChange = useCallback(
-    (next: boolean) => setPrivateShareObjectId(next ? currentId : null),
-    [currentId]
-  );
+  const privateShareOpen = selected && selection.action === 'files';
+  const openPrivateShare = () =>
+    setSelection({ objectId: currentId, tab: 'overview', action: 'files' });
+  const handlePrivateShareOpenChange = (next: boolean) =>
+    next ? openPrivateShare() : handleTabChange(activeTab);
   useEffect(() => {
     if (open && privateShareOpen && activeTab === 'overview') {
       privateShareRef.current?.scrollIntoView({ block: 'nearest' });
@@ -2335,31 +2336,36 @@ function AssetDrawer({
     },
     [onClose]
   );
-  const askJovieAction = current
-    ? getContextMenuItems(current).find(
-        item => 'id' in item && item.id === 'ask-jovie'
-      )
-    : undefined;
   const drawerHeaderActions = current ? (
-    // The shared header shows the visible mobile Close for every drawer.
-    <DrawerHeaderActions
-      primaryActions={[
-        {
-          id: 'open-full-view',
-          label:
-            isTake && current.primaryActionLabel
-              ? current.primaryActionLabel
-              : workPrimaryActionLabel(current),
-          icon: ExternalLink,
-          href: current.primaryActionHref ?? current.smartLinkPath,
-        },
-      ]}
-      menuItems={convertToCommonDropdownItems(getContextMenuItems(current))}
-      onClose={onClose}
-      searchable
-      searchPlaceholder='Search actions'
-      searchMode='recursive'
-    />
+    <div className='flex items-center gap-0.5'>
+      <DrawerHeaderActions
+        primaryActions={[
+          {
+            id: 'open-full-view',
+            label:
+              isTake && current.primaryActionLabel
+                ? current.primaryActionLabel
+                : workPrimaryActionLabel(current),
+            icon: ExternalLink,
+            href: current.primaryActionHref ?? current.smartLinkPath,
+          },
+        ]}
+        menuItems={convertToCommonDropdownItems(getContextMenuItems(current))}
+        searchable
+        searchPlaceholder='Search actions'
+        searchMode='recursive'
+      />
+      <IconButton
+        variant='ghost'
+        size='sm'
+        ariaLabel='Close'
+        onClick={onClose}
+        className='lg:hidden'
+        data-testid='drawer-header-close'
+      >
+        <X aria-hidden='true' />
+      </IconButton>
+    </div>
   ) : null;
 
   return (
@@ -2380,10 +2386,15 @@ function AssetDrawer({
       tabsAriaLabel='Inspector tabs'
       objectHeader={
         current ? (
-          <div className='space-y-3'>
+          <div
+            className={cn(
+              'space-y-3',
+              canShare && workKind === 'release' && 'pb-3'
+            )}
+          >
             <EntityHeader
               layout='grid'
-              className='px-3 pt-3'
+              className='pt-3'
               thumbnail={
                 <MediaViewer.LibraryMediaOpenButton
                   asset={current}
@@ -2426,7 +2437,10 @@ function AssetDrawer({
               data-testid='library-asset-entity-header'
             />
             {canShare ? (
-              <div className='px-3' data-testid='work-inspector-share'>
+              <div
+                className={workKind === 'release' ? 'pb-1.5' : undefined}
+                data-testid='work-inspector-share'
+              >
                 <LibraryAssetSharePanel
                   key={current.id}
                   asset={current}
@@ -2434,6 +2448,20 @@ function AssetDrawer({
                   artistHandle={artistHandle}
                   disabled={!open}
                   initialShare={current.share}
+                  access={{
+                    reset: {
+                      open: open && selected && selection.action === 'reset',
+                      onOpenChange: next =>
+                        setSelection({
+                          objectId: current.id,
+                          tab: activeTab,
+                          action: next ? 'reset' : undefined,
+                        }),
+                    },
+                    disabled: !profileId || savingVisibility.has(current.id),
+                    onValueChange: value =>
+                      void onVisibilityChange(current, value),
+                  }}
                   onShareChange={onShareChange}
                   onSharePrivately={
                     isYouTubeVideo ? undefined : openPrivateShare
@@ -2470,13 +2498,7 @@ function AssetDrawer({
                       disabled={!open}
                       showSharingActions={false}
                       onSharePrivately={openPrivateShare}
-                      onAskJovie={
-                        askJovieAction &&
-                        'onClick' in askJovieAction &&
-                        !askJovieAction.disabled
-                          ? askJovieAction.onClick
-                          : undefined
-                      }
+                      askInMenu
                       preview={
                         hasVerifiedLibraryAudioPreview(current) ? (
                           <PreviewActionButton
@@ -2516,175 +2538,155 @@ function AssetDrawer({
                       {current.description}
                     </p>
                   ) : null}
-                  <dl>
-                    {isTake ? null : (
-                      <MetadataRow
-                        label='Approval'
-                        value={
-                          <ApprovalStatusEditor
-                            asset={current}
-                            profileId={profileId}
-                            disabled={!open}
-                            saving={approvalSavingIds.has(current.id)}
-                            onStatusChange={onApprovalStatusChange}
-                          />
-                        }
-                      />
-                    )}
-                    {current.releaseDate ? (
-                      <MetadataRow
-                        label={
-                          workKind === 'video'
-                            ? 'Published'
-                            : isMerch || workKind === 'document'
-                              ? 'Updated'
-                              : 'Release Date'
-                        }
-                        value={formatLibraryReleaseDateTitle(
-                          current.releaseDate
-                        )}
-                      />
-                    ) : null}
-                    {isMerch ? (
-                      <>
-                        {current.productType ? (
-                          <MetadataRow
-                            label='Product'
-                            value={capitalizeFirst(current.productType)}
-                          />
-                        ) : null}
-                        {current.sellabilityLabel ? (
-                          <MetadataRow
-                            label='Availability'
-                            value={current.sellabilityLabel}
-                          />
-                        ) : null}
-                        {current.salePriceLabel ? (
-                          <MetadataRow
-                            label='Price'
-                            value={current.salePriceLabel}
-                          />
-                        ) : null}
-                        {current.profitLabel ? (
-                          <MetadataRow
-                            label='Estimated Profit'
-                            value={current.profitLabel}
-                          />
-                        ) : null}
-                      </>
-                    ) : (
-                      <>
-                        {current.genres.length > 0 ? (
-                          <MetadataRow
-                            label='Genres'
-                            value={current.genres.join(', ')}
-                          />
-                        ) : null}
-                        {current.label || current.distributor ? (
-                          <MetadataRow
-                            label='Label'
-                            value={current.label ?? current.distributor}
-                          />
-                        ) : null}
-                        {current.upc ? (
-                          <MetadataRow label='UPC' value={current.upc} />
-                        ) : null}
-                        {current.primaryIsrc ? (
-                          <MetadataRow
-                            label='ISRC'
-                            value={current.primaryIsrc}
-                          />
-                        ) : null}
-                        {workKind === 'video' && current.privacyStatus ? (
-                          <MetadataRow
-                            label='Video Access'
-                            value={capitalizeFirst(current.privacyStatus)}
-                          />
-                        ) : null}
-                        {workKind === 'document' && current.documentStage ? (
-                          <MetadataRow
-                            label='Stage'
-                            value={capitalizeFirst(
-                              current.documentStage.replaceAll('_', ' ')
-                            )}
-                          />
-                        ) : null}
-                      </>
-                    )}
-                    {!isMerch && current.source ? (
-                      <MetadataRow
-                        label='Source'
-                        value={capitalizeFirst(current.source.provider)}
-                      />
-                    ) : null}
-                  </dl>
-                  {presentation && !isDocument ? (
-                    <dl data-testid='work-inspector-presentation'>
-                      {workKind === 'release' ? (
+                  <div>
+                    <dl>
+                      {isTake ||
+                      (workKind === 'release' &&
+                        current.status === 'released' &&
+                        isLibraryReleaseApprovedForPublic(
+                          current.approvalStatus
+                        )) ? null : (
                         <MetadataRow
-                          label='Link Access'
+                          label='Approval'
                           value={
-                            <div>
-                              <LibraryLinkAccess
-                                disabled={
-                                  !profileId || savingVisibility.has(current.id)
-                                }
-                                value={current.profileVisibility}
-                                onValueChange={value => {
-                                  void onVisibilityChange(
-                                    current,
-                                    value === 'visible' ? 'visible' : 'hidden'
-                                  );
-                                }}
-                              />
-                              <p className='system-b-library-meta-text text-secondary-token'>
-                                {releaseLinkBlocker(current) ??
-                                  'Anyone can open it'}
-                              </p>
-                            </div>
+                            <ApprovalStatusEditor
+                              asset={current}
+                              profileId={profileId}
+                              disabled={!open}
+                              saving={approvalSavingIds.has(current.id)}
+                              onStatusChange={onApprovalStatusChange}
+                            />
                           }
                         />
-                      ) : (
+                      )}
+                      {current.releaseDate ? (
+                        <MetadataRow
+                          label={
+                            workKind === 'video'
+                              ? 'Published'
+                              : isMerch || workKind === 'document'
+                                ? 'Updated'
+                                : 'Release Date'
+                          }
+                          value={formatLibraryReleaseDateTitle(
+                            current.releaseDate
+                          )}
+                        />
+                      ) : null}
+                      {isMerch ? (
                         <>
-                          {!isMerch ? (
+                          {current.productType ? (
                             <MetadataRow
-                              label='Link Access'
-                              value={
-                                current.share
-                                  ? capitalizeFirst(current.share.visibility)
-                                  : 'Unknown'
-                              }
+                              label='Product'
+                              value={capitalizeFirst(current.productType)}
                             />
                           ) : null}
-                          <MetadataRow
-                            label='Profile'
-                            value={
-                              presentation.profileVisibility === 'visible'
-                                ? 'Shown on profile'
-                                : 'Hidden from profile'
-                            }
-                          />
+                          {current.sellabilityLabel ? (
+                            <MetadataRow
+                              label='Availability'
+                              value={current.sellabilityLabel}
+                            />
+                          ) : null}
+                          {current.salePriceLabel ? (
+                            <MetadataRow
+                              label='Price'
+                              value={current.salePriceLabel}
+                            />
+                          ) : null}
+                          {current.profitLabel ? (
+                            <MetadataRow
+                              label='Estimated Profit'
+                              value={current.profitLabel}
+                            />
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          {current.genres.length > 0 ? (
+                            <MetadataRow
+                              label='Genres'
+                              value={current.genres.join(', ')}
+                            />
+                          ) : null}
+                          {current.label || current.distributor ? (
+                            <MetadataRow
+                              label='Label'
+                              value={current.label ?? current.distributor}
+                            />
+                          ) : null}
+                          {current.upc ? (
+                            <MetadataRow label='UPC' value={current.upc} />
+                          ) : null}
+                          {current.primaryIsrc ? (
+                            <MetadataRow
+                              label='ISRC'
+                              value={current.primaryIsrc}
+                            />
+                          ) : null}
+                          {workKind === 'video' && current.privacyStatus ? (
+                            <MetadataRow
+                              label='Video Access'
+                              value={capitalizeFirst(current.privacyStatus)}
+                            />
+                          ) : null}
+                          {workKind === 'document' && current.documentStage ? (
+                            <MetadataRow
+                              label='Stage'
+                              value={capitalizeFirst(
+                                current.documentStage.replaceAll('_', ' ')
+                              )}
+                            />
+                          ) : null}
                         </>
                       )}
-                      <MetadataRow
-                        label='Page Action'
-                        value={presentation.primaryVisitorAction}
-                      />
-                      {/* field-once-ok: row and Destinations section are exclusive */}
-                      {showDestinationsSection ? null : (
+                      {!isMerch && current.source ? (
                         <MetadataRow
-                          label='Destinations'
-                          value={
-                            presentation.destinationState === 'connected'
-                              ? presentation.destinations.join(', ')
-                              : presentation.destinationState === 'disconnected'
-                                ? 'Disconnected'
-                                : 'Not supported'
-                          }
+                          label='Source'
+                          value={capitalizeFirst(current.source.provider)}
                         />
-                      )}
+                      ) : null}
                     </dl>
-                  ) : null}
+                    {presentation && !isDocument ? (
+                      <dl data-testid='work-inspector-presentation'>
+                        {workKind === 'release' ? null : (
+                          <>
+                            {!isMerch ? (
+                              <MetadataRow
+                                label='Link Access'
+                                value={
+                                  current.share
+                                    ? capitalizeFirst(current.share.visibility)
+                                    : 'Unknown'
+                                }
+                              />
+                            ) : null}
+                            <MetadataRow
+                              label='Profile'
+                              value={
+                                presentation.profileVisibility === 'visible'
+                                  ? 'Shown on profile'
+                                  : 'Hidden from profile'
+                              }
+                            />
+                          </>
+                        )}
+                        {/* field-once-ok: row and Destinations section are exclusive */}
+                        {showDestinationsSection ? null : (
+                          <MetadataRow
+                            label='Destinations'
+                            value={
+                              presentation.destinationState === 'connected'
+                                ? presentation.destinations.join(', ')
+                                : presentation.destinationState ===
+                                    'disconnected'
+                                  ? 'Disconnected'
+                                  : 'Not supported'
+                            }
+                          />
+                        )}
+                      </dl>
+                    ) : null}
+                  </div>
                   {contextualBlockers.length > 0 ? (
                     <div className='space-y-1 border-l-2 border-warning pl-2'>
                       {contextualBlockers.map(blocker => (
@@ -2769,15 +2771,13 @@ function AssetDrawer({
                 ) : null}
 
                 {workKind === 'release' && !current.source ? (
-                  <InspectorSection title='Creator videos'>
-                    <CreatorPlacementsPanel
-                      key={current.id}
-                      profileId={profileId}
-                      releaseId={current.id}
-                      disabled={!open}
-                      closedTabIndex={closedTabIndex}
-                    />
-                  </InspectorSection>
+                  <CreatorPlacementsPanel
+                    key={current.id}
+                    profileId={profileId}
+                    releaseId={current.id}
+                    disabled={!open}
+                    closedTabIndex={closedTabIndex}
+                  />
                 ) : null}
 
                 <WorkInspectorDocumentsAndActivity
@@ -3181,19 +3181,27 @@ export function LibrarySurface({
     setPills([]);
   }
 
-  function openAsset(id: string) {
-    if (!drawerOpen) {
-      const opener = document.activeElement;
-      inspectorOpenerRef.current =
-        opener instanceof HTMLElement && opener !== document.body
-          ? opener
-          : null;
-    }
-    setSelectedId(id);
-    setDrawerOpen(true);
-  }
+  const [selection, setSelection] = useState<InspectorSelection>({
+    objectId: null,
+    tab: 'overview',
+  });
+  const openAsset = useCallback(
+    (id: string) => {
+      if (!drawerOpen) {
+        const opener = document.activeElement;
+        inspectorOpenerRef.current =
+          opener instanceof HTMLElement && opener !== document.body
+            ? opener
+            : null;
+      }
+      setSelectedId(id);
+      setDrawerOpen(true);
+    },
+    [drawerOpen]
+  );
 
   const closeAssetDrawer = useCallback(() => {
+    setSelection(previous => ({ ...previous, action: undefined }));
     setDrawerOpen(false);
     const opener = inspectorOpenerRef.current;
     if (opener?.isConnected) opener.focus({ preventScroll: true });
@@ -3439,6 +3447,13 @@ export function LibrarySurface({
     [router, founderChatMode]
   );
 
+  const openShareAction = useCallback(
+    (objectId: string, action: 'files' | 'reset') => {
+      openAsset(objectId);
+      setSelection({ objectId, tab: 'overview', action });
+    },
+    [openAsset]
+  );
   const getContextMenuItems = useCallback<LibraryContextMenuBuilder>(
     asset =>
       libraryEntityActionsToContextMenuItems(
@@ -3447,6 +3462,12 @@ export function LibrarySurface({
           profileId,
           isPreviewPlaying: playingPreviewId === asset.id,
           isApprovalSaving: approvalSavingIds.has(asset.id),
+          onShareFiles: artistHandle
+            ? () => openShareAction(asset.id, 'files')
+            : undefined,
+          onResetAccess: artistHandle
+            ? () => openShareAction(asset.id, 'reset')
+            : undefined,
           profileVisibility: {
             value: asset.profileVisibility,
             isSaving: savingVisibilityIds.has(asset.id),
@@ -3464,6 +3485,8 @@ export function LibrarySurface({
       ),
     [
       approvalSavingIds,
+      artistHandle,
+      openShareAction,
       handleAskJovie,
       handleApprovalStatusChange,
       handleLifecycleChange,
@@ -3646,6 +3669,8 @@ export function LibrarySurface({
     () => (
       <MediaViewer.LibraryMediaViewerScope value={mediaViewer.open}>
         <AssetDrawer
+          selection={selection}
+          setSelection={setSelection}
           asset={selectedAsset}
           open={drawerOpen}
           onClose={closeAssetDrawer}
@@ -3698,6 +3723,7 @@ export function LibrarySurface({
       profileId,
       relationships,
       selectedAsset,
+      selection,
       workLaunches,
     ]
   );
@@ -3759,6 +3785,16 @@ export function LibrarySurface({
       {mediaViewer.dialog}
       <div
         id='library-catalog-panel'
+        onPointerOutCapture={event => {
+          // Keep Radix from refocusing the parent when entering its flipped submenu.
+          const { target, relatedTarget: next } = event;
+          if (!(target instanceof Element) || !(next instanceof Element))
+            return;
+          const trigger = target.closest('[aria-haspopup="menu"]');
+          const id = trigger?.getAttribute('aria-controls');
+          if (id && next.closest('[role="menu"]')?.id === id)
+            event.preventDefault();
+        }}
         role='tabpanel'
         aria-labelledby={`library-stage-${stage}-tab`}
         data-testid='library-content-frame'

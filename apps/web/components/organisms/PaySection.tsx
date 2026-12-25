@@ -5,7 +5,10 @@ import { Button, CompositeField, HostDrawnInput } from '@jovie/ui';
 import { useEffect, useRef, useState } from 'react';
 import { AmountSelector } from '@/components/atoms/AmountSelector';
 import { toast } from '@/components/feedback';
-import { isAllowedVenmoUrl } from '@/features/profile/utils/venmo';
+import {
+  buildVenmoPaymentUrl,
+  isAllowedVenmoUrl,
+} from '@/features/profile/utils/venmo';
 import { ActionDial } from '@/features/release/ActionDial';
 import { track } from '@/lib/analytics';
 import { captureError } from '@/lib/error-tracking';
@@ -130,7 +133,8 @@ export function PaySection({
 
   const handleVenmoPayment = (amount: number) => {
     if (!venmoLink) return;
-    if (!isAllowedVenmoUrl(venmoLink)) {
+    const paymentUrl = buildVenmoPaymentUrl(venmoLink, amount);
+    if (!paymentUrl) {
       track('tip_handoff_failed', {
         reason: 'invalid_venmo_url',
         handle,
@@ -140,10 +144,10 @@ export function PaySection({
       return;
     }
 
-    const sep = venmoLink.includes('?') ? '&' : '?';
-    const url = `${venmoLink}${sep}utm_amount=${amount}&utm_username=${encodeURIComponent(
-      venmoUsername ?? ''
-    )}`;
+    const target = new URL(paymentUrl);
+    target.searchParams.set('utm_amount', String(amount));
+    target.searchParams.set('utm_username', venmoUsername ?? '');
+    const url = target.href;
 
     // @ts-expect-error - joviePixel is set by JoviePixel component
     if (globalThis.joviePixel?.track) {

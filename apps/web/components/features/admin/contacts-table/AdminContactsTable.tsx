@@ -31,6 +31,10 @@ import {
   type ContactLifecycleStage,
   getContactLifecycleStageLabel,
 } from '@/lib/contacts/lifecycle';
+import {
+  formatHandleForDisplay,
+  personDisplayName,
+} from '@/lib/contacts/person-display-name';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import {
@@ -135,7 +139,8 @@ const ADMIN_CONTACT_COLUMNS = [
     header: 'Name',
     cell: ({ row }) => (
       <PersonCell
-        name={row.original.displayName ?? row.original.email ?? '—'}
+        name={personDisplayName(row.original)}
+        anonymous={!row.original.avatarUrl}
         avatarUrl={row.original.avatarUrl}
       />
     ),
@@ -148,10 +153,7 @@ const ADMIN_CONTACT_COLUMNS = [
   }),
   adminContactColumn.accessor('handle', {
     header: 'Handle',
-    cell: ({ getValue }) => {
-      const handle = getValue();
-      return handle ? `@${handle}` : '—';
-    },
+    cell: ({ getValue }) => formatHandleForDisplay(getValue()) ?? '—',
     size: 140,
   }),
   adminContactColumn.accessor('stage', {
@@ -416,12 +418,7 @@ function ContactDetailPanel({
       entityHeader={
         contact ? (
           <EntityHeader
-            title={
-              contact.displayName ??
-              contact.email ??
-              contact.handle ??
-              'Unknown'
-            }
+            title={personDisplayName(contact)}
             subtitle={contact.email ?? contact.handle ?? contact.dedupeKey}
             meta={
               <div className='flex items-center gap-2'>

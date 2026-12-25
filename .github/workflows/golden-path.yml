@@ -229,12 +229,18 @@ jobs:
 
           PORT=3250 node .next/standalone/apps/web/server.js &
           SERVER_PID=$!
-          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          # Only the controlled provider cases need the fallback engine that
+          # mounts Turnstile. Keep real signup and starter sends on the default.
+          ONBOARDING_SYSTEM1_ENGINE=off PORT=3251 node .next/standalone/apps/web/server.js &
+          VERIFICATION_PID=$!
+          trap 'kill "$SERVER_PID" "$VERIFICATION_PID" 2>/dev/null || true' EXIT
 
           SERVER_READY=false
           for ((i = 1; i <= 30; i++)); do
             kill -0 "$SERVER_PID" 2>/dev/null || { echo "Standalone server died"; exit 1; }
-            if curl -sf http://localhost:3250 > /dev/null 2>&1; then
+            kill -0 "$VERIFICATION_PID" 2>/dev/null || { echo "Verification server died"; exit 1; }
+            if curl -sf http://localhost:3250 > /dev/null 2>&1 &&
+               curl -sf http://localhost:3251 > /dev/null 2>&1; then
               SERVER_READY=true
               break
             fi
@@ -259,6 +265,7 @@ jobs:
           JOURNEY_EXIT=$?
           # Unset the journey report path so surfaces cannot overwrite it.
           unset JOURNEY_EVIDENCE_REPORT
+          export GOLDEN_PATH_VERIFICATION_URL=http://localhost:3251
           BASE_URL=http://localhost:3250 E2E_SKIP_WEB_SERVER=1 \
             node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
             pnpm --filter @jovie/web run test:e2e:golden-path:surfaces

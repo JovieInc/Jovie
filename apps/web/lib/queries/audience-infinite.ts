@@ -30,7 +30,7 @@ interface UseAudienceInfiniteQueryParams {
   direction: 'asc' | 'desc';
   filters: AudienceFilters;
   pageSize?: number;
-  initialData?: { rows: AudienceMember[]; total: number | null };
+  initialData?: AudiencePageResponse;
 }
 
 /**
@@ -123,7 +123,7 @@ export function useAudienceInfiniteQuery({
     initialPageParam: 'first' as string,
     initialData: initialData
       ? {
-          pages: [{ rows: initialData.rows, total: initialData.total }],
+          pages: [initialData],
           pageParams: ['first' as string],
         }
       : undefined,
