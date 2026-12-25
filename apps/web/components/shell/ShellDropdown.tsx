@@ -15,10 +15,9 @@
 // Entity hover: rows rendered via .EntityItem reveal an EntityPopover next
 // to the row after a 200ms hover delay (or instantly on keyboard focus).
 // One popover at a time; pointer-bridge between row and popover.
+import { CompositeField, HostDrawnInput, PlainButton } from '@jovie/ui';
 import {
-  CompositeField,
   dropdownMenuContentClasses,
-  HostDrawnInput,
   MENU_CHECK_SLOT,
   MENU_ITEM_BASE,
   MENU_ITEM_DESTRUCTIVE,
@@ -26,8 +25,7 @@ import {
   MENU_SEARCH_FIELD_BASE,
   MENU_SEARCH_PREFIX_BASE,
   MENU_SEPARATOR_BASE,
-  PlainButton,
-} from '@jovie/ui';
+} from '@jovie/ui/lib/dropdown-styles';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronRight, Link2, Search, X } from 'lucide-react';
 import {
