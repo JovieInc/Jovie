@@ -38,3 +38,6 @@
 [data-testid="audience-member-sidebar"][data-rail-presentation="push"] > div {
   max-width: 100% !important;
 }
+.audience-workspace :is(th, thead) {
+  box-shadow: none;
+}
