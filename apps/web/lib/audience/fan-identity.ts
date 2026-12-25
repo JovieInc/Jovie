@@ -20,7 +20,7 @@ export function fanSignupQuery(
   return drizzleSql`
     INSERT INTO audience_members (creator_profile_id, fingerprint, type, display_name,
       email, phone, visits, attribution_source, intent_level, tags)
-    SELECT ${artist}, ${`fan:${key}`}, ${type}, 'Subscriber', ${email}, ${phone}, 0,
+    SELECT ${artist}, ${`contact:${key}`}, ${type}, 'Subscriber', ${email}, ${phone}, 0,
       ${promo ? 'promo_download' : null}, ${promo ? 'high' : 'low'},
       ${promo ? '["promo"]' : '[]'}::jsonb
     WHERE NOT EXISTS (SELECT 1 FROM audience_members
