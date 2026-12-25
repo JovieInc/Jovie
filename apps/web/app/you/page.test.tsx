@@ -67,6 +67,7 @@ describe('/you claim page', () => {
       'app/you/page.tsx',
       'app/you/ClaimYouPage.tsx',
       'app/you/claim-you-copy.ts',
+      'app/you/claim-you.css',
       'app/u/page.tsx',
     ]
       .map(path => readFileSync(resolve(process.cwd(), path), 'utf8'))
@@ -75,6 +76,12 @@ describe('/you claim page', () => {
     expect(source).toContain('Claim your profile.');
     expect(source).toContain('Find your artist on Spotify.');
     expect(source).toContain("Your name's on it.");
+    expect(source).toContain('Every release gets');
+    expect(source).toContain('its own link.');
+    expect(source).toContain('claim-you-release-crop');
+    expect(source).toContain('signup-glow.webp');
+    expect(source).toContain('release-glow.webp');
+    expect(source).toContain('hero-bottom-fade.png');
     expect(source).toContain('getPublicPriceClaim');
     expect(source).toContain('FREE_CLAIM.displayName');
     expect(source).not.toMatch(/your page/i);

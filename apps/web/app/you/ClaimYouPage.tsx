@@ -35,6 +35,14 @@ function ClaimYouBackdrop({ src }: Readonly<{ src: string }>) {
   );
 }
 
+function ClaimYouGlow({ src }: Readonly<{ src: string }>) {
+  return (
+    <div className='claim-you-glow' aria-hidden='true'>
+      <Image src={src} alt='' fill sizes='(min-width: 768px) 56rem, 140vw' />
+    </div>
+  );
+}
+
 export function ClaimYouPage() {
   return (
     <div className='claim-you-page' data-testid='claim-you-page'>
@@ -82,9 +90,10 @@ export function ClaimYouPage() {
         </section>
 
         <section
-          className='claim-you-screen claim-you-screen-split'
+          className='claim-you-screen claim-you-screen-split claim-you-screen-signup'
           data-testid='claim-you-screen-signup'
         >
+          <ClaimYouGlow src={CLAIM_YOU_BACKDROPS.signup} />
           <div className='claim-you-screen-inner'>
             <div className='claim-you-copy'>
               <h2 className='claim-you-heading claim-you-heading-mid text-balance'>
@@ -94,35 +103,41 @@ export function ClaimYouPage() {
                 {CLAIM_YOU_COPY.signup.body}
               </p>
             </div>
-            <div className='claim-you-product'>
+            <div className='claim-you-product claim-you-product-signup'>
               <MarketingPhoneImage
                 scenarioId={CLAIM_YOU_SCREENSHOTS.signup}
                 altOverride='The Get updates sheet on a Jovie profile.'
-                sizes='(min-width: 768px) 352px, 80vw'
+                sizes='(min-width: 768px) 480px, 100vw'
               />
             </div>
           </div>
         </section>
 
         <section
-          className='claim-you-screen claim-you-screen-split'
+          className='claim-you-screen claim-you-screen-split claim-you-screen-release'
           data-testid='claim-you-screen-release'
         >
+          <ClaimYouGlow src={CLAIM_YOU_BACKDROPS.release} />
           <div className='claim-you-screen-inner'>
             <div className='claim-you-copy'>
-              <h2 className='claim-you-heading claim-you-heading-mid text-balance'>
-                {CLAIM_YOU_COPY.release.heading}
+              <h2 className='claim-you-heading claim-you-heading-release text-balance'>
+                <span className='claim-you-heading-line'>
+                  Every release gets
+                </span>{' '}
+                <span className='claim-you-heading-line'>its own link.</span>
               </h2>
               <p className='claim-you-body text-pretty'>
                 {CLAIM_YOU_COPY.release.body}
               </p>
             </div>
-            <div className='claim-you-product'>
-              <MarketingPhoneImage
-                scenarioId={CLAIM_YOU_SCREENSHOTS.release}
-                altOverride='The Night Ferry release page, with one Listen action.'
-                sizes='(min-width: 768px) 352px, 80vw'
-              />
+            <div className='claim-you-product claim-you-product-release'>
+              <div className='claim-you-release-crop'>
+                <MarketingPhoneImage
+                  scenarioId={CLAIM_YOU_SCREENSHOTS.release}
+                  altOverride='The Night Ferry release page, with one Listen action.'
+                  sizes='(min-width: 768px) 372px, 300px'
+                />
+              </div>
             </div>
           </div>
         </section>

@@ -38,4 +38,6 @@ export const CLAIM_YOU_SCREENSHOTS = {
 export const CLAIM_YOU_BACKDROPS = {
   hero: '/img/claim-page/white-building-blur.webp?v=3',
   close: '/img/claim-page/night-ferry-blur.webp?v=3',
+  signup: '/img/claim-page/signup-glow.webp?v=3',
+  release: '/img/claim-page/release-glow.webp?v=3',
 } as const;
