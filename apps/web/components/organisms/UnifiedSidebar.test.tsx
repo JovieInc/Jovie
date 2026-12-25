@@ -237,6 +237,9 @@ describe('UnifiedSidebar one search row (JOV-16959)', () => {
       pathname: APP_ROUTES.SETTINGS,
       section: 'settings',
     });
+    const back = screen.getByRole('link', { name: 'Back to App' });
+    expect(back.closest('[data-sidebar-brand-row]')).toBeNull();
+    expect(back).toHaveAttribute('href', APP_ROUTES.DASHBOARD);
     expect(document.querySelector('[data-sidebar-search-row]')).toBeNull();
   });
 });

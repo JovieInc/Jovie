@@ -142,6 +142,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Dashboard: Story = {};
 
+export const Chat: Story = {
+  parameters: { nextjs: { navigation: { pathname: APP_ROUTES.CHAT } } },
+};
+
 /** Folded: the global icons stay exactly where the open sidebar draws them. */
 export const Folded: Story = {
   parameters: { sidebarOpen: false },
