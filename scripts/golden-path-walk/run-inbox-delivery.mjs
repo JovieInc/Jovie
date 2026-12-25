@@ -13,7 +13,6 @@ import { tsImport } from 'tsx/esm/api';
 const ORIGIN = 'https://jov.ie';
 const LEASE_OWNER = 'inbox-delivery';
 const WALK_LIMIT_MS = 5 * 60_000;
-const SETTINGS = ['CRON_SECRET', 'RESEND_RECEIVING_API_KEY'];
 
 /**
  * Lease an address and sign up once. The lease is released early only when no
@@ -27,9 +26,12 @@ const SETTINGS = ['CRON_SECRET', 'RESEND_RECEIVING_API_KEY'];
  * }} deps
  */
 export async function runInboxDelivery({ env, lease, walk, print, runId }) {
-  const missing = SETTINGS.filter(name => !env[name]?.trim());
-  if (missing.length > 0) {
-    print(`result: blocked; missing ${missing.join(', ')}`);
+  if (!env.RESEND_RECEIVING_API_KEY?.trim()) {
+    print('result: not set up yet');
+    return 'unconfigured';
+  }
+  if (!env.CRON_SECRET?.trim()) {
+    print('result: blocked; lease authentication unavailable');
     return false;
   }
   let leased;
@@ -48,14 +50,13 @@ export async function runInboxDelivery({ env, lease, walk, print, runId }) {
     return false;
   }
   let passed = false;
-  let settled = false;
+
   try {
     if (
       !/^signup\+synthetic-canary-[a-f0-9]{20}@inbound\.jov\.ie$/u.test(
         leased.email
       )
     ) {
-      settled = true;
       print('result: blocked; the leased address is not on the canary inbox');
     } else {
       const { deliveryMs, exitCode } = await walk(leased.email);
@@ -64,7 +65,7 @@ export async function runInboxDelivery({ env, lease, walk, print, runId }) {
         Number.isSafeInteger(deliveryMs) &&
         (deliveryMs ?? -1) >= 0 &&
         deliveryMs < 120_000;
-      settled = passed;
+
       print(
         passed
           ? `result: an emailed code signed up a new account; delivered in ${deliveryMs} ms`
@@ -74,7 +75,7 @@ export async function runInboxDelivery({ env, lease, walk, print, runId }) {
   } catch {
     print('result: failed');
   }
-  if (!settled) {
+  if (!passed) {
     print('test account: kept until its lease expires within an hour');
     return false;
   }
@@ -86,6 +87,7 @@ export async function runInboxDelivery({ env, lease, walk, print, runId }) {
     print('test account: released for cleanup');
   } catch {
     print('test account: not released; its lease expires within an hour');
+    return false;
   }
   return passed;
 }
@@ -162,7 +164,7 @@ async function main() {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   main().then(
     passed => {
-      process.exitCode = passed ? 0 : 1;
+      process.exitCode = passed === true || passed === 'unconfigured' ? 0 : 1;
     },
     () => {
       process.stdout.write('result: failed before the walk could report\n');

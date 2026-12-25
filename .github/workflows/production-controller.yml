@@ -941,12 +941,10 @@ jobs:
     secrets: inherit
   inbox-delivery:
     needs: production-release
-    if: ${{ always() && vars.INBOX_DELIVERY_ENABLED == 'true' && needs.production-release.result == 'success' && needs.production-release.outputs.released == 'true' }}
+    if: ${{ always() && needs.production-release.result == 'success' && needs.production-release.outputs.released == 'true' }}
     uses: ./.github/workflows/inbox-delivery-proof.yml
     secrets:
       DOPPLER_TOKEN_PRD: ${{ secrets.DOPPLER_TOKEN_PRD }}
-      RESEND_RECEIVING_API_KEY: ${{ secrets.RESEND_RECEIVING_API_KEY }}
-      LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
   production-public-profile-alias-gate:
     name: Production public-profile alias usable-result gate
     needs: [authorize-production, production-release]

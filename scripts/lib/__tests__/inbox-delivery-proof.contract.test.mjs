@@ -50,14 +50,12 @@ describe('inbox delivery proof', () => {
     ]);
   });
 
-  it('is blocked, naming the setting, before leasing', async () => {
+  it('reports missing receiving setup without leasing or claiming a pass', async () => {
     const { lines, deps, passed } = run({
       env: { ...env, RESEND_RECEIVING_API_KEY: ' ' },
     });
-    expect(await passed).toBe(false);
-    expect(lines).toEqual([
-      'result: blocked; missing RESEND_RECEIVING_API_KEY',
-    ]);
+    expect(await passed).toBe('unconfigured');
+    expect(lines).toEqual(['result: not set up yet']);
     expect(deps.lease).not.toHaveBeenCalled();
   });
 
@@ -79,7 +77,7 @@ describe('inbox delivery proof', () => {
     'browse-ready+synthetic-prodcert-lfixture@jov.ie',
     'signup+synthetic-canary-pool003@canary.example.test',
     'signup+synthetic-canary-pool001@example.test',
-  ])('rejects an untrusted recipient and releases it', async email => {
+  ])('never marks an untrusted recipient successful', async email => {
     const { lines, deps, passed } = run({
       lease: vi.fn(async () => ({
         email,
@@ -91,11 +89,17 @@ describe('inbox delivery proof', () => {
     expect(deps.walk).not.toHaveBeenCalled();
     expect(lines).toEqual([
       'result: blocked; the leased address is not on the canary inbox',
-      'test account: released for cleanup',
+      'test account: kept until its lease expires within an hour',
     ]);
   });
 
+  it('fails without the lease credential once the inbox is configured', async () => {
+    const { passed, deps } = run({ env: { ...env, CRON_SECRET: '' } });
+    expect(await passed).toBe(false);
+    expect(deps.lease).not.toHaveBeenCalled();
+  });
   it.each([
+    ['late mail', async () => ({ deliveryMs: 120_001, exitCode: 0 })],
     ['a failed browser run', async () => ({ deliveryMs: 2400, exitCode: 1 })],
     [
       'a killed browser run',
@@ -121,20 +125,28 @@ describe('inbox delivery proof', () => {
     }
   );
 
-  it('uses the release output and existing event only while enabled', () => {
+  it('uses released builds, trusted main mail changes and the existing clock', () => {
     const controller = read('.github/workflows/production-controller.yml');
     const workflow = read('.github/workflows/inbox-delivery-proof.yml');
     expect(controller).toContain(
       "needs.production-release.outputs.released == 'true' }}\n    uses: ./.github/workflows/inbox-delivery-proof.yml"
     );
     expect(workflow).toContain('clock_prod_golden_path_cert');
-    expect(workflow).toContain("vars.INBOX_DELIVERY_ENABLED == 'true'");
+    expect(workflow).toContain('branches: [main]');
+    expect(workflow).toContain('apps/web/lib/email/templates/auth-otp.ts');
+    expect(workflow).not.toContain('pull_request');
+    expect(workflow + controller).not.toContain(
+      'secrets.RESEND_RECEIVING_API_KEY'
+    );
+    expect(workflow).toContain('--no-exit-on-missing-only-secrets');
     expect(workflow).not.toContain('schedule:');
   });
   it('stays out of release certification and never gets a database', () => {
     const workflow = read('.github/workflows/inbox-delivery-proof.yml');
     expect(workflow).not.toMatch(/DATABASE_URL|PROD_CERT|BETTER_AUTH_SECRET/u);
-    expect(workflow).toContain('--only-secrets=CRON_SECRET --no-fallback');
+    expect(workflow).toContain(
+      '--only-secrets=CRON_SECRET,RESEND_RECEIVING_API_KEY'
+    );
     for (const path of [
       '.github/workflows/postdeploy-probes.yml',
       'scripts/lib/prod-cert-probes.mjs',

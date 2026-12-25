@@ -1,24 +1,31 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main against https://jov.ie. Signs up one leased address on the canary inbox with an emailed code and releases the lease, or lets it expire after a failed run. No database access. The lease secret and the Resend read credential are scoped to the proof step. A failed clock run files one deduplicated Linear repair issue. No deploy, alias, merge, flag or GitHub mutation, no certification receipt and no artifact upload.
+# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main against https://jov.ie. Signs up one leased address on the canary inbox with an emailed code and releases the lease, or lets it expire after a failed run. No database access. The lease secret and the Resend read credential are scoped to the proof step. The existing frequent job reconciles unfinished proof leases into the same delivery repair. No deploy, alias, merge, flag or GitHub mutation, no certification receipt and no artifact upload.
 # removal-trigger: Delete once sign-in email delivery is proven by a provider-side receipt.
 name: Inbox Delivery Proof
 
 # Does a sign-in email arrive and sign up a new account on production? Runs on
-# the existing 12-hour certification clock event, separately from release
+# releases, merged mail changes and the existing clock, separately from release
 # certification: it writes no receipt there and blocks no release. It proves
 # nothing about admission or Google sign-in.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/lib/auth/email-otp-sender.ts'
+      - 'apps/web/lib/auth/better-auth.ts'
+      - 'apps/web/lib/email/templates/auth-otp.ts'
+      - 'apps/web/lib/email/layout.ts'
+      - 'apps/web/lib/email/gateway/**'
+      - 'apps/web/lib/email/send.ts'
+      - 'apps/web/lib/email/stream*'
+      - 'apps/web/lib/utils/email.ts'
   repository_dispatch:
     types: [clock_prod_golden_path_cert]
   workflow_call:
     secrets:
       DOPPLER_TOKEN_PRD:
-        required: true
-      RESEND_RECEIVING_API_KEY:
-        required: true
-      LINEAR_API_KEY:
         required: true
 
 permissions:
@@ -27,67 +34,36 @@ permissions:
 jobs:
   proof:
     name: Emailed code signs up a new account
-    if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' && vars.INBOX_DELIVERY_ENABLED == 'true' }}
+    if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' && contains(fromJSON('["push","repository_dispatch","workflow_run","workflow_dispatch"]'), github.event_name) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Report disabled setup
+        if: ${{ vars.INBOX_DELIVERY_ENABLED != 'true' }}
+        run: echo 'Inbox delivery is not set up yet' >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-node-pnpm
-      - uses: ./.github/actions/setup-playwright
+      - if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' }}
+        uses: ./.github/actions/setup-node-pnpm
+      - if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' }}
+        uses: ./.github/actions/setup-playwright
         with:
           visual_baselines: 'false'
-      - uses: ./.github/actions/setup-doppler
+      - if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' }}
+        uses: ./.github/actions/setup-doppler
 
       - name: Sign up once with an emailed code
+        if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' }}
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
-          RESEND_RECEIVING_API_KEY: ${{ secrets.RESEND_RECEIVING_API_KEY }}
         run: |
           set -euo pipefail
           test -n "${DOPPLER_TOKEN:-}"
           doppler run --project jovie-web --config prd \
-            --only-secrets=CRON_SECRET --no-fallback -- env -u DOPPLER_TOKEN \
+            --only-secrets=CRON_SECRET,RESEND_RECEIVING_API_KEY --no-exit-on-missing-only-secrets --no-fallback -- env -u DOPPLER_TOKEN \
               node scripts/golden-path-walk/run-inbox-delivery.mjs
-
-  report-outcome:
-    # Nothing fails without a repair or a success (Tim 2026-11-22): a red run
-    # opens or updates one remediation issue, and the next green resolves it.
-    name: Report outcome
-    needs: [proof]
-    if: ${{ always() && github.ref == 'refs/heads/main' && needs.proof.result != 'skipped' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # sparse-closure: .nvmrc packages/api-client
-          sparse-checkout: |
-            .github/actions/prime-node-toolcache
-            .github/actions/report-outcome
-            .nvmrc
-            packages/api-client
-            scripts/lib/linear-cooldown.mjs
-            scripts/lib/linear-issue-evidence.mjs
-            scripts/lib/linear-issue-intake.mjs
-            scripts/lib/linear-retry.mjs
-            scripts/lib/queue-critical-repairs.mjs
-            scripts/lib/remediation-incident-groups.mjs
-            scripts/lib/remediation-recurrence.mjs
-            scripts/lib/remediation-resolution.mjs
-            scripts/lib/remediation-signal.mjs
-            scripts/lib/workflow-outcome-proof.mjs
-            scripts/remediation-signal-intake.mjs
-          sparse-checkout-cone-mode: false
-      - uses: ./.github/actions/report-outcome
-        with:
-          results: ${{ toJSON(needs) }}
-          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
-          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
