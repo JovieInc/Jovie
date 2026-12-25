@@ -36,85 +36,43 @@
   justify-content: center;
 }
 
-/* The panel streams in after the media shell. An empty media box leaves
-   the light only as tall as its insets, and the light then grows to its
-   settled size (CLS 0.067 on /product/utm-links at 1440). Link analytics
-   can also paint a taller first panel and then shrink. These lock the
-   settled media height, so the light keeps that size from the first
-   paint. The phone kind already holds its height on the phone window. */
+/* The server sends the light or backdrop immediately after the panel.
+   Reserve space only until that sibling arrives. The complete panel uses
+   the actual row heights, including any wrapping in the visitor's font. */
 .marketing-feature-hero[data-hero-kind="panel"]
-  .marketing-feature-hero__media[data-hero-media="utm-links-panel"] {
-  height: 556px;
-  min-height: 556px;
-  max-height: 556px;
+  .marketing-feature-hero__media:not(
+    :has(> .marketing-feature-hero__panel + *)
+  ) {
+  min-height: var(--panel-loading-height, 0px);
 }
 
-.marketing-feature-hero[data-hero-kind="panel"]
-  .marketing-feature-hero__media[data-hero-media="dsp-links-panel"] {
-  height: 244px;
-  min-height: 244px;
-  max-height: 244px;
+.marketing-feature-hero__media[data-hero-media="utm-links-panel"] {
+  --panel-loading-height: 556px;
 }
 
-.marketing-feature-hero[data-hero-kind="panel"]
-  .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
-  height: 210px;
-  min-height: 210px;
-  max-height: 210px;
+.marketing-feature-hero__media[data-hero-media="dsp-links-panel"] {
+  --panel-loading-height: 244px;
 }
 
-.marketing-feature-hero[data-hero-kind="panel"]
-  .marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
-  height: 262px;
-  min-height: 262px;
-  max-height: 262px;
+.marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+  --panel-loading-height: 210px;
 }
 
-.marketing-feature-hero[data-hero-kind="panel"]
-  .marketing-feature-hero__media[data-hero-media="release-scheduling-panel"] {
-  height: 280px;
-  min-height: 280px;
-  max-height: 280px;
+.marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
+  --panel-loading-height: 250px;
 }
 
-.marketing-feature-hero[data-hero-kind="panel"]
-  .marketing-feature-hero__media[data-hero-media="command-palette-panel"] {
-  height: 426px;
-  min-height: 426px;
-  max-height: 426px;
+.marketing-feature-hero__media[data-hero-media="release-scheduling-panel"] {
+  --panel-loading-height: 280px;
 }
 
-/* Below the panel's full width, track names and analytics labels wrap.
-   Reserve the extra lines before streaming and allow taller text to grow. */
-@media (width < 382px) {
-  .marketing-feature-hero[data-hero-kind="panel"]
-    .marketing-feature-hero__media:is(
-      [data-hero-media="isrc-panel"],
-      [data-hero-media="link-analytics-panel"]
-    ) {
-    height: auto;
-    max-height: none;
-  }
+.marketing-feature-hero__media[data-hero-media="command-palette-panel"] {
+  --panel-loading-height: 426px;
 }
 
 @media (width < 348px) {
-  .marketing-feature-hero[data-hero-kind="panel"]
-    .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
-    min-height: 226px;
-  }
-}
-
-@media (width < 340px) {
-  .marketing-feature-hero[data-hero-kind="panel"]
-    .marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
-    min-height: 266px;
-  }
-}
-
-@media (width < 318px) {
-  .marketing-feature-hero[data-hero-kind="panel"]
-    .marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
-    min-height: 280px;
+  .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+    --panel-loading-height: 226px;
   }
 }
 
@@ -242,46 +200,28 @@
     justify-content: flex-end;
   }
 
-  .marketing-feature-hero[data-hero-kind="panel"]
-    .marketing-feature-hero__media[data-hero-media="utm-links-panel"] {
-    height: 490px;
-    min-height: 490px;
-    max-height: 490px;
+  .marketing-feature-hero__media[data-hero-media="utm-links-panel"] {
+    --panel-loading-height: 490px;
   }
 
-  .marketing-feature-hero[data-hero-kind="panel"]
-    .marketing-feature-hero__media[data-hero-media="dsp-links-panel"] {
-    height: 365px;
-    min-height: 365px;
-    max-height: 365px;
+  .marketing-feature-hero__media[data-hero-media="dsp-links-panel"] {
+    --panel-loading-height: 365px;
   }
 
-  .marketing-feature-hero[data-hero-kind="panel"]
-    .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
-    height: 314px;
-    min-height: 314px;
-    max-height: 314px;
+  .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+    --panel-loading-height: 314px;
   }
 
-  .marketing-feature-hero[data-hero-kind="panel"]
-    .marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
-    height: 392px;
-    min-height: 392px;
-    max-height: 392px;
+  .marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
+    --panel-loading-height: 374px;
   }
 
-  .marketing-feature-hero[data-hero-kind="panel"]
-    .marketing-feature-hero__media[data-hero-media="release-scheduling-panel"] {
-    height: 392px;
-    min-height: 392px;
-    max-height: 392px;
+  .marketing-feature-hero__media[data-hero-media="release-scheduling-panel"] {
+    --panel-loading-height: 392px;
   }
 
-  .marketing-feature-hero[data-hero-kind="panel"]
-    .marketing-feature-hero__media[data-hero-media="command-palette-panel"] {
-    height: 638px;
-    min-height: 638px;
-    max-height: 638px;
+  .marketing-feature-hero__media[data-hero-media="command-palette-panel"] {
+    --panel-loading-height: 638px;
   }
 
   /* The phone sits on the bottom edge of the first screen. */

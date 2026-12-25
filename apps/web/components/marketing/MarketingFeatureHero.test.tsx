@@ -178,11 +178,12 @@ describe('MarketingFeatureHero', () => {
       join(__dirname, 'MarketingFeatureHero.css'),
       'utf8'
     );
+    expect(css).toContain('min-height: var(--panel-loading-height, 0px)');
     const panels = [
       ['utm-links-panel', '556px', '490px'],
       ['dsp-links-panel', '244px', '365px'],
       ['isrc-panel', '210px', '314px'],
-      ['link-analytics-panel', '262px', '392px'],
+      ['link-analytics-panel', '250px', '374px'],
       ['release-scheduling-panel', '280px', '392px'],
       ['command-palette-panel', '426px', '638px'],
     ] as const;
@@ -192,7 +193,7 @@ describe('MarketingFeatureHero', () => {
     for (const [id, narrow, wide] of panels) {
       const reserved = (cssText: string, size: string) =>
         new RegExp(
-          `data-hero-media="${id}"\\]\\s*\\{\\s*height:\\s*${size};\\s*min-height:\\s*${size};\\s*max-height:\\s*${size};`
+          `data-hero-media="${id}"\\]\\s*\\{\\s*--panel-loading-height:\\s*${size};`
         ).test(cssText);
       expect(reserved(narrowCss, narrow), `${id} narrow reserved height`).toBe(
         true

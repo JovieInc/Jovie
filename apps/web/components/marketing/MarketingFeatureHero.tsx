@@ -68,14 +68,15 @@ function HeroMedia({
   backdrop?: ReactElement;
   children: ReactNode;
 }>) {
+  const background = backdrop ?? (
+    <div aria-hidden='true' className='marketing-feature-hero__light' />
+  );
   return (
     <div
       className='marketing-feature-hero__media'
       data-hero-media={mediaTestId}
     >
-      {backdrop ?? (
-        <div aria-hidden='true' className='marketing-feature-hero__light' />
-      )}
+      {kind === 'phone' && background}
       {kind === 'phone' ? (
         <div className='marketing-feature-hero__phone'>
           <MobileWebScreen testId={mediaTestId}>{children}</MobileWebScreen>
@@ -88,6 +89,9 @@ function HeroMedia({
           {children}
         </div>
       )}
+      {/* After the panel so its closing tag has arrived before the light
+          paints and the temporary height reservation is released. */}
+      {kind === 'panel' && background}
     </div>
   );
 }
