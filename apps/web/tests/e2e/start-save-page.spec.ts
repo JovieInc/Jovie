@@ -284,6 +284,13 @@ for (const width of [390, 1440]) {
         };
         await expect(page.locator('[data-auth-email-method]')).toBeEnabled();
         await frame('Save your page');
+        const preview = page.getByTestId('onboarding-live-page');
+        await expect(preview).toBeVisible();
+        await expect(preview.locator('img')).toHaveCount(0);
+        await expect(preview.getByText('Get Updates')).toHaveCSS(
+          'height',
+          '34px'
+        );
         await back.click();
         await expect(next).toBeEnabled();
         await next.click();
@@ -304,6 +311,12 @@ for (const width of [390, 1440]) {
         });
         await openEmail.click();
         await frame('What’s your email?');
+        const input = page.getByLabel('Email', { exact: true });
+        await expect(input).toBeFocused();
+        await expect(input).toHaveCSS(
+          'font-size',
+          width === 390 ? '24px' : '28px'
+        );
         await back.click();
         await openEmail.click();
         const send = async () => {
@@ -314,6 +327,14 @@ for (const width of [390, 1440]) {
         };
         await send();
         await frame('Check your email');
+        const positions = await page
+          .locator('fieldset > div')
+          .evaluateAll(boxes =>
+            boxes.map(box => box.getBoundingClientRect().x)
+          );
+        expect(positions).toHaveLength(6);
+        for (const [index, x] of positions.entries())
+          expect(x - positions[0]).toBe(index * 38);
         await back.click();
         await send();
         const first = page.getByLabel('Digit 1 of 6');

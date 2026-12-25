@@ -2,7 +2,7 @@
 
 import { Button } from '@jovie/ui';
 import type { FormEvent } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AuthInput, FormError, OtpInput } from '@/features/auth/atoms';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
 import { trackFunnelStep } from '@/lib/analytics/signup-funnel-client';
@@ -89,14 +89,16 @@ export function EmailCodeAuthForm({
   const [isPending, setIsPending] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const inSetup = Boolean(savePage);
-  const emailInputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    // Adopt any value typed before hydration before the controlled field renders again.
-    const input = emailInputRef.current;
-    if (input) setEmailAddress(input.value);
-    if (inSetup) input?.focus();
-    setIsHydrated(true);
-  }, [inSetup]);
+  const emailInputRef = useCallback(
+    (input: HTMLInputElement | null) => {
+      if (!input) return;
+      // Adopt pre-hydration input and focus during the tap that opened email.
+      setEmailAddress(input.value);
+      if (inSetup) input.focus({ preventScroll: true });
+      setIsHydrated(true);
+    },
+    [inSetup]
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
 
@@ -390,7 +392,7 @@ export function EmailCodeAuthForm({
             disabled={isPending || resendCooldown > 0}
             onClick={handleResendCode}
           >
-            {SETUP_RESEND_LABEL}
+            {isPending ? 'Signing in…' : SETUP_RESEND_LABEL}
             {resendCooldown > 0 ? (
               <span className='sr-only'> available in {resendCooldown}s</span>
             ) : null}
