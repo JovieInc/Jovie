@@ -236,7 +236,9 @@ export async function prepareGoldenPathEmailOtp(
 
 // Funnel rows deliberately carry no user identifier. Only the serial test
 // database isolates this synthetic signup. Never count a shared preview.
-export async function observeSetupCompletion(sql: ReturnType<typeof neon>) {
+export async function observeSetupCompletion(
+  sql: ReturnType<typeof neon<false, false>>
+) {
   if (isPreviewCertification()) return async () => {};
   const [start] = await sql`SELECT clock_timestamp()::text AS boundary`;
   return async () => {

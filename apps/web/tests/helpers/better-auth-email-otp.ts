@@ -104,12 +104,10 @@ export async function prepareBetterAuthEmailOtp(
 
   if (options.recovery) {
     if (resumeSetup) await reloadStep('Check your email');
-    await page
-      .getByRole('button', {
-        name: inSetup ? 'Back' : 'Change email',
-        exact: true,
-      })
-      .click();
+    const changeEmail = inSetup
+      ? page.getByRole('button', { name: 'Back', exact: true })
+      : page.getByRole('button', { name: 'Change email', exact: true });
+    await changeEmail.click();
     await expect(
       page.locator('[data-auth-email-code-step="email"]')
     ).toBeVisible({ timeout });
@@ -126,9 +124,9 @@ export async function prepareBetterAuthEmailOtp(
     ).toBeVisible({ timeout });
 
     if (options.recovery.resendCode) {
-      const resendButton = page.getByRole('button', {
-        name: inSetup ? /^Send a new code/ : 'Resend Verification Code',
-      });
+      const resendButton = inSetup
+        ? page.getByRole('button', { name: /^Send a new code/ })
+        : page.getByRole('button', { name: 'Resend Verification Code' });
       await expect(resendButton).toBeVisible({ timeout: 35_000 });
       await expect(resendButton).toBeEnabled({ timeout: 35000 });
       const resendResponse = page.waitForResponse(

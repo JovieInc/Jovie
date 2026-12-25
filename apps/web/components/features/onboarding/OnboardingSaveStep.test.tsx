@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import { firstVisit, OnboardingSaveStep } from './OnboardingSaveStep';
 import { savePreview, terminalNextStep } from './onboardingChatHelpers';
@@ -52,19 +53,23 @@ it('restores the pending step without another send and walks back to the confirm
   heading('Save your page');
   expect(screen.getByText('jov.ie/noravale')).toBeVisible();
   await next();
+  await expectNoA11yViolations(save.container);
   save.unmount();
   const email = mount();
   heading('What’s your email?');
   expect(screen.queryByText('Page preview')).toBeNull();
   await next();
+  await expectNoA11yViolations(email.container);
   email.unmount();
-  mount();
+  const code = mount();
   heading('Check your email');
+  await expectNoA11yViolations(code.container);
   expect(screen.getByText(/nora@example.com/)).toBeVisible();
   await next();
   expect(screen.getByRole('alert')).toHaveTextContent(
     'That code didn’t match. Use the newest email'
   );
+  await expectNoA11yViolations(code.container);
   previous();
   heading('What’s your email?');
   previous();
