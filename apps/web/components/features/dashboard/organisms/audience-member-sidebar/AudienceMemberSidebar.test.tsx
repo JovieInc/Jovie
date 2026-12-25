@@ -69,6 +69,9 @@ describe('AudienceMemberSidebar certificate', () => {
     const { container } = renderSidebar(member);
 
     expect(screen.getByTestId('audience-details-card')).toBeInTheDocument();
+    expect(screen.getByTestId('audience-member-header-card')).not.toHaveClass(
+      'px-3'
+    );
     expect(screen.getByTestId('audience-member-header-card')).toHaveTextContent(
       'Avery Stone'
     );

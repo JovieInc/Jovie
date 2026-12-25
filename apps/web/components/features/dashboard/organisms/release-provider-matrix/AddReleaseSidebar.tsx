@@ -269,11 +269,11 @@ function AddReleaseSidebarForm({
       }
       entityHeader={
         <DrawerSurfaceCard
-          variant='card'
+          variant='flat'
           className='overflow-hidden'
           testId='add-release-header-card'
         >
-          <div className='p-3'>
+          <div className='py-3'>
             <EntityHeader
               eyebrow='Release preview'
               stableLayout
@@ -322,8 +322,11 @@ function AddReleaseSidebarForm({
         </DrawerSurfaceCard>
       }
     >
-      <DrawerSurfaceCard variant='card' className='overflow-hidden'>
-        <div className='space-y-3.5 p-3' data-testid='add-release-details-card'>
+      <DrawerSurfaceCard variant='flat' className='overflow-hidden'>
+        <div
+          className='space-y-3.5 py-3'
+          data-testid='add-release-details-card'
+        >
           <p className='text-2xs font-semibold leading-none tracking-tight text-tertiary-token'>
             Details
           </p>
