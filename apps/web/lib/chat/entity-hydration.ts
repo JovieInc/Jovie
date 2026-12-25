@@ -71,7 +71,7 @@ function describeOwnedRelease(release: ReleaseContext): string {
   const noun = releaseTypeNoun(release.releaseType);
   const date = formatReleaseDate(release.releaseDate);
   const facts: string[] = [];
-  if (date) facts.push(`released ${date}`);
+  if (date) facts.push(`release date ${date}`);
   if (release.totalTracks > 0) {
     const trackLabel = release.totalTracks === 1 ? 'track' : 'tracks';
     facts.push(`${release.totalTracks} ${trackLabel}`);
