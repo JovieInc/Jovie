@@ -31,6 +31,8 @@ import {
 } from './claim-profile-settings';
 import { deriveClaimedOnboardingStateFromMessageRows } from './claimed-state';
 
+export { savePrivateCatalog };
+
 const DSP_DISCOVERY_PROVIDERS = [
   'apple_music',
   'deezer',

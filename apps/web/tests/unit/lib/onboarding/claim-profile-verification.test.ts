@@ -7,10 +7,8 @@ import {
 } from '@/lib/claim/claim-verification';
 
 const scheduleImport = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/onboarding/catalog-preview.server', () => ({
-  savePrivateCatalog: vi.fn(),
-}));
 vi.mock('@/lib/onboarding/catalog-import.server', () => ({
+  savePrivateCatalog: vi.fn(),
   scheduleOnboardingCatalogImport: scheduleImport,
 }));
 

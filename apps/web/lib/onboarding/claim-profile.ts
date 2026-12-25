@@ -26,7 +26,10 @@ import { captureError } from '@/lib/error-tracking';
 import { isHandleUniqueViolation } from '@/lib/errors/onboarding';
 import { isMusicfetchVendorUnavailable } from '@/lib/musicfetch/errors';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
-import { scheduleOnboardingCatalogImport } from '@/lib/onboarding/catalog-import.server';
+import {
+  savePrivateCatalog,
+  scheduleOnboardingCatalogImport,
+} from '@/lib/onboarding/catalog-import.server';
 import {
   buildImportedProfileFields,
   buildOnboardingSettings,
@@ -425,9 +428,6 @@ async function persistClaimedProfileWithHandleRetry({
             waitlistEntryId,
           });
           if (startPrivateImport && matchedArtist) {
-            const { savePrivateCatalog } = await import(
-              './catalog-preview.server'
-            );
             await savePrivateCatalog(
               tx,
               persisted.profileId,

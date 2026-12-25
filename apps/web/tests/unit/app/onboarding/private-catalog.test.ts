@@ -18,6 +18,7 @@ import type { DbOrTransaction } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
 import { discogReleases, discogReleaseTracks } from '@/lib/db/schema/content';
+import { ingestionJobs } from '@/lib/db/schema/ingestion';
 import { socialLinks } from '@/lib/db/schema/links';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { getReleasesForProfile } from '@/lib/discography/queries';
@@ -27,40 +28,29 @@ import { materializeClaimedOnboardingProfile } from '@/lib/onboarding/claim-prof
 import { calculateRequiredProfileCompletion } from '@/lib/profile/completion';
 import { mapReleaseToViewModel } from '@/lib/releases/release-view-models';
 
-vi.mock('next/navigation', async actual =>
-  actual<typeof import('next/navigation')>()
-);
+vi.unmock('next/navigation');
+vi.hoisted(() => {
+  vi.stubEnv('DATABASE_URL', 'postgresql://localhost/in_memory');
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockRejectedValue(new Error('Offline fixture'))
+  );
+});
 const h = vi.hoisted(() => ({
   client: null as unknown as PGlite,
   db: null as unknown as ReturnType<typeof drizzle>,
   after: [] as (() => Promise<void>)[],
   catalog: vi.fn(),
   viewer: null as string | null,
-  retry: vi.fn(async (_payload: unknown) => null),
-  sync: vi.fn(),
 }));
-vi.mock('@/lib/env-server', async original => {
-  const mod = await original<typeof import('@/lib/env-server')>();
-  return {
-    ...mod,
-    env: { ...mod.env, DATABASE_URL: 'postgresql://localhost/in_memory' },
-  };
-});
 vi.mock('@/lib/db', async () => {
   const { PGlite } = await import('@electric-sql/pglite');
   const { drizzle } = await import('drizzle-orm/pglite');
   h.client = new PGlite();
   h.db = drizzle(h.client);
-  return { db: h.db };
+  const { applyRlsTransactionUser } = await import('@/lib/db/client/session');
+  return { db: h.db, applyRlsTransactionUser };
 });
-vi.mock('@/lib/auth/session', () => ({
-  withDbSessionTx: (fn: (tx: unknown) => Promise<unknown>) =>
-    h.db.transaction(tx => fn(tx)),
-}));
-vi.mock('@/lib/ingestion/session', () => ({
-  withSystemIngestionSession: (fn: (tx: unknown) => Promise<unknown>) =>
-    h.db.transaction(tx => fn(tx)),
-}));
 vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: async () => ({ userId: h.viewer }),
 }));
@@ -70,42 +60,12 @@ vi.mock('@/lib/next/schedule-after', () => ({
 vi.mock('@/lib/claim/claim-verification.server', () => ({
   requestClaimVerification: vi.fn(),
 }));
-vi.mock('@/lib/onboarding/claim-side-effects', () => ({
-  recordClaimedStage: vi.fn(),
-}));
-vi.mock('@/lib/tasks/chat-work-record', () => ({
-  ensureChatWorkRecord: vi.fn(),
-}));
-vi.mock('@/lib/acquisition/artist-offer-funnel.server', () => ({
-  recordArtistOfferStage: vi.fn(),
-}));
-vi.mock('@/lib/analytics/signup-funnel.server', () => ({
-  recordFunnelStep: vi.fn(),
-}));
-vi.mock('@/lib/onboarding/spotify-import-retry', async actual => ({
-  ...(await actual<typeof import('@/lib/onboarding/spotify-import-retry')>()),
-  enqueueSpotifyImportRetry: h.retry,
-}));
-vi.mock('@/lib/cache/releases', () => ({ invalidateReleaseCaches: vi.fn() }));
-vi.mock('@/lib/cache/profile', () => ({
-  invalidateProfileCache: vi.fn(),
-  invalidateSocialLinksCache: vi.fn(),
-}));
-vi.mock('@/lib/discography/spotify-import', async actual => ({
-  ...(await actual<typeof import('@/lib/discography/spotify-import')>()),
-  syncReleasesFromSpotify: h.sync,
-}));
 vi.mock('@/lib/spotify', async actual => ({
   ...(await actual<typeof import('@/lib/spotify')>()),
   getSpotifyArtistAlbums: h.catalog,
   getSpotifyAlbums: async () => [album],
   getSpotifyTracks: async () => [],
 }));
-vi.mock('@/lib/error-tracking', () => ({
-  captureError: vi.fn(),
-  captureWarning: vi.fn(),
-}));
-
 const artist = {
   id: 'FictionalSun0000000001',
   name: 'Fictional Sun',
@@ -162,6 +122,7 @@ beforeAll(async () => {
 }, 180000);
 afterAll(async () => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   await h.client.close();
 });
 beforeEach(async () => {
@@ -171,6 +132,11 @@ beforeEach(async () => {
   );
 });
 
+const retries = () =>
+  h.db
+    .select()
+    .from(ingestionJobs)
+    .where(eq(ingestionJobs.jobType, 'spotify_import_retry'));
 const releasesOf = (id: string) =>
   h.db
     .select()
@@ -278,7 +244,7 @@ it('opens two private accounts from one lookup before the network finishes, then
   expect(h.after).toHaveLength(4);
   await h.after.shift()?.();
   await h.after.shift()?.();
-  expect(h.retry).not.toHaveBeenCalled();
+  expect(await retries()).toHaveLength(0);
   expect(await h.db.select().from(discogReleaseTracks)).toHaveLength(1);
   expect((await getReleasesForProfile(first.profileId))[0].totalTracks).toBe(1);
   await h.db.insert(discogReleases).values({
@@ -316,6 +282,7 @@ it('opens two private accounts from one lookup before the network finishes, then
       spotifyUrl: null,
     },
   ]);
+  h.catalog.mockResolvedValueOnce({ albums: [], total: 1, complete: false });
   expect(await decide(second.profileId, 'approve')).toMatchObject({
     outcome: 'decided',
   });
@@ -326,7 +293,7 @@ it('opens two private accounts from one lookup before the network finishes, then
       .where(eq(creatorProfiles.spotifyId, artist.id))
   ).toMatchObject([{ id: second.profileId }]);
   for (const job of h.after) await job();
-  expect(h.catalog).toHaveBeenCalledTimes(1);
+  expect(h.catalog).toHaveBeenCalledTimes(2);
 });
 
 it('rehydrates a legacy owner once, even from two stale reads, and retries a failed import', async () => {
@@ -358,13 +325,14 @@ it('rehydrates a legacy owner once, even from two stale reads, and retries a fai
   await h.after.shift()?.();
   h.catalog.mockRejectedValueOnce(new Error('Spotify offline'));
   await h.after.shift()?.();
-  expect(h.retry).toHaveBeenCalledWith({
+  const [{ payload }] = await retries();
+  expect(payload).toMatchObject({
     creatorProfileId: profileId,
     privateUserId: userId,
     spotifyArtistId: artist.id,
   });
   expect(await releasesOf(profileId)).toMatchObject([{ title: song.title }]);
-  const payload = h.retry.mock.calls[0][0];
+
   expect(await processSpotifyImportRetryJob(payload)).toMatchObject({
     outcome: 'imported',
   });
@@ -375,24 +343,13 @@ it('rehydrates a legacy owner once, even from two stale reads, and retries a fai
 });
 
 vi.mock('@sentry/nextjs', () => ({
+  getClient: vi.fn(),
   logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() },
   startSpan: (_: unknown, run: (span: unknown) => unknown) =>
     run({ setAttribute: vi.fn() }),
   addBreadcrumb: vi.fn(),
   captureMessage: vi.fn(),
   captureException: vi.fn(),
-}));
-vi.mock('next/cache', () => ({
-  unstable_cache: (fn: unknown) => fn,
-  revalidateTag: vi.fn(),
-}));
-vi.mock('@/lib/rate-limit', () => ({
-  publicArtistApiLimiter: { limit: async () => ({ success: true }) },
-  createRateLimitHeaders: () => ({}),
-  getClientIP: () => '127.0.0.1',
-}));
-vi.mock('@/lib/share/image-utils', () => ({
-  loadSatoshiFont: async () => new ArrayBuffer(1),
 }));
 vi.mock('next/og', () => ({
   ImageResponse: class extends Response {
@@ -408,17 +365,6 @@ vi.mock('@neondatabase/serverless', async actual => ({
       (await h.client.query(sql, args)).rows,
   }),
 }));
-vi.mock('@/lib/blog/getBlogPosts', () => ({
-  getBlogPosts: async () => [],
-  isBlogPostIndexable: vi.fn(),
-}));
-vi.mock('@/lib/changelog-source', () => ({
-  getChangelogReleases: async () => [],
-}));
-vi.mock('@/lib/engineering-publication', () => ({
-  getPublishedEngineeringStories: async () => [],
-}));
-
 it('keeps profile, release, smart link, previews, search, sitemap and API private for anonymous and unrelated sessions', async () => {
   vi.stubEnv('DATABASE_URL', 'postgresql://localhost/in_memory');
   const username = 'thirdsun';

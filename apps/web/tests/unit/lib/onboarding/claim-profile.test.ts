@@ -180,10 +180,8 @@ vi.mock('@/lib/onboarding/reserved-handle', () => ({
 }));
 
 const mockScheduleCatalogImport = vi.hoisted(() => vi.fn(() => true));
-vi.mock('@/lib/onboarding/catalog-preview.server', () => ({
-  savePrivateCatalog: vi.fn(),
-}));
 vi.mock('@/lib/onboarding/catalog-import.server', () => ({
+  savePrivateCatalog: vi.fn(),
   scheduleOnboardingCatalogImport: mockScheduleCatalogImport,
 }));
 
