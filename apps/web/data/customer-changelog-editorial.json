@@ -2,7 +2,8 @@
   "schema": "customer-changelog-editorial/v1",
   "entries": {
     "customer-update:claim-alias-you-u": {
-      "headline": "Claim your profile from /you or /u"
+      "headline": "Claim your profile at /you or /u",
+      "lead": "Both links open the claim form even if you use capital letters or add tracking tags. You can’t use “you” or “u” as your handle."
     },
     "customer-update:public-waitlist-pro-claim": {
       "headline": "Old waitlist links open profile claim",
