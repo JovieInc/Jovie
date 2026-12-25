@@ -276,7 +276,8 @@ export async function resumePrivateCatalog(
       profile.id,
       id,
       preview?.releases ?? [],
-      artist ? match.socialLinks : []
+      artist ? match.socialLinks : [],
+      locked.usernameNormalized
     );
   }
   await tx

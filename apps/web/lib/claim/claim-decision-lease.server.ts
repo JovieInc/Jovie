@@ -152,7 +152,12 @@ export async function recordRejection(
     const { removePrivateCatalog } = await import(
       '@/lib/onboarding/catalog-preview.server'
     );
-    await removePrivateCatalog(tx, profileId, receipt.artistId);
+    await removePrivateCatalog(
+      tx,
+      profileId,
+      receipt.artistId,
+      profile.usernameNormalized
+    );
     const {
       privateCatalog: _receipt,
       onboarding,

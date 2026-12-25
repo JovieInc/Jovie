@@ -433,7 +433,8 @@ async function persistClaimedProfileWithHandleRetry({
               persisted.profileId,
               matchedArtist.id,
               state.catalogPreview?.releases ?? [],
-              state.socialLinks
+              state.socialLinks,
+              handle
             );
           }
           return { ...persisted, startPrivateImport };

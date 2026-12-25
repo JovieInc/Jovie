@@ -4,7 +4,15 @@ import type { PGlite } from '@electric-sql/pglite';
 import { eq } from 'drizzle-orm';
 import type { drizzle } from 'drizzle-orm/pglite';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { getProfileAndLinks } from '@/app/[username]/_lib/public-profile-loader';
+import { getCreatorByUsername } from '@/app/[username]/[slug]/_lib/data';
+import { GET as songPreview } from '@/app/[username]/[slug]/opengraph-image/route';
+import { GET as profilePreview } from '@/app/[username]/opengraph-image/route';
+import { GET as search } from '@/app/api/profile/search/route';
+import { GET as api } from '@/app/api/v1/[username]/route';
 import { buildLibraryReleaseAssets } from '@/app/app/(shell)/library/library-data';
+import smartLink from '@/app/r/[slug]/page';
+import sitemap from '@/app/sitemap';
 import { decideClaimVerification } from '@/lib/claim/claim-verification-review.server';
 import type { DbOrTransaction } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
@@ -79,7 +87,10 @@ vi.mock('@/lib/onboarding/spotify-import-retry', async actual => ({
   enqueueSpotifyImportRetry: h.retry,
 }));
 vi.mock('@/lib/cache/releases', () => ({ invalidateReleaseCaches: vi.fn() }));
-vi.mock('@/lib/cache/profile', () => ({ invalidateProfileCache: vi.fn() }));
+vi.mock('@/lib/cache/profile', () => ({
+  invalidateProfileCache: vi.fn(),
+  invalidateSocialLinksCache: vi.fn(),
+}));
 vi.mock('@/lib/discography/spotify-import', async actual => ({
   ...(await actual<typeof import('@/lib/discography/spotify-import')>()),
   syncReleasesFromSpotify: h.sync,
@@ -159,6 +170,12 @@ beforeEach(async () => {
     'TRUNCATE chat_messages,chat_conversations,creator_profiles,users CASCADE'
   );
 });
+
+const releasesOf = (id: string) =>
+  h.db
+    .select()
+    .from(discogReleases)
+    .where(eq(discogReleases.creatorProfileId, id));
 
 async function claim(handle: string, followers: number) {
   const [user] = await h.db
@@ -258,7 +275,8 @@ it('opens two private accounts from one lookup before the network finishes, then
     ).toMatchObject([{ url: artist.url }]);
   }
   expect(h.catalog).not.toHaveBeenCalled();
-  expect(h.after).toHaveLength(2);
+  expect(h.after).toHaveLength(4);
+  await h.after.shift()?.();
   await h.after.shift()?.();
   expect(h.retry).not.toHaveBeenCalled();
   expect(await h.db.select().from(discogReleaseTracks)).toHaveLength(1);
@@ -282,12 +300,9 @@ it('opens two private accounts from one lookup before the network finishes, then
   expect(await decide(first.profileId, 'reject')).toMatchObject({
     outcome: 'decided',
   });
-  expect(
-    await h.db
-      .select()
-      .from(discogReleases)
-      .where(eq(discogReleases.creatorProfileId, first.profileId))
-  ).toMatchObject([{ title: 'My own song' }]);
+  expect(await releasesOf(first.profileId)).toMatchObject([
+    { title: 'My own song' },
+  ]);
   expect(
     await h.db
       .select()
@@ -310,7 +325,7 @@ it('opens two private accounts from one lookup before the network finishes, then
       .from(creatorProfiles)
       .where(eq(creatorProfiles.spotifyId, artist.id))
   ).toMatchObject([{ id: second.profileId }]);
-  await h.after.shift()?.();
+  for (const job of h.after) await job();
   expect(h.catalog).toHaveBeenCalledTimes(1);
 });
 
@@ -339,7 +354,8 @@ it('rehydrates a legacy owner once, even from two stale reads, and retries a fai
     spotifyUrl: artist.url,
   });
   await open();
-  expect(h.after).toHaveLength(1);
+  expect(h.after).toHaveLength(2);
+  await h.after.shift()?.();
   h.catalog.mockRejectedValueOnce(new Error('Spotify offline'));
   await h.after.shift()?.();
   expect(h.retry).toHaveBeenCalledWith({
@@ -347,12 +363,7 @@ it('rehydrates a legacy owner once, even from two stale reads, and retries a fai
     privateUserId: userId,
     spotifyArtistId: artist.id,
   });
-  expect(
-    await h.db
-      .select()
-      .from(discogReleases)
-      .where(eq(discogReleases.creatorProfileId, profileId))
-  ).toMatchObject([{ title: song.title }]);
+  expect(await releasesOf(profileId)).toMatchObject([{ title: song.title }]);
   const payload = h.retry.mock.calls[0][0];
   expect(await processSpotifyImportRetryJob(payload)).toMatchObject({
     outcome: 'imported',
@@ -412,32 +423,14 @@ it('keeps profile, release, smart link, previews, search, sitemap and API privat
   vi.stubEnv('DATABASE_URL', 'postgresql://localhost/in_memory');
   const username = 'thirdsun';
   const { profileId } = await claim(username, 75000);
-  const [release] = await h.db
-    .select()
-    .from(discogReleases)
-    .where(eq(discogReleases.creatorProfileId, profileId));
+  const [release] = await releasesOf(profileId);
   const { slug } = release;
   const [stranger] = await h.db
     .insert(users)
     .values({ email: 'observer@example.test', userStatus: 'waitlist_approved' })
     .returning();
   const params = Promise.resolve({ username, slug });
-  const { getProfileAndLinks } = await import(
-    '@/app/[username]/_lib/public-profile-loader'
-  );
-  const { getCreatorByUsername } = await import(
-    '@/app/[username]/[slug]/_lib/data'
-  );
-  const { default: smartLink } = await import('@/app/r/[slug]/page');
-  const { GET: profilePreview } = await import(
-    '@/app/[username]/opengraph-image/route'
-  );
-  const { GET: songPreview } = await import(
-    '@/app/[username]/[slug]/opengraph-image/route'
-  );
-  const { GET: search } = await import('@/app/api/profile/search/route');
-  const { GET: api } = await import('@/app/api/v1/[username]/route');
-  const { default: sitemap } = await import('@/app/sitemap');
+
   for (const viewer of [null, stranger.id]) {
     h.viewer = viewer;
     const request = new Request('http://localhost/' + username + '?q=thirdsun');

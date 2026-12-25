@@ -1,5 +1,6 @@
 import 'server-only';
 import { and, sql as drizzleSql, eq } from 'drizzle-orm';
+import { invalidateSocialLinksCache } from '@/lib/cache/profile';
 import type { DbOrTransaction } from '@/lib/db';
 import {
   discogRecordings,
@@ -11,6 +12,7 @@ import {
 import { socialLinks } from '@/lib/db/schema/links';
 import { slugify } from '@/lib/discography/slug-policy';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 import type { SpotifyTrack } from '@/lib/spotify';
 import { spotifyClient } from '@/lib/spotify/client';
 import { logger } from '@/lib/utils/logger';
@@ -127,7 +129,8 @@ export async function savePrivateCatalog(
   profileId: string,
   artistId: string,
   albums: readonly PrivateAlbum[],
-  socialUrls?: readonly string[]
+  socialUrls?: readonly string[],
+  handle?: string
 ) {
   if (socialUrls) {
     const links = [
@@ -154,6 +157,7 @@ export async function savePrivateCatalog(
         }))
       )
       .onConflictDoNothing();
+    scheduleAfter(() => invalidateSocialLinksCache(profileId, handle));
   }
   if (!albums.length) return;
   const releases = albums.map(album => {
@@ -290,7 +294,8 @@ export async function savePrivateCatalog(
 export async function removePrivateCatalog(
   tx: DbOrTransaction,
   profileId: string,
-  artistId: string
+  artistId: string,
+  handle: string
 ) {
   await tx
     .delete(socialLinks)
@@ -324,4 +329,5 @@ export async function removePrivateCatalog(
         drizzleSql`NOT EXISTS (SELECT 1 FROM ${discogReleaseTracks} WHERE ${discogReleaseTracks.recordingId} = ${discogRecordings.id})`
       )
     );
+  scheduleAfter(() => invalidateSocialLinksCache(profileId, handle));
 }
