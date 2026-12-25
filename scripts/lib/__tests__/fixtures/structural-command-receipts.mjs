@@ -4,7 +4,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runStructural } from '../../../ci-fast-lanes.mjs';
+import {
+  runStructural,
+  SCRIPT_CONTRACT_VITEST_COMMAND,
+} from '../../../ci-fast-lanes.mjs';
 
 // Registered by the maintained ci-fast-lanes suite, preserving its size cap
 // and the existing structural command inventory.
@@ -35,6 +38,10 @@ describe('structural command receipts', () => {
       expect(queued.length).toBeGreaterThan(0);
       expect(await commands('pull_request', shard)).toEqual(queued);
     }
+    // A nested test inherits the lane flag after the parent consumes its shard.
+    expect(await commands('pull_request', undefined)).not.toContain(
+      SCRIPT_CONTRACT_VITEST_COMMAND
+    );
   });
 
   it.each(['success', 'failure', 'external-stop'])(

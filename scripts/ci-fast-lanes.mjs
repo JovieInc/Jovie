@@ -3022,20 +3022,16 @@ export async function runStructural(opts = {}) {
   // Script contracts run with the operations lane, but they also read web and
   // docs sources. Without operations, run the ones whose derived imports/reads
   // the diff touches (#20922 reddened main through rubric.test.mjs).
-  // Landing events (push to main, merge groups) validate the exact tree the
-  // PR fleet judges. Aff PR script-contracts uses dependency selection
-  // (toolchain-only full); repo-wide ratchets that scan dynamically
-  // (git ls-files + whole-repo scans) can miss on that PR path. #25864's
-  // apps/ios-only landing carried a wall-clock assertion that kept every
-  // open PR's merged-tree guard red for ~53h while main's own push stayed
-  // green (JOV-13095). On landing events run the full lists too, so the
-  // break reds main/merge-group, not PRs on stale heads (JOV-16231).
-  // The merged PR rows must select the queue's full lists even on web-only diffs.
+  // Dynamic repo-wide reads escape dependency selection (JOV-16231). Run
+  // full lists on landing and its merged PR shards. Nested contract tests
+  // inherit ONLY_STRUCTURAL but the outer runner consumes the shard spec.
+  const shardSpec = process.env.CI_FAST_STRUCTURAL_SHARD;
   const fullScriptContracts =
     event === 'push' ||
     event === 'merge_group' ||
     (event === 'pull_request' &&
-      process.env.CI_FAST_ONLY_STRUCTURAL === 'true');
+      process.env.CI_FAST_ONLY_STRUCTURAL === 'true' &&
+      Boolean(shardSpec));
   const dependentScriptTests =
     selected.has('operations') || !changed?.length
       ? []
@@ -3149,7 +3145,6 @@ export async function runStructural(opts = {}) {
   // the pool; the union of shards is exactly the unsharded pool (pinned by
   // the runner's contract suite). Consumed like the split modes so a nested
   // contract run never inherits the filter.
-  const shardSpec = process.env.CI_FAST_STRUCTURAL_SHARD;
   delete process.env.CI_FAST_STRUCTURAL_SHARD;
   const parts = shardSpec
     ? selectStructuralShard(lanesGroupParts, shardSpec)
