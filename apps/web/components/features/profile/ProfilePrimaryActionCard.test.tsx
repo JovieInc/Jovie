@@ -34,6 +34,7 @@ describe('ProfilePrimaryActionCard', () => {
       <ProfilePrimaryActionCard
         artist={PROFILE_STORY_ARTIST}
         tourDates={[]}
+        hasPlayableDestinations={false}
         latestRelease={{
           title: 'Future Glow',
           slug: 'future-glow',
