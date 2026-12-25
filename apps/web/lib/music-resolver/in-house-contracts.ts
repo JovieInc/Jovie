@@ -2,6 +2,9 @@ import type {
   MusicDegradedReason,
   MusicDegradedSource,
 } from './degraded-contract';
+
+export type { MusicDegradedReason, MusicDegradedSource };
+
 import type { ProviderHealth } from './provider-outcome';
 
 export const PROVENANCE_CONFIDENCE = {
