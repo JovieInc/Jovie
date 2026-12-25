@@ -1,4 +1,4 @@
-/** Marketing proof for live jov.ie/you — claimable, never reserved. */
+/** Marketing proof for the reserved /you claim alias (JOV-17949). */
 
 export const YOU_PROOF_FIXTURE_SCHEMA = 'jovie.you-proof-fixture/v1' as const;
 export const YOU_PROOF_FIXTURE_VERSION = 'you-proof/2026-11-20.1' as const;

@@ -72,10 +72,14 @@ export const RESERVED_USERNAMES = [
   'youtube-thumbnails',
 
   // GSC-dead marketing roots — not claimable handles. Status 410 via
-  // public-url-policy.ts. Do not add `product` or `you`: /product is
-  // DESIGN_READY and shipping; /you is the locked claim-card target.
+  // public-url-policy.ts. Do not add `product`: /product is DESIGN_READY
+  // and shipping.
   'music',
   'shows',
+  // Temporary claim aliases (JOV-17949). Nobody can sign up as these while
+  // /you and /u hop to /claim. `u` is also shorter than USERNAME_MIN_LENGTH.
+  'you',
+  'u',
 
   // Legal/company pages
   'about', // also a profile mode route — see PROFILE_MODE_RESERVED_TOKENS
