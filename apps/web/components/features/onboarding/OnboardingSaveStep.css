@@ -168,11 +168,8 @@
 
 figure.system-b-onboarding-live-phone {
   border: 0;
-  background: radial-gradient(
-    ellipse at top left,
-    var(--color-surface-3),
-    var(--color-surface-1)
-  );
+  background: var(--color-surface-1);
+  box-shadow: inset 5rem 4rem 12rem -5rem var(--color-surface-3);
 }
 
 figure.system-b-onboarding-live-phone > div {
