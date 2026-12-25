@@ -54,15 +54,15 @@ const sidebarMenuButtonVariants = cva(
     'disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50',
     // Menu action spacing
     'group-has-[[data-sidebar=menu-action]]/menu-item:pr-8 group-has-[[data-sidebar=menu-actions]]/menu-item:pr-14',
-    // Collapsed icon mode — gap-0 keeps the icon centered while the label
+    // The open contextual index places icons beside its list. The label
     // collapses underneath it.
-    'group-data-[collapsible=icon]:!w-(--sidebar-width-icon) group-data-[collapsible=icon]:!h-7 group-data-[collapsible=icon]:!px-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0',
+    'group-data-sidebar-contextual-rail:!h-7 group-data-sidebar-contextual-rail:!px-0 group-data-sidebar-contextual-rail:justify-center group-data-sidebar-contextual-rail:gap-0',
     // Rail-motion staged label exit (JOV-4522): the label stays mounted and
     // collapses on max-width + opacity + 6px drift in lockstep with the rail
     // allocation, so text never pops to display:none at frame one. Non-label
     // spans still leave the layout instantly.
     '[&>span:is(:last-child,[data-rail-label])]:truncate [&>span:is(:last-child,[data-rail-label])]:max-w-full [&>span:is(:last-child,[data-rail-label])]:overflow-hidden [&>span:is(:last-child,[data-rail-label])]:whitespace-nowrap [&>span:is(:last-child,[data-rail-label])]:transition-[max-width,opacity,transform] [&>span:is(:last-child,[data-rail-label])]:duration-cinematic [&>span:is(:last-child,[data-rail-label])]:ease-cinematic [&>span:is(:last-child,[data-rail-label])]:motion-reduce:transition-none',
-    'group-data-[collapsible=icon]:[&>span:is(:last-child,[data-rail-label])]:max-w-0 group-data-[collapsible=icon]:[&>span:is(:last-child,[data-rail-label])]:opacity-0 group-data-[collapsible=icon]:[&>span:is(:last-child,[data-rail-label])]:-translate-x-1.5 group-data-[collapsible=icon]:[&>span:is(:last-child,[data-rail-label])]:pointer-events-none group-data-[collapsible=icon]:[&>span:not(.sr-only):not(:last-child):not([data-rail-label])]:hidden',
+    'group-data-sidebar-contextual-rail:[&>span:is(:last-child,[data-rail-label])]:max-w-0 group-data-sidebar-contextual-rail:[&>span:is(:last-child,[data-rail-label])]:opacity-0 group-data-sidebar-contextual-rail:[&>span:is(:last-child,[data-rail-label])]:-translate-x-1.5 group-data-sidebar-contextual-rail:[&>span:is(:last-child,[data-rail-label])]:pointer-events-none group-data-sidebar-contextual-rail:[&>span:not(.sr-only):not(:last-child):not([data-rail-label])]:hidden',
     // Icon styling — the shared 16px sidebar icon token.
     '[&>[data-sidebar-icon]]:flex [&>[data-sidebar-icon]]:size-(--app-shell-sidebar-icon-size) [&>[data-sidebar-icon]]:shrink-0 [&>[data-sidebar-icon]]:items-center [&>[data-sidebar-icon]]:justify-center',
     // Icon color snaps instantly with the row (no transition — Linear: instant for icon colors)
@@ -83,7 +83,7 @@ const sidebarMenuButtonVariants = cva(
       size: {
         default: 'h-(--app-shell-sidebar-row-height)',
         sm: 'h-6 text-xs',
-        lg: 'h-8 group-data-[collapsible=icon]:!size-8',
+        lg: 'h-8 group-data-sidebar-contextual-rail:!size-8',
       },
     },
     defaultVariants: {
@@ -176,7 +176,7 @@ export const SidebarMenuActions = React.forwardRef<
     data-sidebar='menu-actions'
     className={cn(
       'absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1',
-      'group-data-[collapsible=icon]:hidden',
+      'group-data-sidebar-contextual-rail:hidden',
       showOnHover &&
         'group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 group-focus-within/menu-item:pointer-events-auto group-hover/menu-item:pointer-events-auto lg:pointer-events-none lg:opacity-0',
       className
@@ -227,7 +227,7 @@ export const SidebarMenuBadge = React.forwardRef<
       'peer-data-[size=sm]/menu-button:text-3xs',
       'peer-data-[size=default]/menu-button:text-2xs',
       'peer-data-[size=lg]/menu-button:text-xs',
-      'group-data-[collapsible=icon]:hidden',
+      'group-data-sidebar-contextual-rail:hidden',
       className
     )}
     {...props}
@@ -252,7 +252,7 @@ export const SidebarMenuSkeleton = React.forwardRef<
       data-sidebar='menu-skeleton'
       className={cn(
         'rounded-md h-7 flex gap-2 px-2 items-center transition-[padding,width] duration-normal ease-interactive',
-        'group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:justify-center',
+        'group-data-sidebar-contextual-rail:px-0 group-data-sidebar-contextual-rail:justify-center',
         className
       )}
       {...props}
@@ -264,7 +264,7 @@ export const SidebarMenuSkeleton = React.forwardRef<
         />
       )}
       <Skeleton
-        className='h-4 flex-1 max-w-[--skeleton-width] transition-opacity duration-subtle group-data-[collapsible=icon]:hidden'
+        className='h-4 flex-1 max-w-[--skeleton-width] transition-opacity duration-subtle group-data-sidebar-contextual-rail:hidden'
         data-sidebar='menu-skeleton-text'
         style={
           {
@@ -286,7 +286,7 @@ export const SidebarMenuSub = React.forwardRef<
     data-sidebar='menu-sub'
     className={cn(
       'ml-4 flex min-w-0 flex-col gap-px border-l border-sidebar-border/60 pl-3 py-0.5',
-      'group-data-[collapsible=icon]:hidden',
+      'group-data-sidebar-contextual-rail:hidden',
       className
     )}
     {...props}
@@ -326,7 +326,7 @@ export const SidebarMenuSubButton = React.forwardRef<
         'data-[active=true]:bg-sidebar-accent-active data-[active=true]:text-sidebar-item-foreground',
         'data-[active=true]:[&>svg]:text-sidebar-item-foreground hover:[&>svg]:text-sidebar-item-foreground',
         size === 'sm' && 'min-h-6 text-xs',
-        'group-data-[collapsible=icon]:hidden',
+        'group-data-sidebar-contextual-rail:hidden',
         className
       )}
       {...props}

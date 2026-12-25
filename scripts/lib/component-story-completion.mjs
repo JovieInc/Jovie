@@ -53,8 +53,7 @@ export async function verifiedStoryCacheKey(
       ['push', 'workflow_dispatch', 'workflow_run'].includes(run.event),
     'untrusted failed story workflow completion'
   );
-  // The existing producer has 19 jobs. Refuse a truncated listing rather than
-  // infer uniqueness across unseen pages or use another attempt's retained job.
+  // Refuse truncated listings. An unseen page could contain a duplicate child.
   const listing = await api(
     `repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`
   );
@@ -76,12 +75,24 @@ export async function verifiedStoryCacheKey(
     'incomplete or mismatched exact-attempt job listing'
   );
   const children = jobs.filter(job => job.name === CHILD_NAME);
+  const attempt = `run ${run.id} attempt ${run.run_attempt}`;
   requireProof(
-    children.length === 1 &&
-      children[0].status === 'completed' &&
-      children[0].conclusion === 'success',
-    'exact canonical story child did not complete successfully'
+    children.length === 1,
+    `${attempt}: expected one canonical story child, found ${children.length}.`
   );
+  const [child] = children;
+  if (child.status !== 'completed' || child.conclusion !== 'success') {
+    const failed = jobs.find(
+      job =>
+        job.conclusion === 'failure' &&
+        (job.name === 'Plan Story Evidence' ||
+          /^Capture Story Evidence \(\d+\/\d+\)$/.test(job.name))
+    );
+    const reason = failed ? ` ${failed.name} failed (job ${failed.id}).` : '';
+    throw new Error(
+      `${attempt}: canonical story child ${child.id} was ${child.status}/${child.conclusion}.${reason}`
+    );
+  }
   return `component-story-evidence-${run.id}-${run.run_attempt}`;
 }
 
@@ -180,6 +191,9 @@ export function requireCurrentStoryCache(root, directory) {
 async function main() {
   if (process.argv[2] === '--require-current-cache') {
     requireCurrentStoryCache(process.cwd(), process.env.STORY_CACHE_DIR);
+    console.log(
+      'The exact capture already matches this checkout. Reusing its verified receipts for certification.'
+    );
     return;
   }
   const { runGh } = await import('../../packages/api-client/gh.ts');
@@ -203,11 +217,16 @@ async function main() {
       return JSON.parse(result.stdout);
     }
   );
+  console.log(
+    `Component Story Evidence succeeded. Checking the exact cache ${cacheKey}.`
+  );
   appendFileSync(process.env.GITHUB_OUTPUT, `cache-key=${cacheKey}\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   main().catch(error => {
-    console.error(error.message);
+    console.error(
+      `::error::${error.message.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')}`
+    );
     process.exitCode ||= 1;
   });

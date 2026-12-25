@@ -18,7 +18,7 @@ const meta = {
             data-collapsible={context.parameters.folded ? 'icon' : undefined}
             className={
               context.parameters.folded
-                ? 'group w-(--sidebar-width-icon) bg-sidebar py-2'
+                ? 'group w-(--sidebar-contextual-nav-width) bg-sidebar py-2'
                 : 'group w-(--app-shell-sidebar-width) bg-sidebar py-2'
             }
             dir={context.parameters.dir}

@@ -100,6 +100,17 @@ describe('/api/library/versions privacy boundary', () => {
     vi.clearAllMocks();
   });
 
+  it('denies access before a profile is selected', async () => {
+    getSessionContext.mockResolvedValueOnce({
+      user: { id: 'user-1' },
+      profile: null,
+    });
+    const response = await get(`workType=recording&workId=${WORK_ID}`);
+    expect(response.status).toBe(401);
+    expect(getSessionContext).toHaveBeenCalledWith();
+    expect(listWorkVersions).not.toHaveBeenCalled();
+  });
+
   it('does not list versions without a session', async () => {
     getSessionContext.mockRejectedValueOnce(new Error('Unauthorized'));
     const response = await get(`workType=recording&workId=${WORK_ID}`);
