@@ -1,6 +1,7 @@
 import { Button } from '@jovie/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { CookieBannerSection } from '@/components/organisms/CookieBannerSection';
@@ -90,6 +91,21 @@ export default async function ClaimPage({
 }>) {
   const query = await searchParams;
   const state = parseClaimPageState(query.state);
+  // Explicit artist search and claim status/checkout callbacks still own
+  // this route. Generic entry and saved pricing links use normal signup.
+  if (!state && query.claim !== '1') {
+    const destination =
+      query.plan === 'pro' || query.plan === 'free'
+        ? getPublicPriceClaim(query.plan).ctaHref
+        : APP_ROUTES.START;
+    const [path, search] = destination.split('?');
+    const params = new URLSearchParams(search);
+    for (const [name, value] of Object.entries(query)) {
+      if (name.startsWith('utm_') && typeof value === 'string')
+        params.set(name, value);
+    }
+    redirect(params.size ? path + '?' + params.toString() : path);
+  }
   // Paint the consent card with the HTML: on this thin page it is the largest
   // text, so mounting it after hydration made it the LCP element (~4.5s on the
   // throttled-mobile entry gate, budget 4000ms).

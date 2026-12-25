@@ -3,10 +3,29 @@ import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
+vi.unmock('next/navigation');
 
-import { metadata } from './page';
+import ClaimPage, { metadata } from './page';
 
 describe('/claim canonical', () => {
+  it.each([
+    [{}, '/start'],
+    [{ plan: 'pro' }, '/start?plan=pro&interval=month'],
+    [
+      { plan: 'free' },
+      '/start?starter_prompt=I+want+to+claim+my+profile.&plan=free',
+    ],
+    [
+      { utm_source: 'flyer', redirect_url: 'https://example.com' },
+      '/start?utm_source=flyer',
+    ],
+  ] as const)('forwards old generic entry %o', async (query, destination) => {
+    await expect(
+      ClaimPage({ searchParams: Promise.resolve(query) })
+    ).rejects.toMatchObject({
+      digest: expect.stringContaining(';' + destination + ';'),
+    });
+  });
   it('canonicalizes to /claim', () => {
     expect(metadata.alternates?.canonical).toBe('/claim');
   });

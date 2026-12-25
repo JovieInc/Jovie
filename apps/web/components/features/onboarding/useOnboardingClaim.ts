@@ -9,6 +9,8 @@ import {
   markSignupFirstValuePending,
   trackFunnelStep,
 } from '@/lib/analytics/signup-funnel-client';
+import { buildAuthOfferContinueUrl } from '@/lib/auth/auth-shell-offer';
+import { getPlanIntentRecord } from '@/lib/auth/plan-intent';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
 import {
   clearPostKeepEnrichmentNotes,
@@ -276,7 +278,12 @@ export function useOnboardingClaim(
         }
         // Hand off to the existing /onboarding/checkout flow. Only reached
         // when the server confirmed a completed interview.
-        router.replace(APP_ROUTES.ONBOARDING_CHECKOUT);
+        const offer = getPlanIntentRecord();
+        router.replace(
+          offer
+            ? buildAuthOfferContinueUrl(offer)
+            : APP_ROUTES.ONBOARDING_CHECKOUT
+        );
       };
 
       if (body.waitlistIntakeRequired) {

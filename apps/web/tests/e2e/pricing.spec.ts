@@ -254,7 +254,7 @@ test.describe('Pricing Page', () => {
           await expect(closingAction).toBeFocused();
           await expect(closingAction).toHaveAttribute(
             'href',
-            '/claim?plan=pro'
+            '/start?plan=pro&interval=month'
           );
           await page.keyboard.press('Shift+Tab');
           await expect(selector).toBeFocused();
@@ -281,7 +281,7 @@ test.describe('Pricing Page', () => {
           await expect(closingAction).toBeFocused();
           await expect(closingAction).toHaveAttribute(
             'href',
-            '/claim?plan=pro'
+            '/start?plan=pro&interval=month'
           );
           await page.keyboard.press('Shift+Tab');
           await expect(selector).toBeFocused();
@@ -308,7 +308,7 @@ test.describe('Pricing Page', () => {
           await expect(closingAction).toBeFocused();
           await expect(closingAction).toHaveAttribute(
             'href',
-            '/claim?plan=pro'
+            '/start?plan=pro&interval=month'
           );
         } else {
           await expect(chart.getByRole('combobox')).toHaveCount(0);
@@ -399,7 +399,7 @@ test.describe('Pricing Page', () => {
       page.getByTestId('marketing-pricing-plan-pro').getByRole('link', {
         name: 'Start Artist Presence, $12/mo',
       })
-    ).toHaveAttribute('href', '/claim?plan=pro');
+    ).toHaveAttribute('href', '/start?plan=pro&interval=month');
     await expect(
       page.getByTestId('marketing-pricing-roster-contact').getByRole('link', {
         name: 'Contact us.',
