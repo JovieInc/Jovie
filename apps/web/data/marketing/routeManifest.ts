@@ -183,7 +183,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'One source owner for the hero, the profile and releases chapters, and the invitation close. Deployment, visual certification, and Tim Taste remain separate receipts.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/',
     visualLanguage: 'precision',
     healthCheck: {
@@ -247,7 +247,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'No social proof or FAQ is rendered. Shared product-update opt-in is included. Source identity only; native comparison visual owner, deployed strict validation, and outcomes remain separate.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/pricing',
     visualLanguage: 'precision',
   },
@@ -655,7 +655,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'Mounted stamps match the manifest: left-none hero, 3-step-strip, two-column-text, and included-single CTA. Pen identity remains unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/youtube-thumbnails',
     visualLanguage: 'mixed',
     productEvidence: {
@@ -693,7 +693,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'Split claim-card hero and editorial-search close are the mounted stamps. Live marketing page — index and sitemap; do not 410 or treat as a reserved-gone username. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product',
     visualLanguage: 'precision',
     productEvidence: {
@@ -724,7 +724,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live smart-link analytics panel for the shared demo release. Each click is counted, with the provider that received it and the time of the last click. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/link-analytics',
     visualLanguage: 'precision',
     productEvidence: {
@@ -756,7 +756,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the Share menu of a Work row open on the shared demo release, Smart Link then Instagram then Story, built from buildShareAction like the app. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/utm-links',
     visualLanguage: 'precision',
     productEvidence: {
@@ -788,7 +788,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live command palette. Cmd+K filters routes and skills from the workspace registry. An empty query shows five items in each group. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/command-palette',
     visualLanguage: 'precision',
     productEvidence: {
@@ -821,7 +821,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live release date and reveal date fields for the shared demo release. A future release date is stored as scheduled. A blank reveal date keeps the page off the public profile until release day. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/release-scheduling',
     visualLanguage: 'precision',
     productEvidence: {
@@ -852,7 +852,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live DSP rows for the shared demo release: a saved URL opens that service, and a missing service stays on Find. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/dsp-links',
     visualLanguage: 'precision',
     productEvidence: {
@@ -883,7 +883,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live ISRC field with a release code and a track code for the shared demo release. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/isrc',
     visualLanguage: 'precision',
     productEvidence: {
@@ -915,7 +915,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, phone kind, JOV-17951). Copy left, the real product large on the right: the live countdown on the shared demo release, inside one phone. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/pre-save',
     visualLanguage: 'precision',
     productEvidence: {
@@ -968,7 +968,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'Text-led coming-soon page while an approved Wallet depiction is unavailable. The declared planned description is not Wallet UI or issuance proof. Exact mounted identities are exercised by marketing-route-health.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/card',
     visualLanguage: 'precision',
     productEvidence: JOVIE_CARD_HERO_EVIDENCE,
@@ -1006,7 +1006,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'Hero is the shared feature hero, phone kind (JOV-17951): copy left, the interactive two-release dial in one phone on the right. The three-step handoff is one how-it-works section, followed by the closing CTA. Mounted stamps are split-screenshot-right, 3-step-strip, and included-single. Native save proof remains separate.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/smart-links',
     visualLanguage: 'precision',
     productEvidence: {
