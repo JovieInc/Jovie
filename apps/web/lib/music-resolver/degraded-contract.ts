@@ -15,6 +15,7 @@ export const MUSIC_DEGRADED_REASONS = [
   'unavailable',
   'timeout',
   'rate_limited',
+  'stale',
 ] as const;
 
 export type MusicDegradedReason = (typeof MUSIC_DEGRADED_REASONS)[number];

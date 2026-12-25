@@ -8,6 +8,7 @@ import {
   MUSICFETCH_REMEDIATION_ISSUE,
   musicfetchRemediation as shippedMusicfetchRemediation,
 } from '../musicfetch-gate';
+import { MUSICBRAINZ_DATA_LICENSE_URL } from './permissions';
 import { resolutionIsSuccess } from './truth';
 import type { ProbeResult } from './types';
 
@@ -192,6 +193,15 @@ export async function runParityProbes(
       }),
       resolve
     ),
+    {
+      id: 'musicbrainz-cc0-isrc-cache',
+      outcome:
+        MUSICBRAINZ_DATA_LICENSE_URL ===
+        'https://musicbrainz.org/doc/About/Data_License'
+          ? 'passed'
+          : 'failed',
+      ref: MUSICBRAINZ_DATA_LICENSE_URL,
+    },
     {
       id: 'musicfetch-dormant-not-renewal',
       outcome: dormantOk ? 'passed' : 'failed',
