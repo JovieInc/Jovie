@@ -30,11 +30,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A shared view with no title and no rendered content. */
+/** A shared view with a fallback title and no rendered content. */
 export const EmptyView: Story = {
   args: {
-    title: undefined,
-    updatedAt: undefined,
+    title: 'Untitled view',
     children: null,
   },
 };

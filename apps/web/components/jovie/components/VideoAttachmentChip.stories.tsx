@@ -42,7 +42,7 @@ export const OnDarkTone: Story = {
 
 /** Empty: no filename and none in the URL, so the chip reads Video. */
 export const EmptyName: Story = {
-  args: { url: '/uploads/', name: undefined },
+  args: { url: '/', name: undefined },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole('button', { name: 'Play video: Video' })
