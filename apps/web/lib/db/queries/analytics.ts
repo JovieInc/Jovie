@@ -59,7 +59,12 @@ import type {
   DashboardAnalyticsView,
   TourDateAnalyticsData,
 } from '@/types/analytics';
-import { type JsonArray, parseJsonArray } from './analytics-row-mapping';
+import {
+  type JsonArray,
+  mapWeeklyReleaseClicks,
+  parseJsonArray,
+  type WeeklyReleaseClickRow,
+} from './analytics-row-mapping';
 
 type AggregateValue = string | number | null;
 
@@ -546,6 +551,13 @@ export async function recordClickEvent(
   return event;
 }
 
+export function releaseClickRows(profileId: string, releaseId: string) {
+  return drizzleSql`select created_at, metadata, link_type, is_bot from ${clickEvents}
+    where ${clickEvents.creatorProfileId} = ${profileId}
+      and ${clickEvents.metadata} ->> 'contentId' = ${releaseId}
+      and ${clickEvents.metadata} ->> 'contentType' = 'release'`;
+}
+
 /** Per-release smart-link clicks for the trailing 7 UTC days (oldest first,
  * zero-filled). Releases with no events are absent: callers hide the sparkline. */
 export async function getWeeklyReleaseClickSeries(
@@ -554,11 +566,7 @@ export async function getWeeklyReleaseClickSeries(
   const startDay = new Date(Date.now() - 6 * 86_400_000)
     .toISOString()
     .slice(0, 10);
-  const result = await db.execute<{
-    release_id: string;
-    day: number | string;
-    clicks: string | number;
-  }>(
+  const result = await db.execute<WeeklyReleaseClickRow>(
     drizzleSql`
       select
         ${clickEvents.metadata} ->> 'contentId' as release_id,
@@ -573,15 +581,7 @@ export async function getWeeklyReleaseClickSeries(
       group by release_id, day
     `
   );
-  const series = new Map<string, number[]>();
-  for (const row of result.rows ?? []) {
-    const day = Number(row.day);
-    if (!row.release_id || day < 0 || day > 6) continue;
-    const days = series.get(row.release_id) ?? new Array<number>(7).fill(0);
-    days[day] = Number(row.clicks);
-    series.set(row.release_id, days);
-  }
-  return series;
+  return mapWeeklyReleaseClicks(result.rows ?? []);
 }
 
 /** Weekly click totals (the releases-list weekly metric), summed from the series. */

@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { TASK_BOARD_STATUSES } from '@/lib/tasks/task-board';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
 import {
   mockHelperTask,
@@ -171,6 +172,7 @@ const mockUpdateTaskAsync = vi.fn();
 const mockMoveTask = vi.fn();
 let mockIsXlUp = true;
 let mockIs2xlUp = true;
+let mockWaitingCount: number | undefined;
 let mockTasksData: TaskView[] = [mockTask, mockTaskTwo];
 let mockListQueryData: TaskView[] | undefined | null = null;
 let mockListQueryIsLoading = false;
@@ -196,16 +198,8 @@ const mockRefetchTaskBoard = vi.fn();
 function createMockTaskBoardResult(
   tasks: ReadonlyArray<TaskView>
 ): TaskBoardResult {
-  const statuses: TaskStatus[] = [
-    'backlog',
-    'todo',
-    'in_progress',
-    'done',
-    'cancelled',
-  ];
-
   return {
-    columns: statuses.map(status => {
+    columns: TASK_BOARD_STATUSES.map(status => {
       const columnTasks = tasks.filter(task => task.status === status);
       return {
         status,
@@ -267,6 +261,7 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
     displayName: 'DashboardDataContext',
   },
   useDashboardData: () => ({
+    inboxNavigation: { pendingCount: mockWaitingCount },
     selectedProfile: {
       id: 'profile-1',
       display_name: 'Tim White',
@@ -606,6 +601,7 @@ describe('TasksPageClient', () => {
     mockUnifiedTable.mockReset();
     mockIsXlUp = true;
     mockIs2xlUp = true;
+    mockWaitingCount = undefined;
     mockTasksData = [mockTask, mockTaskTwo];
     mockListQueryData = null;
     mockListQueryIsLoading = false;
@@ -888,11 +884,15 @@ describe('TasksPageClient', () => {
     );
   });
 
-  it('keeps the assignee chip on a board with both assignees', () => {
+  it('keeps the shared count and assignee chip on a board with both assignees', () => {
     mockViewMode = 'board';
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
+    mockWaitingCount = 1;
     renderPage();
+
+    const header = screen.getByTestId('tasks-workspace-subheader');
+    expect(within(header).getByText('1 Open Task')).toBeInTheDocument();
 
     expect(screen.getByTestId('tasks-board')).toHaveAttribute(
       'data-show-assignee-chip',
