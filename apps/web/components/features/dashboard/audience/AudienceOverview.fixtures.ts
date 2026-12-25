@@ -259,3 +259,21 @@ export function makeAudienceOverview(
     nowMs: AUDIENCE_OVERVIEW_NOW_MS,
   };
 }
+
+export function audienceDemoProps() {
+  const overview = makeAudienceOverview(1204, 312, 86);
+  return {
+    mode: 'members' as const,
+    view: 'identified' as const,
+    sort: 'lastSeen',
+    direction: 'desc' as const,
+    initialRows: overview.people,
+    overview,
+    page: 1,
+    pageSize: overview.people.length,
+    total: overview.peopleCount,
+    subscriberCount: overview.counts.identified,
+    totalAudienceCount: overview.counts.all,
+    filters: { segments: [] },
+  };
+}

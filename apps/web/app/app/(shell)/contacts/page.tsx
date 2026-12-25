@@ -5,6 +5,7 @@ import { AudienceInsightsView } from '@/components/features/dashboard/audience/A
 import { AppShellContentPanel } from '@/components/organisms/AppShellContentPanel';
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { audienceDemoProps } from '@/features/dashboard/audience/AudienceOverview.fixtures';
 import { AudienceTableLoadingShell } from '@/features/dashboard/organisms/dashboard-audience-table/AudienceTableLoadingShell';
 import type { AudienceSegment } from '@/features/dashboard/organisms/dashboard-audience-table/types';
 import { LazyDashboardAudienceClient } from '@/features/dashboard/organisms/LazyDashboardAudienceClient';
@@ -15,6 +16,7 @@ import { queryKeys } from '@/lib/queries';
 import { HydrateClient } from '@/lib/queries/HydrateClient';
 import { getDehydratedState, getQueryClient } from '@/lib/queries/server';
 import { withTimeout } from '@/lib/resilience/primitives';
+import { isScreenCertAppShellFixtureProfile } from '@/lib/screen-cert/app-shell-fixture-gate';
 import { throwIfRedirect } from '@/lib/utils/redirect-error';
 import {
   trimLeadingSlashes,
@@ -160,6 +162,8 @@ async function ContactsAudienceWorkspaceContent({
     const artist = dashboardData.selectedProfile
       ? convertDrizzleCreatorProfileToArtist(dashboardData.selectedProfile)
       : null;
+    if (isScreenCertAppShellFixtureProfile(artist?.id))
+      return <LazyDashboardAudienceClient {...audienceDemoProps()} />;
     const profileUrl =
       artist?.handle && artist.handle.length > 0
         ? `${trimTrailingSlashes(BASE_URL)}/${trimLeadingSlashes(artist.handle)}`

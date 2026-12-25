@@ -21,7 +21,7 @@ import {
 // daily points come from one snapshot, including the first day in full.
 const MS_PER_DAY = 86_400_000;
 
-async function fetchAudienceOverviewCounts(
+async function fetchBuckets(
   userId: string,
   profileId: string,
   nowMs: number,
@@ -72,24 +72,13 @@ export async function getAudienceOverviewData(params: {
 }) {
   const { userId, profileId, nowMs } = params;
   const dayKey = new Date(nowMs).toISOString().slice(0, 10);
+  const segmentKey = params.segments.join(',');
   const buckets = await unstable_cache(
     () =>
       readWithAudienceColumns(columns =>
-        fetchAudienceOverviewCounts(
-          userId,
-          profileId,
-          nowMs,
-          params.segments,
-          columns
-        )
+        fetchBuckets(userId, profileId, nowMs, params.segments, columns)
       ),
-    [
-      'audience-growth-v2',
-      userId,
-      profileId,
-      dayKey,
-      params.segments.join(','),
-    ],
+    ['audience-growth-v2', userId, profileId, dayKey, segmentKey],
     {
       revalidate: CACHE_TTL.MEDIUM,
       tags: [CACHE_TAGS.AUDIENCE_DATA, createAudienceDataTag(profileId)],

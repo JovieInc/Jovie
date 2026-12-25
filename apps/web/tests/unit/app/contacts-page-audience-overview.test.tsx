@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { SCREEN_CERT_APP_SHELL_PROFILE_ID } from '@/lib/screen-cert/app-shell-fixture-gate';
 
 const { loadRouteContextMock, dashboardUserIdMock, overviewDataMock } =
   vi.hoisted(() => ({
@@ -89,6 +90,33 @@ describe('contacts page Audience overview', () => {
       dashboardData: { selectedProfile: profile, user: { id: 'user_1' } },
     });
   });
+
+  it.each(['development', 'production'])(
+    'reserves synthetic people for the managed capture in %s',
+    async deployment => {
+      vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
+      vi.stubEnv('VERCEL_ENV', deployment);
+      try {
+        const fixture = { ...profile, id: SCREEN_CERT_APP_SHELL_PROFILE_ID };
+        loadRouteContextMock.mockResolvedValue({
+          ok: true,
+          profileId: fixture.id,
+          dashboardData: { selectedProfile: fixture, user: { id: 'user_1' } },
+        });
+        overviewDataMock.mockResolvedValue({ peopleCount: 17 });
+        render(await resolveOverview());
+        if (deployment === 'production') {
+          expect(screen.getByText('identified 17 next')).toBeInTheDocument();
+          expect(overviewDataMock).toHaveBeenCalledOnce();
+        } else {
+          expect(screen.getByText('identified 1204')).toBeInTheDocument();
+          expect(overviewDataMock).not.toHaveBeenCalled();
+        }
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }
+  );
 
   it.each([
     [{}, 'identified'],

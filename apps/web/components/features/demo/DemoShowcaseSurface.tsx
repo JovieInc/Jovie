@@ -10,12 +10,12 @@ import {
 } from '@/app/app/(shell)/dashboard/releases/config';
 import { OnboardingExperienceShell } from '@/components/features/onboarding/OnboardingExperienceShell';
 import { AppShellContentPanel } from '@/components/organisms/AppShellContentPanel';
-import { makeAudienceOverview } from '@/features/dashboard/audience/AudienceOverview.fixtures';
+import { audienceDemoProps } from '@/features/dashboard/audience/AudienceOverview.fixtures';
 import { DashboardPay } from '@/features/dashboard/dashboard-pay';
 import { InsightsPanelView } from '@/features/dashboard/insights/InsightsPanel';
-import { DashboardAudienceClient } from '@/features/dashboard/organisms/DashboardAudienceClient';
 import { EarningsTab } from '@/features/dashboard/organisms/EarningsTab';
 import { GroupedLinksManager } from '@/features/dashboard/organisms/GroupedLinksManager';
+import { LazyDashboardAudienceClient } from '@/features/dashboard/organisms/LazyDashboardAudienceClient';
 import { convertDbLinkToDetected } from '@/features/dashboard/organisms/links/utils/link-transformers';
 import { OnboardingDspStep } from '@/features/dashboard/organisms/onboarding/OnboardingDspStep';
 import { OnboardingHandleStep } from '@/features/dashboard/organisms/onboarding/OnboardingHandleStep';
@@ -219,8 +219,7 @@ export function DemoShowcaseSurface({
           />
         </DemoAuthShell>
       );
-    case 'audience': {
-      const overview = makeAudienceOverview(1204, 312, 86);
+    case 'audience':
       return (
         <DemoAuthShell>
           <AppShellContentPanel
@@ -230,25 +229,11 @@ export function DemoShowcaseSurface({
             data-testid='demo-showcase-audience'
           >
             <div className='min-h-0 flex-1'>
-              <DashboardAudienceClient
-                mode='members'
-                view='identified'
-                sort='lastSeen'
-                direction='desc'
-                initialRows={overview.people}
-                overview={overview}
-                page={1}
-                pageSize={20}
-                total={overview.peopleCount}
-                subscriberCount={overview.counts.identified}
-                totalAudienceCount={overview.counts.all}
-                filters={{ segments: [] }}
-              />
+              <LazyDashboardAudienceClient {...audienceDemoProps()} />
             </div>
           </AppShellContentPanel>
         </DemoAuthShell>
       );
-    }
     case 'earnings':
       return (
         <SettingsDemoHarness
