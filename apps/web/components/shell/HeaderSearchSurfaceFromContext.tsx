@@ -1,6 +1,7 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { inputVariants, PlainButton } from '@jovie/ui';
+import { Search } from 'lucide-react';
 import { useEffect } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { useHeaderActions } from '@/contexts/HeaderActionsContext';
@@ -13,6 +14,7 @@ import {
   SIDEBAR_HEADER_ICON_BUTTON_CLASS,
   SIDEBAR_HEADER_ICON_CLASS,
 } from './sidebar-header-icon-button';
+import { SIDEBAR_SEARCH_MAGNIFIER_SLOT_CLASS } from './sidebar-optical';
 import { Tooltip } from './Tooltip';
 
 /**
@@ -27,11 +29,14 @@ export function HeaderSearchSurfaceFromContext({
   calm = false,
   compact = false,
   penRail = false,
+  field = false,
 }: {
   readonly className?: string;
   readonly calm?: boolean;
   readonly compact?: boolean;
   readonly penRail?: boolean;
+  /** The sidebar's first row: a full-width field look (SidebarSearchRow). */
+  readonly field?: boolean;
 }) {
   const { closeCommandPalette, isCommandPaletteOpen, openCommandPalette } =
     useHeaderActions();
@@ -54,6 +59,41 @@ export function HeaderSearchSurfaceFromContext({
       document.removeEventListener('click', dismissSearchFromSidebar, true);
     };
   }, [closeCommandPalette, isCommandPaletteOpen]);
+
+  if (field) {
+    return (
+      <PlainButton
+        type='button'
+        data-app-search-trigger='true'
+        data-sidebar-search-trigger='true'
+        aria-label='Search Jovie'
+        aria-keyshortcuts='Meta+K'
+        aria-expanded={isCommandPaletteOpen}
+        onClick={
+          isCommandPaletteOpen ? closeCommandPalette : openCommandPalette
+        }
+        className={cn(
+          inputVariants({ inputSize: 'sm' }),
+          'sidebar-search-trigger items-center text-left text-tertiary-token',
+          className
+        )}
+      >
+        <span
+          className={SIDEBAR_SEARCH_MAGNIFIER_SLOT_CLASS}
+          aria-hidden='true'
+        >
+          <Search className='size-3.5 text-sidebar-item-icon' />
+        </span>
+        <span className='sidebar-search-trigger-label min-w-0 flex-1 truncate'>
+          Search
+        </span>
+        <kbd
+          data-shortcut-glyph='⌘K'
+          className='sidebar-search-trigger-label system-b-shell-search-trigger-kbd shrink-0 text-2xs text-tertiary-token'
+        />
+      </PlainButton>
+    );
+  }
 
   // WCAG 2.5.3 Label in Name: the accessible name must contain the visible
   // text. The calm rail shows 'Search chats' (#22743), so its programmatic

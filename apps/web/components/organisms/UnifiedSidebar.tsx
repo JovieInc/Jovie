@@ -27,6 +27,7 @@ import {
   getSidebarNavIconClassName,
   getSidebarNavRowClassName,
 } from '@/components/shell/SidebarNavItem';
+import { SidebarSearchRow } from '@/components/shell/SidebarSearchRow';
 import { SidebarDockStatusProvider } from '@/components/shell/sidebar-dock-status';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
 import {
@@ -279,6 +280,9 @@ export function UnifiedSidebar({
             )}
           >
             <SidebarGroupContent className='flex min-h-0 flex-1 flex-col'>
+              {penRail && !isRouteSidebar && !contextualIndex ? (
+                <SidebarSearchRow />
+              ) : null}
               {section === 'ov' ? (
                 <DashboardNav
                   penRail={penRail}
