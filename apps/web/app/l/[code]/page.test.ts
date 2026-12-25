@@ -1,5 +1,7 @@
+import { NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASE_URL } from '@/constants/app';
+import { rememberLinkCreator } from '@/lib/smart-link-mvp/creator-cookie';
 import * as page from './page';
 
 const mocks = vi.hoisted(() => ({
@@ -197,12 +199,62 @@ describe('/l/[code] reader', () => {
         { name: 'Radiohead', handle: 'radiohead' },
         { name: 'Guest', handle: 'guest' },
       ],
+      claimMenuHref: '/l/abcd2345/claim',
+      claimBanner: null,
+    });
+  });
+
+  it('only shows the dismissible banner on the creating device for this link', async () => {
+    mocks.find.mockResolvedValue({
+      ...LINK,
+      artistCredits: [
+        { name: 'Radiohead', spotifyId: RADIOHEAD },
+        { name: 'Guest', spotifyId: GUEST },
+      ],
+    });
+    mocks.loadProfiles.mockResolvedValue(
+      new Map([
+        [RADIOHEAD, { profileId: 'p1', handle: 'radiohead', isClaimed: false }],
+      ])
+    );
+    const created = NextResponse.json({});
+    rememberLinkCreator(created, LINK.code);
+    const proof = created.cookies.get('jovie_link_creator')?.value;
+    const cookie = `jovie_link_creator=${proof}`;
+    const visit = async (code: string, value: string) => {
+      mocks.headers.mockResolvedValueOnce(
+        new Headers({ 'x-forwarded-for': '192.0.2.10', cookie: value })
+      );
+      return (await page.default({ params: Promise.resolve({ code }) })).props;
+    };
+    expect(await visit(LINK.code, cookie)).toMatchObject({
+      claimMenuHref: '/l/abcd2345/claim',
       claimBanner: {
         profileId: 'p1',
         username: 'radiohead',
+        linkCode: LINK.code,
         claimHref: '/l/abcd2345/claim',
       },
     });
+    expect((await visit('abcd2346', cookie)).claimBanner).toBeNull();
+    expect((await visit(LINK.code, cookie + 'a')).claimBanner).toBeNull();
+    const changed = cookie.slice(0, -1) + (cookie.endsWith('a') ? 'b' : 'a');
+    expect((await visit(LINK.code, changed)).claimBanner).toBeNull();
+    const now = vi
+      .spyOn(Date, 'now')
+      .mockReturnValue(Date.now() + 91 * 86400000);
+    try {
+      expect((await visit(LINK.code, cookie)).claimBanner).toBeNull();
+    } finally {
+      now.mockRestore();
+    }
+    expect((await visit(LINK.code, '')).claimBanner).toBeNull();
+    mocks.loadProfiles.mockResolvedValue(
+      new Map([
+        [RADIOHEAD, { profileId: 'p1', handle: 'radiohead', isClaimed: true }],
+      ])
+    );
+    expect((await visit(LINK.code, cookie)).claimBanner).toBeNull();
   });
 
   it.each([false, true])(
