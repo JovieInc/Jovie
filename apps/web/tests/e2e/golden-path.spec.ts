@@ -15,7 +15,10 @@ import {
 } from './helpers/claim-dogfood-fixtures';
 import { captureBranch, finishStoryboard } from './helpers/flow-storyboard';
 import { completeGoldenPathBillingJourney } from './helpers/golden-path-billing';
-import { completeCertifiedCheckoutControls } from './helpers/golden-path-checkout-controls';
+import {
+  CONTROL_CHECKS,
+  completeCertifiedCheckoutControls,
+} from './helpers/golden-path-checkout-controls';
 import {
   proveAnonymousTranscriptReadback,
   proveClaimFreeAndOfferCone,
@@ -39,7 +42,10 @@ import {
   inspectEssentialViewport,
   watchKeyframeErrors,
 } from './helpers/golden-path-keyframes';
-import { completeCertifiedPaidJourney } from './helpers/golden-path-paid-checkout';
+import {
+  completeCertifiedPaidJourney,
+  PAID_CHECKS,
+} from './helpers/golden-path-paid-checkout';
 import {
   assertPreviewCertificationReady,
   cleanupPreviewGoldenPathInvitations,
@@ -51,11 +57,16 @@ import {
   preparePreviewLanding,
   preparePreviewOnboarding,
 } from './helpers/golden-path-preview';
-import { interceptGoldenPathTrackingCalls } from './helpers/golden-path-tracking';
+import {
+  interceptGoldenPathTrackingCalls,
+  requireCheckoutNavigation,
+  revisitCheckoutDashboard,
+} from './helpers/golden-path-tracking';
 import {
   expectMusicStepIsReal,
   readMusicStepText,
 } from './helpers/preview-media-quality';
+import { certStepBlocked } from './utils/prod-cert-steps';
 import {
   installRuntimeAutomationBypass,
   resetAuthStatePreservingOnboardingSession,
@@ -1316,13 +1327,35 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // Use this admitted identity for the actual Home shell. Controlled Insight
     // presentation does not certify Pro entitlement or a verified success claim.
     if (!isPreviewCertification()) await verifyHomeWelcome(page);
-    await expect
-      .poll(trackingFixture.getAcceptedNavigationPostCount, {
-        message:
-          'Golden Path did not exercise its validated navigation telemetry sink',
-        timeout: 5_000,
-      })
-      .toBeGreaterThan(0);
+    const requirePost = () =>
+      expect
+        .poll(trackingFixture.getAcceptedNavigationPostCount, {
+          message:
+            'Golden Path did not exercise its validated navigation telemetry sink',
+          timeout: 5_000,
+        })
+        .toBeGreaterThan(0);
+    if (track) {
+      const checks = track === 'controls' ? CONTROL_CHECKS : PAID_CHECKS;
+      await requireCheckoutNavigation(
+        async () => {
+          await requirePost().catch(error => {
+            if (trackingFixture.getAcceptedNavigationPostCount() !== 0)
+              throw error;
+          });
+          return trackingFixture.getAcceptedNavigationPostCount();
+        },
+        () => revisitCheckoutDashboard(page, assertPreviewCertificationReady()),
+        reason => {
+          for (const [surface, ids] of Object.entries(checks)) {
+            for (const id of ids)
+              certStepBlocked(surface, id, reason, 'evidence');
+          }
+        }
+      );
+    } else {
+      await requirePost();
+    }
     await test.info().attach('golden-path-navigation-telemetry', {
       contentType: 'application/json',
       body: JSON.stringify({
