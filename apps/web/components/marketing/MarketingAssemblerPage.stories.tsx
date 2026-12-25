@@ -18,7 +18,7 @@ const meta = {
 
 export default meta;
 
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<typeof MarketingAssemblerPage>;
 
 export const CompareHub: Story = {
   args: { recordKey: 'compare' },

@@ -36,6 +36,7 @@ import {
 } from '../column-priority-context';
 import { COLUMN_SNAP_STAGGER_CAP } from '../column-snap';
 import { useColumnPriorityLayout } from '../hooks/useColumnPriorityLayout';
+import { useTableScrollRoot } from '../hooks/useTableScrollRoot';
 import { GroupedTableBody } from '../molecules/GroupedTableBody';
 import { LoadingTableBody } from '../molecules/LoadingTableBody';
 import {
@@ -513,43 +514,9 @@ function UnifiedTableContent<TData extends RowData>({
   // animation for reduced motion without remounting cells after hydration.
   const snapColumns = columnSnap;
   const resolvedRowHeight = resolveTableRowHeightPx(rowMode, rowHeight);
-  const tableContainerRef = useRef<HTMLDivElement>(null);
   const [rowRefs] = useState(() => new Map<number, HTMLTableRowElement>());
-  const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
-  const setTableContainerRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (tableContainerRef.current === node) return;
-      tableContainerRef.current = node;
-      setScrollRoot(node);
-    },
-    [setScrollRoot]
-  );
-
-  // Offer native arrow-key scrolling only while the table overflows.
-  useEffect(() => {
-    if (!scrollRoot) return;
-    const measure = () => {
-      if (
-        scrollRoot.scrollWidth > scrollRoot.clientWidth ||
-        scrollRoot.scrollHeight > scrollRoot.clientHeight
-      ) {
-        scrollRoot.setAttribute('tabindex', '0');
-        scrollRoot.setAttribute('role', 'region');
-        scrollRoot.setAttribute('aria-label', caption ?? 'Data table');
-      } else {
-        scrollRoot.removeAttribute('tabindex');
-        scrollRoot.removeAttribute('role');
-        scrollRoot.removeAttribute('aria-label');
-      }
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(scrollRoot);
-    const table = scrollRoot.querySelector('table');
-    if (table) observer.observe(table);
-    return () => observer.disconnect();
-  }, [scrollRoot, caption]);
+  const { tableContainerRef, scrollRoot, setTableContainerRef } =
+    useTableScrollRoot(caption);
 
   // Columns that declare a priority lay themselves out from this container.
   // A caller can hide more columns. Priority only hides; it does not force a
