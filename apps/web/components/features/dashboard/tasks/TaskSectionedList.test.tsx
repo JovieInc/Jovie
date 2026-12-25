@@ -10,7 +10,8 @@ import {
 import { buildTaskSections } from '@/lib/tasks/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { TaskSectionedList } from './TaskSectionedList';
+import { TaskLineDensityContext } from './TaskListRow';
+import { TaskSectionedList, TaskSidebarIndexList } from './TaskSectionedList';
 
 function Harness({
   tasks,
@@ -60,7 +61,7 @@ describe('TaskSectionedList', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', {
-        name: 'Older releases, tidy when you like',
+        name: 'Older work, tidy when you like',
       })
     ).toBeInTheDocument();
     expect(rowIds()).toHaveLength(7);
@@ -153,5 +154,67 @@ describe('TaskSectionedList', () => {
     render(<Harness tasks={[]} />);
 
     expect(screen.getByTestId('task-sectioned-list')).toBeEmptyDOMElement();
+  });
+
+  it('folds old releases to name and count in the sidebar index', () => {
+    render(
+      <TaskLineDensityContext.Provider value='index'>
+        <Harness tasks={createDemoBusyTasks()} />
+      </TaskLineDensityContext.Provider>
+    );
+
+    const lowSun = screen.getByTestId('task-older-release-release-low-sun');
+    expect(lowSun).toHaveTextContent('12 left');
+    expect(lowSun).not.toHaveTextContent('14 March 2019');
+    expect(lowSun.querySelector('.w-6')).toBeNull();
+    expect(screen.getByTestId('task-line-row-yours-pitch')).toHaveTextContent(
+      /^Approve the pitch for First Frost$/
+    );
+    // Headings, rows, folded releases and section gaps keep the icons' pitch.
+    const pitch = 'h-(--app-shell-sidebar-row-height)';
+    expect(screen.getByRole('heading', { name: /^Yours/ })).toHaveClass(pitch);
+    expect(lowSun).toHaveClass(pitch);
+    expect(screen.getByTestId('task-sectioned-list')).toHaveClass(
+      'gap-(--app-shell-sidebar-row-height)'
+    );
+  });
+
+  it('says when there is nothing to list, and shows nothing while loading', () => {
+    const props = {
+      query: '',
+      sections: buildTaskSections([]),
+      selectedTaskId: null,
+      onOpenTask: vi.fn(),
+      showAllYours: false,
+      onShowAllYours: vi.fn(),
+      openReleaseIds: new Set<string>(),
+      onToggleRelease: vi.fn(),
+      showDone: false,
+      onToggleDone: vi.fn(),
+    };
+    const view = render(<TaskSidebarIndexList {...props} />);
+    expect(screen.getByRole('status')).toHaveTextContent('No open tasks');
+    view.rerender(<TaskSidebarIndexList {...props} isLoading />);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('says when the sidebar filter matches nothing', () => {
+    render(
+      <TaskSidebarIndexList
+        query=' zzz '
+        sections={buildTaskSections([])}
+        selectedTaskId={null}
+        onOpenTask={vi.fn()}
+        showAllYours={false}
+        onShowAllYours={vi.fn()}
+        openReleaseIds={new Set()}
+        onToggleRelease={vi.fn()}
+        showDone={false}
+        onToggleDone={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'No tasks match “zzz”'
+    );
   });
 });

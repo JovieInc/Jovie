@@ -44,7 +44,7 @@ from pathlib import Path
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import append_json_object, atomic_write_text  # noqa: E402
-import checkout_capacity, checkout_recovery  # noqa: E402
+import checkout_capacity, checkout_claim, checkout_recovery  # noqa: E402
 
 POLICY = Path(__file__).resolve().parent / "routing.json"
 REPAIR_STATES = frozenset({"BEHIND", "DIRTY"})
@@ -608,14 +608,18 @@ def _work_one(lane, host, binding: Binding, name: str, spec: dict, maintenance_o
             maintained = {"error": f"{type(error).__name__}: {error}"[:200]}
         attempts_path = host.state / "bindings" / binding.key / "fix-attempts.json"
         attempts = lane.read_json(attempts_path)
-        pr = repair_candidate(lane, binding, prs, attempts, busy)
-        lease = leases.pop(pr["number"], None) if pr is not None else None
-        for other in leases.values():
-            other.release()
+        pr, lease, skipped_marked, stopped = checkout_claim.take_repair(
+            host, repair_candidate(lane, binding, prs, attempts, busy), leases,
+            maintenance_only, lambda skip: repair_candidate(lane, binding, prs, attempts, skip),
+            busy, lambda **fields: record_status(
+                lane, host, binding, worker=name, maintained=maintained, **fields))
+        if stopped:
+            return None
         if pr is not None:
+            checkout_claim.forget_unworked_checkout(host, pr["number"], pr["headRefOid"])
             key = f"{binding.key}#{pr['number']}:{pr['headRefOid']}"
             stamp = time.time()
-            lane.update_json(attempts_path, lambda data: data.update(
+            lane.update_json(attempts_path, lambda data, key=key, stamp=stamp: data.update(
                 {key: {"count": _attempt_count(data.get(key), stamp) + 1, "at": stamp}}))
             record_status(lane, host, binding, worker=name, outcome="repair", pr=pr["number"],
                           reasons=pr.get("repairReasons") or [], maintained=maintained)
@@ -627,10 +631,15 @@ def _work_one(lane, host, binding: Binding, name: str, spec: dict, maintenance_o
             refused = {item.identifier: refusal(lane, binding, item, failures, now, flying, name) for item in pool}
             eligible = sorted((item for item in pool if refused[item.identifier] is None),
                               key=lambda item: lane.admission_order(item, now))
+            eligible, stopped = checkout_claim.prepare_issues(host, eligible, skipped_marked, len(pool))
+            if stopped:
+                record_status(lane, host, binding, worker=name, maintained=maintained, **stopped)
+                return None
             # The local ledger is the claim; In Progress reaches Linear through the outbox.
             if eligible and lane.linear_sync.claim(
                     host.state, eligible[0].id, eligible[0].identifier, name):
                 issue = eligible[0]
+                checkout_claim.forget_unworked_issue(host, issue.identifier)
                 lease = lane.Locked(host.state / "bindings" / binding.key / f"issue.{issue.identifier}.lock",
                                     blocking=False)
                 linear.move(issue.id, "In Progress")
@@ -648,9 +657,9 @@ def _work_one(lane, host, binding: Binding, name: str, spec: dict, maintenance_o
             receipt = run(lane, host, binding, name, spec, pr=pr)
         finally:
             lease.release()
-        if setup_failed(receipt):
-            lane.update_json(attempts_path, lambda data: refund_setup_failure(
-                data, f"{binding.key}#{pr['number']}:{pr['headRefOid']}", time.time()))
+        if checkout_claim.should_refund(receipt, setup_failed):
+            lane.update_json(attempts_path, lambda data, key=f"{binding.key}#{pr['number']}:{pr['headRefOid']}": checkout_claim.refund_charged(
+                data, key, time.time(), receipt, _attempt_count, refund_setup_failure))
         return receipt.get("verdict")
     if issue is None:
         return None
@@ -841,7 +850,7 @@ def run(lane, host, binding: Binding, name: str, spec: dict, *, issue=None, pr=N
             elif receipt["verdict"] == "no-change" and agent.returncode != 0:
                 receipt.update(verdict="provider-error", reasons=[f"agent-exit:{agent.returncode}"])
         except (lane.DiskAdmissionError, checkout_capacity.CheckoutCapacityError) as error:
-            receipt.update(verdict="disk-held", reasons=[str(error)])
+            checkout_claim.hold_binding(receipt, error, host, pr, issue)
         except Exception as error:  # a broken run must still leave a receipt and free its issue
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
         finally:

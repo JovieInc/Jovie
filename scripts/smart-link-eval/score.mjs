@@ -16,12 +16,12 @@ export const SKIPPED_PROVIDERS = Object.freeze({
 });
 
 /**
- * DSP URL families the create path rejects on purpose: no catalog verifier
- * exists for them, so a rejected input is the correct outcome, not a miss.
- * If one of these gains a verifier, dropping it from this list is the marker
- * that the eval must start scoring its identities again.
+ * DSP URL families the create path rejects on purpose. YouTube and Tidal
+ * track URLs have an indexed-recording verifier, so they are identity cases:
+ * a rejection is a miss, not a pass. Drop a family from this list when it
+ * gains a verifier, which is the marker that the eval scores it again.
  */
-export const UNSUPPORTED_INPUT_BUCKETS = Object.freeze(['youtube', 'tidal']);
+export const UNSUPPORTED_INPUT_BUCKETS = Object.freeze([]);
 
 const FAMILY = {
   spotify: 'spotify',
@@ -92,17 +92,81 @@ function ratio(numerator, denominator) {
     : Math.round((numerator / denominator) * 10_000) / 10_000;
 }
 
+const YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+function isYoutubeWatchHost(hostname) {
+  return (
+    hostname === 'youtube.com' ||
+    hostname === 'www.youtube.com' ||
+    hostname === 'm.youtube.com' ||
+    hostname === 'music.youtube.com'
+  );
+}
+
+/**
+ * The public catalog projection, applied before scoring so a watch link that
+ * lost its video id cannot pass. Must stay aligned with preservedQuery in
+ * apps/web/lib/music-resolver/public-projection.ts.
+ */
+export function projectScoredUrl(rawUrl) {
+  let url;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) {
+    return null;
+  }
+  url.hash = '';
+  if (url.hostname === 'youtu.be') {
+    const videoId = url.pathname.split('/').filter(Boolean)[0] ?? '';
+    if (!YOUTUBE_VIDEO_ID.test(videoId)) return null;
+    url.pathname = `/${videoId}`;
+    url.search = '';
+    return url.href;
+  }
+  if (isYoutubeWatchHost(url.hostname) && /^\/watch\/?$/.test(url.pathname)) {
+    const ids = url.searchParams.getAll('v');
+    const videoId = ids[0];
+    if (ids.length !== 1 || !videoId || !YOUTUBE_VIDEO_ID.test(videoId)) {
+      return null;
+    }
+    url.pathname = '/watch';
+    url.search = '';
+    url.searchParams.set('v', videoId);
+    return url.href;
+  }
+  const appleTrack =
+    url.hostname === 'music.apple.com' ||
+    url.hostname === 'geo.music.apple.com' ||
+    url.hostname === 'itunes.apple.com' ||
+    url.hostname === 'apple.co'
+      ? url.searchParams.get('i')
+      : null;
+  url.search = '';
+  if (appleTrack && /^\d+$/.test(appleTrack))
+    url.searchParams.set('i', appleTrack);
+  return url.href;
+}
+
+function scoredId(provider, rawUrl) {
+  const projected = projectScoredUrl(rawUrl);
+  return projected ? idFromUrl(provider, projected) : null;
+}
+
 function expectedIds(expectation, provider) {
   if (expectation?.status !== 'present') return [];
   return [expectation.url, ...(expectation.alternates ?? [])]
-    .map(url => idFromUrl(provider, url))
+    .map(url => scoredId(provider, url))
     .filter(Boolean);
 }
 
 function returnedIds(observation, provider) {
   return (observation?.providers ?? [])
     .filter(link => providerFamily(link.key) === provider)
-    .map(link => idFromUrl(provider, link.url) ?? link.url);
+    .map(link => scoredId(provider, link.url))
+    .filter(Boolean);
 }
 
 function hasLink(observation) {
@@ -288,6 +352,7 @@ export function scoreRun(cases, observations, scenarios) {
     outage[scenario] = {
       eligible: eligible.length,
       kept: kept.length,
+      keptIds: kept.map(testCase => testCase.id),
       rate: ratio(kept.length, eligible.length),
       lost: eligible
         .filter(testCase => !kept.includes(testCase))
@@ -328,6 +393,11 @@ export function scoreRun(cases, observations, scenarios) {
  * Every quality score must stay at or above the committed baseline;
  * wrongArtist must not rise. Latency is reported, not gated: replayed
  * timings measure this machine, not the providers.
+ *
+ * Outage ratios stay in metrics.outage and the scorecard. They are not a
+ * failing floor: a new case that resolves normally and fails in an outage
+ * lowers the ratio and is still an improvement. The failing outage check
+ * is outageKeptRegressions.
  */
 export function compareToBaseline(metrics, baseline) {
   const regressions = [];
@@ -363,8 +433,36 @@ export function compareToBaseline(metrics, baseline) {
     atLeast(`${provider}.precision`, current.precision, floors.precision);
     atLeast(`${provider}.recall`, current.recall, floors.recall);
   }
-  for (const [provider, floor] of Object.entries(baseline.outage ?? {})) {
-    atLeast(`outage.${provider}`, metrics.outage?.[provider], floor);
+  return regressions;
+}
+
+/**
+ * Every case that resolved under a provider outage on the committed
+ * recording must still resolve. A missing survivor list fails closed.
+ * The ratio can hide one lost survivor behind new coverage; this cannot.
+ */
+export function outageKeptRegressions(outage, floor) {
+  const regressions = [];
+  const required = floor?.outageKept;
+  const providers = [
+    ...new Set([
+      ...Object.keys(floor?.metrics?.outage ?? {}),
+      ...Object.keys(outage ?? {}),
+    ]),
+  ].sort();
+  for (const provider of providers) {
+    const ids = required?.[provider];
+    if (!Array.isArray(ids)) {
+      regressions.push(`outage.${provider}: missing committed survivor list`);
+      continue;
+    }
+    const kept = new Set(outage?.[provider]?.keptIds ?? []);
+    const lost = ids.filter(id => !kept.has(id));
+    if (lost.length > 0) {
+      regressions.push(
+        `outage.${provider}: lost previously surviving ${lost.join(', ')}`
+      );
+    }
   }
   return regressions;
 }

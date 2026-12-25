@@ -250,12 +250,14 @@ describe('onboarding identity boundary', () => {
       })
     ).toBeVisible();
   });
-  it('restores inside the same shell panel the chat paints into', () => {
+  it('restores on the same canvas the steps paint onto', () => {
     mocks.auth.isLoaded = false;
     const { container } = render(
       <OnboardingSessionBoundary sessionLabel='pending' />
     );
-    const frame = container.querySelector('[data-app-shell-placeholder]');
+    const frame = container.querySelector(
+      '[data-testid="onboarding-step-frame"]'
+    );
     expect(frame).not.toBeNull();
     expect(
       frame?.querySelector('main [data-testid="onboarding-session-boundary"]')

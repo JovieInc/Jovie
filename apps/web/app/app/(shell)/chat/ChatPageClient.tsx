@@ -41,6 +41,7 @@ import { useSetHeaderActions } from '@/contexts/HeaderActionsContext';
 import { DASHBOARD_HEADER_ACTION_ICON_BUTTON_CLASS } from '@/features/dashboard/atoms/DashboardHeaderActionButton';
 import { RECOVERY_COPY } from '@/features/feedback/recovery-contract';
 import { useClipboard } from '@/hooks/useClipboard';
+import { usePreviewDataHydration } from '@/hooks/usePreviewDataHydration';
 import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
 import {
@@ -55,21 +56,19 @@ import {
   ONBOARDING_WELCOME_REPLY_KEY,
 } from '@/lib/onboarding/session-keys';
 import { useOnboardingCheckoutReturn } from '@/lib/onboarding/use-onboarding-checkout-return';
-import { mergePreviewPanelHydration } from '@/lib/profile/preview-panel-optimistic';
 import {
   queryKeys,
   useDashboardSocialLinksQuery,
   useDeleteConversationMutation,
 } from '@/lib/queries';
 import { addBreadcrumb, captureMessage } from '@/lib/sentry/client-lite';
-import { getHometownFromSettings } from '@/types/db';
 
 const E2E_CHAT_FALLBACK_PROFILE = {
   id: E2E_DASHBOARD_PROFILE_ID,
   userId: '00000000-0000-4000-8000-000000000101',
   username: 'e2e-chat-smoke',
-  displayName: 'E2E Chat Smoke',
-  avatarUrl: null,
+  displayName: 'Ivo Lindqvist',
+  avatarUrl: '/img/demo-artists/ivo-lindqvist/white-building.webp',
   spotifyUrl: 'https://open.spotify.com/artist/e2e',
   spotifyId: 'e2e',
   appleMusicUrl: null,
@@ -327,43 +326,29 @@ export function ChatPageClient({
     [socialLinks]
   );
 
-  // Hydrate preview panel with profile data and links
-  useEffect(() => {
-    if (!shouldHydratePreviewData || !activeProfile) return;
-    const profileSettings = activeProfile.settings as Record<
+  const dspConnections = useMemo(() => {
+    const profileSettings = activeProfile?.settings as Record<
       string,
       unknown
     > | null;
-    const incoming = {
-      username: activeProfile.username,
-      displayName: activeProfile.displayName ?? activeProfile.username,
-      avatarUrl: activeProfile.avatarUrl ?? null,
-      bio: activeProfile.bio ?? null,
-      genres: activeProfile.genres ?? null,
-      location: activeProfile.location ?? null,
-      hometown:
-        getHometownFromSettings(
-          activeProfile.settings as Record<string, unknown> | null
-        ) ?? null,
-      activeSinceYear: activeProfile.activeSinceYear ?? null,
-      profileEditVersion: activeProfile.profileEditVersion,
-      links: previewLinks,
-      profilePath: `/${activeProfile.username}`,
-      dspConnections: {
-        spotify: {
-          connected: Boolean(activeProfile.spotifyId),
-          artistName:
-            (profileSettings?.spotifyArtistName as string | null) ?? null,
-        },
-        appleMusic: {
-          connected: Boolean(activeProfile.appleMusicId),
-          artistName:
-            (profileSettings?.appleMusicArtistName as string | null) ?? null,
-        },
+    return {
+      spotify: {
+        connected: Boolean(activeProfile?.spotifyId),
+        artistName:
+          (profileSettings?.spotifyArtistName as string | null) ?? null,
+      },
+      appleMusic: {
+        connected: Boolean(activeProfile?.appleMusicId),
+        artistName:
+          (profileSettings?.appleMusicArtistName as string | null) ?? null,
       },
     };
-    setPreviewData(current => mergePreviewPanelHydration(current, incoming));
-  }, [activeProfile, previewLinks, setPreviewData, shouldHydratePreviewData]);
+  }, [activeProfile]);
+  usePreviewDataHydration(
+    enablePreviewPanel ? activeProfile : null,
+    previewLinks,
+    dspConnections
+  );
 
   const { copy: copySessionId, isSuccess: sessionIdCopied } = useClipboard({
     onSuccess: () => notifications.success('Session ID copied'),

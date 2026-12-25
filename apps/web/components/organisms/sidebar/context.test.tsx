@@ -212,6 +212,21 @@ describe('explicit sidebar activation', () => {
     expect(control).toHaveAttribute('data-desktop-open', 'true');
   });
 
+  it('publishes only the full navigation width on hidden launch', () => {
+    const { container } = render(
+      <SidebarProvider defaultOpen={false}>
+        <Controls />
+      </SidebarProvider>
+    );
+    const style = container.querySelector<HTMLElement>(
+      '[style*="--sidebar-width"]'
+    )?.style;
+    expect(style?.getPropertyValue('--sidebar-width')).toBe(
+      'var(--app-shell-sidebar-width)'
+    );
+    expect(style?.getPropertyValue('--sidebar-width-icon')).toBe('');
+  });
+
   it('uses touch activation for the mobile drawer without changing the desktop pin', () => {
     viewport.mobile = true;
     render(

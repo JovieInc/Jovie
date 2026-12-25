@@ -189,7 +189,7 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
         usernameNormalized: 'jovie-screen-fixture',
       });
       expect(contentBody.props.content).toMatchObject({
-        title: 'Screen Cert Fixture Release',
+        title: 'Glass Coast',
         slug: 'screen-cert-release',
         type: 'release',
       });
@@ -206,14 +206,14 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
       expect(rendered.type).toBe(hoisted.ReleaseLandingPage);
       expect(rendered.props).toMatchObject({
         release: {
-          title: 'Screen Cert Fixture Release',
-          artworkUrl: '/images/demo/artwork-1.png',
-          releaseDate: '2025-01-01T00:00:00.000Z',
+          title: 'Glass Coast',
+          artworkUrl: '/img/demo-artists/ivo-lindqvist/glass-coast.webp',
+          releaseDate: '2026-06-19T00:00:00.000Z',
         },
         artist: {
-          name: 'Screen Cert Fixture',
+          name: 'Ivo Lindqvist',
           handle: 'jovie-screen-fixture',
-          avatarUrl: null,
+          avatarUrl: '/img/demo-artists/ivo-lindqvist/white-building.webp',
         },
         tracking: {
           contentType: 'release',
@@ -227,11 +227,11 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
         expect.arrayContaining([
           expect.objectContaining({
             key: 'spotify',
-            url: 'https://open.spotify.com/search/Screen%20Cert%20Fixture',
+            url: 'https://open.spotify.com/search/Glass%20Coast%20Ivo%20Lindqvist',
           }),
           expect.objectContaining({
             key: 'apple_music',
-            url: 'https://music.apple.com/us/search?term=Screen%20Cert%20Fixture',
+            url: 'https://music.apple.com/us/search?term=Glass%20Coast%20Ivo%20Lindqvist',
           }),
         ])
       );
@@ -491,7 +491,7 @@ describe('release share metadata (JOV-9626)', () => {
 
     expect(hoisted.getCreatorByUsername).not.toHaveBeenCalled();
     expect(hoisted.getContentBySlug).not.toHaveBeenCalled();
-    expect(metadata.title).toContain('Screen Cert Fixture Release');
-    expect(metadata.title).toContain('Screen Cert Fixture');
+    expect(metadata.title).toContain('Glass Coast');
+    expect(metadata.title).toContain('Ivo Lindqvist');
   });
 });

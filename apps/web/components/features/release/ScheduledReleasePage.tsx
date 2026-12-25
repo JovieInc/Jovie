@@ -114,7 +114,11 @@ export function ScheduledReleasePage({
 
         {/* Notification signup — same email→OTP flow as profiles */}
         <div className='mt-3 w-full'>
-          <ProfileInlineNotificationsCTA artist={artistData} />
+          <ProfileInlineNotificationsCTA
+            artist={artistData}
+            presentation='drawer'
+            flowCopy='join-list'
+          />
         </div>
 
         {/* Share */}

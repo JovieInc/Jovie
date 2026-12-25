@@ -134,9 +134,9 @@ function httpsUrl(value: string): URL | null {
 /**
  * Classify one input. A bare name is an artist (create-link falls back to a
  * song search when no artist has that name). "Artist - Track" is a track.
- * Names never become a link inside this parser. Only DSP families with a
- * catalog verifier (Spotify, Apple Music, Deezer) are accepted URLs; every
- * other advertised-looking URL is unsupported input, not a catalog outage.
+ * Names never become a link inside this parser. Spotify, Apple Music, Deezer,
+ * and a YouTube or Tidal track URL are accepted. Every other advertised-looking
+ * URL is unsupported input, not a catalog outage.
  */
 export function parseLinkQuery(
   raw: string,

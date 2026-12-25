@@ -1,0 +1,62 @@
+name: Merge Queue Advisory Report
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# necessary-trust-boundary: Reads the finished merge-group jobs list and files one advisory repair issue. It does not merge, enqueue, or change a check.
+# removal-trigger: Remove when main can read a finished advisory job without a chained workflow_run and this workflow is unused.
+# github-token-budget: 4 calls/run - one jobs list, up to four pages, after the queue CI run finishes. An incomplete list neither files nor resolves.
+#
+# Reports the Storybook Surface Matrix lane after the merge-group CI run
+# finishes. Main does not wait for that lane. A job still running when main
+# looks neither files nor closes a repair issue. This run reports only when
+# that attempt has exactly one successful PR Ready job. An ejected group, an
+# incomplete jobs list, and a lane that was only cancelled all skip. It is
+# not a job in the proving CI run, so a queued report cannot void the proof.
+# Same fingerprint as main's finished-lane report, so the two paths file one
+# issue. The issue text does not claim a deploy: this run cannot know that.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['gh-readonly-queue/main/**']
+
+permissions: {}
+
+jobs:
+  report:
+    name: Report the finished Storybook lane
+    if: >-
+      github.event.workflow_run.event == 'merge_group' &&
+      startsWith(github.event.workflow_run.head_branch, 'gh-readonly-queue/main/') &&
+      contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout the report
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Decide the finished Storybook outcome
+        id: decide
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          UPSTREAM_RUN_ID: ${{ github.event.workflow_run.id }}
+          UPSTREAM_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: node .github/scripts/advisory-queue-report.mjs
+      - name: Report the finished Storybook lane
+        if: steps.decide.outputs.conclusion != 'skip'
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ steps.decide.outputs.conclusion }}
+          fingerprint: merge-queue-advisory-storybook
+          detail: "${{ steps.decide.outputs.conclusion == 'failure' && format('Storybook Surface Matrix failed in the merge queue for {0}. Advisory lane only. Repair the red lane. No release is held.', github.event.workflow_run.head_sha) || format('Storybook Surface Matrix passed in the merge queue for {0}. The open repair issue is resolved.', github.event.workflow_run.head_sha) }}"
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

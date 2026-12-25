@@ -14,7 +14,7 @@ export const Default: Story = {
   args: {
     title: 'Label Review Pack',
     artistName: 'Tim White',
-    onUnlock: async () => true,
+    onUnlock: async () => 'unlocked',
   },
 };
 

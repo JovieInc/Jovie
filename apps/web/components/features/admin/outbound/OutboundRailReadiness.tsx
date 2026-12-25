@@ -3,6 +3,7 @@
 import { Button } from '@jovie/ui';
 import { DrawerSection } from '@/components/molecules/drawer';
 import type { ContactCertificationInspection } from '@/lib/contacts/certification';
+import { humanize } from '@/lib/contacts/evidence-display';
 import {
   OUTBOUND_REJECT_REASON_LABELS,
   type OutboundRow,
@@ -96,7 +97,9 @@ export function OutboundRailReadiness({
           .filter(Boolean)
           .join(' · ')
       : null,
-    missing.length ? `Needs evidence: ${missing.join(', ')}.` : null,
+    missing.length
+      ? `Needs evidence: ${missing.map(humanize).join(', ')}.`
+      : null,
     row.entityNote ? `Possible non-artist: ${row.entityNote}.` : null,
   ].filter((value): value is string => Boolean(value));
 
@@ -137,7 +140,7 @@ export function OutboundRailReadiness({
       collapsible={false}
       testId='outbound-readiness'
     >
-      <div className='space-y-2 px-1 pb-2'>
+      <div className='space-y-2 pb-2'>
         <ul
           className='space-y-1 text-xs text-secondary-token'
           data-testid='outbound-eligibility'

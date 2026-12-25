@@ -15,6 +15,8 @@
 import type { AccountMetricCohort } from '@/lib/utils/email';
 
 export const SIGNUP_FUNNEL_CONTRACT_VERSION = 'signup-funnel/v2';
+export const FAN_OPEN_KINDS = ['sheet', 'automatic', 'inline'] as const;
+export type FanOpenKind = (typeof FAN_OPEN_KINDS)[number];
 
 export const SIGNUP_FUNNEL_STEPS = {
   /** Fan lands on a public profile and asks for updates from the artist. */
@@ -23,6 +25,7 @@ export const SIGNUP_FUNNEL_STEPS = {
     'cta_click',
     'contact_submitted',
     'subscribed',
+    'confirmed',
   ],
   /** Artist lands, starts the chat onboarding, signs up, and claims. */
   artist_signup: [
@@ -85,6 +88,8 @@ export interface SignupFunnelStepInput<
   readonly reason?: string;
   /** Server-derived metric cohort. Browser beacons are always unattributed. */
   readonly cohort?: AccountMetricCohort;
+  readonly device?: 'iPhone' | 'Android' | 'other';
+  readonly inAppBrowser?: boolean;
   /** Milliseconds since the previous funnel step in this browser session. */
   readonly stepMs?: number;
   /** Milliseconds since the first funnel step in this browser session. */

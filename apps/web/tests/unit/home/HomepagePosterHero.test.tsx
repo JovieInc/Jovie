@@ -51,13 +51,13 @@ describe('MarketingPosterHero', () => {
         primaryCta={primaryCta}
         media={<div>Product</div>}
         seam={null}
-        sectionVariant='centered-phone'
+        sectionVariant='centered-stage'
         sectionOwner='apps/web/components/marketing/MarketingPosterHero.tsx'
       />
     );
     const root = screen.getByTestId('marketing-section-hero');
     expect(root.tagName).toBe('SECTION');
-    expect(root).toHaveAttribute('data-marketing-variant', 'centered-phone');
+    expect(root).toHaveAttribute('data-marketing-variant', 'centered-stage');
     expect(root).toHaveAttribute(
       'data-marketing-owner',
       'apps/web/components/marketing/MarketingPosterHero.tsx'
@@ -71,9 +71,9 @@ describe('MarketingPosterHero', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(heading).toHaveClass(
       'homepage-poster-hero__headline',
-      'marketing-h1-max-two-lines',
-      'line-clamp-2'
+      'marketing-h1-max-two-lines'
     );
+    expect(heading).not.toHaveClass('line-clamp-2');
     expect(heading).not.toHaveAttribute('aria-label');
     const shell = screen.getByTestId('homepage-hero-shell');
     expect(shell).toHaveAttribute('aria-labelledby', heading.id);

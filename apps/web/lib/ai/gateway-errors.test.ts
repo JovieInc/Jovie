@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   buildGatewayRetryChain,
+  CHAT_AI_REFUSED_USER_MESSAGE,
+  CHAT_STREAM_FAILED_USER_MESSAGE,
   classifyChatStreamFailure,
   classifyGatewayAlert,
   createRotatingGatewayLanguageModel,
@@ -11,6 +13,7 @@ import {
   isGatewayBudgetExceededError,
   isRetryableGatewayProviderError,
   resolveChatStreamErrorMessage,
+  serializeChatStreamError,
   toUserFacingGatewayError,
 } from '@/lib/ai/gateway-errors';
 import {
@@ -382,5 +385,31 @@ describe('Gateway insufficient funds', () => {
       );
       expect(isRetryableGatewayProviderError(error)).toBe(false);
     }
+  });
+});
+
+describe('serializeChatStreamError', () => {
+  it('sends one code and one message for both refusals, with no funding detail', () => {
+    const bodies = [
+      gatewayBudgetError(),
+      new Error('A positive credit balance is required to use AI Gateway.'),
+    ].map(error => serializeChatStreamError(error, 'req_1'));
+
+    expect(bodies[0]).toBe(bodies[1]);
+    expect(JSON.parse(bodies[0])).toEqual({
+      errorCode: 'AI_UNAVAILABLE',
+      message: CHAT_AI_REFUSED_USER_MESSAGE,
+      requestId: 'req_1',
+    });
+    expect(bodies[0]).not.toMatch(/budget|credit|limit|fund|\$/i);
+  });
+
+  it.each([
+    Object.assign(new Error('rate limited'), { name: 'GatewayRateLimitError' }),
+    new Error('provider overloaded'),
+  ])('keeps the retry wording when trying again can work', error => {
+    expect(serializeChatStreamError(error, 'req_1')).toBe(
+      CHAT_STREAM_FAILED_USER_MESSAGE
+    );
   });
 });

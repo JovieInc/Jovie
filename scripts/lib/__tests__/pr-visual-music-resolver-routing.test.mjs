@@ -4,8 +4,10 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 const resolveAndCreateFiles = [
   'apps/web/app/api/v1/music/resolve/route.ts',
+  'apps/web/lib/dsp-enrichment/providers/musicbrainz-recording-url.ts',
   'apps/web/lib/dsp-enrichment/providers/musicbrainz-retry.ts',
   'apps/web/lib/dsp-enrichment/providers/musicbrainz.ts',
+  'apps/web/lib/music-resolver/catalog-url-isrc.ts',
   'apps/web/lib/music-resolver/catalog-url.ts',
   'apps/web/lib/music-resolver/in-house-contracts.ts',
   'apps/web/lib/music-resolver/in-house-sources.ts',

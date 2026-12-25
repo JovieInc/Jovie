@@ -19,6 +19,7 @@ import {
   normalizePlatformKey,
   PLATFORM_TO_DSP_MAPPINGS,
   PROVIDER_DOMAINS,
+  requireDspDisplayName,
   SERVICE_TO_PROVIDER,
   STREAMING_DSP_KEYS,
 } from '@/lib/dsp-registry';
@@ -174,6 +175,13 @@ describe('getDspDisplayName', () => {
     expect(getDspDisplayName('amazon_music')).toBe('Amazon Music');
     expect(getDspDisplayName('telmor_musik')).toBe('Telmor Musik');
     expect(getDspDisplayName('unknown_provider')).toBeNull();
+  });
+
+  it('throws when a call site asks for a provider the registry does not know', () => {
+    expect(requireDspDisplayName('apple_music')).toBe('Apple Music');
+    expect(() => requireDspDisplayName('not_a_provider')).toThrow(
+      /no display name/
+    );
   });
 });
 

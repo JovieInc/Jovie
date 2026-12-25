@@ -71,7 +71,7 @@
       "serialize-javascript": "^7.0.3",
       "rollup": "^4.60.0",
       "basic-ftp": "6.2.6",
-      "axios": "^1.18.1",
+      "axios": "1.22.0",
       "adm-zip": "0.6.1",
       "@hono/node-server": ">=2.1.6",
       "@opentelemetry/propagator-jaeger": "2.10.0",
@@ -125,7 +125,9 @@
       "katex": "0.18.2",
       "builder-util-runtime": "9.7.0",
       "@workflow/core>nanoid": "5.1.16",
-      "probe-image-size@<=7.4.0": "7.5.0"
+      "probe-image-size@<=7.4.0": "7.5.0",
+      "es-toolkit@<1.53.1": "1.53.2",
+      "domutils@<4.1.0": "4.1.2"
     },
     "patchedDependencies": {
       "@better-auth/oauth-provider@1.7.6": "patches/@better-auth__oauth-provider@1.7.6.patch",
@@ -199,6 +201,7 @@
     "design:rulebook:check": "node scripts/anti-slop/rulebook.mjs",
     "design:rulebook:write": "node scripts/anti-slop/rulebook.mjs --write",
     "design:pen-bindings": "node scripts/design/pen-bindings.mjs validate",
+    "design:looks-right": "node scripts/design/looks-right.mjs",
     "design:pen-export": "node scripts/design/pen-export.mjs",
     "design:pen-refs": "node scripts/design/pen-refs.mjs",
     "design:pen-ship:check": "node scripts/design/pen-data-backed-ship.mjs check",
@@ -208,7 +211,7 @@
     "design:loop-ledger": "node scripts/design/design-loop-ledger.mjs",
     "design:loop-rank": "node scripts/design/design-loop-rank.mjs",
     "design:loop-request": "node scripts/design/design-loop-request.mjs",
-    "design:pen-pipeline:test": "node --test scripts/design/pen-bindings.test.mjs scripts/design/pen-refs.test.mjs scripts/design/pen-export.test.mjs scripts/design/design-loop-ledger.test.mjs scripts/design/design-loop-rank.test.mjs scripts/design/design-loop-request.test.mjs scripts/design/pen-data-backed-ship.test.mjs",
+    "design:pen-pipeline:test": "node --test scripts/design/pen-bindings.test.mjs scripts/design/looks-right.test.mjs scripts/design/pen-refs.test.mjs scripts/design/pen-export.test.mjs scripts/design/design-loop-ledger.test.mjs scripts/design/design-loop-rank.test.mjs scripts/design/design-loop-request.test.mjs scripts/design/pen-data-backed-ship.test.mjs",
     "design:write-swarm:dry": "node scripts/design-write-swarm/contract.mjs dry-run",
     "design:write-swarm:test": "node --test scripts/design-write-swarm/design-write-swarm.test.mjs",
     "design:golden-path:bind": "node scripts/design/bind-golden-path-nodes.mjs",

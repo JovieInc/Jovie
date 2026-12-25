@@ -4,6 +4,7 @@ import {
   resetOwnedOutputDirectory,
   resolveFixedOwnedOutputDirectory,
 } from '../../../scripts/owned-output-path';
+import { expectTabsBetweenIdentityAndRail } from '../utils/profile-home-order-audit';
 import { installPublicRouteMocks } from '../utils/public-surface-helpers';
 import { waitForHydration } from '../utils/smoke-test-utils';
 
@@ -348,7 +349,6 @@ async function collectLayoutMetrics(page: Page) {
         root,
         '--profile-bottom-nav-height'
       ),
-      profileDockClearance: resolveCssLength(root, '--space-6'),
       desktopCover: box(desktopCover),
       desktopAlerts: box(desktopAlerts),
       desktopSecondaryGrid: box(desktopSecondaryGrid),
@@ -447,7 +447,7 @@ test.describe('Public profile /tim layout hardening @regression', () => {
     );
   });
 
-  test('390x844 compact dock separates visual and touch geometry', async ({
+  test('390x844 tab strip shows named icons in 44px targets above the card', async ({
     page,
   }) => {
     const viewport = VIEWPORTS.find(candidate => candidate.id === '390x844');
@@ -455,14 +455,32 @@ test.describe('Public profile /tim layout hardening @regression', () => {
     await prepareProfilePage(page, viewport as LayoutViewport);
 
     const metrics = await collectLayoutMetrics(page);
-    expect(metrics.navRail?.height ?? 0).toBeGreaterThanOrEqual(30);
-    expect(metrics.navRail?.height ?? 0).toBeLessThanOrEqual(34);
+    // JOV-17936: an in-page strip, not a 32px floating dock.
+    expect(metrics.navRail?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(metrics.nav?.top ?? 0).toBeGreaterThanOrEqual(
+      (metrics.identity?.bottom ?? 0) - 1
+    );
+    if (metrics.homeRail) {
+      expect(metrics.nav?.bottom ?? 0).toBeLessThanOrEqual(
+        metrics.homeRail.top + 1
+      );
+    }
+    for (const name of ['Home', 'Music', 'About']) {
+      const tab = page
+        .getByTestId('profile-bottom-nav')
+        .getByRole('button', { name, exact: true });
+      await expect(tab).toHaveAttribute('aria-label', name);
+      await expect(tab.locator('svg')).toHaveCount(1);
+      await expect(tab).toHaveText('');
+    }
 
     const tabNames = new Set(['Home', 'Music', 'Events', 'About']);
     const tabTargets = metrics.actionTargets.filter(target =>
       tabNames.has(target.label)
     );
-    expect(tabTargets).toHaveLength(4);
+    // Events shows only when the profile has events (JOV-14241).
+    expect(tabTargets.length).toBeGreaterThanOrEqual(3);
+    expect(tabTargets.length).toBeLessThanOrEqual(4);
     for (const target of tabTargets) {
       expect(
         target.width,
@@ -484,7 +502,7 @@ test.describe('Public profile /tim layout hardening @regression', () => {
     const tabNames = ['Home', 'Music', 'Events', 'About'] as const;
 
     for (const viewport of selectorViewports) {
-      // The admission fixture renders the same canonical BottomTabBar without
+      // The admission fixture renders the same canonical tab strip without
       // making geometry coverage depend on mutable artist or provider data.
       await prepareProfileAdmissionFixture(page, viewport);
 
@@ -509,19 +527,17 @@ test.describe('Public profile /tim layout hardening @regression', () => {
 
       const first = positions[0];
       const last = positions[positions.length - 1];
-      const topInset = first.lens.top - first.rail.top;
       const bottomInset = first.rail.bottom - first.lens.bottom;
-      const leftInset = first.lens.left - first.rail.left;
-      const rightInset = last.rail.right - last.lens.right;
 
-      expect(Math.abs(topInset - bottomInset)).toBeLessThanOrEqual(0.75);
+      expect(Math.abs(bottomInset)).toBeLessThanOrEqual(0.75);
+      expect(Math.abs(first.lens.height - 2)).toBeLessThanOrEqual(0.5);
       expect(
-        Math.abs(leftInset - topInset),
-        `${viewport.id} Home face should reach the left rail edge optically`
+        Math.abs(first.lens.left - first.rail.left),
+        `${viewport.id} Home lens should start on the strip's left edge`
       ).toBeLessThanOrEqual(0.75);
       expect(
-        Math.abs(rightInset - topInset),
-        `${viewport.id} About face should reach the right rail edge optically`
+        Math.abs(last.rail.right - last.lens.right),
+        `${viewport.id} About lens should end on the strip's right edge`
       ).toBeLessThanOrEqual(0.75);
 
       await page.evaluate(
@@ -595,8 +611,7 @@ test.describe('Public profile /tim layout hardening @regression', () => {
     expect(nameGeometry.height).toBeGreaterThanOrEqual(44);
     expect(media.width).toBeCloseTo(80, 0);
     expect(media.height).toBeCloseTo(80, 0);
-    expect(homeRail.top).toBeGreaterThanOrEqual(identity.bottom - 1);
-    expect(homeRail.top - identity.bottom).toBeLessThanOrEqual(8);
+    expectTabsBetweenIdentityAndRail(metrics, identity, homeRail);
 
     const screenshotPath = testInfo.outputPath(
       'profile-long-identity-320x568.png'
@@ -648,8 +663,7 @@ test.describe('Public profile /tim layout hardening @regression', () => {
     // The portrait scales with text and stays a circle, never squashed.
     expect(Math.abs(media.width - media.height)).toBeLessThanOrEqual(1);
     expect(media.width).toBeGreaterThanOrEqual(80);
-    expect(homeRail.top).toBeGreaterThanOrEqual(identity.bottom - 1);
-    expect(homeRail.top - identity.bottom).toBeLessThanOrEqual(8);
+    expectTabsBetweenIdentityAndRail(metrics, identity, homeRail);
 
     const screenshotPath = testInfo.outputPath(
       'jov6254-text-zoom-200-320x568.png'
@@ -661,7 +675,7 @@ test.describe('Public profile /tim layout hardening @regression', () => {
     });
   });
 
-  test('200% text zoom keeps the primary card and CTA keyboard reachable above the dock', async ({
+  test('200% text zoom keeps the primary card and CTA keyboard reachable and clear of the tabs', async ({
     page,
   }) => {
     const viewport = { width: 320, height: 568 };
@@ -731,21 +745,28 @@ test.describe('Public profile /tim layout hardening @regression', () => {
       const contentScroll = document.querySelector<HTMLElement>(
         '[data-testid="profile-content-scroll"]'
       );
+      // JOV-17936: the tabs sit above the card in the page, so the focused
+      // CTA must be on screen and never painted under the tab strip.
+      const clearOfTabs = (rect: { top: number; bottom: number } | null) =>
+        Boolean(
+          rect &&
+            dock &&
+            (rect.top >= dock.bottom - 1 || rect.bottom <= dock.top)
+        );
       const actionIsAboveDock = Boolean(
         action &&
-          dock &&
           action.bottom > 0 &&
+          action.bottom <= window.innerHeight + 1 &&
           action.top < window.innerHeight &&
-          action.bottom <= dock.top - 4 &&
+          clearOfTabs(action) &&
           action.left >= -1 &&
           action.right <= window.innerWidth + 1
       );
       const pacIsAboveDock = Boolean(
         pac &&
-          dock &&
           pac.bottom > 0 &&
           pac.top < window.innerHeight &&
-          pac.bottom <= dock.top - 4
+          pac.top >= (dock?.bottom ?? 0) - 1
       );
 
       return {
@@ -980,14 +1001,12 @@ test.describe('Public profile /tim layout hardening @regression', () => {
           Math.abs(media.height - 80),
           `${viewport.id} portrait should be 80px`
         ).toBeLessThanOrEqual(1);
-        expect(
-          homeRail.top - identity.bottom,
-          `${viewport.id} featured card should follow the identity without a spacer`
-        ).toBeGreaterThanOrEqual(-1);
-        expect(
-          homeRail.top - identity.bottom,
-          `${viewport.id} featured card should stay close to the identity`
-        ).toBeLessThanOrEqual(8);
+        expectTabsBetweenIdentityAndRail(
+          metrics,
+          identity,
+          homeRail,
+          viewport.id
+        );
         expect(
           metrics.featuredCardCount,
           `${viewport.id} should render one featured editorial card`
@@ -1042,20 +1061,11 @@ test.describe('Public profile /tim layout hardening @regression', () => {
           metrics.profileBottomNavHeight,
           `${viewport.id} should resolve --profile-bottom-nav-height`
         ).not.toBeNull();
+        // JOV-17936: no dock, so the column reserves nothing outside its
+        // scroll box.
         expect(
-          Math.abs(
-            (metrics.homeContentColumnMarginBottom ?? 0) -
-              (metrics.profileBottomNavHeight ?? 0)
-          ),
-          `${viewport.id} home content should reserve the exact bottom-nav token outside its scroll box`
-        ).toBeLessThanOrEqual(1);
-        expect(
-          Math.abs(
-            (metrics.profileBottomNavHeight ?? 0) -
-              metrics.nav.height -
-              (metrics.profileDockClearance ?? 0)
-          ),
-          `${viewport.id} bottom-nav token should add exactly --space-6 beyond the visible dock`
+          metrics.homeContentColumnMarginBottom ?? 0,
+          `${viewport.id} home content should reserve no dock outside its scroll box`
         ).toBeLessThanOrEqual(1);
       }
 

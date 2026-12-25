@@ -120,6 +120,19 @@ const INTERNAL_ACCOUNT_EMAIL_DOMAINS = [
 ] as const;
 
 /**
+ * True for an address on a domain only we can receive mail on. Unlike
+ * `isInternalOrTestAccountEmail` it ignores tags such as `+e2e`, which anyone
+ * can type. It proves nothing until the address itself is verified.
+ */
+export function isCompanyDomainEmail(email: string): boolean {
+  const [, domain] = /@([^@]+)$/.exec(normalizeEmail(email)) ?? [];
+  if (!domain) return false;
+  return INTERNAL_ACCOUNT_EMAIL_DOMAINS.some(
+    own => domain === own || domain.endsWith(`.${own}`)
+  );
+}
+
+/**
  * The founder's own domain (the entry above). Its catch-all mailbox is the
  * founder's, so only he can receive a sign-in code sent to an address on it.
  */

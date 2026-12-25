@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The preview draws only the signed-in artist's own public identity and releases, loaded by the server page for that artist; there is no per-viewer permission branch."
+  }
+}

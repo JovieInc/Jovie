@@ -4,7 +4,7 @@ import { CRAWL_CONTENT_FIXTURE } from '@/lib/synthetic/crawl-content-fixture';
 import { assertStagingReleaseFixtureDatabase } from '@/lib/synthetic/staging-release-fixture';
 
 /**
- * Seed only the reserved synthetic profile and released work after staging
+ * Seed the reserved public work and optional signed-in test artist after staging
  * migrations. The exact-deployment canary verifies HTTP semantics after build;
  * fetching pages here would risk caching a 404 on the previous deployment.
  */
@@ -21,6 +21,13 @@ async function main() {
     apply,
     scope: 'public-release',
   });
+  const { reconcileStagingArtist } = await import('./staging-artist.server');
+  const testArtist = await reconcileStagingArtist(apply).catch(() => {
+    // Drizzle errors may include bound parameters such as the account address.
+    throw new Error(
+      'Staging test artist reconciliation failed. Check draft ownership and waitlist state.'
+    );
+  });
   process.stdout.write(
     `${JSON.stringify(
       {
@@ -30,6 +37,7 @@ async function main() {
         handle: CRAWL_CONTENT_FIXTURE.handle,
         releasePath: `/${CRAWL_CONTENT_FIXTURE.handle}/${CRAWL_CONTENT_FIXTURE.release.slug}`,
         ...result,
+        testArtist,
       },
       null,
       2

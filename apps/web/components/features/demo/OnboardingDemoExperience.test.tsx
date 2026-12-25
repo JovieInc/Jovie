@@ -20,7 +20,7 @@ describe('OnboardingDemoExperience certificate', () => {
       screen.getByRole('heading', { name: 'Claim your link' })
     ).toBeInTheDocument();
     const input = screen.getByRole('textbox');
-    expect(input).toHaveValue('soravale');
+    expect(input).toHaveValue('artist');
     await user.clear(input);
     await user.type(input, 'newhandle');
     expect(input).toHaveValue('newhandle');

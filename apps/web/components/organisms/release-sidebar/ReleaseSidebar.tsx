@@ -36,8 +36,8 @@ import { getBaseUrl } from '@/lib/utils/platform-detection';
 import { ReleaseDspLinks } from './ReleaseDspLinks';
 import { ReleaseLyricsSection } from './ReleaseLyricsSection';
 import { ReleasePropertiesPanel } from './ReleasePropertiesPanel';
+import { ReleaseResultsPanel } from './ReleaseResultsPanel';
 import {
-  RELEASE_PANEL_INSET_X,
   ReleaseActivitySection,
   ReleaseArtworkDownloadsSetting,
   ReleaseEntityHeader,
@@ -444,7 +444,7 @@ export function ReleaseSidebar({
     // One scroll, outcome first: where it's live, then closed-by-default
     // Details (ISRC/UPC/label/credits), then the rest, then tasks.
     return (
-      <div className={cn('space-y-4 pb-4', RELEASE_PANEL_INSET_X)}>
+      <div className='space-y-4 pb-4'>
         <DrawerSection
           title="Where it's live"
           surface='plain'
@@ -473,6 +473,9 @@ export function ReleaseSidebar({
             showHeading={false}
           />
         </DrawerSection>
+        {isOpen && release.releaseDate && !analyticsOverride ? (
+          <ReleaseResultsPanel release={release} />
+        ) : null}
         <ReleasePropertiesPanel
           title='Details'
           collapsible
@@ -567,10 +570,7 @@ export function ReleaseSidebar({
         >
           <div data-testid='release-tasks-card'>
             {isTasksWorkspaceGateLoading ? (
-              <div
-                className='px-1 py-1.5'
-                data-testid='release-tasks-loading-state'
-              >
+              <div className='py-1.5' data-testid='release-tasks-loading-state'>
                 <div
                   className='h-3 w-24 rounded skeleton motion-reduce:animate-none'
                   aria-hidden='true'

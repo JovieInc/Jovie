@@ -10,6 +10,7 @@ import {
   artistUrlIdentity,
   UnsupportedCatalogSourceError,
 } from './catalog-url';
+import { recoverCatalogUrlIsrc } from './catalog-url-isrc';
 import {
   type ArtistCandidate,
   type CatalogAlbum,
@@ -24,9 +25,11 @@ import {
   finish,
   linkFromCatalog,
   linksFromTracks,
+  readIsrcUrlRels,
   territoryOf,
 } from './in-house-result';
 import { AUTO_MATCH_CONFIDENCE, scoreCatalogMatch } from './match-confidence';
+import { mergeSourceDegradation } from './source-degradation';
 import { assessTrackSearch, scoreTrackSearch } from './track-name-match';
 
 export { normalizeCatalogName, sameCatalogName } from './catalog-names';
@@ -61,12 +64,21 @@ async function fanOutIsrc(
   isrc: string,
   territory: string,
   seed: readonly ResolvedDspLink[]
-): Promise<ResolvedDspLink[]> {
+): Promise<{
+  links: ResolvedDspLink[];
+  mbid: string | null;
+  degraded: ReturnType<typeof readIsrcUrlRels>['degraded'];
+}> {
   const [tracks, rels] = await Promise.all([
     sources.trackByIsrc(isrc, territory),
     sources.urlRelsForIsrc(isrc),
   ]);
-  return [...seed, ...linksFromTracks(tracks), ...rels];
+  const musicbrainz = readIsrcUrlRels(rels);
+  return {
+    links: [...seed, ...linksFromTracks(tracks), ...musicbrainz.links],
+    mbid: musicbrainz.mbid,
+    degraded: musicbrainz.degraded,
+  };
 }
 
 async function resolveTrack(
@@ -79,6 +91,7 @@ async function resolveTrack(
       sources.trackByIsrc(query.isrc, territory),
       sources.urlRelsForIsrc(query.isrc),
     ]);
+    const musicbrainz = readIsrcUrlRels(rels);
     const first = tracks[0];
     return finish(
       'track',
@@ -88,9 +101,12 @@ async function resolveTrack(
         artist: first?.artist || null,
         isrc: query.isrc,
         upc: first?.upc ?? null,
-        mbid: null,
+        mbid: musicbrainz.mbid,
       },
-      [...linksFromTracks(tracks), ...rels]
+      [...linksFromTracks(tracks), ...musicbrainz.links],
+      [],
+      undefined,
+      musicbrainz.degraded
     );
   }
   if ('url' in query) {
@@ -104,20 +120,28 @@ async function resolveTrack(
         confidence: direct.confidence,
       },
     ];
-    const links = direct.isrc
+    const recovered =
+      direct.isrc ?? (await recoverCatalogUrlIsrc(direct, sources, territory));
+    // A recovered ISRC proves the song. Fanning it out emits a different
+    // release of that song, which is a wrong link, and those links vanish in
+    // the outage that the recovery depended on.
+    const fanned = direct.isrc
       ? await fanOutIsrc(sources, direct.isrc, territory, seed)
-      : seed;
+      : null;
     return finish(
       'track',
       'resolved',
       {
         title: direct.title,
         artist: direct.artist,
-        isrc: direct.isrc,
+        isrc: recovered,
         upc: direct.upc,
-        mbid: null,
+        mbid: fanned?.mbid ?? null,
       },
-      links
+      fanned?.links ?? seed,
+      [],
+      undefined,
+      fanned?.degraded ?? []
     );
   }
   if ('text' in query) return resolveTrackText(query.text, sources, territory);
@@ -200,11 +224,12 @@ async function resolveTrackName(
       artist: scored.anchor.artist,
       isrc: scored.isrc,
       upc: scored.anchor.upc,
-      mbid: null,
+      mbid: scored.mbid,
     },
     scored.links,
     [],
-    scored.confidence
+    scored.confidence,
+    scored.degraded
   );
 }
 
@@ -510,9 +535,11 @@ export async function resolveInHouse(
         : query.kind === 'album'
           ? await resolveAlbum(query, active)
           : await resolveArtist(query, active);
-    return resolution.status === 'no_match' && active.health?.degraded()
-      ? { ...resolution, status: 'upstream_error' }
-      : resolution;
+    const degraded = mergeSourceDegradation(resolution.degraded, active.health);
+    const reported = degraded ? { ...resolution, degraded } : resolution;
+    return reported.status === 'no_match' && active.health?.degraded()
+      ? { ...reported, status: 'upstream_error' }
+      : reported;
   } catch (error) {
     // An unimplemented DSP verifier is unsupported input, not an outage.
     return empty(

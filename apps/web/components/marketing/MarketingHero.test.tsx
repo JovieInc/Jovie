@@ -86,7 +86,8 @@ describe('MarketingHero source-backed default story', () => {
       level: 1,
       name: 'Drop more music, with less work.',
     });
-    expect(heading).toHaveClass('marketing-hero-headline', 'line-clamp-2');
+    expect(heading).toHaveClass('marketing-hero-headline');
+    expect(heading).not.toHaveClass('line-clamp-2');
     expect(heading).not.toHaveClass('line-clamp-3');
     expect(heading).toHaveAttribute(
       'id',

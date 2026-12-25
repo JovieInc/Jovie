@@ -118,6 +118,9 @@ describe('EntityRail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledOnce();
     const rail = screen.getByTestId('right-drawer');
+    expect(rail.querySelector('[data-right-rail-workspace]')).toHaveClass(
+      'px-3'
+    );
     expect(rail).toHaveAttribute('aria-label', 'Release details');
     expect(rail).toHaveStyle({ width: '360px' });
     expect(rail.querySelector('[data-scroll-strategy]')).toHaveAttribute(

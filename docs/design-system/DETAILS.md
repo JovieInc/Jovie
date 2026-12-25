@@ -176,7 +176,7 @@ primary conversion (#17055 / JOV-5864).
 | H3 | 20px | 600 | -0.3px (-1.5%) | 26.6px (1.33) | Sub-section titles (Satoshi) |
 | H4 | 18px | 600 | -0.18px (-1.0%) | 24px (1.33) | Card titles (Satoshi) |
 | Body LG | 24px | 400 | -0.288px (-1.2%) | 31.92px (1.33) | Lead paragraphs |
-| Body | 15px | 400 | -0.165px (-1.1%) | 24px (1.6) | Body text |
+| Body | 16px | 400 | -0.176px (-1.1%) | 25.6px (1.6) | Body text (marketing reading floor) |
 | Body SM | 14px | 400 | -0.182px (-1.3%) | 21px (1.5) | Small body |
 | Caption | 13px | 510 | -0.13px (-1.0%) | 19.5px (1.5) | Captions, meta |
 | Label | 12px | 400 | — | 19.2px (1.6) | Labels, tags |
@@ -195,7 +195,7 @@ the product default. Inter uses OpenType `"cv01", "ss03"` (+ `rlig`/`calt`).
 | Workspace name | 12px | 510 | Sidebar workspace label |
 | Mid | 14px | 450 | `--text-mid` — denser secondary copy |
 | Heading | 12–14px | 510 | List/view headings |
-| Body | 15px | 400 | Document body, descriptions |
+| Body | 12px | 450 | `--text-app` — document body, descriptions |
 
 ### Responsive Typography
 
@@ -297,7 +297,7 @@ The example above says one thing three times. Jovie should say it once.
 - Hover motion that makes panels, buttons, screenshots, or cards jump, lift, or slide for no functional reason
 - **Selling the artifact instead of the product** — customer-facing copy must never describe how the page was designed, produced, captured, annotated, or verified. Ban phrases such as "no mockups," "not a concept render," "real screenshot," "captured from the registry," and similar provenance commentary. Replace them with the customer outcome or product capability the visual proves.
 - **Emoji/symbol on colored background square** — explicitly banned. This pattern cheapens the brand and reads as consumer-grade AI slop. Decorative icons remain unboxed; semantic color is reserved for meaning.
-- **Gold colors in brand/CTA expression** — banned. Avoid prestige-signaling metallic tones for identity or primary actions. (Feature accent orange/amber for Pro tier is a distinct, permitted use.)
+- **Gold colors in brand/CTA expression** — banned. Avoid prestige-signaling metallic tones for identity or primary actions. Orange and amber are warning status only, never an accent.
 - **Saturated brand colors** for CTAs — CTAs are white-on-black (Apple approach). Accent colors are semantic only.
 - **"Fun" fonts** — Jovie's audience is world-class touring DJs who take themselves seriously. Typography should be utilitarian, clean, and modern.
 
@@ -454,9 +454,9 @@ prior anchors without a second theme provider).
 | Ion (blue) | `#11AFFF` | `rgba(17,175,255,.12)` | Focus, active nav, links, selection; rotation slot 1 on backgrounds |
 | Ultra (violet) | `#8E56F5` | `rgba(142,86,245,.12)` | Agent intelligence or ranking state; rotation slot 2 on backgrounds |
 | Pulse (pink) | `#F52BB5` | `rgba(245,43,181,.12)` | Launch or creative-status state; rotation slot 3 on backgrounds |
-| Mint (green) | `#3FFA8B` | `rgba(63,250,139,.12)` | Success. Aqua aliases this hex. |
-| Orange | `#FF7800` | `rgba(255,120,0,.12)` | Warning; rotation slot 4 after Ion, Ultra, Pulse. Gold aliases this hex. |
-| Red | `#F72A36` | `rgba(247,42,54,.12)` | Danger / error. Flare aliases this hex. |
+| Mint (green) | `#3FFA8B` | `rgba(63,250,139,.12)` | Success status only, beside a word or icon. Never an accent. Aqua aliases this hex. |
+| Orange | `#FF7800` | `rgba(255,120,0,.12)` | Warning status only, beside a word or icon. Never an accent or a rotation slot. Gold aliases this hex. |
+| Red | `#F72A36` | `rgba(247,42,54,.12)` | Danger / error status only, beside a word or icon. Never an accent. Flare aliases this hex. |
 
 CTAs remain high-contrast light pills (not saturated Ion fills) per the
 neutral-CTA rule. Ion carries focus, links, selection, and active navigation.
@@ -480,14 +480,15 @@ app-wide: web, mobile web, iOS, macOS, marketing, and public profiles.
   its peers: same tint and size per item.
 - **Rotate only to encode.** A section gets one accent. Rotate accents only
   when each color encodes a distinct series or value (bars per company,
-  metrics per value, spec-grid icons with the rest black and white). One
+  metrics per value, chart marks with the rest black and white). One
   highlighted item among peers, like the picked pricing card, gets the one
   accent and the rest stay neutral (Tim, 2026-12-14; `.claude/rules/ui.md`
   accent rule 4).
 - **Visual-order rotation.** When rotating, assign blue (Ion) → purple (Ultra) →
   pink (Pulse) in reading order. Two adjacent items never share an accent.
-  Orange is not a Jovie accent. Red and green enter only in sets of 6 or more,
-  after the three, since they read as error and success.
+  Accents are blue, purple and pink only. Orange, green and red are never
+  accents at any set size: they mean status, beside a word or icon
+  ([taste sheet](./TASTE.md) rules 5 and 7).
 - **Image anchor.** When a card carries album art, release artwork, or a photo,
   choose the accent that best complements the image by color theory, and reject
   accents that clash with it (skin tones included). That choice anchors the
@@ -579,9 +580,12 @@ Ion (JOV-4635).
 | `--accent-analytics` | `#11AFFF` | `#11AFFF` (Ion) | Analytics |
 | `--accent-conv` | `#8E56F5` | `#8E56F5` (Ultra) | Conversion / agent |
 | `--accent-beauty` | `#F52BB5` | `#F52BB5` (Pulse) | Beauty/Design |
-| `--accent-links` | `#3FFA8B` | `#3FFA8B` (Mint; aqua alias) | Smart Links / system |
-| `--accent-speed` | `#3FFA8B` | `#3FFA8B` (Mint) | Speed / success |
-| `--accent-pro` | `#FF7800` | `#FF7800` (Orange) | Pro Tools / warning |
+| `--accent-links` | `#3FFA8B` | `#3FFA8B` (Mint; aqua alias) | Retired as an accent; success status only |
+| `--accent-speed` | `#3FFA8B` | `#3FFA8B` (Mint) | Retired as an accent; success status only |
+| `--accent-pro` | `#FF7800` | `#FF7800` (Orange) | Retired as an accent; warning status only |
+
+Mint and orange feature accents break [taste sheet](./TASTE.md) rules 5 and 7.
+Use them for no new feature; existing uses are the baseline to remove.
 
 **Usage rules:**
 - Assign an accent only to a named semantic state or data category
@@ -1339,6 +1343,7 @@ for the canonical CSS + Tailwind references.
 ## No text on text (founder-locked 2026-10-25)
 
 Our text never overlays artwork that carries text. Release heroes show clean
-square art and render title and artist below it in normal flow, aligned to the
-art edges; the h1 stays in the DOM. Guard:
+square art and render title and artist below it in normal flow, centred under
+the art; the h1 stays in the DOM. Smart links have no card: the column sits on
+the page, lit by one hue read from the cover (JOV-17957). Guard:
 `apps/web/components/features/release/SmartLinkShell.test.tsx` ("no text on text").

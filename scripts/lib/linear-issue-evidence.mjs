@@ -40,6 +40,40 @@ export async function readLinearEvidenceComments(
   return { ok: false, reason: 'linear_comments_incomplete' };
 }
 
+/**
+ * Dedupe probe: asks Linear for one comment containing `marker` instead of
+ * paging the whole thread, so long-lived incident issues stay writable.
+ */
+export async function hasLinearCommentWithMarker(
+  { issueId, marker, apiKey, fetchImpl },
+  request
+) {
+  if (!apiKey) return { ok: false, reason: 'missing_linear_api_key' };
+  if (!issueId) return { ok: false, reason: 'missing_issue_id' };
+  if (!marker) return { ok: false, reason: 'missing_comment_marker' };
+  const result = await request(
+    {
+      query: `query FindLinearCommentMarker($id: String!, $marker: String!) {
+        issue(id: $id) { comments(first: 1, filter: { body: { contains: $marker } }) {
+          nodes { id body }
+        } }
+      }`,
+      variables: { id: issueId, marker },
+      apiKey,
+      fetchImpl,
+    },
+    'linear_comment_marker'
+  );
+  if (!result.ok) return result;
+  const nodes = result.data?.issue?.comments?.nodes;
+  if (!Array.isArray(nodes))
+    return { ok: false, reason: 'linear_comments_incomplete' };
+  return {
+    ok: true,
+    found: nodes.some(node => String(node?.body ?? '').includes(marker)),
+  };
+}
+
 /** Preserve owner/workpad/disposition while appending each observation once. */
 export async function preserveLinearFindingEvidence({
   match,
@@ -47,7 +81,7 @@ export async function preserveLinearFindingEvidence({
   descriptionBody,
   apiKey,
   fetchImpl,
-  listComments,
+  hasComment,
   addComment,
 }) {
   const identity = {
@@ -64,14 +98,14 @@ export async function preserveLinearFindingEvidence({
     String(match.description ?? '').includes(evidenceMarker)
   )
     return { ok: true, action: 'unchanged', ...identity };
-  const listed = await listComments({
+  const probed = await hasComment({
     issueId: match.id,
+    marker: evidenceMarker,
     apiKey,
     fetchImpl,
   });
-  if (!listed.ok) return listed;
-  if (listed.comments.some(comment => comment.body.includes(evidenceMarker)))
-    return { ok: true, action: 'unchanged', ...identity };
+  if (!probed.ok) return probed;
+  if (probed.found) return { ok: true, action: 'unchanged', ...identity };
   const posted = await addComment({
     issueId: match.id,
     body: descriptionBody,

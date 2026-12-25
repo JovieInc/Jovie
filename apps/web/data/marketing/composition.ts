@@ -465,7 +465,7 @@ function matchesVariant(
         brief.desiredConversion === 'claim-handle'
       );
     }
-    if (variantId === 'centered-phone') {
+    if (variantId === 'centered-stage') {
       return (
         brief.targetAudience === 'artist' &&
         recipeId === 'artist-lp' &&

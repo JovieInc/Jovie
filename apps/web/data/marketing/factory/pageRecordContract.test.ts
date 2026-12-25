@@ -191,7 +191,7 @@ describe('per-record page contracts', () => {
       recordFamily: 'solutions',
       recordId: 'solutions.artists',
       audience: 'independent artists',
-      heroVariant: 'split-link-claim',
+      heroVariant: 'f-layout-desktop-screenshot',
       forbiddenTerms: [],
     });
   });

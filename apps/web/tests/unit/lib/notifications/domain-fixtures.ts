@@ -1,5 +1,16 @@
 import { vi } from 'vitest';
 
+vi.mock('@/lib/notifications/fan-sms.server', async () => {
+  const { canStartFanSms } = await import(
+    '@/lib/notifications/capture-validation'
+  );
+  return {
+    isFanSmsAvailable: vi.fn((pro: boolean, country?: string) =>
+      canStartFanSms(pro, true, country)
+    ),
+  };
+});
+
 // Mock external dependencies
 vi.mock('@/lib/db', () => ({
   db: {
@@ -13,7 +24,9 @@ vi.mock('@/lib/db', () => ({
     values: vi.fn().mockReturnThis(),
     onConflictDoNothing: vi.fn().mockReturnThis(),
     onConflictDoUpdate: vi.fn().mockReturnThis(),
-    returning: vi.fn().mockResolvedValue([{ id: 'sub-1' }]),
+    returning: vi
+      .fn()
+      .mockResolvedValue([{ id: 'sub-1', confirmationKey: 'a'.repeat(64) }]),
     execute: vi.fn().mockResolvedValue(undefined),
     update: vi.fn().mockReturnThis(),
     set: vi.fn().mockReturnThis(),

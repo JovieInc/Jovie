@@ -96,7 +96,9 @@ export async function fileSummerCard(
   ...args: Parameters<typeof submitSummerCard>
 ): Promise<SummerCardSubmission> {
   const result = await submitSummerCard(...args);
-  if (result.outcome !== 'created') return result;
+  if (result.outcome !== 'created' && result.outcome !== 'revised') {
+    return result;
+  }
   try {
     await approvalQueue.refill(OVIE_FOUNDER_QUEUE, { force: true });
   } catch (error) {

@@ -146,6 +146,8 @@ export function applyCustomerChangelogEditorialToRelease(
     queues.set(key, [...(queues.get(key) ?? []), publication]);
   }
 
+  const originalSummary = changelogInlineText(release.summary).trim();
+  let summary = release.summary;
   const withdrawn = new Set<string>();
   const customerOutcomes: typeof publications = [];
   const sections = { ...release.sections };
@@ -172,6 +174,9 @@ export function applyCustomerChangelogEditorialToRelease(
         customerOutcomes.push(publication);
         return [bullet];
       }
+      if (edit.lead && changelogInlineText(bullet).trim() === originalSummary) {
+        summary = edit.lead;
+      }
       const copy = resolveEntryCopy(bullet, edit);
       const rewritten = [BOLD, copy.title, BOLD, ' ', copy.explanation].join(
         ''
@@ -189,9 +194,7 @@ export function applyCustomerChangelogEditorialToRelease(
 
   return {
     ...release,
-    summary: withdrawn.has(changelogInlineText(release.summary).trim())
-      ? ''
-      : release.summary,
+    summary: withdrawn.has(originalSummary) ? '' : summary,
     sections,
     customerOutcomes,
   };

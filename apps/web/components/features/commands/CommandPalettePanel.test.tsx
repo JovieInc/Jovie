@@ -94,6 +94,17 @@ describe('CommandPalettePanel', () => {
     );
   });
 
+  it('shows the matching word when Contacts finds Audience (A049)', async () => {
+    const user = userEvent.setup();
+    render(<CommandPalettePanel />);
+    await user.type(
+      screen.getByRole('combobox', { name: 'Command Palette Search' }),
+      'Contacts'
+    );
+    const option = screen.getByRole('option', { name: /^Audience/ });
+    expect(option.textContent).toMatch(/Audience.{0,20}contacts/iu);
+  });
+
   it('says when nothing in the registry matches', async () => {
     const user = userEvent.setup();
     render(<CommandPalettePanel />);

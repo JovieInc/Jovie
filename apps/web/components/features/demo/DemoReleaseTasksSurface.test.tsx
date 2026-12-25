@@ -9,6 +9,9 @@ describe('release task demo accuracy', () => {
   it('labels the total and completed counts consistently with its six task rows', () => {
     render(<DemoReleaseTasksSurface />);
 
+    expect(
+      screen.getByRole('heading', { name: 'Paper Satellites' })
+    ).toBeVisible();
     expect(screen.getAllByRole('checkbox')).toHaveLength(6);
     expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(2);
     expect(screen.getByText('Total tasks').parentElement).toHaveTextContent(

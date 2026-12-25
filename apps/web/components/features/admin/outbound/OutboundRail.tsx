@@ -13,7 +13,6 @@ import {
 } from '@jovie/ui';
 import { ExternalLink } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { humanize } from '@/components/features/admin/contacts-table/AdminContactsTable';
 import {
   DrawerSection,
   EntityHeader,
@@ -25,6 +24,7 @@ import type {
   ContactEvidenceDecision,
   ContactEvidenceItem,
 } from '@/lib/contacts/certification';
+import { humanize } from '@/lib/contacts/evidence-display';
 import {
   OUTBOUND_REJECT_REASON_LABELS,
   OUTBOUND_REJECT_REASONS,
@@ -143,7 +143,7 @@ function MessageSection({
   if (!message || !copy) {
     return (
       <p
-        className='px-1 pb-2 text-xs text-secondary-token'
+        className='pb-2 text-xs text-secondary-token'
         data-testid='outbound-message-empty'
       >
         {outboundMessageEmptyReason(row)}
@@ -155,7 +155,7 @@ function MessageSection({
     (message.channel === 'email' && subject !== (message.subject ?? ''));
   return (
     <DrawerSection title='Message' collapsible={false}>
-      <div className='space-y-2 px-1 pb-2'>
+      <div className='space-y-2 pb-2'>
         <p className='text-2xs text-tertiary-token'>
           {message.channel === 'email' ? 'Email' : 'Instagram DM'}
           {message.channel === row.channel ? '' : ' (no recipient on file)'} ·{' '}
@@ -256,7 +256,7 @@ function OutboundRailContent({
       emptyMessage='Select a person to review their facts and message.'
       entityHeader={
         row ? (
-          <div className='px-3 pt-3'>
+          <div className='pt-3'>
             <EntityHeader
               thumbnail={
                 <EntityHeaderThumbnail
@@ -273,7 +273,7 @@ function OutboundRailContent({
       }
       footer={
         row ? (
-          <div className='space-y-2 px-3 py-2'>
+          <div className='space-y-2 py-2'>
             <div className='flex items-center gap-1.5'>
               <Button
                 size='sm'
@@ -376,7 +376,7 @@ function OutboundRailContent({
           {/* Link row, not shell navigation (JOV-INV-047). */}
           <div
             data-testid='outbound-profile-source'
-            className='flex flex-wrap items-center gap-2 px-1 pb-2 text-xs'
+            className='flex flex-wrap items-center gap-2 pb-2 text-xs'
           >
             {row.profilePath ? (
               <a
@@ -385,7 +385,7 @@ function OutboundRailContent({
                 target='_blank'
                 rel='noreferrer'
               >
-                <span className='min-w-0 break-all'>
+                <span className='min-w-0 wrap-anywhere'>
                   jov.ie{row.profilePath}
                 </span>
                 <ExternalLink className='h-3 w-3 shrink-0' aria-hidden='true' />
@@ -407,7 +407,7 @@ function OutboundRailContent({
           </div>
           {certification ? (
             <DrawerSection title='Certification Details'>
-              <div className='space-y-2 px-1 pb-2'>
+              <div className='space-y-2 pb-2'>
                 <p className='text-xs tabular-nums text-secondary-token'>
                   {(['confirmed', 'rejected', 'unresolved', 'stale'] as const)
                     .map(key => `${certification.coverage[key]} ${key}`)
@@ -416,11 +416,13 @@ function OutboundRailContent({
                 {certification.coverage.missingSourceClasses.length ? (
                   <p className='text-2xs text-secondary-token'>
                     Missing evidence:{' '}
-                    {certification.coverage.missingSourceClasses.join(', ')}.
-                    Certification waits for the resolver to find it.
+                    {certification.coverage.missingSourceClasses
+                      .map(humanize)
+                      .join(', ')}
+                    . Certification waits for the resolver to find it.
                   </p>
                 ) : null}
-                <p className='break-all text-2xs text-tertiary-token'>
+                <p className='wrap-anywhere text-2xs text-tertiary-token'>
                   Evidence revision: {certification.evidenceRevision}
                 </p>
               </div>

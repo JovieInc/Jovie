@@ -77,7 +77,11 @@ export function MysteryReleasePage({
           <div className='mt-5 space-y-4' data-testid='release-countdown'>
             <ReleaseCountdown releaseDate={revealDate} label='Reveals In' />
 
-            <ProfileInlineNotificationsCTA artist={artistData} />
+            <ProfileInlineNotificationsCTA
+              artist={artistData}
+              presentation='drawer'
+              flowCopy='join-list'
+            />
           </div>
         )}
 

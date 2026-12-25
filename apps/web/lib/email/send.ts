@@ -39,6 +39,7 @@ export async function sendEmail(
 ): Promise<SendEmailResult> {
   const result = await sendStreamEmail({
     stream: options.stream,
+    ...(options.fanArtistId && { fanArtistId: options.fanArtistId }),
     purpose: options.purpose,
     consent: { basis: options.consent },
     ...(options.approvalCardId && {

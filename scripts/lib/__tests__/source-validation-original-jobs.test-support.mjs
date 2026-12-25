@@ -6,27 +6,27 @@ import {
 } from './source-validation-anti-slop-steps.test-support.mjs';
 import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
+import {
+  assertDesktopBundleBudget,
+  DESKTOP_BUNDLE_BUDGET,
+  normalizeDesktopBundleSelection,
+} from './source-validation-desktop-bundle.test-support.mjs';
 import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
 import { withLockfileSourceProof } from './source-validation-lockfile-proof.test-support.mjs';
 import {
   BASE_PROOF,
-  CHECKOUT_UNIT,
   DISK_READ_GUARD,
-  FETCH_HEAD,
   MQ_PARITY_SCOPE,
   MQ_PARITY_TOOLS,
-  PREPARE_MERGED,
-  PRESERVE_MERGED,
   PRODUCT_SCREENSHOTS,
   QUEUE_TWIN_STEPS,
   REMAINING_TWIN,
   SCRIPTS_TYPECHECK_TWIN,
-  SETUP_MERGED_BROWSERS,
-  SETUP_MERGED_DEPS,
   SETUP_NODE,
   SETUP_PLAYWRIGHT,
   SETUP_PLAYWRIGHT_AFTER_UNITS,
   SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
+  STORYBOOK_PR_STEPS,
   TWIN_TSC_HOUR,
   TWIN_TSC_RESTORE,
   TYPECHECK_TWIN,
@@ -58,10 +58,10 @@ import {
   RESTORE_SOURCE_GENERATION,
 } from './source-validation-source-generation.test-support.mjs';
 import {
-  ensureMergedReuseGate,
   isPlaywrightWarmMovedToContracts,
   normalizeDiskReadStep,
   normalizeReuseStep,
+  normalizeUnit4x4ReuseGate,
   normalizeWebPartition,
   withVitestBudget,
 } from './source-validation-unit-step-normalize.test-support.mjs';
@@ -100,44 +100,6 @@ function normalizeSetupNodeStep(step, opts = {}) {
   }
   return next;
 }
-/**
- * CI-28: drop the unit 4/4 exception that kept checkout/fetch/guards live on
- * metadata reuse. Transform baseline forms to the gated shape for deepEqual.
- * @param {Step} step
- * @param {{ requireCi28?: boolean }} [opts]
- */
-function normalizeUnit4x4ReuseGate(step, opts = {}) {
-  const name = step?.name;
-  let ifExpr = String(step.if ?? '');
-  if (name === CHECKOUT_UNIT || name === FETCH_HEAD) {
-    if (!ifExpr.includes("matrix.shard == '4/4'") && !opts.requireCi28) {
-      return step;
-    }
-    ifExpr = ifExpr
-      .replace(/\s*\|\|\s*matrix\.shard == '4\/4'/, '')
-      .replace(/matrix\.shard == '4\/4'\s*\|\|\s*/, '');
-    if (opts.requireCi28) {
-      assert.equal(ifExpr, "steps.reuse.outputs.reuse != 'true'");
-    }
-    return { ...step, if: ifExpr };
-  }
-  if (
-    name === PREPARE_MERGED ||
-    name === PRESERVE_MERGED ||
-    name === SETUP_MERGED_DEPS ||
-    name === SETUP_MERGED_BROWSERS ||
-    name === DISK_READ_GUARD
-  ) {
-    ifExpr = ensureMergedReuseGate(ifExpr);
-    if (opts.requireCi28) {
-      assert.match(ifExpr, /matrix\.shard == '4\/4'/);
-      assert.match(ifExpr, /steps\.reuse\.outputs\.reuse != 'true'/);
-    }
-    return { ...step, if: ifExpr };
-  }
-  return step;
-}
-
 /** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts] */
 function normalizeUnitJob(job, opts = {}) {
   return {
@@ -163,13 +125,13 @@ function normalizeUnitJob(job, opts = {}) {
       }),
   };
 }
-
-/** @param {Job} job @param {{ requireCi28?: boolean, requireControlLeanSetup?: boolean }} [opts] */
 function normalizeSourceJob(job, opts = {}) {
   return {
     ...job,
     steps: job.steps?.map(step =>
-      normalizeControlLeanSetupNodeWith(normalizeReuseStep(step, opts), opts)
+      normalizeDesktopBundleSelection(
+        normalizeControlLeanSetupNodeWith(normalizeReuseStep(step, opts), opts)
+      )
     ),
   };
 }
@@ -202,6 +164,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     REFERENCE_PACK_STEP,
     DOCS_FIRST,
     'Agent first-attempt invariants (advisory)',
+    DESKTOP_BUNDLE_BUDGET,
   ]);
   assertReferencePackStep(current.jobs.deterministic);
   const hermeticityStep = current.jobs.deterministic.steps?.find(
@@ -220,6 +183,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     hermeticityStep?.run ?? '',
     /node scripts\/ci-test-hermeticity\.mjs --base "\$SOURCE_EVENT_BASE"/
   );
+  assertDesktopBundleBudget(current.jobs.deterministic);
   const owned = new Set([
     ...deterministicSteps,
     MQ_PARITY_TOOLS,
@@ -236,6 +200,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
     PRESERVE_SOURCE_GENERATION,
     RESTORE_SOURCE_GENERATION,
+    ...STORYBOOK_PR_STEPS,
   ]);
   const strip = job => ({
     ...job,
@@ -290,7 +255,8 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS ||
               name === PRESERVE_SOURCE_GENERATION ||
               name === RESTORE_SOURCE_GENERATION)) ||
-          (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
+          (id === 'coverage' && name === PRODUCT_SCREENSHOTS) ||
+          (id === 'a11y' && STORYBOOK_PR_STEPS.includes(name))) &&
         !kept.length &&
         added.length === 1;
       const intentionalRemoval = isScriptsTypecheckTwinRemoval(
@@ -342,7 +308,9 @@ export function assertOriginalJobsRetained(current, baseline) {
       if (name === SETUP_PLAYWRIGHT_AFTER_UNITS && id === 'unit') {
         assert.deepEqual(
           added.map(step =>
-            normalizeLatePlaywrightWebGate(step, { requireScriptsWebCut: true })
+            normalizeLatePlaywrightWebGate(step, {
+              requireScriptsWebCut: true,
+            })
           ),
           kept.map(step => normalizeLatePlaywrightWebGate(step)),
           `${id}: ${name}`

@@ -109,6 +109,21 @@ describe('PublicProfileLayoutShell', () => {
     );
   });
 
+  it('drops the preview label and exit when the preview is only a picture', () => {
+    render(
+      <PublicProfileLayoutShell
+        {...commonProps}
+        isDesktopLayout={false}
+        embedded
+        showPreviewLabel={false}
+        previewExitHref='/unfazed'
+      />
+    );
+
+    expect(screen.queryByTestId('profile-preview-label')).toBeNull();
+    expect(screen.queryByTestId('profile-preview-exit')).toBeNull();
+  });
+
   it('forwards the proof-to-claim footer without calling the profile unclaimed', () => {
     render(
       <PublicProfileLayoutShell

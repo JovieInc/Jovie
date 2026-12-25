@@ -1,4 +1,7 @@
 export const ONBOARDING_CAPTURE_ROUTES = [
+  'address',
+  'live',
+  'music',
   'picker',
   'recovery',
   'waitlist-reserved',
@@ -10,8 +13,14 @@ const MAC_SIGNIN_HANDBACK_RECOVERY = 'mac-signin-handback-recovery';
 const MAC_SIGNIN_HANDBACK_FILE =
   'apps/web/app/(auth)/auth/macos/complete/page.tsx';
 
-const CHECKOUT_CLIENT_FILE =
-  'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx';
+const CHECKOUT_FILES = new Set(
+  [
+    'OnboardingCheckoutClient.tsx',
+    'checkout-copy.ts',
+    'OnboardingCheckoutColumn.tsx',
+    'OnboardingCheckoutFrame.tsx',
+  ].map(name => `apps/web/app/onboarding/checkout/${name}`)
+);
 
 const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
 const WAITLIST_SEARCH_FILE =
@@ -36,7 +45,24 @@ const COMPONENTS = new Set([
   'OnboardingSessionBoundary',
   'OnboardingProfileRail',
   'OnboardingSpotifyArtistPickerCard',
+  // JOV-17962: deleted with the chat box; a deletion still photographs /start.
   'OnboardingStartStepRail',
+  // JOV-17962: step 1 and the frame every setup step sits in.
+  'OnboardingStepFrame',
+  'OnboardingWhoStep',
+  // JOV-17962: step 2, the artist's own covers.
+  'OnboardingMusicStep',
+  'onboardingMusicStepTurn',
+  'useOnboardingMusicStep',
+  // JOV-17962: step 3, the address.
+  'OnboardingAddressStep',
+  'onboardingAddressStepTurn',
+  'useOnboardingAddressStep',
+  // JOV-17962: step 4, the finished page.
+  'OnboardingLiveStep',
+  'onboardingChatTransport',
+  'onboardingChatTurnState',
+  'onboardingWhoStepTurn',
   'OnboardingToolField',
   'OnboardingToolStatusCards',
   // ONB-70: Keep→auth card spacing (enrichment densify + auth-anchor stack)
@@ -56,6 +82,7 @@ const DEPENDENCIES = new Set([
   'apps/web/lib/onboarding/claimed-state.ts',
   'apps/web/lib/onboarding/claim-waitlist-receipt.ts',
   'apps/web/lib/onboarding/post-keep-enrichment-notes.ts',
+  'apps/web/lib/chat/tools/forget-spotify-artist.ts',
   'apps/web/lib/chat/tools/onboarding-tool-impls.ts',
   'apps/web/lib/onboarding/conversation.server.ts',
   'apps/web/lib/queries/useArtistSearchQuery.ts',
@@ -81,7 +108,7 @@ export function onboardingCaptureRoutes(file) {
     return [MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE];
   if (file === 'apps/web/app/(auth)/auth/native-return/page.tsx')
     return ['/auth/native-return'];
-  if (file === CHECKOUT_CLIENT_FILE) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
+  if (CHECKOUT_FILES.has(file)) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
   if (WAITLIST_SEARCH_FILE.test(file)) return [WAITLIST_SEARCH_ROUTE];
   if (WAITLIST_RECEIPT_FILES.has(file)) return [WAITLIST_RECEIPT_ROUTE];
   const component =
@@ -126,6 +153,17 @@ export async function installOnboardingCapture(page, route) {
   await page.route('**/api/onboarding/conversation', request =>
     request.fulfill({ json: {} })
   );
+  // Step 2's covers, drawn here so a review never waits on Spotify's CDN.
+  await page.route('https://i.scdn.co/image/render-cover-*', request => {
+    const hue = 178 + 40 * Number(request.request().url().at(-1));
+    return request.fulfill({
+      contentType: 'image/svg+xml',
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="hsl(${hue} 35% 30%)"/></svg>`,
+    });
+  });
+  await page.route('**/api/handle/check?*', request =>
+    request.fulfill({ json: { available: true, reason: 'available' } })
+  );
   await page.route('**/api/spotify/search?*', request => {
     if (new URL(request.request().url()).searchParams.get('q') === 'Alex New')
       return new Promise(() => {});
@@ -166,11 +204,9 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
   const state = `onboarding-${route.split('/').at(-1)}`;
   const visible = locator => locator.waitFor({ state: 'visible', timeout });
   if (route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE) {
-    const offer = page.getByTestId('onboarding-checkout-offer-card');
+    const offer = page.getByTestId('onboarding-checkout-offer-lines');
     await visible(offer);
-    await visible(
-      page.getByRole('button', { name: 'Upgrade to Artist Presence' })
-    );
+    await visible(page.getByTestId('onboarding-checkout-start'));
     return { state, presentationOnly: true };
   }
   await visible(page.getByTestId(state));
@@ -191,18 +227,46 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
     if ((await results.getAttribute('tabindex')) !== '-1')
       throw new Error('Hidden waitlist results are in the Tab order');
   } else if (state.includes('picker')) {
-    const field = page.getByRole('textbox', { name: 'Search Spotify artists' });
+    // An unanswered artist picker opens step 1 (JOV-17962).
+    const step = page.getByTestId('onboarding-who-step');
+    const field = step.getByRole('combobox', { name: 'Who are you?' });
+    const enabledMatch = step.getByRole('option', {
+      name: /Alex Rivers/,
+      disabled: false,
+    });
     await visible(field);
     if (await field.inputValue())
       throw new Error('Category became an artist query');
     await field.fill('Alex');
-    await visible(page.getByRole('button', { name: /Alex Rivers.*Use/ }));
+    await visible(enabledMatch);
     await field.fill('Alex New');
-    await visible(page.getByText('Searching Spotify', { exact: true }));
-    if (await page.getByRole('button', { name: /Alex Rivers.*Use/ }).count())
+    await visible(page.getByText('Searching Spotify.', { exact: true }));
+    if (await enabledMatch.count())
       throw new Error('Previous-query artist remained selectable');
     await field.fill('Alex');
-    await visible(page.getByRole('button', { name: /Alex Rivers.*Use/ }));
+    await visible(enabledMatch);
+  } else if (state.endsWith('music')) {
+    const step = page.getByTestId('onboarding-music-step');
+    await visible(step.getByRole('heading', { name: 'Is this you?' }));
+    await visible(step.getByText('Alex Rivers', { exact: true }));
+    await visible(step.getByRole('img', { name: 'Release 1' }));
+    await visible(step.getByRole('button', { name: 'That’s Me' }));
+  } else if (state.endsWith('address')) {
+    const step = page.getByTestId('onboarding-address-step');
+    await visible(step.getByRole('heading', { name: 'Pick your address' }));
+    await visible(step.getByText('It’s yours if you want it'));
+    await visible(
+      step.getByRole('button', { name: 'Continue', disabled: false })
+    );
+  } else if (state.endsWith('live')) {
+    await visible(page.getByRole('heading', { name: 'Your page is live' }));
+    await visible(page.getByRole('button', { name: 'Share It' }));
+    await visible(
+      page
+        .getByTestId('onboarding-live-page')
+        .getByText('Ivo Lindqvist')
+        .first()
+    );
   } else if (state.endsWith('recovery')) {
     await visible(
       page.getByRole('heading', {
@@ -221,19 +285,7 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
     );
   }
   if (state.includes('picker')) {
-    const preview = page.getByTestId(
-      page.viewportSize().width < 1024
-        ? 'onboarding-profile-peek-strip'
-        : 'onboarding-profile-rail'
-    );
-    await visible(preview);
-    await visible(preview.getByText('Alex Rivers', { exact: true }).first());
-    if (
-      page.viewportSize().width >= 1024 &&
-      (await preview.getAttribute('data-preview-state')) !== 'ready'
-    )
-      throw new Error('Profile rail did not contain an artist');
-    await visible(page.getByRole('textbox', { name: 'Chat Message Input' }));
+    await visible(page.getByTestId('onboarding-who-scratch'));
   }
   return { state, presentationOnly: true };
 }

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -108,6 +108,20 @@ describe('UnifiedSidebar certificate states', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['proof_needed', 'dashboard', true],
+    ['approved', 'dashboard', false],
+    ['proof_needed', 'admin', false],
+  ] as const)(
+    'claim %s in %s shows the claim link: %s',
+    (claimStage, section, shown) => {
+      renderUnifiedSidebar({ section, data: { claimStage } });
+      expect(screen.queryAllByTestId('claim-status-link')).toHaveLength(
+        shown ? 1 : 0
+      );
+    }
+  );
+
   it('has no axe violations in the shell rail', async () => {
     const { container } = renderUnifiedSidebar({ section: 'dashboard' });
     await expectNoA11yViolations(container);
@@ -158,5 +172,128 @@ describe('UnifiedSidebar certificate states', () => {
 
       unmount();
     }
+  });
+});
+
+describe('UnifiedSidebar one Home and one footer button (JOV-16959)', () => {
+  afterEach(() => {
+    resetUnifiedSidebarTestState();
+  });
+
+  it.each(['dashboard', 'ov'] as const)(
+    'adds no second Home entry to the Electron %s sidebar',
+    section => {
+      electronRuntimeMock.isElectronRuntime = true;
+      renderUnifiedSidebar({
+        pathname:
+          section === 'ov' ? APP_ROUTES.ADMIN_CHAT : APP_ROUTES.DASHBOARD,
+        section,
+      });
+      expect(
+        document.querySelector('[data-sidebar-header-actions="true"]')
+      ).toBeNull();
+      expect(screen.queryAllByRole('link', { name: /Home/ })).toHaveLength(0);
+    }
+  );
+
+  it.each(['dashboard', 'ov'] as const)(
+    'shows the brand mark in the one %s footer button',
+    section => {
+      renderUnifiedSidebar({
+        pathname:
+          section === 'ov' ? APP_ROUTES.ADMIN_CHAT : APP_ROUTES.DASHBOARD,
+        section,
+      });
+      const footer = screen.getByTestId('sidebar-o-presence');
+      expect(footer.querySelectorAll('a')).toHaveLength(0);
+      const account = screen.getByTestId('user-button');
+      expect(account.querySelector('[data-brand-variant]')).not.toBeNull();
+    }
+  );
+});
+
+describe('UnifiedSidebar one search row (JOV-16959)', () => {
+  afterEach(() => {
+    resetUnifiedSidebarTestState();
+  });
+
+  it.each([
+    ['dashboard', APP_ROUTES.DASHBOARD],
+    ['ov', APP_ROUTES.ADMIN_CHAT],
+  ] as const)(
+    'puts global search first in the %s sidebar',
+    (section, pathname) => {
+      electronRuntimeMock.isElectronRuntime = false;
+      renderUnifiedSidebar({ pathname, section });
+      const row = document.querySelector('[data-sidebar-search-row]');
+      expect(row).toHaveAttribute('data-sidebar-search-row', 'global');
+      const content = document.querySelector('[data-sidebar="group-content"]');
+      expect(content?.firstElementChild).toBe(row);
+    }
+  );
+
+  it('keeps Settings on its own navigation with no sidebar search row', () => {
+    renderUnifiedSidebar({
+      pathname: APP_ROUTES.SETTINGS,
+      section: 'settings',
+    });
+    expect(document.querySelector('[data-sidebar-search-row]')).toBeNull();
+  });
+});
+
+describe('UnifiedSidebar contextual index', () => {
+  afterEach(() => {
+    resetUnifiedSidebarTestState();
+  });
+
+  it('puts the page list beside the global icon column under one search row', async () => {
+    renderUnifiedSidebar({
+      pathname: APP_ROUTES.DASHBOARD,
+      section: 'dashboard',
+      contextualContent: <button type='button'>First Frost pitch</button>,
+    });
+
+    const index = await waitFor(() => {
+      const node = document.querySelector('[data-sidebar-contextual-index]');
+      expect(node).not.toBeNull();
+      return node as HTMLElement;
+    });
+    expect(screen.getByRole('searchbox', { name: 'Filter items' })).toBe(
+      index.querySelector('input')
+    );
+    const rail = index.querySelector('[data-sidebar-contextual-rail]');
+    expect(rail).toHaveAttribute('data-sidebar-contextual-rail', 'true');
+    expect(rail).not.toHaveAttribute('data-collapsible');
+    expect(rail?.querySelector('[data-testid="dashboard-nav"]')).not.toBeNull();
+    expect(
+      index.querySelector('[data-sidebar-contextual-list]')
+    ).toHaveTextContent('First Frost pitch');
+  });
+
+  it('unmounts the contextual column when the sidebar is closed', () => {
+    renderUnifiedSidebar({
+      pathname: APP_ROUTES.DASHBOARD,
+      section: 'dashboard',
+      sidebarDefaultOpen: false,
+      contextualContent: <button type='button'>First Frost pitch</button>,
+    });
+
+    expect(
+      document.querySelector('[data-sidebar-contextual-index]')
+    ).toBeNull();
+    expect(screen.queryByText('First Frost pitch')).toBeNull();
+    expect(screen.getByTestId('dashboard-nav')).toBeInTheDocument();
+  });
+
+  it('keeps the ordinary sidebar without a contextual index', () => {
+    renderUnifiedSidebar({
+      pathname: APP_ROUTES.DASHBOARD,
+      section: 'dashboard',
+    });
+
+    expect(
+      document.querySelector('[data-sidebar-contextual-index]')
+    ).toBeNull();
+    expect(screen.getByTestId('dashboard-nav')).toBeInTheDocument();
   });
 });

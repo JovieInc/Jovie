@@ -23,6 +23,12 @@ function expectSelected(input: HTMLElement, row: HTMLElement) {
 }
 
 describe('CommandPaletteSurface', () => {
+  it('holds its full height from the first byte, so streamed rows never move the hero', () => {
+    const { surface } = renderPalette();
+    expect(surface).toHaveClass('h-96');
+    expect(surface).not.toHaveClass('max-h-96');
+  });
+
   it('leaves the skip link first and the demo search reachable on the next Tab', async () => {
     const user = userEvent.setup();
     render(

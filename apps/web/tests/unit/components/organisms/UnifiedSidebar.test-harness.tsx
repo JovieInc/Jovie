@@ -8,6 +8,7 @@ import { SidebarCollapseButton } from '@/components/molecules/sidebar-collapse-b
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { UnifiedSidebar } from '@/components/organisms/UnifiedSidebar';
 import { APP_ROUTES } from '@/constants/routes';
+import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import {
   ShellSidebarOverrideProvider,
   useRegisterShellSidebarOverride,
@@ -67,6 +68,26 @@ function LibrarySidebarOverride({
   return null;
 }
 
+function ContextualIndexRegistration({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  useRegisterShellSidebarOverride({
+    key: 'contextual-test',
+    layout: 'contextual',
+    search: {
+      label: 'Filter items',
+      placeholder: 'Filter',
+      value: '',
+      onChange: () => undefined,
+    },
+    content: <nav aria-label='Contextual items'>{children}</nav>,
+  });
+
+  return null;
+}
+
 function BrowserHeaderToggle() {
   const { state } = useSidebar();
   return !electronRuntimeMock.isElectronRuntime && state === 'closed' ? (
@@ -76,6 +97,7 @@ function BrowserHeaderToggle() {
 
 export function renderUnifiedSidebar({
   overrideContent,
+  contextualContent,
   pathname = APP_ROUTES.LIBRARY,
   section = 'library',
   isAdmin = false,
@@ -84,6 +106,7 @@ export function renderUnifiedSidebar({
   sidebarDefaultOpen = true,
 }: {
   readonly overrideContent?: ReactNode;
+  readonly contextualContent?: ReactNode;
   readonly pathname?: string;
   readonly section?: 'admin' | 'dashboard' | 'library' | 'ov' | 'settings';
   readonly isAdmin?: boolean;
@@ -101,21 +124,28 @@ export function renderUnifiedSidebar({
       <AppFlagProvider initialFlags={APP_FLAG_DEFAULTS}>
         <DashboardDataProvider value={{ ...dashboardData, isAdmin, ...data }}>
           <TooltipProvider>
-            <SidebarProvider defaultOpen={sidebarDefaultOpen}>
-              <ShellSidebarOverrideProvider>
-                {overrideContent ? (
-                  <LibrarySidebarOverride>
-                    {overrideContent}
-                  </LibrarySidebarOverride>
-                ) : null}
-                <UnifiedSidebar
-                  section={section}
-                  variant={variant}
-                  headerOwnsCollapsedToggle
-                />
-                <BrowserHeaderToggle />
-              </ShellSidebarOverrideProvider>
-            </SidebarProvider>
+            <HeaderActionsProvider>
+              <SidebarProvider defaultOpen={sidebarDefaultOpen}>
+                <ShellSidebarOverrideProvider>
+                  {overrideContent ? (
+                    <LibrarySidebarOverride>
+                      {overrideContent}
+                    </LibrarySidebarOverride>
+                  ) : null}
+                  {contextualContent ? (
+                    <ContextualIndexRegistration>
+                      {contextualContent}
+                    </ContextualIndexRegistration>
+                  ) : null}
+                  <UnifiedSidebar
+                    section={section}
+                    variant={variant}
+                    headerOwnsCollapsedToggle
+                  />
+                  <BrowserHeaderToggle />
+                </ShellSidebarOverrideProvider>
+              </SidebarProvider>
+            </HeaderActionsProvider>
           </TooltipProvider>
         </DashboardDataProvider>
       </AppFlagProvider>

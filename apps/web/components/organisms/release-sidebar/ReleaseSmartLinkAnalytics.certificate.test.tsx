@@ -10,13 +10,13 @@ const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('@/components/feedback', () => ({ toast: toastMock }));
 
 const release: Release = {
-  profileId: 'profile-calvin',
+  profileId: 'profile-ivo',
   id: 'release-1',
-  title: "I'm Not Alone Remixes",
-  artistNames: ['Calvin Harris'],
+  title: 'Night Ferry',
+  artistNames: ['Ivo Lindqvist'],
   status: 'released',
-  slug: 'im-not-alone-remixes',
-  smartLinkPath: '/calvinharris/im-not-alone-remixes',
+  slug: 'night-ferry',
+  smartLinkPath: '/artist/night-ferry',
   providers: [],
   releaseType: 'ep',
   isExplicit: false,

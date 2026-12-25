@@ -23,7 +23,8 @@ describe('FooterBranding', () => {
         `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=test-artist`
       );
       expect(link).toHaveTextContent('Powered by Jovie');
-      expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      // The name alone: no mark beside it (JOV-17949).
+      expect(link.querySelector('svg')).toBeNull();
       expect(screen.getAllByRole('link')).toHaveLength(1);
     }
   );

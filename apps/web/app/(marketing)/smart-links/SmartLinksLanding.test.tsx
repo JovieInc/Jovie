@@ -15,6 +15,12 @@ vi.mock('next/image', () => ({
   ),
 }));
 
+function backdropSrc() {
+  return document
+    .querySelector('.marketing-feature-hero__backdrop img')
+    ?.getAttribute('src');
+}
+
 describe('SmartLinksLanding', () => {
   beforeEach(() => {
     // Reduced motion snaps the dial instantly, so these flows are deterministic.
@@ -37,11 +43,24 @@ describe('SmartLinksLanding', () => {
       screen.getByText('One link for your release, wherever listeners stream.')
     ).toBeVisible();
     const demo = screen.getByTestId('smart-links-demo');
-    // Copy and demo share one optical centre line: no top-left text block
-    // over dead space (Tim, 2026-10-29). The demo's height is fixed (square
-    // art + min-h dial), so centring cannot shift on release switches.
-    expect(demo.parentElement).toHaveClass('items-center');
-    const art = screen.getByRole('img', { name: 'Never Say A Word cover art' });
+    // Phone kind of the feature hero (JOV-17951): the live release dial sits
+    // in one phone beside the copy.
+    const hero = screen.getByTestId('marketing-section-hero');
+    expect(hero).toHaveAttribute(
+      'data-marketing-variant',
+      'split-screenshot-right'
+    );
+    const phone = screen.getByTestId('smart-links-stage');
+    expect(phone).toContainElement(demo);
+    expect(phone.closest('[data-hero-kind="phone"]')).not.toBeNull();
+    expect(demo).toHaveClass('mx-auto');
+    // The stage is the only frame: no card nested inside it.
+    expect(demo).not.toHaveClass('border', 'shadow-card-elevated');
+    // The shared demo release leads: a procedural cover, no face, no text.
+    const art = screen.getByRole('img', { name: 'Slow Weather cover art' });
+    expect(backdropSrc()).toBe(
+      '/img/demo-artists/ivo-lindqvist/backdrops/rainy-window.webp'
+    );
     expect(art.parentElement).toHaveClass(
       'relative',
       'aspect-square',
@@ -68,8 +87,12 @@ describe('SmartLinksLanding', () => {
       screen.getByRole('button', { name: 'See the next release →' })
     );
     expect(
-      screen.getByRole('img', { name: 'The Deep End cover art' })
+      screen.getByRole('img', { name: 'Night Ferry cover art' })
     ).toBeInTheDocument();
+    // The blurred picture behind the phone follows the release it shows.
+    expect(backdropSrc()).toBe(
+      '/img/demo-artists/ivo-lindqvist/backdrops/night-ferry.webp'
+    );
     expect(
       screen.getByRole('link', {
         name: 'Open live Smart Link with Apple Music',
@@ -79,7 +102,7 @@ describe('SmartLinksLanding', () => {
       screen.getByRole('link', {
         name: 'Open live Smart Link with Apple Music',
       })
-    ).toHaveAttribute('href', '/tim/the-deep-end?noredirect=1');
+    ).toHaveAttribute('href', '/tim/never-say-a-word?noredirect=1');
   });
 
   it('keeps header, hero, and footer Create CTAs on one truthful /start starter', () => {

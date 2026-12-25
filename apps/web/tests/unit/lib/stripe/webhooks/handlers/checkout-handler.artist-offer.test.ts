@@ -162,6 +162,7 @@ describe('$12 artist profile checkout webhook', () => {
       appUserId: APP_USER_ID,
       paidAt: timestamp,
       acquisitionId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+      subscriptionId: 'sub_test_artist_profile_12',
     });
   });
 

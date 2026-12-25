@@ -57,7 +57,7 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
   it('renders the real catalog columns with every row state and no dataless column', () => {
     render(<LibraryCatalogRenderFixture />);
     const fixture = screen.getByTestId('library-catalog-render-fixture');
-    for (const title of ['Take Me Over', 'Night Drive', 'Summer Lights'])
+    for (const title of ['Night Ferry', 'Harbour Static', 'Paper Satellites'])
       expect(within(fixture).getByText(title)).toBeInTheDocument();
     expect(
       within(fixture).queryByRole('columnheader', {
@@ -76,7 +76,7 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     const fixture = screen.getByTestId('metadata-agent-render-fixture');
     expect(
       within(fixture).getByRole('heading', {
-        name: 'Xperi Submission Ops For Take Me Over',
+        name: 'Xperi Submission Ops For Night Ferry',
       })
     ).toBeInTheDocument();
     expect(within(fixture).getByText('Missing Fields')).toBeInTheDocument();

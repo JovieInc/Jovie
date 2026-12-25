@@ -1,10 +1,9 @@
 import { expect, type Locator, test } from '@playwright/test';
+import { hasAdminCredentials, setTestAuthBypassSession } from '../helpers/auth';
 import {
-  ensureSignedInUser,
-  getAdminCredentials,
-  hasAdminCredentials,
-  setTestAuthBypassSession,
-} from '../helpers/auth';
+  assertAdminCaptureAccount,
+  assertAdminCaptureDatabase,
+} from './utils/admin-capture-data-guard';
 import { adminSnapshotOptions } from './utils/admin-snapshot-privacy';
 import {
   ADMIN_MOBILE_SNAPSHOT_SURFACES,
@@ -13,12 +12,12 @@ import {
   getAdminDesktopSnapshotName,
   getAdminSurfaceSelector,
 } from './utils/admin-surface-manifest';
+import { stubEmptyOperatorInbox } from './utils/admin-visual-inbox-fixture';
 import { freshShippingProjection } from './utils/admin-visual-shipping-fixture';
 import { expectCaptureReady } from './utils/visual-capture-ready';
 
 const DESKTOP_VIEWPORT = { width: 1440, height: 1100 } as const;
 const MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
-const USE_TEST_AUTH_BYPASS = process.env.E2E_USE_TEST_AUTH_BYPASS === '1';
 
 function jsonResponse(body: unknown) {
   return {
@@ -356,6 +355,8 @@ async function registerAdminVisualStubs(page: import('@playwright/test').Page) {
     )
   );
 
+  await stubEmptyOperatorInbox(page);
+
   // Shipping and Ops read the delivery projection the fleet host publishes.
   // CI has no fleet host, so the card reads "Disconnected" with source gaps.
   // Answer one fresh, connected projection, stamped when the page asks so its
@@ -448,17 +449,17 @@ async function expectOvieRouteControls(root: Locator, id: string) {
 }
 
 test.describe('admin visual regression', () => {
+  test.beforeAll(async () => {
+    if (!hasAdminCredentials()) return;
+    await assertAdminCaptureDatabase();
+  });
+
   test.beforeEach(async ({ page }) => {
     test.skip(!hasAdminCredentials(), 'Admin auth not available');
 
     await registerAdminVisualStubs(page);
-
-    if (USE_TEST_AUTH_BYPASS) {
-      await setTestAuthBypassSession(page, 'admin');
-      return;
-    }
-
-    await ensureSignedInUser(page, getAdminCredentials());
+    const session = await setTestAuthBypassSession(page, 'admin');
+    assertAdminCaptureAccount(session.email);
   });
 
   for (const surface of ADMIN_RENDER_SURFACES) {

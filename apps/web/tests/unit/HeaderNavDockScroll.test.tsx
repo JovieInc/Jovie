@@ -105,25 +105,26 @@ describe('HeaderNav docked scroll state', () => {
     );
   });
 
-  it('reveals the wordmark only for an icon logo', () => {
+  it('shows the name or the mark, never both', () => {
     const { rerender } = render(
       <HeaderNav
         authMode='public-static'
         presentation='marketing-glass'
         logoVariant='icon'
-        logoReveal
       />
     );
-    expect(screen.getByTestId('site-logo-link')).toHaveClass('logo-reveal');
+    const logo = screen.getByTestId('site-logo-link');
+    expect(logo.querySelectorAll('svg')).toHaveLength(1);
+    expect(logo.querySelector('[data-wordmark-master]')).toBeNull();
 
     rerender(
       <HeaderNav
         authMode='public-static'
         presentation='marketing-glass'
         logoVariant='word'
-        logoReveal
       />
     );
-    expect(screen.getByTestId('site-logo-link')).not.toHaveClass('logo-reveal');
+    expect(logo.querySelectorAll('svg')).toHaveLength(1);
+    expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
   });
 });

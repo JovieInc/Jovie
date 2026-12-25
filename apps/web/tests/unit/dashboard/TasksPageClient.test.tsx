@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { TASK_BOARD_STATUSES } from '@/lib/tasks/task-board';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
 import {
   mockHelperTask,
@@ -13,6 +14,12 @@ import {
   mockTask,
   mockTaskTwo,
 } from './tasks-page-client-fixtures';
+import {
+  created,
+  existingTasks,
+  ShellIndexHarness,
+  submitDraft,
+} from './tasks-shell-index-harness';
 
 const {
   mockRouterPush,
@@ -165,6 +172,7 @@ const mockUpdateTaskAsync = vi.fn();
 const mockMoveTask = vi.fn();
 let mockIsXlUp = true;
 let mockIs2xlUp = true;
+let mockWaitingCount: number | undefined;
 let mockTasksData: TaskView[] = [mockTask, mockTaskTwo];
 let mockListQueryData: TaskView[] | undefined | null = null;
 let mockListQueryIsLoading = false;
@@ -190,16 +198,8 @@ const mockRefetchTaskBoard = vi.fn();
 function createMockTaskBoardResult(
   tasks: ReadonlyArray<TaskView>
 ): TaskBoardResult {
-  const statuses: TaskStatus[] = [
-    'backlog',
-    'todo',
-    'in_progress',
-    'done',
-    'cancelled',
-  ];
-
   return {
-    columns: statuses.map(status => {
+    columns: TASK_BOARD_STATUSES.map(status => {
       const columnTasks = tasks.filter(task => task.status === status);
       return {
         status,
@@ -261,6 +261,7 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
     displayName: 'DashboardDataContext',
   },
   useDashboardData: () => ({
+    inboxNavigation: { pendingCount: mockWaitingCount },
     selectedProfile: {
       id: 'profile-1',
       display_name: 'Tim White',
@@ -460,184 +461,11 @@ vi.mock('@/components/organisms/PageShell', async importOriginal => {
   };
 });
 
-vi.mock('@/components/organisms/table', () => ({
-  PAGE_TOOLBAR_MENU_TRIGGER_CLASS: '',
-  PAGE_TOOLBAR_ACTION_BUTTON_CLASS: '',
-  PAGE_TOOLBAR_ACTION_ACTIVE_CLASS: '',
-  PAGE_TOOLBAR_ACTION_ICON_ONLY_BUTTON_CLASS: '',
-  PAGE_TOOLBAR_ICON_CLASS: '',
-  PAGE_TOOLBAR_ICON_STROKE_WIDTH: 1.75,
-  PageToolbarActionButton: ({
-    label,
-    onClick,
-    ariaLabel,
-    disabled,
-    icon,
-    iconOnly,
-  }: {
-    label: React.ReactNode;
-    onClick?: () => void;
-    ariaLabel?: string;
-    disabled?: boolean;
-    icon?: React.ReactNode;
-    iconOnly?: boolean;
-  }) => (
-    <button
-      type='button'
-      onClick={onClick}
-      aria-label={ariaLabel}
-      disabled={disabled}
-    >
-      {icon}
-      {iconOnly ? <span className='sr-only'>{label}</span> : label}
-    </button>
-  ),
-  PageToolbar: ({
-    start,
-    end,
-  }: {
-    start: React.ReactNode;
-    end?: React.ReactNode;
-  }) => (
-    <div>
-      {start}
-      {end}
-    </div>
-  ),
-  ShellListRowButton: ({
-    children,
-    className,
-    isSelected,
-    type = 'button',
-    ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-    isSelected?: boolean;
-  }) => (
-    <button
-      type={type}
-      data-shell-list-row='true'
-      data-selected={isSelected ? 'true' : undefined}
-      className={className}
-      {...props}
-    >
-      {children}
-    </button>
-  ),
-  ShellListRowFrame: ({
-    children,
-    className,
-    isSelected,
-    ...props
-  }: React.HTMLAttributes<HTMLDivElement> & {
-    isSelected?: boolean;
-  }) => (
-    <div
-      data-shell-list-row='true'
-      data-selected={isSelected ? 'true' : undefined}
-      className={className}
-      {...props}
-    >
-      {children}
-    </div>
-  ),
-  TableEmptyState: ({
-    heading,
-    description,
-    action,
-    secondaryAction,
-  }: {
-    heading: string;
-    description?: string;
-    action?:
-      | { label: string; onClick: () => void }
-      | { label: string; href: string };
-    secondaryAction?:
-      | { label: string; onClick: () => void }
-      | { label: string; href: string };
-  }) => (
-    <div>
-      <p>{heading}</p>
-      {description ? <p>{description}</p> : null}
-      {action ? (
-        'href' in action ? (
-          <a href={action.href}>{action.label}</a>
-        ) : (
-          <button type='button' onClick={action.onClick}>
-            {action.label}
-          </button>
-        )
-      ) : null}
-      {secondaryAction ? (
-        'href' in secondaryAction ? (
-          <a href={secondaryAction.href}>{secondaryAction.label}</a>
-        ) : (
-          <button type='button' onClick={secondaryAction.onClick}>
-            {secondaryAction.label}
-          </button>
-        )
-      ) : null}
-    </div>
-  ),
-  UnifiedTable: (props: {
-    minWidth?: string;
-    containerClassName?: string;
-    isLoading?: boolean;
-  }) => {
-    mockUnifiedTable(props);
-    return (
-      <div
-        data-testid='tasks-table'
-        data-min-width={props.minWidth ?? ''}
-        data-container-class-name={props.containerClassName ?? ''}
-        data-loading={props.isLoading ? 'true' : 'false'}
-      />
-    );
-  },
-  TableRowOverflowTrigger: ({
-    ariaLabel = 'More actions',
-    disabled,
-    onClick,
-    children,
-    ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-    ariaLabel?: string;
-    visibility?: string;
-  }) => (
-    <button
-      type='button'
-      aria-label={ariaLabel}
-      disabled={disabled}
-      onClick={onClick}
-      {...props}
-    >
-      {children}
-    </button>
-  ),
-  TableRowActionBar: ({
-    actions,
-    overflowAriaLabel = 'More actions',
-  }: {
-    actions?: readonly {
-      id: string;
-      label: string;
-      onClick?: () => void;
-    }[];
-    overflowAriaLabel?: string;
-  }) => (
-    <div data-testid='table-row-action-bar'>
-      {(actions ?? []).map(action => (
-        <button key={action.id} type='button' onClick={action.onClick}>
-          {action.label}
-        </button>
-      ))}
-      <button type='button' aria-label={overflowAriaLabel}>
-        More
-      </button>
-    </div>
-  ),
-  ShellListRowDisclosureIcon: () => null,
-  convertContextMenuItems: vi.fn(() => []),
-}));
+vi.mock('@/components/organisms/table', async () =>
+  (await import('./tasks-page-client-table-mock')).createTasksTableMock(
+    mockUnifiedTable
+  )
+);
 
 vi.mock('@/components/features/dashboard/tasks/TaskRowActionMenu', () => ({
   TaskRowActionMenu: ({
@@ -773,6 +601,7 @@ describe('TasksPageClient', () => {
     mockUnifiedTable.mockReset();
     mockIsXlUp = true;
     mockIs2xlUp = true;
+    mockWaitingCount = undefined;
     mockTasksData = [mockTask, mockTaskTwo];
     mockListQueryData = null;
     mockListQueryIsLoading = false;
@@ -787,8 +616,205 @@ describe('TasksPageClient', () => {
   });
 
   afterEach(() => {
+    sessionStorage.removeItem('tasks:last-created:profile-1');
     vi.clearAllTimers();
     vi.useRealTimers();
+  });
+
+  describe('sidebar index (JOV-17988)', () => {
+    it.each([
+      ['open', { state: 'open', isMobile: false }, 'sidebar-index', 3],
+      ['folded', { state: 'closed', isMobile: false }, 'document', 0],
+      ['on a phone', { state: 'open', isMobile: true }, 'document', 0],
+    ] as const)(
+      'with the sidebar %s, places the open task list',
+      (_label, sidebar, layout, sidebarRows) => {
+        mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
+        render(
+          <ShellIndexHarness sidebar={sidebar}>
+            <TasksPageClient />
+          </ShellIndexHarness>
+        );
+        openTask(mockTaskTwo);
+        const pane = screen.getByTestId('task-list-pane');
+        const rows = (root: HTMLElement) =>
+          within(root).queryAllByTestId(/^task-line-row-/);
+        expect(pane).toHaveAttribute('data-layout', layout);
+        expect(rows(pane)).toHaveLength(3 - sidebarRows);
+        expect(rows(screen.getByTestId('shell-index'))).toHaveLength(
+          sidebarRows
+        );
+        expect(
+          within(screen.getByTestId('task-document-pane')).getByRole('article')
+        ).toHaveAccessibleName(mockTaskTwo.title);
+      }
+    );
+  });
+
+  describe('sidebar index always on (JOV-17988, Dec 24)', () => {
+    const openSidebar = { state: 'open', isMobile: false } as const;
+    const shellPage = () => (
+      <ShellIndexHarness sidebar={openSidebar}>
+        <TasksPageClient />
+      </ShellIndexHarness>
+    );
+    const index = () => screen.getByTestId('shell-index');
+    const documentTitle = () =>
+      within(screen.getByTestId('task-document-pane')).getByRole('article');
+    const indexRowIds = () =>
+      within(index())
+        .queryAllByTestId(/^task-line-row-/)
+        .map(row => row.dataset.testid?.replace('task-line-row-', ''));
+
+    it.each(['Enter', 'Create'] as const)(
+      'opens a new task via %s and keeps it in the compact list across reload',
+      async method => {
+        mockTasksData = [...existingTasks];
+        mockCreateTask.mockImplementation(async () => {
+          mockTasksData = [...mockTasksData, created];
+          return created;
+        });
+        const view = render(shellPage());
+        await submitDraft(method);
+        expect(mockCreateTask).toHaveBeenCalledExactlyOnceWith({
+          title: created.title,
+        });
+        expect(screen.getByLabelText('Task Title')).toHaveValue(created.title);
+        expect(indexRowIds()).toContain(created.id);
+        expect(indexRowIds()).toHaveLength(8);
+        expect(
+          screen.getByRole('button', { name: 'Show All 12' })
+        ).toBeVisible();
+        view.unmount();
+        render(shellPage());
+        expect(indexRowIds()).toContain(created.id);
+        expect(indexRowIds()).toHaveLength(8);
+      }
+    );
+
+    it.each(['DSP', 'tour'])(
+      'reveals the created row under filter %s while the list refreshes',
+      async query => {
+        mockCreateTask.mockResolvedValue(created);
+        render(shellPage());
+        const filter = within(index()).getByLabelText('Filter Tasks');
+        fireEvent.change(filter, { target: { value: query } });
+        await submitDraft('Create');
+        expect(filter).toHaveValue(query === 'tour' ? query : '');
+        expect(indexRowIds()).toContain(created.id);
+        expect(screen.getByLabelText('Task Title')).toHaveValue(created.title);
+      }
+    );
+
+    it('protects unsaved edits and retains the create draft', async () => {
+      render(shellPage());
+      fireEvent.change(screen.getByLabelText('Task Title'), {
+        target: { value: 'Still editing' },
+      });
+      await submitDraft('Enter');
+      expect(mockCreateTask).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Task Title')).toHaveValue('Still editing');
+      expect(screen.getByLabelText('New Task Name')).toHaveValue(created.title);
+      expect(mockToastError).toHaveBeenCalledWith(
+        'Wait for this task to save before opening another task.'
+      );
+    });
+
+    it('protects edits made while create is in flight', async () => {
+      const pending = Promise.withResolvers<TaskView>();
+      mockCreateTask.mockReturnValue(pending.promise);
+      render(shellPage());
+      await submitDraft('Create');
+      fireEvent.change(screen.getByLabelText('Task Title'), {
+        target: { value: 'Still editing' },
+      });
+      await act(async () => pending.resolve(created));
+      expect(screen.getByLabelText('Task Title')).toHaveValue('Still editing');
+      expect(indexRowIds()).toContain(created.id);
+    });
+
+    it('keeps the draft and previous selection without a fake row on failure', async () => {
+      mockCreateTask.mockRejectedValue(new Error('offline'));
+      render(shellPage());
+      const before = indexRowIds();
+      await submitDraft('Create');
+      expect(mockToastError).toHaveBeenCalledWith("Couldn't create task");
+      expect(indexRowIds()).toEqual(before);
+      expect(screen.getByLabelText('New Task Name')).toHaveValue(created.title);
+      expect(screen.getByLabelText('Task Title')).toHaveValue(
+        mockTaskTwo.title
+      );
+    });
+
+    it('opens the first task as the document with the list in the sidebar and no Back', () => {
+      mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
+      render(shellPage());
+
+      const [firstId] = indexRowIds();
+      const first = mockTasksData.find(task => task.id === firstId);
+      expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
+        'data-layout',
+        'sidebar-index'
+      );
+      expect(documentTitle()).toHaveAccessibleName(first?.title);
+      expect(
+        within(screen.getByTestId('task-document-pane')).queryByRole('button', {
+          name: 'Back',
+        })
+      ).not.toBeInTheDocument();
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(documentTitle()).toHaveAccessibleName(first?.title);
+    });
+
+    it('keeps a chosen task when the list changes and when the filter hides it', () => {
+      mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
+      const view = render(shellPage());
+      const chosen = mockTasksData.find(
+        task => task.id === indexRowIds().at(-1)
+      );
+      if (!chosen) throw new Error('No last row');
+      openTask(chosen);
+      mockTasksData = [...mockTasksData];
+      view.rerender(shellPage());
+      expect(documentTitle()).toHaveAccessibleName(chosen.title);
+
+      const filter = within(index()).getByLabelText('Filter Tasks');
+      fireEvent.change(filter, { target: { value: 'zzz no match' } });
+      expect(within(index()).getByRole('status')).toHaveTextContent(
+        'No tasks match “zzz no match”'
+      );
+      expect(documentTitle()).toHaveAccessibleName(chosen.title);
+      fireEvent.keyDown(filter, { key: 'Escape' });
+      expect(filter).toHaveValue('');
+      fireEvent.keyDown(filter, { key: 'Escape' });
+      expect(documentTitle()).toHaveAccessibleName(chosen.title);
+    });
+
+    it('opens the row that takes a removed task’s place', () => {
+      mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
+      const view = render(shellPage());
+      const [firstId, secondId] = indexRowIds();
+      mockTasksData = mockTasksData.filter(task => task.id !== firstId);
+      view.rerender(shellPage());
+      expect(documentTitle()).toHaveAccessibleName(
+        mockTasksData.find(task => task.id === secondId)?.title
+      );
+    });
+
+    it('shows a true empty state in the sidebar and the page with no tasks', () => {
+      mockTasksData = [];
+      mockListQueryData = [];
+      render(shellPage());
+
+      expect(within(index()).getByRole('status')).toHaveTextContent(
+        'No open tasks'
+      );
+      expect(within(index()).getByLabelText('Filter Tasks')).toBeVisible();
+      expect(screen.getByText('Your task list is empty')).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('task-document-pane')
+      ).not.toBeInTheDocument();
+    });
   });
 
   it('renders a single unified filter menu button in the toolbar', () => {
@@ -858,11 +884,15 @@ describe('TasksPageClient', () => {
     );
   });
 
-  it('keeps the assignee chip on a board with both assignees', () => {
+  it('keeps the shared count and assignee chip on a board with both assignees', () => {
     mockViewMode = 'board';
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
+    mockWaitingCount = 1;
     renderPage();
+
+    const header = screen.getByTestId('tasks-workspace-subheader');
+    expect(within(header).getByText('1 Open Task')).toBeInTheDocument();
 
     expect(screen.getByTestId('tasks-board')).toHaveAttribute(
       'data-show-assignee-chip',

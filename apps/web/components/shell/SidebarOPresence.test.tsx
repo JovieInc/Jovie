@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
@@ -397,7 +398,7 @@ it('keeps the account available alongside playback in the footer', async () => {
   );
   const view = render(<SidebarOPresence account={account} />);
   const footer = screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID);
-  expect(screen.getByRole('link', { name: 'Open Chat' })).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'Open Chat' })).toBeNull();
   expect(
     screen.getByRole('button', { name: 'Tim White account' })
   ).toBeVisible();
@@ -433,4 +434,22 @@ it('keeps the account available alongside playback in the footer', async () => {
   expect(
     screen.getByRole('button', { name: 'Tim White account' })
   ).toBeVisible();
+});
+
+it('gives the Jovie footer button the wordmark and OV only its mark', () => {
+  const account = ({ mark }: { readonly mark?: ReactNode }) => (
+    <button type='button' data-sidebar-footer-trigger=''>
+      {mark}
+    </button>
+  );
+  const jovie = render(<SidebarOPresence account={account} />);
+  const button = jovie.getByRole('button');
+  expect(button.querySelector('.sidebar-footer-wordmark')).not.toBeNull();
+  expect(button.querySelector('.sidebar-o-glyph')).not.toBeNull();
+  jovie.unmount();
+
+  const ov = render(<SidebarOPresence variant='ov' account={account} />);
+  const ovButton = ov.getByRole('button');
+  expect(ovButton.querySelector('.sidebar-footer-wordmark')).toBeNull();
+  expect(ovButton.querySelectorAll('[data-brand-variant]')).toHaveLength(1);
 });

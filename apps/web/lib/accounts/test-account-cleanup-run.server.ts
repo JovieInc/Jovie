@@ -9,6 +9,8 @@ import {
   type DogfoodTmpCleanupReport,
   runDogfoodTmpCleanup,
 } from './dogfood-tmp-cleanup';
+import { closeLeasedClaimCard } from './leased-claim-card.server';
+import type { LeasedClaimCard } from './leased-claim-cards';
 import {
   type RevokeEndedTestAccountGrantsReport,
   revokeEndedTestAccountGrants,
@@ -45,6 +47,7 @@ export interface ScheduledTestAccountCleanupDeps {
   readonly db: DogfoodTmpCleanupDb;
   readonly graphql: Graphql;
   readonly afterRemoval: (handles: readonly string[]) => Promise<void>;
+  readonly closeClaimCard: (card: LeasedClaimCard) => Promise<void>;
   readonly now?: Date;
 }
 
@@ -70,6 +73,7 @@ const defaultDeps = (): ScheduledTestAccountCleanupDeps => ({
       }),
   },
   graphql: linearGraphql,
+  closeClaimCard: closeLeasedClaimCard,
   afterRemoval: async handles => {
     for (const handle of handles) {
       await invalidateHandleCache(handle);
@@ -88,6 +92,7 @@ export async function runScheduledTestAccountCleanup(
       family: 'leased',
       now,
       afterRemoval: deps.afterRemoval,
+      closeClaimCard: deps.closeClaimCard,
     });
     const grants = await deps.db.atomic(tx =>
       revokeEndedTestAccountGrants(tx, now)
@@ -116,6 +121,7 @@ export async function runScheduledTestAccountCleanup(
         leasesClosed: leased.leasesClosed ?? 0,
         skippedBilling: leased.skippedBilling,
         skippedUploads: leased.skippedUploads,
+        skippedOpenClaimCard: leased.skippedOpenClaimCard ?? 0,
         sample: leased.sample,
         grantsEnded: grants.byKind,
         legacyAwaitingReview: legacy,
@@ -241,6 +247,7 @@ export async function testAccountCleanupCronJob<T>(
       leasesClosed: leased.leasesClosed ?? 0,
       skippedBilling: leased.skippedBilling,
       skippedUploads: leased.skippedUploads,
+      skippedOpenClaimCard: leased.skippedOpenClaimCard ?? 0,
       legacyAwaitingReview: legacy,
     };
   });

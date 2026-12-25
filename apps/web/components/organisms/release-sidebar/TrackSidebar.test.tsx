@@ -83,4 +83,22 @@ describe('TrackSidebar', () => {
     expect(toggleTrack).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
   });
+
+  it('names an Apple Music fallback from the registry', async () => {
+    const user = userEvent.setup();
+    render(
+      <TrackSidebar
+        track={{
+          ...track,
+          previewVerification: 'fallback',
+          previewSource: 'apple_music',
+        }}
+        isOpen
+        onClose={vi.fn()}
+      />
+    );
+    await user.click(screen.getByRole('tab', { name: /assets/i }));
+    expect(screen.getByText('Apple Music preview')).toBeInTheDocument();
+    expect(screen.getByTestId('track-entity-header')).not.toHaveClass('px-3');
+  });
 });

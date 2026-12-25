@@ -117,7 +117,10 @@ export function pathKeys(source, test) {
   /** @type {Set<string>} */
   const keys = new Set();
   for (const match of source.matchAll(LITERAL)) addKey(keys, match[2]);
-  for (const match of source.matchAll(CALL)) {
+  // CALL stops at a nested call, so `join(process.cwd(), 'lib', 'x')` would
+  // name no path. The working directory is a root, like any other identifier.
+  const calls = source.replaceAll(/\bprocess\.cwd\(\)/gu, 'ROOT');
+  for (const match of calls.matchAll(CALL)) {
     const relative =
       /^(?:__dirname|import\.meta\.dirname),\s*(['"])(\.\.?\/[^'"]+)\1$/u.exec(
         match[1].trim()
@@ -199,6 +202,42 @@ export function sourceReadTests(root = REPO_ROOT) {
     .sort();
 }
 
+const RELATIVE_IMPORT = /\b(?:from|import)\s*\(?\s*(['"])(\.\.?\/[^'"]+)\1/gu;
+const MODULE_EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.js', '.mjs'];
+const FILE_KEY = /^[^*]+\/[^/*]+\.[a-z]{2,5}$/u;
+
+/**
+ * Path keys named by the modules a test imports by relative path. A test can
+ * read the files its sibling data module lists (golden-path-claims.test.ts
+ * reads every `source` in golden-path-claims.ts), so those paths select it
+ * too. One level only: deeper modules are code, not the test's inventory.
+ * #29551 passed PR CI and failed the queue on OnboardingCheckoutClient.tsx.
+ * @param {string} root
+ * @param {string} test repo-relative test path
+ * @param {string} source the test's source
+ * @returns {Set<string>}
+ */
+export function importedPathKeys(root, test, source) {
+  /** @type {Set<string>} */
+  const keys = new Set();
+  for (const match of source.matchAll(RELATIVE_IMPORT)) {
+    const base = join(dirname(test), match[2]);
+    const module = MODULE_EXTENSIONS.map(ext => `${base}${ext}`).find(
+      candidate =>
+        candidate.startsWith(WEB) &&
+        !TEST_FILE.test(candidate) &&
+        /\.[cm]?[jt]sx?$/u.test(candidate) &&
+        existsSync(join(root, candidate))
+    );
+    if (!module) continue;
+    // Only whole file paths: a module's directory literals are code paths,
+    // and taking them selected 50% more tests on recent main commits.
+    for (const key of pathKeys(readFileSync(join(root, module), 'utf8')))
+      if (FILE_KEY.test(key)) keys.add(key);
+  }
+  return keys;
+}
+
 /**
  * @param {readonly string[]} changed repo-relative changed paths
  * @param {{ root?: string, tests?: readonly string[] }} [options]
@@ -209,7 +248,11 @@ export function selectSourceReadTests(changed, options = {}) {
   if (changed.length === 0) return [];
   return tests.filter(test => {
     if (changed.includes(test)) return true;
-    const keys = [...pathKeys(readFileSync(join(root, test), 'utf8'), test)];
+    const source = readFileSync(join(root, test), 'utf8');
+    const keys = [
+      ...pathKeys(source, test),
+      ...importedPathKeys(root, test, source),
+    ];
     if (test === 'apps/web/tests/unit/ci/storybook-artifact-contract.test.ts') {
       keys.push('scripts/ci/storybook-surface-matrix.mjs');
     }

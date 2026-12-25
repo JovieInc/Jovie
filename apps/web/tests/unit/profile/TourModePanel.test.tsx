@@ -1,9 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   TourDrawerContent,
   TourModePanel,
 } from '@/components/features/profile/TourModePanel';
+import {
+  formatDay,
+  formatMonth,
+} from '@/features/profile/templates/profile-desktop-format';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import type { Artist } from '@/types/db';
 
@@ -139,13 +143,65 @@ describe('TourModePanel', () => {
     render(<TourModePanel artist={artist} tourDates={[londonDate]} />);
 
     const ticketLink = screen.getByRole('link', {
-      name: 'Tickets for The O2 — London, UK',
+      name: 'Tickets for The O2, London, UK on Apr 25',
     });
     expect(ticketLink).toHaveAttribute('href', londonDate.ticketUrl);
 
     ticketLink.addEventListener('click', event => event.preventDefault());
     fireEvent.click(ticketLink);
     expect(ticketClickMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe('show dates read on the venue calendar day (A027)', () => {
+    const at = (
+      startDate: string,
+      timezone: string | null
+    ): TourDateViewModel => ({
+      ...londonDate,
+      id: `tour-${startDate}-${timezone}`,
+      startDate,
+      timezone,
+    });
+    const dateBox = () => {
+      const link = screen.getByRole('link', { name: /^Tickets for The O2/ });
+      const row = link.parentElement as HTMLElement;
+      return within(row).getByText(/^[A-Z][a-z]{2}$/)
+        .parentElement as HTMLElement;
+    };
+
+    it.each([
+      ['2026-12-30T04:00:00Z', 'America/Los_Angeles', 'Dec', '29'],
+      ['2026-12-29T16:00:00Z', 'Asia/Tokyo', 'Dec', '30'],
+      ['2026-12-29T16:00:00Z', null, 'Dec', '29'],
+    ])('%s in %s reads %s %s', (startDate, timezone, month, day) => {
+      render(
+        <TourModePanel artist={artist} tourDates={[at(startDate, timezone)]} />
+      );
+      expect(dateBox()).toHaveTextContent(`${month}${day}`);
+      expect(
+        screen.getByRole('link', {
+          name: `Tickets for The O2, London, UK on ${month} ${day}`,
+        })
+      ).toBeInTheDocument();
+      expect(formatMonth(startDate, timezone)).toBe(month);
+      expect(formatDay(startDate, timezone)).toBe(day);
+    });
+
+    it('ignores the viewer time zone', () => {
+      const previous = process.env.TZ;
+      process.env.TZ = 'Pacific/Kiritimati';
+      try {
+        render(
+          <TourModePanel
+            artist={artist}
+            tourDates={[at('2026-12-30T04:00:00Z', 'America/Los_Angeles')]}
+          />
+        );
+        expect(dateBox()).toHaveTextContent('Dec29');
+      } finally {
+        process.env.TZ = previous;
+      }
+    });
   });
 
   // State 3: No dates at all

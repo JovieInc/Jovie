@@ -5,7 +5,7 @@ paths: [".github/**", "scripts/*pr*", "docs/PR_FLOW.md"]
 # PR Stacking & Size
 
 > Part of the canonical [`docs/PR_FLOW.md`](../../docs/PR_FLOW.md). Default: small
-> sibling PRs to `main`; dependent work uses a native GitHub stack; a mechanical sweep ships
+> sibling PRs to `main`; dependent work uses a parent-branch stack; a mechanical sweep ships
 > as one `big-pr` PR — **never** an uncontrolled N-deep base-on-base pile (that collapsed the queue
 > on 2026-06-22, #11689).
 
@@ -43,7 +43,7 @@ one stacked PR per component.
 
 ## Stack, don't pile
 
-- **Dependent work** (B needs A) → a **native GitHub stacked-PR sequence**:
+- **Dependent work** (B needs A) → a **stacked-PR sequence**:
   push each layer normally and open it against its immediate parent. After the
   parent lands, retarget the child to `main`, rebase it onto the new `origin/main`,
   and push with `--force-with-lease` before running fresh checks. Do not introduce
@@ -62,9 +62,17 @@ one stacked PR per component.
 
 ## How
 
-Use **`pnpm pr:stack`** and **`pnpm pr:open --stack-on <parent-pr>`** (GitHub
-native stacks + JOV-INV-020 body contract). Do not hand-roll `gh pr create` for
-dependent layers.
+Use **`pnpm pr:stack`** and **`pnpm pr:open --stack-on <parent-pr>`** (parent
+branch as base, draft child, JOV-INV-020 body contract). Do not hand-roll
+`gh pr create` for dependent layers.
+
+**No GitHub stack link (JOV-17568).** Do not link PRs with `gh stack`, the
+Stacks API or the GitHub UI. GitHub refuses to enqueue a linked PR on its own,
+so a green root waits forever. Our tooling creates no link; the parent-branch
+base, draft children and `Unstack Merged Parent` keep the order. If a green,
+unheld root is linked anyway, green enroll removes the whole stack's link and
+enqueues the root. A root with the park marker keeps its link and stays out, draft
+or not. PR bases do not change, so children still wait.
 
 ```bash
 # Layer 1 — root on main (ships by itself once green; add --park to hold it)

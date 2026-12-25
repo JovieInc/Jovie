@@ -10,17 +10,18 @@ import { OnboardingShellStatus } from './OnboardingShell';
 // the golden-path preview badge then reads a stable viewport ratio 0.8125 that
 // keyboard End/Home on the rail can never undo.
 describe('OnboardingShell route pane (JOV-7973)', () => {
-  it('clips the shell content pane instead of owning a scroll box', () => {
+  it('clips the step frame instead of owning a scroll box', () => {
+    // JOV-17962 moved /start onto OnboardingStepFrame; the clip rule moved too.
     const source = readFileSync(
       resolve(
         process.cwd(),
-        'components/features/onboarding/OnboardingShell.tsx'
+        'components/features/onboarding/OnboardingStepFrame.tsx'
       ),
       'utf8'
     );
 
-    expect(source).toContain("contentClassName='overflow-clip!'");
-    expect(source).not.toContain("contentClassName='overflow-hidden!'");
+    expect(source).toContain('overflow-clip');
+    expect(source).not.toContain('overflow-hidden');
   });
 });
 

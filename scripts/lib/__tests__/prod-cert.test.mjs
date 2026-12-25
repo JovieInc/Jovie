@@ -254,6 +254,19 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
     ([surface, ids]) => ids.map(id => step(surface, id, 'passed', T))
   );
 
+  it('cannot certify sign-in from HTML without the browser step', async () => {
+    const { receipts } = await runProductionCertification({
+      producerSourceSha: 'f'.repeat(40),
+      fetchImpl: fakeFetch(),
+      authStatus: 'passed',
+      steps: allPassedSteps.filter(s => s.id !== 'signin-form-renders'),
+    });
+    const receipt = receipts.find(r => r.surface === 'signup-signin');
+    expect(receipt.checks.filter(c => c.id === 'signin-form-renders')).toEqual([
+      expect.objectContaining({ status: 'blocked' }),
+    ]);
+  });
+
   it('keeps the latest attempt of a retried check, so a fail-then-pass passes', async () => {
     const { receipts } = await runProductionCertification({
       producerSourceSha: 'f'.repeat(40),

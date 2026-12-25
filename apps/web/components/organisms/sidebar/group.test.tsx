@@ -45,7 +45,7 @@ describe('SidebarGroup', () => {
     const heading = screen.getByRole('heading', { name: 'Library' });
     expect(heading).toHaveAttribute('data-sidebar', 'group-label');
     expect(heading).toHaveAttribute('data-seam', '');
-    expect(heading.className).toContain('ps-5');
+    expect(heading.className).toContain('ps-(--app-shell-sidebar-seam-inset)');
   });
 
   it.each([

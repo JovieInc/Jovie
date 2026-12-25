@@ -4,16 +4,10 @@ import { Button } from '@jovie/ui';
 import type { UIMessage } from 'ai';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BrandLogo } from '@/components/atoms/BrandLogo';
-import { AppShellFrame } from '@/components/organisms/AppShellFrame';
-import { SidebarProvider } from '@/components/organisms/sidebar';
 import { APP_ROUTES } from '@/constants/routes';
 import { useJovieAuth } from '@/hooks/useJovieAuth';
-import {
-  ONBOARDING_FRAME_CLASS,
-  OnboardingShell,
-  type OnboardingShellProps,
-} from './OnboardingShell';
+import { OnboardingShell, type OnboardingShellProps } from './OnboardingShell';
+import { OnboardingStepFrame } from './OnboardingStepFrame';
 
 export interface OnboardingSessionSnapshot {
   readonly identityId: string | null;
@@ -351,87 +345,71 @@ export function OnboardingSessionBoundary({
         );
       }
     }
-    // The restore state sits in the same frame as the live chat. Rendered
-    // bare, desktop painted a flat page and then snapped to the raised,
-    // rounded shell panel the moment the conversation resolved.
+    // The restore state sits on the same canvas as the steps, so nothing
+    // repaints when the saved setup resolves.
     return (
-      <SidebarProvider defaultOpen={false}>
-        <AppShellFrame
-          placeholder
-          sidebar={null}
-          flushContent
-          containerClassName={ONBOARDING_FRAME_CLASS}
-          contentClassName='overflow-clip!'
-          main={
-            <>
-              <div aria-hidden='true' className='h-11 shrink-0' />
-              <div
-                className='flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-10 text-center'
-                role={failed ? 'alert' : 'status'}
-                aria-live='polite'
-                data-testid='onboarding-session-boundary'
-                data-restore-state={failed ? 'failed' : 'restoring'}
-                data-restore-error={failureCode ?? undefined}
-                data-auth-state={
-                  isLoaded ? (userId ? 'signed-in' : 'anonymous') : 'loading'
-                }
-              >
-                <div className='flex w-full max-w-80 flex-col items-center'>
-                  <BrandLogo size={32} tone='muted' aria-hidden />
-                  <h1 className='mt-5 text-balance text-lg font-medium leading-snug text-primary-token'>
-                    {failed
-                      ? 'Your conversation could not be restored.'
-                      : 'Restoring your conversation…'}
-                  </h1>
-                  <p className='mt-2 min-h-10 text-app leading-relaxed text-secondary-token'>
-                    {failed
-                      ? failureCode === 'restore-network'
-                        ? 'Check your connection, then try again. Retrying will not reset your conversation.'
-                        : 'Try again to pick up where you left off. Retrying will not reset your conversation.'
-                      : 'Picking up where you left off.'}
-                  </p>
-                  <div className='mt-6 flex min-h-9 items-center justify-center gap-3'>
-                    {failed ? (
-                      <>
-                        <Button onClick={retryRestore}>Try Again</Button>
-                        <Button asChild variant='secondary'>
-                          <a
-                            href={
-                              isSignedIn
-                                ? APP_ROUTES.DASHBOARD
-                                : APP_ROUTES.SIGNIN
-                            }
-                          >
-                            {isSignedIn ? 'Open Jovie' : 'Sign In'}
-                          </a>
-                        </Button>
-                      </>
-                    ) : null}
-                  </div>
-                  <div className='mt-4 min-h-9'>
-                    {failed ? (
-                      <>
-                        {isSignedIn ? (
-                          <Button
-                            variant='ghost'
-                            disabled={actionPending}
-                            onClick={() => {
-                              void runAction('logout');
-                            }}
-                          >
-                            Log Out
-                          </Button>
-                        ) : null}
-                        {actionError ? <p role='alert'>{actionError}</p> : null}
-                      </>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-            </>
+      <OnboardingStepFrame>
+        <div
+          className='flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-10 text-center'
+          role={failed ? 'alert' : 'status'}
+          aria-live='polite'
+          data-testid='onboarding-session-boundary'
+          data-restore-state={failed ? 'failed' : 'restoring'}
+          data-restore-error={failureCode ?? undefined}
+          data-auth-state={
+            isLoaded ? (userId ? 'signed-in' : 'anonymous') : 'loading'
           }
-        />
-      </SidebarProvider>
+        >
+          <div className='flex w-full max-w-80 flex-col items-center'>
+            <h1 className='text-balance text-lg font-medium leading-snug text-primary-token'>
+              {failed
+                ? 'Your conversation could not be restored.'
+                : 'Restoring your conversation…'}
+            </h1>
+            <p className='mt-2 min-h-10 text-app leading-relaxed text-secondary-token'>
+              {failed
+                ? failureCode === 'restore-network'
+                  ? 'Check your connection, then try again. Retrying will not reset your conversation.'
+                  : 'Try again to pick up where you left off. Retrying will not reset your conversation.'
+                : 'Picking up where you left off.'}
+            </p>
+            <div className='mt-6 flex min-h-9 items-center justify-center gap-3'>
+              {failed ? (
+                <>
+                  <Button onClick={retryRestore}>Try Again</Button>
+                  <Button asChild variant='secondary'>
+                    <a
+                      href={
+                        isSignedIn ? APP_ROUTES.DASHBOARD : APP_ROUTES.SIGNIN
+                      }
+                    >
+                      {isSignedIn ? 'Open Jovie' : 'Sign In'}
+                    </a>
+                  </Button>
+                </>
+              ) : null}
+            </div>
+            <div className='mt-4 min-h-9'>
+              {failed ? (
+                <>
+                  {isSignedIn ? (
+                    <Button
+                      variant='ghost'
+                      disabled={actionPending}
+                      onClick={() => {
+                        void runAction('logout');
+                      }}
+                    >
+                      Log Out
+                    </Button>
+                  ) : null}
+                  {actionError ? <p role='alert'>{actionError}</p> : null}
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </OnboardingStepFrame>
     );
   }
   const allowHandoff = loaded.allowHandoff;

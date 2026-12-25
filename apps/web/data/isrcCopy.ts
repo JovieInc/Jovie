@@ -1,10 +1,16 @@
 import { APP_ROUTES } from '@/constants/routes';
+import { FEATURE_DEMO_RELEASE } from '@/data/marketing/featureDemoRelease';
 
-/** Deterministic release and track codes for the live field on /product/isrc. */
+/**
+ * Deterministic release and track codes for the live field on /product/isrc,
+ * on the shared demo release. Demo codes, not registered to a real recording.
+ */
 export const ISRC_FIXTURE = {
-  releaseTitle: 'Night Drive',
-  primaryIsrc: 'USRC17607839',
-  tracks: [{ title: 'Afterglow', isrc: 'USRC17607840' }],
+  releaseTitle: FEATURE_DEMO_RELEASE.title,
+  primaryIsrc: 'QZIVO2600014',
+  tracks: [
+    { title: `${FEATURE_DEMO_RELEASE.title} (Edit)`, isrc: 'QZIVO2600015' },
+  ],
 } as const;
 
 export const ISRC_COPY = {

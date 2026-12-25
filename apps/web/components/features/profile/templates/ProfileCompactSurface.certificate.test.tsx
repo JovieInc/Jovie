@@ -84,6 +84,14 @@ describe('ProfileCompactSurface states', () => {
     vi.unstubAllGlobals();
   });
 
+  it('leaves the single confirmation action to the shared template', () => {
+    window.history.replaceState({}, '', '/timwhite#confirm-updates=fixture');
+    renderSurface({ allowFanCapture: true });
+    expect(screen.queryByTestId('subscription-confirmed-banner')).toBeNull();
+    expect(window.location.hash).toBe('#confirm-updates=fixture');
+    window.history.replaceState({}, '', '/');
+  });
+
   it('paints its sheen and claim bar from tokens and sends the claim click', async () => {
     const user = userEvent.setup();
     const { container } = renderSurface({
@@ -97,7 +105,7 @@ describe('ProfileCompactSurface states', () => {
     // on-media is the fixed #ffffff in light and dark.
     const cta = screen.getByTestId('profile-proof-claim-bar-cta');
     expect(cta).toHaveClass(
-      'text-on-media/88',
+      'text-on-media/62',
       'hover:text-on-media',
       'focus-visible:ring-on-media/70'
     );

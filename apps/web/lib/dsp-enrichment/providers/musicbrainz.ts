@@ -16,6 +16,7 @@ import {
   type MusicBrainzCatalogResult,
 } from './musicbrainz-catalog';
 import {
+  MUSICBRAINZ_URL_REL_TIMEOUT_MS,
   MusicBrainzError,
   retryAfterMs,
   waitForMusicBrainz,
@@ -96,11 +97,12 @@ async function readMusicBrainzJson<T>(
   }
 }
 
-async function musicBrainzRequest<T>(
+export async function musicBrainzRequest<T>(
   endpoint: string,
   waitForQuota = false,
   signal?: AbortSignal,
-  onResponse?: (response: Response) => void
+  onResponse?: (response: Response) => void,
+  timeoutMs = REQUEST_TIMEOUT_MS
 ): Promise<T> {
   if (signal?.aborted) throw new CallerCancellationError();
   let limitResult = await musicBrainzLookupLimiter.limit('musicbrainz:global');
@@ -122,6 +124,7 @@ async function musicBrainzRequest<T>(
   }
   if (signal?.aborted) throw new CallerCancellationError();
   if (!limitResult.success) {
+    // A closed quota store stays 429. The ISRC cache must not catch this.
     throw new MusicBrainzError(
       limitResult.reason ?? 'Rate limit exceeded',
       429,
@@ -131,11 +134,8 @@ async function musicBrainzRequest<T>(
   }
 
   const url = `${MUSICBRAINZ_API_BASE}${endpoint}${endpoint.includes('?') ? '&' : '?'}fmt=json`;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const requestSignal = signal
-    ? AbortSignal.any([controller.signal, signal])
-    : controller.signal;
+  const deadline = AbortSignal.timeout(timeoutMs);
+  const requestSignal = signal ? AbortSignal.any([deadline, signal]) : deadline;
   let response: Response | undefined;
   try {
     response = await fetch(url, {
@@ -165,7 +165,7 @@ async function musicBrainzRequest<T>(
     if (error instanceof MusicBrainzError) throw error;
     if (signal?.aborted) throw new CallerCancellationError();
     if (
-      controller.signal.aborted ||
+      deadline.aborted ||
       (error instanceof Error && error.name === 'AbortError')
     ) {
       throw new MusicBrainzError('Request timeout', undefined, 'TIMEOUT');
@@ -174,13 +174,12 @@ async function musicBrainzRequest<T>(
       `MusicBrainz request failed: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   } finally {
-    clearTimeout(timeoutId);
     if (response?.body && !response.body.locked)
       void response.body.cancel().catch(() => {});
   }
 }
 
-async function executeWithCircuitBreaker<T>(
+export async function executeWithCircuitBreaker<T>(
   fn: () => Promise<T>,
   signal?: AbortSignal
 ): Promise<T> {
@@ -216,13 +215,14 @@ export async function browseMusicBrainzCatalog(
 
 export async function lookupMusicBrainzByIsrc(
   isrc: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  waitForQuota = false
 ): Promise<MusicBrainzRecording[]> {
   try {
     const response = await executeWithCircuitBreaker(async () => {
       return musicBrainzRequest<{ recordings: MusicBrainzRecording[] }>(
         `/isrc/${encodeURIComponent(isrc)}?inc=artist-credits+releases`,
-        false,
+        waitForQuota,
         signal
       );
     }, signal);
@@ -325,10 +325,10 @@ export function isMusicBrainzId(value: string): boolean {
 }
 
 /** Merged MBIDs are aliases only when the upstream canonical URL proves it. */
-function musicBrainzResponseId(
+export function musicBrainzResponseId(
   response: Response | undefined,
   requestedId: string,
-  kind: 'artist' | 'release'
+  kind: 'artist' | 'release' | 'recording'
 ): string | null {
   if (!response?.redirected) return requestedId;
   try {
@@ -591,23 +591,95 @@ export async function lookupMusicBrainzReleaseByBarcode(
   };
 }
 
-export async function lookupMusicBrainzRecordingUrlRels(
+export interface MusicBrainzIsrcRecording {
+  readonly id: string | null;
+  readonly relations: NonNullable<MusicBrainzArtist['relations']>;
+}
+
+/**
+ * Recording id without url-rels. That include is the slow hop; this read
+ * stays on the normal timeout so a later timeout can keep the id.
+ */
+export async function lookupMusicBrainzIsrcId(
   isrc: string,
   signal?: AbortSignal
+): Promise<string | null> {
+  try {
+    const response = await executeWithCircuitBreaker(
+      () =>
+        musicBrainzRequest<{ recordings?: Array<{ id?: string }> }>(
+          `/isrc/${encodeURIComponent(isrc)}`,
+          true,
+          signal
+        ),
+      signal
+    );
+    const id = response.recordings?.[0]?.id;
+    return id && isMusicBrainzId(id) ? id.toLowerCase() : null;
+  } catch (error) {
+    if (
+      error instanceof MusicBrainzError &&
+      (error.statusCode === 404 || error.statusCode === 400)
+    ) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Recording id and url-rels in one ISRC read. The caller keeps an id from
+ * lookupMusicBrainzIsrcId when this hop times out.
+ */
+export async function lookupMusicBrainzIsrcRecording(
+  isrc: string,
+  signal?: AbortSignal,
+  waitForQuota = true
+): Promise<MusicBrainzIsrcRecording> {
+  try {
+    // One attempt. withRetry would start another 25s read after a timeout.
+    const response = await musicBrainzCircuitBreaker.execute(() =>
+      musicBrainzRequest<{
+        recordings?: Array<{
+          id?: string;
+          relations?: MusicBrainzArtist['relations'];
+        }>;
+      }>(
+        `/isrc/${encodeURIComponent(isrc)}?inc=url-rels`,
+        waitForQuota,
+        signal,
+        undefined,
+        MUSICBRAINZ_URL_REL_TIMEOUT_MS
+      )
+    );
+    const recording = response.recordings?.[0];
+    const id =
+      recording?.id && isMusicBrainzId(recording.id)
+        ? recording.id.toLowerCase()
+        : null;
+    return { id, relations: recording?.relations ?? [] };
+  } catch (error) {
+    if (
+      error instanceof MusicBrainzError &&
+      (error.statusCode === 404 || error.statusCode === 400)
+    ) {
+      return { id: null, relations: [] };
+    }
+    throw error;
+  }
+}
+
+export async function lookupMusicBrainzRecordingUrlRels(
+  isrc: string,
+  signal?: AbortSignal,
+  waitForQuota = false
 ): Promise<NonNullable<MusicBrainzArtist['relations']>> {
-  const recordings = await lookupMusicBrainzByIsrc(isrc, signal);
-  const recording = recordings[0];
-  if (!recording?.id) return [];
-  const detail = await executeWithCircuitBreaker(
-    () =>
-      musicBrainzRequest<{ relations?: MusicBrainzArtist['relations'] }>(
-        `/recording/${encodeURIComponent(recording.id)}?inc=url-rels`,
-        true,
-        signal
-      ),
-    signal
+  const recording = await lookupMusicBrainzIsrcRecording(
+    isrc,
+    signal,
+    waitForQuota
   );
-  return detail.relations ?? [];
+  return recording.relations;
 }
 
 export function isMusicBrainzAvailable(): boolean {

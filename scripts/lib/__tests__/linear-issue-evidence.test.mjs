@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
   closeLinearIssueByFingerprint,
+  hasLinearIssueCommentMarker,
   listLinearIssueComments,
   upsertLinearIssueByTitleFingerprint,
 } from '../linear-issue-intake.mjs';
@@ -30,10 +31,12 @@ describe('preserving advisory issue ownership', () => {
       let data;
       if (query.includes('FindIssueByFingerprint'))
         data = { issues: { nodes: [match] }, team: {} };
-      else if (query.includes('ListLinearIssueComments'))
+      else if (query.includes('FindLinearCommentMarker'))
         data = {
           issue: {
-            comments: { nodes: comments, pageInfo: { hasNextPage: false } },
+            comments: {
+              nodes: comments.filter(c => c.body.includes(variables.marker)),
+            },
           },
         };
       else if (query.includes('commentCreate')) {
@@ -86,8 +89,11 @@ describe('preserving advisory issue ownership', () => {
   });
 });
 
-it('finds an existing evidence marker beyond the first Linear comment page', async () => {
-  let pages = 0;
+it('dedupes evidence on a long incident thread without paging its comment history', async () => {
+  const history = Array.from({ length: 1119 }, (_, i) => ({
+    body: i === 1118 ? 'marker:seen' : `comment ${i}`,
+  }));
+  const probes = [];
   const fetchImpl = async (_url, init) => {
     const { query, variables } = JSON.parse(init.body);
     if (query.includes('FindIssueByFingerprint'))
@@ -109,19 +115,18 @@ it('finds an existing evidence marker beyond the first Linear comment page', asy
           },
         })
       );
-    expect(query).toContain('ListLinearIssueComments');
-    pages++;
-    if (pages === 2) expect(variables.after).toBe('next');
+    expect(query).not.toContain('ListLinearIssueComments');
+    expect(query).toContain('FindLinearCommentMarker');
+    expect(query).toContain('filter: { body: { contains: $marker } }');
+    probes.push(variables);
     return new Response(
       JSON.stringify({
         data: {
           issue: {
             comments: {
-              nodes: pages === 1 ? [] : [{ body: 'marker:seen' }],
-              pageInfo:
-                pages === 1
-                  ? { hasNextPage: true, endCursor: 'next' }
-                  : { hasNextPage: false },
+              nodes: history
+                .filter(c => c.body.includes(variables.marker))
+                .slice(0, 1),
             },
           },
         },
@@ -139,7 +144,21 @@ it('finds an existing evidence marker beyond the first Linear comment page', asy
       fetchImpl,
     })
   ).toMatchObject({ action: 'unchanged' });
-  expect(pages).toBe(2);
+  expect(probes).toEqual([{ id: 'owned', marker: 'marker:seen' }]);
+});
+
+it('never treats an unreadable comment marker probe as absent', async () => {
+  for (const issue of [null, {}, { comments: null }, { comments: {} }]) {
+    expect(
+      await hasLinearIssueCommentMarker({
+        issueId: 'owned',
+        marker: 'marker:seen',
+        apiKey: 'test',
+        fetchImpl: async () =>
+          new Response(JSON.stringify({ data: { issue } })),
+      })
+    ).toMatchObject({ ok: false, reason: 'linear_comments_incomplete' });
+  }
 });
 
 it('never treats missing Linear comment pagination proof as complete', async () => {
@@ -212,7 +231,7 @@ describe('closeLinearIssueByFingerprint', () => {
           })
         );
       }
-      if (payload.query.includes('ListLinearIssueComments')) {
+      if (payload.query.includes('FindLinearCommentMarker')) {
         const commented = fetchImpl.mock.calls.some(call =>
           JSON.parse(String(call[1].body)).query.includes('commentCreate')
         );

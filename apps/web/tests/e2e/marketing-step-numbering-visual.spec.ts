@@ -8,7 +8,6 @@ import { expect, test } from './setup';
 const ROUTES = [
   '/pay',
   '/voice',
-  '/instant-merch',
   '/ai',
   '/launch',
   '/artist-profiles',

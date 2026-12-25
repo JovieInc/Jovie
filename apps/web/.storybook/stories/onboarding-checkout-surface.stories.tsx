@@ -1,12 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
 import { OnboardingCheckoutClient } from '@/app/onboarding/checkout/OnboardingCheckoutClient';
-import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
+import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
+import {
+  type OnboardingCatalogPreview,
+  toPreviewPublicReleases,
+} from '@/lib/onboarding/catalog-preview';
 
 /**
  * /onboarding/checkout across live-profile upsells and proofPending (<50k
  * unproven Spotify claim) catalog previews, verifying that "live" copy is
- * suppressed while stored catalog releases remain visible.
+ * suppressed while the artist's own page, drawn from stored catalog releases,
+ * stays below the offer.
  *
  * Server page also records durable onboarding_checkout_shown for company-state;
  * this client surface is the rendered checkout proof for that route.
@@ -33,6 +38,18 @@ const catalogFixture: OnboardingCatalogPreview = {
   ],
 };
 
+const previewFixture: UpgradePreview = {
+  artist: {
+    id: '00000000-0000-4000-8000-000000000001',
+    username: 'signalartist',
+    displayName: 'Signal Artist',
+    avatarUrl: null,
+    bio: null,
+    isVerified: false,
+  },
+  releases: toPreviewPublicReleases(catalogFixture, 'Signal Artist'),
+};
+
 const meta = {
   title: 'Pages/Onboarding/Checkout Surface',
   component: OnboardingCheckoutClient,
@@ -53,14 +70,11 @@ const meta = {
     annualPriceId: 'price_annual_pro',
     monthlyAmount: 1900,
     annualAmount: 18000,
-    displayName: 'Signal Artist',
-    username: 'signalartist',
-    avatarUrl: null,
     spotifyFollowers: 1840,
     isDefaultUpsell: true,
     profileLive: true,
     proofPending: false,
-    catalog: catalogFixture,
+    preview: previewFixture,
   },
 } satisfies Meta<typeof OnboardingCheckoutClient>;
 
@@ -71,8 +85,12 @@ export const LiveProfileWithCatalog: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByTestId('checkout-catalog-preview')
-    ).toHaveTextContent('2 releases on your page');
+      await canvas.findByTestId(
+        'upgrade-profile-preview',
+        {},
+        { timeout: 15_000 }
+      )
+    ).toHaveTextContent("Signal Artist's page at jov.ie/signalartist");
   },
 };
 
@@ -84,8 +102,12 @@ export const ProofPendingLowReachWithCatalog: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByTestId('checkout-catalog-preview')
-    ).toHaveTextContent('2 releases ready for your page');
+      await canvas.findByTestId(
+        'upgrade-profile-preview',
+        {},
+        { timeout: 15_000 }
+      )
+    ).toBeVisible();
     await expect(canvas.getByTestId('checkout-go-live-terms')).toBeVisible();
   },
 };

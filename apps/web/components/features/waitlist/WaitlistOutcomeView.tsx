@@ -3,6 +3,7 @@
 import { Button } from '@jovie/ui';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
+import { useSyncExternalStore } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
 import type { WaitlistAccessOutcome } from '@/lib/waitlist/access-request';
@@ -19,6 +20,8 @@ interface WaitlistOutcomeViewProps {
   readonly email?: string | null;
   /** Only a server-confirmed reservation may be described as held. */
   readonly reservedHandle?: string | null;
+  /** When places open again, only for an artist held because today is full. */
+  readonly placesOpenAt?: string | null;
 }
 
 /** Tim's locked post-claim title (2026-11-09). */
@@ -78,12 +81,43 @@ const OUTCOME_COPY: Record<WaitlistDisplayOutcome, OutcomeCopy> = {
   },
 };
 
+const subscribe = () => () => undefined;
+
+/** The reset is at midnight UTC, so it is often later the same day locally. */
+function formatOpening(opensAt: string): string {
+  const at = new Date(opensAt);
+  const day =
+    at.toDateString() === new Date().toDateString() ? 'today' : 'tomorrow';
+  const time = at.toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return `${day} at ${time}`;
+}
+
+/**
+ * Tells an artist held by a full day when to come back, in their own time.
+ * The server can't know their time zone, so it names no time.
+ */
+function PlacesOpenAgain({ opensAt }: { readonly opensAt: string }) {
+  const opening = useSyncExternalStore(
+    subscribe,
+    () => formatOpening(opensAt),
+    () => null
+  );
+  return opening
+    ? `More spots open ${opening}. Come back then and we’ll check again.`
+    : 'More spots open every day. Come back and we’ll check again.';
+}
+
 function NextSteps({
   email,
   reservedHandle,
+  placesOpenAt,
 }: {
   readonly email?: string | null;
   readonly reservedHandle: string | null;
+  readonly placesOpenAt?: string | null;
 }) {
   const knownEmail = email?.trim() || null;
 
@@ -103,7 +137,9 @@ function NextSteps({
       <div>
         <dt className='text-xs text-on-media/62'>When Access Opens</dt>
         <dd className='mt-1'>
-          {knownEmail ? (
+          {placesOpenAt ? (
+            <PlacesOpenAgain opensAt={placesOpenAt} />
+          ) : knownEmail ? (
             <>
               We’ll email{' '}
               <bdi className='break-words text-on-media/86'>{knownEmail}</bdi>.
@@ -143,15 +179,20 @@ export function WaitlistOutcomeView({
   onRetry,
   email,
   reservedHandle,
+  placesOpenAt,
 }: Readonly<WaitlistOutcomeViewProps>) {
   const copy = OUTCOME_COPY[outcome];
   const knownHandle = reservedHandle?.trim() || null;
   const isWaiting = Boolean(copy.showNextSteps);
   const hasReservation = isWaiting && Boolean(knownHandle);
   const title = hasReservation ? RESERVED_HANDLE_TITLE : copy.title;
-  const body = hasReservation
+  const savedBody = hasReservation
     ? 'Your profile is saved as a draft. It isn’t live yet.'
     : copy.body;
+  const body =
+    isWaiting && placesOpenAt
+      ? `Today’s spots are taken. ${savedBody}`
+      : savedBody;
   const isRecovery = !isWaiting && !copy.actionLabel;
   const { signOut } = useAuthSafe();
 
@@ -162,7 +203,11 @@ export function WaitlistOutcomeView({
       </h1>
       <p className='mt-3 text-sm leading-6 text-on-media/62'>{body}</p>
       {isWaiting ? (
-        <NextSteps email={email} reservedHandle={knownHandle} />
+        <NextSteps
+          email={email}
+          reservedHandle={knownHandle}
+          placesOpenAt={placesOpenAt}
+        />
       ) : null}
 
       <div className='mt-6 flex flex-wrap items-center gap-3'>

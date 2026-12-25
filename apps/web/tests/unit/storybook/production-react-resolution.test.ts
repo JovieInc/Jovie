@@ -127,4 +127,19 @@ describe('Storybook production React resolution', () => {
     );
     expect(await plugin.resolveId.call({ resolve }, 'unrelated')).toBeNull();
   });
+
+  it('ignores generated files so app server writes cannot reload the preview', async () => {
+    const viteFinal = config.viteFinal;
+    if (!viteFinal) throw new Error('Storybook must define viteFinal');
+    const vite = await viteFinal({}, {
+      configType: 'DEVELOPMENT',
+    } as Parameters<typeof viteFinal>[1]);
+    expect(vite?.server?.watch).toMatchObject({
+      ignored: [
+        '**/app/.well-known/workflow/**',
+        '**/.well-known/workflow/**',
+        '**/{node_modules,.next}/**',
+      ],
+    });
+  });
 });

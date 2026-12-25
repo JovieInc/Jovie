@@ -11,7 +11,6 @@ import {
   IconButton,
   Link as JovieLink,
 } from '@jovie/ui';
-import { Ellipsis } from 'lucide-react';
 import NextLink from 'next/link';
 import {
   type ReactNode,
@@ -21,7 +20,6 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { AppShellFrame } from '@/components/organisms/AppShellFrame';
 import { SidebarProvider } from '@/components/organisms/sidebar';
 import { APP_ROUTES } from '@/constants/routes';
 import { OnboardingClaimHandoffProvider } from '@/hooks/useOnboardingClaimHandoff';
@@ -34,29 +32,19 @@ import {
 } from '@/lib/turnstile/keys';
 import { cn } from '@/lib/utils';
 import { OnboardingChat } from './OnboardingChat';
-import { OnboardingProfileRail } from './OnboardingProfileRailLazy';
-import { OnboardingStartStepRail } from './OnboardingStartStepRail';
+import { OnboardingStepFrame, OnboardingStepMark } from './OnboardingStepFrame';
 import {
   isOnboardingTurnstilePanelVisible,
   OnboardingTurnstile,
   type OnboardingTurnstileState,
 } from './OnboardingTurnstile';
-import { ONBOARDING_FRAME_CLASS } from './onboarding-shell-frame';
 import type { OnboardingShellProps } from './onboarding-shell-types';
 import { endsInTerminalNextStep } from './onboardingChatHelpers';
-import { buildEntryProfileBuilderState } from './onboardingEntryProfileState';
-import {
-  EMPTY_ONBOARDING_PROFILE_BUILDER_STATE,
-  type OnboardingProfileBuilderState,
-  resolvePreviewArtist,
-} from './onboardingProfileRailState';
-import { resolveOnboardingJourneyState } from './onboardingStartSteps';
 import { useOnboardingClaim } from './useOnboardingClaim';
 import { useOnboardingTurnstileFailOpen } from './useOnboardingTurnstileFailOpen';
 
 export { ONBOARDING_FRAME_CLASS } from './onboarding-shell-frame';
 export type { OnboardingShellProps } from './onboarding-shell-types';
-export { buildEntryProfileBuilderState } from './onboardingEntryProfileState';
 
 const SIGN_IN_LABEL = 'Sign in';
 const ONBOARDING_SIGN_IN_URL = `${APP_ROUTES.SIGNIN}?redirect_url=${encodeURIComponent(APP_ROUTES.START)}`;
@@ -81,10 +69,11 @@ export function OnboardingShell({
   onBusyChange,
 }: OnboardingShellProps) {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [profileBuilderState, setProfileBuilderState] =
-    useState<OnboardingProfileBuilderState>(
-      EMPTY_ONBOARDING_PROFILE_BUILDER_STATE
-    );
+  const [back, setBack] = useState<(() => void) | null>(null);
+  const handleBackChange = useCallback(
+    (next: (() => void) | null) => setBack(() => next),
+    []
+  );
   const [turnstileState, setTurnstileState] =
     useState<OnboardingTurnstileState>({
       status: 'loading',
@@ -222,22 +211,6 @@ export function OnboardingShell({
   );
   const isLinking =
     claimStatus === 'pending' || claimStatus === 'retry-after-webhook';
-  const entryBuilderState = useMemo(
-    () => buildEntryProfileBuilderState(entryProfile),
-    [entryProfile]
-  );
-  // The chat's own state wins once it knows anything; until then the rail
-  // previews the prebuilt page from `?handle=`.
-  const railState = resolvePreviewArtist(profileBuilderState)
-    ? profileBuilderState
-    : entryBuilderState;
-  const journeyState = resolveOnboardingJourneyState(
-    profileBuilderState,
-    entryBuilderState
-  );
-  // Reserve the preview's column before enrichment arrives. Updating its
-  // contents must not move the conversation or the focused search field.
-  const sideProfileRail = <OnboardingProfileRail state={railState} />;
 
   return (
     <SidebarProvider defaultOpen={false}>
@@ -249,77 +222,86 @@ export function OnboardingShell({
             : claimStatus
         }
       >
-        <AppShellFrame
-          sidebar={null}
-          flushContent
-          containerClassName={ONBOARDING_FRAME_CLASS}
-          contentClassName='overflow-clip!'
-          main={
-            <div className='system-b-onboarding-frame flex min-h-0 min-w-0 flex-1'>
-              <div
-                className='system-b-onboarding-session relative flex min-h-0 min-w-0 flex-1 flex-col'
-                data-onboarding-session={sessionLabel}
+        <OnboardingStepFrame
+          leading={
+            back ? (
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                className='-ml-2.5 mt-2 shrink-0'
+                onClick={back}
+                data-testid='onboarding-step-back'
               >
-                <OnboardingIdentityConflict
-                  visible={claimStatus === 'identity-conflict'}
+                Back
+              </Button>
+            ) : null
+          }
+          trailing={
+            <OnboardingIdentityConflict
+              visible={claimStatus === 'identity-conflict'}
+              isSignedIn={isSignedIn}
+              onLogout={onLogout}
+              disabled={actionPending || controlsDisabled}
+            >
+              {(onRestart && hasConversation) || onLogout || !isSignedIn ? (
+                <OnboardingOverflowMenu
                   isSignedIn={isSignedIn}
+                  onRestart={hasConversation ? onRestart : undefined}
                   onLogout={onLogout}
                   disabled={actionPending || controlsDisabled}
-                  leading={<OnboardingStartStepRail state={journeyState} />}
-                >
-                  {(onRestart && hasConversation) || onLogout || !isSignedIn ? (
-                    <OnboardingOverflowMenu
-                      isSignedIn={isSignedIn}
-                      onRestart={hasConversation ? onRestart : undefined}
-                      onLogout={onLogout}
-                      disabled={actionPending || controlsDisabled}
-                    />
-                  ) : null}
-                </OnboardingIdentityConflict>
-                <OnboardingChat
-                  initialMessages={initialMessages}
-                  conversationId={conversationId}
-                  interactionDisabled={actionPending}
-                  onBusyChange={onBusyChange}
-                  intentId={intentId}
-                  onConversationActivity={handleConversationActivity}
-                  onProfileBuilderChange={setProfileBuilderState}
-                  profilePeekState={railState}
-                  starterHandoff={starterHandoff}
-                  entryProfile={entryProfile}
-                  requiresTurnstile={requiresTurnstile}
-                  turnstileToken={requiresTurnstile ? failOpen.token : null}
-                  turnstileStatus={failOpen.status}
-                  turnstilePanel={turnstilePanel}
-                  turnstilePanelVisible={turnstilePanelVisible}
-                  turnstileHasSiteKey={Boolean(turnstileSiteKey)}
-                  onTurnstileRequired={handleTurnstileRequired}
-                  onTurnstileRejected={handleTurnstileRejected}
                 />
-
-                <OnboardingShellStatus
-                  kind='error'
-                  message={actionError}
-                  visible={Boolean(actionError)}
-                />
-
-                <OnboardingShellStatus
-                  kind='status'
-                  message='Saving this conversation to your account…'
-                  visible={isLinking}
-                />
-                <OnboardingShellStatus
-                  kind='error'
-                  message="We couldn't save your request. Refresh this page to try again."
-                  visible={claimStatus === 'error'}
-                />
-              </div>
-              <div className='system-b-onboarding-preview-column shrink-0'>
-                {sideProfileRail}
-              </div>
-            </div>
+              ) : (
+                <OnboardingStepMark />
+              )}
+            </OnboardingIdentityConflict>
           }
-        />
+        >
+          <div className='flex min-h-0 min-w-0 flex-1'>
+            <div
+              className='system-b-onboarding-session relative flex min-h-0 min-w-0 flex-1 flex-col'
+              data-onboarding-session={sessionLabel}
+            >
+              <OnboardingChat
+                initialMessages={initialMessages}
+                conversationId={conversationId}
+                interactionDisabled={actionPending}
+                onBusyChange={onBusyChange}
+                intentId={intentId}
+                onConversationActivity={handleConversationActivity}
+                signInHref={isSignedIn ? null : ONBOARDING_SIGN_IN_URL}
+                onBackChange={handleBackChange}
+                starterHandoff={starterHandoff}
+                entryProfile={entryProfile}
+                requiresTurnstile={requiresTurnstile}
+                turnstileToken={requiresTurnstile ? failOpen.token : null}
+                turnstileStatus={failOpen.status}
+                turnstilePanel={turnstilePanel}
+                turnstilePanelVisible={turnstilePanelVisible}
+                turnstileHasSiteKey={Boolean(turnstileSiteKey)}
+                onTurnstileRequired={handleTurnstileRequired}
+                onTurnstileRejected={handleTurnstileRejected}
+              />
+
+              <OnboardingShellStatus
+                kind='error'
+                message={actionError}
+                visible={Boolean(actionError)}
+              />
+
+              <OnboardingShellStatus
+                kind='status'
+                message='Saving this conversation to your account…'
+                visible={isLinking}
+              />
+              <OnboardingShellStatus
+                kind='error'
+                message="We couldn't save your request. Refresh this page to try again."
+                visible={claimStatus === 'error'}
+              />
+            </div>
+          </div>
+        </OnboardingStepFrame>
       </OnboardingClaimHandoffProvider>
     </SidebarProvider>
   );
@@ -340,8 +322,13 @@ export function OnboardingOverflowMenu({
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <IconButton ariaLabel='Onboarding options' variant='ghost' size='sm'>
-          <Ellipsis aria-hidden='true' />
+        <IconButton
+          ariaLabel='Onboarding options'
+          variant='ghost'
+          size='lg'
+          className='-mr-2.5'
+        >
+          <OnboardingStepMark />
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
@@ -371,14 +358,12 @@ export function OnboardingIdentityConflict({
   isSignedIn,
   onLogout,
   disabled = false,
-  leading,
   children,
 }: Readonly<{
   visible: boolean;
   isSignedIn: boolean;
   onLogout?: () => void;
   disabled?: boolean;
-  leading?: ReactNode;
   children?: ReactNode;
 }>) {
   const [expanded, setExpanded] = useState(false);
@@ -388,17 +373,13 @@ export function OnboardingIdentityConflict({
   }, [visible]);
   return (
     <div
-      className='shrink-0 border-b border-subtle px-4 sm:px-6 lg:px-8'
+      className='flex w-full min-w-0 shrink-0 flex-col'
       data-testid='onboarding-identity-recovery-slot'
     >
       <div
-        className={cn(
-          'mx-auto flex w-full max-w-(--system-b-chat-composer-max-width) shrink-0 items-center justify-end gap-3',
-          leading ? 'system-b-onboarding-session-toolbar' : 'h-11'
-        )}
+        className='flex h-11 w-full min-w-0 shrink-0 items-center justify-end gap-3'
         data-testid='onboarding-sign-in-header'
       >
-        {leading ? <div className='min-w-0 flex-1'>{leading}</div> : null}
         {visible ? (
           <>
             <span role='alert' aria-live='assertive' className='sr-only'>
@@ -408,7 +389,7 @@ export function OnboardingIdentityConflict({
             <Button
               variant='ghost'
               size='sm'
-              className='mr-auto shrink-0'
+              className='shrink-0'
               aria-expanded={expanded}
               aria-controls={detailsId}
               onClick={() => setExpanded(value => !value)}
@@ -421,7 +402,7 @@ export function OnboardingIdentityConflict({
       </div>
       {visible && expanded ? (
         <div
-          className='mx-auto flex w-full max-w-(--system-b-chat-composer-max-width) flex-col items-start gap-2 py-3'
+          className='ml-auto flex w-full max-w-72 flex-col items-start gap-2 py-3'
           id={detailsId}
           data-testid='onboarding-identity-conflict'
         >

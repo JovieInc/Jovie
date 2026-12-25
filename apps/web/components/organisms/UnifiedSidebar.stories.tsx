@@ -8,7 +8,6 @@ import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { withSignedInSession } from '@/.storybook/signed-in-session';
-import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { ChatsPageClient } from '@/app/app/(shell)/threads/ThreadsPageClient';
 import { DashboardHeader } from '@/components/features/dashboard/organisms/DashboardHeader';
@@ -17,12 +16,16 @@ import { AppShellFrame } from '@/components/organisms/AppShellFrame';
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { APP_ROUTES } from '@/constants/routes';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
-import { ShellSidebarOverrideProvider } from '@/contexts/ShellSidebarOverrideContext';
+import {
+  ShellSidebarOverrideProvider,
+  useRegisterShellSidebarOverride,
+} from '@/contexts/ShellSidebarOverrideContext';
 import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
 import { AppFlagProvider } from '@/lib/flags/client';
 import { APP_FLAG_DEFAULTS } from '@/lib/flags/contracts';
 import { queryKeys } from '@/lib/queries/keys';
 import { UnifiedSidebar } from './UnifiedSidebar';
+import { unifiedSidebarStoryData as dashboardData } from './UnifiedSidebar.fixture';
 
 function SidebarStoryFrame({
   children,
@@ -41,13 +44,22 @@ function SidebarStoryFrame({
     </RenderedFamily>
   ) : (
     <RenderedSidebarFamily name='unified-sidebar' owner='UnifiedSidebar'>
-      <div className='h-screen w-(--app-shell-sidebar-width)'>{children}</div>
+      <div className='h-screen w-(--app-shell-sidebar-width)'>
+        {children}
+        <HeaderOwnedCollapsedToggle />
+      </div>
     </RenderedSidebarFamily>
   );
 }
 
-function StorySidebarProvider({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState(true);
+function StorySidebarProvider({
+  children,
+  initialOpen = true,
+}: {
+  children: React.ReactNode;
+  initialOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(initialOpen);
   return (
     <SidebarProvider open={open} onOpenChange={setOpen}>
       {children}
@@ -88,47 +100,6 @@ queryClient.setQueryData(queryKeys.admin.lists.sidebar(), {
   smartViews: [{ id: 'favorites', name: 'Favorites', count: 4 }],
 });
 
-const dashboardData: DashboardData = {
-  user: { id: 'story-user' },
-  creatorProfiles: [
-    {
-      id: 'story-profile',
-      avatarUrl: null,
-      displayName: 'Tim White',
-      username: 'timwhite',
-      usernameNormalized: 'timwhite',
-    } as DashboardData['creatorProfiles'][number],
-  ],
-  selectedProfile: {
-    id: 'story-profile',
-    avatarUrl: null,
-    displayName: 'Tim White',
-    username: 'timwhite',
-    usernameNormalized: 'timwhite',
-  } as DashboardData['selectedProfile'],
-  needsOnboarding: false,
-  sidebarCollapsed: false,
-  hasSocialLinks: false,
-  hasMusicLinks: false,
-  isAdmin: false,
-  tippingStats: {
-    tipClicks: 0,
-    qrTipClicks: 0,
-    linkTipClicks: 0,
-    tipsSubmitted: 0,
-    totalReceivedCents: 0,
-    monthReceivedCents: 0,
-  },
-  profileCompletion: {
-    percentage: 0,
-    completedCount: 0,
-    totalCount: 0,
-    steps: [],
-    profileIsLive: false,
-  },
-  inboxNavigation: { state: 'empty', pendingCount: 0 },
-};
-
 const meta: Meta<typeof UnifiedSidebar> = {
   title: 'Organisms/UnifiedSidebar',
   component: UnifiedSidebar,
@@ -142,7 +113,9 @@ const meta: Meta<typeof UnifiedSidebar> = {
         <AppFlagProvider initialFlags={APP_FLAG_DEFAULTS}>
           <DashboardDataProvider value={dashboardData}>
             <TooltipProvider>
-              <StorySidebarProvider>
+              <StorySidebarProvider
+                initialOpen={context.parameters.sidebarOpen !== false}
+              >
                 <JovieAuthValuesProvider>
                   <HeaderActionsProvider>
                     <ShellSidebarOverrideProvider>
@@ -171,6 +144,48 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Dashboard: Story = {};
+
+/** Folded: no sidebar content or allocation remains. */
+export const Folded: Story = {
+  parameters: { sidebarOpen: false },
+};
+
+function ContextualIndexSidebar(
+  args: React.ComponentProps<typeof UnifiedSidebar>
+) {
+  const [query, setQuery] = useState('');
+  useRegisterShellSidebarOverride({
+    key: 'story-contextual-index',
+    layout: 'contextual',
+    search: {
+      label: 'Filter tasks',
+      placeholder: 'Filter tasks',
+      value: query,
+      onChange: setQuery,
+    },
+    content: (
+      <ul className='text-xs text-secondary-token'>
+        {['First Frost pitch', 'Merch drop checklist', 'Tour captions'].map(
+          title => (
+            <li
+              key={title}
+              className='flex h-(--app-shell-sidebar-row-height) items-center truncate ps-2'
+            >
+              {title}
+            </li>
+          )
+        )}
+      </ul>
+    ),
+  });
+  return <UnifiedSidebar {...args} />;
+}
+
+/** A page's list beside the icons (Tasks): same icon positions, one search. */
+export const ContextualIndex: Story = {
+  parameters: { nextjs: { navigation: { pathname: APP_ROUTES.TASKS } } },
+  render: args => <ContextualIndexSidebar {...args} />,
+};
 
 const emptyHistoryClient = new QueryClient({
   defaultOptions: { queries: { retry: false } },
@@ -219,9 +234,9 @@ function HeaderOwnedCollapsedToggle() {
   return open ? null : (
     <div
       className='absolute z-20 px-2'
-      style={{ left: 'var(--sidebar-width-icon)', top: 'var(--space-2)' }}
+      style={{ left: 'var(--space-2)', top: 'var(--space-2)' }}
     >
-      <SidebarCollapseButton />
+      <SidebarCollapseButton previewTrigger={false} />
     </div>
   );
 }
@@ -229,7 +244,6 @@ function HeaderOwnedCollapsedToggle() {
 const adminShellDecorator: Decorator = Story => (
   <DashboardDataProvider value={{ ...dashboardData, isAdmin: true }}>
     <Story />
-    <HeaderOwnedCollapsedToggle />
   </DashboardDataProvider>
 );
 
@@ -279,7 +293,6 @@ export const AdminIncompleteProfile: Story = {
         }}
       >
         <Story />
-        <HeaderOwnedCollapsedToggle />
       </DashboardDataProvider>
     ),
   ],
@@ -297,7 +310,12 @@ function ComposedHistoryShell(
   return (
     <AppShellFrame
       sidebar={<UnifiedSidebar {...args} />}
-      header={<DashboardHeader breadcrumbs={[{ label: 'Work' }]} />}
+      header={
+        <DashboardHeader
+          sidebarTrigger={<HeaderOwnedCollapsedToggle />}
+          breadcrumbs={[{ label: 'Work' }]}
+        />
+      }
       main={
         <label className='block p-4 text-sm text-primary-token'>
           Campaign Draft

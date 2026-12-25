@@ -85,7 +85,7 @@ import ownership  # noqa: E402  (started-state live-owner invariant)
 from process_ownership import process_group_alive, process_snapshot, process_stop_signal_grace  # noqa: E402
 import fleet_ledger  # noqa: E402  (external agent claims, stranded-claim view)
 import cloud_lane_dispatch, cloud_lane  # noqa: E402  (JOV-10357 dormant adapter; every effect gated by LANES_CLOUD_ENABLED)
-import empty_review, lane_claim_post, pr_events, repair_budget  # noqa: E401,E402  (lane_claim_post: claim body + race)
+import checkout_claim, empty_review, lane_claim_post, pr_events, repair_budget  # noqa: E401,E402  (lane_claim_post: claim body + race)
 import repair_order  # noqa: E402  (one fair claim order for event and polling repair)
 import remediation  # noqa: E402  (classifier, router, escalation ladder)
 import model_pools  # noqa: E402  (Anthropic models: subscription or Hyperagent only; refusal before spawn)
@@ -173,6 +173,8 @@ LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_facto
               "scripts/tests/test_worktree_sweep.py", "scripts/tests/test_service_census.py",
               "scripts/tests/test_worktree_pool.py", "scripts/tests/test_worktree_pool_bootstrap.py", "scripts/tests/test_release_receipt.py",
               "scripts/tests/test_checkout_capacity.py",
+              "scripts/tests/test_checkout_claim.py",
+              "scripts/tests/test_binding_checkout.py",
               "scripts/tests/test_design_gate.py",
               "scripts/tests/test_file_overlap.py",
               "scripts/tests/test_remediation.py", "scripts/tests/test_revert_first.py", "scripts/tests/test_repair_order.py", "scripts/tests/test_autoscale.py", "scripts/tests/test_pr_wip.py",
@@ -212,6 +214,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/fleet-gate/gem_gate_contract.py", "scripts/fleet-gate/summer_ci_audit.py",
                   "scripts/fleet-gate/symphony_proof_context.py", "scripts/fleet-gate/scoped_admission.py",
                   "scripts/promotion-loss-metrics.mjs", "scripts/merge-group-failure-hold.mjs",
+                  "scripts/lib/merge-group-hold-notice.mjs",
                   "scripts/lib/merge-queue-ejection-reenrollment.mjs",
                   "scripts/lib/merge-group-ahead-attribution.mjs", "scripts/lib/merge-group-evidence-read.mjs",
                   "scripts/lib/merge-group-admission.mjs", "scripts/lib/merge-group-hold-receipts.mjs",
@@ -225,6 +228,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/pr-size-guard-policy.mjs", "scripts/lib/repo-hygiene-limits.mjs",
                   "scripts/lib/pre-land-changelog.mjs", "scripts/version-fanout-guard.mjs", "scripts/drain-pr-queue.sh", "scripts/ci-merge-queue-check.mjs",
                   "scripts/merge-queue-backend.mjs", "scripts/lib/merge-queue-guard.mjs", "scripts/lib/ruleset-drift-report.mjs",
+                  "scripts/lib/auto-ready-provenance.mjs", "scripts/lib/writer-owned-pr-promotion.mjs",
                   ".nvmrc", "pnpm-lock.yaml", "packages/agent-transport-contracts/work-order.ts",
                   "scripts/backlog-orchestrator/summer-triage-assessment-client.mjs",
                   "scripts/backlog-orchestrator/admission-disposition.mjs",
@@ -4516,7 +4520,7 @@ def claimed_elsewhere(number: int, sha: str, kind: str, now: float | None = None
 def post_claim(number: int, sha: str, kind: str) -> bool:
     """True only when this host holds the claim: the comment posted and lane_claim_post.settle read
     it back as the earliest live claim on the head. A spent or unreadable budget is False too."""
-    if kind == "fix" and repair_budget.refuse_claim(number, sha, sh, lane_state_dir(), lambda n: pr_events.add_label(n, pr_events.EXHAUSTED, sh)):
+    if checkout_claim.host_block() or kind == "fix" and repair_budget.refuse_claim(number, sha, sh, lane_state_dir(), lambda n: pr_events.add_label(n, pr_events.EXHAUSTED, sh)):
         return False  # JOV-INV-052: the head holds its claim budget (or it is unreadable)
     claim_at, nonce = now_iso(), uuid.uuid4().hex[:12]
     row = None
@@ -6136,7 +6140,7 @@ def claim_escalation_pr(host: Host, name: str, prs: list[dict], *,
                 or not pr.get("headRefOid") or not pr.get("headRefName") \
                 or pr.get("isInMergeQueue") is True or not isinstance(entry, dict):
             continue
-        if claimed_elsewhere(pr["number"], pr["headRefOid"], ("fix", "gate"), timeout=30):
+        if checkout_claim.host_block() or claimed_elsewhere(pr["number"], pr["headRefOid"], ("fix", "gate"), timeout=30):
             continue
         try:
             live = require_fix_target(pr, "before-escalation-claim", repair=True)
@@ -6172,7 +6176,7 @@ def claim_escalation_pr(host: Host, name: str, prs: list[dict], *,
             continue
         # Head/custody reads can wait. Refresh both native repair kinds before
         # taking local accounting locks; a gate claim is also active custody.
-        if claimed_elsewhere(live["number"], live["headRefOid"], ("fix", "gate"), timeout=30):
+        if checkout_claim.stops_pass(host, live["number"], live["headRefOid"]) or checkout_claim.head_unworked(host, live["number"], live["headRefOid"]) or claimed_elsewhere(live["number"], live["headRefOid"], ("fix", "gate"), timeout=30):
             continue
         now = time.time()
 
@@ -6221,7 +6225,7 @@ def claim_escalation_pr(host: Host, name: str, prs: list[dict], *,
             if charged:
                 raise  # Durable charge plus failed summary: stop this scan; never refund/reset.
             continue
-        if post_claim(live["number"], live["headRefOid"], "fix") is not False:
+        if checkout_claim.posted(host, live["number"], live["headRefOid"], "fix", post_claim):
             return {**live, "dossier": pending["dossier"],
                     "liftHold": pending.get("subtype") == "human-hold"}
     return None
@@ -7364,7 +7368,7 @@ def unworked_fix_attempt(receipt: dict) -> str | None:
         if stage is None or stage in UNWORKED_PRE_AGENT_STAGES:
             return str((receipt.get("cancellation") or {}).get("reason")
                        or (receipt.get("reasons") or [verdict])[0])
-    return None
+    return checkout_claim.unworked_capacity(receipt)
 
 
 # Infra-class no-work stops requeue with the same capped exponential backoff as recovery
@@ -8269,8 +8273,8 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
                                "requestSource": receipt["requestSource"]})
         except PublicationRevoked as error:
             receipt.update(verdict="revoked", reasons=[str(error)], revocation=error.receipt)
-        except DiskAdmissionError as error:
-            receipt.update(verdict="disk-held", reasons=[str(error)])
+        except (DiskAdmissionError, checkout_capacity.CheckoutCapacityError) as error:
+            checkout_claim.hold_disk(receipt, error, host, pr, "fix")
         except RecoveryHandoff as error:
             receipt.update(verdict="recovery-handoff", reasons=[str(error)], recovery=error.evidence)
         except subprocess.TimeoutExpired:
@@ -8427,7 +8431,7 @@ def _adopt_pr(host: Host, name: str, pr: dict, claim: GateClaim, *, sensitive: b
         except WorktreeUnavailable as error:
             receipt.update(verdict="skipped", reasons=[f"worktree-unavailable:{error}"[:300]])
         except Exception as error:
-            receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
+            checkout_claim.adopt_failed(receipt, error, host, pr)
         finally:
             if checkout_capacity.enabled():
                 finalize_gem_checkout(host.repo, worktree, receipt)
@@ -9055,7 +9059,7 @@ def claim_adoptable_pr(host: Host, name: str, prs: list[dict], repair_candidates
     pr = unverified_pr(prs, verified, pending, repaired)
     # Another host gating a head skips it, not the whole pass: returning None here idled every
     # worker behind one claimed PR (2026-09-28, 0 running with 45 eligible PRs).
-    while pr:
+    while (pr := checkout_claim.adoptable_head(host, pr, prs, lambda rows: unverified_pr(rows, verified, pending, repaired))):
         repair_lock = Locked(host.state / "locks" / f"repair-pr-{pr['number']}.lock", blocking=False)
         repair_active = not repair_lock.held
         repair_lock.release()
@@ -9067,9 +9071,9 @@ def claim_adoptable_pr(host: Host, name: str, prs: list[dict], repair_candidates
                 # Admission must refuse exactly what the gate command later refuses: a
                 # foreign live fix claim deferred 141 adopt runs in 48h, each posting
                 # another gate claim on the PR (2026-10-11, #20979/#20820).
-                if not terminal_gate(pr, latest, sensitive) and not gate_deferral(host, pr) \
+                if not checkout_claim.stops_pass(host, pr["number"], pr["headRefOid"]) and not checkout_claim.head_unworked(host, pr["number"], pr["headRefOid"]) and not terminal_gate(pr, latest, sensitive) and not gate_deferral(host, pr) \
                         and not claimed_elsewhere(pr["number"], pr["headRefOid"], GATE_OWNER_KINDS):
-                    if post_claim(pr["number"], pr["headRefOid"], "gate") is not False:
+                    if checkout_claim.posted(host, pr["number"], pr["headRefOid"], "gate", post_claim):
                         return reservation
             except BaseException:
                 reservation.lock.release()
@@ -9111,6 +9115,8 @@ def note_owner_settle(host: Host, pr: dict, left: float, now: float) -> None:
 
 def claim_red_pr(host: Host, name: str, prs: list[dict] | None = None) -> dict | None:
     """Under the claim lock: pick this lane's red PR and record the attempt before working it."""
+    if checkout_claim.host_block():
+        return None  # no checkout: no fix claim and no repair attempt
     prs = lane_prs(name) if prs is None else prs
     path = host.state / "fix-attempts.json"
     attempts = json.loads(path.read_text()) if path.exists() else {}
@@ -9130,7 +9136,7 @@ def claim_red_pr(host: Host, name: str, prs: list[dict] | None = None) -> dict |
     prs = [pr for pr in prs if pr["number"] not in settled]
     pr = red_pr(prs, attempts, held, capped)
     # A head another host is fixing is skipped (no attempt charged); the next red PR is ours.
-    while pr:
+    while (pr := checkout_claim.adoptable_head(host, pr, prs, lambda rows: red_pr(rows, attempts, held, capped))):
         live = None if claimed_elsewhere(pr["number"], pr["headRefOid"], "fix") else \
             pr_events.fresh_reentry(THIS, pr, attempts.get(str(pr["number"]), {}))
         entry = pr_events.current_repair_claim(host, THIS, live, attempts.get(str(pr["number"]), {})) \
@@ -9153,11 +9159,11 @@ def claim_red_pr(host: Host, name: str, prs: list[dict] | None = None) -> dict |
         entry = held.get(str(pr["number"]), {})
         if entry.get("sha") == pr["headRefOid"]:
             pr = {**pr, "gateEvidence": entry.get("evidence", [])}
-        if not pr_events.charge_reentry(THIS, path, pr, attempts.get(str(pr["number"]), {}), name, now):
-            return None
+        if checkout_claim.claim_block(host, pr["number"], pr["headRefOid"]) or not pr_events.charge_reentry(THIS, path, pr, attempts.get(str(pr["number"]), {}), name, now):
+            return None  # room disappeared after selection; do not charge the attempt
         if pr_events.PREFIX + pr_events.EXHAUSTED in {label.lower() for label in pr_events.label_names(pr)}:
             pr_events.consume(THIS, pr, [pr_events.EXHAUSTED])
-        if post_claim(pr["number"], pr["headRefOid"], "fix") is False:
+        if not checkout_claim.posted(host, pr["number"], pr["headRefOid"], "fix", post_claim):
             return None
     return pr
 

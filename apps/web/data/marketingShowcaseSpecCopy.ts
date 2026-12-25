@@ -33,6 +33,7 @@ const LIVE_PROFILE_HREF = TIM_WHITE_PROFILE.publicProfilePath;
 export const SHIPPED_SITES_SHOWCASE_COPY = {
   headline: 'The profile in action.',
   body: 'One profile, shown with demo data. Open Tim White’s profile to see it live.',
+  stageBody: 'Music, shows, and updates on one page.',
   liveProfileHref: LIVE_PROFILE_HREF,
   liveProfileLabel: 'Open the live profile',
 } as const;
@@ -40,6 +41,16 @@ export const SHIPPED_SITES_SHOWCASE_COPY = {
 export const PLATFORM_SPEC_BENTO_COPY = {
   headline: 'The Artist Platform',
   body: 'Profiles, capture, routing, and audience signal.',
+} as const;
+
+/** One whole profile: the page on a computer, the Music tab on a phone. */
+export const PROFILE_STAGE = {
+  scenarioId: 'demo-artist-profile-desktop',
+  alt: "Ivo Lindqvist's Jovie profile on a computer, with Night Ferry, updates and upcoming shows.",
+  phone: {
+    scenarioId: 'demo-artist-profile-music-mobile',
+    alt: "The Music tab on Ivo Lindqvist's Jovie profile, listing releases with cover art.",
+  },
 } as const;
 
 export const PROFILE_STATE_TILES: readonly ProfileStateTile[] = [

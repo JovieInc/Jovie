@@ -1,16 +1,23 @@
 import Link from 'next/link';
 import {
-  MarketingHero,
+  MarketingFeatureHero,
+  type MarketingFeatureHeroKind,
   MarketingPageShell,
-  MarketingSurfaceCard,
 } from '@/components/marketing';
-import './ProductFeatureLanding.css';
+import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
+import { PRODUCT_PAGE_COPY } from '@/data/marketing/productPageCopy';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { FeatureReleaseHeader } from './FeatureReleaseHeader';
 
 interface ProductFeatureLandingProps {
   /** Route slug; names the heading id and the `${slug}-panel` test id. */
   readonly slug: string;
   /** Repo path of the page component, for the section owner contract. */
   readonly owner: string;
+  /** What the page showcases: a phone-sized product or a compact panel. */
+  readonly kind: Exclude<MarketingFeatureHeroKind, 'wide' | 'route'>;
+  /** Opens the panel with the shared demo release (release pages only). */
+  readonly showRelease?: boolean;
   readonly copy: {
     readonly headline: string;
     readonly support: string;
@@ -19,80 +26,92 @@ interface ProductFeatureLandingProps {
       readonly label: string;
     }[];
   };
-  /** The real product component shown in the framed panel. */
+  /** The real product component shown beside the copy. */
   readonly children: React.ReactNode;
 }
 
+/** The first sentence leads the hero; the rest follows below it. */
+export function splitSupport(support: string): {
+  readonly lead: string;
+  readonly rest: string;
+} {
+  const text = support.trim();
+  const [, lead, rest] = /^(.+?[.!?])\s+(.+)$/su.exec(text) ?? [];
+  return lead && rest ? { lead, rest } : { lead: text, rest: '' };
+}
+
 /**
- * Shared /product/* feature page: a split hero on the single public
- * container. Short headline and one line on the left, the real product
- * component in a rounded glass frame on the right.
+ * Shared /product/* feature page: the shared feature hero with the claim
+ * button, the first copy link beside it and the live product beside the
+ * copy. The rest of the copy and the remaining links follow, left aligned.
  */
 export function ProductFeatureLanding({
   slug,
   owner,
+  kind,
+  showRelease = false,
   copy,
   children,
 }: Readonly<ProductFeatureLandingProps>) {
-  const headingId = `${slug}-title`;
+  const [quietLink, ...moreLinks] = copy.links;
+  const claim = getClaimProfileIntent();
+  const { lead, rest } = splitSupport(copy.support);
 
   return (
     <MarketingPageShell className='bg-base text-primary-token'>
-      <div
-        data-accent='ion'
-        className='marketing-hero-dock marketing-hero-dock--inset relative overflow-hidden'
-      >
-        <div
-          aria-hidden='true'
-          className='marketing-hero-backdrop pointer-events-none absolute inset-0'
-        />
-        <div
-          aria-hidden='true'
-          className='hero-glow product-feature-glow pointer-events-none absolute inset-x-0 top-0'
-        />
-        {/* Top-aligned columns: the panel's height can never move the copy. */}
-        <MarketingHero
-          variant='split'
-          className='md:items-start'
-          headingId={headingId}
-          testId='marketing-section-hero'
-          sectionVariant='split-screenshot-right'
-          sectionOwner={owner}
-        >
-          <div className='max-w-xl'>
-            <h1
-              id={headingId}
-              data-wrap='editorial-title'
-              className='product-feature-title marketing-type-display text-balance text-primary-token'
+      <MarketingFeatureHero
+        kind={kind}
+        headingId={`${slug}-title`}
+        owner={owner}
+        title={copy.headline}
+        support={lead}
+        primaryCta={claim}
+        quietLink={quietLink}
+        mediaTestId={`${slug}-panel`}
+        footer={
+          <div className='public-container pt-12 pb-20 sm:pb-24'>
+            {rest ? (
+              <p className='max-w-2xl text-base leading-7 text-pretty text-secondary-token'>
+                {rest}
+              </p>
+            ) : null}
+            {moreLinks.length > 0 ? (
+              <ul
+                aria-label={PRODUCT_PAGE_COPY.feature.relatedLinksLabel}
+                className='mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm'
+              >
+                {moreLinks.map(link => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className='marketing-related-link focus-ring-themed'
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <Link
+              href={claim.href}
+              prefetch={resolveMarketingAuthPrefetch(claim.href)}
+              className='public-action-secondary focus-ring-themed mt-10'
+              data-testid='feature-closing-cta'
             >
-              {copy.headline}
-            </h1>
-            <p className='marketing-type-lede mt-6 max-w-xl text-secondary-token'>
-              {copy.support}
-            </p>
-            <div className='mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm'>
-              {copy.links.map(link => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className='text-secondary-token hover:text-primary-token'
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </div>
+              {claim.label}
+            </Link>
           </div>
-          <MarketingSurfaceCard
-            variant='floating'
-            glowTone='none'
-            testId={`${slug}-panel`}
-            className='w-full max-w-xl justify-self-end'
-            contentClassName='p-5 sm:p-6'
-          >
+        }
+      >
+        {showRelease ? (
+          <div className='flex flex-col gap-5'>
+            <FeatureReleaseHeader />
             {children}
-          </MarketingSurfaceCard>
-        </MarketingHero>
-      </div>
+          </div>
+        ) : (
+          children
+        )}
+      </MarketingFeatureHero>
     </MarketingPageShell>
   );
 }

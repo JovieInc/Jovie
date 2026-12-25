@@ -95,6 +95,26 @@ describe('WaitlistSuccessView', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('tells an artist held by a full day when places open again', async () => {
+    const { container } = render(
+      <WaitlistSuccessView
+        reservedHandle='tim'
+        placesOpenAt='2026-12-25T00:00:00.000Z'
+      />
+    );
+
+    expect(screen.getByText(/Today’s spots are taken\./)).toBeVisible();
+    expect(screen.getByText(/More spots open/)).toBeVisible();
+    await expectNoA11yViolations(container);
+  });
+
+  it('says nothing about full days when the hold has another reason', () => {
+    render(<WaitlistSuccessView reservedHandle='tim' />);
+
+    expect(screen.queryByText(/spots are taken/)).toBeNull();
+    expect(screen.queryByText(/More spots open/)).toBeNull();
+  });
+
   it('falls back to the standard receipt copy for a blank reserved handle', () => {
     render(<WaitlistSuccessView reservedHandle='   ' />);
 

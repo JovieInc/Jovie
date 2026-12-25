@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
-import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
 import {
-  ARTIST_VISIBILITY_FAN_LIST_UNLOCK,
-  getPaidSuccessPrimaryHref,
-  getPaidSuccessPrimaryLabel,
   resolveCheckoutSuccessCopy,
   resolveCheckoutSuccessView,
+  resolvePaidSuccessActions,
   shouldCelebratePaidSuccess,
 } from './checkout-success-state';
+
+const COUNTDOWN = {
+  kind: 'countdown',
+  label: 'Open Countdown Page',
+  href: '/artist/next-single',
+  pageHref: '/artist',
+} as const;
 
 describe('resolveCheckoutSuccessView', () => {
   it('requires a confirmed session and payment before paid success', () => {
@@ -67,50 +72,121 @@ describe('resolveCheckoutSuccessView', () => {
         paymentStatus: 'paid',
       })
     ).toMatchObject({ kind: 'success', plan: 'pro', paymentStatus: 'paid' });
+  });
+});
+
+describe('resolvePaidSuccessActions', () => {
+  const base = {
+    plan: 'pro' as const,
+    needsProfile: false,
+    canOpenPage: true,
+    returnChatHref: null,
+    nextStep: COUNTDOWN,
+  };
+
+  it('offers a way to confirm the claim while proof is pending', () => {
     expect(
-      getPaidSuccessPrimaryHref({ plan: 'pro', isOnboardingUpgrade: false })
-    ).toBe(APP_ROUTES.PRESENCE);
+      resolvePaidSuccessActions({
+        ...base,
+        canOpenPage: false,
+        proofPending: true,
+      })
+    ).toEqual({
+      primary: { label: 'Open Jovie', href: '/app' },
+      secondary: { label: "Confirm It's You", href: CLAIM_STATUS_HREF },
+    });
+  });
+
+  it('leads with the countdown page when a release is coming', () => {
+    expect(resolvePaidSuccessActions(base)).toEqual({
+      primary: { label: 'Open Countdown Page', href: '/artist/next-single' },
+      secondary: { label: 'Open Page', href: '/artist' },
+    });
+  });
+
+  it('opens the page, then the app, when nothing is coming', () => {
+    expect(
+      resolvePaidSuccessActions({
+        ...base,
+        nextStep: {
+          kind: 'page',
+          label: 'Open Page',
+          href: '/artist',
+          pageHref: '/artist',
+        },
+      })
+    ).toEqual({
+      primary: { label: 'Open Page', href: '/artist' },
+      secondary: { label: 'Open Jovie', href: APP_ROUTES.DASHBOARD },
+    });
   });
 
   it('routes a paid buyer without a claimed profile to claim a link', () => {
-    const input = {
-      plan: 'pro' as const,
-      isOnboardingUpgrade: false,
-      needsProfile: true,
-    };
-    expect(getPaidSuccessPrimaryHref(input)).toBe(APP_ROUTES.START);
-    expect(getPaidSuccessPrimaryLabel(input)).toBe('Claim your link');
+    expect(resolvePaidSuccessActions({ ...base, needsProfile: true })).toEqual({
+      primary: { label: 'Claim Your Link', href: APP_ROUTES.START },
+      secondary: null,
+    });
+  });
+
+  it('never opens a page that is not live yet', () => {
+    expect(resolvePaidSuccessActions({ ...base, canOpenPage: false })).toEqual({
+      primary: { label: 'Open Jovie', href: APP_ROUTES.DASHBOARD },
+      secondary: null,
+    });
+  });
+
+  it('returns a chat upgrade to its conversation', () => {
+    expect(
+      resolvePaidSuccessActions({ ...base, returnChatHref: '/app/chat/t1' })
+        .primary
+    ).toEqual({ label: 'Return To Your Conversation', href: '/app/chat/t1' });
   });
 });
 
 describe('resolveCheckoutSuccessCopy', () => {
-  it('does not claim the profile is live on onboarding success when profileLive is not public', () => {
-    const copy = resolveCheckoutSuccessCopy({
-      view: {
-        kind: 'success',
-        plan: 'pro',
-        displayName: 'Pro',
-        paymentStatus: 'paid',
-      },
-      isOnboardingUpgrade: true,
-      proofPending: false,
-      canClaimProfileLive: false,
-      isArtistVisibilitySuccess: true,
-      paidDisplayName: 'Pro',
-      proofPendingTerms: PROOF_PENDING_TERMS,
-      sessionStatus: null,
-    });
-    expect(copy.title).toBe('Your plan is active');
-    expect(copy.title).not.toBe('Your profile is live and upgraded');
-  });
-});
+  const paid = {
+    kind: 'success',
+    plan: 'pro',
+    displayName: 'Artist Presence',
+    paymentStatus: 'paid',
+  } as const;
 
-describe('paid-only unlock after checkout', () => {
-  it('secures the fan list export, which Free cannot use', () => {
-    expect(ARTIST_VISIBILITY_FAN_LIST_UNLOCK.href).toBe(
-      APP_ROUTES.CONTACTS_AUDIENCE
-    );
-    expect(ENTITLEMENT_REGISTRY.pro.booleans.canExportContacts).toBe(true);
-    expect(ENTITLEMENT_REGISTRY.free.booleans.canExportContacts).toBe(false);
+  it('names the plan and what it turned on', () => {
+    expect(
+      resolveCheckoutSuccessCopy({
+        view: paid,
+        needsProfile: false,
+        proofPending: false,
+        proofPendingTerms: PROOF_PENDING_TERMS,
+        sessionStatus: null,
+      })
+    ).toEqual({
+      title: "You're on Artist Presence",
+      subtitle: 'Countdown pages and full numbers are on.',
+    });
+  });
+
+  it('keeps the proof terms while the page waits to go live', () => {
+    expect(
+      resolveCheckoutSuccessCopy({
+        view: paid,
+        needsProfile: false,
+        proofPending: true,
+        proofPendingTerms: PROOF_PENDING_TERMS,
+        sessionStatus: null,
+      }).subtitle
+    ).toBe(PROOF_PENDING_TERMS);
+  });
+
+  it('says a payment did not go through while the checkout is still open', () => {
+    expect(
+      resolveCheckoutSuccessCopy({
+        view: { kind: 'recovery', reason: 'session_unconfirmed' },
+        needsProfile: false,
+        proofPending: false,
+        proofPendingTerms: PROOF_PENDING_TERMS,
+        sessionStatus: 'open',
+      }).title
+    ).toBe("Payment didn't go through");
   });
 });

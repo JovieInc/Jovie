@@ -58,6 +58,11 @@ export interface ReleasesViewProps {
   readonly artistId: string;
   readonly artistHandle: string;
   readonly artistName: string;
+  /** Analytics tab the rows report (`release_click.current_route_tab`). */
+  readonly routeTab?: 'music' | 'home';
+  /** Marks the newest row "Latest". Off where the latest is featured above. */
+  readonly showLatestBadge?: boolean;
+  readonly dataTestId?: string;
 }
 
 export function ReleasesView({
@@ -65,6 +70,9 @@ export function ReleasesView({
   artistId,
   artistHandle,
   artistName,
+  routeTab = 'music',
+  showLatestBadge = true,
+  dataTestId = 'profile-mode-drawer-releases',
 }: ReleasesViewProps) {
   const ownerNameLower = artistName.toLowerCase();
   const visibleReleases = useMemo(
@@ -129,7 +137,7 @@ export function ReleasesView({
   return (
     <div
       className='border-y border-subtle [contain:layout_style]'
-      data-testid='profile-mode-drawer-releases'
+      data-testid={dataTestId}
     >
       {visibleReleases.map((release, index) => {
         if (!release.slug) {
@@ -161,11 +169,11 @@ export function ReleasesView({
                   profile_id: artistId,
                   profile_slug: artistHandle,
                   handle: artistHandle,
-                  current_route_tab: 'music',
+                  current_route_tab: routeTab,
                   release_id: release.id,
                   release_slug: release.slug,
                   release_title: release.title,
-                  is_latest: index === 0,
+                  is_latest: showLatestBadge && index === 0,
                 })
               }
               className='profile-release-row group flex min-h-16 items-center gap-3 border-t border-subtle px-4 py-2.5 first:border-t-0 transition-colors duration-subtle hover:bg-on-media/3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
@@ -193,10 +201,13 @@ export function ReleasesView({
 
               <div className='min-w-0 flex-1 space-y-px'>
                 <div className='flex min-w-0 items-center gap-1.5'>
-                  <span className='truncate text-mid font-medium leading-tight tracking-[-0.028em] text-on-media'>
+                  <span
+                    className='truncate text-mid font-medium leading-tight tracking-[-0.028em] text-on-media'
+                    title={release.title}
+                  >
                     {release.title}
                   </span>
-                  {index === 0 ? (
+                  {showLatestBadge && index === 0 ? (
                     <span className='inline-flex h-4 shrink-0 items-center rounded-full bg-btn-primary px-1.5 text-3xs font-semibold tracking-normal text-btn-primary-foreground'>
                       Latest
                     </span>

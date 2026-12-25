@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
+import { classifyProductLanes } from './lib/product-lane-classifier.mjs';
 
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 const sourceValidationWorkflow = readFileSync(
@@ -138,6 +139,50 @@ test('desktop bundle budgets block Mac-selected merge groups on Linux', () => {
     ciFastRemainingBlock,
     /name: Fetch base-branch history[\s\S]*name: Check desktop bundle budget before merge\n\s+if: \$\{\{ github\.event_name == 'merge_group' && matrix\.shard == 2 && needs\.ci-path-changes\.outputs\.run_desktop_bundle_budget == 'true' \}\}\n\s+run: pnpm --filter @jovie\/desktop run test:bundle-size/
   );
+});
+
+// jovie#29602 changed the desktop shell and the web files the desktop bundle
+// reads. The check must run for that set, and must not run for a web-only edit.
+const DESKTOP_BUNDLE_PR_29602 = [
+  'apps/desktop/scripts/desktop-shell-contract.test.mjs',
+  'apps/desktop/src/main.ts',
+  'apps/web/.storybook/story-catalog.ts',
+  'apps/web/app/desktop-auth/DesktopAuthClient.test.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthClient.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthCodeForm.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthPhoneStep.cert.json',
+  'apps/web/app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthPhoneStep.test.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthPhoneStep.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthSharedView.tsx',
+  'apps/web/app/desktop-auth/MacCinematicSurface.test.tsx',
+  'apps/web/app/desktop-auth/MacCinematicSurface.tsx',
+  'apps/web/lib/utils/qr-code.ts',
+  'apps/web/tests/e2e/desktop-auth-layout.spec.ts',
+  'apps/web/tests/unit/app/desktop-auth-page.test.tsx',
+  'apps/web/tests/unit/storybook/next-themes-resolution.test.tsx',
+  'docs/macos/desktop-auth.md',
+];
+
+test('desktop bundle budget runs on a mac-selected source PR and not on a web-only change', () => {
+  assert.match(
+    sourceValidationWorkflow,
+    /id: product-lanes[\s\S]*--github-output "\$lane_dir\/github-output\.txt"[\s\S]*grep -q '\^run_macos=' "\$lane_dir\/github-output\.txt"[\s\S]*name: Check desktop bundle budget\n\s+if: matrix\.lane == 'types' && steps\.product-lanes\.outputs\.run_macos == 'true'\n\s+run: pnpm --filter @jovie\/desktop run test:bundle-size/
+  );
+  assert.doesNotMatch(
+    sourceValidationWorkflow,
+    /name: Check desktop bundle budget\n\s+if:.*merge_group/
+  );
+  const classifier = readFileSync(
+    'scripts/lib/product-lane-classifier.mjs',
+    'utf8'
+  );
+  assert.match(classifier, /`run_macos=\$\{selected\.has\('mac'\)\}`/);
+  assert.ok(
+    classifyProductLanes(DESKTOP_BUNDLE_PR_29602).selectedLanes.includes('mac')
+  );
+  const webOnly = classifyProductLanes(['apps/web/app/about/page.tsx']);
+  assert.deepEqual(webOnly.selectedLanes, ['web']);
 });
 
 test('CI path filters use the actual proxy rather than nonexistent middleware', () => {

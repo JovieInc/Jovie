@@ -29,6 +29,7 @@ vi.mock('@/lib/db', () => ({
 
 const {
   getPersonFacts,
+  getPublicAboutFacts,
   getPublicPersonFacts,
   PersonFactsVersionConflict,
   setPersonFact,
@@ -36,6 +37,35 @@ const {
 } = await import('./person-facts.server');
 
 const profileId = '11111111-1111-4111-8111-111111111111';
+
+describe('getPublicAboutFacts', () => {
+  it('skips the fact read for profiles without an About fact role', async () => {
+    mocks.facts.mockClear();
+    mocks.facts.mockResolvedValueOnce([[['artist']]]);
+    expect(await getPublicAboutFacts(profileId)).toBeNull();
+    expect(mocks.facts).toHaveBeenCalledTimes(1);
+    expect(mocks.facts).toHaveBeenLastCalledWith({
+      sql: expect.stringContaining('"creator_profiles"."is_public" = $2'),
+      params: [profileId, true, 1],
+    });
+  });
+
+  it('returns roles with only public facts for an About fact role', async () => {
+    mocks.facts.mockClear();
+    mocks.facts
+      .mockResolvedValueOnce([[['artist', 'model']]])
+      .mockResolvedValueOnce([
+        ['height', { mm: 1778 }, 'public'],
+        ['waist', { mm: 610 }, 'on_request'],
+        ['hips', { mm: 890 }, 'private'],
+      ]);
+    expect(await getPublicAboutFacts(profileId)).toEqual({
+      roles: ['artist', 'model'],
+      facts: [{ fieldKey: 'height', value: { mm: 1778 } }],
+    });
+    expect(mocks.facts).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe('getPublicPersonFacts', () => {
   it('filters by profile and visibility in SQL and excludes every non-public fact', async () => {

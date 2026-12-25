@@ -36,6 +36,7 @@ import {
   resolveNotificationSource,
 } from './types';
 import { useSubscriptionForm } from './useSubscriptionForm';
+import { maskCapturedContact } from './utils';
 
 type FlowOrigin = 'manage' | 'subscribe';
 
@@ -46,7 +47,9 @@ export interface ProfileInlineNotificationsCTAProps {
   readonly onManageNotifications?: () => void;
   readonly onRegisterReveal?: (reveal: () => void) => void;
   readonly variant?: 'default' | 'hero' | 'button' | 'link';
-  readonly presentation?: 'overlay' | 'inline' | 'modal';
+  readonly presentation?: 'overlay' | 'inline' | 'modal' | 'drawer';
+  /** Flow wording; `join-list` makes no promise of a later email. */
+  readonly flowCopy?: 'updates' | 'join-list';
   readonly portalContainer?: HTMLElement | null;
   readonly autoOpen?: boolean;
   readonly hideTrigger?: boolean;
@@ -82,21 +85,6 @@ function birthdayDigitsToStorage(digits: string): string {
 
 const MAX_BIRTHDAY_AGE_YEARS = 120;
 const CAPTURE_SUCCESS_HOLD_MS = 1200;
-
-function maskCapturedContact(value: string, channel: 'email' | 'sms') {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-
-  if (channel === 'sms') {
-    const digits = trimmed.replaceAll(/[^\d]/g, '');
-    return digits.length >= 4 ? `••• ${digits.slice(-4)}` : 'Your phone';
-  }
-
-  const [local = '', domain = ''] = trimmed.split('@');
-  if (!domain) return 'Your email';
-  const visible = local.slice(0, Math.min(2, local.length));
-  return `${visible}${local.length > 2 ? '•••' : '•'}@${domain}`;
-}
 
 function isValidBirthdayDigits(digits: string): boolean {
   if (digits.length !== 8) {
@@ -153,6 +141,7 @@ export function ProfileInlineNotificationsCTA({
   onRegisterReveal,
   variant = 'default',
   presentation = 'overlay',
+  flowCopy,
   portalContainer,
   autoOpen = false,
   hideTrigger = false,
@@ -165,6 +154,8 @@ export function ProfileInlineNotificationsCTA({
   triggerClassName: triggerClassNameProp,
   experimentVariant,
 }: ProfileInlineNotificationsCTAProps) {
+  const openKind =
+    presentation === 'inline' ? 'inline' : autoOpen ? 'automatic' : 'sheet';
   const { contentPreferences, artistEmail, subscriptionDetails } =
     useProfileNotifications();
   const {
@@ -191,9 +182,11 @@ export function ProfileInlineNotificationsCTA({
     setCountry,
     isCountryOpen,
     setIsCountryOpen,
+    smsEnabled,
     channel,
   } = useSubscriptionForm({
     artist,
+    openKind,
     source,
     sourceContext,
     experimentVariant,
@@ -265,14 +258,11 @@ export function ProfileInlineNotificationsCTA({
       subscriptionDetails.sms &&
       !hasEmailContact
   );
-  const flowChannel =
+  const showSms =
     flowOrigin === 'subscribe'
-      ? channel === 'sms'
-        ? 'sms'
-        : 'email'
-      : isSmsOnlyManageFlow
-        ? 'sms'
-        : 'email';
+      ? channel === 'sms' && smsEnabled
+      : isSmsOnlyManageFlow;
+  const flowChannel = showSms ? 'sms' : 'email';
   const showArtistEmailSection = flowChannel === 'email';
   const primaryUserEmail = user?.primaryEmailAddress?.emailAddress ?? '';
   const resolvedSource = resolveNotificationSource(source, sourceContext);
@@ -354,6 +344,7 @@ export function ProfileInlineNotificationsCTA({
     setIsFlowOpen(true);
     track('alert_cta_click', {
       ...analyticsBase,
+      open_kind: openKind,
       source: resolvedSource,
       alert_opt_in_variant: experimentVariant,
       flow_origin: isSubscribed ? 'manage' : 'subscribe',
@@ -378,6 +369,7 @@ export function ProfileInlineNotificationsCTA({
     handleEmailChange,
     isSubscribed,
     onManageNotifications,
+    openKind,
     openSubscription,
     primaryUserEmail,
     resolvedSource,
@@ -524,6 +516,10 @@ export function ProfileInlineNotificationsCTA({
 
   const handleEmailSubmit = useCallback(async () => {
     const result = await handleSubscribe();
+    if (result === 'check_email') {
+      handleClose();
+      return;
+    }
     if (result === 'pending_confirmation') {
       setStep('otp');
       return;
@@ -884,8 +880,10 @@ export function ProfileInlineNotificationsCTA({
       <ProfileMobileNotificationsFlow
         open={isInline || isFlowOpen}
         presentation={isInline ? 'inline' : presentation}
+        copy={flowCopy}
         artistName={artist.name}
         channel={flowChannel}
+        smsEnabled={smsEnabled}
         country={country}
         step={step}
         accentHex={accentHex}

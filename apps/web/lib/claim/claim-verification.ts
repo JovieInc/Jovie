@@ -62,6 +62,12 @@ export interface ClaimVerificationRecord {
   /** Stage timestamps (ISO) so request → paid → decided is measurable. */
   readonly requestedAt: string;
   readonly paidAt: string | null;
+  /** Subscription that payment started, so it can be refunded after it ends. */
+  readonly paidSubscriptionId?: string;
+  /** When that payment was refunded or disputed (ISO); nothing is left to refund. */
+  readonly paymentReversedAt?: string;
+  /** Paid after we rejected the claim; a person must refund or approve it. */
+  readonly paidAfterRejection?: boolean;
   /** Spotify has not confirmed reach; payment never releases this hold. */
   readonly reachUnknown?: boolean;
   /** Consented funnel journey, when known, so decisions are funnel stages. */
@@ -80,6 +86,16 @@ export interface ClaimVerificationRecord {
   readonly proofOnly?: boolean;
   /** Code the artist places on a page that belongs to their identity. */
   readonly proofCode?: string;
+  /** When that code was issued (ISO). It stops being accepted after 14 days. */
+  readonly proofCodeIssuedAt?: string;
+  /** Where the artist says they put the code. */
+  readonly proofPlace?: ProofPlace;
+  /** When they told us it is there (ISO); the review clock starts here. */
+  readonly proofSentAt?: string;
+  /** The `proofSentAt` we already reminded the reviewer about. */
+  readonly proofReminderFor?: string;
+  /** A reviewer could not settle it from what was sent (ISO). */
+  readonly moreProofRequestedAt?: string;
   /** Every automatic check, newest last, capped. Never stores page content. */
   readonly proofAttempts?: readonly ProofAttempt[];
   /** How ownership was proven. Absent on records written before 2026-11. */
@@ -99,6 +115,20 @@ export interface ClaimVerificationRecord {
   /** Rejections the artist answered with a new request. */
   readonly reopenCount?: number;
 }
+
+/**
+ * Places only the artist's own team can edit. A social account counts only
+ * when the artist's Spotify page links to it, which the reviewer checks.
+ */
+export const PROOF_PLACES = [
+  'spotify_bio',
+  'instagram_bio',
+  'x_bio',
+  'tiktok_bio',
+  'facebook_bio',
+] as const;
+
+export type ProofPlace = (typeof PROOF_PLACES)[number];
 
 export const PROOF_METHODS = [
   'instagram_oauth',
@@ -393,27 +423,6 @@ export function isClaimVerificationOpen(
   );
 }
 
-/**
- * Record payment on an unpaid open request. An existing
- * payment or decided claim stays unchanged, keeping webhook retries idempotent.
- * Reach remains held until Spotify confirms it.
- */
-export function markClaimVerificationPaid(
-  record: ClaimVerificationRecord | null,
-  paidAt: Date,
-  acquisitionId?: string | null
-): ClaimVerificationRecord | null {
-  if (!record || record.paidAt !== null || !isClaimVerificationOpen(record)) {
-    return null;
-  }
-  return {
-    ...record,
-    status: 'pending_verification',
-    paidAt: paidAt.toISOString(),
-    acquisitionId: acquisitionId ?? record.acquisitionId ?? null,
-  };
-}
-
 export type ClaimVerificationDecision = 'approve' | 'reject';
 
 /**
@@ -428,6 +437,8 @@ export function decideClaimVerificationRecord(
     readonly decidedBy: string | null;
     readonly reason?: string | null;
     readonly refundId?: string | null;
+    /** Subscription this decision refunded and cancelled. */
+    readonly refundedSubscriptionId?: string | null;
   }
 ): ClaimVerificationRecord | null {
   if (record?.status !== 'pending_verification') return null;
@@ -438,6 +449,9 @@ export function decideClaimVerificationRecord(
     decidedBy: input.decidedBy,
     decisionReason: input.reason?.trim() || null,
     refundId: input.refundId ?? null,
+    ...(input.refundedSubscriptionId
+      ? { paidSubscriptionId: input.refundedSubscriptionId }
+      : {}),
   };
 }
 
@@ -466,78 +480,6 @@ export function markVerifiedByProof(
       ? {}
       : { proofDomainLinked: options.domainLinked }),
     verifiedAt: at.toISOString(),
-  };
-}
-
-/**
- * Counter-claim. Only a verified page can be disputed, and only with proof at
- * least as strong as the current owner's, so a bare claim cannot freeze a real
- * artist. The page stays up, frozen. Returns null otherwise.
- */
-export function openDispute(
-  record: ClaimVerificationRecord | null,
-  input: {
-    readonly claimantProofMethod: ProofMethod;
-    readonly claimantDomainLinked?: boolean;
-    readonly at: Date;
-  }
-): ClaimVerificationRecord | null {
-  if (record?.status !== 'verified') return null;
-  if (input.claimantProofMethod === 'legacy') return null;
-  const claimant: ProofEvidence = {
-    method: input.claimantProofMethod,
-    domainLinked: input.claimantDomainLinked,
-  };
-  if (compareProofStrength(claimant, currentProofEvidence(record)) < 0) {
-    return null;
-  }
-  return {
-    ...record,
-    status: 'disputed',
-    dispute: {
-      claimantProofMethod: input.claimantProofMethod,
-      ...(input.claimantDomainLinked === undefined
-        ? {}
-        : { claimantDomainLinked: input.claimantDomainLinked }),
-      openedAt: input.at.toISOString(),
-    },
-  };
-}
-
-/**
- * Human decision on an open dispute. `keep` and `transfer` return the page to
- * verified (a transfer carries the claimant's proof; moving ownership is the
- * caller's job), `take_down` removes it. Returns null unless disputed.
- */
-export function resolveDispute(
-  record: ClaimVerificationRecord | null,
-  input: {
-    readonly outcome: DisputeOutcome;
-    readonly decidedBy: string | null;
-    readonly at: Date;
-  }
-): ClaimVerificationRecord | null {
-  if (record?.status !== 'disputed' || !record.dispute) return null;
-  const decidedAt = input.at.toISOString();
-  const dispute: ClaimDispute = {
-    ...record.dispute,
-    outcome: input.outcome,
-    decidedAt,
-    decidedBy: input.decidedBy,
-  };
-  if (input.outcome === 'take_down') {
-    return { ...record, status: 'taken_down', dispute };
-  }
-  if (input.outcome === 'keep') {
-    return { ...record, status: 'verified', dispute };
-  }
-  return {
-    ...record,
-    status: 'verified',
-    proofMethod: record.dispute.claimantProofMethod,
-    proofDomainLinked: record.dispute.claimantDomainLinked === true,
-    verifiedAt: decidedAt,
-    dispute,
   };
 }
 

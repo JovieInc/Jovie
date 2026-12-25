@@ -7,7 +7,7 @@ const PRIMARY_ARTIST = INTERNAL_DJ_DEMO_PERSONA.profile.displayName;
 // ── Assignees ──
 
 export const DEMO_ASSIGNEES: DemoAssignee[] = [
-  { id: 'a1', name: PRIMARY_ARTIST, initials: 'CH', color: '#6C7AFF' },
+  { id: 'a1', name: PRIMARY_ARTIST, initials: 'IL', color: '#6C7AFF' },
   { id: 'a2', name: 'Kai Nomura', initials: 'KN', color: '#F5A623' },
   { id: 'a3', name: 'Mira Chen', initials: 'MC', color: '#4EC98C' },
   { id: 'a4', name: 'Ren Takashi', initials: 'RT', color: '#E1306C' },
@@ -35,7 +35,7 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-01',
     displayId: 'REL-131',
-    title: 'Night Drive',
+    title: 'Slow Weather',
     artist: PRIMARY_ARTIST,
     type: 'Album',
     releaseDate: '2026-02-18',
@@ -57,7 +57,7 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-02',
     displayId: 'REL-122',
-    title: 'Neon Nights',
+    title: 'Night Ferry',
     artist: PRIMARY_ARTIST,
     type: 'EP',
     releaseDate: '2025-10-15',
@@ -79,7 +79,7 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-03',
     displayId: 'REL-118',
-    title: 'The Sound',
+    title: 'Glass Coast',
     artist: PRIMARY_ARTIST,
     type: 'Single',
     releaseDate: '2025-03-22',
@@ -100,7 +100,7 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-04',
     displayId: 'REL-105',
-    title: 'Quiet Hours',
+    title: 'First Frost',
     artist: PRIMARY_ARTIST,
     type: 'EP',
     releaseDate: '2024-08-10',
@@ -124,7 +124,7 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-05',
     displayId: 'REL-142',
-    title: 'Static Skies',
+    title: 'Low Sun',
     artist: PRIMARY_ARTIST,
     type: 'Album',
     releaseDate: '2026-01-30',
@@ -146,8 +146,8 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-06',
     displayId: 'REL-139',
-    title: 'The Deep End',
-    artist: `${PRIMARY_ARTIST} & Kai Nomura`,
+    title: 'Glass Coast (Harbour Lights Remix)',
+    artist: `${PRIMARY_ARTIST} & Harbour Lights`,
     type: 'Album',
     releaseDate: '2026-02-23',
     status: 'syncing',
@@ -171,7 +171,7 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-07',
     displayId: 'REL-145',
-    title: 'Midnight Express',
+    title: 'Paper Satellites',
     artist: PRIMARY_ARTIST,
     type: 'Single',
     releaseDate: '2026-03-14',
@@ -193,7 +193,7 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-08',
     displayId: 'REL-148',
-    title: 'Solar Flare',
+    title: 'Slow Weather (Acoustic)',
     artist: `${PRIMARY_ARTIST} ft. Leo Park`,
     type: 'Single',
     releaseDate: '2026-04-01',
@@ -216,7 +216,7 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-09',
     displayId: 'REL-150',
-    title: 'Manual Sunset',
+    title: 'Harbour Static',
     artist: PRIMARY_ARTIST,
     type: 'EP',
     releaseDate: COPY_FALLBACKS.date,
@@ -238,7 +238,7 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-10',
     displayId: 'REL-153',
-    title: 'Echoes',
+    title: 'Tidewater',
     artist: PRIMARY_ARTIST,
     type: 'Album',
     releaseDate: COPY_FALLBACKS.date,
@@ -276,7 +276,7 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-12',
     displayId: 'REL-089',
-    title: 'First Light',
+    title: 'North Window',
     artist: PRIMARY_ARTIST,
     type: 'Single',
     releaseDate: '2024-01-15',
@@ -296,7 +296,7 @@ export const DEMO_RELEASES: DemoRelease[] = [
   {
     id: 'rel-13',
     displayId: 'REL-072',
-    title: 'Demo Tape Vol. 1',
+    title: 'Early Sketches',
     artist: PRIMARY_ARTIST,
     type: 'EP',
     releaseDate: '2023-06-20',

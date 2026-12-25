@@ -14,6 +14,7 @@ import { env } from '@/lib/env-server';
 import { logger } from '@/lib/utils/logger';
 import { decryptPII } from '@/lib/utils/pii-encryption';
 import { forwardToFacebook } from './forwarding/facebook';
+import { isJovieMetaProfile } from './forwarding/jovie-meta-profile';
 import type { NormalizedEvent, PlatformConfig } from './forwarding/types';
 import { profileHasYoungAudienceSuppress } from './forwarding/young-audience-suppress';
 
@@ -39,8 +40,8 @@ async function sha256Hex(input: string): Promise<string> {
 }
 
 /**
- * Fire a CAPI Subscribe event to both the creator's Facebook pixel and Jovie's
- * marketing pixel. Non-blocking — errors are logged but never thrown.
+ * Fire a CAPI Subscribe event to the creator's Facebook pixel and, for pages
+ * Jovie owns, Jovie's marketing pixel. Non-blocking — errors are logged but never thrown.
  */
 export async function fireSubscribeCAPIEvent(
   opts: FireSubscribeEventOptions
@@ -105,8 +106,12 @@ export async function fireSubscribeCAPIEvent(
       }
     }
 
-    // 2. Jovie's own marketing pixel
-    if (env.JOVIE_FACEBOOK_PIXEL_ID && env.JOVIE_FACEBOOK_ACCESS_TOKEN) {
+    // 2. Jovie's own marketing pixel (only for pages Jovie owns)
+    if (
+      env.JOVIE_FACEBOOK_PIXEL_ID &&
+      env.JOVIE_FACEBOOK_ACCESS_TOKEN &&
+      (await isJovieMetaProfile(opts.creatorProfileId))
+    ) {
       pixelConfigs.push({
         config: {
           pixelId: env.JOVIE_FACEBOOK_PIXEL_ID,

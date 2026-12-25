@@ -91,7 +91,7 @@ export const CERTIFICATION_SPECS: readonly CertificationSpec[] = [
       'returning-user-email-otp',
       'new-user-email-otp',
     ],
-    ['signup-renders'],
+    ['signin-form-renders', 'signup-renders'],
     { 'returning-user-email-otp': 2_500 }
   ),
   spec(

@@ -124,6 +124,22 @@ export async function listLinearIssueComments({
   );
 }
 
+/** True when a comment on the issue contains `marker` (server-side filter). */
+export async function hasLinearIssueCommentMarker({
+  issueId,
+  marker,
+  apiKey = process.env.LINEAR_API_KEY,
+  fetchImpl = fetch,
+}) {
+  const { hasLinearCommentWithMarker } = await import(
+    './linear-issue-evidence.mjs'
+  );
+  return hasLinearCommentWithMarker(
+    { issueId, marker, apiKey, fetchImpl },
+    linearGraphql
+  );
+}
+
 const REMEDIATION_KEY_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const labelCache = new Map();
 // binding_refill.ACCEPTANCE: admission promotes from Backlog only with acceptance criteria.
@@ -459,7 +475,7 @@ export async function upsertLinearIssueByTitleFingerprint({
       descriptionBody,
       apiKey,
       fetchImpl,
-      listComments: listLinearIssueComments,
+      hasComment: hasLinearIssueCommentMarker,
       addComment: addLinearIssueComment,
     });
   }
@@ -717,13 +733,14 @@ export async function closeLinearIssueByFingerprint({
   }
 
   const marker = `recovered-run:${runId ?? 'unknown'}`;
-  const listed = await listLinearIssueComments({
+  const probed = await hasLinearIssueCommentMarker({
     issueId: match.id,
+    marker,
     apiKey,
     fetchImpl,
   });
-  if (!listed.ok) return listed;
-  const already = listed.comments.some(entry => entry.body.includes(marker));
+  if (!probed.ok) return probed;
+  const already = probed.found;
   if (!already) {
     const posted = await addLinearIssueComment({
       issueId: match.id,
@@ -818,13 +835,14 @@ export async function attachEvidenceToOpenIssue({
   if (!match || ['completed', 'canceled'].includes(match.state?.type)) {
     return { ok: true, action: 'none' };
   }
-  const listed = await listLinearIssueComments({
+  const probed = await hasLinearIssueCommentMarker({
     issueId: match.id,
+    marker: evidenceMarker,
     apiKey,
     fetchImpl,
   });
-  if (!listed.ok) return listed;
-  if (listed.comments.some(c => c.body.includes(evidenceMarker))) {
+  if (!probed.ok) return probed;
+  if (probed.found) {
     return { ok: true, action: 'unchanged', id: match.id };
   }
   const posted = await addLinearIssueComment({

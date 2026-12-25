@@ -1,25 +1,30 @@
-/* One Mac shot that stays legible. The capture is a 1440px window, so on
-   a phone the whole frame would shrink its type to ~4px. Below 640px the
-   frame crops to the releases list at close to the app's own type size. */
-.download-mac-shot {
-  aspect-ratio: 3 / 2;
+/* The release list ends before the app window does, so the picture stops with
+   it and fades into the page. */
+.download-shot {
+  aspect-ratio: 2 / 1;
+  mask-image: linear-gradient(var(--color-accent-blue) 72%, transparent);
 }
 
-.download-mac-shot-image {
-  display: block;
-  inline-size: 350%;
-  max-inline-size: none;
-  block-size: auto;
-  margin-inline-start: -56%;
+/* Space separates the questions, not lines. */
+[data-page="download"] .faq-accordion,
+[data-page="download"] .faq-accordion__item {
+  border: 0;
 }
 
-@media (min-width: 40rem) {
-  .download-mac-shot {
-    aspect-ratio: 2880 / 1800;
-  }
+/* The page keeps the hero's left edge down to the last button. */
+[data-page="download"] [data-testid="marketing-section-cta"] > div {
+  justify-content: flex-start;
+}
 
-  .download-mac-shot-image {
-    inline-size: 100%;
-    margin-inline-start: 0;
+@media (max-width: 39.99rem) {
+  .download-shot {
+    aspect-ratio: auto;
+    max-block-size: 36rem;
   }
+}
+
+/* Phone captures keep room for a phone's status bar. The page draws no phone
+   around them, so that empty strip stays above the frame. */
+.download-phone-shot {
+  margin-block-start: -15%;
 }

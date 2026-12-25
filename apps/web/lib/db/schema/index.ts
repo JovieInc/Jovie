@@ -658,6 +658,8 @@ export {
   optimizationExperimentStatusEnum,
   optimizationExperiments,
 } from './library-content-graph';
+// Library creator video placements (JOV-17734)
+export * from './library-creator-placements';
 // Post-release presence, collision repair, and rightsholder evidence
 export {
   type LibraryPresenceFinding,

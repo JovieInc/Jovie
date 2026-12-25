@@ -411,6 +411,10 @@ jobs:
     # is eating vercel credits?"). Low credit runway is reported, not failed:
     # credit failover already moves traffic to Workers AI. An exhausted Gateway
     # budget (402) is the same runway fact: a warning, not a red job (JOV-12620).
+    # Month-to-date spend per Gateway key is checked against its monthly limit in
+    # ops/registry/spend.json: 100% or an unreadable report turns this job red,
+    # and 80% or 100% files one Linear issue per key, level and month whatever
+    # colour this job ends (JOV-17972).
     # Daily, not on every 15-minute lanes tick: spend drift is a $/day signal.
     name: AI Routing Drift
     if: (github.event_name == 'workflow_dispatch' && !inputs.heartbeat_catchup) || github.event.schedule == '7 14 * * *'
@@ -425,17 +429,23 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          # sparse-closure: .node-version apps/web/lib/ai/routing.json packages/api-client
+          # sparse-closure: .node-version apps/web/lib/ai/routing.json ops/registry/spend.json packages/api-client
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .node-version
             apps/web/lib/ai/routing.json
             apps/web/lib/constants/ai-models.ts
+            ops/registry/spend.json
             packages/api-client
             scripts/ai-gateway-report.mjs
+            scripts/ai-key-limit-signal.mjs
             scripts/ai-routing-check.mjs
+            scripts/lib/ai-key-limits.mjs
             scripts/lib/ai-routing-drift.mjs
             scripts/lib/credentials-live-reads.mjs
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
         with:
@@ -457,6 +467,7 @@ jobs:
           fi
           jq -r '.findings[] | "- [\(.severity)] \(.message)"' routing-check.json >> "$GITHUB_STEP_SUMMARY"
           jq -r '.findings[] | select(.type == "gateway-runway") | "::warning title=AI Gateway runway::\(.message)"' routing-check.json
+          jq -r '.keyLimits[]? | "- \(.keyName): month to date \(if .spentUsd == null then .status else "$\(.spentUsd) (\(.percent)%)" end) of $\(.limitUsd) limit"' routing-check.json >> "$GITHUB_STEP_SUMMARY"
           if [ "$(jq -r '.budgetExhausted == true' routing-check.json)" = true ]; then
             echo "**AI Gateway budget exhausted** (exit $rc): spend report unreadable, routing drift not evaluated. Reported, not failed, so real drift still turns this job red." >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -467,3 +478,12 @@ jobs:
             exit 1
           fi
           echo "AI routing matches routing.json (Gateway \$$(jq -r .gatewayUsdPerDay routing-check.json)/day)."
+      - name: Signal Gateway keys near or over their monthly limit
+        # Runs on a red drift job too: the 80% warning must not hide behind
+        # unrelated drift. One issue per key, level and month (JOV-17972).
+        if: ${{ !cancelled() }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/ai-key-limit-signal.mjs routing-check.json

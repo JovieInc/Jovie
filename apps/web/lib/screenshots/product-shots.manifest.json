@@ -1,12 +1,247 @@
 {
   "schema": "jovie.product-shots/v1",
   "shots": {
+    "notifications-audience": {
+      "width": 2336,
+      "height": 570,
+      "sourceHash": "cb6a48d8d635d14924201cebba620e477ea2836d0b43ab097bc46670daec8161",
+      "specHash": "04284cfb9ac5de0c5751ca6df900ea2c0920d37fa2232fc0ecb0ce3d264cc094",
+      "renderedAt": "2026-12-24T17:40:28.715Z",
+      "sources": [
+        "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts",
+        "apps/web/lib/audience/overview.ts"
+      ],
+      "bytes": {
+        "avif": 7023,
+        "webp": 13830
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 1168,
+        "cssHeight": 285,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "notifications-audience--mobile": {
+      "width": 772,
+      "height": 474,
+      "sourceHash": "cb6a48d8d635d14924201cebba620e477ea2836d0b43ab097bc46670daec8161",
+      "specHash": "459c3b40a22f8d05862c52862a6a0cb0e81e23682df134fc588df9bd04a4d6f4",
+      "renderedAt": "2026-12-24T17:40:31.140Z",
+      "sources": [
+        "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts",
+        "apps/web/lib/audience/overview.ts"
+      ],
+      "bytes": {
+        "avif": 4433,
+        "webp": 7946
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 386,
+        "cssHeight": 237,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "notifications-profile-home": {
+      "width": 776,
+      "height": 1580,
+      "sourceHash": "a472f3307c5a94f78b52accbd1be92254d28d43d2fc8c7d0498145ee3f8ae91e",
+      "specHash": "76915c9932c8f148f29bf74749bfa860bb60f1cf4a49472b1f4d8897bfc0a979",
+      "renderedAt": "2026-12-25T02:03:35.706Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/DemoPublicProfileSurface.tsx",
+        "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx",
+        "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
+      ],
+      "bytes": {
+        "avif": 27293,
+        "webp": 39646
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 388,
+        "cssHeight": 790,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "notifications-release-page": {
+      "width": 1108,
+      "height": 612,
+      "sourceHash": "6e3b209cc3e381214e87f32b85b3a89b6a0e5dded44fb9cf95bbacb777a615ca",
+      "specHash": "3e36f717c2c3359666df22201339b9ae79c680db37f26036857d31b21a7d606f",
+      "renderedAt": "2026-12-25T08:06:14.863Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/DemoReleaseLandingSurface.tsx",
+        "apps/web/components/features/demo/mock-release-data.ts",
+        "apps/web/app/r/[slug]/ReleaseLandingPage.tsx"
+      ],
+      "bytes": {
+        "avif": 6472,
+        "webp": 11346
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 554,
+        "cssHeight": 306,
+        "minTextPx": 14,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "notifications-signup": {
+      "width": 856,
+      "height": 1474,
+      "sourceHash": "d54777e3602029e3db33a3320d37c6e10c323578f82d2d2d73c9c51e05160797",
+      "specHash": "bde47adcd76c5d6c08e3c974ad614b5f32d13521580651e77793e7a6e9ddffae",
+      "renderedAt": "2026-12-25T02:03:21.973Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/DemoPublicProfileSurface.tsx",
+        "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx",
+        "apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx"
+      ],
+      "bytes": {
+        "avif": 16752,
+        "webp": 28134
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 428,
+        "cssHeight": 737,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "pay-audience": {
+      "width": 2328,
+      "height": 562,
+      "sourceHash": "a696ff4bf0ba0b655055b19bf87f05fdc4ab0cce21e8bda1c69eabf760b527a1",
+      "specHash": "34fb016633336bdb986fd419e3b6e5d55710605b606278bd452536ece899f873",
+      "renderedAt": "2026-12-24T14:30:52.246Z",
+      "sources": [
+        "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts"
+      ],
+      "bytes": {
+        "avif": 6849,
+        "webp": 13812
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 1164,
+        "cssHeight": 281,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "pay-audience-narrow": {
+      "width": 772,
+      "height": 442,
+      "sourceHash": "a696ff4bf0ba0b655055b19bf87f05fdc4ab0cce21e8bda1c69eabf760b527a1",
+      "specHash": "605ab2e14f170aef1625ceabe035dc7c75576a1fca27500c3232c36defa701c2",
+      "renderedAt": "2026-12-24T14:30:54.631Z",
+      "sources": [
+        "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts"
+      ],
+      "bytes": {
+        "avif": 4620,
+        "webp": 7902
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 386,
+        "cssHeight": 221,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "pay-profile-phone": {
+      "width": 776,
+      "height": 1580,
+      "sourceHash": "a472f3307c5a94f78b52accbd1be92254d28d43d2fc8c7d0498145ee3f8ae91e",
+      "specHash": "76915c9932c8f148f29bf74749bfa860bb60f1cf4a49472b1f4d8897bfc0a979",
+      "renderedAt": "2026-12-25T02:03:49.198Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/DemoPublicProfileSurface.tsx",
+        "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx",
+        "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
+      ],
+      "bytes": {
+        "avif": 27293,
+        "webp": 39646
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 388,
+        "cssHeight": 790,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "pay-qr-code": {
+      "width": 744,
+      "height": 628,
+      "sourceHash": "e4ffc3d82880d7881c63abc5d658c8d6b57f0606c8bc1854f56ed857e6ac730d",
+      "specHash": "4e01775f41022a9886ff34c8739808c45b8f2ccc7f55a425af2f2ea8acf8311b",
+      "renderedAt": "2026-12-24T23:47:02.142Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
+        "apps/web/components/features/dashboard/organisms/EarningsTab.tsx"
+      ],
+      "bytes": {
+        "avif": 7073,
+        "webp": 13810
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 372,
+        "cssHeight": 314,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
     "profile-hero-desktop": {
-      "width": 1824,
-      "height": 1288,
-      "sourceHash": "46231dc6e3464d26bf94a57e662198b8d3ccf102e6d955d159ce7f104b70e47b",
-      "specHash": "5cbf2294d62a0fbff6fffc071a888fd69f92f9955e08c420ce51c3ecd713338e",
-      "renderedAt": "2026-12-06T10:22:05.675Z",
+      "width": 1416,
+      "height": 936,
+      "sourceHash": "723ff535441c40ea75606bbda2bbac80fc9fef50710f09ad70cf3d73f2e15619",
+      "specHash": "4212dc197785454d640d290e1cfca289c60fc44b0d35ac0604bfcfff43940c6f",
+      "renderedAt": "2026-12-25T02:03:12.074Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/home/home-surface-seed.ts",
@@ -14,29 +249,41 @@
         "apps/web/components/features/demo/demo-profile-showcase-states.ts",
         "apps/web/components/features/home/homepage-profile-preview-fixture.ts",
         "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx",
-        "apps/web/components/features/profile/ProfileIdentityHeader.tsx",
-        "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
+        "apps/web/components/features/profile/templates/ProfileDesktopSurface.tsx"
       ],
       "bytes": {
-        "avif": 26549,
-        "webp": 43702
+        "avif": 24617,
+        "webp": 36770
       },
       "capture": {
         "dpr": 2,
-        "cssWidth": 912,
-        "cssHeight": 644,
-        "minTextPx": 14,
+        "cssWidth": 708,
+        "cssHeight": 468,
+        "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],
-        "artSlots": []
+        "artSlots": [
+          {
+            "x": 12,
+            "y": 256,
+            "w": 128,
+            "h": 128
+          },
+          {
+            "x": 12,
+            "y": 404,
+            "w": 44,
+            "h": 44
+          }
+        ]
       }
     },
     "setup-claim-handle": {
       "width": 696,
       "height": 376,
-      "sourceHash": "5727c652dcd5ebdf0b6b3de0caa78d5c9c18af7607f08f7fccf4176c72772ac7",
+      "sourceHash": "3066d28cc27ac684aa957e702dbf5f6a576a9fcced10c32c9d9245b07b827a53",
       "specHash": "8e8165321af2f58428e0d98ae5f458702ea14d0331883630a01c31630c875ffd",
-      "renderedAt": "2026-12-06T16:41:02.708Z",
+      "renderedAt": "2026-12-24T17:40:04.550Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/dashboard/organisms/onboarding/OnboardingHandleStep.tsx",
@@ -45,8 +292,8 @@
         "apps/web/components/features/onboarding/OnboardingExperienceShell.tsx"
       ],
       "bytes": {
-        "avif": 6238,
-        "webp": 10496
+        "avif": 8156,
+        "webp": 11820
       },
       "capture": {
         "dpr": 2,
@@ -61,9 +308,9 @@
     "setup-connect-music": {
       "width": 972,
       "height": 530,
-      "sourceHash": "d27ff1afe3d85b07771656f611165c14e24d068446e91313ae647c0a8c600c0e",
+      "sourceHash": "f5939ebe71b740d27f1238f20fa81c909f40ec4fea6774af844401302a92bceb",
       "specHash": "cc187de12e7d6b300efb2e132d4520b657a8c2f8ae04e359d7589c5978325b90",
-      "renderedAt": "2026-11-02T12:28:41.638Z",
+      "renderedAt": "2026-12-24T17:40:08.669Z",
       "sources": [
         "apps/web/components/features/dashboard/organisms/onboarding/OnboardingDspStep.tsx",
         "apps/web/components/features/dashboard/organisms/onboarding-v2/shared/types.ts",
@@ -71,16 +318,25 @@
         "apps/web/components/features/onboarding/OnboardingExperienceShell.tsx"
       ],
       "bytes": {
-        "avif": 7449,
-        "webp": 13098
+        "avif": 10992,
+        "webp": 15938
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 486,
+        "cssHeight": 265,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
       }
     },
     "setup-share-profile": {
-      "width": 764,
-      "height": 568,
-      "sourceHash": "2f331c43fa9416f4a8be898b9637e4216e37c077314edb4b3352b469284d3168",
-      "specHash": "b5e7b8c2e7283ac396ec5dfc619fad20ad240bb90a4f1c4cd23a2ef7f9d8b881",
-      "renderedAt": "2026-11-17T03:01:03.193Z",
+      "width": 716,
+      "height": 592,
+      "sourceHash": "cc15cae55491b50463d5cf08a411d4c3a0c3bf9680d92ca9a208e470a5952181",
+      "specHash": "9c9ff12f5991b934c42edb3f9711af0379a252b053d837f81c27561107e09d9e",
+      "renderedAt": "2026-12-24T20:27:55.911Z",
       "sources": [
         "apps/web/components/features/demo/DemoTimWhiteProfileSurface.tsx",
         "apps/web/components/features/demo/demo-profile-showcase-states.ts",
@@ -89,14 +345,17 @@
         "apps/web/components/features/home/homepage-profile-preview-fixture.ts"
       ],
       "bytes": {
-        "avif": 4984,
-        "webp": 9286
+        "avif": 5399,
+        "webp": 9496
       },
-      "sourceEquivalence": {
-        "capturedSourceHash": "4dd22d0be44c03fa1ea538c10e0c92925d79748b1f19e0bf8789bb8549b404a5",
-        "sourceCommit": "jov-14240",
-        "change": "homepage-profile-preview-fixture.ts now reads TIM_WHITE_PROFILE.publicProfileHandle (tim) instead of .handle (timwhite). Image bytes stay the prior capture: the product-shot crop still paints the previous handle string until a dedicated re-render PR; this PR only refreshes the live fixture + marketing catalog phone PNG used on /solutions/artists. Merged with JOV-14241: homepage-profile-preview-fixture.ts also retargets the events-empty showcase helper and drawerView to menu; the cropped routes do not use state=events-empty, so captured pixels stay the prior render.",
-        "evidence": "code-diff of homepage-profile-preview-fixture.ts; catalog PNG tim-white-profile-live-mobile.png recaptured separately for marketing"
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 358,
+        "cssHeight": 296,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
       }
     }
   }

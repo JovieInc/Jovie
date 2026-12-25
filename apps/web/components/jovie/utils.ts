@@ -1,8 +1,10 @@
 import type { UIMessage } from 'ai';
 
 import {
+  CHAT_AI_REFUSED_USER_MESSAGE,
   GATEWAY_BUDGET_EXCEEDED_USER_MESSAGE,
   GATEWAY_INSUFFICIENT_FUNDS_USER_MESSAGE,
+  isAiRefusalErrorCode,
   isGatewayBudgetExceededError,
   isGatewayInsufficientFundsError,
 } from '@/lib/ai/gateway-errors';
@@ -354,6 +356,10 @@ export function getPreferredErrorMessage(
   type: ChatErrorType,
   metadata: ErrorMetadata
 ): string {
+  if (isAiRefusalErrorCode(metadata.errorCode)) {
+    return CHAT_AI_REFUSED_USER_MESSAGE;
+  }
+
   if (isGatewayInsufficientFundsError(error)) {
     return GATEWAY_INSUFFICIENT_FUNDS_USER_MESSAGE;
   }

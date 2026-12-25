@@ -11,6 +11,8 @@
  * valid outcome; the proof slot then hides.
  */
 
+import { requireDspDisplayName } from '@/lib/dsp-registry';
+
 export type LinkPlatform =
   | 'spotify'
   | 'apple_music'
@@ -23,18 +25,18 @@ export type LinkPlatform =
   | 'instagram'
   | 'tiktok';
 
-/** Display names for the user-facing copy (Jovie's own wording). */
+/** Display names for the user-facing copy. Registry owns every one of these. */
 export const LINK_PLATFORM_LABELS: Readonly<Record<LinkPlatform, string>> = {
-  spotify: 'Spotify',
-  apple_music: 'Apple Music',
-  deezer: 'Deezer',
-  youtube: 'YouTube',
-  soundcloud: 'SoundCloud',
-  tidal: 'TIDAL',
-  amazon_music: 'Amazon Music',
-  bandcamp: 'Bandcamp',
-  instagram: 'Instagram',
-  tiktok: 'TikTok',
+  spotify: requireDspDisplayName('spotify'),
+  apple_music: requireDspDisplayName('apple_music'),
+  deezer: requireDspDisplayName('deezer'),
+  youtube: requireDspDisplayName('youtube'),
+  soundcloud: requireDspDisplayName('soundcloud'),
+  tidal: requireDspDisplayName('tidal'),
+  amazon_music: requireDspDisplayName('amazon_music'),
+  bandcamp: requireDspDisplayName('bandcamp'),
+  instagram: requireDspDisplayName('instagram'),
+  tiktok: requireDspDisplayName('tiktok'),
 };
 
 const HOST_PLATFORMS: ReadonlyArray<readonly [RegExp, LinkPlatform]> = [

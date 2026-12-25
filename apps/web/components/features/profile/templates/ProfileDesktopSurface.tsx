@@ -37,7 +37,6 @@ import { shouldShowTabBackChevron } from '@/features/profile/sibling-tabs';
 import { ReleasesView } from '@/features/profile/views/ReleasesView';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { sortDSPsByGeoPopularity } from '@/lib/dsp';
-import { formatEventDateParts } from '@/lib/events/date';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
 import { readArtistEmailReadyFromSettings } from '@/lib/notifications/artist-email';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
@@ -64,7 +63,11 @@ import {
   type ProfileBannerImage,
   resolveVerifiedProfileBanner,
 } from './profile-desktop-banner';
-import { formatMonth, formatReleaseMeta } from './profile-desktop-format';
+import {
+  formatDay,
+  formatMonth,
+  formatReleaseMeta,
+} from './profile-desktop-format';
 import {
   DESKTOP_PROFILE_DESTINATION_ICONS,
   desktopProfileDestinationActivation,
@@ -147,16 +150,6 @@ interface ProfileDesktopSurfaceProps {
   /** A wide banner the artist set. Shown only when it is genuinely wide;
    *  otherwise the hero is the circular portrait (JOV-17937). */
   readonly banner?: ProfileBannerImage | null;
-}
-
-function formatDay(
-  date: string | Date | null | undefined,
-  timezone: string | null
-) {
-  return (
-    formatEventDateParts({ startDate: date, timezone })?.day.padStart(2, '0') ??
-    '—'
-  );
 }
 
 // JOV-4429: each Tickets link needs a unique accessible name — tour lists
@@ -290,7 +283,7 @@ function SupportRow({
         <span className='block truncate text-base font-medium tracking-[-0.03em] text-on-media'>
           {title}
         </span>
-        <span className='block truncate text-app text-on-media/45'>
+        <span className='block truncate text-app text-on-media/65'>
           {subtitle}
         </span>
       </span>
@@ -610,7 +603,7 @@ export function ProfileDesktopSurface({
                           leadRelease.title
                         )}
                       </p>
-                      <p className='truncate text-app text-on-media/45'>
+                      <p className='truncate text-app text-on-media/65'>
                         {formatReleaseMeta(
                           leadRelease.releaseType,
                           leadRelease.releaseDate
@@ -647,7 +640,7 @@ export function ProfileDesktopSurface({
                       <p className='line-clamp-2 wrap-anywhere text-base font-medium leading-5 tracking-[-0.03em] text-on-media'>
                         {release.title}
                       </p>
-                      <p className='truncate text-app text-on-media/45'>
+                      <p className='truncate text-app text-on-media/65'>
                         {formatReleaseMeta(
                           release.releaseType,
                           release.releaseDate

@@ -35,6 +35,7 @@ import {
   OWNERSHIP_CONFLICT_LINE,
   STREAM_ERROR_LINE,
 } from '@/lib/chat/onboarding-script/script';
+import { turnSkipsSpotify } from '@/lib/chat/onboarding-script/spotify-skip-turn';
 import {
   decisionKindOf,
   recordOnboardingReply,
@@ -52,6 +53,7 @@ import {
   type PersistedToolEvent,
   toolEventToMessagePart,
 } from '@/lib/chat/tool-events';
+import { forgetSpotifyArtist } from '@/lib/chat/tools/forget-spotify-artist';
 import {
   buildOnboardingTools,
   createOnboardingTurnState,
@@ -730,6 +732,12 @@ export async function tryHandleAnonymousOnboardingChat(
     messages: serverToolHistory,
   });
 
+  // Starting from scratch after a rejected artist: this turn's skip is not in
+  // the saved history yet, and the ownership check below must not see it.
+  const skipsSpotifyNow = turnSkipsSpotify(
+    uiMessages.findLast(message => message.role === 'user')
+  );
+  if (skipsSpotifyNow) forgetSpotifyArtist(onboardingState);
   onboardingState.signedIn = verifiedAppUserId !== null;
 
   // JOV-7134: confirm real Spotify id from message metadata before streaming.
@@ -869,6 +877,7 @@ export async function tryHandleAnonymousOnboardingChat(
       goldenPathHold: goldenPath.holdReason,
       messages: serverToolHistory,
     });
+    if (skipsSpotifyNow) forgetSpotifyArtist(fallbackState);
     fallbackState.profileDraft = profileDraft;
     fallbackState.publicProfileUrl =
       profileDraft.selectedSource?.url ?? fallbackState.publicProfileUrl;

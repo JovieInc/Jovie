@@ -23,6 +23,7 @@ import {
   type InspectorTabId,
   LIBRARY_INSPECTOR_TABS,
 } from '@/components/molecules/inspector';
+import { previewSourceLabel } from '@/lib/discography/preview-source-label';
 import type { TrackTags } from '@/lib/discography/track-tags';
 import type {
   PreviewSource,
@@ -91,25 +92,6 @@ function getPreviewStatusLabel(
     case 'missing':
     default:
       return 'Preview Not Checked';
-  }
-}
-
-function getPreviewSourceLabel(
-  source: PreviewSource | undefined
-): string | null {
-  switch (source) {
-    case 'spotify':
-      return 'Spotify preview';
-    case 'apple_music':
-      return 'Apple Music preview';
-    case 'deezer':
-      return 'Deezer preview';
-    case 'musicfetch':
-      return 'MusicFetch preview';
-    case 'audio_url':
-      return 'Stored audio';
-    default:
-      return null;
   }
 }
 
@@ -301,7 +283,7 @@ export function TrackSidebar({
             ) : null}
             <EntityHeader
               data-testid='track-entity-header'
-              className='px-3 pt-3'
+              className='pt-3'
               title={
                 editor ? (
                   <DrawerEditableTextField
@@ -458,8 +440,7 @@ export function TrackSidebar({
               <p>{getPreviewStatusLabel(track.previewVerification)}</p>
               {track.previewVerification === 'fallback' ? (
                 <p>
-                  {getPreviewSourceLabel(track.previewSource) ??
-                    'Fallback source'}
+                  {previewSourceLabel(track.previewSource) ?? 'Fallback source'}
                 </p>
               ) : null}
               {track.previewVerification === 'unknown' ? (

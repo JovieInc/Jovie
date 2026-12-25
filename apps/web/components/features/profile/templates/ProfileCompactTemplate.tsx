@@ -33,6 +33,7 @@ import {
   getProfileModeHref,
 } from '@/features/profile/registry';
 import type { PublicRelease } from '@/features/profile/releases/types';
+import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { resolveTabBackAction } from '@/features/profile/sibling-tabs';
 import { ReleaseCreditsDrawer } from '@/features/release/ReleaseCreditsDrawer';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
@@ -58,6 +59,7 @@ import {
 } from '@/lib/queries/useNotificationStatusQuery';
 import { recordRuntimeTrace } from '@/lib/testing/runtime-trace';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
+import { ProfileAnalyticsContext } from '@/lib/tracking/profile-analytics-context';
 import type { AvatarSize } from '@/lib/utils/avatar-sizes';
 import { isDefaultAvatarUrl } from '@/lib/utils/dsp-images';
 import type { PublicContact } from '@/types/contacts';
@@ -87,13 +89,12 @@ interface ProfileCompactTemplateProps {
     readonly revealDate?: Date | string | null;
     readonly releaseType: string;
   } | null;
-  readonly profileSettings?: {
-    readonly showOldReleases?: boolean;
-  } | null;
+  readonly profileSettings?: { readonly showOldReleases?: boolean } | null;
   readonly featuredPlaylistFallback?: ConfirmedFeaturedPlaylistFallback | null;
   readonly profileBanner?: ReactNode;
   readonly allowFanCapture?: boolean;
   readonly enableDynamicEngagement?: boolean;
+  readonly smsEnabled?: boolean;
   readonly subscribeTwoStep?: boolean;
   readonly alertOptInVariant?: ProfileAlertOptInVariant;
   readonly profilePacAssignment?: ProfilePacAssignment;
@@ -127,6 +128,7 @@ interface ProfileCompactTemplateProps {
    *  to the layout shell so the global viewport scroll lock skips embedded
    *  previews (JOV-4932). */
   readonly embeddedPreview?: boolean;
+  readonly showPreviewLabel?: boolean;
 }
 
 function resolveDrawerView(
@@ -260,6 +262,7 @@ export function ProfileCompactTemplate({
   profileBanner,
   allowFanCapture = true,
   enableDynamicEngagement = false,
+  smsEnabled = false,
   subscribeTwoStep = false,
   alertOptInVariant = 'button',
   profilePacAssignment = DEFAULT_PROFILE_PAC_ASSIGNMENT,
@@ -285,6 +288,7 @@ export function ProfileCompactTemplate({
   proofClaim = false,
   releaseCredits,
   embeddedPreview = false,
+  showPreviewLabel = true,
 }: ProfileCompactTemplateProps) {
   const previousLocationModeRef = useRef<ProfileMode | undefined>(undefined);
   const visibleReleaseCredits = (releaseCredits ?? []).filter(
@@ -531,7 +535,8 @@ export function ProfileCompactTemplate({
       visitTrackingToken,
       modeOverride: requestedMode,
       sourceOverride: initialSource,
-      smsEnabled: enableDynamicEngagement,
+      smsEnabled,
+      analyticsEnabled: !embeddedPreview,
     });
 
   const isSubscribed = Boolean(
@@ -825,7 +830,7 @@ export function ProfileCompactTemplate({
     const previousSync = lastHistorySyncRef.current;
     lastHistorySyncRef.current = { href: currentHref, mode: activeMode };
 
-    if (!initialLocationModeAlignedRef.current) {
+    if (embeddedPreview || !initialLocationModeAlignedRef.current) {
       return;
     }
 
@@ -963,6 +968,7 @@ export function ProfileCompactTemplate({
     initialSource,
     initialClaimIntent,
     historyWakeTick,
+    embeddedPreview,
   ]);
 
   const selectProfileMode = (nextMode: ProfileMode) => {
@@ -1107,14 +1113,15 @@ export function ProfileCompactTemplate({
   // Only the desktop layout needs the shell-level sr-only h1: there the
   // compact surface renders its heading as a <p> (renderSemanticHeading is
   // false), so the shell h1 is the document's single h1. On mobile the
-  // compact surface ALWAYS renders exactly one h1 itself — the visible hero
-  // heading in home mode, or its own sr-only heading in non-home modes — so
+  // compact surface always renders exactly one h1 itself (the visible hero
+  // heading in home mode, or its own sr-only heading in non-home modes), so
   // a shell h1 duplicates it (two h1s in the a11y tree in listen/tour/
   // subscribe/releases modes, violating the one-h1 guardrail).
-  const shouldRenderTemplateHeading = isDesktopLayout;
-
-  return (
+  const surface = (
     <ProfileNotificationsContext.Provider value={notificationsContextValue}>
+      {allowFanCapture && showSubscriptionConfirmedBanner ? (
+        <SubscriptionConfirmedBanner artistId={artist.id} />
+      ) : null}
       {/* Resolves the per-user jv_aid variant client-side after ISR hydration.
           Renders null; updates resolvedAlertOptInVariant state on mount. */}
       <AnonCookieBootstrap
@@ -1129,13 +1136,14 @@ export function ProfileCompactTemplate({
         onHeroImageLoadError={() => setHeroImageError(true)}
         isDesktopLayout={isDesktopLayout}
         desktopSurfaceReady={desktopSurfaceReady}
-        shouldRenderHeading={shouldRenderTemplateHeading}
+        shouldRenderHeading={isDesktopLayout}
         profileAccentStyle={profileAccentStyle}
         showClaimFooter={showClaimFooter}
         claimFooterHref={claimFooterHref}
         claimFooterLabel={claimFooterLabel}
         proofClaim={proofClaim}
         embedded={embeddedPreview}
+        showPreviewLabel={showPreviewLabel}
         previewExitHref={profileHref}
         compactSurface={
           <div
@@ -1196,9 +1204,6 @@ export function ProfileCompactTemplate({
                 creditSegments={creditSegments}
                 photoDownloadSizes={photoDownloadSizes}
                 tourDates={tourDates}
-                showSubscriptionConfirmedBanner={
-                  showSubscriptionConfirmedBanner
-                }
                 viewerCountryCode={resolvedViewerCountryCode}
                 visitorAssignmentResolved={visitorAssignmentResolved}
                 merchCards={merchCards}
@@ -1307,5 +1312,10 @@ export function ProfileCompactTemplate({
         }
       />
     </ProfileNotificationsContext.Provider>
+  );
+  return (
+    <ProfileAnalyticsContext value={!embeddedPreview}>
+      {surface}
+    </ProfileAnalyticsContext>
   );
 }

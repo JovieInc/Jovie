@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { COUNTRY_OPTIONS } from '@/features/profile/notifications';
+import { canStartFanSms } from '@/lib/notifications/capture-validation';
 import { ProfileMobileNotificationsFlow } from './ProfileMobileNotificationsFlow';
 
 // Exercise the actual initial frame; the global Motion stub drops its wrapper.
@@ -20,6 +21,7 @@ function renderFlow(
       presentation='inline'
       artistName='Tim White'
       channel='email'
+      smsEnabled={canStartFanSms(true, true, 'US')}
       country={COUNTRY_OPTIONS[0]}
       step='preferences'
       emailInput=''
@@ -97,6 +99,24 @@ describe('ProfileMobileNotificationsFlow', () => {
     }
   );
 
+  it.each([
+    [false, true, 'US'],
+    [true, false, 'CA'],
+    [true, true, 'GB'],
+  ] as const)(
+    'shows only email even with stale SMS state: pro=%s ready=%s country=%s',
+    (pro, ready, country) => {
+      const { container } = renderFlow({
+        step: 'email',
+        channel: 'sms',
+        smsEnabled: canStartFanSms(pro, ready, country),
+      });
+      expect(screen.getByLabelText('Email Address')).toBeVisible();
+      expect(container).not.toHaveTextContent(/SMS|automated texts/i);
+      expect(screen.queryByLabelText('Phone Number')).toBeNull();
+    }
+  );
+
   it('opens on a sentence-case Get updates sheet', () => {
     renderFlow({ step: 'email', onDismissCapture: vi.fn() });
 
@@ -121,6 +141,35 @@ describe('ProfileMobileNotificationsFlow', () => {
       expect(input.className).not.toMatch(/\b(?:outline-none|ring-)/);
     }
   );
+
+  it('keeps Back in the floating drawer header on later steps', () => {
+    const onBack = vi.fn();
+    renderFlow({
+      presentation: 'drawer',
+      copy: 'join-list',
+      step: 'otp',
+      onBack,
+    });
+
+    const drawer = screen.getByRole('dialog', { name: 'Enter the code' });
+    expect(drawer).toHaveClass('profile-drawer-floating');
+    screen.getByTestId('profile-drawer-back-button').click();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('says only that the fan joins the list in the drawer', () => {
+    renderFlow({
+      presentation: 'drawer',
+      copy: 'join-list',
+      step: 'capture_success',
+      successContactEcho: 'an•••@example.com',
+    });
+
+    expect(
+      screen.getByRole('dialog', { name: 'You’re on the list' })
+    ).toHaveAccessibleDescription('an•••@example.com is on Tim White’s list.');
+    expect(screen.queryByText(/updates are on/i)).toBeNull();
+  });
 
   it('keeps the inline flow outside modal dialog semantics', () => {
     renderFlow({ presentation: 'inline', step: 'email' });

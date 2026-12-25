@@ -48,6 +48,28 @@ describe('fail-open telemetry transport (JOV-6585)', () => {
     vi.restoreAllMocks();
   });
 
+  it('keeps private link keys out of the Referer on a single tap', async () => {
+    vi.stubGlobal('location', { search: '?key=private-fixture' });
+    try {
+      const beacon = vi.fn(() => true);
+      navigatorStub().sendBeacon = beacon;
+      const send = vi.fn(async () => new Response(null, { status: 204 }));
+      setFetch(send);
+      postJsonBeacon('/api/track', { linkType: 'listen' });
+      await Promise.resolve();
+      expect(beacon).not.toHaveBeenCalled();
+      expect(send).toHaveBeenCalledExactlyOnceWith(
+        '/api/track',
+        expect.objectContaining({
+          keepalive: true,
+          referrerPolicy: 'no-referrer',
+        })
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('stays silent when the collector is absent — no sendBeacon, no fetch', () => {
     navigatorStub().sendBeacon = undefined;
     setFetch(undefined);

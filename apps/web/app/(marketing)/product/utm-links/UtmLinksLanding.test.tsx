@@ -1,8 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import {
+  MENU_ITEM_COMPACT,
+  subMenuContentClasses,
+} from '@jovie/ui/lib/dropdown-styles';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { UTM_LINKS_COPY, UTM_LINKS_RESULT_URL } from '@/data/utmLinksCopy';
+import { UTM_LINKS_COPY } from '@/data/utmLinksCopy';
+import { splitSupport } from '../ProductFeatureLanding';
+import { getShareMenuPreview } from './share-menu-preview';
+import {
+  SHARE_MENU_WRAPPER_CLASSES,
+  wrapperClassesFromTokens,
+} from './static-menu-classes';
 import { UtmLinksLanding } from './UtmLinksLanding';
 
 vi.mock('next/link', () => ({
@@ -21,7 +31,7 @@ vi.mock('next/link', () => ({
 }));
 
 describe('UtmLinksLanding', () => {
-  it('renders the live UTM builder in the hero with fixture params', () => {
+  it('shows the Work Share menu open on the demo release in the hero', () => {
     render(<UtmLinksLanding />);
 
     const hero = screen.getByTestId('marketing-section-hero');
@@ -37,21 +47,52 @@ describe('UtmLinksLanding', () => {
     expect(hero.closest('[data-accent="ion"]')).not.toBeNull();
     const heading = screen.getByRole('heading', { level: 1 });
     expect(heading).toHaveTextContent(UTM_LINKS_COPY.headline);
-    expect(heading).toHaveAttribute('data-wrap', 'editorial-title');
-    expect(heading).toHaveClass('product-feature-title');
-    expect(heading).not.toHaveClass('line-clamp-2');
-    expect(screen.getByText(UTM_LINKS_COPY.support)).toBeVisible();
+    // The feature hero H1 is written to two lines and bounded there.
+    expect(heading).toHaveClass('marketing-h1-max-two-lines');
+    // The first sentence leads the hero; the rest follows below it.
+    const support = splitSupport(UTM_LINKS_COPY.support);
+    expect(within(hero).getByText(support.lead)).toBeVisible();
+    if (support.rest) expect(screen.getByText(support.rest)).toBeVisible();
 
-    const builder = within(hero).getByTestId('utm-builder');
-    expect(builder).toBeVisible();
-    expect(within(builder).getByLabelText(/source/i)).toHaveValue('newsletter');
-    expect(within(builder).getByText(UTM_LINKS_RESULT_URL)).toBeVisible();
+    const showcase = within(hero).getByTestId('share-menu-showcase');
+    expect(within(showcase).getByText('Slow Weather')).toBeVisible();
+    const menus = within(showcase).getAllByRole('list');
+    expect(menus.map(menu => menu.getAttribute('aria-label'))).toEqual([
+      'Share',
+      'Smart Link',
+      'Instagram',
+    ]);
+    const columns = getShareMenuPreview();
+    menus.forEach((menu, index) => {
+      expect(
+        within(menu)
+          .getAllByRole('listitem')
+          .map(row => row.textContent)
+      ).toEqual(columns[index]?.rows.map(row => row.label));
+    });
     expect(
-      within(builder).getByRole('button', { name: /copy link/i })
-    ).toBeEnabled();
-    expect(
-      within(builder).queryByText(/add a source/i)
-    ).not.toBeInTheDocument();
+      within(showcase)
+        .getAllByRole('listitem')
+        .filter(row => row.hasAttribute('data-highlighted'))
+        .map(row => row.textContent)
+    ).toEqual(['Smart Link', 'Instagram', 'Story']);
+
+    // Rows wear the app's compact menu row token through the menu, the
+    // open path its highlighted state, so the picture cannot drift from the
+    // live menu.
+    expect(menus[0]?.parentElement?.className).toContain(
+      SHARE_MENU_WRAPPER_CLASSES
+    );
+    expect(SHARE_MENU_WRAPPER_CLASSES).toBe(
+      wrapperClassesFromTokens(subMenuContentClasses, MENU_ITEM_COMPACT)
+    );
+    expect(SHARE_MENU_WRAPPER_CLASSES).toContain(
+      '*:*:data-highlighted:bg-surface-hover'
+    );
+
+    // A picture of the menu: nothing on it navigates or copies.
+    expect(within(showcase).queryAllByRole('link')).toEqual([]);
+    expect(within(showcase).queryAllByRole('button')).toEqual([]);
 
     const panel = screen.getByTestId('utm-links-panel');
     expect(panel).toHaveClass('marketing-rounded-frame', 'border');
@@ -64,29 +105,28 @@ describe('UtmLinksLanding', () => {
     }
   });
 
-  it('reserves the builder geometry so the panel never pushes the hero copy', () => {
+  it('renders the menu final in the server HTML, with no island to wait for', () => {
     render(<UtmLinksLanding />);
 
-    // CI saw utm-links-panel grow 424px -> 775px at ~370ms and drag the
-    // centered copy down (CLS 0.0686). Columns top-align on md+, so panel
-    // height can never move the copy, and the builder reserves its final
-    // block size before the client island paints.
-    const hero = screen.getByTestId('marketing-section-hero');
-    expect(hero).toHaveClass('md:items-start');
-
-    const reserve = screen
-      .getByTestId('utm-links-panel')
-      .querySelector('.utm-links-builder');
-    expect(reserve).not.toBeNull();
-    expect(reserve).toContainElement(screen.getByTestId('utm-builder'));
-
-    const css = readFileSync(
-      resolve(import.meta.dirname, 'UtmLinksBuilder.css'),
-      'utf8'
-    );
-    expect(css).toMatch(/\.utm-links-builder\s*\{[^}]*min-block-size:/);
-    expect(css).toMatch(
-      /@media[^{]*40rem[^{]*\{\s*\.utm-links-builder\s*\{[^}]*min-block-size:/
-    );
+    // A client island that grew after load once moved this hero (CLS
+    // 0.0686). The server works the menu out; the view only renders the
+    // props it gets, with no state or effects, so hydration changes nothing.
+    // The panel sits below the copy, so the copy can never move.
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(
+      title.compareDocumentPosition(screen.getByTestId('utm-links-panel')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    for (const file of [
+      'ShareMenuShowcase.tsx',
+      'static-menu-classes.ts',
+      'ShareMenuShowcaseView.tsx',
+      'share-menu-preview.ts',
+    ]) {
+      const source = readFileSync(resolve(import.meta.dirname, file), 'utf8');
+      expect(source).not.toMatch(
+        /\buse(?:State|Effect|LayoutEffect|Reducer|SyncExternalStore)\b/
+      );
+    }
   });
 });

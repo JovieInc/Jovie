@@ -31,7 +31,6 @@ const HEADLINE_CLAMP_BASELINE: Readonly<Record<string, number>> = {
   'components/marketing/MarketingBentoSection.tsx': 1,
   'components/marketing/MarketingDocHeading.tsx': 1,
   'components/marketing/MarketingHero.tsx': 1,
-  'components/marketing/MarketingPosterHero.tsx': 1,
   'components/marketing/MarketingRouteImageHero.tsx': 1,
   'components/marketing/MarketingSectionIntro.tsx': 1,
   'components/marketing/MarketingTextSectionHeading.tsx': 1,

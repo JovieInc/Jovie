@@ -16,10 +16,7 @@ export type ScreenshotConsumer =
   | 'marketing-export'
   | 'investor-ready';
 
-export type ScreenshotInteraction =
-  | 'none'
-  | 'open-first-release'
-  | 'open-first-release-dsps';
+export type ScreenshotInteraction = 'none' | 'open-first-release';
 
 export type ScreenshotCaptureTarget = 'page' | 'locator';
 
@@ -62,6 +59,8 @@ export interface ScreenshotScenario {
   readonly fullPage: boolean;
   readonly captureTarget?: ScreenshotCaptureTarget;
   readonly captureSelector?: string;
+  /** Ends the picture just above this element; everything below is cut. */
+  readonly cropAboveSelector?: string;
   readonly interaction?: ScreenshotInteraction;
   readonly publicExportPath?: string;
   /**

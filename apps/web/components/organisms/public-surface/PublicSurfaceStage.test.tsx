@@ -20,6 +20,18 @@ describe('PublicSurfaceStage', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('drops the card chrome and gradient without a frame', async () => {
+    const { container } = render(
+      <PublicSurfaceStage frame='none'>
+        <h1>Tim White</h1>
+      </PublicSurfaceStage>
+    );
+    const panel = screen.getByRole('main').firstElementChild;
+    expect(panel).not.toHaveClass('md:border');
+    expect(panel?.firstElementChild).toBe(screen.getByRole('heading'));
+    await expectNoA11yViolations(container);
+  });
+
   it('renders the after-panel footer below the card, outside it', async () => {
     const { container } = render(
       <PublicSurfaceStage afterPanel={<p>Powered by Jovie</p>}>

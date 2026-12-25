@@ -43,8 +43,9 @@ if (baseUrl === 'https://jov.ie' && expectedSha) {
     });
 
     await page.goto('/start', { waitUntil: 'domcontentloaded' });
-    const composer = page.getByRole('textbox').first();
-    await expect(composer).toBeVisible();
+    // A blank /start opens the Who are you? step (JOV-17962).
+    const scratch = page.getByTestId('onboarding-who-scratch');
+    await expect(scratch).toBeEnabled();
 
     const chatResponse = page.waitForResponse(
       response =>
@@ -52,8 +53,7 @@ if (baseUrl === 'https://jov.ie' && expectedSha) {
         response.request().method() === 'POST',
       { timeout: 60_000 }
     );
-    await composer.fill('I make music in Austin');
-    await composer.press('Enter');
+    await scratch.click();
 
     const startError = page.getByText("We couldn't start your chat");
     let response;

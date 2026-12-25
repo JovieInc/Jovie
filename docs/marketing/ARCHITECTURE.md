@@ -106,7 +106,7 @@ variant-explosion failure mode (245 heroes, 311 features).
 ```
 variant = { layout, media, mediaPosition?, columns?, density?, alignment? }
 variant id DERIVED mechanically: {layout}[-{media}[-{mediaPosition}]][-{columns}{density?}]
-examples: hero/centered-phone, feature-grid/3-large, feature-split/screenshot-right
+examples: hero/centered-stage, feature-grid/3-large, feature-split/screenshot-right
 ```
 
 Per-section legal subsets keep the space small. Every section has exactly one

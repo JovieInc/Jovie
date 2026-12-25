@@ -181,6 +181,13 @@
       "tables": ["tourDates"]
     },
     {
+      "id": "audience.signup",
+      "entity": "audience member",
+      "module": "apps/web/lib/audience/fan-identity.ts",
+      "exports": ["fanSignupQuery", "fanNameQuery"],
+      "tables": ["audienceMembers"]
+    },
+    {
       "id": "subscriptions",
       "entity": "contact/audience/subscription",
       "module": "apps/web/lib/notifications/domain.ts",
@@ -267,6 +274,20 @@
         "withdrawExpiredOrdinaryRunProfiles",
         "completeOrdinaryRunInvalidation"
       ],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "claim.decision-lease",
+      "entity": "claim decision lease",
+      "module": "apps/web/lib/claim/claim-decision-lease.server.ts",
+      "exports": ["reserveClaimDecision", "releaseClaimDecision"],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "claim.record",
+      "entity": "claim record",
+      "module": "apps/web/lib/claim/claim-record-store.server.ts",
+      "exports": ["persistClaimChange"],
       "tables": ["creatorProfiles"]
     },
     {

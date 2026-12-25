@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { dspArtistMatches } from '@/lib/db/schema/dsp-enrichment';
 import { leads } from '@/lib/db/schema/leads';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { getRegistryEntry } from '@/lib/dsp-registry';
 import { isCoreSocialHtmlHost } from '@/lib/ingestion/social-html-policy';
 import type {
   PresenceBuildArtifact,
@@ -174,15 +175,21 @@ export async function buildLinkDriftInput(
   };
 }
 
-const DSP_PLATFORMS: Readonly<Record<string, LinkPlatform>> = {
-  spotify: 'spotify',
-  apple_music: 'apple_music',
-  deezer: 'deezer',
-  youtube_music: 'youtube',
-  soundcloud: 'soundcloud',
-  tidal: 'tidal',
-  amazon_music: 'amazon_music',
-};
+const DSP_LINK_PLATFORMS = new Set<LinkPlatform>([
+  'spotify',
+  'apple_music',
+  'deezer',
+  'soundcloud',
+  'tidal',
+  'amazon_music',
+]);
+
+function linkPlatformForProvider(providerId: string): LinkPlatform | undefined {
+  if (providerId === 'youtube_music') return 'youtube';
+  if (!getRegistryEntry(providerId)) return undefined;
+  if (!DSP_LINK_PLATFORMS.has(providerId as LinkPlatform)) return undefined;
+  return providerId as LinkPlatform;
+}
 
 /** The stored bio page and DSP profiles for a profile, or null. */
 export async function loadLinkDriftSource(
@@ -242,7 +249,7 @@ export async function loadLinkDriftSource(
       ? [{ platform: 'spotify' as const, url: profile.spotifyUrl }]
       : []),
     ...matches.flatMap(match => {
-      const platform = DSP_PLATFORMS[match.providerId];
+      const platform = linkPlatformForProvider(match.providerId);
       return platform && match.url ? [{ platform, url: match.url }] : [];
     }),
   ];

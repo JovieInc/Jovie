@@ -279,11 +279,8 @@ test('fences respect delimiter type and length, including embedded shorter fence
   );
 });
 
-test('the committed quote and intentional negative assertion do not exempt neighboring typos', () => {
-  for (const file of [
-    'canon/PRODUCT.md',
-    'apps/web/tests/unit/marketing/header-brand-config.test.ts',
-  ]) {
+test('the committed quote does not exempt neighboring typos', () => {
+  for (const file of ['canon/PRODUCT.md']) {
     const e = EXCEPTIONS.find(e => e.file === file);
     assert.ok(e.reason.trim());
     assert.deepEqual(

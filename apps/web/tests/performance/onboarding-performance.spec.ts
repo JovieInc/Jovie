@@ -111,10 +111,8 @@ test.describe('Onboarding Performance', () => {
   test('handle validation debouncing works efficiently', async ({ page }) => {
     await page.goto('/start', { waitUntil: 'domcontentloaded' });
 
-    // Find chat composer (canonical onboarding is now chat-first).
-    const handleInput = page
-      .locator('[aria-label="Chat Message Input"]')
-      .first();
+    // A blank /start opens the Who are you? step (JOV-17962).
+    const handleInput = page.locator('[data-onboarding-who-input]');
 
     if (await handleInput.isVisible()) {
       const startTime = Date.now();

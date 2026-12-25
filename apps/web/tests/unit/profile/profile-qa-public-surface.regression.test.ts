@@ -25,13 +25,16 @@ describe('public profile QA regressions', () => {
     expect(header).not.toContain('location');
   });
 
-  it('reserves extra tab-bar clearance so Music rows are not clipped', () => {
+  it('keeps the last Music rows clear of any bottom layer', () => {
     // Regression: ISSUE-001 — last Music rows sat under the floating tab bar
     // Found by /qa on 2026-08-17
     // Report: .gstack/qa-reports/qa-report-localhost-3100-2026-08-17.md
+    // JOV-17936 moved the tabs into the page, so no layer floats over the
+    // rows; the scroll region still clears the home indicator.
     const source = readRepoFile('styles/design-system.css');
+    expect(source).not.toMatch(/\.profile-floating-tab-bar/);
     expect(source).toMatch(
-      /--profile-bottom-nav-height:\s*calc\(\s*var\(--space-8\)[\s\S]{0,160}?var\(--space-6\)\s*\)/
+      /--profile-bottom-nav-height:\s*calc\(\s*max\(var\(--space-4\), env\(safe-area-inset-bottom\)\)/
     );
   });
 

@@ -21,15 +21,21 @@ import {
   SHELL_RAIL_ALLOCATION,
   SHELL_RAIL_LABEL,
 } from '@/components/shell/rail-motion';
+import { SidebarContextualIndex } from '@/components/shell/SidebarContextualIndex';
 import { SidebarHeaderActions } from '@/components/shell/SidebarHeaderActions';
 import {
   getSidebarNavIconClassName,
   getSidebarNavRowClassName,
 } from '@/components/shell/SidebarNavItem';
+import { SidebarSearchRow } from '@/components/shell/SidebarSearchRow';
 import { SidebarDockStatusProvider } from '@/components/shell/sidebar-dock-status';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
-import { useShellSidebarOverride } from '@/contexts/ShellSidebarOverrideContext';
+import {
+  useShellContextualIndex,
+  useShellSidebarOverride,
+} from '@/contexts/ShellSidebarOverrideContext';
 import { DashboardNav } from '@/features/dashboard/dashboard-nav';
+import { ClaimStatusLink } from '@/features/dashboard/molecules/ClaimStatusLink';
 import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCompletionCard';
 import { useProfileData } from '@/hooks/useProfileData';
 import { usesElectronPenTitlebarHeader } from '@/lib/app-shell/electron-pen-titlebar';
@@ -84,9 +90,6 @@ function SidebarHeaderNav({
 
   return (
     <div className='flex w-full items-center' data-sidebar-brand-row='true'>
-      {/* Keep the canonical brand painted; only its labels and secondary
-          actions stage out. The icon and toggle both fit the 52px rail. */}
-      {/* The rail's header row keeps only the collapse control. */}
       <div
         className='min-w-0 flex-1'
         data-sidebar-brand-slot={isRouteSidebar ? undefined : ''}
@@ -139,7 +142,6 @@ function SidebarHeaderNav({
         showActions={headerOwnsInbox && !isRouteSidebar}
         headerOwnsCollapsedToggle={headerOwnsCollapsedToggle}
         inboxNavigation={inboxNavigation}
-        titlebarOwnsBell={hidePenSidebarHeader}
       />
     </div>
   );
@@ -159,10 +161,18 @@ export function UnifiedSidebar({
   const {
     user,
     profileCompletion,
+    claimStage,
     selectedProfile: dockProfile,
   } = useDashboardData();
   const sidebarOverride = useShellSidebarOverride();
+  const registeredIndex = useShellContextualIndex();
   const { state: sidebarState, isMobile } = useSidebar();
+  // A contextual index needs the open desktop sidebar; folded or on a phone
+  // the ordinary rail shows and the page keeps its own list.
+  const contextualIndex =
+    registeredIndex && !isMobile && sidebarState === 'open'
+      ? registeredIndex
+      : null;
   const pathname = usePathname();
   const isDemoRoute = isDemoRoutePath(pathname);
   const isInSettings = section === 'settings';
@@ -190,18 +200,17 @@ export function UnifiedSidebar({
   const isSidebarCollapsed = sidebarState === 'closed';
   // JOV-8137: the completion widget persists on every page's sidebar until
   // the profile hits 100%, then disappears. Missing data reads as complete.
+  const showCreatorCards =
+    !isOperatorSection && !isRouteSidebar && !isDemoRoute && !contextualIndex;
   const showProfileCompletionWidget =
-    !isOperatorSection &&
-    !isRouteSidebar &&
-    !isDemoRoute &&
-    (profileCompletion?.percentage ?? 100) < 100;
+    showCreatorCards && (profileCompletion?.percentage ?? 100) < 100;
 
   return (
     <Sidebar
       variant='sidebar'
       data-shell-rail-motion='left'
       data-pen-sidebar={penRail || undefined}
-      collapsible='icon'
+      collapsible='offcanvas'
       className={cn(
         'bg-base',
         '[--sidebar-width:var(--app-shell-sidebar-width)]',
@@ -268,6 +277,9 @@ export function UnifiedSidebar({
             )}
           >
             <SidebarGroupContent className='flex min-h-0 flex-1 flex-col'>
+              {penRail && !isRouteSidebar && !contextualIndex ? (
+                <SidebarSearchRow />
+              ) : null}
               {section === 'ov' ? (
                 <DashboardNav
                   penRail={penRail}
@@ -290,6 +302,18 @@ export function UnifiedSidebar({
                 </div>
               ) : sidebarOverride ? (
                 sidebarOverride.content
+              ) : contextualIndex ? (
+                <SidebarContextualIndex
+                  search={contextualIndex.search}
+                  nav={
+                    <DashboardNav
+                      penRail={penRail}
+                      headerOwnsInbox={headerOwnsInbox}
+                    />
+                  }
+                >
+                  {contextualIndex.content}
+                </SidebarContextualIndex>
               ) : (
                 <DashboardNav
                   penRail={penRail}
@@ -302,6 +326,11 @@ export function UnifiedSidebar({
               )}
             </SidebarGroupContent>
           </SidebarGroup>
+          {showCreatorCards && claimStage && claimStage !== 'approved' ? (
+            <div className='group-data-[collapsible=icon]:hidden px-(--app-shell-sidebar-inset)'>
+              <ClaimStatusLink stage={claimStage} />
+            </div>
+          ) : null}
           {/* JOV-8137: the completion widget persists on every page's sidebar
         until the profile hits 100% — it hides itself once complete. */}
           {showProfileCompletionWidget ? (

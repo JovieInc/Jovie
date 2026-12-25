@@ -52,7 +52,10 @@ import {
   preparePreviewOnboarding,
 } from './helpers/golden-path-preview';
 import { interceptGoldenPathTrackingCalls } from './helpers/golden-path-tracking';
-import { expectPreviewIsReal } from './helpers/preview-media-quality';
+import {
+  expectMusicStepIsReal,
+  readMusicStepText,
+} from './helpers/preview-media-quality';
 import {
   installRuntimeAutomationBypass,
   resetAuthStatePreservingOnboardingSession,
@@ -594,22 +597,29 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
       .toBe('1');
   }
   const input = page.locator('[aria-label="Chat message input" i]');
-  await expect(input).toBeVisible({ timeout: 30_000 });
-  await expect(input).toBeEditable({ timeout: 60_000 });
+  // An opener that asks for the artist lands on step 1 (JOV-17962).
+  const whoInput = page.locator('[data-onboarding-who-input]');
+  const anyInput = input.or(whoInput);
+  await expect(anyInput).toBeVisible({ timeout: 30_000 });
+  await expect(anyInput).toBeEditable({ timeout: 60_000 });
   await captureBranch(page, 'new-empty');
+  const musicConfirm = page.getByTestId('onboarding-music-confirm');
   const sendButton = page.getByRole('button', { name: 'Send message' });
   const sendChatMessage = async (text: string) => {
-    await fillControlledInputUntilEnabled(input, sendButton, text);
+    const onWhoStep = await whoInput.isVisible();
+    if (onWhoStep) await whoInput.fill(text);
+    else await fillControlledInputUntilEnabled(input, sendButton, text);
     const [response] = await Promise.all([
       page.waitForResponse(
         candidate =>
           candidate.request().method() === 'POST' &&
           new URL(candidate.url()).pathname === '/api/chat'
       ),
-      sendButton.click(),
+      onWhoStep ? whoInput.press('Enter') : sendButton.click(),
     ]);
     expect(response.status()).toBe(200);
-    await expect(input).toBeEditable({ timeout: 60_000 });
+    // An artist opens step 2, which answers with a button, not a field.
+    await expect(input.or(musicConfirm)).toBeEnabled({ timeout: 60_000 });
     return response;
   };
 
@@ -620,28 +630,21 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   expect(artistResponse.headers()['x-onboarding-fallback']).toMatch(
     /^confirm_artist:/
   );
-  await expect(
-    page
-      .getByText(TEST_SPOTIFY_ARTIST.name, { exact: true })
-      .filter({ visible: true })
-      .first(),
-    'Real Spotify artist confirmation did not render the resolved identity'
-  ).toBeVisible({ timeout: 60_000 });
 
-  // JOV-9758 guard: value before paywall. The preview shows a real release,
-  // a painted portrait and artwork, and no forced caps, before any pricing.
-  const previewRail = page
-    .locator('[data-testid="onboarding-profile-rail"]')
-    .filter({ visible: true })
-    .first();
+  // JOV-9758 guard: value before paywall. Step 2 names the resolved artist and
+  // shows painted covers of real releases before any pricing.
+  const musicStep = page
+    .getByTestId('onboarding-music-step')
+    .filter({ visible: true });
   await expect
     .poll(
       async () =>
-        Number((await previewRail.getAttribute('data-catalog-releases')) ?? 0),
-      { message: 'Preview showed no real catalog release', timeout: 60_000 }
+        Number((await musicStep.getAttribute('data-catalog-releases')) ?? 0),
+      { message: 'Step 2 showed no real catalog release', timeout: 60_000 }
     )
     .toBeGreaterThanOrEqual(1);
-  await expectPreviewIsReal(page.locator('main'), previewRail);
+  await expectMusicStepIsReal(musicStep, TEST_SPOTIFY_ARTIST.name, 1);
+  const previewText = await readMusicStepText(musicStep);
   expect(
     await page.locator('a[href^="/onboarding/checkout"]').count(),
     'A pricing step rendered before the catalog preview'
@@ -649,18 +652,15 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   expect(new URL(page.url()).pathname).not.toBe('/onboarding/checkout');
   await captureKeyframe(page, 'catalog-preview');
   await captureBranch(page, 'catalog');
+  await musicConfirm.click();
 
-  const handleResponse = await sendChatMessage('Set my profile handle');
-  expect(handleResponse.headers()['x-onboarding-fallback']).toMatch(/^handle:/);
-  const handleCard = page.getByTestId('onboarding-handle-check');
-  await expect(handleCard).toBeVisible({ timeout: 60_000 });
-  // Pen R6As7U: the field sits behind an explicit Change Handle action.
-  await handleCard.getByTestId('onboarding-edit-handle').click();
-  await handleCard.getByLabel('Edit Proposed Handle').fill(handle);
-  await expect(handleCard.getByText('is available')).toBeVisible({
+  const addressStep = page.getByTestId('onboarding-address-step');
+  await expect(addressStep).toBeVisible({ timeout: 60_000 });
+  await addressStep.getByLabel('Your Address').fill(handle);
+  await expect(addressStep.getByText('It’s yours if you want it')).toBeVisible({
     timeout: 30_000,
   });
-  const confirmHandle = handleCard.getByTestId('onboarding-confirm-handle');
+  const confirmHandle = addressStep.getByTestId('onboarding-confirm-handle');
   await expect(confirmHandle).toBeEnabled({ timeout: 30_000 });
   await captureBranch(page, 'claim-handle');
   const [confirmedHandleResponse] = await Promise.all([
@@ -763,7 +763,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
     .toBe(handle);
   await expect(input).toHaveAttribute('placeholder', 'Reply to Jovie…');
 
-  return conversationId;
+  return { conversationId, previewText };
 }
 
 async function createFreshUser(page: Page, lockedHandle: string) {
@@ -910,39 +910,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // STEP 2: Start the canonical anonymous chat journey
     const randomSuffix = Math.random().toString(36).slice(2, 8);
     const uniqueHandle = `t${Date.now().toString(36)}${randomSuffix}`;
-    const conversationId = await driveAnonymousOnboardingJourney(
-      page,
-      uniqueHandle
-    );
-    // The real /start rail must expose its full preview at the hosted desktop
-    // viewport, regardless of the selected artist's optional enrichment copy.
-    const profilePreview = page.getByTestId('onboarding-profile-rail');
-    const importedPreviewText = await profilePreview.innerText();
+    const { conversationId, previewText } =
+      await driveAnonymousOnboardingJourney(page, uniqueHandle);
     const onboardingCookies = (await page.context().cookies()).filter(
       cookie => cookie.name === 'jovie_onboarding_session'
     );
-    await expect(profilePreview).toBeInViewport({ ratio: 1 });
-    await profilePreview.focus();
-    await expect(profilePreview).toBeFocused();
-    await page.keyboard.press('End');
-    await expect
-      .poll(
-        () =>
-          profilePreview.evaluate(element =>
-            Math.abs(
-              element.scrollHeight - element.clientHeight - element.scrollTop
-            )
-          ),
-        { message: 'Preview bottom remains unreachable after pressing End' }
-      )
-      .toBeLessThanOrEqual(1);
-    await page.keyboard.press('Home');
-    await expect(
-      profilePreview.getByTestId('onboarding-profile-preview-badge')
-    ).toBeInViewport({ ratio: 1 });
-    await profilePreview.evaluate(element => {
-      if (element instanceof HTMLElement) element.blur();
-    });
     await captureKeyframe(page, 'anonymous-chat');
 
     // STEP 3: Create account
@@ -1162,7 +1134,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
         profileId,
         spotifyArtistId: TEST_SPOTIFY_ARTIST.id,
         artistName: TEST_SPOTIFY_ARTIST.name,
-        previewText: importedPreviewText,
+        previewText,
         importedReleaseTitle: String(importedRelease.title),
         onboardingCookies,
       });

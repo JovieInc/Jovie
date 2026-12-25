@@ -37,6 +37,7 @@ const hoisted = vi.hoisted(() => {
     countFromMock,
     countWhereMock,
     captureErrorMock: vi.fn(),
+    loggerErrorMock: vi.fn(),
     ensureChatWorkRecordMock: vi.fn().mockResolvedValue(null),
   };
 });
@@ -108,12 +109,18 @@ vi.mock('@/lib/error-tracking', () => ({
 }));
 
 vi.mock('@/lib/utils/logger', () => ({
-  logger: { error: vi.fn() },
+  logger: { error: hoisted.loggerErrorMock },
 }));
 
-vi.mock('@/app/api/chat/session-error-response', () => ({
-  getSessionErrorResponse: vi.fn().mockReturnValue(null),
-}));
+function signedInWithoutProfile(options?: { requireProfile?: boolean }) {
+  if (options?.requireProfile) throw new TypeError('Profile not found');
+  return { user: { id: 'user_123' }, profile: null };
+}
+
+function expectNoErrorReport() {
+  expect(hoisted.loggerErrorMock).not.toHaveBeenCalled();
+  expect(hoisted.captureErrorMock).not.toHaveBeenCalled();
+}
 
 describe('GET /api/chat/conversations', () => {
   beforeEach(() => {
@@ -125,30 +132,28 @@ describe('GET /api/chat/conversations', () => {
       new TypeError('Unauthorized')
     );
 
-    const mod = await import('@/app/api/chat/session-error-response');
-    const { getSessionErrorResponse } = mod as unknown as {
-      getSessionErrorResponse: ReturnType<typeof vi.fn>;
-    };
-    const { NextResponse } = await import('next/server');
-    getSessionErrorResponse.mockReturnValueOnce(
-      NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const { GET } = await import('@/app/api/chat/conversations/route');
+    const request = new Request('http://localhost/api/chat/conversations');
+    const response = await GET(request);
+
+    expect(response.status).toBe(401);
+    expectNoErrorReport();
+  });
+
+  it('returns an empty list without querying or logging before an artist profile exists', async () => {
+    hoisted.getSessionContextMock.mockImplementationOnce(
+      signedInWithoutProfile
     );
 
     const { GET } = await import('@/app/api/chat/conversations/route');
     const request = new Request('http://localhost/api/chat/conversations');
     const response = await GET(request);
 
-    expect(response.status).toBe(401);
-  });
-
-  it('returns 404 when no profile', async () => {
-    hoisted.getSessionContextMock.mockResolvedValue({ profile: null });
-
-    const { GET } = await import('@/app/api/chat/conversations/route');
-    const request = new Request('http://localhost/api/chat/conversations');
-    const response = await GET(request);
-
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ conversations: [] });
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(hoisted.selectMock).not.toHaveBeenCalled();
+    expectNoErrorReport();
   });
 
   it('returns conversations list for authenticated user', async () => {
@@ -197,14 +202,26 @@ describe('GET /api/chat/conversations', () => {
     expect(hoisted.selectOrderByMock).toHaveBeenCalled();
   });
 
-  it('returns 500 on unexpected error', async () => {
-    hoisted.getSessionContextMock.mockRejectedValue(new Error('DB error'));
+  it('reports a failed conversation query once and returns 500', async () => {
+    const failure = new Error('DB error');
+    hoisted.getSessionContextMock.mockResolvedValueOnce({
+      user: { id: 'user_123' },
+      profile: { id: 'profile_123' },
+    });
+    hoisted.selectLimitMock.mockRejectedValueOnce(failure);
 
     const { GET } = await import('@/app/api/chat/conversations/route');
     const request = new Request('http://localhost/api/chat/conversations');
     const response = await GET(request);
 
     expect(response.status).toBe(500);
+    expect(hoisted.captureErrorMock).toHaveBeenCalledTimes(1);
+    expect(hoisted.captureErrorMock).toHaveBeenCalledWith(
+      'Failed to list conversations',
+      failure,
+      { route: '/api/chat/conversations', method: 'GET' }
+    );
+    expect(hoisted.loggerErrorMock).not.toHaveBeenCalled();
   });
 });
 
@@ -218,15 +235,6 @@ describe('POST /api/chat/conversations', () => {
       new TypeError('Unauthorized')
     );
 
-    const mod = await import('@/app/api/chat/session-error-response');
-    const { getSessionErrorResponse } = mod as unknown as {
-      getSessionErrorResponse: ReturnType<typeof vi.fn>;
-    };
-    const { NextResponse } = await import('next/server');
-    getSessionErrorResponse.mockReturnValueOnce(
-      NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    );
-
     const { POST } = await import('@/app/api/chat/conversations/route');
     const request = new Request('http://localhost/api/chat/conversations', {
       method: 'POST',
@@ -236,13 +244,13 @@ describe('POST /api/chat/conversations', () => {
     const response = await POST(request);
 
     expect(response.status).toBe(401);
+    expectNoErrorReport();
   });
 
   it('returns 404 when no profile', async () => {
-    hoisted.getSessionContextMock.mockResolvedValue({
-      user: { id: 'user_123' },
-      profile: null,
-    });
+    hoisted.getSessionContextMock.mockImplementationOnce(
+      signedInWithoutProfile
+    );
 
     const { POST } = await import('@/app/api/chat/conversations/route');
     const request = new Request('http://localhost/api/chat/conversations', {
@@ -252,6 +260,7 @@ describe('POST /api/chat/conversations', () => {
     const response = await POST(request);
 
     expect(response.status).toBe(404);
+    expectNoErrorReport();
   });
 
   it('creates conversation and returns 201', async () => {

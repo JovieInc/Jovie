@@ -184,11 +184,11 @@ function MarketingHeroTitle({
       id={id}
       data-testid={testId}
       className={cn(
-        maxLines === 'none'
-          ? undefined
-          : maxLines === 3
-            ? 'line-clamp-3'
-            : 'line-clamp-2',
+        maxLines === 3
+          ? 'line-clamp-3'
+          : maxLines === 2
+            ? 'marketing-h1-max-two-lines'
+            : undefined,
         className
       )}
       style={
@@ -319,10 +319,7 @@ function MarketingHeroContent({
             <MarketingHeroTitle
               id={headingId}
               maxLines={headlineMaxLines}
-              className={cn(
-                'marketing-hero-headline',
-                headlineMaxLines === 2 && 'marketing-h1-max-two-lines'
-              )}
+              className='marketing-hero-headline'
             >
               {headline}
             </MarketingHeroTitle>
@@ -408,7 +405,6 @@ function MarketingHeroLanding({
               maxLines={headlineMaxLines}
               className={cn(
                 'marketing-h1-linear mt-5 text-primary-token',
-                headlineMaxLines === 2 && 'marketing-h1-max-two-lines',
                 titleClassName
               )}
             >

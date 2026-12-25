@@ -45,8 +45,12 @@ it.each(['pull_request', 'merge_group', 'push'])(
             'runner-routing-python',
           ]
         : [];
+    const [first, ...rest] = workflowGuards;
+    const deadEventJobs = event === 'pull_request' ? ['dead-event-jobs'] : [];
     expect(selected(event, [workflow])).toEqual([
-      ...workflowGuards,
+      first,
+      ...deadEventJobs,
+      ...rest,
       ...prOnlyGuards,
     ]);
   }

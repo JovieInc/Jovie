@@ -1,10 +1,18 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { ArtistProfileOutcomePay } from './ArtistProfileOutcomePay';
 import { ArtistProfileOutcomesCarousel } from './ArtistProfileOutcomesCarousel';
 
 const OUTCOMES = ARTIST_PROFILE_COPY.outcomes;
+const PHONES = {
+  modes: ARTIST_PROFILE_COPY.adaptive.modes,
+  paySheet: <ArtistProfileOutcomePay />,
+};
+
+// The pay sheet loads on demand; have it ready before the first render.
+beforeAll(() => import('../PaySheetPreview'));
 
 describe('ArtistProfileOutcomesCarousel', () => {
   it('renders at most four outcome rows under the header without step numerals', async () => {
@@ -73,6 +81,37 @@ describe('ArtistProfileOutcomesCarousel', () => {
     expect(
       screen.getByRole('heading', { name: 'مبني حول نتائج الجمهور.' })
     ).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('shows Support as the live pay sheet for the demo artist, never a real person', async () => {
+    const { container } = render(
+      <ArtistProfileOutcomesCarousel
+        outcomes={ARTIST_PROFILE_COPY.outcomes}
+        phones={PHONES}
+      />
+    );
+    const support = await screen.findByRole('img', { name: /^The pay screen/ });
+    expect(support).toHaveTextContent('Pay Ivo Lindqvist');
+    expect(container.innerHTML).not.toMatch(/tim-white|Tim White/);
+  });
+
+  it('shows each outcome as the profile state that delivers it, with no rules between', async () => {
+    const { container } = render(
+      <ArtistProfileOutcomesCarousel
+        outcomes={ARTIST_PROFILE_COPY.outcomes}
+        phones={PHONES}
+      />
+    );
+    expect(
+      screen.getByTestId('marketing-section-feature-grid')
+    ).toHaveAttribute('data-marketing-variant', '4-equal');
+    const cards = screen.getAllByTestId('artist-profile-outcome-card');
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      expect(within(card).getAllByRole('img')).toHaveLength(1);
+      expect(card.className).not.toMatch(/border|divide/);
+    }
     await expectNoA11yViolations(container);
   });
 });

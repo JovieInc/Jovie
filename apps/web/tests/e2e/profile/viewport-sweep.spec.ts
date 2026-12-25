@@ -16,6 +16,8 @@
  *   - continuous resize: load wide, step the viewport down and back up in
  *     40px steps WITHOUT reloading, audit after every step.
  *   - golden-path public pages (/, /start, /signin, /signup, /pricing).
+ *   - phone Home order (JOV-17936): tabs above the featured card at 320, 390
+ *     and 430, for a full catalog, one release and no releases.
  *
  * Every width/state also writes <width>-<state>.png under
  * test-results/viewport-sweep-shots/ (uploaded as a CI artifact) so before and
@@ -26,22 +28,26 @@
  * profile does not offer (e.g. Pay on a profile without tipping) are recorded
  * as `state-unavailable` annotations rather than silently dropped.
  */
-import { mkdir } from 'node:fs/promises';
-import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import {
   prepareProfileState,
   profileStates,
 } from '../../product-screenshots/route-dom-certification-support';
 import { getOverflowingElements } from '../utils/mobile-overflow';
+import {
+  auditProfileHomeOrder,
+  readProfileHomeGeometry,
+} from '../utils/profile-home-order-audit';
 import { installPublicRouteMocks } from '../utils/public-surface-helpers';
 import { auditCoverAccentLine } from '../utils/viewport-sweep-accent-audit';
-import {
-  auditViewport,
-  settleViewport,
-  type ViewportSweepViolation,
-} from '../utils/viewport-sweep-audit';
+import { auditViewport, settleViewport } from '../utils/viewport-sweep-audit';
 import { auditColumnGaps } from '../utils/viewport-sweep-column-gap-audit';
+import {
+  createCollector,
+  format,
+  openProfile,
+  shot,
+} from '../utils/viewport-sweep-harness';
 import { auditOverlay } from '../utils/viewport-sweep-overlay-audit';
 import {
   chunkSteps,
@@ -54,8 +60,6 @@ import {
 } from '../utils/viewport-sweep-plan';
 
 test.use({ storageState: { cookies: [], origins: [] } });
-
-const SHOT_DIR = path.resolve('test-results/viewport-sweep-shots');
 
 const PROFILE_VARIANTS = {
   claimed: '/renders/profile-admission?layout=public&state=claimed',
@@ -83,62 +87,6 @@ const GOLDEN_RESIZE_SEGMENT_SIZE = 5;
 const TAB_STATES = profileStates.filter(
   s => s.kind === 'tab' && s.trigger !== 'Events'
 );
-
-async function shot(
-  page: Page,
-  width: number,
-  state: string,
-  fullPage = false
-) {
-  await mkdir(SHOT_DIR, { recursive: true });
-  await page.screenshot({
-    path: path.join(SHOT_DIR, `${width}-${state}.png`),
-    fullPage,
-  });
-}
-
-type SweepFinding = Pick<ViewportSweepViolation, 'detail'> & {
-  readonly code: string;
-};
-
-function format(label: string, violations: readonly SweepFinding[]) {
-  return violations.length === 0
-    ? ''
-    : `${label}\n${violations.map(v => `  [${v.code}] ${v.detail}`).join('\n')}`;
-}
-
-/** Collect every failure of a test, then fail once with all of them. */
-function createCollector() {
-  const failures: string[] = [];
-  return {
-    add(label: string, violations: readonly SweepFinding[]) {
-      const text = format(label, violations);
-      if (text) failures.push(text);
-    },
-    addText(text: string) {
-      failures.push(text);
-    },
-    assertClean() {
-      expect(failures, failures.join('\n\n')).toEqual([]);
-    },
-  };
-}
-
-async function openProfile(page: Page, url: string, width: number) {
-  await installPublicRouteMocks(page);
-  await page.setViewportSize({ width, height: SWEEP_HEIGHT });
-  const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
-  expect(response?.status()).toBe(200);
-  await expect(page.getByTestId('public-profile-layout-shell')).toBeVisible();
-  await expect(
-    page
-      .locator(
-        '[data-testid="profile-compact-shell"][data-interactive-ready="true"], [data-testid="profile-desktop-surface"][data-interactive-ready="true"]'
-      )
-      .first()
-  ).toBeVisible();
-  await settleViewport(page);
-}
 
 async function auditProfileNow(
   page: Page,
@@ -325,6 +273,70 @@ test.describe('viewport sweep: public profile', () => {
       });
     }
   }
+});
+
+test.describe('viewport sweep: phone Home order (JOV-17936)', () => {
+  const CATALOGS = [
+    { id: 'full', query: '' },
+    { id: 'one-release', query: '&releases=one' },
+    { id: 'no-releases', query: '&releases=none' },
+  ] as const;
+
+  for (const width of [320, 390, 430] as const) {
+    for (const catalog of CATALOGS) {
+      test(`tabs sit above the card at ${width}px (${catalog.id})`, async ({
+        page,
+      }) => {
+        await openProfile(
+          page,
+          `${PROFILE_VARIANTS.claimed}${catalog.query}`,
+          width
+        );
+        const geometry = await readProfileHomeGeometry(page);
+        const violations = auditProfileHomeOrder(geometry);
+        expect(
+          violations,
+          format(`${catalog.id} ${width}px`, violations)
+        ).toEqual([]);
+        // The card always has a subject here (release, else the next show
+        // or tip); only a real catalog adds rows under it. Home is the top
+        // of Music, so those rows are the Music list (JOV-18075).
+        expect(geometry.card).not.toBeNull();
+        await expect(
+          page
+            .getByTestId('profile-tab-pane-listen')
+            .getByTestId('profile-primary-tab-releases')
+        ).toHaveCount(catalog.id === 'full' ? 1 : 0);
+        await expect(
+          page.getByTestId('profile-home-more-releases')
+        ).toHaveCount(0);
+        await shot(page, width, `home-order-${catalog.id}`);
+      });
+    }
+  }
+
+  test('each tab still works by keyboard, link and back at 390px', async ({
+    page,
+  }) => {
+    await openProfile(page, PROFILE_VARIANTS.claimed, 390);
+    const nav = page.getByTestId('profile-bottom-nav');
+    const music = nav.getByRole('button', { name: 'Music', exact: true });
+    await music.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/mode=listen/);
+    await expect(music).toHaveAttribute('aria-current', 'page');
+
+    await nav.getByRole('button', { name: 'About', exact: true }).click();
+    await expect(page).toHaveURL(/mode=about/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/mode=listen/);
+    await expect(music).toHaveAttribute('aria-current', 'page');
+    await page.goBack();
+    await expect(
+      nav.getByRole('button', { name: 'Home', exact: true })
+    ).toHaveAttribute('aria-current', 'page');
+  });
 });
 
 test.describe('profile overflow keyboard', () => {

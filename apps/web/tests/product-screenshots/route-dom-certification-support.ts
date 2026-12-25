@@ -10,6 +10,7 @@ import {
   type RouteDomFindingKind,
 } from '../e2e/utils/route-dom-detector';
 import { requireExactNavigationOrigin } from '../helpers/vercel-preview';
+import { profilePrimaryTab } from './profile-primary-tab';
 
 // Shared setup for route-dom-certification.spec.ts: run configuration, the
 // marketing taste baseline, profile-state drivers and fixture builders.
@@ -149,17 +150,7 @@ export async function prepareProfileState(
   state: (typeof profileStates)[number]
 ): Promise<void> {
   if (state.kind === 'tab') {
-    // Compact tabs are buttons; desktop tabs are links to each mode's URL
-    // that select in place on a plain click (profile-desktop-navigation.ts).
-    const tab = page
-      .getByRole('navigation', { name: 'Profile Navigation' })
-      .getByRole('button', { name: state.trigger, exact: true })
-      .or(
-        page
-          .getByRole('navigation', { name: 'Profile Navigation' })
-          .getByRole('link', { name: state.trigger, exact: true })
-      )
-      .filter({ visible: true });
+    const tab = profilePrimaryTab(page, state.trigger);
     await tab.click();
     await expect(tab).toHaveAttribute('aria-current', 'page');
     return;

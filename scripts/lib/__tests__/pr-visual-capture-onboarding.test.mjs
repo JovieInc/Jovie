@@ -8,9 +8,14 @@ import {
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 
-const reviewRoutes = ['picker', 'recovery', 'waitlist-reserved'].map(
-  state => `/renders/onboarding/${state}`
-);
+const reviewRoutes = [
+  'address',
+  'live',
+  'music',
+  'picker',
+  'recovery',
+  'waitlist-reserved',
+].map(state => `/renders/onboarding/${state}`);
 
 test('the picker fixture pins existing v5 copy without inventing a script variant', () => {
   const source = file =>
@@ -97,6 +102,9 @@ test('onboarding fixes capture real stateful surfaces, not a generic homepage', 
   for (const file of [
     'apps/web/components/features/onboarding/OnboardingShell.tsx',
     'apps/web/components/features/onboarding/OnboardingSessionBoundary.tsx',
+    'apps/web/components/features/onboarding/OnboardingStepFrame.tsx',
+    'apps/web/components/features/onboarding/OnboardingWhoStep.tsx',
+    'apps/web/components/features/onboarding/onboardingWhoStepTurn.ts',
     'apps/web/components/features/onboarding/OnboardingSpotifyArtistPickerCard.tsx',
     'apps/web/components/features/onboarding/OnboardingToolStatusCards.tsx',
     'apps/web/components/features/onboarding/ChatProposeNextStepCard.tsx',
@@ -111,6 +119,11 @@ test('onboarding fixes capture real stateful surfaces, not a generic homepage', 
     'apps/web/lib/onboarding/claimed-state.ts',
     'apps/web/lib/onboarding/conversation.server.ts',
     'apps/web/lib/chat/onboarding-script/script.ts',
+    'apps/web/components/features/onboarding/OnboardingMusicStep.tsx',
+    'apps/web/components/features/onboarding/OnboardingAddressStep.tsx',
+    'apps/web/components/features/onboarding/onboardingAddressStepTurn.ts',
+    'apps/web/components/features/onboarding/useOnboardingAddressStep.ts',
+    'apps/web/components/features/onboarding/useOnboardingMusicStep.ts',
     'apps/web/lib/onboarding/handle-availability.ts',
   ]) {
     const result = routeChangedFiles([file]);
@@ -164,6 +177,11 @@ test('captures the actual onboarding checkout offer and requires rendered state 
   ]);
   assert.deepEqual(result.routes, [route]);
   assert.equal(result.missingCoverage, undefined);
+  const copy = routeChangedFiles([
+    'apps/web/app/onboarding/checkout/checkout-copy.ts',
+  ]);
+  assert.deepEqual(copy.routes, [route]);
+  assert.equal(copy.missingCoverage, undefined);
   assert.equal(hasOnboardingCaptureState(route, undefined), false);
   assert.equal(
     hasOnboardingCaptureState(route, {
@@ -174,7 +192,7 @@ test('captures the actual onboarding checkout offer and requires rendered state 
   );
 });
 
-test('the combined onboarding diff fits twelve captures and preserves existing routes', () => {
+test('the combined onboarding diff fits sixteen captures and preserves existing routes', () => {
   const result = routeChangedFiles([
     'apps/web/components/features/onboarding/OnboardingShell.tsx',
     'apps/web/components/features/onboarding/OnboardingChat.tsx',
@@ -203,7 +221,7 @@ test('the combined onboarding diff fits twelve captures and preserves existing r
       },
     }))
   );
-  assert.equal(captures.length, 12);
+  assert.equal(captures.length, 18);
   assert.deepEqual(
     validateCaptureManifest({ routes: result.routes, captures }),
     { ok: true, failures: [] }
@@ -322,9 +340,9 @@ test('captures require the actual state and reject stale selectable artists', as
   );
   await assert.rejects(
     prepareOnboardingCapture(
-      capturePage({ missing: 'onboarding-profile-rail' }),
-      '/renders/onboarding/picker'
+      capturePage({ missing: 'Release 1' }),
+      '/renders/onboarding/music'
     ),
-    /Missing onboarding-profile-rail/
+    /Missing Release 1/
   );
 });

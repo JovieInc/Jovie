@@ -11,7 +11,6 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     hero: HERO,
-    adaptive: ARTIST_PROFILE_COPY.adaptive,
   },
 } satisfies Meta<typeof ArtistProfileHero>;
 

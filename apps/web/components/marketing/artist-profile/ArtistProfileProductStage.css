@@ -1,0 +1,75 @@
+/* One picture that proves its heading: no frame and no box round it. */
+.ap-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  margin: clamp(var(--space-10), 5vw, var(--space-16)) auto 0;
+}
+
+.ap-stage[data-size="sheet"] img {
+  max-width: 22.375rem;
+}
+
+.ap-stage[data-size="field"] img {
+  max-width: 42rem;
+}
+
+.ap-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+/* These shots are cropped to the component itself, so the page gives them the
+   app's own surface to sit on instead of cutting them at the text. */
+.ap-stage__surface {
+  padding: clamp(var(--space-5), 3.5vw, var(--space-12));
+  border-radius: var(--system-b-radius-panel);
+  background: var(--color-surface-0);
+}
+
+.ap-stage__surface img {
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.ap-stage .ap-stage__phone-picture {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  .ap-stage[data-size="wide"] {
+    max-width: 21rem;
+  }
+
+  .ap-stage .ap-stage__wide-picture {
+    display: none;
+  }
+
+  .ap-stage .ap-stage__phone-picture {
+    display: block;
+  }
+
+  .ap-stage:not([data-size="field"]) .ap-stage__surface {
+    padding: 0;
+    background: none;
+  }
+
+  .ap-stage[data-size="wide"] .ap-stage__surface img {
+    border-radius: var(--system-b-radius-panel);
+  }
+}
+
+/* Three short beats under the setup picture, held apart by space alone. */
+.ap-how-it-works__beats {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: clamp(var(--space-10), 4vw, var(--space-12));
+}
+
+@media (min-width: 48rem) {
+  .ap-how-it-works__beats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

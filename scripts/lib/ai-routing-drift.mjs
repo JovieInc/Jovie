@@ -10,15 +10,20 @@
  */
 
 export const ROUTING_CHECK_SCHEMA = 'jovie.ai-routing-check/v1';
-/** Key name the Gateway report uses for Vercel OIDC traffic (no API key). */
+/**
+ * Key the routing uses for Gateway rows with no API key name: Vercel OIDC
+ * (sign-in) traffic from any project. The name predates Warden; most of this
+ * traffic is now Warden review, the rest Summer.
+ */
 export const OIDC_KEY = 'oidc:jovie-eve-shadow';
+const OIDC_LABEL = `Vercel OIDC sign-in traffic (${OIDC_KEY}: mostly Warden, also Summer)`;
 const UNDECLARED_KEY_USD_PER_DAY = 0.05;
 const UNDECLARED_MODEL_USD_PER_DAY = 0.02;
 
-const round = (n, digits = 2) =>
+export const round = (n, digits = 2) =>
   Number.isFinite(n) ? Number(n.toFixed(digits)) : null;
 
-function finding(severity, type, subject, message, extra = {}) {
+export function finding(severity, type, subject, message, extra = {}) {
   return {
     fingerprint: `ai-routing:${type}:${subject}`,
     severity,
@@ -32,6 +37,11 @@ function finding(severity, type, subject, message, extra = {}) {
 /** Report key for a row: named API keys as-is, anonymous (OIDC) rows as OIDC_KEY. */
 export function reportKey(row) {
   return row.api_key_name || row.key || OIDC_KEY;
+}
+
+/** How a report key reads in a finding: OIDC rows name who sends them, not one project. */
+export function keyLabel(key) {
+  return key === OIDC_KEY ? OIDC_LABEL : `Gateway key ${key}`;
 }
 
 /** Gateway $/day by report key, from `/v1/report?group_by=api_key_name` rows. */
@@ -264,7 +274,7 @@ export function evaluateRouting({
             'medium',
             'undeclared-gateway-key',
             key,
-            `Gateway key ${key} spends $${round(usd)}/day and no caller in routing.json declares it. Declare the caller or move it to Workers AI.`,
+            `${keyLabel(key)} spends $${round(usd)}/day and no caller in routing.json declares it. Declare the caller or move it to Workers AI.`,
             { usdPerDay: round(usd) }
           )
         );
@@ -274,7 +284,7 @@ export function evaluateRouting({
           'high',
           'gateway-over-ceiling',
           key,
-          `Gateway key ${key} spends $${round(usd)}/day, over the $${round(ceiling)}/day its declared routing allows. The documented route (workers-first or workers-ai-only) is not what is running.`,
+          `${keyLabel(key)} spends $${round(usd)}/day, over the $${round(ceiling)}/day its declared routing allows. The documented route (workers-first or workers-ai-only) is not what is running.`,
           {
             usdPerDay: round(usd),
             ceilingUsdPerDay: round(ceiling),
@@ -392,13 +402,14 @@ export function budgetExhaustedResult({ days, reason }) {
     workersAiUsdPerDay: null,
     byKey: {},
     unreferencedCeilings: [],
+    keyLimits: null,
     runwayDays: 0,
     findings: [
       finding(
         'critical',
         'gateway-runway',
         'vercel-ai-gateway-budget',
-        `AI Gateway budget exhausted (${reason}); spend report unreadable, routing drift not evaluated this run. Traffic fails over to Workers AI where a twin exists.`,
+        `AI Gateway budget exhausted (${reason}); spend report unreadable, routing drift and monthly key limits not evaluated this run. Traffic fails over to Workers AI where a twin exists.`,
         { runwayDays: 0 }
       ),
     ],

@@ -1,0 +1,283 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  MarketingFeatureHero,
+  type MarketingFeatureHeroKind,
+} from './MarketingFeatureHero';
+import {
+  MARKETING_FEATURE_HERO_BACKDROPS,
+  MarketingFeatureHeroBackdrop,
+} from './MarketingFeatureHeroBackdrop';
+
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    children,
+    prefetch: _prefetch,
+    ...props
+  }: {
+    href: string;
+    prefetch?: boolean;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+function renderHero(kind: MarketingFeatureHeroKind) {
+  return render(
+    <MarketingFeatureHero
+      kind={kind}
+      headingId='t'
+      owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+      title='DSP links'
+      support='One outbound link per service.'
+      primaryCta={{ href: '/start', label: 'Claim your profile' }}
+      quietLink={{ href: '/product', label: 'Product' }}
+      mediaTestId='media'
+      footer={<p>More copy</p>}
+    >
+      <p>Live rows</p>
+    </MarketingFeatureHero>
+  );
+}
+
+describe('MarketingFeatureHero', () => {
+  it.each(['phone', 'panel'] as const)(
+    'sets the copy before the large %s product, as one F-layout hero',
+    kind => {
+      renderHero(kind);
+      const hero = screen.getByTestId('marketing-section-hero');
+      expect(hero).toHaveAttribute(
+        'data-marketing-variant',
+        'split-screenshot-right'
+      );
+      const root = hero.closest('[data-hero-kind]');
+      expect(root).toHaveAttribute('data-hero-kind', kind);
+      expect(root).toHaveAttribute('data-accent', 'ion');
+
+      const title = within(hero).getByRole('heading', { level: 1 });
+      expect(title).toHaveClass('marketing-h1-max-two-lines');
+      expect(within(hero).getAllByRole('link')).toHaveLength(2);
+      expect(
+        within(hero).getByRole('link', { name: 'Claim your profile' })
+      ).toHaveAttribute('data-primary-action', 'true');
+
+      const media = screen.getByTestId('media');
+      expect(media).toHaveTextContent('Live rows');
+      expect(
+        title.compareDocumentPosition(media) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(screen.getByText('More copy')).toBeVisible();
+    }
+  );
+
+  it('puts a panel in one frame and a phone in the device screen', () => {
+    const { unmount } = renderHero('panel');
+    expect(screen.getByTestId('media')).toHaveClass(
+      'marketing-feature-hero__panel',
+      'marketing-rounded-frame'
+    );
+    unmount();
+    renderHero('phone');
+    expect(screen.getByTestId('media')).not.toHaveClass(
+      'marketing-rounded-frame'
+    );
+    expect(
+      screen.getByTestId('media').closest('.marketing-feature-hero__phone')
+    ).not.toBeNull();
+  });
+
+  it.each(['panel', 'wide'] as const)(
+    'takes a ready-made primary button on the %s kind',
+    kind => {
+      render(
+        <MarketingFeatureHero
+          kind={kind}
+          headingId='t'
+          owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+          title='Download'
+          support='One line.'
+          primaryCta={
+            <button type='button' data-tracking='download_mac_dmg'>
+              Download for Mac
+            </button>
+          }
+          mediaTestId='media'
+        >
+          <p>App</p>
+        </MarketingFeatureHero>
+      );
+      const hero = screen.getByTestId('marketing-section-hero');
+      expect(
+        within(hero).getByRole('button', { name: 'Download for Mac' })
+      ).toHaveAttribute('data-tracking', 'download_mac_dmg');
+      expect(within(hero).queryAllByRole('link')).toHaveLength(0);
+    }
+  );
+
+  it('centres the copy over a full-width stage for the wide kind', () => {
+    renderHero('wide');
+    const hero = screen.getByTestId('marketing-section-hero');
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
+    expect(hero.closest('[data-hero-kind]')).toBeNull();
+    expect(screen.getByTestId('media')).toHaveTextContent('Live rows');
+  });
+
+  it('opens the route kind with centred words, then the link, phone and places', () => {
+    render(
+      <MarketingFeatureHero
+        kind='route'
+        headingId='t'
+        owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+        title='Send one link. Fans pick where to listen.'
+        support='One address for the release.'
+        primaryCta={{ href: '/start', label: 'Create a Smart Link' }}
+        mediaTestId='media'
+        routeLink={<p>jov.ie/l/slow-weather</p>}
+        routePlaces={<p>Spotify, Apple Music, Deezer</p>}
+      >
+        <p>Phone</p>
+      </MarketingFeatureHero>
+    );
+    const hero = screen.getByTestId('marketing-section-hero');
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-route');
+    expect(hero.closest('[data-hero-kind]')).toHaveAttribute(
+      'data-hero-kind',
+      'route'
+    );
+    expect(hero.closest('.marketing-feature-layout')).not.toBeNull();
+    const title = within(hero).getByRole('heading', { level: 1 });
+    const link = screen.getByText('jov.ie/l/slow-weather');
+    const phone = screen.getByTestId('media');
+    const places = screen.getByText('Spotify, Apple Music, Deezer');
+    expect(
+      screen.queryByRole('link', { name: 'Create a Smart Link' })
+    ).toBeNull();
+    expect(
+      title.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      link.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      phone.compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('keeps the light origin fixed while the media grows, so it never counts as layout shift', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    );
+    const rule = css.match(/\.marketing-feature-hero__light\s*\{([^}]*)\}/);
+    const inset = rule?.[1].match(/inset:\s*([^;]+);/)?.[1].trim();
+    expect(inset).toMatch(/^calc\(-1 \* var\(--space-\d+\)\) -25% -20%$/);
+  });
+
+  it('fits the phone window between the copy and the cookie card on phones, with a fixed one-screen hero', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    );
+    const phones = css.match(
+      /@media \(max-width: 767\.98px\) \{([\s\S]*?)\n\}/
+    )?.[1];
+    expect(phones).toBeDefined();
+    expect(phones).toMatch(
+      /__section\s*\{[^}]*height: 100svh;\s*padding-bottom: var\(--cookie-banner-h, 0px\);/
+    );
+    expect(phones).not.toMatch(/min-height: 100svh|max-height: 100svh/);
+    expect(phones).toMatch(
+      /__media\s*\{\s*flex: 0 1 var\(--feature-hero-phone-show\);\s*min-height: var\(--space-32\);/
+    );
+    expect(phones).toMatch(/__phone\s*\{\s*height: auto;/);
+  });
+
+  it('swaps the soft light for the page picture when a backdrop is given', () => {
+    const { container, unmount } = renderHero('phone');
+    expect(
+      container.querySelector('.marketing-feature-hero__light')
+    ).not.toBeNull();
+    expect(
+      container.querySelector('.marketing-feature-hero__backdrop')
+    ).toBeNull();
+    unmount();
+
+    render(
+      <MarketingFeatureHero
+        kind='phone'
+        headingId='t'
+        owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+        title='Smart links'
+        support='One link per release.'
+        primaryCta={{ href: '/start', label: 'Create' }}
+        mediaTestId='media'
+        backdrop={<MarketingFeatureHeroBackdrop picture='rainy-window' />}
+      >
+        <p>Phone</p>
+      </MarketingFeatureHero>
+    );
+    const backdrop = document.querySelector(
+      '.marketing-feature-hero__backdrop'
+    );
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    // Inside the product's column, so on phones it stays below the words.
+    expect(backdrop?.parentElement).toHaveClass(
+      'marketing-feature-hero__media'
+    );
+    expect(backdrop?.querySelector('img')).toHaveAttribute(
+      'src',
+      '/img/demo-artists/ivo-lindqvist/backdrops/rainy-window.webp'
+    );
+    expect(document.querySelector('.marketing-feature-hero__light')).toBeNull();
+  });
+
+  it('draws the baked backdrop at the size its disc was computed for, with no CSS blur or tint', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    );
+    const script = readFileSync(
+      join(__dirname, '../../scripts/demo-artists/render-hero-backdrops.py'),
+      'utf8'
+    );
+    expect(script).toContain('PHONE_PX = 430');
+    expect(script).toContain('DISPLAY_PX = 1280');
+    expect(script).toContain('DISC_PER_PHONE_WIDTH = 0.295');
+    expect((1280 / 430).toFixed(4)).toBe('2.9767');
+    expect(css).toMatch(
+      /__backdrop img\s*\{[^}]*width: calc\(var\(--feature-hero-phone-width\) \* 2\.9767\);/
+    );
+    expect(css).toMatch(/--feature-hero-phone-width: 19\.875rem;/);
+    expect(css).toMatch(/--feature-hero-phone-width: 26\.875rem;/);
+    for (const id of MARKETING_FEATURE_HERO_BACKDROPS) {
+      const file = join(
+        __dirname,
+        `../../public/img/demo-artists/ivo-lindqvist/backdrops/${id}.webp`
+      );
+      expect(existsSync(file)).toBe(true);
+      expect(readFileSync(`${file}.meta.json`, 'utf8')).toContain(
+        'render-hero-backdrops.py'
+      );
+    }
+    const backdropRules = css
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .split('}')
+      .filter(rule => rule.includes('__backdrop'))
+      .join('}');
+    expect(backdropRules).not.toMatch(/filter|blur\(|mix-blend|opacity/);
+    // No words over the picture: below the header from 1024px, and inside
+    // the product's column below it.
+    expect(css).toMatch(
+      /__backdrop\s*\{\s*inset: var\(--marketing-dock-offset, 0px\) 0 0;/
+    );
+    expect(css).toMatch(
+      /__media:has\(> \.marketing-feature-hero__backdrop\)\s*\{\s*position: static;/
+    );
+  });
+});

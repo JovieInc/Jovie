@@ -45,13 +45,11 @@ describe('ArtistProfileHero states', () => {
   });
   afterEach(() => document.removeEventListener('click', stayOnPage));
 
-  it('tracks both hero actions and reaches them by keyboard', async () => {
+  it('tracks the claim action and reaches both hero links by keyboard', async () => {
     const user = userEvent.setup();
     const intent = getClaimProfileIntent();
     const { hero } = ARTIST_PROFILE_COPY;
-    const { container } = render(
-      <ArtistProfileHero hero={hero} adaptive={ARTIST_PROFILE_COPY.adaptive} />
-    );
+    const { container } = render(<ArtistProfileHero hero={hero} />);
     const claim = screen.getByRole('link', { name: hero.ctaLabel });
     const adapt = screen.getByRole('link', { name: hero.secondaryCtaLabel });
     expect(claim).toHaveAttribute('href', intent.href);
@@ -68,11 +66,6 @@ describe('ArtistProfileHero states', () => {
       intent.eventName,
       undefined
     );
-    await user.click(adapt);
-    expect(trackHomepageEvent).toHaveBeenLastCalledWith(
-      'artist_profiles_adaptive_cta_clicked',
-      { source: 'artist-profiles-hero' }
-    );
     await expectNoA11yViolations(container);
   });
 
@@ -85,7 +78,7 @@ describe('ArtistProfileHero states', () => {
         level: 1,
         name: props(LongContentHeadline).hero.headline,
       })
-    ).toHaveClass('line-clamp-2');
+    ).toHaveClass('marketing-h1-max-two-lines');
     expect(
       screen.getByRole('link', { name: 'Claim your free artist profile today' })
     ).toBeInTheDocument();

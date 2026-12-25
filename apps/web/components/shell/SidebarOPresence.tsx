@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
+import { Logo } from '@/components/atoms/Logo';
 import {
   claimGesture,
   isEditableFocused,
@@ -76,6 +77,8 @@ export interface SidebarOPlayer {
 export interface SidebarFooterAccountStatus {
   readonly label?: string;
   readonly update?: SidebarOUpdate;
+  /** The brand mark the account button shows in place of the avatar. */
+  readonly mark?: ReactNode;
 }
 
 /** The O as the floating composer's control (S4): it opens and closes it. */
@@ -251,8 +254,21 @@ export function SidebarOPresence({
       >
         <SidebarOPresencePenAccount
           footerRef={footerRef}
-          href={href}
-          glyph={glyph}
+          glyph={
+            variant === 'jovie' ? (
+              <>
+                <Logo
+                  variant='word'
+                  size='xs'
+                  className='sidebar-footer-wordmark'
+                  aria-hidden
+                />
+                {glyph}
+              </>
+            ) : (
+              glyph
+            )
+          }
           visiblePlayer={visiblePlayer}
           collapsed={collapsed}
           inert={inert}

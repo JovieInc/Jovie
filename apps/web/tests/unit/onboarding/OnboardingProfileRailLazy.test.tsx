@@ -74,12 +74,8 @@ describe('OnboardingProfileRail (lazy)', () => {
       path.join(onboardingDir, 'OnboardingChat.tsx'),
       'utf8'
     );
-    expect(shell).not.toMatch(/from '\.\/OnboardingProfileRail'/);
-    expect(shell).toMatch(/from '\.\/OnboardingProfileRailLazy'/);
-    // JOV-14243: chat uses the peek strip on 390; only the shell lazy-loads
-    // the full side preview.
-    expect(chat).not.toMatch(/from '\.\/OnboardingProfileRail'/);
-    expect(chat).not.toMatch(/from '\.\/OnboardingProfileRailLazy'/);
-    expect(chat).toMatch(/from '\.\/OnboardingProfilePeekStrip'/);
+    // JOV-17962: step 2 took the preview's job, so neither loads it at all.
+    expect(shell).not.toMatch(/from '\.\/OnboardingProfile(?:Rail|Peek)/);
+    expect(chat).not.toMatch(/from '\.\/OnboardingProfile(?:Rail|Peek)/);
   });
 });

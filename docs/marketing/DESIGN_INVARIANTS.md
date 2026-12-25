@@ -314,7 +314,7 @@ another task supplies no design requirement or action authority here.
 - **Scope:** marketing buttons, footer preferences, editorial links, CLI and visibility studies.
 - **Requirement:** diagonal up-right arrows denote a new browsing context; straight-right arrows denote same-context navigation. Copy uses copy/check; in-page actions use appropriate non-navigation symbols. External destinations do not automatically require a new window. Match footer controls to the canonical button visible size and hit target; smaller marketing labels are a scoped proposal, not an app-wide change.
 - **Founder evidence/status:** explicit arrow and canonical footer-size direction on 2026-09-13; smaller button text was tentative.
-- **Enforcement:** inspect actual target/rel and action behavior, verify keyboard/clipboard states, and compare controls against g3IC1 geometry rather than zoomed screenshots. The recorded g3IC1 master contract is 28px visible within a 44px target; verify the current saved source and retain accessible targets. New-context links require the appropriate safe rel contract.
+- **Enforcement:** inspect actual target/rel and action behavior, verify keyboard/clipboard states, and compare controls against g3IC1 geometry rather than zoomed screenshots. Marketing controls are 32px visible within a 44px target (the earlier g3IC1 28px master is superseded); verify the current saved source and retain accessible targets. New-context links require the appropriate safe rel contract.
 - **Change/exception:** the September 14 native Pen PM handoff permits ONLY
   `FoiAh.height = 32` instance overrides for `C5ui5`, `D8v2A`, `UB1Gg`,
   `KiTH6` under public-profile shell `kh2z3`, and `uM8hY` under release shell

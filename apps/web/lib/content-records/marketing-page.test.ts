@@ -90,7 +90,7 @@ describe('marketing-page content kind', () => {
     const spec = cleanSpec() as unknown as {
       sections: { variant: string; section: string }[];
     };
-    spec.sections[0]!.variant = 'centered-phone';
+    spec.sections[0]!.variant = 'centered-stage';
     expect(errorsOf(spec).length).toBeGreaterThan(0);
 
     const unknown = cleanSpec() as unknown as { sections: unknown[] };

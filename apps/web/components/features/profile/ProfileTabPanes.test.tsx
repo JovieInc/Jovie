@@ -1,0 +1,128 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import type { ProfilePrimaryTab } from './contracts';
+import { BottomTabBar } from './nav/BottomTabBar';
+import {
+  getProfileContentTabs,
+  type ProfileContentTab,
+} from './nav/visible-profile-tabs';
+import { HOME_LIT_MAX_SCROLL_PX, ProfileTabPanes } from './ProfileTabPanes';
+
+vi.mock('@/lib/hooks/useReducedMotion', () => ({
+  useReducedMotion: () => true,
+}));
+
+function Harness({
+  initialTab = 'profile',
+  tabs = ['listen', 'tour', 'about'],
+  onTabChange = () => {},
+}: {
+  readonly initialTab?: ProfilePrimaryTab;
+  readonly tabs?: ProfileContentTab[];
+  readonly onTabChange?: (tab: ProfilePrimaryTab) => void;
+}) {
+  const [tab, setTab] = useState<ProfilePrimaryTab>(initialTab);
+  return (
+    <div data-testid='scroll' style={{ overflowY: 'auto' }}>
+      <ProfileTabPanes
+        tabs={tabs}
+        activeTab={tab}
+        onTabChange={next => {
+          onTabChange(next);
+          setTab(next);
+        }}
+        renderTabBar={(lit, onSelect) => (
+          <BottomTabBar
+            activeTab={lit}
+            hasTourDates={tabs.includes('tour')}
+            onTabSelect={onSelect}
+          />
+        )}
+        renderPane={pane => <p>{pane} pane</p>}
+      />
+    </div>
+  );
+}
+
+const lit = () =>
+  screen
+    .getAllByRole('button')
+    .filter(button => button.getAttribute('aria-current') === 'page')
+    .map(button => button.getAttribute('aria-label') ?? button.textContent);
+
+function scrollTo(top: number) {
+  const root = screen.getByTestId('scroll');
+  act(() => {
+    root.scrollTop = top;
+    fireEvent.scroll(root);
+  });
+}
+
+describe('ProfileTabPanes (JOV-17936)', () => {
+  it('lists the swipeable tabs without Home, skipping missing events and music', () => {
+    expect(getProfileContentTabs({ hasTourDates: true })).toEqual([
+      'listen',
+      'tour',
+      'about',
+    ]);
+    expect(getProfileContentTabs({ hasTourDates: false })).toEqual([
+      'listen',
+      'about',
+    ]);
+    expect(
+      getProfileContentTabs({ hasTourDates: true, hasMusic: false })
+    ).toEqual(['tour', 'about']);
+  });
+
+  it('lights Home only at the very top of the first tab', async () => {
+    const { container } = render(<Harness />);
+    await expectNoA11yViolations(container);
+    expect(lit()).toEqual(['Home']);
+    scrollTo(HOME_LIT_MAX_SCROLL_PX + 4);
+    expect(lit()).toEqual(['Music']);
+    scrollTo(0);
+    expect(lit()).toEqual(['Home']);
+  });
+
+  it('lights the next tab for a person without music', () => {
+    render(<Harness tabs={['tour', 'about']} />);
+    scrollTo(12);
+    expect(lit()).toEqual(['Events']);
+  });
+
+  it('taps and arrow keys move one tab and report it', () => {
+    const onTabChange = vi.fn();
+    render(<Harness onTabChange={onTabChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Events' }));
+    expect(onTabChange).toHaveBeenLastCalledWith('tour');
+    expect(screen.getByTestId('profile-tab-panes')).toHaveAttribute(
+      'data-pane',
+      'tour'
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Events' }), {
+      key: 'ArrowRight',
+    });
+    expect(onTabChange).toHaveBeenLastCalledWith('about');
+    expect(screen.getByRole('button', { name: 'About' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'About' }), {
+      key: 'ArrowRight',
+    });
+    expect(onTabChange).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+    expect(onTabChange).toHaveBeenLastCalledWith('profile');
+    expect(lit()).toEqual(['Home']);
+  });
+
+  it('opens a tab link on that tab, with only it reachable', async () => {
+    const { container } = render(<Harness initialTab='about' />);
+    await expectNoA11yViolations(container);
+    expect(lit()).toEqual(['About']);
+    expect(screen.getByTestId('profile-tab-pane-about')).not.toHaveAttribute(
+      'aria-hidden'
+    );
+    // Neighbours mount only while a drag or slide needs them.
+    expect(screen.queryByTestId('profile-tab-pane-tour')).toBeNull();
+  });
+});

@@ -132,6 +132,7 @@ describe('post-activation side effects & subscription replacement guard', () => 
       appUserId: 'ba-user-uuid-2',
       paidAt: ts,
       acquisitionId: '9b0c2f4e-1d2a-4c3b-8e5f-0a1b2c3d4e5f',
+      subscriptionId: 'sub_3ds',
     });
   });
 

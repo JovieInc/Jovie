@@ -18,6 +18,19 @@ export async function inspectStartEntryEssentialViewport(page: Page) {
   );
 }
 
+/** A blank /start opens the Who are you? step (JOV-17962). */
+export async function inspectWhoStepEssentialViewport(page: Page) {
+  return inspectEssentialViewport(
+    page,
+    ['[data-onboarding-who-input]', '[data-testid="onboarding-who-scratch"]'],
+    [
+      '[data-testid="onboarding-who-matches"] [role="option"]',
+      '[data-testid="onboarding-flow-status"] [role="status"]',
+      '[data-testid="onboarding-turnstile-widget-frame"][data-turnstile-mount="inline"]',
+    ]
+  );
+}
+
 export type ClaimLayoutShiftSource = {
   node: {
     nodeName: string;

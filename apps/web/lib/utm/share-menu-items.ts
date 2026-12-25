@@ -13,6 +13,7 @@ import type { TableActionMenuItem } from '@/components/atoms/table-action-menu/t
 import { toast } from '@/components/feedback';
 import type { ContextMenuItemType } from '@/components/organisms/table';
 import { copyToClipboard } from '@/hooks/useClipboard';
+import { getRegistryEntry } from '@/lib/dsp-registry';
 import { captureError } from '@/lib/error-tracking';
 import { buildUTMUrl } from './build-url';
 import { getDefaultQuickPresets } from './presets';
@@ -25,7 +26,6 @@ const UTM_PRESET_LUCIDE_ICONS = {
 
 const UTM_PRESET_PLATFORM_ICONS: Record<string, string> = {
   spotify: 'spotify',
-  apple_music: 'apple_music',
   instagram: 'instagram',
   twitter: 'twitter',
   facebook: 'facebook',
@@ -51,7 +51,10 @@ export function resolvePresetIcon(preset: UTMPreset) {
   const iconKey =
     typeof preset.icon === 'string' ? preset.icon.trim().toLowerCase() : '';
   const platformKey =
-    UTM_PRESET_PLATFORM_ICONS[source] ?? UTM_PRESET_PLATFORM_ICONS[iconKey];
+    UTM_PRESET_PLATFORM_ICONS[source] ??
+    UTM_PRESET_PLATFORM_ICONS[iconKey] ??
+    (getRegistryEntry(source) ? source : undefined) ??
+    (getRegistryEntry(iconKey) ? iconKey : undefined);
 
   if (platformKey) {
     return React.createElement(SocialIcon, {

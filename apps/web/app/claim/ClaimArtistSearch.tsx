@@ -61,7 +61,7 @@ function ArtistRow({ artist }: ArtistRowProps) {
         size='md'
       />
       <span className='min-w-0 flex-1'>
-        <span className='block truncate text-app font-medium text-primary-token'>
+        <span className='block wrap-anywhere text-app font-medium text-primary-token'>
           {artist.name}
         </span>
         {owned ? (
