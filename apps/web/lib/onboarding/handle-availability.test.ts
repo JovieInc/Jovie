@@ -74,6 +74,19 @@ describe('toHandleAvailabilityResult', () => {
     expect(result.suggestedAlternatives?.length).toBeGreaterThan(0);
   });
 
+  it.each(['you', 'u', 'YOU', 'U'])(
+    'refuses the reserved claim alias handle %s',
+    handle => {
+      const result = toHandleAvailabilityResult({
+        handle,
+        available: true,
+      });
+
+      expect(result.available).toBe(false);
+      expect(result.reason).toBe('reserved');
+    }
+  );
+
   it('treats null availability as unknown (not available)', () => {
     const result = toHandleAvailabilityResult({
       handle: 'maybe',

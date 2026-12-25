@@ -246,7 +246,10 @@ test('UI-path axe gate blocks PR Ready and stays quiet for non-UI diffs', () => 
   const job = workflow.jobs.a11y;
   assert.equal(job.name, 'A11y (UI paths)');
   assert.equal(job['continue-on-error'], undefined);
-  assert.equal(job.if, undefined);
+  assert.equal(
+    job.if,
+    "needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'"
+  );
   assert.deepEqual(workflow.jobs.ready.needs, [
     'deterministic',
     'security',

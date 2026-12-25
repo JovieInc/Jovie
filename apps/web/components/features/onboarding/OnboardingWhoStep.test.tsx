@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SpotifyArtistResult } from '@/lib/contracts/api';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -241,6 +242,31 @@ describe('OnboardingWhoStep', () => {
     search.results = [artist('6NLCrvXmf6RbVFcGObWEqj', 'فيروز')];
     renderStep({ initialQuery: 'فيروز' });
     expect(screen.getByText('فيروز')).toHaveAttribute('dir', 'auto');
+  });
+
+  it('keeps a link pasted before hydration and submits it with Continue', async () => {
+    const user = userEvent.setup();
+    const onSubmitLink = vi.fn();
+    const step = (
+      <OnboardingWhoStep
+        onSelectArtist={vi.fn()}
+        onStartFromScratch={vi.fn()}
+        onSubmitLink={onSubmitLink}
+      />
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(step);
+    document.body.append(container);
+    const input = container.querySelector('input');
+    if (!input) throw new Error('Missing server-rendered artist field');
+    input.value = IVO.url;
+
+    render(step, { container, hydrate: true });
+
+    expect(screen.getByRole('combobox')).toHaveValue(IVO.url);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(onSubmitLink).toHaveBeenCalledExactlyOnceWith(IVO.url);
+    expect(search.search).not.toHaveBeenCalled();
   });
 
   it('takes a pasted Spotify artist link on Return without searching it', async () => {

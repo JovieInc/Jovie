@@ -49,11 +49,22 @@ for (const story of ['dashboard', 'admin-operator']) {
         const seams = Array.from(rail?.querySelectorAll('[data-seam]') ?? [])
           .filter(element => element.getBoundingClientRect().width > 0)
           .map(element => {
+            const footerMark = element.classList.contains(
+              'sidebar-footer-mark'
+            );
+            if (footerMark) {
+              const word = element
+                .querySelector('.sidebar-footer-wordmark')
+                ?.getBoundingClientRect();
+              // The open wordmark starts at the 16px icon's left edge.
+              if (word?.width)
+                return { x: word.left + 8, tag: element.tagName };
+            }
             const box = element.getBoundingClientRect();
             const centered =
               element instanceof SVGElement ||
               element.hasAttribute('data-o-glyph') ||
-              element.classList.contains('sidebar-footer-mark');
+              footerMark;
             const x = centered
               ? box.x + box.width / 2
               : box.x +
@@ -92,4 +103,57 @@ for (const story of ['dashboard', 'admin-operator']) {
       });
     });
   }
+}
+
+for (const [width, height, inset] of [
+  [1470, 920, 16],
+  [390, 844, 12],
+] as const) {
+  test(`EntitySidebarShell aligns release headings and rows at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(
+      '/iframe.html?id=organisms-releasesidebar-releasesidebar-states--error-loading-analytics&viewMode=story'
+    );
+    const rail = page.locator('[data-rail-phase="open"]:visible');
+    await expect(rail.getByText('Analytics unavailable')).toBeVisible({
+      timeout: 90_000,
+    });
+    const workspace = rail.locator('[data-right-rail-workspace]');
+    const bounds = await workspace.boundingBox();
+    expect(bounds).not.toBeNull();
+    for (const label of [
+      'Analytics unavailable',
+      'jov.ie/example/midnight-echo',
+      "Where it's live",
+      'No DSP links yet.',
+      'Details',
+      'Audio',
+      'Artwork',
+      'Allow Downloads',
+      'Lyrics',
+      'Tasks',
+    ]) {
+      const row = workspace.getByText(label, { exact: true });
+      await expect(row).toHaveCount(1);
+      const box = await row.boundingBox();
+      expect(box, label).not.toBeNull();
+      expect(Math.round(box!.x - bounds!.x), label).toBe(inset);
+    }
+    for (const row of [
+      rail.getByTestId('release-smart-link-control'),
+      rail.getByTestId('release-live-card'),
+      rail.getByTestId('release-artwork-settings-card'),
+      rail.getByRole('switch', {
+        name: 'Allow artwork downloads on public pages',
+      }),
+    ]) {
+      const box = await row.boundingBox();
+      expect(box).not.toBeNull();
+      expect(Math.round(bounds!.x + bounds!.width - box!.x - box!.width)).toBe(
+        inset
+      );
+    }
+  });
 }

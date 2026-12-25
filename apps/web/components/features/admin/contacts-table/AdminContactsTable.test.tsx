@@ -311,6 +311,7 @@ describe('AdminContactsTable', () => {
     renderTable();
     fireEvent.click(screen.getByTestId('admin-contact-row'));
     expect(await screen.findByText('Display name')).toBeVisible();
+    expect(screen.getByText('Display name').closest('article')).toHaveClass('-mx-3', 'px-3', 'lg:-mx-4', 'lg:px-4');
 
     fireEvent.click(screen.getByRole('button', { name: 'No' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
@@ -384,6 +385,7 @@ describe('AdminContactsTable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
     expect(onDecision).toHaveBeenCalledWith(item, 'yes');
     expect(humanize('dsp')).toBe('DSP artist identities');
+    expect(humanize('catalog')).toBe('Releases, recordings & ISRCs');
   });
 
   it('keeps typed search and correction text and focus across rerenders', async () => {

@@ -14,6 +14,7 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   useDashboardData: () => ({ selectedProfile: hydration.selectedProfile }),
 }));
 vi.mock('@/app/app/(shell)/dashboard/PreviewPanelContext', () => ({
+  usePreviewPanelState: () => ({ isOpen: false }),
   usePreviewPanelData: () => ({
     previewData: hydration.previewData,
     setPreviewData: hydration.setPreviewData,

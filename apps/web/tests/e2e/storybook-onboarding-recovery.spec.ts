@@ -237,3 +237,32 @@ for (const scenario of cases) {
     ).toBe(true);
   });
 }
+
+// Steps 1 to 3 are walked for real in start-onboarding-chat.spec.ts. Step 4
+// sits behind sign-up, so its headline is measured against their stories.
+for (const { width, height } of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`step 4 keeps the headline where steps 1 to 3 put it at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const tops: Record<string, number | undefined> = {};
+    for (const step of ['who', 'music', 'address', 'live']) {
+      await page.goto(
+        `/iframe.html?id=features-onboarding-onboarding${step}step--default&viewMode=story`
+      );
+      const headline = page.getByTestId('onboarding-step-headline');
+      await headline.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      tops[step] = (await headline.boundingBox())?.y;
+    }
+    expect(tops).toEqual({
+      who: tops.live,
+      music: tops.live,
+      address: tops.live,
+      live: expect.any(Number),
+    });
+  });
+}

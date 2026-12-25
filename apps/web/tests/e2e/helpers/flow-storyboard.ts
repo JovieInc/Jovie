@@ -14,38 +14,53 @@ const dir =
   join(process.env.RUNNER_TEMP, 'signup-storyboard');
 const frames: Frame[] = [];
 
-const landmarks = {
-  home: '[data-testid="homepage-primary-cta"]',
-  claim: '[data-testid="onboarding-confirm-handle"]',
-  preview: '[data-testid="onboarding-music-step"][data-music-state="ready"]',
-  composer: '[aria-label="Chat message input" i]',
-  recovery: '[data-auth-shell-hydrated="true"] [role="alert"]:not(:empty)',
-  code: '[data-auth-email-code-step="code"]',
-  auth: '[data-auth-shell-hydrated="true"]',
-  offer: '[data-testid="onboarding-checkout-skip"]',
-  releases:
-    '[data-testid^="release-open-"], [data-testid="new-release-header-trigger"]',
-  listen: 'a[href^="https://open.spotify.com/"]',
-  upgrade: '[data-testid="tasks-upgrade-interstitial"]',
-  success: '[data-testid="checkout-success-status"]',
-  workspace: '[data-testid="tasks-workspace"]',
-};
+export function detectScreen() {
+  const landmarks = {
+    home: '[data-testid="homepage-primary-cta"]',
+    claim: '[data-testid="onboarding-confirm-handle"]',
+    preview: '[data-testid="onboarding-music-step"][data-music-state="ready"]',
+    who: '[data-testid="onboarding-who-step"] input[data-onboarding-who-input]',
+    code: '[data-auth-email-code-step="code"]',
+    auth: '[data-auth-shell-hydrated="true"]',
+    offer: '[data-testid="onboarding-checkout-skip"]',
+    live: '[data-live-state="live"]',
+    releases:
+      '[data-testid^="release-open-"], [data-shell-release-row][data-release-id]',
+    composer: '[aria-label="Chat message input" i]',
+    listen: 'a[href^="https://open.spotify.com/"]',
+    upgrade: '[data-testid="tasks-upgrade-interstitial"]',
+    success: '[data-testid="checkout-success-status"]',
+    workspace: '[data-testid="tasks-workspace"]',
+  };
+
+  for (const [name, selector] of Object.entries(landmarks)) {
+    for (const element of document.querySelectorAll(selector)) {
+      if (!element.checkVisibility({ visibilityProperty: true })) continue;
+      // SignUpOauthErrorBanner sits above the hydrated AuthShell.
+      if (
+        name === 'auth' &&
+        element.getAttribute('data-auth-shell-mode') === 'sign-up'
+      ) {
+        for (const alert of document.querySelectorAll('[role="alert"]')) {
+          if (
+            alert.checkVisibility({ visibilityProperty: true }) &&
+            alert.textContent?.trim() ===
+              'Something went wrong with sign-up. Please try again.'
+          )
+            return 'recovery';
+        }
+      }
+      return name;
+    }
+  }
+  return 'unknown';
+}
 
 async function snapshot(page: Page, id: string, releasePath?: string) {
   if (!dir) return;
   const url = new URL(page.url());
   if (url.origin !== process.env.BASE_URL) return;
-  const screen = await page.evaluate(selectors => {
-    for (const [name, selector] of Object.entries(selectors)) {
-      if (
-        Array.from(document.querySelectorAll(selector)).some(element =>
-          element.checkVisibility({ visibilityProperty: true })
-        )
-      )
-        return name;
-    }
-    return 'unknown';
-  }, landmarks);
+  const screen = await page.evaluate(detectScreen);
   const route =
     url.pathname === releasePath ? '/:artist/:release' : url.pathname;
   const bytes = await page.screenshot({
@@ -69,6 +84,13 @@ export async function captureBranch(
   const viewport = page.viewportSize();
   if (!viewport) return;
   try {
+    if (id === 'provider-error') {
+      await page
+        .locator(
+          '[data-auth-shell-mode="sign-up"][data-auth-shell-hydrated="true"]'
+        )
+        .waitFor({ state: 'visible', timeout: 5000 });
+    }
     await snapshot(page, id, releasePath);
     try {
       await page.setViewportSize({ width: 390, height: 844 });

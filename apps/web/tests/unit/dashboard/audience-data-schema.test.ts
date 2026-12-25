@@ -1,4 +1,3 @@
-import { sql as drizzleSql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { __testing } from '@/app/app/(shell)/dashboard/audience/audience-data';
 import { audienceMembers } from '@/lib/db/schema/analytics';
@@ -26,15 +25,10 @@ function sqlChunks(value: unknown) {
 }
 
 function buildCompatibility(
-  columns: Parameters<typeof __testing.buildMemberSelectFields>[2]
+  columns: Parameters<typeof __testing.buildMemberSelectFields>[1]
 ) {
-  const clickAgg = {
-    streamingClicks: drizzleSql<number>`0`,
-    tipClickValueCents: drizzleSql<number>`0`,
-  } as unknown as Parameters<typeof __testing.buildMemberSelectFields>[1];
-
   return {
-    selectFields: __testing.buildMemberSelectFields(false, clickAgg, columns),
+    selectFields: __testing.buildMemberSelectFields(false, columns),
     alertsOnCondition: __testing.segmentToCondition('alertsOn', columns),
   };
 }

@@ -76,7 +76,7 @@
 - `border-subtle`, `border-default`, `border-strong`
 - `focus-ring-themed` or `focus-visible:*` on interactive elements
 
-## Design Tokens (302 contract tokens; 657 total in CSS)
+## Design Tokens (303 contract tokens; 661 total in CSS)
 
 Contract tokens below are the semantic surface for AI edits. DSP brand colors and extended accent palettes live in `apps/web/styles/design-system.css` only.
 
@@ -283,6 +283,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--app-shell-sidebar-nav-grid`: var(--app-shell-sidebar-icon-size) minmax(0, 1fr) minmax(0, auto)
 - `--app-shell-sidebar-row-height`: 1.75rem
 - `--app-shell-sidebar-seam`: rgba(0, 0, 0, 0.05)
+- `--app-shell-sidebar-seam-inset`: calc( var(--app-shell-sidebar-inset) + var(--app-shell-sidebar-icon-size) / 2 )
 - `--app-shell-sidebar-shadow`: 0 0 0 1px rgba(0, 0, 0, 0.022), 0 14px 28px rgba(0, 0, 0, 0.035)
 - `--app-shell-sidebar-width`: 244px
 - `--app-shell-toolbar-gap`: 4px
@@ -301,7 +302,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 ### Profile Shell
 
 - `--profile-action-radius`: 14px
-- `--profile-bottom-nav-height`: calc( var(--space-8) + max(10px, env(safe-area-inset-bottom)) + var(--space-2) + var(--space-6) )
+- `--profile-bottom-nav-height`: calc( max(var(--space-4), env(safe-area-inset-bottom)) + var(--space-2) )
 - `--profile-card-radius`: 22px
 - `--profile-drawer-bg`: var(--noir-ion-card)
 - `--profile-drawer-highlight`: linear-gradient( 180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02) 36%, transparent 100% )

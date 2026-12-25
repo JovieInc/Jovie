@@ -91,6 +91,85 @@ function failedCapture() {
 }
 
 describe('failed visual workflow notification protocol', () => {
+  it('hashes the same hydrated assets before planning, merging and checking capture bindings', () => {
+    const visual = load(
+      readFileSync(join(root, '.github/workflows/visual-a11y.yml'), 'utf8')
+    ).jobs;
+    const setup = load(
+      readFileSync(
+        join(root, '.github/actions/setup-playwright/action.yml'),
+        'utf8'
+      )
+    );
+    const pull = './.github/actions/lfs-pull';
+    const products = setup.runs.steps.find(
+      step => step.uses === pull && step.if.includes('product_screenshots')
+    );
+    expect(setup.inputs.product_screenshots.default).toBe('true');
+    const capture = visual['story-evidence-capture'].steps;
+    expect(
+      capture.find(step => step.uses === './.github/actions/setup-playwright')
+        .with?.product_screenshots
+    ).toBeUndefined();
+    for (const [stage, name] of [
+      [visual['story-evidence-plan'], 'Plan shards'],
+      [visual['component-story-evidence'], 'Merge story evidence'],
+      [admission, 'Require current capture bindings'],
+      [job, 'Build the certificate report'],
+    ]) {
+      const hydrate = stage.steps.findIndex(
+        step =>
+          step.uses === pull && step.with.include === products.with.include
+      );
+      expect(hydrate, name).toBeGreaterThan(-1);
+      expect(hydrate).toBeLessThan(
+        stage.steps.findIndex(step => step.name === name)
+      );
+    }
+  });
+
+  // Projected producer attempts behind certificate runs 51777453405 and 51776689266.
+  it.each([
+    [
+      51775891855,
+      'fab47504fcb8089d61414bc3fecdcc540e3b43c3',
+      160068670915,
+      160067085451,
+    ],
+    [
+      51775784382,
+      '596c4b91c87d47b6abf39de8bdcb6bc594b8dedb',
+      160066242855,
+      160064395086,
+    ],
+  ])(
+    'explains the skipped canonical child after a failed capture in %i',
+    async (id, sha, childId, shardId) => {
+      const { context, run, child } = failedCapture();
+      Object.assign(run, { id, head_sha: sha });
+      Object.assign(child, {
+        id: childId,
+        run_id: id,
+        head_sha: sha,
+        conclusion: 'skipped',
+      });
+      const shard = {
+        ...child,
+        id: shardId,
+        name: 'Capture Story Evidence (1/37)',
+        conclusion: 'failure',
+      };
+      await expect(
+        verifiedStoryCacheKey(context, async () => ({
+          total_count: 2,
+          jobs: [shard, child],
+        }))
+      ).rejects.toThrow(
+        `run ${id} attempt 1: canonical story child ${childId} was completed/skipped. Capture Story Evidence (1/37) failed (job ${shardId})`
+      );
+    }
+  );
+
   it('accepts the projected real exact-attempt REST payload, including branch and attempt fields', async () => {
     // Raw response retained with SHA256 4f63ad363a7157c6c346bd73abdea3ec47869adc44747ecbc2414df10192379b.
     const listing = JSON.parse(
@@ -303,6 +382,9 @@ describe('failed visual workflow notification protocol', () => {
       );
       expect(existsSync(outputPath)).toBe(kind === 'success');
       if (kind === 'success')
+        expect(result.stdout).toContain('Component Story Evidence succeeded');
+      else expect(result.stderr).toContain('::error::');
+      if (kind === 'success')
         expect(readFileSync(outputPath, 'utf8')).toBe(
           'cache-key=component-story-evidence-43580738007-1\n'
         );
@@ -357,6 +439,7 @@ describe('failed visual workflow notification protocol', () => {
           }
         );
         expect(result.status, result.stderr).toBe(expected);
+        if (expected) expect(result.stdout).toContain('::error::');
         expect(existsSync(join(root, 'marker'))).toBe(expected === 0);
       }
   });

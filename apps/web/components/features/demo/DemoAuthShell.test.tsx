@@ -80,7 +80,11 @@ import {
 
 function DemoTaskCount({ profileId }: { readonly profileId?: string }) {
   const { data } = useTaskStatsQuery(profileId);
-  return <output>{data?.activeTodoCount ?? 'missing'}</output>;
+  return (
+    <output data-waiting={data?.waitingTaskCount}>
+      {data?.activeTodoCount ?? 'missing'}
+    </output>
+  );
 }
 
 function DemoQueryProbe() {
@@ -120,6 +124,7 @@ describe('DemoAuthShell', () => {
         </DemoAuthShell>
       );
       expect(screen.getByRole('status')).toHaveTextContent('0');
+      expect(screen.getByRole('status')).toHaveAttribute('data-waiting', '0');
       expect(getTaskStats).not.toHaveBeenCalled();
     }
   );

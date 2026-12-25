@@ -44,7 +44,10 @@ function SidebarStoryFrame({
     </RenderedFamily>
   ) : (
     <RenderedSidebarFamily name='unified-sidebar' owner='UnifiedSidebar'>
-      <div className='h-screen w-(--app-shell-sidebar-width)'>{children}</div>
+      <div className='h-screen w-(--app-shell-sidebar-width)'>
+        {children}
+        <HeaderOwnedCollapsedToggle />
+      </div>
     </RenderedSidebarFamily>
   );
 }
@@ -142,7 +145,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Dashboard: Story = {};
 
-/** Folded: the global icons stay exactly where the open sidebar draws them. */
+/** Folded: no sidebar content or allocation remains. */
 export const Folded: Story = {
   parameters: { sidebarOpen: false },
 };
@@ -235,9 +238,9 @@ function HeaderOwnedCollapsedToggle() {
   return open ? null : (
     <div
       className='absolute z-20 px-2'
-      style={{ left: 'var(--sidebar-width-icon)', top: 'var(--space-2)' }}
+      style={{ left: 'var(--space-2)', top: 'var(--space-2)' }}
     >
-      <SidebarCollapseButton />
+      <SidebarCollapseButton previewTrigger={false} />
     </div>
   );
 }
@@ -245,7 +248,6 @@ function HeaderOwnedCollapsedToggle() {
 const adminShellDecorator: Decorator = Story => (
   <DashboardDataProvider value={{ ...dashboardData, isAdmin: true }}>
     <Story />
-    <HeaderOwnedCollapsedToggle />
   </DashboardDataProvider>
 );
 
@@ -295,7 +297,6 @@ export const AdminIncompleteProfile: Story = {
         }}
       >
         <Story />
-        <HeaderOwnedCollapsedToggle />
       </DashboardDataProvider>
     ),
   ],
@@ -313,7 +314,12 @@ function ComposedHistoryShell(
   return (
     <AppShellFrame
       sidebar={<UnifiedSidebar {...args} />}
-      header={<DashboardHeader breadcrumbs={[{ label: 'Work' }]} />}
+      header={
+        <DashboardHeader
+          sidebarTrigger={<HeaderOwnedCollapsedToggle />}
+          breadcrumbs={[{ label: 'Work' }]}
+        />
+      }
       main={
         <label className='block p-4 text-sm text-primary-token'>
           Campaign Draft

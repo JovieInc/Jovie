@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   getSessionContext,
   isUnauthorizedSessionError,
+  UnauthorizedSessionError,
 } from '@/lib/auth/session';
 import { requireCreatorDocumentAccess } from '@/lib/creator-documents/access';
 import { saveIdeaInputSchema } from '@/lib/creator-documents/domain';
@@ -19,7 +20,7 @@ export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   try {
-    const { profile, user } = await getSessionContext({ requireProfile: true });
+    const { profile, user } = await getSessionContext();
     if (!profile) {
       return NextResponse.json(
         { error: 'Unauthorized' },
@@ -55,10 +56,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { profile, user } = await getSessionContext({ requireProfile: true });
+    const { profile, user } = await getSessionContext();
+    if (!profile) throw new UnauthorizedSessionError();
     await requireCreatorDocumentAccess({
       userId: user.id,
-      profileId: profile!.id,
+      profileId: profile.id,
     });
     const parsed = saveIdeaInputSchema.safeParse(
       await request.json().catch(() => undefined)
@@ -72,13 +74,13 @@ export async function POST(request: Request) {
     if (parsed.data.catalogSelection) {
       await requireCreatorDocumentAccess({
         userId: user.id,
-        profileId: profile!.id,
+        profileId: profile.id,
         ownerOnly: true,
       });
     }
     const saved = await captureCreatorIdea({
       ...parsed.data,
-      creatorProfileId: profile!.id,
+      creatorProfileId: profile.id,
       userId: user!.id,
     });
     return NextResponse.json(saved, {

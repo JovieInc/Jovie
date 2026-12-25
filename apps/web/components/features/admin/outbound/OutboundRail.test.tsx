@@ -209,7 +209,7 @@ describe('OutboundRail', () => {
     renderRail({ certification: certification('needs_review') });
     const summary = screen.getByTestId('outbound-readiness');
     expect(summary).toHaveTextContent('2 unresolved facts');
-    expect(summary).toHaveTextContent('dsp');
+    expect(summary).toHaveTextContent('DSP artist identities');
     expect(summary).toHaveTextContent('Sending remains closed');
     expect(
       within(summary).getByRole('button', { name: 'Refresh Evidence' })
@@ -304,7 +304,9 @@ describe('OutboundRail', () => {
     });
     const box = screen.getByTestId('outbound-eligibility');
     expect(box).toHaveTextContent('Looks like a label or distributor');
-    expect(box).toHaveTextContent('Needs evidence: dsp, search.');
+    expect(box).toHaveTextContent(
+      'Needs evidence: DSP artist identities, Search.'
+    );
   });
 
   it('prioritizes the existing-relationship hold over unavailable cold draft inputs', () => {
@@ -342,6 +344,9 @@ describe('OutboundRail', () => {
     const props = renderRail({ certification: certification('needs_review') });
     expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
     expect(screen.getByText('Certify facts to approve.')).toBeInTheDocument();
+    expect(screen.getByText(/^Evidence revision:/)).toHaveClass(
+      'wrap-anywhere'
+    );
     expect(
       screen
         .getByTestId('outbound-rail')

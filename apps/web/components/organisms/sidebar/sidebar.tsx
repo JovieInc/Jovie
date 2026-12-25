@@ -13,7 +13,7 @@ export const Sidebar = React.forwardRef<
   React.ComponentProps<'div'> & {
     side?: 'left' | 'right';
     variant?: 'sidebar' | 'floating' | 'inset';
-    collapsible?: 'offcanvas' | 'icon' | 'none';
+    collapsible?: 'offcanvas' | 'none';
   }
 >(
   (
@@ -111,19 +111,15 @@ export const Sidebar = React.forwardRef<
             size and footer `mt-auto` has nothing to push against (JOV-3960). */}
         <div
           ref={ref}
-          style={{
-            width: pinned
-              ? 'var(--sidebar-width)'
-              : collapsible === 'icon'
-                ? 52
-                : 0,
-          }}
+          // Allocate atomically. Interpolating this width clips the labels
+          // and sweeps the main plane through the native window controls.
+          style={{ width: pinned ? 'var(--sidebar-width)' : 0 }}
           data-rail-preview-region='left'
           data-rail-preview={isPreview || undefined}
           data-rail-pinned={pinned}
           className={cn(
             'group peer relative max-lg:hidden h-full min-h-0 min-w-0 shrink-0 overflow-x-clip text-sidebar-foreground lg:sticky lg:top-0 lg:z-10',
-            SHELL_RAIL_ALLOCATION
+            state === 'closed' && 'hidden'
           )}
           id={!isMobile ? 'shell-left-rail' : undefined}
           data-state={state}
@@ -131,16 +127,8 @@ export const Sidebar = React.forwardRef<
           data-collapsible={state === 'closed' ? collapsible : ''}
           data-variant={variant}
           data-side={side}
-          aria-hidden={
-            isMobile ||
-            (state === 'closed' && collapsible === 'offcanvas') ||
-            undefined
-          }
-          inert={
-            isMobile ||
-            (state === 'closed' && collapsible === 'offcanvas') ||
-            undefined
-          }
+          aria-hidden={isMobile || state === 'closed' || undefined}
+          inert={isMobile || state === 'closed' || undefined}
         >
           <div
             className={cn(
@@ -149,24 +137,9 @@ export const Sidebar = React.forwardRef<
                 ? 'absolute top-0 left-0 z-30 shadow-(--app-shell-drawer-shadow)'
                 : 'relative',
               SHELL_RAIL_ALLOCATION,
-              'group-data-[collapsible=offcanvas]:w-0',
-              state === 'closed' &&
-                collapsible === 'offcanvas' &&
-                side === 'left' &&
-                '-translate-x-[calc(100%+0.5rem)] opacity-0',
-              state === 'closed' &&
-                collapsible === 'offcanvas' &&
-                side === 'right' &&
-                'translate-x-[calc(100%+0.5rem)] opacity-0',
               'group-data-[side=right]:rotate-180',
-              // Prevent pointer events from leaking into content area during width transition
-              'group-data-[collapsible=icon]:pointer-events-none',
-              variant === 'floating' &&
-                'px-2 py-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+1rem+2px)]',
-              variant === 'inset' &&
-                'px-2 py-0 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+1rem+2px)]',
-              variant === 'sidebar' &&
-                'group-data-[collapsible=icon]:w-(--sidebar-width-icon)',
+              variant === 'floating' && 'px-2 py-2',
+              variant === 'inset' && 'px-2 py-0',
               className
             )}
             {...props}

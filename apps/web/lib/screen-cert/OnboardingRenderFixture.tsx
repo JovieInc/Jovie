@@ -2,11 +2,13 @@
 
 import '@/styles/system-b-app.css';
 import type { UIMessage } from 'ai';
+import { OnboardingLiveStep } from '@/components/features/onboarding/OnboardingLiveStep';
 import { OnboardingSessionBoundary } from '@/components/features/onboarding/OnboardingSessionBoundary';
 import { OnboardingShell } from '@/components/features/onboarding/OnboardingShell';
 import { WaitlistSpotifySearch } from '@/components/features/waitlist/WaitlistSpotifySearch';
 import { WaitlistSuccessView } from '@/components/features/waitlist/WaitlistSuccessView';
 import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
+import { DEMO_UPGRADE_PREVIEW } from '@/lib/billing/upgrade-preview';
 
 const FIXTURE_ARTIST_ID = '0VjIjW4GlUZAMYd2vXMi3b';
 
@@ -100,6 +102,17 @@ export function OnboardingRenderFixture({
           isSubmitting={false}
           isHydrating={false}
           setInputRef={() => undefined}
+        />
+      </div>
+    );
+  }
+  if (state === 'live') {
+    return (
+      <div data-testid={surfaceId}>
+        <OnboardingLiveStep
+          preview={DEMO_UPGRADE_PREVIEW}
+          live
+          doneHref='#done'
         />
       </div>
     );

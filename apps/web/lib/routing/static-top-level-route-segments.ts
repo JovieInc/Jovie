@@ -113,6 +113,7 @@ export const STATIC_TOP_LEVEL_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'sw.js',
   'test-fixtures',
   'theme-init.js',
+  'u',
   'ui',
   'unavailable',
   'v',
@@ -122,5 +123,6 @@ export const STATIC_TOP_LEVEL_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'waitlist',
   'web-app-manifest-192x192.png',
   'web-app-manifest-512x512.png',
+  'you',
   'youtube-thumbnails',
 ]);

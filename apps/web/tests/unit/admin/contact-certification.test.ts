@@ -66,6 +66,19 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); });
 
 describe('contact certification inspection', () => {
+  it('shows readable coverage and platform names instead of source codes', async () => {
+    seed();
+    const missing = await getContactCertificationInspection(contact({ creatorProfileId: null }), NOW);
+    expect(missing.items.filter(row => row.category === 'coverage').map(row => row.label)).toEqual([
+      'DSP artist identities', 'Releases, recordings & ISRCs', 'Search', 'Reachability',
+    ]);
+    rich();
+    const inspection = await getContactCertificationInspection(contact(), NOW);
+    expect(inspection.items.map(row => row.label)).toEqual(expect.arrayContaining(['Apple Music', 'Instagram', 'ISRC mismatch']));
+    for (const { label } of [...missing.items, ...inspection.items]) {
+      expect(label).not.toMatch(/^[a-z]|_|^DSP coverage$/);
+    }
+  });
   it('groups every supported source and ignores retired or dismissed evidence', async () => { rich(); const result = await getContactCertificationInspection(contact(), NOW); expect(new Set(result.items.map(row => row.category))).toEqual(new Set(['identity', 'dsp', 'social', 'websites', 'catalog', 'destinations', 'facts', 'search', 'conflicts'])); expect(result.items.map(row => row.key)).not.toEqual(expect.arrayContaining(['surface:s3', 'surface:s4', 'catalog-conflict:mm2'])); expect(result).toMatchObject({ status: 'conflicted', coverage: { missingSourceClasses: [] } }); });
   it('adds missing coverage and honors corrected and exact-revision identity reviews', async () => { seed(); const subject = contact({ creatorProfileId: null, identityCorrected: true }); const corrected = await getContactCertificationInspection(subject, NOW); expect(corrected.items.find(row => row.key === 'canonical:display-name')).toMatchObject({ confidence: 1, source: 'founder correction' }); const target = corrected.items.find(row => row.key === 'canonical:handle')!; seed({ contactEvidenceReviews: [{ evidenceKey: target.key, evidenceRevision: target.revision, decision: 'yes', createdAt: NOW }] }); const reviewed = await getContactCertificationInspection(subject, NOW); expect(reviewed.items.find(row => row.key === target.key)?.decision).toBe('yes'); expect(reviewed.coverage.missingSourceClasses).toEqual(['dsp', 'catalog', 'search', 'reachability']); });
 });
