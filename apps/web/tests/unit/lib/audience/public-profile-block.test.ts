@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   createFingerprintEdge: vi.fn(),
   select: vi.fn(),
   and: vi.fn(() => 'and-clause'),
-  eq: vi.fn(() => 'eq-clause'),
+  eq: vi.fn((_column: unknown, _value: unknown) => 'eq-clause'),
   exists: vi.fn(() => 'exists-clause'),
   isNull: vi.fn(() => 'is-null-clause'),
   getRedis: vi.fn(),
