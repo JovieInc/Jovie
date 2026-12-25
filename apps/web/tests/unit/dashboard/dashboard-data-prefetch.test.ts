@@ -284,6 +284,36 @@ describe('dashboard data prefetch', () => {
     expect(withDbSessionTxMock).toHaveBeenCalled();
   });
 
+  it('reads approval through a fresh load even after checkout cached the private artist', async () => {
+    const { getDashboardData, getDashboardDataFresh } = await import(
+      '@/app/app/(shell)/dashboard/actions/dashboard-data'
+    );
+    const artist = {
+      id: 'profile_1',
+      username: 'testartist',
+      displayName: 'Test Artist',
+      onboardingCompletedAt: new Date(0),
+      isPublic: false,
+    };
+
+    withDbSessionTxMock.mockResolvedValue({
+      ...baseDashboardResponse,
+      user: null,
+      selectedProfile: artist,
+    });
+    const before = await getDashboardData();
+    expect(before).toMatchObject({ selectedProfile: artist });
+    withDbSessionTxMock.mockResolvedValue({
+      ...baseDashboardResponse,
+      user: null,
+      selectedProfile: { ...artist, isPublic: true },
+    });
+    expect((await getDashboardDataFresh()).selectedProfile).toMatchObject({
+      id: artist.id,
+      isPublic: true,
+    });
+  });
+
   it('refreshes shell data when the cached snapshot has no selected profile', async () => {
     const recoveredProfile = {
       id: 'profile_1',
