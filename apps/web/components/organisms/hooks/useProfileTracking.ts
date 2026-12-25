@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { DEMO_PROFILE_ID } from '@/lib/demo-personas';
 import { useTrackingMutation } from '@/lib/queries/useTrackingMutation';
 import { useProfileAnalyticsEnabled } from '@/lib/tracking/profile-analytics-context';
+import { useMarketingConsent } from '@/lib/tracking/use-marketing-consent';
 
 export function useTipPageTracking({
   artistHandle,
@@ -77,6 +78,7 @@ export function useProfileVisitTracking(
   enabled = true
 ) {
   const analyticsEnabled = useProfileAnalyticsEnabled() && enabled;
+  const consent = useMarketingConsent(!analyticsEnabled);
   const trackVisit = useTrackingMutation({
     endpoint: '/api/audience/visit',
   });
@@ -87,7 +89,7 @@ export function useProfileVisitTracking(
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!analyticsEnabled) return;
+    if (!analyticsEnabled || !consent) return;
     if (!artistId) return;
     // Demo previews have no backing profile row — the visit endpoints reject
     // demo-profile with 400 and real visits would pollute audience analytics
@@ -104,7 +106,7 @@ export function useProfileVisitTracking(
       ...(utmParams && { utmParams }),
       ...(trackingToken && { trackingToken }),
     });
-  }, [analyticsEnabled, artistId, trackingToken]);
+  }, [analyticsEnabled, artistId, trackingToken, consent]);
 }
 
 export function usePopstateReset(callback: () => void) {
