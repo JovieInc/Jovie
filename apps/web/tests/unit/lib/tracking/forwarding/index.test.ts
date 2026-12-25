@@ -11,6 +11,7 @@ const mockUpdate = vi.fn().mockReturnValue({
 const mockSelect = vi.fn().mockReturnValue({
   from: vi.fn().mockReturnValue({
     where: vi.fn().mockReturnValue({
+      orderBy: vi.fn().mockReturnThis(),
       limit: vi.fn().mockResolvedValue([]),
     }),
     innerJoin: vi.fn().mockReturnValue({
@@ -151,6 +152,7 @@ function installPendingEvents(events: PixelEvent[]): void {
   mockSelect.mockReturnValueOnce({
     from: vi.fn().mockReturnValue({
       where: vi.fn().mockReturnValue({
+        orderBy: vi.fn().mockReturnThis(),
         limit: vi.fn().mockResolvedValue(events),
       }),
     }),
