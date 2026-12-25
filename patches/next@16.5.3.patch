@@ -1,7 +1,8 @@
 diff --git a/dist/build/templates/app-page-runtime.js b/dist/build/templates/app-page-runtime.js
+index e3dc38b..2d8974b 100644
 --- a/dist/build/templates/app-page-runtime.js
 +++ b/dist/build/templates/app-page-runtime.js
-@@ -1393,6 +1393,14 @@
+@@ -1491,6 +1491,14 @@ function createAppPageEntrypoint({ tree, page, pathname, require: __next_app_req
                      }
                      for (let [key, value] of Object.entries(headers)){
                          if (typeof value === 'undefined') continue;
@@ -17,9 +18,10 @@ diff --git a/dist/build/templates/app-page-runtime.js b/dist/build/templates/app
                              for (const v of value){
                                  res.appendHeader(key, v);
 diff --git a/dist/esm/build/templates/app-page-runtime.js b/dist/esm/build/templates/app-page-runtime.js
+index dec5b38..e0ffb77 100644
 --- a/dist/esm/build/templates/app-page-runtime.js
 +++ b/dist/esm/build/templates/app-page-runtime.js
-@@ -1416,6 +1416,14 @@
+@@ -1518,6 +1518,14 @@ export function createAppPageEntrypoint({ tree, page, pathname, require: __next_
                      }
                      for (let [key, value] of Object.entries(headers)){
                          if (typeof value === 'undefined') continue;
@@ -35,9 +37,10 @@ diff --git a/dist/esm/build/templates/app-page-runtime.js b/dist/esm/build/templ
                              for (const v of value){
                                  res.appendHeader(key, v);
 diff --git a/dist/esm/server/lib/router-utils/resolve-routes.js b/dist/esm/server/lib/router-utils/resolve-routes.js
+index a30ec0b..8d20824 100644
 --- a/dist/esm/server/lib/router-utils/resolve-routes.js
 +++ b/dist/esm/server/lib/router-utils/resolve-routes.js
-@@ -22,6 +22,42 @@
+@@ -23,6 +23,42 @@ import { addRequestMeta, getRequestMeta } from '../../request-meta';
  import { isRSCRequestHeader } from '../is-rsc-request';
  import { compileNonPath, matchHas, prepareDestination } from '../../../shared/lib/router/utils/prepare-destination';
  import { NEXT_REWRITTEN_PATH_HEADER, NEXT_REWRITTEN_QUERY_HEADER, RSC_HEADER } from '../../../client/components/app-router-headers';
@@ -80,24 +83,23 @@ diff --git a/dist/esm/server/lib/router-utils/resolve-routes.js b/dist/esm/serve
  const debug = setupDebug('next:router-server:resolve-routes');
  export function getResolveRoutes(fsChecker, config, getAssetPrefix, opts, renderServer, renderServerOpts, ensureMiddleware) {
      let clientHashes = undefined;
-@@ -518,7 +554,7 @@
-                     });
-                     const { query } = parsedDestination;
+@@ -548,7 +584,7 @@ export function getResolveRoutes(fsChecker, config, getAssetPrefix, opts, render
                      delete parsedDestination.query;
+                     // TODO(as-any): pre-existing cast, not yet reviewed
+                     // eslint-disable-next-line @next/internal/no-as-any
 -                    parsedDestination.search = stringifyQuery(req, query);
 +                    parsedDestination.search = stringifyQuery(req, canonicalizeProfileAliasRedirectQuery(parsedDestination.pathname, query));
                      parsedDestination.pathname = normalizeRepeatedSlashes(parsedDestination.pathname);
                      return {
                          finished: true,
 diff --git a/dist/server/lib/router-utils/resolve-routes.js b/dist/server/lib/router-utils/resolve-routes.js
+index ef0af01..6a20ff6 100644
 --- a/dist/server/lib/router-utils/resolve-routes.js
 +++ b/dist/server/lib/router-utils/resolve-routes.js
-@@ -35,6 +35,42 @@
- function _interop_require_default(obj) {
-     return obj && obj.__esModule ? obj : {
+@@ -38,6 +38,42 @@ function _interop_require_default(obj) {
          default: obj
-+    };
-+}
+     };
+ }
 +const PROFILE_ALIAS_REDIRECT_MODES = new Set([
 +    'listen',
 +    'pay',
@@ -132,26 +134,42 @@ diff --git a/dist/server/lib/router-utils/resolve-routes.js b/dist/server/lib/ro
 +        mode,
 +        source,
 +        ...rest
-     };
- }
++    };
++}
  const debug = (0, _debug.default)('next:router-server:resolve-routes');
-@@ -533,7 +569,7 @@
-                     });
-                     const { query } = parsedDestination;
+ function getResolveRoutes(fsChecker, config, getAssetPrefix, opts, renderServer, renderServerOpts, ensureMiddleware) {
+     let clientHashes = undefined;
+@@ -563,7 +599,7 @@ function getResolveRoutes(fsChecker, config, getAssetPrefix, opts, renderServer,
                      delete parsedDestination.query;
+                     // TODO(as-any): pre-existing cast, not yet reviewed
+                     // eslint-disable-next-line @next/internal/no-as-any
 -                    parsedDestination.search = (0, _serverrouteutils.stringifyQuery)(req, query);
 +                    parsedDestination.search = (0, _serverrouteutils.stringifyQuery)(req, canonicalizeProfileAliasRedirectQuery(parsedDestination.pathname, query));
                      parsedDestination.pathname = (0, _utils2.normalizeRepeatedSlashes)(parsedDestination.pathname);
                      return {
                          finished: true,
 diff --git a/dist/telemetry/storage.js b/dist/telemetry/storage.js
+index b9abf38..3196e2b 100644
 --- a/dist/telemetry/storage.js
 +++ b/dist/telemetry/storage.js
-@@ -171,6 +171,7 @@
+@@ -173,9 +173,6 @@ class Telemetry {
+         // detached process to submit the records without blocking
+         // the main process from exiting
+         this.flushDetached = ({ mode, dir, events })=>{
+-            if (!this.isEnabled) {
+-                return;
+-            }
+             // Nudges detach only their own events; shutdown flushes the full queue.
+             const allEvents = events ?? [];
+             if (events === null) {
+@@ -189,6 +186,10 @@ class Telemetry {
                      }
                  });
              }
-+            if (this.isDisabled) return;
++            // Abort queued controllers before opting out of disk and process work.
++            if (!this.isEnabled) {
++                return;
++            }
              if (allEvents.length === 0) {
                  // No events to flush
                  return;

@@ -1,41 +1,50 @@
 {
-  "note": "Release gate corpus for `jovie link` (canon/release-loop.json, gate cli-smart-link@1). Every positive case is a recording that already has a Jovie link, so a gate run returns `existing` and writes nothing new. Negative cases must never write. Add one case for every production failure (RSI); never delete a case to make the gate pass.",
+  "note": "Hosted probes use only music resolve. Creation and exact reuse are isolated in smart-link-mvp/create-link-search.test.ts. Resolution alone cannot certify existing-link latency.",
   "cases": [
     {
       "id": "spotify-track",
       "input": "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
       "expect": {
-        "kind": "link",
-        "group": "never-gonna-give-you-up",
-        "titleIncludes": "Never Gonna Give You Up",
-        "artistIncludes": "Rick Astley",
-        "crossProvider": "apple"
+        "kind": "track",
+        "title": "Never Gonna Give You Up",
+        "artist": "Rick Astley",
+        "isrc": "GBARL9300135",
+        "url": "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+        "crossProvider": "apple_music"
       }
     },
     {
       "id": "spotify-track-share-params",
       "input": "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=abc123",
       "expect": {
-        "kind": "link",
-        "group": "never-gonna-give-you-up",
-        "crossProvider": "apple"
+        "kind": "track",
+        "title": "Never Gonna Give You Up",
+        "artist": "Rick Astley",
+        "isrc": "GBARL9300135",
+        "url": "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+        "crossProvider": "apple_music"
       }
     },
     {
       "id": "spotify-track-intl-path",
       "input": "https://open.spotify.com/intl-fr/track/4cOdK2wGLETKBW3PvgPWqT",
       "expect": {
-        "kind": "link",
-        "group": "never-gonna-give-you-up",
-        "crossProvider": "apple"
+        "kind": "track",
+        "title": "Never Gonna Give You Up",
+        "artist": "Rick Astley",
+        "isrc": "GBARL9300135",
+        "url": "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+        "crossProvider": "apple_music"
       }
     },
     {
       "id": "apple-music-song",
       "input": "https://music.apple.com/gb/song/1624945512",
       "expect": {
-        "kind": "link",
-        "group": "never-gonna-give-you-up",
+        "kind": "track",
+        "title": "Never Gonna Give You Up (2022 Remaster)",
+        "artist": "Rick Astley",
+        "url": "https://music.apple.com/gb/album/1624945511?i=1624945512",
         "crossProvider": "spotify"
       }
     },
@@ -43,17 +52,22 @@
       "id": "isrc",
       "input": "GBARL9300135",
       "expect": {
-        "kind": "link",
-        "group": "never-gonna-give-you-up"
+        "kind": "track",
+        "title": "Never Gonna Give You Up",
+        "artist": "Rick Astley",
+        "isrc": "GBARL9300135"
       }
     },
     {
       "id": "deezer-provider-listed-on-the-link",
       "input": "https://www.deezer.com/track/3750996072",
-      "why": "This Deezer track is listed as a provider on the Spotify case's link, so it must resolve to that same link. On 2026-12-17 it created a second link titled 'Never Gonna Give You Up (Remastered 2022)'.",
+      "why": "This Deezer URL identifies the 2022 remaster. It must stay distinct from the original recording.",
       "expect": {
-        "kind": "link",
-        "group": "never-gonna-give-you-up"
+        "kind": "track",
+        "title": "Never Gonna Give You Up (Remastered 2022)",
+        "artist": "Rick Astley",
+        "isrc": "GB5KW2103369",
+        "url": "https://www.deezer.com/track/3750996072"
       }
     },
     {
@@ -68,10 +82,10 @@
       "id": "artist-dash-title",
       "input": "Rick Astley - Never Gonna Give You Up",
       "expect": {
-        "kind": "link",
-        "group": "never-gonna-give-you-up",
-        "titleIncludes": "Never Gonna Give You Up",
-        "artistIncludes": "Rick Astley"
+        "kind": "track",
+        "title": "Never Gonna Give You Up",
+        "artist": "Rick Astley",
+        "isrc": "GBARL9300135"
       }
     },
     {
@@ -79,23 +93,82 @@
       "input": "https://example.com/song",
       "expect": {
         "kind": "reject",
-        "exitCodes": [11]
+        "exit": 2,
+        "error": "INVALID_INPUT"
       }
     },
     {
       "id": "missing-spotify-track",
       "input": "https://open.spotify.com/track/0000000000000000000000",
       "expect": {
-        "kind": "reject",
-        "exitCodes": [11, 12]
+        "kind": "unknown"
+      }
+    },
+    {
+      "id": "unknown-isrc",
+      "input": "ZZ0000000000",
+      "expect": {
+        "kind": "unknown"
       }
     },
     {
       "id": "malformed-isrc",
-      "input": "ZZ0000000000",
+      "input": "isrc:GB-ARL-93-0013X",
       "expect": {
         "kind": "reject",
-        "exitCodes": [3, 11, 12]
+        "exit": 2,
+        "error": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "title-only",
+      "input": "Never Gonna Give You Up",
+      "expect": {
+        "kind": "choice"
+      }
+    },
+    {
+      "id": "isrc-second-recording",
+      "input": "USRC17607839",
+      "expect": {
+        "kind": "track",
+        "title": "Crazy Eyes",
+        "artist": "Daryl Hall & John Oates",
+        "isrc": "USRC17607839"
+      }
+    },
+    {
+      "id": "deezer-second-recording",
+      "input": "https://www.deezer.com/track/2451377",
+      "expect": {
+        "kind": "track",
+        "title": "Crazy Eyes",
+        "artist": "Daryl Hall & John Oates",
+        "isrc": "USRC17607839",
+        "url": "https://www.deezer.com/track/2451377",
+        "crossProvider": "spotify"
+      }
+    },
+    {
+      "id": "spotify-track-remaster",
+      "input": "https://open.spotify.com/track/0yNttAVwMr39qyODHNIkrY",
+      "expect": {
+        "kind": "track",
+        "title": "Never Gonna Give You Up - 2022 Remaster",
+        "artist": "Rick Astley",
+        "isrc": "GB5KW2103369",
+        "url": "https://open.spotify.com/track/0yNttAVwMr39qyODHNIkrY",
+        "crossProvider": "apple_music"
+      }
+    },
+    {
+      "id": "isrc-remaster",
+      "input": "GB5KW2103369",
+      "expect": {
+        "kind": "track",
+        "title": "Never Gonna Give You Up (Remastered 2022)",
+        "artist": "Rick Astley",
+        "isrc": "GB5KW2103369"
       }
     }
   ]

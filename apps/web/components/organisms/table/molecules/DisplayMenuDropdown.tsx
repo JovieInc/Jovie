@@ -2,6 +2,9 @@
 
 import {
   IconButton,
+  MENU_ITEM_BASE,
+  MENU_LABEL_BASE,
+  MENU_SEPARATOR_BASE,
   PlainButton,
   Popover,
   PopoverClose,
@@ -39,12 +42,13 @@ function ToggleSwitch({
   const labelId = `${id}-label`;
 
   return (
-    <div className='flex w-full items-center justify-between gap-2 rounded px-1.5 py-1 transition-[background-color] duration-subtle hover:bg-surface-1 focus-within:bg-surface-1'>
-      <label
-        id={labelId}
-        htmlFor={id}
-        className='cursor-pointer text-app text-secondary-token'
-      >
+    <div
+      className={cn(
+        MENU_ITEM_BASE,
+        'justify-between focus-within:bg-surface-hover'
+      )}
+    >
+      <label id={labelId} htmlFor={id} className='cursor-pointer'>
         {label}
       </label>
       <Switch
@@ -157,10 +161,10 @@ export function DisplayMenuDropdown({
       <PopoverTrigger asChild>{trigger ?? defaultTrigger}</PopoverTrigger>
       <PopoverContent align='end' className='w-70' aria-label='Display'>
         {/* ── Header ─────────────────────────────────────────────── */}
-        <div className='flex items-center justify-between border-b border-subtle px-2.5 py-1.5'>
-          <span className='text-app font-semibold text-primary-token'>
-            Display
-          </span>
+        <div
+          className={cn(MENU_LABEL_BASE, 'flex items-center justify-between')}
+        >
+          <span>Display</span>
           <PopoverClose asChild>
             <IconButton variant='secondary' size='sm' ariaLabel='Close'>
               <X aria-hidden='true' />
@@ -170,7 +174,8 @@ export function DisplayMenuDropdown({
 
         {/* ── View Mode ──────────────────────────────────────────── */}
         {hasViewModeOptions && (
-          <div className='border-b border-subtle px-2.5 py-1.5'>
+          <div className='px-2.5'>
+            <div className={MENU_SEPARATOR_BASE} />
             <fieldset
               className='relative inline-flex w-full items-center rounded bg-surface-1 p-0.5'
               aria-label='View Mode Toggle'
@@ -219,7 +224,8 @@ export function DisplayMenuDropdown({
 
         {/* ── Grouping Toggle ────────────────────────────────────── */}
         {hasGroupingOption && (
-          <div className='border-b border-subtle px-2.5 py-1'>
+          <div>
+            <div className={MENU_SEPARATOR_BASE} />
             <ToggleSwitch
               label={groupingLabel}
               checked={groupingEnabled}

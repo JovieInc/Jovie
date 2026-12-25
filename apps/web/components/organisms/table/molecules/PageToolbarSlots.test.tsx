@@ -232,6 +232,7 @@ describe('PageToolbarAddMenu', () => {
     const trigger = screen.getByRole('button', { name: 'Add' });
     expect(trigger).toHaveAttribute('data-page-toolbar-primary');
     await userEvent.click(trigger);
+    expect(await screen.findByRole('menu')).toHaveClass('p-1');
     await userEvent.click(
       await screen.findByRole('menuitem', { name: /YouTube Ledger/ })
     );

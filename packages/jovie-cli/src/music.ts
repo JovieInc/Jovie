@@ -5,6 +5,7 @@ import {
   type ResourceOptions,
   requestJson,
 } from './client.js';
+import { lookupInput } from './lookup.js';
 
 /**
  * Mirrors `apps/web/lib/music-resolver/degraded-contract.ts`. The CLI ships on
@@ -74,8 +75,9 @@ export async function resolveMusic(
   } = {},
   options: ResourceOptions = {}
 ): Promise<unknown> {
-  const value = input.trim();
-  const kind = flags.kind ?? defaultKind(value);
+  const value = lookupInput(input);
+  const kind =
+    flags.kind ?? (/^isrc:/i.test(input.trim()) ? 'track' : defaultKind(value));
   if (
     !value ||
     value.length > 500 ||

@@ -199,7 +199,6 @@ export function PageToolbarAddMenu({
   return (
     <CommonDropdown
       variant='dropdown'
-      size='compact'
       align='end'
       items={items}
       trigger={

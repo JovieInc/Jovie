@@ -3837,6 +3837,7 @@ jobs:
                   tests/e2e/storybook-elevation.spec.ts \
                   tests/e2e/storybook-flat-sidebar.spec.ts \
                   tests/e2e/storybook-input.spec.ts \
+                  tests/e2e/storybook-menu-geometry.spec.ts \
                   tests/e2e/storybook-status-copy.spec.ts \
                   tests/e2e/storybook-marketing-faq.spec.ts \
                   tests/e2e/storybook-marketing-h1.spec.ts \

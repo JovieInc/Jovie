@@ -213,6 +213,7 @@ describe('RightDrawer', () => {
       resolve(process.cwd(), 'components/molecules/drawer/RightDrawer.tsx'),
       'utf8'
     );
+    expect(source).not.toMatch(/<CommonDropdown\b[^>]*\bsize=/);
     expect(source).toMatch(/width: isOpen \? width : 0/);
     expect(source).toMatch(/width: Math\.max\(0, width - 2\)/);
     expect(source).toMatch(/overflow-x-clip/);

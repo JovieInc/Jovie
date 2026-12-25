@@ -4,7 +4,6 @@ import {
   CommonDropdown,
   type CommonDropdownItem,
   type CommonDropdownProps,
-  MENU_MOTION_ANCHORED,
   MENU_SCROLL_BODY,
   TitleMenuTrigger,
 } from '@jovie/ui';
@@ -208,7 +207,6 @@ export function ChatHistorySwitcher({
       isLoading={isLoading && !conversations}
       emptyMessage={getChatHistoryEmptyMessage({ query, isError: showError })}
       scrollBody={MENU_SCROLL_BODY}
-      motion={MENU_MOTION_ANCHORED}
       maxHeight={MAX_LIST_HEIGHT}
       trigger={
         // The header title truncates (overflow hidden), so the atom keeps

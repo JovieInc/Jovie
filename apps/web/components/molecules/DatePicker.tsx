@@ -91,7 +91,6 @@ export function DatePicker({
       <PopoverContent
         className='w-auto'
         align='start'
-        size='bare'
         disablePortal={disablePortal}
       >
         <Calendar

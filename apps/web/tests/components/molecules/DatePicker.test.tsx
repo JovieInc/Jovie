@@ -95,7 +95,7 @@ describe('DatePicker', () => {
     expect(trigger.className).toContain('text-tertiary-token');
     await userEvent.click(trigger);
     expect(screen.getByTestId('popover-content')).toHaveClass('w-auto');
-    expect(screen.getByTestId('popover-content')).toHaveClass('p-0');
+    expect(screen.getByTestId('popover-content')).toHaveClass('p-1');
   });
 
   it('renders the formatted selected date', () => {
