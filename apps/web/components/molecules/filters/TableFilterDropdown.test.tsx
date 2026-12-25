@@ -61,6 +61,7 @@ describe('TableFilterDropdown', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Filter' }));
+    expect(await screen.findByRole('menu')).toHaveClass('p-1');
     await user.click(screen.getByRole('menuitem', { name: /^Status/ }));
     const surfaces = document.querySelectorAll('[data-menu-surface="toolbar"]');
     const submenuSurface = surfaces.item(surfaces.length - 1);

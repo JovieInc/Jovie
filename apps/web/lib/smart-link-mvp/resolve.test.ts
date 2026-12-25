@@ -174,7 +174,17 @@ describe('createSmartLinkResolver', () => {
       resolver.searchTracks('Radiohead - Creep')
     ).resolves.toMatchObject({
       ok: true,
-      value: [{ id: TRACK, name: 'Creep', artist: 'Radiohead' }],
+      value: [
+        {
+          id: TRACK,
+          name: 'Creep',
+          artist: 'Radiohead',
+          release: {
+            isrc: 'GBAYE9200070',
+            providers: [{ key: 'spotify', url: TRACK }],
+          },
+        },
+      ],
     });
   });
 

@@ -146,7 +146,7 @@ export function CountrySelector({
           <ChevronDown className='w-3.5 h-3.5 text-tertiary-token' />
         </PlainButton>
       </PopoverTrigger>
-      <PopoverContent align='start' sideOffset={6} size='bare' className='w-64'>
+      <PopoverContent align='start' sideOffset={6} className='w-64'>
         <div className='bg-(--profile-drawer-bg) p-2 backdrop-blur-2xl'>
           <div className='max-h-64 overflow-y-auto'>
             {COUNTRY_OPTIONS.map(option => (

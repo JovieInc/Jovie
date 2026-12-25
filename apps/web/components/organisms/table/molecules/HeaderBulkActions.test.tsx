@@ -92,8 +92,12 @@ describe('HeaderBulkActions', () => {
     await user.click(screen.getByRole('button', { name: 'Actions' }));
 
     const deleteItem = await screen.findByRole('menuitem', { name: 'Delete' });
-    expect(deleteItem.className).toContain('text-error');
-    expect(deleteItem.className).toContain('hover:bg-error-subtle');
+    expect(deleteItem).toHaveClass(
+      'text-error-text!',
+      '[&_svg]:text-error-text!',
+      'hover:bg-surface-hover',
+      'data-[highlighted]:bg-surface-hover'
+    );
     expect(deleteItem.className).not.toContain('text-destructive');
 
     const exportItem = screen.getByRole('menuitem', { name: 'Export' });

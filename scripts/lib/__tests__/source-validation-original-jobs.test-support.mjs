@@ -151,6 +151,32 @@ export function assertOriginalJobsRetained(current, baseline) {
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   withLockfileSourceProof(baseline.jobs.deterministic.steps);
+  // Require exactly the new blocking step when comparing against a base
+  // that predates the pending-artist walk. Keep all prior steps intact.
+  const baselineSteps = baseline.jobs.deterministic.steps;
+  const dashboard = 'Verify pending artist dashboard in Chromium';
+  if (!baselineSteps.some(step => step.name === dashboard)) {
+    const recovery = baselineSteps.findIndex(
+      step => step.name === 'Verify onboarding recovery browser behavior'
+    );
+    assert.ok(recovery > 0);
+    const pendingArtistStep = {
+      name: dashboard,
+      if: "(matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')",
+      'timeout-minutes': 5,
+      shell: 'bash',
+      env: { BASE_BRANCH: '${{ github.base_ref }}' },
+      run: [
+        'set -euo pipefail',
+        'changed_files="$(git diff --no-renames --name-only "origin/$BASE_BRANCH...HEAD")"',
+        'if grep -qE \'^apps/web/(lib/auth/|app/app/\\(shell\\)/|lib/onboarding/|scripts/pending-dashboard\\.|tests/e2e/helpers/golden-path-pending-dashboard\\.|lib/e2e/test-artist-visibility\\.)\' <<< "$changed_files"; then',
+        '  env -i HOME="$HOME" PATH="$PATH" CI=true PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-}" bash apps/web/scripts/pending-dashboard.sh',
+        'fi',
+        '',
+      ].join('\n'),
+    };
+    baselineSteps.splice(recovery, 0, pendingArtistStep);
+  }
   const linear = 'Require a Linear issue reference from trusted base';
   const extension = 'Verify changed Chrome extension';
   const hermeticity = 'Guard script tests against ambient GitHub inputs';

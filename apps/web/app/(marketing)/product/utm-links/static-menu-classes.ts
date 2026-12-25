@@ -1,5 +1,5 @@
 import {
-  MENU_ITEM_COMPACT,
+  MENU_ITEM_BASE,
   subMenuContentClasses,
 } from '@jovie/ui/lib/dropdown-styles';
 
@@ -47,17 +47,17 @@ export function withVariant(classes: readonly string[], variant: string) {
 
 /**
  * The three menus and their rows wear the live submenu surface token and
- * the compact row token, set once on the menus' wrapper through Tailwind's
+ * the shared row token, set once on the menus' wrapper through Tailwind's
  * `*:` child variant (`*:*:` for rows), so no menu or row repeats them in
  * the page HTML. Written out because Tailwind only generates classes it
  * reads in source; a unit test keeps them equal to the tokens.
  */
 export const SHARE_MENU_WRAPPER_CLASSES =
-  '*:min-w-48 *:overflow-hidden *:rounded-(--system-b-radius-overlay) *:border *:border-default *:bg-surface-elevated *:text-primary-token *:shadow-popover *:p-1 *:*:relative *:*:flex *:*:min-h-8 *:*:items-center *:*:gap-2 *:*:rounded-(--system-b-radius-overlay-inner) *:*:px-2.5 *:*:py-1 *:*:text-xs *:*:font-normal *:*:leading-4 *:*:text-secondary-token *:*:data-highlighted:bg-surface-hover *:*:data-highlighted:text-primary-token *:*:[&_svg]:h-4 *:*:[&_svg]:w-4 *:*:[&_svg]:shrink-0 *:*:[&_svg]:text-tertiary-token *:*:data-highlighted:[&_svg]:text-primary-token';
+  '*:min-w-48 *:overflow-hidden *:rounded-(--system-b-radius-overlay) *:border *:border-default *:bg-surface-elevated *:text-primary-token *:shadow-popover *:p-1 *:*:relative *:*:flex *:*:min-h-8 *:*:items-center *:*:gap-2 *:*:rounded-(--system-b-radius-overlay-inner) *:*:px-2.5 *:*:py-1.5 *:*:text-xs *:*:font-normal *:*:leading-5 *:*:text-secondary-token *:*:data-highlighted:bg-surface-hover *:*:data-highlighted:text-primary-token *:*:data-highlighted:[&_svg]:text-primary-token *:*:[&_svg]:size-4 *:*:[&_svg]:shrink-0 *:*:[&_svg]:text-tertiary-token';
 
 export function wrapperClassesFromTokens(
   menuToken: string = subMenuContentClasses,
-  rowToken: string = MENU_ITEM_COMPACT
+  rowToken: string = MENU_ITEM_BASE
 ) {
   const rows = staticMenuClasses(rowToken).map(name =>
     name.replace(/^data-\[highlighted\]:/, HIGHLIGHTED_VARIANT)

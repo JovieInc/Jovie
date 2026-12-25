@@ -49,12 +49,7 @@ function TerritoryPills({
             +{territories.length - 1}
           </PlainButton>
         </PopoverTrigger>
-        <PopoverContent
-          size='bare'
-          side='top'
-          align='start'
-          className='w-auto min-w-45'
-        >
+        <PopoverContent side='top' align='start' className='w-auto min-w-45'>
           <div className='rounded-2xl border border-on-media/[0.08] bg-[color:var(--profile-drawer-bg)] p-3 text-on-media shadow-[0_20px_48px_rgba(0,0,0,0.4)]'>
             <p className='text-2xs font-semibold tracking-[0.08em] text-on-media/42'>
               Territories

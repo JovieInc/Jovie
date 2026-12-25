@@ -57,7 +57,6 @@ function fixture(t, { disabled, configured = true, debug } = {}) {
         throw new Error('network forbidden');
       },
     },
-    'next/dist/compiled/@edge-runtime/ponyfill': { AbortController },
     child_process: {
       spawn(...args) {
         calls.push({ method: 'spawn', args });
@@ -86,9 +85,11 @@ function fixture(t, { disabled, configured = true, debug } = {}) {
       require,
       process: {
         env: { NEXT_TELEMETRY_DISABLED: disabled, NEXT_TELEMETRY_DEBUG: debug },
+        cwd: () => dir,
         pid: process.pid,
         execPath: process.execPath,
       },
+      AbortController,
       console,
       setTimeout,
       clearTimeout,

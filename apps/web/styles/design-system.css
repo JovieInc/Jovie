@@ -2232,8 +2232,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Popover/dropdown shadow — ring + deep depth for dark backgrounds.
      JOV-1780: ring opacity lifted 0.06 → 0.12 so menus/popovers have a
      crisp edge against the app shell in dark mode. */
-  --shadow-popover:
-    0 0 0 1px rgba(255, 255, 255, 0.12), 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.45);
   --shadow-button-inset:
     rgba(0, 0, 0, 0) 0px 8px 2px 0px,
     rgba(0, 0, 0, 0.01) 0px 5px 2px 0px,
@@ -3222,6 +3221,13 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
    SPACING SYSTEM (8px grid)
    ============================================ */
 :root {
+  /* Menu row inset + search icon + label gap. */
+  --menu-search-text-start: calc(
+    var(--space-2-5) +
+    var(--space-4) +
+    var(--space-2)
+  );
+
   --space-0: 0;
   --space-px: 1px;
   --space-0-5: 0.125rem;

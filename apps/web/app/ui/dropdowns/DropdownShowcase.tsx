@@ -2,9 +2,7 @@
 
 import {
   dropdownMenuContentClasses,
-  dropdownMenuContentCompactClasses,
   MENU_ITEM_BASE,
-  MENU_ITEM_COMPACT,
   MENU_ITEM_DESTRUCTIVE,
   MENU_LABEL_BASE,
   MENU_SEPARATOR_BASE,
@@ -157,17 +155,17 @@ export function DropdownShowcase() {
           </div>
         </MenuSection>
 
-        <MenuSection label='Compact'>
+        <MenuSection label='Actions'>
           <div
             role='menu'
-            className={dropdownMenuContentCompactClasses}
+            className={dropdownMenuContentClasses}
             style={{ position: 'static', transform: 'none', width: '220px' }}
           >
-            <div role='menuitem' tabIndex={0} className={MENU_ITEM_COMPACT}>
+            <div role='menuitem' tabIndex={0} className={MENU_ITEM_BASE}>
               <Edit />
               Edit
             </div>
-            <div role='menuitem' tabIndex={0} className={MENU_ITEM_COMPACT}>
+            <div role='menuitem' tabIndex={0} className={MENU_ITEM_BASE}>
               <Copy />
               Duplicate
             </div>
@@ -175,7 +173,7 @@ export function DropdownShowcase() {
             <div
               role='menuitem'
               tabIndex={0}
-              className={cn(MENU_ITEM_COMPACT, MENU_ITEM_DESTRUCTIVE)}
+              className={cn(MENU_ITEM_BASE, MENU_ITEM_DESTRUCTIVE)}
             >
               <Trash2 />
               Delete

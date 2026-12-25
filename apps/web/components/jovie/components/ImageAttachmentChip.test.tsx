@@ -98,6 +98,7 @@ describe('ImageAttachmentChip', () => {
     );
 
     expect(content.className).toContain('z-popover');
+    expect(content).toHaveClass('p-1');
     expect(
       content.querySelector('.system-b-image-attachment-popover')?.className
     ).toContain('system-b-image-attachment-popover');

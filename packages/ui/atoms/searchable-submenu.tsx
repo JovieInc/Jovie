@@ -41,6 +41,7 @@ import {
   MENU_SEARCH_INPUT_BASE,
   MENU_SEPARATOR_BASE,
   MENU_SHORTCUT_BASE,
+  MENU_TOUCH_TARGET_BASE,
   searchableSubMenuContentClasses,
 } from '../lib/dropdown-styles';
 import { cn } from '../lib/utils';
@@ -110,10 +111,7 @@ export interface SearchableSubmenuProps {
   readonly disabled?: boolean;
 }
 
-// Keep compact menu visuals while giving every button the canonical 44px hit
-// container required by the design system touch-target invariant.
-const MENU_TOUCH_TARGET_BASE =
-  'before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
+const SUBMENU_TOUCH_TARGET = cn(MENU_TOUCH_TARGET_BASE, 'before:content-[""]');
 
 // ============================================================================
 // COMPONENT
@@ -299,7 +297,7 @@ export function SearchableSubmenu({
         // menuitems, so announce the popup type it actually opens.
         aria-haspopup='dialog'
         data-slot='searchable-submenu-trigger'
-        className={cn(MENU_ITEM_BASE, MENU_TOUCH_TARGET_BASE)}
+        className={cn(MENU_ITEM_BASE, SUBMENU_TOUCH_TARGET)}
       >
         {triggerIcon}
         <span className='flex-1'>{triggerLabel}</span>
@@ -376,7 +374,7 @@ export function SearchableSubmenu({
                   className={cn(
                     MENU_SEARCH_CLEAR_BUTTON_BASE,
                     'relative',
-                    MENU_TOUCH_TARGET_BASE
+                    SUBMENU_TOUCH_TARGET
                   )}
                   data-slot='search-clear'
                   aria-label='Clear search'
@@ -476,7 +474,7 @@ export function SearchableSubmenu({
                         disabled={item.disabled}
                         className={cn(
                           MENU_ITEM_BASE,
-                          MENU_TOUCH_TARGET_BASE,
+                          SUBMENU_TOUCH_TARGET,
                           'cursor-pointer',
                           item.disabled && 'pointer-events-none opacity-50'
                         )}
@@ -678,7 +676,7 @@ export function SearchableList({
               className={cn(
                 MENU_SEARCH_CLEAR_BUTTON_BASE,
                 'relative',
-                MENU_TOUCH_TARGET_BASE
+                SUBMENU_TOUCH_TARGET
               )}
               data-slot='search-clear'
               aria-label='Clear search'
@@ -751,7 +749,7 @@ export function SearchableList({
               disabled={item.disabled}
               className={cn(
                 MENU_ITEM_BASE,
-                MENU_TOUCH_TARGET_BASE,
+                SUBMENU_TOUCH_TARGET,
                 'cursor-pointer',
                 item.disabled && 'pointer-events-none opacity-50'
               )}

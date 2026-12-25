@@ -66,6 +66,10 @@ async function openSwitcher(title: string | null = 'Tour Budget') {
   render(<ChatHistorySwitcher title={title} activeConversationId='c2' />);
   await user.click(screen.getByTestId('chat-history-trigger'));
   const menu = await screen.findByRole('menu');
+  expect(menu.closest('[data-slot=common-dropdown-content]')).toHaveAttribute(
+    'data-motion',
+    'fade'
+  );
   return { user, menu };
 }
 
