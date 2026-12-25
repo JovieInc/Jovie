@@ -53,12 +53,15 @@ describe('homepage frames', { timeout: 60_000 }, () => {
   it('keeps every label, keycap and edge inside its frame', async () => {
     const strip = (path: string) => read(path).replace(/\/\*[\s\S]*?\*\//g, '');
     const { container } = await renderHomePage();
-    // 02: real captures carry no labels or connectors laid over them, so
-    // nothing crosses the catalog or leaves the page.
-    const releases = container.querySelector('.hv3-releases');
-    expect(releases).not.toBeNull();
-    expect(releases?.querySelector('[data-hv3-callout]')).toBeNull();
-    expect(releases?.querySelector('[data-hv3-connector]')).toBeNull();
+    // The responsive hero owns the product frames. No chapter may draw
+    // labels or connectors across a capture.
+    const shot = container.querySelector('.hv3-shot');
+    expect(shot?.querySelector('[data-real-capture="catalog"]')).toBeTruthy();
+    expect(
+      shot?.querySelector('[data-real-capture="profileRelease"]')
+    ).toBeTruthy();
+    expect(container.querySelector('[data-hv3-callout]')).toBeNull();
+    expect(container.querySelector('[data-hv3-connector]')).toBeNull();
     // 03: no drawn palette or inspector; the specs chapter is the sheet.
     expect(container.querySelector('.hv3-palette, .hv3-insp')).toBeNull();
     // US spelling throughout.
