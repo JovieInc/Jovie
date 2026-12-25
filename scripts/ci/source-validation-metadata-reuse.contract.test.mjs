@@ -5,7 +5,7 @@ import test from 'node:test';
 import { load } from 'js-yaml';
 
 const workflow =
-  /** @type {{concurrency:unknown, jobs:Record<string,{if:string,steps:{run:string}[]}>}} */ (
+  /** @type {{concurrency:unknown, jobs:Record<string,{if:string,needs?:string,steps:{run:string}[]}>}} */ (
     load(
       readFileSync(
         new URL(
@@ -199,4 +199,54 @@ test('PR Ready replays only a green verdict with a successful resolver and seven
     assert.notEqual(replay(bad), 0);
   assert.notEqual(replay('success', 'failure'), 0);
   assert.notEqual(replay('success', 'success', 'failure'), 0);
+});
+
+test('closed and merged events schedule no source workers, including cleanup and always-running PR Ready', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const { jobs } = workflow;
+  function scheduled(state, merged, action, draft = false) {
+    const github = {
+      actor: 'author',
+      repository: 'JovieInc/Jovie',
+      event_name: 'pull_request',
+      event: {
+        action,
+        pull_request: {
+          state,
+          merged,
+          draft,
+          head: { repo: { full_name: 'JovieInc/Jovie' } },
+        },
+      },
+    };
+    return ['cancel-superseded', 'source-base', 'ready'].filter(id => {
+      const condition = jobs[id].if;
+      return (
+        !condition ||
+        runInNewContext(condition.slice(3, -2), { github, always: () => true })
+      );
+    });
+  }
+  for (const action of ['edited', 'synchronize', 'labeled', 'unlabeled']) {
+    assert.deepEqual(scheduled('closed', false, action), []);
+    assert.deepEqual(scheduled('closed', true, action), []);
+    assert.deepEqual(scheduled('open', true, action), []);
+  }
+  for (const draft of [true, false]) {
+    assert.deepEqual(scheduled('open', false, 'synchronize', draft), [
+      'cancel-superseded',
+      'source-base',
+      'ready',
+    ]);
+    assert.deepEqual(scheduled('open', false, 'reopened', draft), [
+      'source-base',
+      'ready',
+    ]);
+  }
+  for (const [id, job] of Object.entries(jobs)) {
+    if (['cancel-superseded', 'source-base', 'ready'].includes(id)) continue;
+    assert.equal(job.needs, 'source-base', id);
+    assert.doesNotMatch(job.if, /always\(|cancelled\(|failure\(/, id);
+  }
+  assert.equal(await decide({ action: 'reopened' }), 'full');
 });

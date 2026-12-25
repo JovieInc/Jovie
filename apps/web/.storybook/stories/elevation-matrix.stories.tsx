@@ -189,7 +189,7 @@ export const EntitySidebarShellDefault: Story = {
         title='Elevation matrix sidebar'
         entityHeader={<div className='px-3 py-2'>Entity header</div>}
       >
-        <div className='px-3 py-2'>{PLACEHOLDER}</div>
+        <div className='py-2'>{PLACEHOLDER}</div>
       </EntitySidebarShell>
     </div>
   ),
