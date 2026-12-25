@@ -1,4 +1,4 @@
-// @vitest-environment node
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/design-system/menu-family.baseline.json","semantic":"combine-safe"}
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
