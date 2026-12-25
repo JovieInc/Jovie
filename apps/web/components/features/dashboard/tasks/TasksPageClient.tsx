@@ -1067,7 +1067,7 @@ function useTaskActions({
 
 export function TasksPageClient() {
   const router = useRouter();
-  const { selectedProfile } = useDashboardData();
+  const { selectedProfile, inboxNavigation } = useDashboardData();
   const isDesktopTaskLayout = useBreakpoint('lg');
   const [hasResolvedResponsiveLayout, setHasResolvedResponsiveLayout] =
     useState(false);
@@ -1287,7 +1287,8 @@ export function TasksPageClient() {
       }),
     [openReleaseIds, showAllYours, showDone, taskSections]
   );
-  const openTaskCount = tasks.length - taskSections.done.length;
+  const openTaskCount =
+    inboxNavigation?.pendingCount ?? tasks.length - taskSections.done.length;
   const showAllYoursTasks = useCallback(() => setShowAllYours(true), []);
   const toggleDoneTasks = useCallback(
     () => setShowDone(current => !current),

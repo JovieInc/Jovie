@@ -29,7 +29,7 @@ describe('DrawerTabbedCard', () => {
 
     const card = screen.getByTestId('tabbed');
     expect(card).toHaveAttribute('data-variant', 'card');
-    expect(card).toHaveClass('p-2.5');
+    expect(card).toHaveClass('-mx-2.5', 'p-2.5');
     expect(screen.getByTestId('tabbed-scroll-region')).toHaveClass('pr-2');
     expect(card).toHaveAttribute('data-right-rail-section', 'details');
     expect(screen.getByTestId('tabbed-scroll-region')).toHaveAttribute(
@@ -52,10 +52,14 @@ describe('DrawerTabbedCard', () => {
       'data-variant',
       'flat'
     );
-    expect(screen.getByTestId('tabbed')).toHaveClass('px-3', 'pb-3', 'pt-1.5');
+    expect(screen.getByTestId('tabbed')).toHaveClass(
+      'pb-3',
+      'pt-1.5',
+      'overflow-visible'
+    );
     expect(screen.getByTestId('tabbed-scroll-region')).toHaveClass(
-      '-mr-3',
-      'pr-3'
+      '-mx-3',
+      'px-3'
     );
     expect(screen.getByText('No activity yet.')).toBeVisible();
     await expectNoA11yViolations(container);

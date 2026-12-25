@@ -12,7 +12,6 @@ import { MobileWebScreen } from '../device/DeviceScreen';
 import { ArtistNotificationsHero } from './ArtistNotificationsHero';
 import { ArtistNotificationsPicture } from './ArtistNotificationsPicture';
 import { ArtistNotificationsProofSection } from './ArtistNotificationsProofSection';
-import { ArtistNotificationsReleaseEmail } from './ArtistNotificationsReleaseEmail';
 
 const TRUST_PLACEMENT: LogoPlacement = { page: '/artist-notifications' };
 const PHONE_SIZES = '(min-width: 480px) 390px, 90vw';
@@ -55,17 +54,6 @@ export function ArtistNotificationsLanding({
                 className='an-screen__img'
               />
             </div>
-          </ArtistNotificationsProofSection>
-        </div>
-
-        <div data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.reactivation}>
-          <ArtistNotificationsProofSection
-            headline={copy.reactivation.headline}
-            body={copy.reactivation.subhead}
-            sectionOccurrence='release-email'
-            pictureBeside
-          >
-            <ArtistNotificationsReleaseEmail />
           </ArtistNotificationsProofSection>
         </div>
 

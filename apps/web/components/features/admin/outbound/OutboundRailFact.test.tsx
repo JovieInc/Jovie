@@ -38,6 +38,7 @@ describe('OutboundRailFact', () => {
     renderFact();
     expect(screen.getByText(/public link page/)).toBeVisible();
     expect(screen.getByText(item.rationale)).toBeVisible();
+    expect(screen.getByRole('article')).toHaveClass('-mx-3', 'px-3');
     expect(screen.getByText(/synthetic-revision/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Open source' })).toBeVisible();
     expect(screen.getByLabelText('Correct Display name')).toBeVisible();

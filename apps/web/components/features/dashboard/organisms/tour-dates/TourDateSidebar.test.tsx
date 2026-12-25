@@ -131,6 +131,9 @@ describe('TourDateSidebar', () => {
     const user = userEvent.setup();
     render(ui(tourDate));
     const rail = screen.getByTestId('tour-date-rail');
+    expect(rail.querySelector('[data-right-rail-workspace]')).toHaveClass(
+      'px-3'
+    );
     expect(rail.querySelector('[data-layout="chrome"]')).toHaveClass(
       'min-h-(--app-shell-header-height)'
     );

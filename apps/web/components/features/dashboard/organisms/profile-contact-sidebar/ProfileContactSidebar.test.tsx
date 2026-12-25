@@ -17,6 +17,7 @@ import { FetchError } from '@/lib/queries/fetch';
 import { queryKeys } from '@/lib/queries/keys';
 import type { DetectedLink } from '@/lib/utils/platform-detection';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectFlatState } from '@/tests/utils/flat-state';
 import { ProfileContactSidebar } from './ProfileContactSidebar';
 
 type DeferredMutationCall = {
@@ -26,6 +27,7 @@ type DeferredMutationCall = {
 };
 
 const mockState = vi.hoisted(() => ({
+  loadFailed: false,
   initialPreviewData: {
     id: 'profile-1',
     username: 'artist',
@@ -98,6 +100,9 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   useDashboardData: () => ({
+    dashboardLoadError: mockState.loadFailed
+      ? { message: 'Unavailable' }
+      : undefined,
     selectedProfile: {
       id: mockState.selectedProfileId,
       settings: {},
@@ -397,14 +402,7 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     destination => {
       mockState.destination = destination;
       mockState.routerPush.mockClear();
-      const client = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      });
-      render(
-        <QueryClientProvider client={client}>
-          <ProfileContactSidebar />
-        </QueryClientProvider>
-      );
+      renderSidebar();
       fireEvent.click(screen.getByRole('button', { name: 'Manage identity' }));
       expect(mockState.routerPush).toHaveBeenCalledWith(destination);
     }
@@ -494,35 +492,48 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
   });
 
   it('keeps explicit mobile dismissal in the read-only profile preview', () => {
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={client}>
-        <ProfileContactSidebar />
-      </QueryClientProvider>
-    );
+    renderSidebar();
     expect(screen.getByTestId('profile-contact-sidebar')).toHaveAttribute(
       'data-mobile-dismissal',
       'true'
     );
   });
 
+  it.each(['failed', 'stalled'])(
+    'offers recovery for a %s profile load',
+    status => {
+      vi.useFakeTimers();
+      mockState.previewReady = false;
+      mockState.loadFailed = status === 'failed';
+      try {
+        renderSidebar();
+        if (!mockState.loadFailed) {
+          expect(
+            screen.getByTestId('profile-contact-sidebar-skeleton')
+          ).toBeInTheDocument();
+          act(() => {
+            vi.advanceTimersByTime(10_000);
+          });
+        }
+        const error = screen.getByRole('alert');
+        expectFlatState(error);
+        expect(
+          within(error).getByRole('button', { name: 'Reload page' })
+        ).toBeEnabled();
+        expect(
+          screen.queryByTestId('profile-contact-sidebar-skeleton')
+        ).toBeNull();
+      } finally {
+        mockState.loadFailed = false;
+        vi.useRealTimers();
+      }
+    }
+  );
+
   it('does not expose content readiness while the profile rail is a skeleton', () => {
     mockState.previewReady = false;
 
-    const queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ProfileContactSidebar />
-      </QueryClientProvider>
-    );
-
+    renderSidebar();
     const rail = screen.getByTestId('profile-contact-sidebar-skeleton');
     expect(rail).toHaveAttribute('id', 'shell-artist-profile-rail');
     expect(rail).toHaveAttribute('data-close-handler', 'present');

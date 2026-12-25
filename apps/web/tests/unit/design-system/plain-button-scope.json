@@ -1,6 +1,6 @@
 {
   "approved": "2026-11-12",
-  "maxFiles": 245,
+  "maxFiles": 242,
   "note": "Files allowed to use PlainButton: the components that rendered raw <button> elements when Tim approved the plain button (Nov 12, 2026), plus the 171 raw-button files he approved on Nov 14, 2026 (\"certify now then ratchet down\"), so they could use the design system without a visual change. New code uses Button. maxFiles only goes down: each file moved to Button leaves the list and lowers it. Adding a file or raising maxFiles needs his approval.",
   "files": [
     "app/(marketing)/smart-links/SmartLinksDemo.tsx",
@@ -40,7 +40,6 @@
     "components/features/alerts/AlertGrowthLanding.tsx",
     "components/features/auth/AuthProviderButtons.tsx",
     "components/features/auth/AuthUnavailableCard.tsx",
-    "components/features/dashboard/atoms/DspConnectionPill.tsx",
     "components/features/dashboard/atoms/LinkPill.tsx",
     "components/features/dashboard/atoms/PlatformPill.tsx",
     "components/features/dashboard/atoms/link-actions/LinkActions.tsx",
@@ -185,7 +184,6 @@
     "components/molecules/PublicTableOfContents.tsx",
     "components/molecules/ReleaseDueBadge.tsx",
     "components/molecules/TimeRangeSelector.tsx",
-    "components/molecules/WorkspaceSelector.tsx",
     "components/molecules/drawer/CollapsibleSectionHeading.tsx",
     "components/molecules/drawer/DrawerActionRow.tsx",
     "components/molecules/drawer/DrawerChoiceChipGroup.tsx",
@@ -203,7 +201,6 @@
     "components/organisms/OperatorListsNav.tsx",
     "components/organisms/PersistentAudioBar.tsx",
     "components/organisms/PlaylistDetailContent.tsx",
-    "components/organisms/ProfileSwitcher.tsx",
     "components/organisms/UnifiedSidebar.tsx",
     "components/organisms/artist-search-palette/ArtistSearchCommandPalette.tsx",
     "components/organisms/combobox/Combobox.tsx",
