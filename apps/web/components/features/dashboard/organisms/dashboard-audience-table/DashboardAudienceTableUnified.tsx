@@ -837,29 +837,32 @@ export const DashboardAudienceTableUnified = memo(
 
     const mobile = useBreakpointDown('md');
     const toolbar = (
-      <div className='relative'>
-        <TableBulkActionsToolbar
-          selectedCount={selectedCount}
-          onClearSelection={clearSelection}
-          actions={bulkActions}
-        />
-        <AudienceTableSubheader
-          counts={overview?.counts}
-          direction={direction}
-          onSortLast={() => onSortChange('lastSeen')}
-          mode={mode}
-          profileId={profileId}
-          view={view}
-          onViewChange={onViewChange}
-          filters={filters}
-          onFiltersChange={onFiltersChange}
-          rows={rows}
-          selectedIds={selectedIds}
-          subscriberCount={subscriberCount}
-          totalAudienceCount={totalAudienceCount}
-          total={total}
-        />
-      </div>
+      <>
+        {overview && <AudienceOverview {...overview} />}
+        <div className='relative'>
+          <TableBulkActionsToolbar
+            selectedCount={selectedCount}
+            onClearSelection={clearSelection}
+            actions={bulkActions}
+          />
+          <AudienceTableSubheader
+            counts={overview?.counts}
+            direction={direction}
+            onSortLast={() => onSortChange('lastSeen')}
+            mode={mode}
+            profileId={profileId}
+            view={view}
+            onViewChange={onViewChange}
+            filters={filters}
+            onFiltersChange={onFiltersChange}
+            rows={rows}
+            selectedIds={selectedIds}
+            subscriberCount={subscriberCount}
+            totalAudienceCount={totalAudienceCount}
+            total={total}
+          />
+        </div>
+      </>
     );
     if (overview?.counts.all === 0 && !filters.segments.length && profileUrl) {
       return (
@@ -877,12 +880,6 @@ export const DashboardAudienceTableUnified = memo(
         </div>
       );
     }
-    const intro = overview && (
-      <>
-        <AudienceOverview {...overview} />
-        {toolbar}
-      </>
-    );
     return (
       <NowMsProvider>
         <AudienceTableStableProvider value={stableContextValue}>
@@ -901,7 +898,7 @@ export const DashboardAudienceTableUnified = memo(
               <p className='sr-only'>{getSrDescription(rows.length === 0)}</p>
 
               <div className='flex-1 min-h-0 overflow-auto md:overflow-hidden'>
-                {mobile && intro}
+                {mobile && overview && toolbar}
                 {(!overview || mobile) &&
                   (rows.length === 0 ? (
                     <div className='md:hidden'>
@@ -931,7 +928,7 @@ export const DashboardAudienceTableUnified = memo(
                     className='max-md:hidden h-full'
                   >
                     <UnifiedTable
-                      beforeTable={intro}
+                      beforeTable={overview && toolbar}
                       data={rows}
                       columns={columns}
                       isLoading={false}
