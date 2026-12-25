@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ShippingVelocityChart } from './ShippingVelocityChart';
 
@@ -24,7 +24,10 @@ describe('ShippingVelocityChart', () => {
       name: 'Toggle Closed Series Visibility',
     });
     // The swatch dims, never the label text: 80% label opacity failed WCAG AA.
-    const swatch = toggle.querySelector('span[style]');
+    const label = within(toggle).getByText('Closed');
+    const swatch = label.previousElementSibling;
+    expect(label).not.toHaveStyle({ opacity: '0.4' });
+    expect(label.className).not.toContain('opacity-');
     expect(swatch).not.toBeNull();
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     expect(swatch).toHaveStyle({ opacity: '0.4' });

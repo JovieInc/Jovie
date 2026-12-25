@@ -487,6 +487,7 @@ describe('Button', () => {
       </Button>
     );
     expect(screen.getByRole('link')).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveClass('gap-1.5');
   });
 
   it.each(['disabled', 'loading'] as const)(
