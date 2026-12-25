@@ -28,6 +28,7 @@ describe('LinksRouteSkeleton', () => {
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(8);
     for (const row of rows) {
+      expect(row).not.toHaveClass('border-b');
       const cells = within(row).getAllByRole('cell');
       expect(cells).toHaveLength(LINKS_TABLE_HEADERS.length);
       for (const cell of cells) {

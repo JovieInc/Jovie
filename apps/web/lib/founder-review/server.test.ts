@@ -9,6 +9,13 @@ const hoisted = vi.hoisted(() => ({
   del: vi.fn(),
 }));
 
+vi.mock('@/lib/blob/private-store', () => ({
+  privateBlobOptions: vi.fn(async () => ({
+    access: 'private',
+    token: 'dedicated',
+  })),
+}));
+
 vi.mock('@/lib/db/queries/shared', () => ({
   getUserByIdentity: hoisted.getUserByIdentity,
 }));
@@ -290,7 +297,8 @@ describe('founder review server persistence', () => {
       })
     ).rejects.toMatchObject({ code: 'founder-review-user-not-found' });
     expect(hoisted.del).toHaveBeenCalledWith(
-      'https://store.private.blob.vercel-storage.com/raced.webm'
+      'https://store.private.blob.vercel-storage.com/raced.webm',
+      { access: 'private', token: 'dedicated' }
     );
   });
 

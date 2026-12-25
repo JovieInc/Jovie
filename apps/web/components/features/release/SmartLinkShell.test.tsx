@@ -326,6 +326,25 @@ describe('useSmartLinkShare', () => {
     });
   });
 
+  it('omits the key from visitor shares', async () => {
+    const original = location.href;
+    const share = vi.fn();
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: share,
+    });
+    try {
+      history.replaceState(null, '', '/finch/song?key=private&utm_source=post');
+      const { result } = renderHook(() => useSmartLinkShare('Song', 'Finch'));
+      await result.current();
+      expect(share).toHaveBeenCalledWith({
+        title: 'Song — Finch',
+        url: location.origin + '/finch/song?utm_source=post',
+      });
+    } finally {
+      history.replaceState(null, '', original);
+    }
+  });
   it('closes the menu and uses the native share sheet when available', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'share', {

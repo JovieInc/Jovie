@@ -20,7 +20,8 @@ vi.mock('@/lib/utils/logger', () => ({
 }));
 
 vi.mock('@/lib/discography/discovery', () => ({
-  discoverLinksForRelease: mockDiscoverLinksForRelease,
+  prepareCatalogDiscovery: async (releases: unknown[]) =>
+    releases.map(() => mockDiscoverLinksForRelease),
 }));
 
 vi.mock('@/lib/discography/queries', () => ({

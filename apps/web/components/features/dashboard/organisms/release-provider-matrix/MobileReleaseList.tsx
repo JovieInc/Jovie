@@ -263,7 +263,7 @@ const MobileReleaseRow = memo(function MobileReleaseRow({
           lockReason={lockReason}
         />
       }
-      className='border-b border-subtle last:border-b-0'
+      className='pb-px last:pb-0'
       contentClassName='bg-transparent'
     >
       <ShellListRowButton

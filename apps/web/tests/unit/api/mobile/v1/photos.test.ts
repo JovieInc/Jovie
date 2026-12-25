@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
@@ -9,6 +10,12 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 const fake = vi.hoisted(() => ({
+  metadata: vi.fn(async () => ({
+    status: 200,
+    json: () => ({
+      store: { id: 'store_dedicated', type: 'blob', access: 'private' },
+    }),
+  })),
   put: vi.fn(),
   del: vi.fn(),
   get: vi.fn(),
@@ -17,14 +24,20 @@ const fake = vi.hoisted(() => ({
   ovie: vi.fn(),
   atomic: vi.fn(),
 }));
-vi.mock('server-only', () => ({}));
+vi.mock('@/lib/api-client/server', () => ({
+  createWebApiClient: () => ({ request: fake.metadata }),
+}));
 vi.mock('@vercel/blob', () => ({
   put: fake.put,
   del: fake.del,
   get: fake.get,
 }));
 vi.mock('@/lib/env-server', () => ({
-  env: { URL_ENCRYPTION_KEY: 'fixture-signing-key' },
+  env: {
+    PRIVATE_BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_dedicated_fixture',
+    VERCEL_API_TOKEN: 'fixture',
+    URL_ENCRYPTION_KEY: 'fixture-signing-key',
+  },
 }));
 vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: fake.webAuth,
@@ -203,6 +216,21 @@ function upload(overrides = {}, original = jpeg, edited = editedJpeg) {
   });
 }
 
+it('refuses before issuing credentials or writing when storage is unavailable', async () => {
+  fake.metadata.mockResolvedValueOnce({
+    status: 200,
+    json: () => ({
+      store: { id: 'store_dedicated', type: 'blob', access: 'public' },
+    }),
+  });
+  const response = await approve(upload());
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({
+    error: 'Private uploads are unavailable. Please try again later.',
+  });
+  expect(fake.put).not.toHaveBeenCalled();
+});
+
 it('replays approvals, links private versions and restricts expiring reads to the owner', async () => {
   const responses = await Promise.all([approve(upload()), approve(upload())]);
   expect(responses.map(response => response.status)).toEqual([200, 200]);
@@ -244,7 +272,10 @@ it('replays approvals, links private versions and restricts expiring reads to th
   expect(storage.size).toBe(2);
   for (const [key, , options] of fake.put.mock.calls) {
     expect(key).toMatch(new RegExp(`^library/photos/${owner}/`));
-    expect(options).toMatchObject({ access: 'private' });
+    expect(options).toMatchObject({
+      access: 'private',
+      token: 'vercel_blob_rw_dedicated_fixture',
+    });
   }
 
   const context = { params: Promise.resolve({ versionId: initial.versionId }) };
@@ -268,7 +299,10 @@ it('replays approvals, links private versions and restricts expiring reads to th
     expect(Buffer.from(await read.arrayBuffer())).toEqual(editedJpeg);
     expect(fake.get).toHaveBeenCalledWith(
       versions[1]?.storageKey,
-      expect.objectContaining({ access: 'private' })
+      expect.objectContaining({
+        access: 'private',
+        token: 'vercel_blob_rw_dedicated_fixture',
+      })
     );
     vi.setSystemTime(Date.parse(link.expiresAt));
     expect((await media(request(link.url, 'owner'), context)).status).toBe(404);

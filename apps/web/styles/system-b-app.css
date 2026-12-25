@@ -1326,11 +1326,7 @@ body:has([data-app-shell-frame="true"]) {
   width: 140px;
 }
 
-:where(.system-b-table-row-shell) {
-  border-bottom: 1px solid
-    color-mix(in oklab, var(--system-b-app-frame-seam) 60%, transparent);
-}
-
+/* Row shells anchor interaction states. Keep rows and headers free of grid lines. */
 :where(.system-b-table-row-base),
 :where(.system-b-table-selection-unchecked) {
   transition-duration: var(--system-b-duration-fast);
@@ -1443,13 +1439,10 @@ body:has([data-app-shell-frame="true"]) {
    overlap the column labels (JOV-9079). */
 :where(.system-b-table-sticky-header) {
   background: var(--system-b-app-content-surface);
-  box-shadow: inset 0 -1px 0
-    color-mix(in oklab, var(--system-b-app-shell-border) 74%, transparent);
 }
 
 :where(.system-b-table-sticky-group-header) {
   background: var(--system-b-app-content-surface);
-  border-bottom: 2px solid var(--color-border-subtle);
 }
 
 /* System B toolbar menu primitives */

@@ -1,9 +1,11 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { APP_ROUTES } from '@/constants/routes';
 import { NAVIGATION_TELEMETRY_ENDPOINT } from '@/lib/tracking/navigation-telemetry-contract';
 import {
   navigationTelemetryBatchSchema,
   navigationTelemetryPayloadSchema,
 } from '@/lib/tracking/navigation-telemetry-schema';
+import { expectAppMain } from './golden-path-app-main';
 
 // Match the production endpoint's byte limit without importing server code.
 const MAX_NAVIGATION_BODY_BYTES = 8192;
@@ -69,4 +71,43 @@ export async function interceptGoldenPathTrackingCalls(page: Page) {
     }
   );
   return { getAcceptedNavigationPostCount: () => acceptedNavigationPosts };
+}
+
+// A Preview browser can leave the dashboard before its navigation effect
+// mounts. Retry that read-only visit once, before creating any Stripe session.
+export async function requireCheckoutNavigation(
+  waitForPosts: () => Promise<number>,
+  revisit: () => Promise<void>,
+  block: (reason: string) => void
+) {
+  if ((await waitForPosts()) > 0) return;
+  console.warn(
+    '[golden-path] No validated navigation POST. Retrying the dashboard once before TEST Checkout.'
+  );
+  try {
+    await revisit();
+  } catch (error) {
+    block(
+      'No validated navigation POST before TEST Checkout. Dashboard retry failed.'
+    );
+    throw error;
+  }
+  if ((await waitForPosts()) > 0) return;
+  const reason =
+    'No validated navigation POST before TEST Checkout after one dashboard retry.';
+  block(reason);
+  throw new Error(reason);
+}
+
+export async function revisitCheckoutDashboard(page: Page, origin: string) {
+  const target = new URL(APP_ROUTES.CHAT, origin);
+  const response = await page.goto(target.href, {
+    waitUntil: 'domcontentloaded',
+    timeout: 30_000,
+  });
+  expect(response?.ok()).toBe(true);
+  await expectAppMain(page);
+  const landed = new URL(page.url());
+  expect(landed.origin).toBe(target.origin);
+  expect(landed.pathname).toBe(target.pathname);
 }
