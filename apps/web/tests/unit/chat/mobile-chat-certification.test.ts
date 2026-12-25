@@ -55,7 +55,11 @@ describe('mobile chat certification (JOV-7203)', () => {
     [
       'composer dock loses its bottom pin',
       'composerDockStyles',
-      (source: string) => source.replace('bottom: 0;', 'bottom: auto;'),
+      (source: string) =>
+        source.replace(
+          /(:where\(\.system-b-chat-composer-dock\)\s*\{[^{}]*?^\s*)bottom: 0;/m,
+          '$1bottom: auto;'
+        ),
       'composer-dock-pinned',
     ],
     [

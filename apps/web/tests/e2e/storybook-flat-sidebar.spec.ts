@@ -49,11 +49,22 @@ for (const story of ['dashboard', 'admin-operator']) {
         const seams = Array.from(rail?.querySelectorAll('[data-seam]') ?? [])
           .filter(element => element.getBoundingClientRect().width > 0)
           .map(element => {
+            const footerMark = element.classList.contains(
+              'sidebar-footer-mark'
+            );
+            if (footerMark) {
+              const word = element
+                .querySelector('.sidebar-footer-wordmark')
+                ?.getBoundingClientRect();
+              // The open wordmark starts at the 16px icon's left edge.
+              if (word?.width)
+                return { x: word.left + 8, tag: element.tagName };
+            }
             const box = element.getBoundingClientRect();
             const centered =
               element instanceof SVGElement ||
               element.hasAttribute('data-o-glyph') ||
-              element.classList.contains('sidebar-footer-mark');
+              footerMark;
             const x = centered
               ? box.x + box.width / 2
               : box.x +
