@@ -53,7 +53,7 @@ export async function runInboxDelivery({ env, lease, walk, print, runId }) {
 
   try {
     if (
-      !/^signup\+synthetic-canary-[a-f0-9]{20}@inbound\.jov\.ie$/u.test(
+      !/^signup\+synthetic-canary-[a-f0-9]{20}@(?:inbound|notify)\.jov\.ie$/u.test(
         leased.email
       )
     ) {

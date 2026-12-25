@@ -50,6 +50,19 @@ describe('inbox delivery proof', () => {
     ]);
   });
 
+  it('walks the same lease on the alternate company domain', async () => {
+    const email = EMAIL.replace('inbound.jov.ie', 'notify.jov.ie');
+    const { passed, deps } = run({
+      lease: vi.fn(async () => ({
+        email,
+        leaseId: 'lease-1',
+        releaseToken: TOKEN,
+      })),
+    });
+    expect(await passed).toBe(true);
+    expect(deps.walk.mock.calls[0]?.[0] === email).toBe(true);
+  });
+
   it('reports missing receiving setup without leasing or claiming a pass', async () => {
     const { lines, deps, passed } = run({
       env: { ...env, RESEND_RECEIVING_API_KEY: ' ' },
