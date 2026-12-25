@@ -69,7 +69,7 @@ describe('StageMotion', () => {
     document.documentElement.style.fontSize = '';
   });
 
-  it('caps the cookie notice to the smaller of the screen and the picture on a phone', () => {
+  it('caps the cookie notice to 15% of the viewport even with a short picture on a phone', () => {
     mockReducedMotion(false);
     Object.defineProperty(window, 'innerWidth', {
       value: 390,
@@ -87,7 +87,7 @@ describe('StageMotion', () => {
     );
     expect(
       document.documentElement.style.getPropertyValue('--homepage-cookie-max')
-    ).toBe('30px');
+    ).toBe('120px');
 
     Object.defineProperty(window, 'innerWidth', {
       value: 1440,

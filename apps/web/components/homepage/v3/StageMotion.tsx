@@ -231,14 +231,7 @@ function capHomepageCookie() {
     return;
   }
   const screenCap = window.innerHeight * 0.15;
-  const shot = document.querySelector('.hv3-shot');
-  const pictureCap = shot
-    ? shot.getBoundingClientRect().height * 0.15
-    : screenCap;
-  root.style.setProperty(
-    '--homepage-cookie-max',
-    `${Math.min(screenCap, pictureCap)}px`
-  );
+  root.style.setProperty('--homepage-cookie-max', `${screenCap}px`);
 }
 
 export function StageMotion({

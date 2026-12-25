@@ -158,16 +158,24 @@ export function HomepageStoryHero({
         <div
           className='hv3-shot__mac'
           role='img'
-          aria-label={COPY.hero.windowLabel}
+          aria-labelledby={`${headingId}-mac`}
         >
           <RealCapture capture='catalog' sizes='1240px' decorative />
+          <span id={`${headingId}-mac`} className='sr-only'>
+            {COPY.hero.windowLabel}
+          </span>
         </div>
         <div
           className='hv3-shot__phone'
           role='img'
-          aria-label={COPY.hero.phoneWindowLabel}
+          aria-labelledby={`${headingId}-phone`}
         >
-          <RealCapture capture='profileRelease' sizes='330px' decorative />
+          <div className='hv3-shot__portrait'>
+            <RealCapture capture='profileRelease' sizes='330px' decorative />
+          </div>
+          <span id={`${headingId}-phone`} className='sr-only'>
+            {COPY.hero.phoneWindowLabel}
+          </span>
         </div>
       </div>
     </section>

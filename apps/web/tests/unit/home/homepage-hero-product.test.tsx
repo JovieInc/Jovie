@@ -4,14 +4,29 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { HomepageStoryHero } from '@/components/homepage/HomepageEditorial';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
+import {
+  extractVisibleText,
+  MIN_SERVER_RENDERED_WORDS,
+} from '@/lib/seo/page-certification';
 
 const read = (path: string) =>
   readFileSync(resolve(process.cwd(), path), 'utf8');
 
 describe('homepage hero product', () => {
+  it('server renders the product descriptions with their respective images', () => {
+    const html = renderToStaticMarkup(<HomepageStoryHero />);
+    const text = extractVisibleText(html);
+    expect(text).toContain(HOMEPAGE_EDITORIAL_COPY.hero.windowLabel);
+    expect(text).toContain(HOMEPAGE_EDITORIAL_COPY.hero.phoneWindowLabel);
+    expect(text.split(/\s+/).length).toBeGreaterThanOrEqual(
+      MIN_SERVER_RENDERED_WORDS
+    );
+  });
+
   it('shows one real screen per width and one claim button', () => {
     const { container } = render(<HomepageStoryHero />);
     const hero = container.querySelector('.hv3-hero');
@@ -52,7 +67,13 @@ describe('homepage hero product', () => {
     );
     expect(phones).toMatch(/top: 29\.5rem;/);
     expect(phones).toMatch(/width: 20\.625rem;/);
-    expect(phones).toMatch(/border-radius: 2\.75rem;/);
+    expect(chapters).toContain(
+      'border-radius: var(--phone-radius) var(--phone-radius) 0 0'
+    );
+    expect(phones).toContain('border-bottom: 0');
+    expect(phones).toContain('mask-image: linear-gradient(');
+    expect(phones).toContain('top: -1.25rem');
+    expect(chapters).toContain('padding-block-end: 0.16em');
     expect(phones).toMatch(/font-size: 2\.375rem;/);
     expect(phones).toMatch(
       /\.hv3-hero \.marketing-hero-subtitle\s*\{[^}]*font-size: 1rem;/

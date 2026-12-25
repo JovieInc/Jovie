@@ -84,7 +84,7 @@ export function RealCapture({
       alt={decorative ? '' : image.alt}
       {...sizing}
       priority={priority}
-      quality={90}
+      quality={85}
       data-real-capture={capture}
       className={cn('hv3-capture', className)}
     />

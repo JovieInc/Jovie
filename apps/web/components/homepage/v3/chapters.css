@@ -36,12 +36,13 @@
   color: var(--hv3-canvas);
 }
 
-/* The hero button is the header's own size: flat white, no shadow. */
 .hv3-hero .hv3-btn--primary {
-  height: auto;
-  min-height: 1.75rem;
+  width: 10rem;
+  height: 2rem;
+  justify-content: center;
+  font-weight: 600;
   padding-inline: 0.625rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   box-shadow: none;
 }
 
@@ -61,7 +62,7 @@
   position: relative;
   overflow: hidden;
   height: 56.25rem;
-  padding-top: 8rem;
+  padding-top: 4rem;
 }
 
 /* JOV-INV-038: the headline dominates and the support line recedes, both in
@@ -71,8 +72,14 @@
   color: var(--color-text-primary-token);
   /* One line at the 1440 frame: 64px. The phone frame breaks it (responsive.css). */
   font-size: 4rem;
-  line-height: 1;
-  white-space: nowrap;
+  line-height: 1.08;
+  padding-block-end: 0.16em;
+}
+
+@media (min-width: 64rem) {
+  .hv3-hero .hv3-line {
+    display: inline;
+  }
 }
 
 .hv3-hero .marketing-hero-subtitle {
@@ -80,17 +87,18 @@
   font-size: 1.125rem;
 }
 
-/* The hero block is one centred column: headline, one sentence, two actions. */
+/* The hero block is one centred column: headline, one sentence, one action. */
 .hv3-hero__copy {
   position: relative;
   z-index: 3;
   display: flex;
-  /* The headline sizes from this box (cqi), so it always fits. */
+  height: calc(36.125rem - 4rem);
+  justify-content: center;
   container-type: inline-size;
   flex-direction: column;
   align-items: center;
   margin: 0 auto;
-  padding: 0 var(--hv3-side);
+  padding: 0 var(--hv3-side) 0.5rem;
   text-align: center;
 }
 
@@ -100,7 +108,7 @@
 
 .hv3-hero__copy .hv3-lede {
   max-width: 46rem;
-  margin-top: 1.25rem;
+  margin-top: 0.25rem;
 }
 
 .hv3-hero .hv3-lede--phone {
@@ -115,6 +123,7 @@
 }
 
 .hv3-hero__copy .hv3-ctas {
+  margin-top: 1.375rem;
   justify-content: center;
 }
 
@@ -146,9 +155,9 @@
   z-index: 0;
   /* container-width-allow: light falloff across the full-bleed hero, not a page column */
   width: min(72rem, 100%);
-  height: calc(36.125rem - 4.5rem);
+  height: calc(2 * (36.125rem - 4.5rem));
   background: radial-gradient(
-    ellipse 60% 80% at 50% 100%,
+    ellipse 60% 40% at 50% 50%,
     var(--color-accent-blue),
     transparent 72%
   );
@@ -185,13 +194,13 @@
   bottom: 0;
   left: 50%;
   width: min(80vw, 19.5rem);
-  border-radius: 2.75rem;
+  --phone-radius: calc(var(--radius-2xl) + var(--radius-3xl));
+  border-radius: var(--phone-radius) var(--phone-radius) 0 0;
   transform: translateX(-50%);
 }
 
 /* The frame is 322px tall. Fading the last 15% (48px) lands inside the
-   last visible row. A calc() stop is not a legal accent gradient.
-   The phone keeps its border all the way round, so it is not masked. */
+   last visible row. A calc() stop is not a legal accent gradient. */
 .hv3-shot__mac {
   mask-image: linear-gradient(
     180deg,
