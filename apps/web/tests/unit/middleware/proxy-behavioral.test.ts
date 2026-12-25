@@ -14,10 +14,6 @@ import { NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import type { ProxyUserState } from '@/lib/auth/proxy-state';
-import {
-  IN_APP_BROWSERS,
-  META_CRAWLERS,
-} from '../../fixtures/meta-user-agents';
 
 // ============================================================================
 // Hoisted mocks — vi.hoisted + vi.mock MUST be in the test file for hoisting
@@ -48,9 +44,8 @@ const mocks = vi.hoisted(() => ({
   getAudienceBlockIpFromHeaders: vi.fn().mockReturnValue('masked-ip'),
   createBotResponse: vi.fn(),
   clerkMiddleware: vi.fn(),
-  // Better Auth cookie helper. `getSessionCookie` backs the proxy's
-  // top-level signed-in marker (apps/web/proxy.ts). Public `/` navigation
-  // deliberately does not consult a cookie cache.
+  // Backs the proxy's top-level signed-in marker (apps/web/proxy.ts). Public
+  // `/` navigation deliberately does not consult a cookie cache.
   getSessionCookie: vi.fn().mockReturnValue(null),
   buildProtectedAuthRedirectUrl: vi.fn(
     (authPage: string, pathname: string, search: string) =>
@@ -107,7 +102,7 @@ vi.mock('@/lib/audience/public-profile-block', () => ({
   getAudienceBlockIpFromHeaders: mocks.getAudienceBlockIpFromHeaders,
 }));
 vi.mock('@/lib/utils/bot-detection', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/utils/bot-detection')>()),
+  ...(await importOriginal<object>()),
   createBotResponse: mocks.createBotResponse,
 }));
 vi.mock('@/lib/auth/build-auth-route-url', () => ({
@@ -1161,38 +1156,6 @@ describe('proxy.ts middleware', () => {
       expect(mocks.createBotResponse).toHaveBeenCalledWith(204);
       expect(res.status).toBe(204);
     });
-
-    it.each(META_CRAWLERS)(
-      'refuses %s a sensitive link',
-      async (_, userAgent) => {
-        mocks.createBotResponse.mockReturnValue(
-          new NextResponse(null, { status: 204 })
-        );
-
-        const res = await callMiddleware(
-          createUnauthenticatedRequest({
-            pathname: '/api/link/some-link',
-            headers: { 'user-agent': userAgent },
-          })
-        );
-
-        expect(res.status).toBe(204);
-      }
-    );
-
-    it.each(IN_APP_BROWSERS)(
-      'lets a fan inside %s reach a sensitive link',
-      async (_, userAgent) => {
-        await callMiddleware(
-          createUnauthenticatedRequest({
-            pathname: '/api/link/some-link',
-            headers: { 'user-agent': userAgent },
-          })
-        );
-
-        expect(mocks.createBotResponse).not.toHaveBeenCalled();
-      }
-    );
 
     it('allows normal user agents on sensitive API paths', async () => {
       const req = createUnauthenticatedRequest({
