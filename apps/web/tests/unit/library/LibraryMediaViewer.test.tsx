@@ -125,7 +125,7 @@ describe('Work media viewer', () => {
     opener.focus();
     fireEvent.click(opener);
 
-    const viewer = screen.getByTestId('media-canvas-viewer');
+    const viewer = await screen.findByTestId('media-canvas-viewer');
     // Release artwork, its canvas video, the second release and the take;
     // the YouTube item has no direct file and is left out.
     expect(viewer).toHaveAccessibleName('Artwork for Take Me Over (1 of 4)');
@@ -148,9 +148,12 @@ describe('Work media viewer', () => {
 
     fireEvent.click(opener);
     fireEvent.click(
-      within(screen.getByTestId('media-canvas-viewer')).getByRole('button', {
-        name: 'Close Viewer',
-      })
+      within(await screen.findByTestId('media-canvas-viewer')).getByRole(
+        'button',
+        {
+          name: 'Close Viewer',
+        }
+      )
     );
     expect(screen.queryByTestId('media-canvas-viewer')).toBeNull();
     expect(screen.getByTestId('library-asset-drawer')).toHaveAttribute(
@@ -159,14 +162,14 @@ describe('Work media viewer', () => {
     );
   });
 
-  it('opens a direct video from the Files tab without changing row clicks', () => {
+  it('opens a direct video from the Files tab without changing row clicks', async () => {
     renderLibrary([release, other]);
     const drawer = openInspector('Take Me Over');
     fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
 
     fireEvent.click(drawer.getByRole('button', { name: 'Open video' }));
 
-    const viewer = screen.getByTestId('media-canvas-viewer');
+    const viewer = await screen.findByTestId('media-canvas-viewer');
     expect(viewer).toHaveAttribute('role', 'dialog');
     expect(viewer).toHaveAccessibleName(
       'Canvas video for Take Me Over (2 of 3)'
