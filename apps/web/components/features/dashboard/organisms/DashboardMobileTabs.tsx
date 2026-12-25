@@ -1,35 +1,49 @@
 'use client';
 
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Settings, Users } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
-  artistNavigation,
-  CUSTOMER_NAV_CAPACITY,
   isNavigationItemActive,
-  partitionCustomerNavigation,
-  primaryNavigation,
+  mobilePrimaryNavigation,
   settingsNavItem,
 } from '@/features/dashboard/dashboard-nav';
-import type { NavItem } from '@/features/dashboard/dashboard-nav/types';
-import { useAuthSafe } from '@/hooks/useClerkSafe';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useProfileData } from '@/hooks/useProfileData';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import {
   type NavigationTelemetryContext,
+  navigationInputMethodFromClick,
   startNavigationTelemetry,
   trackNavigationImpressions,
 } from '@/lib/tracking/navigation-telemetry';
 import { cn } from '@/lib/utils';
+import styles from './DashboardMobileTabs.module.css';
 
-import { LiquidGlassMenu, type LiquidGlassMenuItem } from './LiquidGlassMenu';
-
-function toMenuItem(item: NavItem): LiquidGlassMenuItem {
-  return { id: item.id, label: item.name, href: item.href, icon: item.icon };
+export function MobileProfileLinks() {
+  const { profileHref } = useProfileData(true);
+  return (
+    <div className={cn(styles.profileLinks, 'flex items-center lg:hidden')}>
+      {profileHref ? (
+        <Link
+          href={profileHref}
+          className='grid size-11 place-items-center'
+          aria-label='Public Profile'
+        >
+          <ExternalLink size={20} aria-hidden />
+        </Link>
+      ) : null}
+      <Link
+        href={settingsNavItem.href}
+        className='grid size-11 place-items-center'
+        aria-label={settingsNavItem.name}
+      >
+        <Settings size={21} strokeWidth={1.5} aria-hidden />
+      </Link>
+    </div>
+  );
 }
-
-const UTILITY_ITEMS = [settingsNavItem].map(toMenuItem);
 
 export interface DashboardMobileTabsProps {
   readonly className?: string;
@@ -38,18 +52,12 @@ export interface DashboardMobileTabsProps {
 export function DashboardMobileTabs({
   className,
 }: DashboardMobileTabsProps): React.JSX.Element {
-  const { signOut } = useAuthSafe();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const currentNavigationHref = useMemo(() => {
-    const query = searchParams.toString();
-    return query ? `${pathname}?${query}` : pathname;
-  }, [pathname, searchParams]);
+  const query = searchParams.toString();
   const isMobile = useMediaQuery('(max-width: 1023px)');
   const isElectron = useIsElectronRuntime();
-  const { profileHref } = useProfileData(true);
-  const customerNavigation = primaryNavigation;
-  const telemetryContext = useMemo<NavigationTelemetryContext>(
+  const context = useMemo<NavigationTelemetryContext>(
     () => ({
       isElectron,
       isMobile: true,
@@ -58,94 +66,48 @@ export function DashboardMobileTabs({
     [isElectron]
   );
 
-  const activeItemId = useMemo(() => {
-    const active = customerNavigation.find(item =>
-      isNavigationItemActive(item, pathname, searchParams)
-    );
-    return active?.id ?? null;
-  }, [customerNavigation, pathname, searchParams]);
-
-  const { primaryItems, expandedItems } = useMemo(() => {
-    const partition = partitionCustomerNavigation(customerNavigation, {
-      visibleCap: CUSTOMER_NAV_CAPACITY.mobilePrimaryVisible,
-      activeItemId,
-    });
-    return {
-      primaryItems: partition.visible.map(toMenuItem),
-      expandedItems: [...partition.more, ...artistNavigation].map(toMenuItem),
-    };
-  }, [activeItemId, customerNavigation]);
-
-  const utilityItems = useMemo<LiquidGlassMenuItem[]>(
-    () => [
-      ...(profileHref
-        ? [
-            {
-              id: 'public-profile',
-              label: 'Public Profile',
-              href: profileHref,
-              icon: ExternalLink,
-            },
-          ]
-        : []),
-      ...UTILITY_ITEMS,
-    ],
-    [profileHref]
-  );
-
   useEffect(() => {
     if (!isMobile) return;
     trackNavigationImpressions(
-      primaryItems.map(item => item.id),
+      mobilePrimaryNavigation.map(item => item.id),
       pathname,
-      telemetryContext
+      context
     );
-  }, [isMobile, pathname, primaryItems, telemetryContext]);
-
-  const handleItemActivate = useCallback(
-    (
-      item: LiquidGlassMenuItem,
-      inputMethod: Parameters<typeof startNavigationTelemetry>[0]['inputMethod']
-    ) =>
-      startNavigationTelemetry({
-        itemId: item.id,
-        sourcePathname: currentNavigationHref,
-        destinationHref: item.href,
-        inputMethod,
-        context: telemetryContext,
-      }),
-    [currentNavigationHref, telemetryContext]
-  );
-
-  const handleExpandedItemsVisible = useCallback(
-    (items: readonly LiquidGlassMenuItem[]) => {
-      if (!isMobile) return;
-      trackNavigationImpressions(
-        items.map(item => item.id),
-        pathname,
-        telemetryContext
-      );
-    },
-    [isMobile, pathname, telemetryContext]
-  );
-
-  const handleSignOut = async () => {
-    await signOut({ redirectUrl: '/' });
-  };
+  }, [isMobile, pathname, context]);
 
   return (
-    <LiquidGlassMenu
-      primaryItems={primaryItems}
-      expandedItems={expandedItems}
-      utilityItems={utilityItems}
-      onItemActivate={handleItemActivate}
-      onExpandedItemsVisible={handleExpandedItemsVisible}
-      onSignOut={handleSignOut}
-      isItemActive={(item, currentPathname) =>
-        isNavigationItemActive(item, currentPathname, searchParams)
-      }
-      inFlow
-      className={cn('lg:hidden', className)}
-    />
+    <nav
+      aria-label='Dashboard Tabs'
+      data-layout='in-flow'
+      className={cn(styles.tabs, 'lg:hidden', className)}
+    >
+      {mobilePrimaryNavigation.map(item => {
+        const Icon = item.id === 'audience' ? Users : item.icon;
+        return (
+          <Link
+            key={item.id}
+            href={item.href}
+            className='min-w-11 min-h-11'
+            aria-current={
+              isNavigationItemActive(item, pathname, searchParams)
+                ? 'page'
+                : undefined
+            }
+            onClick={event =>
+              startNavigationTelemetry({
+                itemId: item.id,
+                sourcePathname: query ? `${pathname}?${query}` : pathname,
+                destinationHref: item.href,
+                inputMethod: navigationInputMethodFromClick(event.detail),
+                context,
+              })
+            }
+          >
+            <Icon width={22} height={22} strokeWidth={1.5} aria-hidden />
+            <span className='sr-only'>{item.name}</span>
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

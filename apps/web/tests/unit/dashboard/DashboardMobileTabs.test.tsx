@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DashboardMobileTabs } from '@/components/features/dashboard/organisms/DashboardMobileTabs';
@@ -7,15 +7,11 @@ import { APP_ROUTES } from '@/constants/routes';
 const {
   mockPathname,
   mockSearchParams,
-  mockSignOut,
-  mockProfileHref,
   mockStartNavigationTelemetry,
   mockTrackNavigationImpressions,
 } = vi.hoisted(() => ({
   mockPathname: vi.fn<() => string>(() => APP_ROUTES.CHAT),
   mockSearchParams: vi.fn(() => new URLSearchParams()),
-  mockSignOut: vi.fn(),
-  mockProfileHref: vi.fn(() => '/timwhite'),
   mockStartNavigationTelemetry: vi.fn(),
   mockTrackNavigationImpressions: vi.fn(),
 }));
@@ -25,14 +21,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => mockSearchParams(),
 }));
 
-vi.mock('@/hooks/useClerkSafe', () => ({
-  useAuthSafe: () => ({ signOut: mockSignOut }),
-}));
-
 vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => true }));
-vi.mock('@/hooks/useProfileData', () => ({
-  useProfileData: () => ({ profileHref: mockProfileHref() }),
-}));
 vi.mock('@/lib/desktop/electron-bridge', () => ({
   useIsElectronRuntime: () => false,
 }));
@@ -46,7 +35,7 @@ vi.mock('@/lib/tracking/navigation-telemetry', () => ({
     mockTrackNavigationImpressions(...args),
 }));
 
-const EXPANDED_LABELS = ['Home', 'Profile', 'Work', 'Audience'] as const;
+const TAB_LABELS = ['Home', 'Profile', 'Work', 'Audience'] as const;
 
 describe('DashboardMobileTabs', () => {
   beforeEach(() => {
@@ -54,36 +43,25 @@ describe('DashboardMobileTabs', () => {
     mockPathname.mockReturnValue(APP_ROUTES.CHAT);
     mockSearchParams.mockReset();
     mockSearchParams.mockReturnValue(new URLSearchParams());
-    mockSignOut.mockReset();
-    mockProfileHref.mockReset();
-    mockProfileHref.mockReturnValue('/timwhite');
     mockStartNavigationTelemetry.mockReset();
     mockTrackNavigationImpressions.mockReset();
   });
 
-  it('keeps Inbox, Profile, and Work direct without rollout overrides', () => {
+  it('keeps four direct links in flow without a More button', () => {
     render(<DashboardMobileTabs />);
-
     const tabs = screen.getByRole('navigation', { name: 'Dashboard Tabs' });
-    expect(tabs.parentElement).toHaveAttribute('data-layout', 'in-flow');
-    expect(tabs.parentElement).not.toHaveClass('fixed');
-    const directLinks = within(tabs).getAllByRole('link');
-
-    expect(directLinks.map(link => link.textContent?.trim())).toEqual([
-      'Home',
-      'Profile',
-      'Work',
+    expect(tabs).toHaveAttribute('data-layout', 'in-flow');
+    expect(tabs).not.toHaveClass('fixed');
+    const links = within(tabs).getAllByRole('link');
+    expect(links.map(link => link.textContent)).toEqual(TAB_LABELS);
+    expect(links.map(link => link.getAttribute('href'))).toEqual([
+      APP_ROUTES.DASHBOARD,
+      APP_ROUTES.PRESENCE,
+      APP_ROUTES.LIBRARY,
+      APP_ROUTES.CONTACTS_AUDIENCE,
     ]);
-    expect(within(tabs).getByRole('link', { name: 'Profile' })).toHaveAttribute(
-      'href',
-      APP_ROUTES.PRESENCE
-    );
-    expect(
-      within(tabs).getByRole('button', { name: 'More options' })
-    ).toHaveClass('min-w-11', 'flex-1');
-    expect(directLinks.every(link => link.className.includes('min-w-11'))).toBe(
-      true
-    );
+    expect(within(tabs).queryByRole('button')).toBeNull();
+    for (const link of links) expect(link).toHaveClass('min-w-11', 'min-h-11');
   });
 
   it('tracks visible items and wires one mobile activation', async () => {
@@ -91,14 +69,14 @@ describe('DashboardMobileTabs', () => {
     render(<DashboardMobileTabs />);
 
     expect(mockTrackNavigationImpressions).toHaveBeenCalledWith(
-      ['home', 'presence', 'library'],
+      ['home', 'presence', 'library', 'audience'],
       APP_ROUTES.CHAT,
       expect.objectContaining({
         isMobile: true,
         navVariant: 'canonical_identity_work_v1',
       })
     );
-    await user.click(screen.getByRole('button', { name: 'More options' }));
+
     const audienceLink = screen.getByRole('link', { name: 'Audience' });
     audienceLink.addEventListener('click', event => event.preventDefault());
     await user.click(audienceLink);
@@ -115,136 +93,36 @@ describe('DashboardMobileTabs', () => {
     });
   });
 
-  it('shows the exact expanded destinations in order, with account utilities separated', async () => {
+  it('tabs in order and activates Audience with Enter without trapping focus', async () => {
     const user = userEvent.setup();
-    render(<DashboardMobileTabs />);
-
-    await user.click(screen.getByRole('button', { name: 'More options' }));
-    const menu = screen.getByRole('navigation', {
-      name: 'Expanded Navigation Menu',
-    });
-    const links = within(menu).getAllByRole('link');
-
-    expect(links.slice(0, 4).map(link => link.textContent?.trim())).toEqual(
-      EXPANDED_LABELS
-    );
-    expect(links.slice(0, 4).map(link => link.getAttribute('href'))).toEqual([
-      APP_ROUTES.DASHBOARD,
-      APP_ROUTES.PRESENCE,
-      APP_ROUTES.LIBRARY,
-      APP_ROUTES.CONTACTS_AUDIENCE,
-    ]);
-    expect(within(menu).getByRole('link', { name: 'Profile' })).toHaveAttribute(
-      'href',
-      APP_ROUTES.PRESENCE
-    );
-    expect(links.at(4)).toHaveTextContent('Public Profile');
-    expect(links.at(4)).toHaveAttribute('href', '/timwhite');
-    expect(links.at(5)).toHaveTextContent('Settings');
-    expect(links.at(5)).toHaveAttribute('href', APP_ROUTES.SETTINGS);
-
-    for (const label of [
-      'Events',
-      'Library',
-      'Links',
-      'Products',
-      'Releases',
-      'Tasks',
-      'Videos',
-    ]) {
-      expect(within(menu).queryByRole('link', { name: label })).toBeNull();
-    }
-  });
-
-  it('closes More when a query-backed destination keeps the same pathname', async () => {
+    mockSearchParams.mockReturnValue(new URLSearchParams('tab=people'));
     mockPathname.mockReturnValue(APP_ROUTES.CONTACTS);
-    mockSearchParams.mockReturnValue(new URLSearchParams());
-    const user = userEvent.setup();
-    render(<DashboardMobileTabs />);
-
-    await user.click(screen.getByRole('button', { name: 'More options' }));
-    const audienceLink = screen.getByRole('link', { name: 'Audience' });
-    audienceLink.addEventListener('click', event => event.preventDefault());
-    await user.click(audienceLink);
-
-    expect(
-      screen.queryByRole('dialog', { name: 'Expanded Navigation Menu' })
-    ).not.toBeInTheDocument();
-    expect(mockStartNavigationTelemetry).toHaveBeenCalledWith(
+    render(
+      <>
+        <DashboardMobileTabs />
+        <button type='button'>After</button>
+      </>
+    );
+    for (const name of TAB_LABELS) {
+      await user.tab();
+      expect(screen.getByRole('link', { name })).toHaveFocus();
+    }
+    document.activeElement?.addEventListener('click', event =>
+      event.preventDefault()
+    );
+    await user.keyboard('{Enter}');
+    expect(mockStartNavigationTelemetry).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
-        itemId: 'audience',
-        sourcePathname: APP_ROUTES.CONTACTS,
+        inputMethod: 'keyboard',
+        sourcePathname: APP_ROUTES.CONTACTS + '?tab=people',
         destinationHref: APP_ROUTES.CONTACTS_AUDIENCE,
       })
     );
-  });
-
-  it('supports keyboard open and Escape close without moving the tab row', async () => {
-    const user = userEvent.setup();
-    render(<DashboardMobileTabs />);
-
-    const tabs = screen.getByRole('navigation', { name: 'Dashboard Tabs' });
-    const before = within(tabs)
-      .getAllByRole('link')
-      .map(link => link.getAttribute('href'));
-    const more = within(tabs).getByRole('button', { name: 'More options' });
-    more.focus();
-    await user.keyboard('{Enter}');
-    expect(more).toHaveAttribute('aria-expanded', 'true');
-
-    await user.keyboard('{Escape}');
-    expect(more).toHaveAttribute('aria-expanded', 'false');
-    expect(
-      within(tabs)
-        .getAllByRole('link')
-        .map(link => link.getAttribute('href'))
-    ).toEqual(before);
-  });
-
-  it('treats More as a modal mobile surface with contained focus and inert background', async () => {
-    const user = userEvent.setup();
-    render(
-      <>
-        <button type='button'>Background action</button>
-        <DashboardMobileTabs />
-      </>
-    );
-
-    const more = screen.getByRole('button', { name: 'More options' });
-    await user.click(more);
-
-    const dialog = screen.getByRole('dialog', {
-      name: 'Expanded Navigation Menu',
-    });
-    const menu = within(dialog).getByRole('navigation', {
-      name: 'Expanded Navigation Menu',
-    });
-    const first = within(menu).getByRole('link', { name: 'Home' });
-    const last = within(dialog).getByRole('button', { name: 'Sign out' });
-    const background = screen.getByText('Background action');
-
-    expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(more).toHaveAttribute('aria-controls', dialog.id);
-    expect(first).toHaveFocus();
-    expect(background.inert).toBe(true);
-
-    last.focus();
     await user.tab();
-    expect(first).toHaveFocus();
-
-    first.focus();
-    await user.tab({ shift: true });
-    expect(last).toHaveFocus();
-
-    await user.keyboard('{Escape}');
-    expect(
-      screen.queryByRole('dialog', { name: 'Expanded Navigation Menu' })
-    ).not.toBeInTheDocument();
-    expect(background.inert).toBeFalsy();
-    await waitFor(() => expect(more).toHaveFocus());
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
   });
 
-  it('marks Inbox active only at the shell root', () => {
+  it('marks Home active only at the shell root', () => {
     const chat = render(<DashboardMobileTabs />);
     const chatTabs = screen.getByRole('navigation', { name: 'Dashboard Tabs' });
     expect(
@@ -265,7 +143,7 @@ describe('DashboardMobileTabs', () => {
   it.each([
     [APP_ROUTES.CONTACTS, 'tab=audience'],
     [APP_ROUTES.INSIGHTS, ''],
-  ])('promotes Audience into the tab row for %s', (pathname, search) => {
+  ])('keeps Audience selected in fourth place for %s', (pathname, search) => {
     mockPathname.mockReturnValue(pathname);
     mockSearchParams.mockReturnValue(new URLSearchParams(search));
     render(<DashboardMobileTabs />);
@@ -275,6 +153,7 @@ describe('DashboardMobileTabs', () => {
     expect(directLinks.map(link => link.textContent?.trim())).toEqual([
       'Home',
       'Profile',
+      'Work',
       'Audience',
     ]);
     expect(

@@ -13,9 +13,13 @@ import { OPresenceProvider } from '@/components/organisms/o-presence/OPresencePr
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { UnifiedSidebar } from '@/components/organisms/UnifiedSidebar';
 import { RuntimeUpdateProvider } from '@/components/shell/RuntimeUpdateProvider';
+import { APP_ROUTES } from '@/constants/routes';
 import { useRightPanel } from '@/contexts/RightPanelContext';
 import { DashboardHeader } from '@/features/dashboard/organisms/DashboardHeader';
-import { DashboardMobileTabs } from '@/features/dashboard/organisms/DashboardMobileTabs';
+import {
+  DashboardMobileTabs,
+  MobileProfileLinks,
+} from '@/features/dashboard/organisms/DashboardMobileTabs';
 import { MobileProfileDrawer } from '@/features/dashboard/organisms/MobileProfileDrawer';
 import { HeaderSearchFieldLazy } from '@/lib/app-shell/HeaderSearchFieldLazy';
 import { allowsMobileShellSwipe } from '@/lib/app-shell/mobile-swipe-target';
@@ -217,6 +221,8 @@ function AuthShellInner({
   const hideTopHeader = isInSettings || isLyricsRoute;
   const showCustomerMobileTabs =
     showMobileTabs && section !== 'ov' && section !== 'admin';
+  const showProfileLinks =
+    showCustomerMobileTabs && isMobile && pathname === APP_ROUTES.PRESENCE;
   const hasMobileBottomNav = section === 'ov' || showCustomerMobileTabs;
 
   // Memoize the sidebar so it doesn't re-render on breadcrumb/header changes.
@@ -238,10 +244,10 @@ function AuthShellInner({
     () =>
       section === 'ov' ? (
         <OperatorMobileNavigation />
-      ) : showCustomerMobileTabs ? (
+      ) : showCustomerMobileTabs && !isInSettings ? (
         <DashboardMobileTabs />
       ) : null,
-    [section, showCustomerMobileTabs]
+    [section, showCustomerMobileTabs, isInSettings]
   );
   const audioPlayer = useMemo(() => <PersistentAudioBarLazy />, []);
 
@@ -267,7 +273,16 @@ function AuthShellInner({
           }
           railToggle={railToggle}
           breadcrumbSuffix={headerBadge}
-          action={headerAction}
+          action={
+            showProfileLinks ? (
+              <>
+                {headerAction}
+                <MobileProfileLinks />
+              </>
+            ) : (
+              headerAction
+            )
+          }
           commandPaletteHeader={commandPaletteHeader}
           searchSurface={section === 'admin' ? null : <HeaderSearchFieldLazy />}
           mobileProfileSlot={
@@ -288,6 +303,7 @@ function AuthShellInner({
       breadcrumbs,
       commandPaletteHeader,
       headerAction,
+      showProfileLinks,
       headerBadge,
       hideTopHeader,
       isChatRoute,
@@ -314,6 +330,9 @@ function AuthShellInner({
         >
           <AppShellFrame
             brandVariant={section === 'ov' ? 'ov' : 'jovie'}
+            containerClassName={
+              showCustomerMobileTabs ? 'customer-phone-shell' : undefined
+            }
             placeholder={framePlaceholder}
             sidebar={sidebar}
             header={header}

@@ -345,6 +345,9 @@ describe('AuthShell', () => {
   it('drops the top header in settings and swaps in operator navigation', async () => {
     const { container, rerender } = render(<Shell section='settings' />);
     expect(screen.queryByRole('banner')).toBeNull();
+    expect(
+      screen.queryByRole('navigation', { name: 'Dashboard Tabs' })
+    ).toBeNull();
     await expectNoA11yViolations(container);
 
     rerender(<Shell section='ov' />);

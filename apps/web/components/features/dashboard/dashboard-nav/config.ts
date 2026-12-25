@@ -384,18 +384,12 @@ export const desktopPrimaryNavigation: readonly NavItem[] =
 export const desktopMoreNavigation: readonly NavItem[] =
   desktopDefaultPartition.more;
 
-/**
- * Items shown as icons in the bottom tab bar (capacity-capped).
- *
- * Derived from `primaryNavigation` via {@link partitionCustomerNavigation} —
- * never redefine a NavItem here. Runtime mobile rendering re-partitions with
- * the active route so the current destination is never hidden.
- */
+/** All four customer tabs stay in the same order on every route. */
 export const mobilePrimaryNavigation: NavItem[] = [
   ...mobileDefaultPartition.visible,
 ];
 
-/** Items shown in the expanded "more" menu on mobile. */
+/** Compatibility export. Customer navigation must have no overflow. */
 export const mobileExpandedNavigation: NavItem[] = [
   ...mobileDefaultPartition.more,
   ...artistNavigation,

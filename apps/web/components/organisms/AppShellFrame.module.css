@@ -14,3 +14,15 @@
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px var(--app-shell-frame-seam);
 }
+
+@media (width < 1024px) {
+  :global(.customer-phone-shell) .canvas::after {
+    content: none;
+  }
+
+  :global(.dark .customer-phone-shell) .canvas,
+  :global(.dark .customer-phone-shell)[data-app-shell-frame] {
+    --app-shell-content-surface: #040506;
+    --app-shell-sidebar-background: #040506;
+  }
+}

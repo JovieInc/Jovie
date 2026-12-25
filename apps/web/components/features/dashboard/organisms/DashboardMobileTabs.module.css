@@ -1,0 +1,66 @@
+@media (width < 1024px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 0 20px max(28px, env(safe-area-inset-bottom, 0px));
+    position: relative;
+    isolation: isolate;
+    color: white;
+    background: #040506;
+  }
+
+  [data-app-shell-header]:has(.profileLinks) {
+    padding-top: 19px;
+  }
+
+  .profileLinks {
+    margin-inline-end: -8px;
+  }
+
+  .tabs::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 120px;
+    background: linear-gradient(transparent, rgb(4 5 6 / 96%));
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .tabs a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 8px;
+    gap: 8px;
+    color: #7f828b;
+  }
+
+  .tabs a:is(:focus-visible, :hover, [aria-current]) {
+    color: white;
+  }
+
+  .tabs a[aria-current]::after {
+    content: "";
+    width: 20px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 1px;
+  }
+
+  :global(.system-b-app-mobile-bottom-surface):has(> .tabs) {
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* Keep the composer clear when the visual viewport shrinks. */
+  [data-app-shell-frame]:has(
+      input:focus,
+      textarea:focus,
+      [contenteditable="true"]:focus
+    )
+    .tabs {
+    display: none;
+  }
+}
