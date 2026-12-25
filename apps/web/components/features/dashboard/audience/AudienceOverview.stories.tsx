@@ -60,7 +60,7 @@ const meta = {
   decorators: [
     (Story: () => ReactNode) => (
       <div className='flex h-screen bg-base'>
-        <div className='min-w-0 flex-1'>
+        <div className='flex min-h-0 min-w-0 flex-1'>
           <DashboardStoryProviders>
             <Story />
           </DashboardStoryProviders>
@@ -101,7 +101,7 @@ export const RtlDocument: Story = {
     })),
   },
   render: args => (
-    <div dir='rtl' className='h-screen bg-base'>
+    <div dir='rtl' className='flex h-screen w-full bg-base'>
       <Workspace {...args} />
     </div>
   ),
