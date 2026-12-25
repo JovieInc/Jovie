@@ -8,11 +8,11 @@
 
 import { MapPin, Monitor, Smartphone, Tablet } from 'lucide-react';
 import { DrawerPropertyRow } from '@/components/molecules/drawer';
-import { AudienceIntentBadge } from '@/features/dashboard/atoms/AudienceIntentBadge';
 import { CopyableField } from '@/features/ui/CopyableField';
+import { redactUnsharedContact } from '@/lib/audience/share-gate';
 import { formatLongDate } from '@/lib/utils/audience';
 import type { AudienceMember } from '@/types';
-import { EMPTY_VALUE_FALLBACK, formatDeviceTypeLabel } from './utils';
+import { formatDeviceTypeLabel } from './utils';
 
 /** Returns the appropriate Lucide device icon for the given device type. */
 function DeviceIcon({ deviceType }: { readonly deviceType: string }) {
@@ -29,6 +29,7 @@ interface AudienceMemberDetailsProps {
 }
 
 export function AudienceMemberDetails({ member }: AudienceMemberDetailsProps) {
+  const { email, phone } = redactUnsharedContact(member);
   const utm = member.utmParams;
   const hasUtm =
     utm &&
@@ -76,10 +77,6 @@ export function AudienceMemberDetails({ member }: AudienceMemberDetailsProps) {
         label='Last Seen'
         value={formatLongDate(member.lastSeenAt)}
       />
-      <DrawerPropertyRow
-        label='Intent'
-        value={<AudienceIntentBadge intentLevel={member.intentLevel} />}
-      />
       {hasUtm && (
         <>
           {utm.source && (
@@ -97,26 +94,18 @@ export function AudienceMemberDetails({ member }: AudienceMemberDetailsProps) {
           {utm.term && <DrawerPropertyRow label='Term' value={utm.term} />}
         </>
       )}
-      <DrawerPropertyRow
-        label='Email'
-        value={
-          member.email ? (
-            <CopyableField value={member.email} label='Email' />
-          ) : (
-            <span className='text-secondary-token'>{EMPTY_VALUE_FALLBACK}</span>
-          )
-        }
-      />
-      <DrawerPropertyRow
-        label='Phone'
-        value={
-          member.phone ? (
-            <CopyableField value={member.phone} label='Phone' />
-          ) : (
-            <span className='text-secondary-token'>{EMPTY_VALUE_FALLBACK}</span>
-          )
-        }
-      />
+      {email && (
+        <DrawerPropertyRow
+          label='Email'
+          value={<CopyableField value={email} label='Email' />}
+        />
+      )}
+      {phone && (
+        <DrawerPropertyRow
+          label='Phone'
+          value={<CopyableField value={phone} label='Phone' />}
+        />
+      )}
     </div>
   );
 }

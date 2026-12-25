@@ -72,7 +72,8 @@ export const Default: Story = {
   args: {
     member: {
       ...member,
-      phone: '+15551234567',
+      phone: '+12025550122',
+      phoneVisibleToArtist: true,
       utmParams: { source: 'instagram', medium: 'social', campaign: 'tour' },
     },
   },

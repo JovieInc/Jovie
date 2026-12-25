@@ -82,7 +82,7 @@ describe('AudienceMemberDetails certificate', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows Unknown and em dashes for an empty visitor', async () => {
+  it('omits missing contact rows for an empty visitor', async () => {
     const { container } = render(
       <AudienceMemberDetails
         member={{
@@ -95,17 +95,55 @@ describe('AudienceMemberDetails certificate', () => {
       />
     );
     expect(screen.getAllByText('Unknown')).toHaveLength(2);
-    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText('—')).not.toBeInTheDocument();
+    expect(screen.queryByText('Email')).not.toBeInTheDocument();
+    expect(screen.queryByText('Phone')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+
+  it.each([
+    [true, false],
+    [false, true],
+    [false, false],
+    [true, true],
+  ])(
+    'only renders granted contact rows (email %s, phone %s) without an intent score',
+    (emailVisibleToArtist, phoneVisibleToArtist) => {
+      const phone = '+12025550122';
+      render(
+        <AudienceMemberDetails
+          member={{
+            ...member,
+            intentLevel: 'medium',
+            phone,
+            emailVisibleToArtist,
+            phoneVisibleToArtist,
+          }}
+        />
+      );
+      expect(Boolean(screen.queryByText('Email'))).toBe(emailVisibleToArtist);
+      expect(Boolean(screen.queryByText('avery@example.com'))).toBe(
+        emailVisibleToArtist
+      );
+      expect(Boolean(screen.queryByText('Phone'))).toBe(phoneVisibleToArtist);
+      expect(Boolean(screen.queryByText(phone))).toBe(phoneVisibleToArtist);
+      expect(screen.queryByText('—')).not.toBeInTheDocument();
+      expect(screen.queryByText(/intent|medium/i)).not.toBeInTheDocument();
+    }
+  );
 
   it('keeps long values and an RTL rail accessible', async () => {
     const email =
       'avery.stone.official.superfan.mailing.list@international-music-collective.example.com';
     const long = render(
       <AudienceMemberDetails
-        member={{ ...member, email, phone: '+15551234567' }}
+        member={{
+          ...member,
+          email,
+          phone: '+12025550122',
+          phoneVisibleToArtist: true,
+        }}
       />
     );
     expect(screen.getByText(email)).toBeInTheDocument();
