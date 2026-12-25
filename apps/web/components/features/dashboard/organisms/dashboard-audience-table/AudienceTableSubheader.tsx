@@ -140,6 +140,8 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
     all: 'All People',
     contacts: 'Contacts',
   };
+  const tabColor = (id: AudienceView) =>
+    view === id ? 'text-primary-token' : 'text-secondary-token';
   const anonymous = counts && (
     <Button
       variant='ghost'
@@ -170,13 +172,7 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
                 aria-pressed={view === id}
                 onClick={() => onViewChange(id)}
               >
-                <span
-                  className={
-                    view === id ? 'text-primary-token' : 'text-secondary-token'
-                  }
-                >
-                  {tabs[id]}
-                </span>
+                <span className={tabColor(id)}>{tabs[id]}</span>
                 <span className='tabular-nums text-tertiary-token'>
                   {counts[id].toLocaleString('en-US')}
                 </span>

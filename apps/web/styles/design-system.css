@@ -860,6 +860,15 @@
   --color-text-tertiary-token: var(--color-text-tertiary-on-light);
 }
 
+/* Keep the first header icon centered while extending its hit area to the grid. */
+@media (width < 40rem) {
+  [data-shell-primary-action] button[data-size="icon"]:first-child {
+    --header-grid-remainder: mod(100vw, var(--app-shell-toolbar-gap));
+    min-width: calc(var(--space-9) + var(--header-grid-remainder));
+    padding-inline-start: var(--header-grid-remainder);
+  }
+}
+
 /* JOV-3209: hide the consent card while a profile mobile flow is open. */
 html[data-profile-flow-open="true"] .cookie-banner-card {
   visibility: hidden;

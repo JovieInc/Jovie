@@ -43,13 +43,8 @@ export function summarizeAudience(
     else baseline += count;
   }
   const peopleCount = counts[view];
-  return {
-    counts,
-    peopleCount,
-    baseline,
-    nowMs,
-    growth: buildCumulativeGrowth(daily, peopleCount, nowMs),
-  };
+  const growth = buildCumulativeGrowth(daily, peopleCount, nowMs);
+  return { counts, peopleCount, baseline, nowMs, growth };
 }
 
 function utcDayKey(ms: number): string {
