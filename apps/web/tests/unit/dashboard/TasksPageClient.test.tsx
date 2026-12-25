@@ -176,9 +176,6 @@ const { mockCreateTask, mockUseCreate } = vi.hoisted(() => ({
 vi.mock('@/app/app/(shell)/dashboard/tasks/task-actions', () => ({
   createTask: mockCreateTask,
 }));
-vi.mock('@/hooks/useJovieAuth', () => ({
-  useAuthSafe: () => ({ isLoaded: false }),
-}));
 const mockDeleteTask = vi.fn();
 const mockUpdateTask = vi.fn();
 const mockUpdateTaskAsync = vi.fn();
@@ -510,10 +507,6 @@ vi.mock('@/components/atoms/table-action-menu/TableActionMenu', () => ({
   TableActionMenu: ({ children }: { children: React.ReactNode }) => (
     <>{children}</>
   ),
-}));
-
-vi.mock('@/components/organisms/release-sidebar', () => ({
-  ReleaseSidebar: () => null,
 }));
 
 import { preloadRichTextEditor } from '@/components/organisms/RichTextEditor.lazy';
