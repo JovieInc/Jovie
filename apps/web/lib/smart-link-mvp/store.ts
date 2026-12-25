@@ -251,7 +251,7 @@ export async function findSmartLinkPageByCode(
   };
 }
 
-export async function recordSmartLinkClick(code: string): Promise<void> {
+export async function recordSmartLinkArrival(code: string): Promise<void> {
   await db
     .update(smartLinks)
     .set({

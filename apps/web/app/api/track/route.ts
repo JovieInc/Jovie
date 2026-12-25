@@ -40,6 +40,7 @@ import {
   getActionWeight,
   mergeAudienceTags,
 } from '../audience/lib/audience-utils';
+import { recordSmartLinkTap } from './smart-link';
 import { validateTrackRequest } from './validation';
 
 /**
@@ -351,6 +352,23 @@ export async function POST(request: NextRequest) {
         { error: 'Invalid JSON' },
         { status: 400, headers: NO_STORE_HEADERS }
       );
+    }
+
+    if (body && typeof body === 'object' && 'smartLinkViewId' in body) {
+      const accepted = await recordSmartLinkTap(request, body);
+      if (!accepted) {
+        return NextResponse.json(
+          { success: true, dropped: true },
+          { headers: NO_STORE_HEADERS }
+        );
+      }
+      // A public link needs no profile. Keep profile analytics on its existing path.
+      if ('handle' in body && body.handle === null) {
+        return NextResponse.json(
+          { success: true },
+          { headers: NO_STORE_HEADERS }
+        );
+      }
     }
 
     // Validate request using extracted validation module

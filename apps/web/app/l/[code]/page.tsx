@@ -27,7 +27,7 @@ import { jovieLinkMetadata } from '@/lib/smart-link-mvp/page-metadata';
 import {
   findSmartLinkByCode,
   findSmartLinkPageByCode,
-  recordSmartLinkClick,
+  recordSmartLinkArrival,
 } from '@/lib/smart-link-mvp/store';
 import { detectBot } from '@/lib/utils/bot-detection';
 import { extractClientIP } from '@/lib/utils/ip-extraction';
@@ -91,6 +91,7 @@ export default async function JovieLinkPage({ params }: PageProps) {
     new NextRequest(`${BASE_URL}/l/${code}`, { headers: requestHeaders }),
     `/l/${code}`
   );
+  let smartLinkViewId: string | undefined;
   const crawler = isSmartLinkCrawler(detection);
   if (!crawler) {
     const rateLimit = allowIfRateLimitBackendDegraded(
@@ -98,12 +99,9 @@ export default async function JovieLinkPage({ params }: PageProps) {
       { route: '/l/[code]', operation: 'smart_link_click' }
     );
     if (rateLimit?.success) {
-      await recordSmartLinkClick(code);
-      await trackServerEvent('smart_link_clicked', {
-        smartLinkCode: code,
-        kind: link.kind,
-        unclaimed: true,
-      });
+      await recordSmartLinkArrival(code);
+      const view = await trackServerEvent('smart_link_viewed', { code });
+      if (view.ok && view.eventId) smartLinkViewId = view.eventId;
     }
   }
 
@@ -149,6 +147,7 @@ export default async function JovieLinkPage({ params }: PageProps) {
         contentType: link.kind === 'artist' ? 'release' : 'track',
         contentId: code,
         smartLinkSlug: code,
+        smartLinkViewId,
       }}
     />
   );

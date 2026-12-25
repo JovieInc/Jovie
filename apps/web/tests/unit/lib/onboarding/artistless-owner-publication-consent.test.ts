@@ -66,6 +66,18 @@ vi.mock('@/lib/server-analytics', () => ({
   trackServerEvent: async () => ({ ok: true }),
 }));
 
+// Load routes after installing the database mocks, once for the whole suite.
+const { provisionAppUser } = await import('@/lib/auth/provision');
+const { materializeClaimedOnboardingProfile } = await import(
+  '@/lib/onboarding/claim-profile'
+);
+const { readPublicCreatorVisibilityByUsername } = await import(
+  '@/lib/profile/public-creator-visibility.server'
+);
+const { approveWaitlistEntryInTx } = await import('@/lib/waitlist/approval');
+const { POST: claim } = await import('@/app/api/onboarding/claim/route');
+const { PUT: edit } = await import('@/app/api/dashboard/profile/route');
+
 beforeAll(async () => {
   const dir = path.join(process.cwd(), 'drizzle/migrations');
   const journal = JSON.parse(
@@ -90,6 +102,7 @@ beforeEach(async () => {
 
 describe('ordinary artistless owner profile without a Publish action', () => {
   it.each([
+    'pending-review',
     'private-before',
     'private-after',
     'unrelated',
@@ -106,18 +119,6 @@ describe('ordinary artistless owner profile without a Publish action', () => {
   ])(
     'keeps the right public state through claim replay: %s',
     async scenario => {
-      const { provisionAppUser } = await import('@/lib/auth/provision');
-      const { materializeClaimedOnboardingProfile } = await import(
-        '@/lib/onboarding/claim-profile'
-      );
-      const { readPublicCreatorVisibilityByUsername } = await import(
-        '@/lib/profile/public-creator-visibility.server'
-      );
-      const { approveWaitlistEntryInTx } = await import(
-        '@/lib/waitlist/approval'
-      );
-      const { POST: claim } = await import('@/app/api/onboarding/claim/route');
-      const { PUT: edit } = await import('@/app/api/dashboard/profile/route');
       const handle = 'rehearsal-creator-017';
       const email = 'fixture@offline.example';
       const provider = 'hermetic-ordinary-account';
@@ -232,6 +233,25 @@ describe('ordinary artistless owner profile without a Publish action', () => {
           spotify_id: null,
         },
       ]);
+      if (scenario === 'pending-review') {
+        const { buildClaimVerificationRequest } = await import(
+          '@/lib/claim/claim-verification'
+        );
+        const claimVerification = buildClaimVerificationRequest({
+          spotifyArtistId: 'artist-id',
+          artistName: 'Artist',
+          reach: 100000,
+          paid: true,
+          now: new Date(),
+        });
+        await pg.query(
+          'UPDATE creator_profiles SET settings = settings || $1::jsonb WHERE id=$2',
+          [JSON.stringify({ claimVerification }), reserved.profileId]
+        );
+        expect((await write({ isPublic: true })).status).toBe(403);
+        expect(await readPublicCreatorVisibilityByUsername(handle)).toBeNull();
+        return;
+      }
       if (
         ['private-after', 'manager', 'owner-publishes', 'legacy'].includes(
           scenario

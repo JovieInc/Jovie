@@ -5917,6 +5917,8 @@ jobs:
         id: unit_run
         if: steps.check_changes.outputs.run_full_ci == 'true' && matrix.shard != 'packages/ui'
         env:
+          # Only the Node project shares workers. Browser files keep fresh forks.
+          VITEST_ISOLATE: 'false'
           # Isolated forks start a fresh process per test file, so each jsdom
           # file re-parses jsdom's ~1,000 modules (the jsdom environment is
           # ~35% of shard worker time). Vitest flushes each fork's V8 compile

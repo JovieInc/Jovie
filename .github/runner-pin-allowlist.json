@@ -140,7 +140,6 @@
     "production-controller.yml#production-verified",
     "production-controller.yml#remediation-post-deploy-smoke",
     "production-controller.yml#remediation-auth-smoke",
-    "production-controller.yml#publish-customer-changelog",
     "production-controller.yml#remediation-customer-changelog",
     "production-controller.yml#heal-interrupted-marker",
     "production-release.yml#release-head",

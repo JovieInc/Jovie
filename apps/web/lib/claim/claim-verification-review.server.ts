@@ -1,3 +1,4 @@
+import { profilePublication } from '@/lib/profile/publication';
 import 'server-only';
 
 import { randomUUID } from 'node:crypto';
@@ -7,7 +8,7 @@ import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.se
 import { invalidateProfileCache } from '@/lib/cache/profile';
 import { type DbOrTransaction, db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { type CreatorProfile, creatorProfiles } from '@/lib/db/schema/profiles';
 import { syncReleasesFromSpotify } from '@/lib/discography/spotify-import';
 import { captureError } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
@@ -302,6 +303,7 @@ async function releasePrebuiltSpotifyIdentity(
 }
 
 async function linkVerifiedArtist(input: {
+  readonly profile: Pick<CreatorProfile, 'isPublic' | 'ownerPublicationChoice'>;
   readonly profileId: string;
   readonly settings: unknown;
   readonly next: ClaimVerificationRecord;
@@ -309,32 +311,28 @@ async function linkVerifiedArtist(input: {
   readonly seen: ClaimVerificationRecord;
 }): Promise<string[]> {
   const { next } = input;
-  const base =
-    input.settings && typeof input.settings === 'object'
-      ? (input.settings as Record<string, unknown>)
-      : {};
+  const base = input.settings as Record<string, unknown>;
   return withSystemIngestionSession(async tx => {
     const released = await releasePrebuiltSpotifyIdentity(tx, {
       spotifyArtistId: next.spotifyArtistId,
       toProfileId: input.profileId,
     });
+    const settings = withClaimVerification(
+      {
+        ...base,
+        spotifyArtistName: next.artistName ?? base.spotifyArtistName,
+        spotifyImportStatus: 'importing',
+        spotifyImportTotal: 0,
+      },
+      next
+    );
     const [linked] = await tx
       .update(creatorProfiles)
       .set({
         spotifyId: next.spotifyArtistId,
         spotifyUrl: `https://open.spotify.com/artist/${next.spotifyArtistId}`,
-        // Proof is what publishes a free-admission page; a paid request was
-        // already public, so this is idempotent for it.
-        isPublic: true,
-        settings: withClaimVerification(
-          {
-            ...base,
-            spotifyArtistName: next.artistName ?? base.spotifyArtistName,
-            spotifyImportStatus: 'importing',
-            spotifyImportTotal: 0,
-          },
-          next
-        ),
+        ...(await profilePublication({ current: input.profile, settings })),
+        settings,
         updatedAt: new Date(),
       })
       .where(
@@ -388,6 +386,8 @@ export async function decideClaimVerification(input: {
       settings: creatorProfiles.settings,
       userId: creatorProfiles.userId,
       subscriptionId: users.stripeSubscriptionId,
+      isPublic: creatorProfiles.isPublic,
+      ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
     })
     .from(creatorProfiles)
     .leftJoin(users, eq(users.id, creatorProfiles.userId))
@@ -412,8 +412,7 @@ export async function decideClaimVerification(input: {
     return { outcome: 'no_subscription' };
   }
 
-  // Reserve before any side effect: the snapshot above is only a cheap
-  // pre-check, and two concurrent decisions can both have read it.
+  // Reserve before side effects because concurrent decisions can share a snapshot.
   const leaseId = randomUUID();
   const settings = await reserveClaimDecision({
     profileId: input.profileId,
@@ -470,6 +469,7 @@ export async function decideClaimVerification(input: {
     if (input.decision === 'approve') {
       try {
         releasedHandles = await linkVerifiedArtist({
+          profile: row,
           profileId: input.profileId,
           settings,
           next,
