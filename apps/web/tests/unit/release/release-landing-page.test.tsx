@@ -1,9 +1,10 @@
 import '../../fixtures/release-landing-page';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
 import { LISTEN_COOKIE } from '@/constants/app';
 import { NEVER_SAY_A_WORD_OPAQUE_PROFILE_FIXTURE } from '@/lib/profile/opaque-internal-profile-handle';
+import { postJsonBeacon } from '@/lib/tracking/json-beacon';
 
 import { defaultProps } from '../../fixtures/release-landing-page-data';
 
@@ -14,6 +15,54 @@ describe('@critical ReleaseLandingPage', () => {
   afterEach(() => {
     document.cookie = `${LISTEN_COOKIE}=; path=/; max-age=0`;
   });
+
+  it.each(['release', 'track'] as const)(
+    'attributes one %s tap to the incoming post',
+    contentType => {
+      const smartLinkPath =
+        contentType === 'track' ? '/artist/album/song' : '/artist/album';
+      const tracking = {
+        contentType,
+        contentId: 'item-1',
+        smartLinkSlug: contentType === 'track' ? 'song' : 'album',
+      };
+      const utmParams = {
+        utm_source: 'instagram',
+        utm_medium: 'story',
+        utm_campaign: 'launch',
+        utm_content: 'frame',
+        utm_term: 'fans',
+        utm_id: '42',
+      };
+      const original = location.href;
+      try {
+        history.replaceState(
+          null,
+          '',
+          smartLinkPath +
+            '?' +
+            new URLSearchParams({ ...utmParams, key: 'private-fixture' })
+        );
+        vi.mocked(postJsonBeacon).mockClear();
+        render(<ReleaseLandingPage {...defaultProps} tracking={tracking} />);
+        fireEvent.click(screen.getByTestId('provider-button'));
+        expect(postJsonBeacon).toHaveBeenCalledExactlyOnceWith(
+          '/api/track',
+          {
+            handle: defaultProps.artist.handle,
+            linkType: 'listen',
+            target: 'spotify',
+            source: 'link',
+            context: { ...tracking, provider: 'spotify', smartLinkPath },
+            utmParams,
+          },
+          expect.any(Function)
+        );
+      } finally {
+        history.replaceState(null, '', original);
+      }
+    }
+  );
 
   it('renders release title and artist name', () => {
     render(<ReleaseLandingPage {...defaultProps} />);

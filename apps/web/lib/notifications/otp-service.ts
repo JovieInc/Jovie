@@ -11,10 +11,9 @@
  */
 
 import { and, sql as drizzleSql, eq, gt, lt } from 'drizzle-orm';
-import { createFingerprint } from '@/app/api/audience/lib/audience-utils';
+import { fanSignupQuery } from '@/lib/audience/fan-identity';
 import { db } from '@/lib/db';
 import {
-  audienceMembers,
   type FanNotificationPreferences,
   notificationSubscriptions,
 } from '@/lib/db/schema/analytics';
@@ -331,47 +330,14 @@ export async function verifyEmailOtp(
 export async function upsertPromoAudienceMember(
   creatorProfileId: string,
   email: string,
-  ipAddress: string | null,
-  userAgent: string | null
+  _ipAddress: string | null,
+  _userAgent: string | null
 ): Promise<void> {
   try {
-    const fingerprint = createFingerprint(ipAddress, userAgent);
-    const now = new Date();
-
     await withSystemIngestionSession(async tx => {
-      await tx
-        .insert(audienceMembers)
-        .values({
-          creatorProfileId,
-          fingerprint,
-          type: 'email',
-          displayName: 'Promo Subscriber',
-          email,
-          attributionSource: 'promo_download',
-          firstSeenAt: now,
-          lastSeenAt: now,
-          visits: 0,
-          engagementScore: 0,
-          intentLevel: 'high',
-          deviceType: 'unknown',
-          referrerHistory: [],
-          latestActions: [],
-          tags: ['promo'],
-          createdAt: now,
-          updatedAt: now,
-        })
-        .onConflictDoUpdate({
-          target: [
-            audienceMembers.creatorProfileId,
-            audienceMembers.fingerprint,
-          ],
-          set: {
-            type: 'email',
-            email,
-            lastSeenAt: now,
-            updatedAt: now,
-          },
-        });
+      await tx.execute(
+        fanSignupQuery(creatorProfileId, { email, promo: true })
+      );
     });
   } catch (error) {
     captureError('Promo audience member upsert failed (best-effort)', error);

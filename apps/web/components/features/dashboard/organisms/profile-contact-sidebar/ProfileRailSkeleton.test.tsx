@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, render, renderHook, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PROFILE_SUMMARY_CLASSNAME } from './ProfileContactSidebarSections';
 import {
   ProfileBentoSkeleton,
   ProfileEditorSkeleton,
+  useProfileRailTimeout,
 } from './ProfileRailSkeleton';
 
 describe('ProfileBentoSkeleton', () => {
@@ -31,4 +32,30 @@ describe('ProfileEditorSkeleton', () => {
     expect(skeleton.lastElementChild?.children).toHaveLength(5);
     await expectNoA11yViolations(container);
   });
+});
+
+it('cancels the old deadline and gives a reopened profile a fresh wait', () => {
+  vi.useFakeTimers();
+  try {
+    const { result, rerender } = renderHook(useProfileRailTimeout, {
+      initialProps: true,
+    });
+    act(() => {
+      vi.advanceTimersByTime(9_000);
+    });
+    rerender(false);
+    rerender(true);
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(result.current).toBe(false);
+    act(() => {
+      vi.advanceTimersByTime(9_000);
+    });
+    expect(result.current).toBe(true);
+    rerender(false);
+    expect(result.current).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
 });

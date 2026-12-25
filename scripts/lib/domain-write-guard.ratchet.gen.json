@@ -282,8 +282,7 @@
       "audienceMembers": 1
     },
     "apps/web/lib/notifications/otp-service.ts": {
-      "notificationSubscriptions": 1,
-      "audienceMembers": 1
+      "notificationSubscriptions": 1
     },
     "apps/web/lib/notifications/preferences.ts": {
       "creatorProfiles": 2

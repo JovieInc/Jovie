@@ -18,7 +18,6 @@ import { loadSharedContactKeys } from '@/lib/audience/share-gate.server';
 import { appUserIdFilter } from '@/lib/auth/app-user-id';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { CACHE_TAGS, CACHE_TTL, createAudienceDataTag } from '@/lib/cache/tags';
-import { doesColumnExist } from '@/lib/db';
 import {
   buildCursorCondition,
   decodeCursor,
@@ -45,6 +44,7 @@ import type {
   AudienceReferrer,
   AudienceUtmParams,
 } from '@/types';
+import { readWithAudienceColumns } from './audience-columns';
 
 import { buildMemberSelectFields } from './audience-member-fields';
 
@@ -132,21 +132,6 @@ const FALLBACK_AUDIENCE_MEMBER_COLUMN_AVAILABILITY: AudienceMemberColumnAvailabi
     activeAlertChannels: false,
     lastAlertConfirmedAt: false,
   };
-
-async function getAudienceMemberColumnAvailability(): Promise<AudienceMemberColumnAvailability> {
-  const [hasActiveAlerts, activeAlertChannels, lastAlertConfirmedAt] =
-    await Promise.all([
-      doesColumnExist('audience_members', 'has_active_alerts'),
-      doesColumnExist('audience_members', 'active_alert_channels'),
-      doesColumnExist('audience_members', 'last_alert_confirmed_at'),
-    ]);
-
-  return {
-    hasActiveAlerts,
-    activeAlertChannels,
-    lastAlertConfirmedAt,
-  };
-}
 
 /**
  * Build ownership filter based on the authenticated app user ID.
@@ -826,31 +811,32 @@ async function fetchAudienceData(
   view: AudienceView,
   segments: string[] | undefined
 ): Promise<AudienceServerData> {
-  const columns = await getAudienceMemberColumnAvailability();
+  const read = (columns: AudienceMemberColumnAvailability) =>
+    withDbSessionTx(
+      async (tx, appUserId) => {
+        const data = await buildDataPromise(
+          tx,
+          appUserId,
+          selectedProfileId,
+          view,
+          searchParams,
+          { includeDetails, memberId, segments, columns }
+        );
 
-  return await withDbSessionTx(
-    async (tx, appUserId) => {
-      const data = await buildDataPromise(
-        tx,
-        appUserId,
-        selectedProfileId,
-        view,
-        searchParams,
-        { includeDetails, memberId, segments, columns }
-      );
+        // Exact subscriber/audience counts are omitted per JOV-1262 —
+        // running COUNT(*) on every page load adds avoidable DB overhead.
+        // Clients use hasMore/nextCursor for pagination state instead.
+        return {
+          ...data,
+          view,
+          subscriberCount: null,
+          totalAudienceCount: null,
+        };
+      },
+      { clerkUserId: userId }
+    );
 
-      // Exact subscriber/audience counts are omitted per JOV-1262 —
-      // running COUNT(*) on every page load adds avoidable DB overhead.
-      // Clients use hasMore/nextCursor for pagination state instead.
-      return {
-        ...data,
-        view,
-        subscriberCount: null,
-        totalAudienceCount: null,
-      };
-    },
-    { clerkUserId: userId }
-  );
+  return readWithAudienceColumns(read);
 }
 
 export async function getAudienceServerData(params: {

@@ -1657,6 +1657,7 @@
   "tests/unit/lib/artwork-fallback.test.ts",
   "tests/unit/lib/audience/activity-grammar.test.ts",
   "tests/unit/lib/audience/contact-guard.test.ts",
+  "tests/unit/lib/audience/fan-identity.test.ts",
   "tests/unit/lib/audience/no-fan-language.test.ts",
   "tests/unit/lib/audience/public-profile-block.test.ts",
   "tests/unit/lib/audience/share-gate.test.ts",
