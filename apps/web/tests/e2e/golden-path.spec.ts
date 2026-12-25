@@ -78,20 +78,9 @@ import {
   resetAuthStatePreservingOnboardingSession,
 } from './utils/runtime-automation-bypass';
 
-/**
- * Golden Path E2E — Anonymous Chat -> Auth -> Claim -> Catalog -> Billing
- *
- * Tests the complete new-user journey end to end with REAL data:
- * - Real anonymous conversation persistence and Better Auth signup
- * - Deterministic confirmed artist/handle tool-call fixtures
- * - Real claim endpoint and public profile activation
- * - No pre-authenticated state
- *
- * Test artist: selected at run time from SHARED_E2E_ARTIST_POOL (first one with
- * no bound creator_profiles row) and released in teardown, so a stale binding
- * from an earlier run can never turn the claim step into ownership_conflict:v1.
- */
-
+// Fresh anonymous chat → Better Auth → private catalog → billing → approval.
+// Select an unbound SHARED_E2E_ARTIST_POOL artist and release only this run's
+// binding so the next signup exercises the same real ownership checks.
 const REQUIRED_ENV = {
   DATABASE_URL: process.env.DATABASE_URL,
 } as const;
