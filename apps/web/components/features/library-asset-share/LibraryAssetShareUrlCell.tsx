@@ -37,7 +37,10 @@ export function LibraryAssetShareUrlCell({
     [asset, share]
   );
   const shareUrl = resolvePrimaryShareTarget(item)?.url;
-  const display = releaseItemLink(item)?.plain ?? shareUrl;
+  const display =
+    item.itemKind === 'merch' && shareUrl
+      ? item.share?.shareUrl
+      : (releaseItemLink(item)?.plain ?? shareUrl);
   const canCopy = Boolean(shareUrl || (display && asset.profileId));
   const displayUrl = display ? formatLibraryAssetShareDisplayUrl(display) : '—';
 

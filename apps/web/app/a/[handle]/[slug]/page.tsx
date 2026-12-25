@@ -9,6 +9,8 @@ import {
   buildLibraryAssetSharePendingViewBySlug,
   buildLibraryAssetSharePublicViewBySlug,
 } from '@/lib/library/asset-share-public.server';
+import { merchItemPath } from '@/lib/library/item-link';
+import { merchIsOpen } from '@/lib/library/merch-access.server';
 import { releaseIsOpen } from '@/lib/library/release-access.server';
 import { releaseRedirect } from '@/lib/library/release-redirect';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
@@ -47,6 +49,33 @@ const loadAlias = cache(async (handle: string, slug: string) => {
     artistHandle: handle,
     shareSlug: slug,
   });
+  if (pending?.itemKind === 'merch') {
+    const path = merchItemPath(handle, pending.assetId);
+    if (path) {
+      const row = await resolveLibraryAssetShareByPublicSlug({
+        artistHandle: handle,
+        shareSlug: slug,
+        publicOnly: false,
+      });
+      if (
+        !row ||
+        row.settings.itemKind !== 'merch' ||
+        row.settings.assetId !== pending.assetId
+      )
+        notFound();
+      const grant =
+        row.settings.visibility === 'public' &&
+        !row.settings.tokenRevokedAt &&
+        !(await merchIsOpen(handle, pending.assetId));
+      redirect(
+        releaseRedirect(
+          path,
+          new URLSearchParams(),
+          grant ? row.settings.accessToken : undefined
+        )
+      );
+    }
+  }
   if (pending?.itemKind !== 'release') {
     const view = await buildLibraryAssetSharePublicViewBySlug({
       artistHandle: handle,
