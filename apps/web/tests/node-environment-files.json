@@ -1992,6 +1992,7 @@
   "tests/unit/marketing/landing-pipeline.test.ts",
   "tests/unit/marketing/launch-system-b-style-guard.test.ts",
   "tests/unit/marketing/legal-system-b-style-guard.test.ts",
+  "tests/unit/marketing/live-feature-pages-hero-kind.test.ts",
   "tests/unit/marketing/marketing-assembler-registry.test.ts",
   "tests/unit/marketing/marketing-bounded-revenue-path.test.ts",
   "tests/unit/marketing/marketing-cta-intents.test.ts",
