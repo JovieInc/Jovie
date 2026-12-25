@@ -297,6 +297,8 @@
 .claim-you-search .claim-you-search-results {
   position: static;
   top: auto;
+  align-self: stretch;
+  width: 100%;
   max-height: none;
 }
 
