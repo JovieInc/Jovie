@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "shared-view",
   "sources": ["apps/web/app/v/[token]/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

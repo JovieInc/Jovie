@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "app-shell-not-found",
   "sources": ["apps/web/app/app/not-found.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

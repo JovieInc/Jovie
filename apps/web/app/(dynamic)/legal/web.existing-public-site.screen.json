@@ -1,0 +1,12 @@
+{
+  "id": "web.existing-public-site",
+  "platform": "web",
+  "owner": "marketing-web",
+  "sources": [
+    "apps/web/app/(dynamic)/legal/error.tsx",
+    "apps/web/app/(dynamic)/legal/loading.tsx",
+    "apps/web/app/(marketing)/error.tsx"
+  ],
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
+}

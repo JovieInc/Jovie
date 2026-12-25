@@ -6,5 +6,6 @@
     "apps/web/app/billing/cancel/page.tsx",
     "apps/web/app/billing/cancel/loading.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

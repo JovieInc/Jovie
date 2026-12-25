@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "ovie-lists",
   "sources": ["apps/web/app/app/(shell)/admin/lists/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-product",
   "sources": ["apps/web/app/(marketing)/product/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

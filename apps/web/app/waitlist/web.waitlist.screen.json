@@ -7,5 +7,6 @@
     "apps/web/app/waitlist/layout.tsx",
     "apps/web/app/waitlist/error.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-pre-save",
   "sources": ["apps/web/app/(marketing)/product/pre-save/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "marketing"
 }
