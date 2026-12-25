@@ -178,6 +178,24 @@ describe('AdminContactsTable', () => {
     vi.unstubAllGlobals();
   });
 
+  it('shows a handle-only person with a neutral avatar and the same detail title', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse(detailResponse()));
+    renderTable({
+      rows: [
+        { ...contact, displayName: null, handle: 'moonharbor', email: null },
+      ],
+    });
+    const row = screen.getByTestId('admin-contact-row');
+    const person = row.querySelector('[data-table-person-cell]');
+    expect(person).toHaveTextContent('@moonharbor');
+    expect(person?.querySelector('[data-slot="app-avatar"]')).toHaveTextContent(
+      '?'
+    );
+    fireEvent.click(row);
+    const panel = await screen.findByTestId('admin-contact-detail-panel');
+    expect(panel).toHaveTextContent('@moonharbor');
+  });
+
   it('filters by stage while preserving search and resetting pagination', async () => {
     const user = userEvent.setup();
     renderTable({ rows: [], total: 0, search: 'missing', page: 3 });
