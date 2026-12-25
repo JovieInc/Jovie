@@ -184,7 +184,7 @@
       "id": "audience.signup",
       "entity": "audience member",
       "module": "apps/web/lib/audience/fan-identity.ts",
-      "exports": ["fanSignupQuery"],
+      "exports": ["fanSignupQuery", "fanNameQuery"],
       "tables": ["audienceMembers"]
     },
     {
