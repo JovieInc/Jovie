@@ -205,7 +205,7 @@ def intake_blockers(obs: dict, name: str = "") -> list[str]:
     return list(dict.fromkeys(gates))
 
 
-def capacity_snapshot(*, store=None, credential=None, state_dir=None, now=None, priority="default") -> dict:
+def capacity_snapshot(*, store=None, credential=None, state_dir=None, now=None, priority="default", flow=None) -> dict:
     """Read the exact caller's ledger and current CI backlog. No API call or new state.
 
     A token/installation's buckets are never substituted by another credential's larger
@@ -266,7 +266,7 @@ def capacity_snapshot(*, store=None, credential=None, state_dir=None, now=None, 
             d = decide(prospect, priority, {resource: 1}, at)
             if d["action"] != "go":
                 blockers.append((f"github-{d['reason']}", None if d["until"] is None else d["until"] / 1000))
-    flow = _capacity_file(state_dir / "release-flow.json", 65536)
+    flow = flow or _capacity_file(state_dir / "release-flow.json", 65536)
     stamp, queued, oldest = (flow.get(key) for key in ("observedAt", "queuedRuns", "queuedOldestMin"))
     ci_known = (flow.get("schema") == "symphony-release-flow/v1" and type(stamp) in (int, float)
                 and math.isfinite(stamp) and 0 <= now - stamp <= CI_SIGNAL_STALE_S
@@ -281,10 +281,11 @@ def capacity_snapshot(*, store=None, credential=None, state_dir=None, now=None, 
             "retryAt": max((reset for _, reset in blockers if reset is not None), default=None),
             "unknown": unknown, "blockers": [reason for reason, _ in blockers], "observedAt": now, "priority": priority,
             "quota": {"credential": credential_label(credential), "scope": "caller", "buckets": buckets},
-            "ci": {"known": ci_known, "observedAt": stamp, "queuedRuns": queued, "oldestMin": oldest}}
+            "ci": {"known": ci_known, "observedAt": stamp, "queuedRuns": queued, "oldestMin": oldest,
+                   **({"runningRuns": flow["runningRuns"]} if "runningRuns" in flow else {})}}
 
 
-def observe_capacity(*, refresh=False, **kwargs) -> dict:
+def observe_capacity(*, refresh=False, new_pr=False, **kwargs) -> dict:
     """At most one quota-free refresh on an existing admission invocation, never a poller.
 
     The client owns credential routing, shared reservations and typed deferral. A failed
@@ -304,6 +305,11 @@ def observe_capacity(*, refresh=False, **kwargs) -> dict:
                 snapshot["refresh"] = "unavailable"
         except (OSError, ValueError, TypeError, KeyError, AttributeError, TimeoutError, subprocess.SubprocessError):
             snapshot["refresh"] = "unavailable"
+    if new_pr and snapshot["allowed"] and "ci" in snapshot["unknown"]:
+        from runner_backlog import missing_flow
+        flow = missing_flow(REPO_SLUG, snapshot["observedAt"], kwargs.get("state_dir"))
+        if flow is not None:
+            snapshot = capacity_snapshot(**kwargs, flow=flow)
     return snapshot
 
 
@@ -460,7 +466,7 @@ def main(argv: list[str] | None = None) -> int:
     policy, now = load_policy(), time.time()
     if args.cmd == "admit":
         producer = producer_of(args.branch)
-        capacity = observe_capacity(refresh=True, priority=args.priority)
+        capacity = observe_capacity(refresh=True, priority=args.priority, new_pr=True)
         exempt = cap_for(producer, policy) is None and not per_session(producer, policy)
         prs = None if exempt or capacity.get("allowed") is False else safe_inventory(fetch_open_prs)
         sessions = (fetch_session_prs(args.session) if args.session and per_session(producer, policy)
