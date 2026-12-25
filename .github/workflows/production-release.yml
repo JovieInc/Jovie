@@ -1015,6 +1015,7 @@ jobs:
             scripts/lib/release-range-risk.mjs
             scripts/lib/ci-harness.mjs
             scripts/lib/promotion-journey-evidence.mjs
+            scripts/lib/validate-journey-evidence.mjs
             scripts/lib/golden-path-commissioning.mjs
             .github/ci-harness/golden-path-commissioning.json
             .github/ci-harness/manifest.json
@@ -1733,6 +1734,7 @@ jobs:
             scripts/lib/release-range-risk.mjs
             scripts/lib/ci-harness.mjs
             scripts/lib/promotion-journey-evidence.mjs
+            scripts/lib/validate-journey-evidence.mjs
             scripts/lib/golden-path-commissioning.mjs
             .github/ci-harness/golden-path-commissioning.json
             .github/ci-harness/manifest.json
