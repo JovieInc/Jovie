@@ -98,8 +98,8 @@ export const HOMEPAGE_EDITORIAL_COPY = {
    * and destination come from the shared claim-profile CTA intent.
    */
   audience: {
-    headline: 'Your audience, counted.',
-    body: 'See how many people you have, and how many joined in the last 30 days.',
+    headline: 'Watch your audience grow.',
+    body: 'See how many people you have, and how many are new.',
   },
   claim: {
     chapter: 'claim',

@@ -57,9 +57,12 @@ describe('HomepageSpecSections', () => {
     ).toEqual([
       'Every release, ready on day one.',
       'One name. Found everywhere.',
-      'Your audience, counted.',
+      'Watch your audience grow.',
       'Claim your Jovie profile.',
     ]);
+    expect(
+      screen.getByText('See how many people you have, and how many are new.')
+    ).toBeInTheDocument();
     expect(
       screen.getByText('Start with the handle people type to find you.')
     ).toBeInTheDocument();

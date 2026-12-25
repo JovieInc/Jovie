@@ -1,4 +1,3 @@
-import { AUDIENCE_RECENT_DAYS } from '@/lib/audience/overview';
 import {
   formatPublicPriceDisplay,
   getPublicPriceClaims,
@@ -176,15 +175,6 @@ export function listProductTruthClaims(): readonly Claim[] {
     ...deriveOfferClaims(),
     ...deriveEntitlementClaims(),
     ...deriveFeatureClaims(),
-    // The time window is a product setting, not a measured audience size.
-    // Match the actual period used to compute recentPeopleCount.
-    {
-      id: 'capability.fan-crm.audience-overview',
-      capabilityId: 'fan-crm',
-      statement: `See how many people you have, and how many joined in the last ${AUDIENCE_RECENT_DAYS} days.`,
-      kind: 'capability',
-      source: 'feature',
-    },
     ...EVIDENCED_CLAIMS,
     // Measured dogfood receipts (JOV-7750): `pnpm proof:dogfood`.
     ...dogfoodClaims(dogfoodReceipts as DogfoodReceiptsFile),

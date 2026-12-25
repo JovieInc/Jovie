@@ -94,7 +94,7 @@
   isolation: isolate;
   overflow: hidden;
   display: grid;
-  place-items: center;
+  place-items: start center;
   min-height: 47.5rem;
   background: var(--hv3-canvas);
   text-align: center;
@@ -118,10 +118,13 @@
   object-position: center 38%;
 }
 .home-claim__content {
+  margin-top: 10.5rem;
   width: min(27.5rem, calc(100% - 2.5rem));
 }
-.home-claim .marketing-feature-lede {
-  margin-top: 0.75rem;
+.home-features .marketing-feature-layout .marketing-feature-lede,
+.home-claim.marketing-feature-layout .marketing-feature-lede {
+  margin-block: 0.75rem 0;
+  text-wrap: balance;
 }
 .home-claim .hv3-form {
   margin-top: 1.5rem;
@@ -134,6 +137,8 @@
   gap: 0;
 }
 .home-claim .hv3-form .hv3-claim button {
+  background: var(--hv3-t1);
+  color: var(--hv3-canvas);
   width: 10rem;
   height: 2rem;
   padding: 0;
@@ -176,6 +181,9 @@
   }
   .home-claim {
     min-height: 35rem;
+  }
+  .home-claim__content {
+    margin-top: 6rem;
   }
   .home-claim h2 {
     max-width: 9em;
