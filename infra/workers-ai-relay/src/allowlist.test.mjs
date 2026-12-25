@@ -43,6 +43,7 @@ test('refuses the retired strong judge', async () => {
 });
 
 test('withdraws 1017 at the alias boundary before inference', async t => {
+  assert.equal(MODEL, '@cf/deepseek-ai/deepseek-v4.1-flash-1017');
   const cutoff = Date.parse('2026-12-28T00:00:00Z');
   t.mock.timers.enable({ apis: ['Date'], now: cutoff - 1 });
   const run = t.mock.fn(async () => ({ choices: [] }));

@@ -134,7 +134,7 @@
       "fallback": null,
       "models": ["@cf/deepseek-ai/deepseek-v4.1-flash-1017"],
       "gatewayKey": null,
-      "note": "Through the Workers AI relay (WORKERS_AI_TOKEN). Replaced the claude -p subscription route. Vision tier (JOV-13141): Cloudflare retired the Workers AI GLM 5.3 Flash twin on 2026-11-20 (ledger: ops/registry/capacity.json modelFamilies.retired), replaced by @cf/deepseek-ai/deepseek-v4.1-flash-1017 (1M context, vision, function calling; catalog pricing recorded in apps/web/lib/ai/workers-ai.ts); @cf/zai-org/glm-5.3 on Workers AI drops image parts (measured 2026-10-31, JOV-10091)."
+      "note": "Vision only through the Workers AI relay. Honor aliasCutoff (JOV-18033). The full Workers GLM model drops image parts (measured 2026-10-31, JOV-10091), so there is no vision fallback."
     },
     {
       "id": "dev.investor-eval",

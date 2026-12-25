@@ -1,6 +1,7 @@
+import { AI_ROUTING } from '../../../apps/web/lib/ai/routing.ts';
 import worker from './index.ts';
 
-export const MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
+export const MODEL = AI_ROUTING.providers['workers-ai'].aliasCutoff.model;
 export const env = (over = {}) => ({
   WORKERS_AI_BEARER: 'secret',
   AI: { run: async () => ({ id: 'x', choices: [] }) },
