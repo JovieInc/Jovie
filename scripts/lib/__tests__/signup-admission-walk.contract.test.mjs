@@ -1,5 +1,11 @@
 import { EventEmitter } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  blocked,
+  customerReport,
+  customerWidth,
+  isLiveCheckout,
+} from '../../golden-path-walk/first-customer.mjs';
 import flow, {
   classifyClaim,
 } from '../../golden-path-walk/flow-signup-admission.mjs';
@@ -237,5 +243,83 @@ describe('public output', () => {
     const report = publicReport(given, code);
     expect(report.passed).toBe(false);
     expect(report.lines.at(-1)).toBe('result: failed');
+  });
+});
+
+describe('manual first-customer pictures', () => {
+  const env = {
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_WORKFLOW: 'Staging release pictures',
+    GITHUB_REPOSITORY: 'JovieInc/Jovie',
+    GITHUB_REF: 'refs/heads/main',
+    CUSTOMER_WIDTH: '390',
+  };
+  it('requires the trusted dispatch and a fixed viewport', () => {
+    expect(customerWidth({})).toBe(0);
+    expect(customerWidth(env)).toBe(390);
+    expect(customerWidth({ ...env, CUSTOMER_WIDTH: '1440' })).toBe(1440);
+    for (const overrides of [
+      { GITHUB_EVENT_NAME: 'pull_request' },
+      { GITHUB_REPOSITORY: 'other/Jovie' },
+      { GITHUB_REF: 'refs/heads/other' },
+      { CUSTOMER_WIDTH: '1470' },
+    ]) {
+      expect(() => customerWidth({ ...env, ...overrides })).toThrow();
+    }
+  });
+  it('blocks audience writes, approvals and Stripe confirmation', () => {
+    for (const path of [
+      '/api/audience/visit',
+      '/api/profile/view',
+      '/api/admin/approve',
+      '/api/analytics/pageview',
+    ]) {
+      expect(blocked(new URL(path, 'https://jov.ie'))).toBe(true);
+    }
+    expect(
+      blocked(
+        new URL('https://api.stripe.com/v1/payment_intents/example/confirm')
+      )
+    ).toBe(true);
+    expect(blocked(new URL('https://jov.ie/app/contacts?tab=audience'))).toBe(
+      false
+    );
+  });
+  it('accepts only a live hosted checkout URL', () => {
+    const live = 'https://checkout.stripe.com/c/pay/cs_live_fixture';
+    expect(isLiveCheckout(new URL(live))).toBe(true);
+    for (const other of [
+      live.replace('live', 'test'),
+      live.replace('.com/', '.com.example/'),
+      live + '/confirm',
+    ]) {
+      expect(isLiveCheckout(new URL(other))).toBe(false);
+    }
+  });
+  it('requires every stop in order and reports a private page and missing email evidence', () => {
+    const steps = [
+      'homepage',
+      'who are you step',
+      'artist catalog preview',
+      'handle confirmed',
+      'signup otp step',
+      'signed in',
+      'profile live',
+      'app filled',
+      'audience',
+      'pricing',
+      'monthly offer',
+      'stripe checkout',
+    ].map(title => ({ title, url: TOKEN }));
+    expect(customerReport(steps, 0).passed).toBe(true);
+    expect(customerReport(steps.slice(1), 0).passed).toBe(false);
+    expect(customerReport(steps, 1).passed).toBe(false);
+    steps[6].title = 'private pending proof';
+    const report = customerReport([...steps, { title: EMAIL, url: CODE }], 0);
+    expect(report.passed).toBe(false);
+    expect(report.lines.join(' ')).toContain('Email delivery: not proven');
+    expect(report.lines.join(' ')).toContain('Page live: not proven');
+    for (const value of [EMAIL, CODE, TOKEN])
+      expect(report.lines.join(' ')).not.toContain(value);
   });
 });

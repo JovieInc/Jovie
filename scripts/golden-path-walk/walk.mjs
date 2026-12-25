@@ -30,6 +30,11 @@ import { fileURLToPath } from 'node:url';
 import { PRIVATE_LAUNCH_FIXTURE } from '../../apps/web/lib/synthetic/private-launch-fixture.ts';
 import { waitForProductionAuthOtp } from '../lib/synthetic-otp.mjs';
 import { installPassageRoute } from '../synthetic-passage-mint.mjs';
+import {
+  customerPicture,
+  customerWidth,
+  guardCustomer,
+} from './first-customer.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const flowPath = resolve(HERE, process.env.FLOW ?? './flow-new-user.mjs');
@@ -45,6 +50,14 @@ if (
   );
   process.exit(1);
 }
+const customer = Boolean(customerWidth(process.env));
+if (
+  customer &&
+  (!process.env.CUSTOMER_RUN ||
+    process.env.ORIGIN !== 'https://jov.ie' ||
+    flowPath !== join(HERE, 'flow-signup-admission.mjs'))
+)
+  throw new Error('Invalid live walk');
 const run = `gp${Date.now().toString(36)}`;
 const email =
   process.env.EMAIL ?? `browse-ready+synthetic-prodcert-${run}@jov.ie`;
@@ -92,8 +105,18 @@ mkdirSync(join(OUT, 'dom'), { recursive: true });
 mkdirSync(join(OUT, 'video'), { recursive: true });
 
 const sql = neon(process.env.DATABASE_URL);
-function otp(startedAtMs) {
-  return waitForProductionAuthOtp({ email, startedAtMs, timeoutMs: 45_000 });
+async function otp(startedAtMs) {
+  const code = await waitForProductionAuthOtp({
+    email,
+    startedAtMs,
+    timeoutMs: 45_000,
+  });
+  if (customer)
+    require('./scripts/lighthouse-vercel-bypass.cjs').recordSensitiveValues(
+      process.env.PLAYWRIGHT_DYNAMIC_SECRETS_FILE,
+      [code, email]
+    );
+  return code;
 }
 
 // Chromium's fake camera and microphone, so a flow that records (the studio
@@ -111,7 +134,10 @@ const browser = await chromium.launch({
 const context = await browser.newContext({
   viewport: VIEWPORT,
   deviceScaleFactor: 1,
-  recordVideo: { dir: join(OUT, 'video'), size: VIEWPORT },
+  serviceWorkers: customer ? 'block' : undefined,
+  recordVideo: customer
+    ? undefined
+    : { dir: join(OUT, 'video'), size: VIEWPORT },
   userAgent: undefined,
 });
 const t0 = Date.now();
@@ -123,6 +149,7 @@ await installPassageRoute(page, {
   run,
   extraHeaders: { 'x-synthetic-monitoring': 'prod-cert' },
 });
+if (customer) await guardCustomer(page, ORIGIN);
 await context
   .addCookies([
     {
@@ -179,6 +206,11 @@ let n = 0;
 async function snap(title, extra = {}) {
   n += 1;
   const id = String(n).padStart(2, '0');
+  if (customer) {
+    await customerPicture(page, title, id, VIEWPORT.width);
+    steps.push({ step: id, title, ...extra });
+    return;
+  }
   const shot = `${id}.png`;
   await page.screenshot({ path: join(OUT, shot) }).catch(() => {});
   const text = await page
@@ -207,6 +239,7 @@ let failure = null;
 try {
   await flow({
     page,
+    customer,
     snap,
     settle,
     otp,
@@ -220,13 +253,14 @@ try {
 } catch (e) {
   if (String(e.message) !== 'STOP') {
     failure = String(e.stack ?? e).slice(0, 2000);
-    process.stderr.write(`walk failure: ${failure}\n`);
+    if (!customer) process.stderr.write(`walk failure: ${failure}\n`);
     await snap('failure state').catch(() => {});
     // Agents can't always download artifacts, so the browser's errors and
     // failed requests go to the job log too.
-    process.stderr.write(
-      `walk notes: ${JSON.stringify(consoleNotes).slice(0, 4000)}\n`
-    );
+    if (!customer)
+      process.stderr.write(
+        `walk notes: ${JSON.stringify(consoleNotes).slice(0, 4000)}\n`
+      );
   }
 }
 await settle(1000);
@@ -246,6 +280,7 @@ await browser.close();
 const vids = readdirSync(join(OUT, 'video'));
 if (vids[0]) renameSync(join(OUT, 'video', vids[0]), join(OUT, 'walk.webm'));
 writeFileSync(join(OUT, 'steps.json'), JSON.stringify(steps, null, 2));
+if (customer) process.exit(failure ? 1 : 0);
 writeFileSync(
   join(OUT, 'console.json'),
   JSON.stringify(
