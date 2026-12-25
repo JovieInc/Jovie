@@ -28,12 +28,14 @@ describe('LaunchPage', () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByText('One clear next step')).toBeInTheDocument();
+    const audienceHeading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Your audience, counted.',
+    });
+    expect(audienceHeading).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', {
-        level: 2,
-        name: 'Your audience, counted.',
-      })
-    ).toBeInTheDocument();
+      audienceHeading.querySelector('span.inline-block')?.textContent
+    ).toBe('audience, counted.');
     expect(
       screen.getByText(
         'The Audience screen shows how many people you have and how many joined in the last 30 days.'

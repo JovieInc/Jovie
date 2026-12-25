@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { MarketingContainer, MarketingPageShell } from '@/components/marketing';
 import { MarketingPhoneImage } from '@/components/marketing/MarketingPhoneImage';
 import { MarketingScreenshot } from '@/components/marketing/MarketingScreenshot';
+import { NoOrphanText } from '@/components/marketing/NoOrphanText';
 import { APP_NAME, BASE_URL, LEGAL_ENTITY_NAME } from '@/constants/app';
 import { APP_ROUTES, PUBLIC_ENTRY_HREF } from '@/constants/routes';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
@@ -272,7 +273,7 @@ function SectionIntro({
         data-wrap='editorial-title'
         className='system-b-launch-section-title text-balance'
       >
-        {title}
+        <NoOrphanText>{title}</NoOrphanText>
       </h2>
       <p className='system-b-launch-section-copy'>{body}</p>
     </div>
