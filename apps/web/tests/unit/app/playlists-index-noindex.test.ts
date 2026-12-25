@@ -24,6 +24,14 @@ describe('/playlists index', () => {
     expect(metadata.robots).toBe(NOINDEX_ROBOTS);
   });
 
+  it('does not cache a database outage as an empty catalog', async () => {
+    const { default: PlaylistsIndexPage } = await import(
+      '../../../app/(dynamic)/playlists/page'
+    );
+    orderBy.mockRejectedValueOnce(new Error('unavailable'));
+    await expect(PlaylistsIndexPage()).rejects.toThrow('unavailable');
+  });
+
   it('returns not found until a published playlist is available', async () => {
     const { default: PlaylistsIndexPage } = await import(
       '../../../app/(dynamic)/playlists/page'
