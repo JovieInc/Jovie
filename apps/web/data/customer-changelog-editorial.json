@@ -1,6 +1,9 @@
 {
   "schema": "customer-changelog-editorial/v1",
   "entries": {
+    "customer-update:claim-alias-you-u": {
+      "headline": "Claim page opens from /you and /u"
+    },
     "customer-update:public-waitlist-pro-claim": {
       "headline": "Old waitlist links open profile claim",
       "lead": "Opening a saved waitlist link sends you straight to claim your artist profile."
