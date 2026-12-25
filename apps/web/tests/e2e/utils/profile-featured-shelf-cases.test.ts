@@ -29,6 +29,7 @@ export function registerProfileFeaturedShelfCaseTests() {
       .locator('.profile-song-row-title')
       .first();
     await expect(rowTitle).toBeVisible();
+    await expect(rowTitle).toHaveCSS('font-weight', '400');
     await expect(rowTitle).not.toHaveCSS('text-overflow', 'ellipsis');
     const lines = await rowTitle.evaluate(element => {
       const style = getComputedStyle(element);
@@ -124,16 +125,22 @@ export function registerProfileFeaturedShelfCaseTests() {
       '&releases=none'
     );
     await expect(page.getByTestId('profile-featured-shelf')).toHaveCount(0);
-    const dates = page
-      .getByTestId('profile-events-card')
-      .getByTestId('tour-drawer-list')
-      .locator('section > div:last-child');
-    const group = dates.first();
-    await expect(group).toHaveCSS('border-top-width', '0px');
-    await expect(group).toHaveCSS('border-bottom-width', '0px');
-    const second = group.locator(':scope > div').nth(1);
-    await expect(second).toHaveCSS('border-top-width', '0px');
-    await expect(second).toHaveCSS('padding-top', '12px');
+    await expect(page.getByTestId('profile-events-card')).toHaveCount(0);
+    const dates = page.getByTestId('profile-event-rows');
+    await expect(dates.getByText('Upcoming')).toHaveCount(0);
+    const first = dates.locator('.profile-song-row').first();
+    await expect(first).toHaveCSS('height', '58px');
+    await expect(first.locator('.profile-song-row-title')).toHaveCSS(
+      'font-size',
+      '16px'
+    );
+    await expect(first.locator('.profile-song-row-type')).toHaveCSS(
+      'font-size',
+      '13px'
+    );
+    await expect(
+      dates.getByRole('link', { name: /Tickets for/ }).first()
+    ).toHaveAttribute('href', /^https:/);
     const nav = page.getByTestId('profile-bottom-nav');
     await expect(
       nav.getByRole('button', { name: 'Home', exact: true })
@@ -143,6 +150,19 @@ export function registerProfileFeaturedShelfCaseTests() {
     ).toHaveCount(0);
     await expect(
       nav.getByRole('button', { name: 'Events', exact: true })
+    ).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('no releases or events opens About', async ({ page }) => {
+    await openFeaturedProfile(
+      page,
+      { width: 390, height: 844 },
+      '&releases=none&events=empty'
+    );
+    await expect(
+      page
+        .getByTestId('profile-bottom-nav')
+        .getByRole('button', { name: 'About' })
     ).toHaveAttribute('aria-current', 'page');
   });
 

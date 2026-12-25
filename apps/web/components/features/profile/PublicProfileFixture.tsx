@@ -20,7 +20,7 @@ import {
   getDemoProfileAdmissionReleases,
   getDemoProfileAdmissionSocialLinks,
   getDemoProfileAdmissionTourDates,
-} from './demo-profile-admission-fixture';
+} from './fixtures/demo-profile-admission-fixture';
 import { PublicProfileUtilities } from './PublicProfileUtilities';
 
 const STREAMING_PLATFORMS: ReadonlySet<string> = new Set([

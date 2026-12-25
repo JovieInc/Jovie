@@ -513,10 +513,7 @@ export function ProfilePrimaryTabPanel({
             tourDates={[...tourDates]}
             emptyStateSourceContext={eventsEmptySourceContext}
             renderMode={renderMode}
-            className={cn(
-              '-mx-4',
-              renderMode === 'interactive' && 'profile-events-dates'
-            )}
+            className='-mx-4'
           />
         </ProfileEventsCard>
       </div>

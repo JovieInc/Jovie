@@ -42,6 +42,8 @@ import { getProfileModeDefinition } from '@/features/profile/registry';
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { shouldShowTabBackChevron } from '@/features/profile/sibling-tabs';
+import { ProfileEventRows } from '@/features/profile/TourModePanel';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import type { UserLocation } from '@/hooks/useUserLocation';
 import { track } from '@/lib/analytics';
@@ -387,6 +389,7 @@ export function ProfileCompactSurface({
     (activePrimaryTab === 'tour' && !hasTourDates)
       ? 'profile'
       : activePrimaryTab;
+  const isPhone = useBreakpointDown('md');
   const hasCatalogReleases = releases.length > 0 || Boolean(latestRelease);
   const activeVisiblePrimaryTab =
     !hasCatalogReleases &&
@@ -677,6 +680,16 @@ export function ProfileCompactSurface({
     mode: Exclude<typeof activeVisiblePrimaryTab, 'profile'>,
     featuredSlug?: string | null
   ) => {
+    if (
+      mode === 'tour' &&
+      isPhone &&
+      presentation === 'standalone' &&
+      renderMode === 'interactive' &&
+      !hasCatalogReleases &&
+      !catalogLoadFailed
+    ) {
+      return <ProfileEventRows artist={artist} tourDates={tourDates} />;
+    }
     const listed = featuredSlug
       ? releases.filter(release => release.slug !== featuredSlug)
       : releases;
