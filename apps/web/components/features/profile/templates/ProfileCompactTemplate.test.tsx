@@ -71,6 +71,21 @@ describe('ProfileCompactTemplate states', () => {
     vi.restoreAllMocks();
   });
 
+  it('offers one confirmation action across both layouts without navigating away', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, '', '/timwhite#confirm-updates=fixture');
+    renderTemplate({ showSubscriptionConfirmedBanner: true });
+    const action = await screen.findByRole('button', { name: 'Confirm' });
+    expect(window.location.hash).toBe('');
+    await user.click(action);
+    expect(
+      await screen.findByRole('button', { name: 'Try Again' })
+    ).toBeVisible();
+    expect(window.location.pathname).toBe('/timwhite');
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    window.history.replaceState({}, '', '/');
+  });
+
   it.each([false, true])(
     'honors the server SMS decision on a Pro profile: %s',
     smsEnabled => {

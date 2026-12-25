@@ -5,8 +5,10 @@ import { ArrowLeft, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
+import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { track } from '@/lib/analytics';
 import { captureError } from '@/lib/error-tracking';
+import { rememberSignup } from '@/lib/notifications/fan-confirmation-client';
 import {
   SMS_CONSENT_TEXT,
   SMS_CONSENT_VERSION,
@@ -18,6 +20,7 @@ import {
 import { useSubscribeNotificationsMutation } from '@/lib/queries/useNotificationStatusQuery';
 import type { Artist } from '@/types/db';
 import type { NotificationChannel } from '@/types/notifications';
+import { buildUsPhoneE164, sanitizeSourceCode } from './alert-growth-inputs';
 
 import {
   getInputValidationError,
@@ -42,56 +45,6 @@ interface AlertGrowthLandingProps {
   readonly exitHref?: string;
 }
 
-// Source-link codes come from a public query string; sanitize at the boundary
-// to a tight charset so analytics/funnel parsers stay honest, no matter what
-// a bot or paste accident sends.
-const SOURCE_CODE_CHARSET = /[^a-zA-Z0-9_-]/g;
-const SOURCE_CODE_MAX_LEN = 32;
-
-const US_NATIONAL_RE = /^[2-9]\d{9}$/;
-
-function buildUsPhoneE164(input: string): string | null {
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-  // For `+`-prefixed input, strip ALL non-digits before validating — the
-  // browser's `type="tel"` plus the placeholder `(555) 555-1234` actively
-  // encourage formatted entry (`+1 (555) 555-1234`, `+1-555-555-1234`),
-  // and earlier this code only stripped spaces, falsely rejecting them.
-  // Anything that's not exactly 11 digits starting with a NANP `1` after
-  // formatting is stripped (so `+44 …` and `+33 …` are still rejected).
-  if (trimmed.startsWith('+')) {
-    const plusDigits = trimmed.replaceAll(/[^\d]/g, '');
-    if (
-      plusDigits.length !== 11 ||
-      !plusDigits.startsWith('1') ||
-      !US_NATIONAL_RE.test(plusDigits.slice(1))
-    ) {
-      return null;
-    }
-    return `+${plusDigits}`;
-  }
-  const digits = trimmed.replaceAll(/[^\d]/g, '');
-  if (digits.length === 10 && US_NATIONAL_RE.test(digits)) {
-    return `+1${digits}`;
-  }
-  if (
-    digits.length === 11 &&
-    digits.startsWith('1') &&
-    US_NATIONAL_RE.test(digits.slice(1))
-  ) {
-    return `+${digits}`;
-  }
-  return null;
-}
-
-function sanitizeSourceCode(raw: string | undefined): string | undefined {
-  if (!raw) return undefined;
-  const cleaned = raw
-    .replace(SOURCE_CODE_CHARSET, '')
-    .slice(0, SOURCE_CODE_MAX_LEN);
-  return cleaned || undefined;
-}
-
 export function AlertGrowthLanding({
   artist,
   smsEnabled = false,
@@ -102,6 +55,7 @@ export function AlertGrowthLanding({
   const channel = smsEnabled ? selectedChannel : 'email';
   const [phoneInput, setPhoneInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
+  const [showReceipt, setShowReceipt] = useState(false);
   const [submitState, setSubmitState] = useState<SubmitState>({ kind: 'idle' });
 
   const subscribeMutation = useSubscribeNotificationsMutation();
@@ -169,14 +123,16 @@ export function AlertGrowthLanding({
       });
 
       try {
-        const response = await subscribeMutation.mutateAsync({
-          artistId: artist.id,
-          channel,
-          phone: phoneE164 ?? undefined,
-          email: email ?? undefined,
-          countryCode: isSms ? US_COUNTRY_CODE : undefined,
-          source,
-        });
+        const submit = () =>
+          subscribeMutation.mutateAsync({
+            artistId: artist.id,
+            channel,
+            phone: phoneE164 ?? undefined,
+            email: email ?? undefined,
+            countryCode: isSms ? US_COUNTRY_CODE : undefined,
+            source,
+          });
+        const response = await submit();
 
         track('alerts_landing_subscribe_success', {
           channel,
@@ -185,7 +141,14 @@ export function AlertGrowthLanding({
           pending_confirmation: response.pendingConfirmation ?? false,
         });
 
-        if (response.pendingConfirmation) {
+        if (
+          channel === 'email' &&
+          response.pendingConfirmation &&
+          response.requiresOtp === false
+        ) {
+          rememberSignup(artist.id, response, submit);
+          setSubmitState({ kind: 'idle' });
+        } else if (response.pendingConfirmation) {
           setSubmitState({ kind: 'pending_confirmation', channel });
         } else {
           setSubmitState({ kind: 'subscribed', channel });
@@ -258,7 +221,11 @@ export function AlertGrowthLanding({
           </p>
         </header>
 
-        {isDone ? (
+        <SubscriptionConfirmedBanner
+          artistId={artist.id}
+          onVisible={setShowReceipt}
+        />
+        {showReceipt ? null : isDone ? (
           <SubscribedState
             channel={
               submitState.kind === 'pending_confirmation' ||
@@ -459,7 +426,7 @@ function SubscribedState({
         <p className='text-secondary-token mt-2 text-sm'>
           {channel === 'sms'
             ? 'We sent a confirmation. Reply YES to lock it in.'
-            : 'We emailed a 6-digit code. Open the email to confirm.'}
+            : 'Check your email to confirm updates.'}
         </p>
       </div>
     );
