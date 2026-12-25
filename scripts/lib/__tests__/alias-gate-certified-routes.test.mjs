@@ -106,7 +106,9 @@ describe('alias gate certified routes', () => {
         origins.push(origin);
         return responses.shift();
       },
-      delay => waits.push(delay)
+      async delay => {
+        waits.push(delay);
+      }
     );
     expect(origins).toEqual([
       staged,

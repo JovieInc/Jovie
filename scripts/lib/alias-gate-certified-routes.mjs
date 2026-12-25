@@ -110,7 +110,11 @@ function request(origin) {
 }
 
 // Limit the step output to the schema and surface IDs. Never persist receipts.
-export async function readAliasLedger(staged, read = request, pause = sleep) {
+export async function readAliasLedger(
+  staged,
+  read = request,
+  pause = ms => sleep(ms)
+) {
   if (
     staged &&
     !/^https:\/\/jovie-[a-z0-9-]+-jovie\.vercel\.app$/u.test(staged)

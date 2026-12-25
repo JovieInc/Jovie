@@ -1669,7 +1669,7 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
       'scripts/lib/alias-gate-certified-routes.mjs'
     );
     expect(stagedPublicProfileGate).toMatch(
-      /if ! staged_alias_guard \$blocking; then\s+fail_performance_gate "Exact staged-build public-profile alias budgets failed on certified pages/
+      /if ! staged_alias_guard \$blocking; then\s+fail_performance_gate "Exact staged-build public-profile alias budgets failed on blocking pages/
     );
     expect(stagedPublicProfileGate).toContain('staged-alias-perf-intake.mjs');
     expect(stagedPublicProfileGate).toContain('--base-url "$deployment_url"');
