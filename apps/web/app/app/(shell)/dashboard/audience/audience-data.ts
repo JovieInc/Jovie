@@ -9,6 +9,7 @@ import {
   ne,
   or,
   type SQL,
+  type SQLWrapper,
 } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
 import { z } from 'zod';
@@ -44,6 +45,8 @@ import type {
   AudienceReferrer,
   AudienceUtmParams,
 } from '@/types';
+
+import { buildMemberSelectFields } from './audience-member-fields';
 
 export type AudienceMode = 'members' | 'subscribers';
 
@@ -109,12 +112,12 @@ const subscriberQuerySchema = z.object({
 });
 
 const MEMBER_SORT_COLUMNS = {
-  lastSeen: audienceMembers.lastSeenAt,
-  visits: audienceMembers.visits,
-  intent: audienceMembers.intentLevel,
-  type: audienceMembers.type,
-  engagement: audienceMembers.engagementScore,
-  createdAt: audienceMembers.firstSeenAt,
+  lastSeen: 'lastSeenAt',
+  visits: 'visits',
+  intent: 'intentLevel',
+  type: 'type',
+  engagement: 'engagementScore',
+  createdAt: 'firstSeenAt',
 } as const;
 
 export interface AudienceMemberColumnAvailability {
@@ -319,18 +322,13 @@ function parseMemberQueryParams(searchParams: SearchParams) {
   return parsed.success ? parsed.data : DEFAULT_MEMBER_PARAMS;
 }
 
-/**
- * Build the click-events aggregation subquery.
- *
- * Pre-aggregates streaming clicks and tip click values per audience member
- * in a single pass, replacing per-row correlated subqueries that previously
- * executed N times (once per result row). Scoped to a single creator profile
- * to avoid full-table aggregation.
- */
-function buildClickAggSubquery(tx: DbSessionTx, profileId: string) {
+function buildClickAggSubquery(
+  tx: DbSessionTx,
+  profileId: string,
+  memberId: SQLWrapper
+) {
   return tx
     .select({
-      audienceMemberId: clickEvents.audienceMemberId,
       streamingClicks:
         drizzleSql<number>`COALESCE(COUNT(*) FILTER (WHERE ${clickEvents.linkType} = 'listen' AND ${clickEvents.isBot} = false), 0)`.as(
           'streaming_clicks'
@@ -341,69 +339,13 @@ function buildClickAggSubquery(tx: DbSessionTx, profileId: string) {
         ),
     })
     .from(clickEvents)
-    .where(eq(clickEvents.creatorProfileId, profileId))
-    .groupBy(clickEvents.audienceMemberId)
+    .where(
+      and(
+        eq(clickEvents.creatorProfileId, profileId),
+        eq(clickEvents.audienceMemberId, memberId)
+      )
+    )
     .as('click_agg');
-}
-
-/**
- * Build select fields for member query
- */
-function buildMemberSelectFields(
-  includeDetails: boolean,
-  clickAgg: ReturnType<typeof buildClickAggSubquery>,
-  columns: AudienceMemberColumnAvailability = FALLBACK_AUDIENCE_MEMBER_COLUMN_AVAILABILITY
-) {
-  return {
-    id: audienceMembers.id,
-    type: audienceMembers.type,
-    displayName: audienceMembers.displayName,
-    visits: audienceMembers.visits,
-    engagementScore: audienceMembers.engagementScore,
-    intentLevel: audienceMembers.intentLevel,
-    geoCity: audienceMembers.geoCity,
-    geoCountry: audienceMembers.geoCountry,
-    deviceType: audienceMembers.deviceType,
-    latestActions: includeDetails
-      ? audienceMembers.latestActions
-      : drizzleSql<unknown[]>`ARRAY[]::jsonb[]`,
-    referrerHistory: includeDetails
-      ? audienceMembers.referrerHistory
-      : drizzleSql<unknown[]>`ARRAY[]::jsonb[]`,
-    utmParams: audienceMembers.utmParams,
-    email: audienceMembers.email,
-    phone: audienceMembers.phone,
-    spotifyConnected: audienceMembers.spotifyConnected,
-    purchaseCount: audienceMembers.purchaseCount,
-    tipAmountTotalCents:
-      drizzleSql<number>`COALESCE(${tipAudience.tipAmountTotalCents}, 0)`.as(
-        'tip_amount_total_cents'
-      ),
-    tipCount: drizzleSql<number>`COALESCE(${tipAudience.tipCount}, 0)`.as(
-      'tip_count'
-    ),
-    ltvStreamingClicks:
-      drizzleSql<number>`COALESCE(${clickAgg.streamingClicks}, 0)`.as(
-        'ltv_streaming_clicks'
-      ),
-    ltvTipClickValueCents:
-      drizzleSql<number>`COALESCE(${clickAgg.tipClickValueCents}, 0)`.as(
-        'ltv_tip_click_value_cents'
-      ),
-    ltvMerchSalesCents: drizzleSql<number>`0`.as('ltv_merch_sales_cents'),
-    ltvTicketSalesCents: drizzleSql<number>`0`.as('ltv_ticket_sales_cents'),
-    tags: audienceMembers.tags,
-    lastSeenAt: audienceMembers.lastSeenAt,
-    hasActiveAlerts: columns.hasActiveAlerts
-      ? audienceMembers.hasActiveAlerts
-      : drizzleSql<boolean>`false`.as('has_active_alerts'),
-    activeAlertChannels: columns.activeAlertChannels
-      ? audienceMembers.activeAlertChannels
-      : drizzleSql<unknown[]>`'[]'::jsonb`.as('active_alert_channels'),
-    lastAlertConfirmedAt: columns.lastAlertConfirmedAt
-      ? audienceMembers.lastAlertConfirmedAt
-      : drizzleSql<Date | null>`NULL::timestamp`.as('last_alert_confirmed_at'),
-  };
 }
 
 /**
@@ -437,6 +379,7 @@ function segmentToCondition(
 
 export const __testing = {
   buildMemberSelectFields,
+  buildMemberQuery,
   segmentToCondition,
 };
 
@@ -461,28 +404,25 @@ function buildSegmentFilter(
   return or(...conditions)!;
 }
 
-/**
- * Fetch audience members data
- */
-async function fetchMembersData(
+interface MemberOptions {
+  includeDetails: boolean;
+  memberId: string | undefined;
+  viewFilter: AudienceView;
+  segmentFilter?: string[];
+  columns: AudienceMemberColumnAvailability;
+}
+
+function buildMemberQuery(
   tx: DbSessionTx,
   appUserId: string | null,
   selectedProfileId: string,
-  searchParams: SearchParams,
-  options: {
-    includeDetails: boolean;
-    memberId: string | undefined;
-    viewFilter: AudienceView;
-    segmentFilter?: string[];
-    columns: AudienceMemberColumnAvailability;
-  }
-): Promise<
-  Omit<AudienceServerData, 'view' | 'subscriberCount' | 'totalAudienceCount'>
-> {
+  safe: ReturnType<typeof parseMemberQueryParams>,
+  options: MemberOptions
+) {
   const { includeDetails, memberId, viewFilter, segmentFilter, columns } =
     options;
-  const safe = parseMemberQueryParams(searchParams);
-  const sortColumn = MEMBER_SORT_COLUMNS[safe.sort];
+  const sortKey = MEMBER_SORT_COLUMNS[safe.sort];
+  const sortColumn = audienceMembers[sortKey];
   const orderFn = safe.direction === 'asc' ? asc : desc;
 
   const ownershipFilter = buildOwnershipFilter(appUserId);
@@ -522,32 +462,81 @@ async function fetchMembersData(
     cursorCondition
   );
 
-  // Pre-aggregate click events per audience member in a single pass,
-  // avoiding per-row correlated subqueries (O(N) → O(1) subquery).
-  const clickAgg = buildClickAggSubquery(tx, selectedProfileId);
-
-  const baseQuery = tx
-    .select(buildMemberSelectFields(includeDetails, clickAgg, columns))
+  // Bound the work before joining. A lateral aggregate alone runs for every
+  // matching fan when Postgres must sort (for example, by visits).
+  const page = tx
+    .select({
+      ...buildMemberSelectFields(includeDetails, columns),
+      // Keep contact reads with the per-request share gate in this module.
+      email: audienceMembers.email,
+      phone: audienceMembers.phone,
+      firstSeenAt: audienceMembers.firstSeenAt,
+    })
     .from(audienceMembers)
     .innerJoin(
       creatorProfiles,
       eq(audienceMembers.creatorProfileId, creatorProfiles.id)
     )
     .innerJoin(users, eq(creatorProfiles.userId, users.id))
+    .where(whereClause)
+    .orderBy(orderFn(sortColumn), orderFn(audienceMembers.id))
+    .limit(safe.pageSize + 1)
+    .as('member_page');
+
+  const clickAgg = buildClickAggSubquery(tx, selectedProfileId, page.id);
+  // firstSeenAt is only needed to repeat the createdAt order after the joins.
+  const { firstSeenAt: _firstSeenAt, ...member } = page._.selectedFields;
+  return tx
+    .select({
+      ...member,
+      tipAmountTotalCents:
+        drizzleSql<number>`COALESCE(${tipAudience.tipAmountTotalCents}, 0)`.as(
+          'tip_amount_total_cents'
+        ),
+      tipCount: drizzleSql<number>`COALESCE(${tipAudience.tipCount}, 0)`.as(
+        'tip_count'
+      ),
+      ltvStreamingClicks:
+        drizzleSql<number>`COALESCE(${clickAgg.streamingClicks}, 0)`.as(
+          'ltv_streaming_clicks'
+        ),
+      ltvTipClickValueCents:
+        drizzleSql<number>`COALESCE(${clickAgg.tipClickValueCents}, 0)`.as(
+          'ltv_tip_click_value_cents'
+        ),
+    })
+    .from(page)
     .leftJoin(
       tipAudience,
       and(
-        eq(tipAudience.profileId, audienceMembers.creatorProfileId),
-        eq(tipAudience.email, audienceMembers.email)
+        eq(tipAudience.profileId, selectedProfileId),
+        eq(tipAudience.email, page.email)
       )
     )
-    .leftJoin(clickAgg, eq(clickAgg.audienceMemberId, audienceMembers.id))
-    .where(whereClause);
+    .leftJoinLateral(clickAgg, drizzleSql`true`)
+    .orderBy(orderFn(page[sortKey]), orderFn(page.id));
+}
 
-  // Fetch pageSize+1 to detect hasMore without COUNT(*) (JOV-1260).
-  const rawRows = await baseQuery
-    .orderBy(orderFn(sortColumn), orderFn(audienceMembers.id))
-    .limit(safe.pageSize + 1);
+/**
+ * Fetch audience members data
+ */
+async function fetchMembersData(
+  tx: DbSessionTx,
+  appUserId: string | null,
+  selectedProfileId: string,
+  searchParams: SearchParams,
+  options: MemberOptions
+): Promise<
+  Omit<AudienceServerData, 'view' | 'subscriberCount' | 'totalAudienceCount'>
+> {
+  const safe = parseMemberQueryParams(searchParams);
+  const rawRows = await buildMemberQuery(
+    tx,
+    appUserId,
+    selectedProfileId,
+    safe,
+    options
+  );
 
   const hasMore = rawRows.length > safe.pageSize;
   const rows = hasMore ? rawRows.slice(0, safe.pageSize) : rawRows;
