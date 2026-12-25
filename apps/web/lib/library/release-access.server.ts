@@ -1,5 +1,6 @@
 import 'server-only';
 import { and, eq } from 'drizzle-orm';
+import { getCreatorPlan } from '@/app/[username]/[slug]/_lib/data';
 import { db } from '@/lib/db';
 import {
   discogRecordings,
@@ -36,6 +37,19 @@ export async function privateTrackView(
   view: LibraryAssetSharePublicView,
   slug: string
 ) {
+  const [parent] = await db
+    .select({
+      creatorProfileId: discogReleases.creatorProfileId,
+      releaseDate: discogReleases.releaseDate,
+    })
+    .from(discogReleases)
+    .where(eq(discogReleases.id, view.assetId))
+    .limit(1);
+  if (!parent) return null;
+  if (parent.releaseDate && new Date(parent.releaseDate) > new Date()) {
+    const plan = await getCreatorPlan(parent.creatorProfileId);
+    if (!plan.canAccessFutureReleases) return null;
+  }
   const [current] = await db
     .select({
       title: discogReleaseTracks.title,

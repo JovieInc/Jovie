@@ -783,6 +783,10 @@ export function ShellReleasesView({
         >
           <TrackSidebar
             track={editingTrack}
+            futureAccessBlocked={
+              !!editingTrack &&
+              getSmartLinkLockReason(editingTrack.releaseId) === 'scheduled'
+            }
             isOpen={isTrackSidebarOpen}
             width={RELEASE_DETAIL_PANEL_WIDTH}
             onClose={closeTrackDrawer}
@@ -932,6 +936,7 @@ export function ShellReleasesView({
     isReleaseSidebarOpen,
     isRescanningIsrc,
     isSaving,
+    getSmartLinkLockReason,
     isTrackSidebarOpen,
     openTrackDrawer,
     providerConfig,

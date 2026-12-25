@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import Page from './page';
 
 const hoisted = vi.hoisted(() => ({
   getCreatorByUsername: vi.fn(),
@@ -71,7 +72,6 @@ describe('Coming soon placeholder only for upcoming releases', () => {
   });
 
   async function loadPage(slug: string) {
-    const { default: Page } = await import('./page');
     return Page({ params: Promise.resolve({ username: 'tim', slug }) });
   }
 

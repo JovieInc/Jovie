@@ -870,6 +870,10 @@ export const ReleaseProviderMatrix = memo(function ReleaseProviderMatrix({
         >
           <TrackSidebar
             track={editingTrack}
+            futureAccessBlocked={
+              !!editingTrack &&
+              getSmartLinkLockReason(editingTrack.releaseId) === 'scheduled'
+            }
             isOpen={isTrackSidebarOpen}
             width={RELEASE_DETAIL_PANEL_WIDTH}
             onClose={closeTrackDrawer}
@@ -970,6 +974,7 @@ export const ReleaseProviderMatrix = memo(function ReleaseProviderMatrix({
     );
   }, [
     isReleaseSidebarOpen,
+    getSmartLinkLockReason,
     isTrackSidebarOpen,
     addReleaseOpen,
     editingRelease,

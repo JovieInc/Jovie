@@ -74,6 +74,7 @@ export interface TrackSidebarData {
 
 export interface TrackSidebarProps {
   readonly track: TrackSidebarData | null;
+  readonly futureAccessBlocked?: boolean;
   readonly isOpen: boolean;
   readonly width?: number;
   readonly onClose: () => void;
@@ -123,6 +124,7 @@ function getPlaybackAnnouncement(params: {
 
 export function TrackSidebar({
   track,
+  futureAccessBlocked,
   isOpen,
   width,
   onClose,
@@ -197,7 +199,7 @@ export function TrackSidebar({
     track?.providerConfidenceSummary?.unresolvedProviders ?? [];
 
   const trackActionItems = useMemo<CommonDropdownItem[]>(() => {
-    if (!track) return [];
+    if (!track || futureAccessBlocked) return [];
     return [
       {
         type: 'action',
@@ -222,7 +224,13 @@ export function TrackSidebar({
         },
       },
     ];
-  }, [track, isSmartLinkCopied, handleCopySmartLink, smartLinkUrl]);
+  }, [
+    track,
+    futureAccessBlocked,
+    isSmartLinkCopied,
+    handleCopySmartLink,
+    smartLinkUrl,
+  ]);
 
   const playableUrl = track?.audioUrl ?? track?.previewUrl ?? null;
   const isThisTrack = playbackState.activeTrackId === track?.id;
@@ -366,7 +374,14 @@ export function TrackSidebar({
                 />
               }
               footer={
-                smartLinkUrl ? (
+                futureAccessBlocked ? (
+                  <p className='text-xs text-secondary-token'>
+                    {smartLinkUrl}
+                    <br />
+                    Your plan keeps this track closed until release day, even
+                    with a key.
+                  </p>
+                ) : smartLinkUrl ? (
                   <ShareableLinkRow
                     url={smartLinkUrl}
                     onCopy={copyTrack}
