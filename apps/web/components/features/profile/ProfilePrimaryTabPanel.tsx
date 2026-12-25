@@ -58,11 +58,7 @@ interface ProfilePrimaryTabPanelProps {
   readonly enableDynamicEngagement?: boolean;
   readonly subscribeTwoStep?: boolean;
   readonly alertOptInVariant?: ProfileAlertOptInVariant;
-  /**
-   * False while the per-user experiment assignment is still resolving. The
-   * subscribe CTA stays a skeleton until this is true so the assigned
-   * variant is fixed before the capture control can render or take clicks.
-   */
+  /** Keep the CTA inert until its variant is assigned. */
   readonly visitorAssignmentResolved?: boolean;
   readonly isSubscribed: boolean;
   readonly contentPrefs: Record<NotificationContentType, boolean>;
@@ -75,6 +71,7 @@ interface ProfilePrimaryTabPanelProps {
   readonly contacts?: readonly PublicContact[];
   readonly creditSegments?: readonly EntityMentionSegment[];
   readonly tourDates?: readonly TourDateViewModel[];
+  readonly featuredSlug?: string | null;
   readonly releases?: readonly PublicRelease[];
   readonly catalogLoadFailed?: boolean;
   readonly alertSourceContext?: NotificationSourceContext;
@@ -386,6 +383,7 @@ export function ProfilePrimaryTabPanel({
   contacts = [],
   creditSegments,
   tourDates = [],
+  featuredSlug,
   releases = [],
   catalogLoadFailed = false,
   alertSourceContext,
@@ -453,7 +451,9 @@ export function ProfilePrimaryTabPanel({
         >
           <h2 className='sr-only'>Music</h2>
           <ProfileSongRows
-            releases={musicSurface.visibleReleases}
+            artistName={artist.name}
+            featuredSlug={featuredSlug}
+            releases={releases}
             artistId={artist.id}
             artistHandle={artist.handle}
           />

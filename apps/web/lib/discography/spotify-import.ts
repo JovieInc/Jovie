@@ -1002,12 +1002,12 @@ async function importSingleRelease(
     if (ownership.kind !== 'create') return ownership.kind;
   }
 
-  const effectiveAlbumType = fullAlbum?.album_type ?? album.album_type;
   const effectiveTotalTracks = fullAlbum?.total_tracks ?? album.total_tracks;
 
   const releaseType = classifySpotifyReleaseType(
-    effectiveAlbumType,
-    effectiveTotalTracks
+    fullAlbum?.album_type ?? album.album_type,
+    effectiveTotalTracks,
+    fullAlbum?.name ?? album.name
   );
   const releaseDate = parseSpotifyReleaseDate(
     fullAlbum?.release_date ?? album.release_date,

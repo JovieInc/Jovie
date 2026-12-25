@@ -82,19 +82,11 @@ describe('ReleasesView certificate', () => {
     expect(screen.getByText('Video')).toBeInTheDocument();
   });
 
-  it('offers only thumbnail-sized sources for the 44px row covers', () => {
+  it('shares the text-only song rows without requesting cover art', () => {
     const { container } = renderView();
-
-    const cover = container.querySelector('img');
-    const candidates = (cover?.getAttribute('srcset') ?? '')
-      .split(', ')
-      .map(candidate => Number(/[?&]w=(\d+)/.exec(candidate)?.[1]));
-    expect(candidates).toHaveLength(2);
-    expect(candidates[0]).toBeGreaterThanOrEqual(44);
-    expect(candidates[1]).toBeGreaterThanOrEqual(88);
-    expect(Math.max(...candidates)).toBeLessThanOrEqual(256);
-    expect(cover).toHaveAttribute('loading', 'lazy');
-    expect(cover).toHaveClass('h-full', 'w-full', 'object-contain');
+    expect(container.querySelectorAll('.profile-song-row')).toHaveLength(2);
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('Single with Cosmic Gate')).toBeVisible();
   });
 
   it('keeps every release in the document while off-screen rows skip rendering', () => {
@@ -117,7 +109,9 @@ describe('ReleasesView certificate', () => {
     );
     const rule = /^\.profile-release-row \{([^}]*)\}/m.exec(css)?.[1];
     expect(rule).toContain('content-visibility: auto');
-    expect(rule).toContain('contain-intrinsic-block-size: auto 2.75rem');
+    expect(rule).toContain(
+      'contain-intrinsic-block-size: auto var(--profile-song-row-min-height)'
+    );
   });
 
   it('has no axe violations with a populated list', async () => {

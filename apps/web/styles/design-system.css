@@ -72,6 +72,7 @@
   --profile-shelf-meta-size: 0.875rem;
   --profile-shelf-listen-height: 40px;
   --profile-song-row-min-height: 58px;
+  --profile-row-fade-start: calc(100% - 56px);
   --profile-song-title-size: 1rem;
   --profile-song-type-size: 0.8125rem;
   --profile-shelf-cover-edge: color-mix(
@@ -768,7 +769,7 @@
    the row's 44px cover, so row height does not change when a row is skipped. */
 .profile-release-row {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 2.75rem;
+  contain-intrinsic-block-size: auto var(--profile-song-row-min-height);
 }
 
 :where(.profile-content-scroll-region) {
@@ -4686,15 +4687,38 @@ html:not(.dark) .smart-link-powered-by {
     }
   }
 
+  .profile-compact-artist {
+    font-weight: 600;
+  }
+
+  [data-public-phone] .profile-cover-chrome {
+    padding-top: max(env(safe-area-inset-top), 6px);
+    padding-bottom: 6px;
+
+    &::before {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      content: "";
+      background: var(--profile-tab-strip-bg);
+    }
+
+    &::before,
+    & .profile-compact-artist {
+      opacity: var(--profile-compact-opacity, 0);
+    }
+  }
+
   /* Keep the resting gap in the pane, so it survives folding the header. */
   [data-public-phone] .profile-tab-strip {
+    --profile-tab-strip-top: calc(max(env(safe-area-inset-top), 6px) + 50px);
     padding-bottom: 0;
 
     &[data-stuck="true"]::after {
       position: absolute;
       inset-inline: 0;
       top: 100%;
-      height: var(--space-4);
+      height: 18px;
       content: "";
       pointer-events: none;
       background: var(--profile-tab-strip-bg);

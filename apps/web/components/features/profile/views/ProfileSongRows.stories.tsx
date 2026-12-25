@@ -25,6 +25,7 @@ const meta = {
     themes: { themeOverride: 'dark' },
   },
   args: {
+    artistName: 'Ivo Lindqvist',
     artistId: 'demo-profile',
     artistHandle: 'artist',
     releases: [makeRelease(1, { title: 'Night Ferry' })],

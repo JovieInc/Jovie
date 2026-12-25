@@ -11,35 +11,6 @@ vi.mock('@/lib/analytics', () => ({
   track: (...args: unknown[]) => trackMock(...args),
 }));
 
-vi.mock('@/components/atoms/ImageWithFallback', () => ({
-  ImageWithFallback: ({
-    alt,
-    src,
-    className,
-    priority,
-    preload,
-    loading,
-    fetchPriority,
-  }: {
-    readonly alt: string;
-    readonly src?: string | null;
-    readonly className?: string;
-    readonly priority?: boolean;
-    readonly preload?: boolean;
-    readonly loading?: 'eager' | 'lazy';
-    readonly fetchPriority?: 'high' | 'low' | 'auto';
-  }) => (
-    <img
-      alt={alt}
-      src={src ?? undefined}
-      className={className}
-      data-preloaded={priority || preload ? 'true' : 'false'}
-      loading={loading}
-      fetchPriority={fetchPriority}
-    />
-  ),
-}));
-
 const releases: PublicRelease[] = [
   {
     id: 'older-release',
@@ -62,6 +33,25 @@ const releases: PublicRelease[] = [
 ];
 
 describe('ReleasesView', () => {
+  it('never moves Latest to an older row after the featured release is removed', () => {
+    render(
+      <ReleasesView
+        releases={releases}
+        featuredSlug='newest-song'
+        artistId='artist-1'
+        artistHandle='tim'
+        artistName='Tim White'
+      />
+    );
+    expect(screen.queryByText('Newest Song')).toBeNull();
+    expect(screen.getByText('Older Song')).toBeVisible();
+    expect(screen.queryByText('Latest')).toBeNull();
+    fireEvent.click(screen.getByRole('link'));
+    expect(trackMock).toHaveBeenCalledWith(
+      'release_click',
+      expect.objectContaining({ is_latest: false })
+    );
+  });
   it('renders a chronological Music list with the latest item first', () => {
     render(
       <ReleasesView
@@ -78,21 +68,13 @@ describe('ReleasesView', () => {
     expect(screen.getByText('Latest')).toBeVisible();
     expect(screen.queryByText('Latest Release')).not.toBeInTheDocument();
     expect(screen.queryByText('More Releases')).not.toBeInTheDocument();
-    // Artwork is decorative (empty alt) so the link name is the visible text.
-    const newestArtwork = links[0]!.querySelector('img');
-    const olderArtwork = links[1]!.querySelector('img');
-    expect(newestArtwork).toHaveAttribute('alt', '');
-    expect(newestArtwork).toHaveClass('object-contain');
-    expect(newestArtwork).not.toHaveClass('object-cover');
-    expect(within(links[0]!).queryByRole('button')).not.toBeInTheDocument();
-    for (const artwork of [newestArtwork, olderArtwork]) {
-      expect(artwork).toHaveAttribute('data-preloaded', 'false');
-      expect(artwork).toHaveAttribute('loading', 'lazy');
-      expect(artwork).toHaveAttribute('fetchpriority', 'low');
+    expect(within(links[0]!).getByText('Latest')).toBeVisible();
+    expect(within(links[0]!).getByText('2026')).toBeVisible();
+    expect(within(links[1]!).getByText('2024')).toBeVisible();
+    for (const link of links) {
+      expect(link.querySelector('img')).toBeNull();
+      expect(within(link).queryByRole('button')).not.toBeInTheDocument();
     }
-    // Cover thumbs stay in the list for releaseCover ViewTransition (JOV-14244).
-    expect(newestArtwork).toBeVisible();
-    expect(olderArtwork).toBeVisible();
   });
 
   it('formats collaborator credits through the canonical conjunction formatter', () => {
@@ -118,9 +100,8 @@ describe('ReleasesView', () => {
     // ds-cert:credit-format: the profile release meta never joins collaborator
     // names locally — the owner name is dropped and the rest render as
     // "A, B and C".
-    // The meta line joins credits, release type and year with a bullet.
     expect(
-      screen.getByText(/Cosmic Gate and LYNX • Single/)
+      screen.getByText('Single with Cosmic Gate and LYNX')
     ).toBeInTheDocument();
   });
 
@@ -160,10 +141,12 @@ describe('ReleasesView text contrast contract (JOV-8873)', () => {
       ? process.cwd()
       : resolve(process.cwd(), 'apps/web');
     const source = readFileSync(
-      resolve(webRoot, 'components/features/profile/views/ReleasesView.tsx'),
+      resolve(webRoot, 'styles/design-system.css'),
       'utf8'
     );
-    expect(source).toContain('tracking-tight text-on-media/65');
+    expect(source).toMatch(
+      /\.profile-song-row-type,\s*\.profile-song-row-year\s*\{[^}]+var\(--color-on-media\) 65%/
+    );
     expect(source).not.toContain('text-white/42');
     expect(source).not.toContain('text-on-media/42');
   });
