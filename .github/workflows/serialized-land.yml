@@ -75,7 +75,6 @@ jobs:
             scripts/invariants/run-outcome.mjs
             scripts/invariants/screen-certification.mjs
             scripts/invariants/screen-decision-routing.mjs
-            scripts/invariants/screen-design.mjs
             scripts/invariants/screen-proof-attempt-checks.mjs
             scripts/invariants/screen-proof-final-paths.mjs
             scripts/invariants/screen-proof-resolver.mjs
@@ -185,7 +184,6 @@ jobs:
             scripts/invariants/run-outcome.mjs
             scripts/invariants/screen-certification.mjs
             scripts/invariants/screen-decision-routing.mjs
-            scripts/invariants/screen-design.mjs
             scripts/invariants/screen-proof-attempt-checks.mjs
             scripts/invariants/screen-proof-final-paths.mjs
             scripts/invariants/screen-proof-resolver.mjs

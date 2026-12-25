@@ -22,16 +22,14 @@ import {
 } from './product-reference-coherence.mjs';
 import { projectScreenDecisionRouting } from './screen-decision-routing.mjs';
 import {
-  auditScreenDesign,
-  saveScreenDesignBaseline,
-} from './screen-design.mjs';
-import {
   resolveTrustedArtifactId,
   resolveTrustedScreenProof,
 } from './screen-proof-resolver.mjs';
 import {
+  auditScreenDesign,
   SCREEN_REGISTRY as registeredScreens,
   SCREEN_REGISTRY_ISSUES,
+  saveScreenDesignBaseline,
 } from './screen-registry.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
