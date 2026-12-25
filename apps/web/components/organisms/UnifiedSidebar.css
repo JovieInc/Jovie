@@ -102,7 +102,7 @@
 }
 
 [data-pen-sidebar]
-  .sidebar-pen-chat:not([aria-current="page"]):is(
+  .sidebar-pen-chat:not([data-nav-highlighted="true"]):is(
     :hover,
     [aria-busy="true"],
     [aria-expanded="true"]
@@ -297,6 +297,16 @@
  * icon column so nothing below it moves.
  */
 [data-sidebar-search-row] :is(input, .sidebar-search-trigger) {
+  padding-inline-start: calc(
+    var(--app-shell-sidebar-label-inset) -
+    var(--sidebar-contextual-edge) -
+    1px
+  );
+}
+
+[data-sidebar-contextual-index]
+  [data-sidebar-search-row]
+  :is(input, .sidebar-search-trigger) {
   padding-inline-start: var(--sidebar-contextual-text-start);
 }
 

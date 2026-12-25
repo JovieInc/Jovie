@@ -213,6 +213,10 @@ export const Demo: Story = {
   parameters: { nextjs: { navigation: { pathname: APP_ROUTES.DEMO } } },
 };
 
+export const Chat: Story = {
+  parameters: { nextjs: { navigation: { pathname: APP_ROUTES.CHAT } } },
+};
+
 export const Settings: Story = {
   args: {
     section: 'settings',
