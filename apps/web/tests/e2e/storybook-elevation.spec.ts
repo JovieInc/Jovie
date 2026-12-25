@@ -757,7 +757,7 @@ test.describe('sidebar attention and Settings header', () => {
     });
   }
   for (const theme of THEMES) {
-    test(`the sidebar brand row has Home and no search row [${theme}]`, async ({
+    test(`the sidebar brand row has Home and search is the first row [${theme}]`, async ({
       page,
     }) => {
       await openStory(page, 'organisms-unifiedsidebar--dashboard', theme);
@@ -765,8 +765,15 @@ test.describe('sidebar attention and Settings header', () => {
       const inbox = row.getByRole('link', { name: /Home —/ });
       const search = page.getByRole('button', { name: /Search Jovie$/ });
       await expect(inbox).toHaveAttribute('href', '/app');
-      // Search moved to the top bar; the sidebar carries no Search row.
-      await expect(search).toHaveCount(0);
+      // One search, the sidebar's first content row, never in the brand row
+      // (JOV-16959).
+      await expect(search).toHaveCount(1);
+      await expect(
+        row.getByRole('button', { name: /Search Jovie$/ })
+      ).toHaveCount(0);
+      await expect(
+        page.locator('[data-sidebar-search-row="global"]')
+      ).toContainText('Search');
       await expect(
         page.getByRole('link', { name: 'Home', exact: true })
       ).toHaveCount(1);

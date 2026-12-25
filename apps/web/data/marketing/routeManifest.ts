@@ -747,7 +747,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'UTM builder ship on /product/utm-links',
       notes:
-        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live UTM builder with a filled tracking link for the shared demo release. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the Share menu of a Work row open on the shared demo release, Smart Link then Instagram then Story, built from buildShareAction like the app. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -756,8 +756,8 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath:
-        'apps/web/components/features/profile/UtmBuilderDialog.tsx',
-      testId: 'utm-builder',
+        'apps/web/app/(marketing)/product/utm-links/ShareMenuShowcase.tsx',
+      testId: 'share-menu-showcase',
     },
     healthCheck: {
       path: '/product/utm-links',

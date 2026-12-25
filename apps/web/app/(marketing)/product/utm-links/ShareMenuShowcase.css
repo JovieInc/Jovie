@@ -1,0 +1,85 @@
+/* The Share menu open on a Work row (JOV-17951). Each submenu opens beside
+   its parent row, as the app's submenus do: its top sits that many rows
+   down. Rows are the compact menu row (min-h-8), so one row is 2rem.
+   Narrow panels cannot fit three columns, so each submenu opens below its
+   parent, indented one step. Everything is final in the server HTML. */
+.share-menu-showcase {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  --share-menu-row: 2rem;
+}
+
+/* Icon sprite: drawn once, reused by every row through <use>. */
+.share-menu-showcase__sprite {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+}
+
+/* The submenu chevron is 0.875rem, as in the live sub-trigger. */
+.share-menu-showcase svg.share-menu-showcase__chevron {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-inline-start: auto;
+}
+
+[dir="rtl"] .share-menu-showcase__chevron {
+  transform: rotate(180deg);
+}
+
+.share-menu-showcase__menus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The live submenu floats at min-w-48; here each one sits in a column. */
+.share-menu-showcase__menus > ul {
+  min-inline-size: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.share-menu-showcase__menus > ul + ul {
+  margin-inline-start: var(--space-6);
+}
+
+.share-menu-showcase__menus > ul + ul + ul {
+  margin-inline-start: calc(2 * var(--space-6));
+}
+
+@container (min-width: 25rem) {
+  .share-menu-showcase__menus {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .share-menu-showcase__menus > ul + ul,
+  .share-menu-showcase__menus > ul + ul + ul {
+    margin-inline-start: 0;
+  }
+
+  .share-menu-showcase__menus > ul[data-offset-rows="1"] {
+    margin-block-start: var(--share-menu-row);
+  }
+
+  .share-menu-showcase__menus > ul[data-offset-rows="2"] {
+    margin-block-start: calc(2 * var(--share-menu-row));
+  }
+
+  .share-menu-showcase__menus > ul[data-offset-rows="3"] {
+    margin-block-start: calc(3 * var(--share-menu-row));
+  }
+
+  .share-menu-showcase__menus > ul[data-offset-rows="4"] {
+    margin-block-start: calc(4 * var(--share-menu-row));
+  }
+
+  .share-menu-showcase__menus > ul[data-offset-rows="5"] {
+    margin-block-start: calc(5 * var(--share-menu-row));
+  }
+}

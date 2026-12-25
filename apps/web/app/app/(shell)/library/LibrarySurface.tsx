@@ -189,6 +189,7 @@ import {
 } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
+import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
 import { buildLibraryAddOptions, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
   LIBRARY_CATALOG_ROW_MODE,
@@ -2759,6 +2760,18 @@ function AssetDrawer({
                       profileId={profileId}
                       videoId={current.source.canonicalId}
                       disabled={!open}
+                    />
+                  </InspectorSection>
+                ) : null}
+
+                {workKind === 'release' && !current.source ? (
+                  <InspectorSection title='Creator videos'>
+                    <CreatorPlacementsPanel
+                      key={current.id}
+                      profileId={profileId}
+                      releaseId={current.id}
+                      disabled={!open}
+                      closedTabIndex={closedTabIndex}
                     />
                   </InspectorSection>
                 ) : null}

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { syntheticTrafficHeaders } from './tests/e2e/utils/vercel-automation-headers';
 
 const baseURL = process.env.BASE_URL || 'http://localhost:3100';
 const managedWebServerUrl = new URL(baseURL);
@@ -26,6 +27,7 @@ export default defineConfig({
   expect: { timeout: 25_000 },
   use: {
     baseURL,
+    extraHTTPHeaders: syntheticTrafficHeaders(baseURL),
     trace: process.env.CI ? 'off' : 'on-first-retry',
     video: process.env.CI ? 'off' : 'retain-on-failure',
     storageState: { cookies: [], origins: [] },

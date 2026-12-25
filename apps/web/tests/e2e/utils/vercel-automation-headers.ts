@@ -9,6 +9,21 @@ export const E2E_DEFAULT_GEO_HEADERS: Record<string, string> = {
   'x-vercel-ip-country-region': 'TX',
 };
 
+const LOCAL_HOST = /^(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/;
+
+/**
+ * Marks a run against a deployed site as ours so its visits never count as
+ * fans (JOV-16049). `devices['Desktop Chrome']` sends an ordinary Windows
+ * Chrome user agent, so without this header the run looks like a person.
+ * Local runs send nothing and keep exercising the counting path.
+ */
+export function syntheticTrafficHeaders(
+  baseURL: string | undefined
+): Record<string, string> {
+  if (!baseURL || LOCAL_HOST.test(new URL(baseURL).hostname)) return {};
+  return { 'x-synthetic-monitoring': 'playwright' };
+}
+
 export function vercelAutomationHeaders(): {
   readonly active: boolean;
   readonly headers: Record<string, string>;

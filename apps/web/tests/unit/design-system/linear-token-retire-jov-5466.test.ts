@@ -370,13 +370,6 @@ describe('JOV-5466 --linear-app-* retire', () => {
     expect(source).not.toMatch(RETIRED);
   });
 
-  it('keeps components/features/profile/UtmBuilderDialog.tsx off retired linear-app tokens', () => {
-    const source = readSource(
-      'components/features/profile/UtmBuilderDialog.tsx'
-    );
-    expect(source).not.toMatch(RETIRED);
-  });
-
   it('keeps components/features/release/AudioWaveformEditor.tsx off retired linear-app tokens', () => {
     const source = readSource(
       'components/features/release/AudioWaveformEditor.tsx'

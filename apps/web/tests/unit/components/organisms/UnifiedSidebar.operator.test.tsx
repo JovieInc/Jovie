@@ -69,9 +69,10 @@ describe('UnifiedSidebar operator navigation', () => {
     expect(
       screen.getByRole('navigation', { name: 'OV Navigation' })
     ).toBeInTheDocument();
+    // One search, the sidebar's first row, shared with Jovie (JOV-16959).
     expect(
-      screen.queryByRole('button', { name: 'Search Sidebar' })
-    ).not.toBeInTheDocument();
+      document.querySelector('[data-sidebar-search-row="global"]')
+    ).toContainElement(screen.getByRole('button', { name: 'Search Sidebar' }));
     expect(
       screen.getByRole('button', { name: 'Tim White account' })
     ).toHaveAttribute('data-sidebar-account', '');

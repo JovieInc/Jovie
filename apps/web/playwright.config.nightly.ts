@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { RELIABILITY_CANARY_E2E_GLOBS } from './lib/testing/reliability-detectors';
 import {
   E2E_DEFAULT_GEO_HEADERS,
+  syntheticTrafficHeaders,
   vercelAutomationHeaders,
 } from './tests/e2e/utils/vercel-automation-headers';
 
@@ -73,6 +74,7 @@ export default defineConfig({
     actionTimeout: 20_000,
     extraHTTPHeaders: {
       ...vercelAutomation.headers,
+      ...syntheticTrafficHeaders(baseURL),
       ...E2E_DEFAULT_GEO_HEADERS,
     },
     storageState: 'tests/.auth/user.json',
