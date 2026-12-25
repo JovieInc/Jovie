@@ -247,7 +247,7 @@ export function ReleaseEntityHeader({
 
   return (
     <div data-testid='release-header-card'>
-      {/* Identity sits on the rail's px-3 seam; the footer rule stays full-bleed. */}
+      {/* Keep the footer rule full-width on both sides of the desktop breakpoint. */}
       <div
         className={cn('pt-3', footer && 'pb-3')}
         data-release-header-identity
@@ -348,7 +348,7 @@ export function ReleaseEntityHeader({
         ) : null}
       </div>
       {footer ? (
-        <div className='-mx-3 border-t border-(--app-shell-frame-seam) px-3 py-2.5'>
+        <div className='-mx-3 border-t border-(--app-shell-frame-seam) px-3 py-2.5 lg:-mx-4 lg:px-4'>
           {footer}
         </div>
       ) : null}

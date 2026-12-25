@@ -50,6 +50,8 @@ export interface EntitySidebarShellProps {
    * their content insets when enabled.
    */
   readonly contentBleed?: boolean;
+  /** Desktop catalog panels have a 16px minimum text and icon inset (JOV-17993). */
+  readonly desktopInset?: 'standard' | 'catalog';
   /**
    * Controls whether the rail workspace contains card surfaces or stays one
    * uninterrupted flat surface. The outer RightDrawer remains the surface owner.
@@ -137,6 +139,7 @@ export function EntitySidebarShell({
   hideMinimalHeaderBar = false,
   showMobileDismissal = false,
   contentBleed = false,
+  desktopInset = 'standard',
   workspaceSurface = 'flat',
   entityHeader,
   entityHeaderSurface = 'flat',
@@ -229,7 +232,11 @@ export function EntitySidebarShell({
   // The matching padding restores the workspace inset inside the scrollport.
   const bodyClassName =
     scrollStrategy === 'shell'
-      ? cn(shellScrollClassName, !contentBleed && '-mx-3 px-3')
+      ? cn(
+          shellScrollClassName,
+          !contentBleed && '-mx-3 px-3',
+          !contentBleed && desktopInset === 'catalog' && 'lg:-mx-4 lg:px-4'
+        )
       : childScrollClassName;
   const bodyChildrenClassName =
     scrollStrategy === 'shell'
@@ -258,7 +265,8 @@ export function EntitySidebarShell({
             // transparent so every entity rail shares one uninterrupted plane
             // instead of nesting a same-level card inside it.
             'overflow-hidden bg-transparent shadow-none',
-          !contentBleed && 'px-3 py-1.5 lg:py-0'
+          !contentBleed && 'px-3 py-1.5 lg:py-0',
+          !contentBleed && desktopInset === 'catalog' && 'lg:px-4'
         )}
       >
         {isMinimalHeader &&

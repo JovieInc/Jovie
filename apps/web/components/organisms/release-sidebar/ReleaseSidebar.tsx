@@ -602,6 +602,7 @@ export function ReleaseSidebar({
       isOpen={isOpen}
       width={width ?? SIDEBAR_WIDTH}
       ariaLabel='Release details'
+      desktopInset='catalog'
       scrollStrategy='shell'
       onKeyDown={handleKeyDown}
       contextMenuItems={contextMenuItems}

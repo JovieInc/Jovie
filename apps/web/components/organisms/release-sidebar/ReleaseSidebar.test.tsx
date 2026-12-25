@@ -194,7 +194,16 @@ describe('ReleaseSidebar', () => {
     renderSidebar();
 
     const body = screen.getByTestId('release-live-card').parentElement;
-    expect(body?.closest('[data-right-rail-workspace]')).toHaveClass('px-3');
+    expect(body?.closest('[data-right-rail-workspace]')).toHaveClass(
+      'px-3',
+      'lg:px-4'
+    );
+    expect(body?.closest('[data-scroll-strategy]')).toHaveClass(
+      '-mx-3',
+      'px-3',
+      'lg:-mx-4',
+      'lg:px-4'
+    );
     expect(body?.className).not.toMatch(/\bpx-/);
     for (const testId of ['release-live-card', 'release-audio-card']) {
       expect(screen.getByTestId(testId)).toHaveClass('space-y-2');
