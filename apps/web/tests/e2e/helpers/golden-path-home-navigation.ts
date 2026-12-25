@@ -18,8 +18,10 @@ type NavigationEvent = NavigationRequest &
 
 const MAX_EVENTS = 24;
 
-export function observeHomeNavigation(page: Page) {
-  const origin = new URL(page.url()).origin;
+export function observeHomeNavigation(
+  page: Page,
+  origin = new URL(page.url()).origin
+) {
   let requests = new WeakMap<Request, NavigationRequest>();
   let events: NavigationEvent[] = [];
   let omittedEvents = 0;

@@ -3225,8 +3225,7 @@ describe('CI E2E smoke workflow', () => {
       'Golden path requires the dedicated real-auth lane'
     );
     expect(goldenPathSpec).toContain('prepareGoldenPathEmailOtp(page, {');
-    // Keep → auth (JOV-14011): approve the app user and record operator
-    // proof before the claim response so the mount claim can publish.
+    // Admit before the claim but reserve operator proof until both dashboard visits.
     expect(goldenPathSpec).toContain(
       'beforeResponseFulfill: async betterAuthUserId => {'
     );
@@ -3297,6 +3296,26 @@ describe('CI E2E smoke workflow', () => {
       /const previewJourneys = \{\s*paid: completeCertifiedPaidJourney,\s*controls: completeCertifiedCheckoutControls,?\s*\};\s*const completeBilling = track\s*\? previewJourneys\[track\]\s*: completeGoldenPathBillingJourney/u
     );
     expect(goldenPathSpec).toContain('await completeBilling({');
+    const firstVisit = goldenPathSpec.indexOf(
+      'Unapproved artist stays on /app after sign-up'
+    );
+    const billing = goldenPathSpec.indexOf('await completeBilling({');
+    const paidVisit = goldenPathSpec.indexOf(
+      'Paid artist stays on /app before approval'
+    );
+    const approval = goldenPathSpec.indexOf('await recordOperatorApproval(');
+    expect(firstVisit).toBeGreaterThan(disposeIndex);
+    expect(billing).toBeGreaterThan(firstVisit);
+    expect(paidVisit).toBeGreaterThan(billing);
+    expect(approval).toBeGreaterThan(paidVisit);
+    expect(goldenPathSpec).toContain(
+      'await expectPendingDashboard(page.context(), artistOrigin)'
+    );
+    expect(billingHelper.indexOf('await afterPayment()')).toBeGreaterThan(
+      billingHelper.indexOf(
+        'expect(paidInvoice.amount_paid).toBeGreaterThan(0)'
+      )
+    );
     expect(goldenPathSpec).toContain('accounts.google.com');
     expect(billingHelper).toContain('getRequiredStripeTestContext()');
     expect(billingHelper).toContain('materializeTestCheckoutCompletion(');

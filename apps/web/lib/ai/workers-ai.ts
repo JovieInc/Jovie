@@ -59,6 +59,17 @@ function workersAiBaseUrl(): string {
 type WorkersAiProvider = ReturnType<typeof createOpenAICompatible>;
 let cachedProvider: WorkersAiProvider | null = null;
 
+// SDK response.modelId falls back to the requested name. Only trust the
+// provider's own model field, never the relay's synthetic usage-only frame.
+function responseModel(body: unknown): string | null {
+  const data = body as { choices?: unknown; model?: unknown } | null;
+  return Array.isArray(data?.choices) &&
+    data.choices.length &&
+    typeof data.model === 'string'
+    ? data.model.trim() || null
+    : null;
+}
+
 function getProvider(): WorkersAiProvider {
   cachedProvider ??= createOpenAICompatible({
     name: 'workers-ai',
@@ -67,6 +78,20 @@ function getProvider(): WorkersAiProvider {
     // Without this the SDK sends a bare json_object mode and the model ignores
     // the schema's keys (measured: enum field came back under a different key).
     supportsStructuredOutputs: true,
+    metadataExtractor: {
+      async extractMetadata({ parsedBody }) {
+        return { workersAi: { responseModel: responseModel(parsedBody) } };
+      },
+      createStreamExtractor() {
+        let model: string | null = null;
+        return {
+          processChunk(chunk) {
+            model ??= responseModel(chunk);
+          },
+          buildMetadata: () => ({ workersAi: { responseModel: model } }),
+        };
+      },
+    },
   });
   return cachedProvider;
 }
