@@ -170,6 +170,7 @@ describe('Tasks navigation count in the screen fixture', () => {
       inProgress: 2,
       done: 1,
       cancelled: 1,
+      waitingTaskCount: 2,
       activeTodoCount: 6,
       newActiveTodoCount: 2,
     });
@@ -198,7 +199,8 @@ describe('Tasks navigation count in the screen fixture', () => {
     mocks.profile.mockResolvedValue('profile-1');
     mocks.access.mockResolvedValue(undefined);
     const grouped = [
-      { status: 'todo', count: 3 },
+      { status: 'todo', assigneeKind: 'human', count: 2 },
+      { status: 'todo', assigneeKind: 'jovie', count: 1 },
       { status: 'in_progress', count: 1 },
       { status: 'done', count: 2 },
     ];
@@ -213,6 +215,7 @@ describe('Tasks navigation count in the screen fixture', () => {
     await expect(
       getTaskStats({ newerThan: '2026-12-06T10:00:00Z' })
     ).resolves.toMatchObject({
+      waitingTaskCount: 2,
       activeTodoCount: 4,
       done: 2,
       newActiveTodoCount: 2,

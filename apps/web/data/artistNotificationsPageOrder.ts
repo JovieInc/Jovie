@@ -2,7 +2,6 @@ export type ArtistNotificationsSectionId =
   | 'hero'
   | 'trust'
   | 'capture'
-  | 'reactivation'
   | 'benefits'
   | 'specWall'
   | 'faq'
@@ -28,22 +27,17 @@ export const ARTIST_NOTIFICATIONS_SECTION_ORDER: readonly ArtistNotificationsSec
     },
     {
       id: 'capture',
-      label: 'Capture every listener',
+      label: 'Audience',
       testId: 'artist-notifications-section-capture',
     },
     {
-      id: 'reactivation',
-      label: 'Notify Them Automatically',
-      testId: 'artist-notifications-section-reactivation',
-    },
-    {
       id: 'benefits',
-      label: 'Why It Pays',
+      label: 'Profile',
       testId: 'artist-notifications-section-benefits',
     },
     {
       id: 'specWall',
-      label: 'Power Features',
+      label: 'Release Page',
       testId: 'artist-notifications-section-spec-wall',
     },
     {

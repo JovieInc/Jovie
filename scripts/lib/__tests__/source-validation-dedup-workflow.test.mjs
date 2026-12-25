@@ -154,7 +154,7 @@ test('cancellation is isolated from every original source job and required check
   );
   assert.equal(
     cleanup.if,
-    "${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}"
+    "${{ github.event_name == 'pull_request' && github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}"
   );
   assert.equal(cleanup.needs, undefined);
   assert.equal(cleanup['continue-on-error'], undefined);

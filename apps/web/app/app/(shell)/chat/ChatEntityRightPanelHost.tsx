@@ -539,7 +539,7 @@ function ChatEntityLoading({ message }: Readonly<{ message: string }>) {
       sectionKind='facts'
       title='Details'
       collapsible={false}
-      surface='card'
+      surface='plain'
     >
       <div role='status'>
         <span className='sr-only'>{message}</span>
@@ -566,7 +566,7 @@ function ChatEntityUnavailable({
       sectionKind='details'
       title='Details'
       collapsible={false}
-      surface='card'
+      surface='plain'
     >
       <div role='status'>
         {isOffline
@@ -692,7 +692,7 @@ function ChatReleaseEntityPanel({
               sectionKind='facts'
               title='Details'
               collapsible={false}
-              surface='card'
+              surface='plain'
             >
               <div className='flex flex-wrap gap-1'>
                 <Link
@@ -718,7 +718,7 @@ function ChatReleaseEntityPanel({
                 sectionKind='links'
                 title='Links & media'
                 collapsible={false}
-                surface='card'
+                surface='plain'
               >
                 <div className='space-y-3'>
                   {release.previewUrl ? (
@@ -771,7 +771,7 @@ function ChatReleaseEntityPanel({
                 sectionKind='status'
                 title='Tasks'
                 collapsible={false}
-                surface='card'
+                surface='plain'
               >
                 {isTasksWorkspaceGateLoading ? (
                   <div
@@ -808,7 +808,7 @@ function ChatReleaseEntityPanel({
                 sectionKind='details'
                 title='Chat context'
                 collapsible={false}
-                surface='card'
+                surface='plain'
               >
                 <div className='system-b-chat-entity-note-card'>
                   <span className='block truncate font-semibold text-primary-token'>
@@ -923,7 +923,7 @@ function ChatContactEntityPanelLoader({
             sectionKind='links'
             title='Contact'
             collapsible={false}
-            surface='card'
+            surface='plain'
           >
             <div className='system-b-chat-contact-details'>
               {!contact.email && !contact.phone ? (
@@ -956,7 +956,7 @@ function ChatContactEntityPanelLoader({
               sectionKind='details'
               title='Details'
               collapsible={false}
-              surface='card'
+              surface='plain'
             >
               <span className='system-b-chat-contact-copy block'>
                 {contact.territories.join(', ')}
@@ -1051,7 +1051,7 @@ function ChatTourDateEntityPanelLoader({
             sectionKind='links'
             title='Tickets'
             collapsible={false}
-            surface='card'
+            surface='plain'
           >
             {event.ticketUrl ? (
               <a
@@ -1073,7 +1073,7 @@ function ChatTourDateEntityPanelLoader({
             sectionKind='details'
             title='Details'
             collapsible={false}
-            surface='card'
+            surface='plain'
           >
             <div className='space-y-1 text-secondary-token'>
               {event.venue && event.venue !== title ? (

@@ -57,7 +57,7 @@ env:
 jobs:
   cancel-superseded:
     name: Source Validation / cancel superseded heads
-    if: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 5
     permissions:
@@ -153,8 +153,11 @@ jobs:
               exit 1
             fi
           done <<<"$ids"
+  # Every worker needs source-base and implicitly requires its success.
+  # Guard both independent roots and the always() aggregate on event state.
   source-base:
     name: Resolve source validation base
+    if: ${{ github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
@@ -2248,7 +2251,7 @@ jobs:
     uses: ./.github/workflows/pr-visual-review.yml
   ready:
     name: PR Ready
-    if: ${{ always() }}
+    if: ${{ always() && github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}
     needs: [deterministic, security, migration, coverage, unit, a11y, visual, source-base]
     runs-on: ${{ fromJSON(vars.RUNNER_READY || '"ubuntu-latest"') }}
     permissions:
