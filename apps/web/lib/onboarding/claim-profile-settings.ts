@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   buildClaimVerificationRequest,
   readClaimVerification,
@@ -131,33 +132,25 @@ export function buildImportedProfileFields({
 }
 
 // This receipt is private profile data, never an identity or publication grant.
-export interface PrivateCatalog {
-  artistId: string;
-  startedAt: number;
-  status: 'pending' | 'complete';
-  fields: Partial<
-    Pick<
-      CreatorProfile,
-      | 'avatarUrl'
-      | 'spotifyUrl'
-      | 'genres'
-      | 'displayName'
-      | 'spotifyFollowers'
-      | 'spotifyPopularity'
-    >
-  >;
-}
+const privateCatalogSchema = z.object({
+  artistId: z.string().min(1),
+  startedAt: z.number().finite(),
+  status: z.enum(['pending', 'complete']),
+  fields: z.object({
+    avatarUrl: z.string().nullish(),
+    spotifyUrl: z.string().nullish(),
+    genres: z.array(z.string()).nullish(),
+    displayName: z.string().nullish(),
+    spotifyFollowers: z.number().nullish(),
+    spotifyPopularity: z.number().nullish(),
+  }),
+});
+type PrivateCatalog = z.infer<typeof privateCatalogSchema>;
 
 export function privateCatalog(settings: unknown): PrivateCatalog | null {
-  if (!isRecord(settings) || !isRecord(settings.privateCatalog)) return null;
-  const receipt = settings.privateCatalog;
-  if (
-    typeof receipt.artistId !== 'string' ||
-    typeof receipt.startedAt !== 'number' ||
-    !isRecord(receipt.fields)
-  )
-    return null;
-  return receipt as unknown as PrivateCatalog;
+  if (!isRecord(settings) || !settings.privateCatalog) return null;
+  const parsed = privateCatalogSchema.safeParse(settings.privateCatalog);
+  return parsed.success ? parsed.data : null;
 }
 
 export function pendingPrivateArtist(settings: unknown) {
