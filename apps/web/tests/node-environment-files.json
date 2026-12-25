@@ -421,6 +421,7 @@
   "lib/customer-voice/classify.test.ts",
   "lib/customer-voice/reply.server.test.ts",
   "lib/customer-voice/signature.test.ts",
+  "lib/customer-voice/support-follow-up.server.test.ts",
   "lib/db/audience-action-owners.test.ts",
   "lib/db/audience-history.test.ts",
   "lib/db/cache-outage.test.ts",

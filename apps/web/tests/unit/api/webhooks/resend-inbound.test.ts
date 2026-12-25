@@ -155,22 +155,12 @@ describe('POST /api/webhooks/resend-inbound', () => {
     expect(response.status).toBe(500);
     expect(hoisted.loggerErrorMock).toHaveBeenCalledWith(
       'Inbound email processing failed',
-      expect.objectContaining({
-        username: 'artist',
-        from: 'fan@example.com',
-        error: 'Thread lookup failed',
-      })
+      { emailId: 'email_123' }
     );
     expect(hoisted.captureCriticalErrorMock).toHaveBeenCalledWith(
       'Resend inbound webhook processing failed',
-      thrownError,
-      {
-        route: '/api/webhooks/resend-inbound',
-        username: 'artist',
-        from: 'fan@example.com',
-        recipientEmail: 'artist@jovie.fm',
-        emailId: 'email_123',
-      }
+      expect.any(Error),
+      { route: '/api/webhooks/resend-inbound', emailId: 'email_123' }
     );
   });
 });
@@ -225,10 +215,7 @@ describe('POST /api/webhooks/resend-inbound plus-addressing', () => {
     expect(hoisted.captureCriticalErrorMock).toHaveBeenCalledWith(
       'Resend inbound webhook processing failed',
       expect.any(Error),
-      expect.objectContaining({
-        username: 'release-canary',
-        recipientEmail: recipient,
-      })
+      { route: '/api/webhooks/resend-inbound', emailId: 'email_456' }
     );
   });
 });

@@ -34,6 +34,7 @@ import { emailThreads, inboundEmails } from '@/lib/db/schema/inbox';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
+import { stripHtmlToText } from '@/lib/html/sanitize';
 import { ServerFetchTimeoutError, serverFetch } from '@/lib/http/server-fetch';
 import { classifyEmail } from '@/lib/inbox/classifier';
 import { normalizeSubject } from '@/lib/inbox/constants';
@@ -146,16 +147,20 @@ async function processInboundEmail(
  * environments, which created an unauthenticated write path to the artist
  * email database on staging/preview deploys.
  */
-function verifyWebhookSignature(
+async function verifyWebhookSignature(
   req: NextRequest,
   rawBody: string
-): NextResponse | null {
+): Promise<NextResponse | null> {
   const svixTimestamp = req.headers.get('svix-timestamp');
   const svixSignature = req.headers.get('svix-signature');
   const webhookSecret = env.RESEND_INBOUND_WEBHOOK_SECRET;
 
   if (!webhookSecret) {
-    logger.error('RESEND_INBOUND_WEBHOOK_SECRET not configured');
+    await captureCriticalError(
+      'Inbound mail webhook is not configured',
+      new Error('Missing inbound webhook configuration'),
+      { route: '/api/webhooks/resend-inbound' }
+    );
     return NextResponse.json(
       { error: 'Webhook not configured' },
       { status: 500, headers: NO_STORE_HEADERS }
@@ -196,7 +201,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Verify webhook signature
-  const signatureError = verifyWebhookSignature(req, rawBody);
+  const signatureError = await verifyWebhookSignature(req, rawBody);
   if (signatureError) return signatureError;
 
   let payload: ResendInboundEvent;
@@ -217,9 +222,12 @@ export async function POST(req: NextRequest) {
   const data = payload.data;
 
   // Extract username from recipient email (local part before @)
-  const recipientEmail = data.to?.[0];
+  const supportRecipient = [...(data.to ?? []), ...(data.cc ?? [])].find(
+    address => address.split(/[+@]/u, 1)[0]?.toLowerCase() === 'support'
+  );
+  const recipientEmail = supportRecipient ?? data.to?.[0];
   if (!recipientEmail) {
-    logger.warn('Inbound email with no recipient', { payload: data });
+    logger.warn('Inbound email with no recipient', { emailId: data.email_id });
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
   }
 
@@ -235,27 +243,40 @@ export async function POST(req: NextRequest) {
   // Tim through Summer with a drafted reply. These local parts are reserved
   // usernames, so no artist inbox can collide with them.
   if (CUSTOMER_VOICE_EMAIL_LOCAL_PARTS.has(username.toLowerCase())) {
+    const support = username.toLowerCase() === 'support';
     const full = await fetchFullEmail(data.email_id);
-    if (
-      isAutomatedEmail({
-        from: data.from,
-        subject: data.subject ?? null,
-        headers: full?.headers ?? null,
-      })
-    ) {
+    if (support && !full) return supportCaptureFailed(data.email_id, 'fetch');
+    const automated = isAutomatedEmail({
+      from: data.from,
+      subject: data.subject ?? null,
+      headers: full?.headers ?? null,
+    });
+    if (automated && !support) {
       logger.info('Inbound support email skipped as automated', {
         emailId: data.email_id,
       });
       return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
     }
-    await captureInboundSupportEmail({
+    const captured = await captureInboundSupportEmail({
       from: data.from,
       fromName: data.from_name ?? null,
       subject: data.subject ?? null,
       messageId: data.message_id ?? full?.headers?.['message-id'] ?? null,
-      text: full?.stripped_text || full?.text || data.subject || '',
+      text:
+        full?.stripped_text?.trim() ||
+        full?.text?.trim() ||
+        (support && full?.html ? stripHtmlToText(full.html).trim() : '') ||
+        data.subject?.trim() ||
+        (support
+          ? 'This email has no plain-text body. See the original message in the support mailbox.'
+          : ''),
       localPart: username.toLowerCase(),
+      ...(support
+        ? { supportReceiptId: data.email_id, supportAutomated: automated }
+        : {}),
     });
+    if (support && !captured)
+      return supportCaptureFailed(data.email_id, 'capture');
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
   }
 
@@ -273,8 +294,7 @@ export async function POST(req: NextRequest) {
 
   if (!profile[0]) {
     logger.info('Inbound email to unknown username', {
-      username,
-      from: data.from,
+      emailId: data.email_id,
     });
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
   }
@@ -285,28 +305,18 @@ export async function POST(req: NextRequest) {
     await processInboundEmail(data, artist, recipientEmail);
 
     logger.info('Inbound email processed', {
-      username,
-      from: data.from,
-      subject: data.subject,
+      emailId: data.email_id,
     });
 
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
-  } catch (error) {
+  } catch {
     logger.error('Inbound email processing failed', {
-      username,
-      from: data.from,
-      error: error instanceof Error ? error.message : String(error),
+      emailId: data.email_id,
     });
     await captureCriticalError(
       'Resend inbound webhook processing failed',
-      error,
-      {
-        route: '/api/webhooks/resend-inbound',
-        username,
-        from: data.from,
-        recipientEmail,
-        emailId: data.email_id,
-      }
+      new Error('Inbound mail could not be stored'),
+      { route: '/api/webhooks/resend-inbound', emailId: data.email_id }
     );
 
     // Return 500 so Resend retries
@@ -394,10 +404,24 @@ async function fetchFullEmail(
 
     logger.warn('Error fetching full email from Resend', {
       emailId,
-      error: error instanceof Error ? error.message : String(error),
     });
     return null;
   }
+}
+
+async function supportCaptureFailed(
+  emailId: string,
+  stage: 'fetch' | 'capture'
+) {
+  await captureCriticalError(
+    'Support mail did not reach the Ovie inbox',
+    new Error('Support mail must be retried'),
+    { emailId, stage }
+  );
+  return NextResponse.json(
+    { error: 'Support mail temporarily unavailable' },
+    { status: 503, headers: NO_STORE_HEADERS }
+  );
 }
 
 function parseReferences(refs: string | undefined | null): string[] {

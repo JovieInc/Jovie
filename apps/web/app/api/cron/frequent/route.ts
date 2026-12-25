@@ -40,6 +40,7 @@ import { remindClaimProofReviews } from '@/lib/claim/claim-proof-reminder.server
 import { reconcileOrphanedAcceptedActions } from '@/lib/connectors/workflows/reconcile-orphaned-approved-actions';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { getOutreachBatchSize } from '@/lib/cron/outreach-batch-size';
+import { remindUnansweredSupportMail } from '@/lib/customer-voice/support-follow-up.server';
 import { db, withRetry } from '@/lib/db';
 import {
   discoveryKeywords,
@@ -232,6 +233,9 @@ export async function GET(request: Request) {
   );
   results.claimProofReminder = await runSubJob('claimProofReminder', () =>
     remindClaimProofReviews()
+  );
+  results.supportMailReminder = await runSubJob('supportMailReminder', () =>
+    remindUnansweredSupportMail()
   );
   // Welcome cards per admitted visitor; sends only the ones Tim approved.
   results.founderWelcome = await runSubJob('founderWelcome', founderWelcomeJob);
