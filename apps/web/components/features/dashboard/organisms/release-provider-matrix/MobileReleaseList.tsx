@@ -22,6 +22,7 @@ import {
 } from '@/lib/discography/formatting';
 import { getReleaseTypeStyle } from '@/lib/discography/release-type-styles';
 import type { ReleaseViewModel } from '@/lib/discography/types';
+import { copyReleaseFromMenu } from '@/lib/releases/copy-release-link';
 import { cn } from '@/lib/utils';
 import { shellReleaseRowTypography } from './shell-releases/ShellReleaseRow';
 
@@ -111,11 +112,7 @@ const SwipeActions = memo(function SwipeActions({
 }) {
   const handleCopy = useCallback(() => {
     if (onCopy && !isLocked) {
-      void onCopy(
-        release.smartLinkPath,
-        `${release.title} smart link`,
-        `smart-link-copy-${release.id}`
-      );
+      void copyReleaseFromMenu(release);
     }
   }, [onCopy, isLocked, release]);
 

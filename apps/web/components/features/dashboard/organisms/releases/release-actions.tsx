@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-
 import { Icon } from '@/components/atoms/Icon';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import type { ContextMenuItemType } from '@/components/organisms/table';
 import { buildCopyMenuItems } from '@/features/ui/CopyableField';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
 import { getDspDisplayName, requireDspDisplayName } from '@/lib/dsp-registry';
+import { copyReleaseFromMenu } from '@/lib/releases/copy-release-link';
 import {
   getTrackedShareIcon,
   groupTrackedPresetsBySource,
@@ -115,12 +115,12 @@ export type ReleaseActionCapabilities = Pick<
 >;
 
 function buildPrimaryCopySmartLinkItem(
-  opts: Pick<BuildReleaseActionsOptions, 'release' | 'onCopy'> & {
+  opts: Pick<BuildReleaseActionsOptions, 'release'> & {
     locked: boolean;
     lockReason: 'scheduled' | 'cap' | null;
   }
 ): ContextMenuItemType {
-  const { release, onCopy, locked, lockReason } = opts;
+  const { release, locked, lockReason } = opts;
 
   if (locked) {
     return {
@@ -140,11 +140,7 @@ function buildPrimaryCopySmartLinkItem(
     label: 'Copy Smart Link',
     icon: menuIcon('Copy'),
     onClick: () => {
-      void onCopy(
-        release.smartLinkPath,
-        `${release.title} smart link`,
-        `smart-link-copy-${release.id}`
-      );
+      void copyReleaseFromMenu(release);
     },
   };
 }
@@ -168,7 +164,7 @@ function buildShareItems(
     smartLinkUrl,
   } = opts;
 
-  if (locked) {
+  if (locked || !release.isPublicLink || /[?#]/.test(release.smartLinkPath)) {
     return [];
   }
 
@@ -297,7 +293,6 @@ export function buildReleaseActions({
   const smartLinkUrl = `${getBaseUrl()}${release.smartLinkPath}`;
   const copySmartLinkItem = buildPrimaryCopySmartLinkItem({
     release,
-    onCopy,
     locked,
     lockReason,
   });

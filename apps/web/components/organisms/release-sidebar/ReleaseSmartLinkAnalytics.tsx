@@ -19,6 +19,7 @@ import {
 } from '@/lib/auth/test-mode-constants';
 import { PROVIDER_LABELS } from '@/lib/discography/provider-labels';
 import { env } from '@/lib/env-client';
+import { copyReleaseLink } from '@/lib/releases/copy-release-link';
 import { buildTrackedShareDropdownItems } from '@/lib/share/tracked-sources';
 import { formatShortDateUTC, formatTimeAgo } from '@/lib/utils/date-formatting';
 import { buildUTMContext } from '@/lib/utm';
@@ -127,6 +128,7 @@ function ReleaseSmartLinkControl({
   const smartLinkUrl = `${BASE_URL}${release.smartLinkPath}`;
   const smartLinkLabel = smartLinkUrl.replace(/^https?:\/\//u, '');
   const shareItems = useMemo(() => {
+    if (!release.isPublicLink || /[?#]/.test(release.smartLinkPath)) return [];
     const items = buildTrackedShareDropdownItems({
       baseUrl: smartLinkUrl,
       context: buildUTMContext({
@@ -154,6 +156,8 @@ function ReleaseSmartLinkControl({
     return items;
   }, [
     artistName,
+    release.isPublicLink,
+    release.smartLinkPath,
     release.artistNames,
     release.releaseDate,
     release.slug,
@@ -174,33 +178,31 @@ function ReleaseSmartLinkControl({
           className='min-w-0 flex-1 border-0'
           valueClassName='font-sans'
           copyButtonTitle='Copy smart link'
-          onCopy={async () => {
-            if (!(await copyToClipboard(smartLinkUrl))) {
-              throw new Error('Could not copy smart link');
-            }
-          }}
+          onCopy={() => copyReleaseLink(release)}
           onCopySuccess={() => toast.success('Smart link copied')}
           onCopyError={() => toast.error('Failed to copy link')}
           onOpen={() => {
             globalThis.open(smartLinkUrl, '_blank', 'noopener,noreferrer');
           }}
         />
-        <CommonDropdown
-          variant='dropdown'
-          align='end'
-          items={shareItems}
-          trigger={
-            <IconButton
-              size='sm'
-              variant='inline'
-              fade='visible'
-              title='Share smart link'
-              aria-label='Share Smart Link'
-            >
-              <Share2 className='h-3 w-3 text-tertiary-token' />
-            </IconButton>
-          }
-        />
+        {shareItems.length > 0 && (
+          <CommonDropdown
+            variant='dropdown'
+            align='end'
+            items={shareItems}
+            trigger={
+              <IconButton
+                size='sm'
+                variant='inline'
+                fade='visible'
+                title='Share smart link'
+                aria-label='Share Smart Link'
+              >
+                <Share2 className='h-3 w-3 text-tertiary-token' />
+              </IconButton>
+            }
+          />
+        )}
       </div>
       {helperText ? (
         <p className='text-3xs leading-3.5 text-tertiary-token'>{helperText}</p>
