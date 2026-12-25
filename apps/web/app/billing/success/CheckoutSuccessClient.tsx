@@ -58,10 +58,10 @@ const SUCCESS_REGION_IDS = [
 ] as const;
 
 /**
- * Next can leave the streamed success page inside a hidden segment after the
- * live page has painted. The hidden copy is a second recovery region: a buyer
- * does not see it, and Playwright still counts it. Drop that leftover once the
- * live region is in the document.
+ * Next streams the success page into a hidden segment, then reveals it. If the
+ * live page paints first, that hidden segment stays in the document as a second
+ * recovery region. A buyer does not see it, and Playwright still counts it.
+ * Drop the leftover once the live region is in the document.
  */
 function dropHiddenStreamedSuccessCopies(): void {
   for (const testId of SUCCESS_REGION_IDS) {
@@ -111,6 +111,16 @@ export function CheckoutSuccessClient({
 
   useLayoutEffect(() => {
     dropHiddenStreamedSuccessCopies();
+    // The streamed copy can land after the first paint, once the response
+    // finishes. Watch until this page leaves so that late copy is removed too.
+    const observer = new MutationObserver(() => {
+      dropHiddenStreamedSuccessCopies();
+    });
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
   }, [view.kind]);
 
   useEffect(() => {

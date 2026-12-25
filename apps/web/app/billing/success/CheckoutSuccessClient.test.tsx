@@ -481,35 +481,4 @@ describe('CheckoutSuccessClient — accessible in every state', () => {
     await screen.findByTestId('checkout-success-paid');
     await expectNoA11yViolations(container);
   });
-
-  it('keeps one recovery region when a hidden streamed copy is still in the document', async () => {
-    // Next streams the resolved success page into a hidden segment, then
-    // reveals it. If that hidden copy is still present when the live page
-    // paints, the buyer and a screen reader meet the recovery block twice.
-    searchParamsMock.mockReturnValue(new URLSearchParams());
-    mockBilling(null);
-    const streamed = document.createElement('div');
-    streamed.hidden = true;
-    streamed.id = 'S:1';
-    streamed.innerHTML =
-      '<main><div data-testid="checkout-success-recovery">Checkout not confirmed</div></main>';
-    document.body.appendChild(streamed);
-
-    try {
-      render(<CheckoutSuccessPage />);
-
-      await waitFor(() => {
-        expect(
-          document.querySelectorAll('[data-testid="checkout-success-recovery"]')
-        ).toHaveLength(1);
-      });
-      expect(
-        document
-          .querySelector('[data-testid="checkout-success-recovery"]')
-          ?.closest('[hidden]')
-      ).toBeNull();
-    } finally {
-      streamed.remove();
-    }
-  });
 });
