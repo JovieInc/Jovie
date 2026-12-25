@@ -458,8 +458,9 @@ const nextConfig = {
       { source: '/app/dashboard/overview', destination: '/app' },
       { source: '/app/dashboard/audience', destination: audience },
       ...legacyReleaseRedirects,
-      // Leave shell-owned aliases such as /app/contacts to App Router pages
-      // so middleware preserves unauthenticated deep links through sign-in.
+      // App Router pages own other shell aliases and handle their
+      // final destination so middleware can preserve the requested deep link
+      // for unauthenticated users.
       { source: '/app/dashboard/chat', destination: '/app/chat' },
       { source: '/app/settings', destination: '/app/settings/account' },
       {
