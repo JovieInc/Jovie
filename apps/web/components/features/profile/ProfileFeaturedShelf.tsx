@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ARTWORK_FIT_CLASSNAME } from '@/components/atoms/ArtworkFrame';
@@ -74,15 +75,15 @@ export function ProfileFeaturedShelf({
           className='profile-featured-shelf-cover'
           data-testid='profile-featured-shelf-cover'
         >
-          {/* Native img keeps a small file at its own size inside the 148px
-              square. next/image would reserve and paint the slot size. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          {/* unoptimized keeps a small file at its own pixel size. CSS then
+              caps the painted cover at 148px or the file's own size. */}
+          <Image
             ref={artRef}
-            src={artworkUrl ?? undefined}
+            src={artworkUrl ?? ''}
             alt=''
             width={PROFILE_SHELF_COVER_PX}
             height={PROFILE_SHELF_COVER_PX}
+            unoptimized
             className={ARTWORK_FIT_CLASSNAME}
             data-testid='profile-featured-shelf-art'
             {...hints}
