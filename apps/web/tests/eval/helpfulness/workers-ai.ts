@@ -19,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApiClient } from '../../../../../packages/api-client/client.ts';
 import { hashCredential } from '../../../../../packages/api-client/store.ts';
+import { workersAiAliasBlocked } from '../../../lib/ai/routing.ts';
 
 export const WORKERS_AI_SUBJECT_MODEL = '@cf/zai-org/glm-5.3';
 /**
@@ -197,6 +198,10 @@ export function workersAiChat(config: WorkersAiConfig) {
     readonly reasoningEffort?: 'low' | 'medium' | 'high';
   }): Promise<WaiResult> {
     await pace(input.model);
+    // Direct evaluation bypasses the relay.
+    if (workersAiAliasBlocked(input.model)) {
+      throw new Error('DeepSeek 1017 unavailable: unapproved alias to 1214');
+    }
     const response = await clientFor(input.model).request({
       url,
       method: 'POST',

@@ -1,11 +1,11 @@
 import 'server-only';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import { AI_ROUTING } from '@/lib/ai/routing';
+import { AI_ROUTING, workersAiAliasBlocked } from '@/lib/ai/routing';
 import { env } from '@/lib/env-server';
 
 /**
- * Cloudflare Workers AI as a second model provider (paid from Cloudflare
- * startup credits, not the Vercel AI Gateway balance).
+ * Cloudflare Workers AI as a second model provider (billed separately
+ * from the Vercel AI Gateway balance).
  *
  * Stock path: the AI SDK OpenAI-compatible provider against Jovie's Workers
  * AI relay (OpenAI-compatible `/v1/chat/completions`). `zai/glm-5.3` maps to
@@ -42,7 +42,8 @@ export const WORKERS_AI_MODEL_MAP: Readonly<Record<string, string>> = {
 };
 
 export function workersAiModelFor(gatewayModelId: string): string | undefined {
-  return WORKERS_AI_MODEL_MAP[gatewayModelId];
+  const model = WORKERS_AI_MODEL_MAP[gatewayModelId];
+  return model && !workersAiAliasBlocked(model) ? model : undefined;
 }
 
 export function isWorkersAiConfigured(): boolean {

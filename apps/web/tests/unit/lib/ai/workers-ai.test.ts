@@ -1,5 +1,5 @@
 import { generateObject } from 'ai';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 const envState = vi.hoisted(() => ({
@@ -24,9 +24,20 @@ import {
 import { GATEWAY_ALLOWED_MODELS } from '@/lib/constants/ai-models';
 
 describe('lib/ai/workers-ai', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.setSystemTime(new Date('2026-12-27T23:59:59.999Z'));
     envState.WORKERS_AI_TOKEN = 'cf-test-token';
+  });
+
+  it('withdraws only the aliased twin at the start of Dec 28 UTC', () => {
+    vi.setSystemTime(new Date('2026-12-28T00:00:00Z'));
+    expect(workersAiModelFor('zai/glm-5.3-flash')).toBeUndefined();
+    expect(workersAiModelFor('zai/glm-5.3')).toBe('@cf/zai-org/glm-5.3');
   });
 
   it('only maps Gateway-allowlisted, non-banned models to Workers AI twins', () => {

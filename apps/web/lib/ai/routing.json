@@ -1,6 +1,6 @@
 {
   "schema": "jovie.ai-routing/v1",
-  "updatedAt": "2026-11-19",
+  "updatedAt": "2026-12-25",
   "description": "Single source of truth for which provider serves which model call. Read by apps/web/lib/ai/routing.ts at runtime and by scripts/ai-routing-check.mjs, which flags drift between this file and the live Gateway report, Vercel env flags and the Workers AI relay. Change routing here, never in prose.",
   "providers": {
     "gateway": {
@@ -11,6 +11,11 @@
     "workers-ai": {
       "label": "Cloudflare Workers AI",
       "funding": "Cloudflare Startup Program credits",
+      "aliasCutoff": {
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+        "stopAt": "2026-12-28T00:00:00Z",
+        "notice": "https://developers.cloudflare.com/changelog/post/2026-12-14-deepseek-v4.1-flash-1214-workers-ai/"
+      },
       "relayBaseUrl": "https://jovie-workers-ai.tim-fd8.workers.dev/v1",
       "registryId": "cloudflare-credits"
     }
