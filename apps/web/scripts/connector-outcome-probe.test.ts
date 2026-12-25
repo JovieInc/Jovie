@@ -20,19 +20,23 @@ const CANONICAL = 'https://jov.ie';
 const SETUP_UNAVAILABLE =
   'Connection setup is unavailable. This connector cannot be connected yet.';
 
-function settingsHtml(available: (id: string) => boolean): string {
+function settingsHtml(
+  available: (id: string) => boolean,
+  status: 'connected' | 'needs_reauth' | 'not_connected' = 'not_connected'
+): string {
   // Real ConnectorCard server markup, so the probe cannot drift from the page.
   return getConnectorDefinitions()
     .map(definition =>
       renderToString(
         createElement(ConnectorCard, {
           provider: definition.id,
-          status: 'not_connected',
+          status,
           available: available(definition.id),
           unavailableReason: available(definition.id)
             ? undefined
             : SETUP_UNAVAILABLE,
           onConnect: () => undefined,
+          onDisconnect: () => undefined,
         })
       )
     )
@@ -55,14 +59,33 @@ function providerRedirect(bundle: 'google' | 'spotify', overrides = {}) {
 }
 
 describe('connector outcome probe', () => {
-  it('fails every connector missing from /integrations (production on 2026-11-28 listed only Spotify)', () => {
-    const html = '<h2 id="integration-spotify">Spotify</h2>';
+  it('requires each advertised connector to offer an action on Settings', () => {
+    const html = settingsHtml(id => id === 'spotify');
     const failures = advertisedConnectorFailures(html).filter(r => !r.ok);
     expect(failures.map(r => r.provider).sort()).toEqual([
       'gmail',
       'google_calendar',
       'youtube',
     ]);
+  });
+
+  it.each(['connected', 'needs_reauth'] as const)(
+    'recognizes the management action for a %s account',
+    status => {
+      const html = settingsHtml(() => true, status);
+      expect(advertisedConnectorFailures(html).every(r => r.ok)).toBe(true);
+    }
+  );
+
+  it('rejects missing and disabled actions even with healthy card copy', () => {
+    const html = settingsHtml(() => true);
+    for (const broken of [
+      html.replaceAll('<button ', '<button disabled '),
+      html.replaceAll(/<button\b[^>]*>.*?<\/button>/gs, ''),
+    ]) {
+      expect(settingsCardFailures(broken).every(r => r.ok)).toBe(true);
+      expect(advertisedConnectorFailures(broken).every(r => !r.ok)).toBe(true);
+    }
   });
 
   it('fails a Settings card that shows setup-unavailable copy and passes connectable cards', () => {
