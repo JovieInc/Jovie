@@ -18,7 +18,6 @@ import {
   selectFeaturedArtist,
 } from '@/data/featuredArtists';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
-import { HOMEPAGE_HERO_OPEN_RELEASE } from '@/data/homepageHeroProduct';
 
 // A fixture only: an invented artist shaped like a real opt-in.
 function optIn(
@@ -256,12 +255,19 @@ describe('featured artist slot', () => {
   });
 });
 
-describe('hero product labels', () => {
-  it('names the open release and never doubles an article', () => {
-    const labels = [HOMEPAGE_EDITORIAL_COPY.hero.windowLabel];
+describe('hero screen labels', () => {
+  it('names the real screens and never the retired hand-built release', () => {
+    const labels = [
+      HOMEPAGE_EDITORIAL_COPY.hero.windowLabel,
+      HOMEPAGE_EDITORIAL_COPY.hero.phoneWindowLabel,
+    ];
     for (const label of labels) {
       expect(label).not.toMatch(/\b(the|a|an)\s+\1\b/i);
-      expect(label).toContain(HOMEPAGE_HERO_OPEN_RELEASE.title);
+      expect(label).not.toMatch(/Slow Weather/);
     }
+    expect(HOMEPAGE_EDITORIAL_COPY.hero.windowLabel).toContain(
+      'release catalog'
+    );
+    expect(HOMEPAGE_EDITORIAL_COPY.hero.phoneWindowLabel).toContain('phone');
   });
 });

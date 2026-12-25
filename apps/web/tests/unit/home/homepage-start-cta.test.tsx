@@ -97,20 +97,13 @@ describe('homepage claim actions', { timeout: 60_000 }, () => {
     expect(
       screen.getByRole('heading', { level: 1, name: copy.hero.headline })
     ).toBeInTheDocument();
-    expect(screen.getByTestId('homepage-hero-live-profile')).toHaveAttribute(
-      'href',
-      copy.hero.secondaryHref
+    expect(screen.queryByTestId('homepage-hero-live-profile')).toBeNull();
+    expect(screen.getByTestId('homepage-primary-cta')).toHaveTextContent(
+      'Claim your profile'
     );
 
-    // The close is the claim, not the invitation form.
-    const close = container.querySelector(`#${anchor}`);
-    expect(
-      close?.querySelector('[data-testid="waitlist-role-form"]')
-    ).toBeNull();
-    expect(close).toHaveTextContent(copy.claim.headline.replace('.', ''));
-    expect(
-      close?.querySelector('[data-testid="homepage-claim-entry"]')
-    ).toHaveAttribute('action', claim.href);
+    // The claim close is sections 2-6, on the stacked child, not this screen.
+    expect(container.querySelector(`#${anchor}`)).toBeNull();
     expect(container.innerHTML).not.toContain(copy.invite.headline);
   });
 
@@ -123,9 +116,6 @@ describe('homepage claim actions', { timeout: 60_000 }, () => {
     expect(primary).toHaveAttribute('href', `#${anchor}`);
     expect(primary).toHaveTextContent(copy.hero.primaryAction);
     expect(signupEntries(container.innerHTML)).toEqual([]);
-    const close = container.querySelector(`#${anchor}`);
-    expect(
-      close?.querySelector('[data-testid="waitlist-role-form"]')
-    ).not.toBeNull();
+    expect(container.querySelector(`#${anchor}`)).toBeNull();
   });
 });

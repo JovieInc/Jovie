@@ -1,66 +1,61 @@
-// The homepage hero's product (JOV-17979): one product per screen, in live
-// code filled with the demo creator. Kept apart from homepage-contract so
-// that file stays under the size limit.
+// The homepage hero's product (JOV-17979): one real screen per width.
+// The hand-built Work table is gone. Computers show the release catalog.
+// Phones show the demo creator's profile.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { HomepageStoryHero } from '@/components/homepage/HomepageEditorial';
+import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
 
 const read = (path: string) =>
   readFileSync(resolve(process.cwd(), path), 'utf8');
 
 describe('homepage hero product', () => {
-  it('shows one product per screen in the hero, in live code', () => {
+  it('shows one real screen per width and one claim button', () => {
     const { container } = render(<HomepageStoryHero />);
     const hero = container.querySelector('.hv3-hero');
-    // JOV-17979: the product is live code filled with the demo artist, not a
-    // capture and not a drawing. Computers show the app (the Work table and
-    // its release panel), phones show the artist's page, never both at once.
-    expect(hero?.querySelector('[data-real-capture]')).toBeNull();
     expect(
-      hero?.querySelector('.hv3-shot__mac [data-hero-product="workspace"]')
+      hero?.querySelector('.hv3-shot__mac [data-real-capture="catalog"]')
     ).not.toBeNull();
     expect(
-      hero?.querySelector('.hv3-shot__phone [data-hero-product="artist-page"]')
+      hero?.querySelector(
+        '.hv3-shot__phone [data-real-capture="profileRelease"]'
+      )
     ).not.toBeNull();
-    expect(
-      container.querySelector('.hv3-rp, .hv3-insp, .hv3-pp, .hv3-palette')
-    ).toBeNull();
-    expect(hero?.querySelector('.hv3-callout')).toBeNull();
-    // One light, one white button.
+    expect(hero?.querySelector('[data-hero-product]')).toBeNull();
     expect(hero?.querySelectorAll('.hv3-hero__light')).toHaveLength(1);
     expect(hero?.querySelectorAll('.hv3-btn--primary')).toHaveLength(1);
-    // Both frames keep a 1px edge and fall off into the black.
+    expect(hero?.querySelector('.hv3-btn--ghost')).toBeNull();
+    expect(hero).toHaveTextContent(HOMEPAGE_EDITORIAL_COPY.hero.subhead);
+    expect(hero).toHaveTextContent(HOMEPAGE_EDITORIAL_COPY.hero.phoneSubhead);
+
     const chapters = read('components/homepage/v3/chapters.css');
+    expect(chapters).toMatch(/\.hv3-shot__mac\s*\{[^}]*width: 77\.5rem;/);
+    expect(chapters).toMatch(/\.hv3-shot\s*\{[^}]*top: 36\.125rem;/);
+    expect(chapters).toMatch(/\.hv3-hero\s*\{[^}]*height: 56\.25rem;/);
     expect(chapters).toMatch(
-      /\.hv3-shot__mac,\s*\.hv3-shot__phone\s*\{[^}]*0 0 0 1px color-mix\(in srgb, var\(--hv3-light\) 8%, transparent\)/
+      /\.hv3-shot__mac\s*\{[^}]*mask-image: linear-gradient\(/
     );
-    expect(chapters).toMatch(
-      /\.hv3-shot__mac,\s*\.hv3-shot__phone\s*\{\s*mask-image: linear-gradient\(/
-    );
-    // The phone frame is hidden on computers and the computer on phones.
+    expect(chapters).not.toMatch(/\.hv3-shot__phone\s*\{[^}]*mask-image:/);
     expect(chapters).toMatch(/\.hv3-shot__phone\s*\{\s*display: none;/);
-    expect(read('components/homepage/v3/responsive.css')).toMatch(
+    expect(chapters).toMatch(
+      /\.hv3-hero \.hv3-btn--primary\s*\{[^}]*box-shadow: none;/
+    );
+    expect(chapters).toMatch(
+      /\.hv3-hero \.marketing-hero-headline\s*\{[^}]*font-size: 4rem;/
+    );
+
+    const phones = read('components/homepage/v3/responsive.css');
+    expect(phones).toMatch(
       /@media \(max-width: 47\.9375rem\)\s*\{[^@]*\.hv3-shot__mac\s*\{\s*display: none;\s*\}\s*\.hv3-shot__phone\s*\{\s*display: block;/
     );
-  });
-
-  it('lifts the phone inside its stage without moving the copy or the stage foot', () => {
-    // Tim, 2026-12-23: the phone was cropped too hard at the fold. The gap
-    // under the buttons moves into the shot (margin + height stays 36.5rem),
-    // and the phone keeps its 34rem height, so only the phone moves up.
-    const css = read('components/homepage/v3/responsive.css');
-    const phones = css.match(
-      /@media \(max-width: 47\.9375rem\)\s*\{\s*\.hv3-shot\s*\{[^@]*/
-    )?.[0];
-    const shot = phones?.match(/\.hv3-shot\s*\{([^}]*)\}/)?.[1] ?? '';
-    const height = Number(shot.match(/height: ([\d.]+)rem;/)?.[1]);
-    const marginTop = Number(shot.match(/margin-top: ([\d.]+)rem;/)?.[1]);
-    expect(height + marginTop).toBe(36.5);
-    expect(marginTop).toBeLessThan(2.5);
-    const phone = phones?.match(/\.hv3-shot__phone\s*\{([^}]*)\}/)?.[1] ?? '';
-    const bottom = Number(phone.match(/bottom: ([\d.]+)rem;/)?.[1]);
-    expect(height - bottom).toBe(34);
+    expect(phones).toMatch(/top: 29\.5rem;/);
+    expect(phones).toMatch(/width: 20\.625rem;/);
+    expect(phones).toMatch(/border-radius: 2\.75rem;/);
+    expect(phones).toMatch(/font-size: 2\.375rem;/);
+    expect(phones).toMatch(
+      /\.hv3-hero \.marketing-hero-subtitle\s*\{[^}]*font-size: 1rem;/
+    );
   });
 });

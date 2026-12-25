@@ -3,7 +3,6 @@ import {
   HOMEPAGE_INVITE_ANCHOR,
 } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
-import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 import { expect, test } from './setup';
 import { waitForHydration } from './utils/smoke-test-utils';
 
@@ -66,7 +65,7 @@ test.describe('Homepage', () => {
     await gotoHomepage(page);
   });
 
-  test('renders the locked headline with one claim action and a live-profile link', async ({
+  test('renders the locked headline with one claim action', async ({
     page,
   }) => {
     const hero = page.getByTestId('marketing-section-hero');
@@ -79,12 +78,7 @@ test.describe('Homepage', () => {
     const cta = page.getByTestId('homepage-primary-cta');
     await expect(cta).toHaveText(claim.label);
     await expect(cta).toHaveAttribute('href', claim.href);
-    const live = page.getByTestId('homepage-hero-live-profile');
-    await expect(live).toHaveText(COPY.hero.secondaryAction);
-    await expect(live).toHaveAttribute(
-      'href',
-      TIM_WHITE_PROFILE.publicProfilePath
-    );
+    await expect(page.getByTestId('homepage-hero-live-profile')).toHaveCount(0);
     await expect(page.getByPlaceholder('Search your name')).toHaveCount(0);
   });
 

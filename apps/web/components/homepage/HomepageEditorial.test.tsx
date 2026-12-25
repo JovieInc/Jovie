@@ -78,12 +78,15 @@ describe('HomepageEditorial chapters', () => {
       'href',
       getClaimProfileIntent().href
     );
-    expect(screen.getByTestId('homepage-hero-live-profile')).toHaveAttribute(
-      'href',
-      COPY.hero.secondaryHref
+    expect(screen.getByTestId('homepage-primary-cta')).toHaveTextContent(
+      'Claim your profile'
     );
+    expect(screen.queryByTestId('homepage-hero-live-profile')).toBeNull();
     expect(
       screen.getByRole('img', { name: COPY.hero.windowLabel })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: COPY.hero.phoneWindowLabel })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -92,15 +95,15 @@ describe('HomepageEditorial chapters', () => {
     const { container } = render(<HomepageStoryHero />);
 
     expect(
-      container.querySelector('.hv3-shot__mac [data-hero-product="workspace"]')
+      container.querySelector('.hv3-shot__mac [data-real-capture="catalog"]')
     ).toBeTruthy();
     expect(
       container.querySelector(
-        '.hv3-shot__phone [data-hero-product="artist-page"]'
+        '.hv3-shot__phone [data-real-capture="profileRelease"]'
       )
     ).toBeTruthy();
     expect(container.querySelector('.hv3-lift--page')).toBeNull();
-    expect(container.querySelector('[data-real-capture]')).toBeNull();
+    expect(container.querySelector('[data-hero-product]')).toBeNull();
     expect(container.querySelector('.hv3-lift--inspector')).toBeNull();
   });
 
@@ -114,8 +117,7 @@ describe('HomepageEditorial chapters', () => {
 
     await user.tab();
     expect(screen.getByTestId('homepage-primary-cta')).toHaveFocus();
-    await user.tab();
-    expect(screen.getByTestId('homepage-hero-live-profile')).toHaveFocus();
+    expect(screen.queryByTestId('homepage-hero-live-profile')).toBeNull();
   });
 
   it('renders the profile chapter with its rows as a description list', async () => {
@@ -291,10 +293,8 @@ describe('HomepageEditorial chapters', () => {
     expect(start).toHaveTextContent(claim.label);
     // The note describes the invitation form, so it leaves with that action.
     expect(screen.queryByText(COPY.hero.note)).not.toBeInTheDocument();
-    expect(screen.getByTestId('homepage-hero-live-profile')).toHaveAttribute(
-      'href',
-      COPY.hero.secondaryHref
-    );
+    expect(screen.queryByTestId('homepage-hero-live-profile')).toBeNull();
+    expect(screen.getByText(COPY.hero.subhead)).toBeInTheDocument();
     await expectNoA11yViolations(open.container);
     open.unmount();
 

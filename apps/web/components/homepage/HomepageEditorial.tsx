@@ -1,6 +1,5 @@
 // @coverage-via apps/web/tests/unit/home/homepage-contract.test.tsx
 import { Button, Input } from '@jovie/ui';
-import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 import { WaitlistRoleForm } from '@/components/features/waitlist/WaitlistRoleForm';
@@ -18,7 +17,6 @@ import {
   CLAIM_PROFILE_STARTER_PROMPT,
   getClaimProfileIntent,
 } from '@/data/marketingCtaIntents';
-import { HeroArtistPage, HeroWorkspace } from './v3/HeroProduct';
 import { RealCapture } from './v3/RealCapture';
 import './v3/stage.css';
 import './v3/rest.css';
@@ -106,10 +104,8 @@ function ChapterRule({
 
 /**
  * Hero: the locked line, the lede and one white button centred over one
- * shot, lit by one off-centre light (JOV-17979). Computers show the app: the
- * Work table with its open release, in live product code filled with the
- * demo artist. Phones show that artist's page instead, never both at once.
- * The window runs off the first screen and falls off into the black.
+ * real screen (JOV-17979). Computers show the release catalog. Phones show
+ * the demo creator's profile. Never both at once, never a hand-built app.
  */
 export function HomepageStoryHero({
   copy = HOMEPAGE_EDITORIAL_COPY.hero,
@@ -136,7 +132,12 @@ export function HomepageStoryHero({
         >
           {lines(HOMEPAGE_EDITORIAL_COPY.hero.headline)}
         </h1>
-        <p className='hv3-lede marketing-hero-subtitle'>{copy.subhead}</p>
+        <p className='hv3-lede hv3-lede--computer marketing-hero-subtitle'>
+          {copy.subhead}
+        </p>
+        <p className='hv3-lede hv3-lede--phone marketing-hero-subtitle'>
+          {copy.phoneSubhead}
+        </p>
         <div className='hv3-ctas'>
           <Link
             href={primary.href}
@@ -147,32 +148,26 @@ export function HomepageStoryHero({
           >
             {primary.label}
           </Link>
-          <Link
-            href={copy.secondaryHref}
-            prefetch={false}
-            className='hv3-btn hv3-btn--ghost'
-            data-testid='homepage-hero-live-profile'
-          >
-            {copy.secondaryAction}
-            <ArrowRight className='size-4' aria-hidden />
-          </Link>
         </div>
         {primary.showInviteNote ? (
           <p className='hv3-mono hv3-hero__note'>{COPY.hero.note}</p>
         ) : null}
       </div>
       <div aria-hidden className='hv3-hero__light' />
-      <div
-        className='hv3-shot'
-        role='img'
-        aria-label={COPY.hero.windowLabel}
-        data-dom-certification='ignore'
-      >
-        <div className='hv3-shot__mac'>
-          <HeroWorkspace />
+      <div className='hv3-shot' data-dom-certification='ignore'>
+        <div
+          className='hv3-shot__mac'
+          role='img'
+          aria-label={COPY.hero.windowLabel}
+        >
+          <RealCapture capture='catalog' sizes='1240px' decorative />
         </div>
-        <div className='hv3-shot__phone'>
-          <HeroArtistPage />
+        <div
+          className='hv3-shot__phone'
+          role='img'
+          aria-label={COPY.hero.phoneWindowLabel}
+        >
+          <RealCapture capture='profileRelease' sizes='330px' decorative />
         </div>
       </div>
     </section>

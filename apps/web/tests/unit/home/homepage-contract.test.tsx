@@ -232,8 +232,12 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(container.querySelector('.hv3-pp__badge, .hv3-insp__ok')).toBeNull();
     expect(sources.length).toBeGreaterThan(0);
     expect(sources.filter(src => src.includes('tim-white'))).toEqual([]);
-    expect(sources.every(src => src.includes('demo-artists'))).toBe(true);
-    expect(container.textContent).toContain('Example creator');
+    expect(sources.some(src => src.includes('release-catalog'))).toBe(true);
+    expect(
+      sources.some(src => src.includes('demo-artist-profile-release'))
+    ).toBe(true);
+    expect(container.textContent).not.toContain('Example creator');
+    expect(container.textContent).not.toContain('Slow Weather');
     expect(container.textContent).not.toContain('Tim White');
     // The profile capture is the template identity: no face on `/`.
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
@@ -433,7 +437,7 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     // Stages span exactly the content box, at every zoom.
     const chapters = v3[1];
     expect(chapters).toMatch(
-      /\.hv3-shot__mac\s*\{[^}]*width: 80%;[^}]*border-radius: calc\(var\(--radius-lg\) \+ var\(--radius-xs\)\);/
+      /\.hv3-shot__mac\s*\{[^}]*width: 77\.5rem;[^}]*border-radius: calc\(var\(--radius-lg\) \+ var\(--radius-xs\)\);/
     );
     expect(chapters).toMatch(
       /\.hv3-shot__phone\s*\{[^}]*width: min\(80vw, 19\.5rem\);/

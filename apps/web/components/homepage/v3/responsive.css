@@ -58,6 +58,29 @@
     padding-top: 7.5rem;
   }
 
+  .hv3-hero .marketing-hero-headline {
+    font-size: 2.375rem;
+    line-height: 1.05;
+    white-space: normal;
+  }
+
+  .hv3-hero .hv3-line {
+    display: block;
+  }
+
+  .hv3-hero .marketing-hero-subtitle {
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .hv3-hero .hv3-lede--computer {
+    display: none;
+  }
+
+  .hv3-hero .hv3-lede--phone {
+    display: block;
+  }
+
   .hv3-hero__copy .hv3-lede {
     margin-top: 1rem;
   }
@@ -231,36 +254,33 @@
   }
 }
 
-/* Tablets keep the computer, shorter. */
+/* Tablets keep the computer, fitted to the column. */
 @media (min-width: 48rem) and (max-width: 63.9375rem) {
-  .hv3-shot {
-    height: 30rem;
-    margin-top: 3rem;
-  }
-
   .hv3-shot__mac {
     left: 1.5rem;
+    /* container-width-allow: product window fitted to the tablet column */
     width: calc(100% - 3rem);
+    transform: none;
   }
 }
 
-/* Phones: the computer steps out and the artist's page stands alone,
-   centred, its header and name on the first screen. The phone sits high in
-   its stage: 1.5rem of the gap under the buttons moves into the shot, so
-   more of the page clears the fold while the copy, the buttons and the
-   stage's foot stay where they were (34rem + 2.5rem in total). The phone
-   keeps its 34rem height and ends 1.5rem above the stage's foot. */
+/* Phones: an 844px screen. The profile capture is 330 wide, starting at
+   472px, with 44px corners and a hairline border all the way round. */
 @media (max-width: 47.9375rem) {
+  .hv3-hero {
+    height: 52.75rem;
+  }
+
   .hv3-shot {
-    height: 35.5rem;
-    margin-top: 1rem;
+    top: 29.5rem;
+    height: calc(52.75rem - 29.5rem - 1rem);
   }
 
   .hv3-hero__light {
-    top: 22rem;
-    left: 70%;
-    width: 36rem;
-    height: 32rem;
+    top: 4.5rem;
+    left: 50%;
+    width: min(36rem, 100%);
+    height: calc(29.5rem - 4.5rem);
   }
 
   .hv3-shot__mac {
@@ -269,7 +289,13 @@
 
   .hv3-shot__phone {
     display: block;
-    bottom: 1.5rem;
+    top: 0;
+    bottom: 0;
+    /* container-width-allow: phone frame, not a page column */
+    width: 20.625rem;
+    border: 1px solid color-mix(in srgb, var(--hv3-light) 16%, transparent);
+    border-radius: 2.75rem;
+    box-shadow: none;
   }
 
   /* The links capture at the 358px box of a 390 phone. */
