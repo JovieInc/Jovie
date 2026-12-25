@@ -2,6 +2,9 @@
   "id": "web.app-shell",
   "platform": "web",
   "owner": "app-shell",
-  "sources": ["apps/web/app/app/(shell)/layout.tsx"],
+  "sources": [
+    "apps/web/app/app/(shell)/layout.tsx",
+    "apps/web/app/app/layout.tsx"
+  ],
   "viewports": ["desktop", "mobile"]
 }
