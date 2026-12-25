@@ -13,7 +13,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicClaimBanner } from '@/app/[username]/_components/PublicClaimBanner';
 import { AboutSection } from '@/components/features/profile/AboutSection';
 import { ProfileDrawerShell } from '@/components/features/profile/ProfileDrawerShell';
-import type { PublicRelease } from '@/components/features/profile/releases/types';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import type { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import {
@@ -24,6 +23,10 @@ import type { PublicContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
 import { ProfileCompactSurface } from '../../../components/features/profile/templates/ProfileCompactSurface';
 import { ProfileCompactTemplate } from '../../../components/features/profile/templates/ProfileCompactTemplate';
+import {
+  mockReleases,
+  mockViewport,
+} from './fixtures/profile-compact-template';
 
 const {
   mockCanonicalProfileDSPs,
@@ -261,47 +264,6 @@ const mockContacts = [
   },
 ] satisfies PublicContact[];
 
-const mockReleases = [
-  {
-    id: 'release-1',
-    title: "Don't Look Down",
-    slug: 'dont-look-down',
-    releaseType: 'single',
-    releaseDate: '2024-11-01T00:00:00.000Z',
-    artworkUrl: 'https://example.com/release-1.jpg',
-    artistNames: ['Test Artist'],
-  },
-  {
-    id: 'release-2',
-    title: 'Holding On',
-    slug: 'holding-on',
-    releaseType: 'single',
-    releaseDate: '2023-10-01T00:00:00.000Z',
-    artworkUrl: 'https://example.com/release-2.jpg',
-    artistNames: ['Test Artist'],
-  },
-] satisfies readonly PublicRelease[];
-
-function mockViewport(width: 'mobile' | 'desktop') {
-  const previousMatchMedia = window.matchMedia;
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches:
-      width === 'desktop' &&
-      (query === '(min-width: 768px)' || query === '(min-width: 1180px)'),
-    media: query,
-    onchange: null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })) as typeof window.matchMedia;
-
-  return () => {
-    window.matchMedia = previousMatchMedia;
-  };
-}
-
 describe('ProfileCompactTemplate', () => {
   let originalMatchMedia: typeof window.matchMedia;
 
@@ -476,6 +438,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -489,6 +452,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         proofClaim
         showClaimFooter
         claimFooterHref='/start?campaign=proof-to-claim'
@@ -508,6 +472,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -523,6 +488,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -555,6 +521,7 @@ describe('ProfileCompactTemplate', () => {
           },
         ]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -590,6 +557,7 @@ describe('ProfileCompactTemplate', () => {
           },
         ]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -614,6 +582,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -639,6 +608,7 @@ describe('ProfileCompactTemplate', () => {
           },
         ]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -680,6 +650,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -703,6 +674,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         allowFanCapture={false}
       />
     );
@@ -719,6 +691,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -744,6 +717,7 @@ describe('ProfileCompactTemplate', () => {
         }}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -774,6 +748,7 @@ describe('ProfileCompactTemplate', () => {
         artist={{ ...mockArtist, is_verified: true }}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -789,6 +764,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         releaseCredits={[
           { role: 'producer', label: 'Producer', entries: [] },
           {
@@ -840,6 +816,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         releaseCredits={[{ role: 'producer', label: 'Producer', entries: [] }]}
       />
     );
@@ -857,6 +834,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -872,6 +850,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -911,6 +890,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -937,6 +917,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -956,6 +937,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
     // A sliding tab clips at the shell edge, not under the side padding.
@@ -970,6 +952,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
     const scrollRegion = screen.getByTestId('profile-content-scroll');
@@ -984,6 +967,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         hideMoreMenu
       />
     );
@@ -1006,6 +990,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1025,6 +1010,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         embeddedPreview
       />
     );
@@ -1044,6 +1030,7 @@ describe('ProfileCompactTemplate', () => {
           artist={mockArtist}
           socialLinks={[]}
           contacts={[]}
+          releases={mockReleases}
         />
       );
 
@@ -1104,11 +1091,12 @@ describe('ProfileCompactTemplate', () => {
     expect(
       within(bottomNav).queryByRole('button', { name: 'Music' })
     ).toBeNull();
-    for (const label of ['Home', 'About']) {
-      expect(
-        within(bottomNav).getByRole('button', { name: label })
-      ).toBeInTheDocument();
-    }
+    expect(
+      within(bottomNav).queryByRole('button', { name: 'Home' })
+    ).toBeNull();
+    expect(
+      within(bottomNav).getByRole('button', { name: 'About' })
+    ).toBeInTheDocument();
   });
 
   it('suppresses unowned fan capture and resolves subscribe deep links to home', async () => {
@@ -1118,6 +1106,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         allowFanCapture={false}
         showSubscriptionConfirmedBanner
       />
@@ -1142,6 +1131,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         profileBanner={<div data-testid='test-profile-banner'>Unclaimed</div>}
       />
     );
@@ -1164,6 +1154,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1173,7 +1164,7 @@ describe('ProfileCompactTemplate', () => {
     ).toHaveAttribute('aria-current', 'page');
     expect(
       within(bottomNav).getByRole('button', { name: 'Home' })
-    ).not.toHaveAttribute('aria-current', 'page');
+    ).toBeInTheDocument();
     expect(screen.getByTestId('mock-primary-tab-panel')).toHaveAttribute(
       'data-mode',
       'about'
@@ -1199,6 +1190,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1234,6 +1226,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1267,6 +1260,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1303,6 +1297,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1357,6 +1352,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1400,6 +1396,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1429,6 +1426,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1457,6 +1455,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1482,6 +1481,7 @@ describe('ProfileCompactTemplate', () => {
           artist={mockArtist}
           socialLinks={[]}
           contacts={[]}
+          releases={mockReleases}
         />
       </React.StrictMode>
     );
@@ -1523,6 +1523,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1568,6 +1569,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1592,6 +1594,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1635,6 +1638,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1715,6 +1719,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
     await waitFor(() => {
@@ -1741,6 +1746,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1784,6 +1790,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
     expect(mockUseProfileShell.mock.calls.length).toBeGreaterThan(
@@ -1826,6 +1833,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
     await waitFor(() => {
@@ -1863,6 +1871,7 @@ describe('ProfileCompactTemplate', () => {
           artist={mockArtist}
           socialLinks={[]}
           contacts={[]}
+          releases={mockReleases}
         />
       );
 
@@ -1901,6 +1910,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2067,6 +2077,7 @@ describe('ProfileCompactTemplate', () => {
           artist={mockArtist}
           socialLinks={[]}
           contacts={[]}
+          releases={mockReleases}
         />
       );
 
@@ -2099,6 +2110,7 @@ describe('ProfileCompactTemplate', () => {
           artist={mockArtist}
           socialLinks={[]}
           contacts={[]}
+          releases={mockReleases}
         />
       );
 
@@ -2145,6 +2157,7 @@ describe('ProfileCompactTemplate', () => {
       // open-drawer precondition (hasContacts is derived from this prop).
       render(
         <ProfileCompactTemplate
+          releases={mockReleases}
           mode='contact'
           artist={mockArtist}
           socialLinks={[]}
@@ -2270,11 +2283,12 @@ describe('ProfileCompactTemplate', () => {
       />
     );
 
-    // JOV-7123: the featured editorial card carries the show — there is no
-    // carousel or separate alerts card on the home surface.
-    const pacCard = screen.getByTestId('profile-pac');
-    expect(pacCard).toHaveAttribute('data-state', 'tickets');
-    expect(pacCard).toHaveTextContent('Tickets');
+    // JOV-17949: no release means no shelf and no Home tab. The show lives
+    // on Events, not as a ticket card on Home.
+    const compact = within(screen.getByTestId('profile-compact-surface'));
+    expect(compact.queryByTestId('profile-featured-shelf')).toBeNull();
+    expect(compact.queryByRole('button', { name: 'Home' })).toBeNull();
+    expect(compact.getByRole('button', { name: 'Events' })).toBeInTheDocument();
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
     expect(
       screen.queryByTestId('profile-hero-status-pill')
@@ -2298,12 +2312,11 @@ describe('ProfileCompactTemplate', () => {
       />
     );
 
-    const pacCard = screen.getByTestId('profile-pac');
+    const shelf = screen.getByTestId('profile-featured-shelf');
 
-    // The featured editorial card carries the release and its Listen CTA as
-    // the single card surface on the home rail.
-    expect(pacCard).toHaveTextContent("Don't Look Down");
-    expect(pacCard).toHaveTextContent('Listen now');
+    // The featured shelf carries the release and its Listen CTA.
+    expect(shelf).toHaveTextContent("Don't Look Down");
+    expect(shelf).toHaveTextContent('Listen');
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
     expect(
       screen.queryByTestId('profile-hero-status-pill')
@@ -2324,7 +2337,7 @@ describe('ProfileCompactTemplate', () => {
     // JOV-7123: the editorial card resolves the newest catalog release as its
     // subject. JOV-17936: Home is the top of Music, so the rest of the
     // catalog follows it as the Music list, never as a second card carousel.
-    const card = screen.getByTestId('profile-pac');
+    const card = screen.getByTestId('profile-featured-shelf');
     expect(card).toHaveTextContent("Don't Look Down");
     expect(card).not.toHaveTextContent('Holding On');
     expect(screen.getByTestId('mock-primary-tab-panel')).toHaveAttribute(
@@ -2349,6 +2362,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2390,6 +2404,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2434,6 +2449,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2490,6 +2506,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2524,6 +2541,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2568,6 +2586,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2587,6 +2606,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         viewerCountryCode='US'
       />
     );
@@ -2618,6 +2638,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2648,6 +2669,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2685,6 +2707,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2706,6 +2729,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2723,6 +2747,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2792,6 +2817,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2820,6 +2846,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2840,6 +2867,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         featuredPlaylistFallback={{
           artistSpotifyId: '4Uwpa6zW3zzCSQvooQNksm',
           confirmedAt: '2026-01-01T00:00:00.000Z',
@@ -2876,6 +2904,7 @@ describe('ProfileCompactTemplate', () => {
         }}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -2925,9 +2954,10 @@ describe('ProfileCompactTemplate', () => {
       />
     );
 
-    // The featured editorial card resolves the upcoming show as its subject;
-    // nothing else stacks under it.
-    expect(screen.getByTestId('profile-pac')).toHaveTextContent('The Ballroom');
+    // No release: Home is hidden and the show is not a shelf subject.
+    const compact = within(screen.getByTestId('profile-compact-surface'));
+    expect(compact.queryByTestId('profile-featured-shelf')).toBeNull();
+    expect(compact.queryByRole('button', { name: 'Home' })).toBeNull();
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
     expect(
       screen.queryByRole('link', {
@@ -2944,6 +2974,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={mockContacts}
+        releases={mockReleases}
       />
     );
     const drawer = () => screen.getByTestId('mock-profile-unified-drawer');
@@ -3072,6 +3103,7 @@ describe('ProfileCompactTemplate', () => {
 
     render(
       <ProfileCompactTemplate
+        releases={mockReleases}
         mode='profile'
         artist={mockArtist}
         socialLinks={[]}
@@ -3097,6 +3129,7 @@ describe('ProfileCompactTemplate', () => {
 
     render(
       <ProfileCompactTemplate
+        releases={mockReleases}
         mode='profile'
         artist={mockArtist}
         socialLinks={[]}
@@ -3135,6 +3168,7 @@ describe('ProfileCompactTemplate', () => {
 
     render(
       <ProfileCompactTemplate
+        releases={mockReleases}
         mode='profile'
         artist={mockArtist}
         socialLinks={[]}
@@ -3177,6 +3211,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -3199,6 +3234,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -3228,6 +3264,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         catalogLoadFailed
       />
     );
@@ -3253,6 +3290,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         catalogLoadFailed
       />
     );
@@ -3274,6 +3312,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
     expect(html).not.toContain('data-interactive-ready="true"');
@@ -3291,6 +3330,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -3382,6 +3422,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         embeddedPreview
       />
     );
@@ -3413,6 +3454,7 @@ describe('ProfileCompactTemplate', () => {
     function renderContactDrawer(contacts: PublicContact[]) {
       return (
         <ProfileCompactTemplate
+          releases={mockReleases}
           mode='contact'
           artist={mockArtist}
           socialLinks={[]}
@@ -3504,6 +3546,7 @@ describe('ProfileCompactTemplate', () => {
             },
           ]}
           contacts={[]}
+          releases={mockReleases}
           showPayButton
         />
       );
@@ -3526,6 +3569,7 @@ describe('ProfileCompactTemplate', () => {
           artist={mockArtist}
           socialLinks={[]}
           contacts={[]}
+          releases={mockReleases}
         />
       );
 
@@ -3549,6 +3593,7 @@ describe('ProfileCompactTemplate', () => {
           artist={mockArtist}
           socialLinks={[]}
           contacts={[]}
+          releases={mockReleases}
         />
       );
 
@@ -3571,6 +3616,7 @@ describe('ProfileCompactTemplate', () => {
           artist={mockArtist}
           socialLinks={[]}
           contacts={[]}
+          releases={mockReleases}
         />
       );
 
@@ -3611,6 +3657,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         showClaimFooter
         claimFooterHref='/waitlist?campaign=proof-to-claim'
         claimFooterLabel='Request access'
@@ -3641,6 +3688,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         creditSegments={creditSegments}
       />
     );

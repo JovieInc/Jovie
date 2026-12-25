@@ -9,8 +9,8 @@ const { releasesViewMock } = vi.hoisted(() => ({
   releasesViewMock: vi.fn(),
 }));
 
-vi.mock('@/features/profile/views/ReleasesView', () => ({
-  ReleasesView: (props: { readonly artistId: string }) => {
+vi.mock('@/features/profile/views/ProfileSongRows', () => ({
+  ProfileSongRows: (props: { readonly artistId: string }) => {
     releasesViewMock(props);
     return (
       <div data-artist-id={props.artistId} data-testid='mock-releases-view'>

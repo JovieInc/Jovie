@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProfileIdentityHeader } from '@/features/profile/ProfileIdentityHeader';
 import { resolveProfileSurfaceState } from '@/features/profile/profile-surface-state';
 import type { StaticArtistPageProps } from '@/features/profile/StaticArtistPage';
+import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
 import { RESERVED_USERNAMES } from '@/lib/validation/username-core';
 
 const mockStaticArtistPage = vi.hoisted(() => vi.fn());
@@ -56,6 +57,9 @@ describe('DemoPublicProfileSurface', () => {
     const props = mockStaticArtistPage.mock
       .calls[0]?.[0] as StaticArtistPageProps;
     expect(props.presentation).toBe('compact-preview');
+    expect(props.tourDates).toHaveLength(
+      INTERNAL_DJ_DEMO_PERSONA.tourDates.length
+    );
     const state = resolveProfileSurfaceState({
       artist: props.artist,
       socialLinks: props.socialLinks,

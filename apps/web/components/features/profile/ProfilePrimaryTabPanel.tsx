@@ -27,7 +27,7 @@ import {
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { StaticListenInterface } from '@/features/profile/StaticListenInterface';
 import { TourDrawerContent } from '@/features/profile/TourModePanel';
-import { ReleasesView } from '@/features/profile/views/ReleasesView';
+import { ProfileSongRows } from '@/features/profile/views/ProfileSongRows';
 import type { AvailableDSP } from '@/lib/dsp';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
@@ -458,11 +458,10 @@ export function ProfilePrimaryTabPanel({
                 Music
               </h2>
             </div>
-            <ReleasesView
+            <ProfileSongRows
               releases={musicSurface.visibleReleases}
               artistId={artist.id}
               artistHandle={artist.handle}
-              artistName={artist.name}
             />
           </div>
         </div>

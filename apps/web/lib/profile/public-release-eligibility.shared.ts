@@ -38,7 +38,11 @@ export function hasPublicReleaseArtwork(
 export function isPublicReleaseEligible(
   release: PublicReleaseEligibilityInput | null | undefined,
   now = new Date(),
-  options: { readonly requireProviderLinks?: boolean } = {}
+  options: {
+    readonly requireProviderLinks?: boolean;
+    /** Phone shelf still shows a release with no picture (JOV-17949). */
+    readonly requireArtwork?: boolean;
+  } = {}
 ): boolean {
   if (!release) return false;
   if (release.deletedAt) return false;
@@ -51,7 +55,12 @@ export function isPublicReleaseEligible(
     return false;
   }
   if (!isLibraryAssetVisibleOnProfile(release.profileVisibility)) return false;
-  if (!hasPublicReleaseArtwork(release.artworkUrl)) return false;
+  if (
+    options.requireArtwork !== false &&
+    !hasPublicReleaseArtwork(release.artworkUrl)
+  ) {
+    return false;
+  }
   if (options.requireProviderLinks && release.hasProviderLinks !== true) {
     return false;
   }

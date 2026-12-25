@@ -30,6 +30,16 @@
      text-4xl 36 -> 40. Line heights keep Tailwind's ratios. */
   --text-lg: 1rem;
   --text-lg--line-height: 1.5;
+  /* Phone featured shelf (JOV-17949): founder measurements off the 10–24 ladder. */
+  --text-profile-shelf-title: var(--profile-shelf-title-size);
+  --text-profile-shelf-title--line-height: 1.2;
+  --text-profile-shelf-title-long: var(--profile-shelf-title-long-size);
+  --text-profile-shelf-title-long--line-height: 1.2;
+  --text-profile-song-type: var(--profile-song-type-size);
+  --text-profile-song-type--line-height: 1.3;
+  --spacing-profile-shelf-cover: var(--profile-shelf-cover-size);
+  --spacing-profile-song-row: var(--profile-song-row-min-height);
+  --spacing-profile-shelf-listen: var(--profile-shelf-listen-height);
   --text-3xl: 2rem;
   --text-3xl--line-height: 1.2;
   --text-4xl: 2.5rem;

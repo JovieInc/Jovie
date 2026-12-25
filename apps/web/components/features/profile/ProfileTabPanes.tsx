@@ -417,7 +417,8 @@ export function ProfileTabPanes({
     event.stopPropagation();
   };
 
-  const litTab = pane === 0 && homeLit ? 'profile' : (tabs[pane] ?? 'profile');
+  const litTab =
+    pane === 0 && homeLit ? 'profile' : (tabs[pane] ?? tabs[0] ?? 'about');
   const incomingSide = incoming === null ? 0 : Math.sign(incoming - pane) || 0;
 
   return (

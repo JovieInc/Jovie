@@ -57,8 +57,8 @@ vi.mock('@/features/profile/AboutSection', () => ({
   ),
 }));
 
-vi.mock('@/features/profile/views/ReleasesView', () => ({
-  ReleasesView: () => <div data-testid='mock-releases-view' />,
+vi.mock('@/features/profile/views/ProfileSongRows', () => ({
+  ProfileSongRows: () => <div data-testid='mock-releases-view' />,
 }));
 
 const artist = PROFILE_STORY_ARTIST;
