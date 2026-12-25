@@ -94,7 +94,7 @@ export const RtlUnlocked: Story = {
 };
 
 /** A demo release missing its artist segment cannot resolve a copy address. */
-export const CopyError: Story = {
+export const FailedCopy: Story = {
   args: {
     release: {
       ...release,
