@@ -162,7 +162,7 @@ function buildGuard(pages: string[], fixtures: Record<string, string> = {}) {
 
 // Source-read CI inputs include "app/**", "components/**", "lib/**" and "hooks/**".
 // Compile the route graph once, then check each page against its ancestor layouts.
-const pages = readdirSync('app', { recursive: true })
+const pages = readdirSync('app', { recursive: true, encoding: 'utf8' })
   .filter(file => !file.startsWith('app/') && /(^|\/)page\.tsx?$/.test(file))
   .map(file => join('app', file));
 const missingProvider = buildGuard(pages);
