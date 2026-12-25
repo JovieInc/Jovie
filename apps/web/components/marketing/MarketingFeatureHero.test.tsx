@@ -239,4 +239,25 @@ describe('MarketingFeatureHero', () => {
       /__media:has\(> \.marketing-feature-hero__backdrop\)\s*\{\s*position: static;/
     );
   });
+
+  it('fades the phone backdrop out over the last 22%, matching the desktop mask', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    ).replace(/\/\*[\s\S]*?\*\//g, '');
+    const phoneRule = css.match(
+      /\.marketing-feature-hero__backdrop\s*\{[^}]+\}/
+    )?.[0];
+    expect(phoneRule).toBeTruthy();
+    expect(phoneRule).toMatch(
+      /linear-gradient\(\s*to bottom,\s*transparent,\s*var\(--color-accent-blue\) 20%\s*\)/
+    );
+    expect(phoneRule).toMatch(
+      /linear-gradient\(to top, transparent, var\(--color-accent-blue\) 22%\)/
+    );
+    expect(phoneRule).toMatch(/mask-composite:\s*intersect/);
+    expect(css).toMatch(
+      /@media \(min-width: 1024px\)[\s\S]*linear-gradient\(to top, transparent, var\(--color-accent-blue\) 22%\)/
+    );
+  });
 });

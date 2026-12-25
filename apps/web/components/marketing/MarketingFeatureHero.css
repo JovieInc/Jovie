@@ -60,18 +60,18 @@
    opaque accent token, as only their alpha counts); no tint, filter or
    blend. Below 1024px it fills the product's own column, edge to edge, and
    fades in over the gap above the phone, so it never reaches the words
-   however short the screen. */
+   however short the screen. It also fades out over the last 22% at the
+   bottom, the same as from 1024px, so the sky never stops in a hard line. */
 .marketing-feature-hero__backdrop {
   position: absolute;
   z-index: -1;
   inset: calc(-1 * var(--feature-hero-gap)) calc(-1 * var(--ds-public-gutter)) 0;
   overflow: hidden;
   pointer-events: none;
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    var(--color-accent-blue) 20%
-  );
+  mask-image:
+    linear-gradient(to bottom, transparent, var(--color-accent-blue) 20%),
+    linear-gradient(to top, transparent, var(--color-accent-blue) 22%);
+  mask-composite: intersect;
 }
 
 .marketing-feature-hero__backdrop img {
