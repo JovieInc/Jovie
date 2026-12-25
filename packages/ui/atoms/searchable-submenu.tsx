@@ -111,6 +111,8 @@ export interface SearchableSubmenuProps {
   readonly disabled?: boolean;
 }
 
+const SUBMENU_TOUCH_TARGET = cn(MENU_TOUCH_TARGET_BASE, 'before:content-[""]');
+
 // ============================================================================
 // COMPONENT
 // ============================================================================
@@ -295,7 +297,7 @@ export function SearchableSubmenu({
         // menuitems, so announce the popup type it actually opens.
         aria-haspopup='dialog'
         data-slot='searchable-submenu-trigger'
-        className={cn(MENU_ITEM_BASE, MENU_TOUCH_TARGET_BASE)}
+        className={cn(MENU_ITEM_BASE, SUBMENU_TOUCH_TARGET)}
       >
         {triggerIcon}
         <span className='flex-1'>{triggerLabel}</span>
@@ -372,7 +374,7 @@ export function SearchableSubmenu({
                   className={cn(
                     MENU_SEARCH_CLEAR_BUTTON_BASE,
                     'relative',
-                    MENU_TOUCH_TARGET_BASE
+                    SUBMENU_TOUCH_TARGET
                   )}
                   data-slot='search-clear'
                   aria-label='Clear search'
@@ -472,7 +474,7 @@ export function SearchableSubmenu({
                         disabled={item.disabled}
                         className={cn(
                           MENU_ITEM_BASE,
-                          MENU_TOUCH_TARGET_BASE,
+                          SUBMENU_TOUCH_TARGET,
                           'cursor-pointer',
                           item.disabled && 'pointer-events-none opacity-50'
                         )}
@@ -674,7 +676,7 @@ export function SearchableList({
               className={cn(
                 MENU_SEARCH_CLEAR_BUTTON_BASE,
                 'relative',
-                MENU_TOUCH_TARGET_BASE
+                SUBMENU_TOUCH_TARGET
               )}
               data-slot='search-clear'
               aria-label='Clear search'
@@ -747,7 +749,7 @@ export function SearchableList({
               disabled={item.disabled}
               className={cn(
                 MENU_ITEM_BASE,
-                MENU_TOUCH_TARGET_BASE,
+                SUBMENU_TOUCH_TARGET,
                 'cursor-pointer',
                 item.disabled && 'pointer-events-none opacity-50'
               )}

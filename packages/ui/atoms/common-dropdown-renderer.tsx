@@ -197,7 +197,7 @@ export function SearchableContent({
             className={cn(
               MENU_SEARCH_CLEAR_BUTTON_BASE,
               MENU_TOUCH_TARGET_BASE,
-              'overflow-visible before:w-11'
+              'overflow-visible before:w-11 before:content-[""]'
             )}
             data-slot='common-dropdown-search-clear'
             aria-label='Clear search'

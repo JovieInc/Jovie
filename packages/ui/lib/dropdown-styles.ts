@@ -295,7 +295,7 @@ export const MENU_SEARCH_INPUT_BASE =
 // Keep compact menu visuals while giving every button the canonical 44px hit
 // container required by the design system touch-target invariant.
 export const MENU_TOUCH_TARGET_BASE =
-  'before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
+  'before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2';
 
 export const MENU_SEARCH_CLEAR_BUTTON_BASE =
   'absolute inset-y-0 end-1.5 my-auto inline-flex h-6 w-6 items-center justify-center rounded-full text-tertiary-token transition-colors duration-fast ease-interactive hover:bg-surface-2 hover:text-primary-token focus-visible:outline-none focus-visible:bg-surface-2 focus-visible:ring-1 focus-visible:ring-focus/35';
