@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 
 /**
  * The homepage v3 client layer. It renders nothing.
@@ -224,10 +224,35 @@ function startPaletteTyping(word: string, target: string): () => void {
   };
 }
 
+function capHomepageCookie() {
+  const root = document.documentElement;
+  if (window.innerWidth >= 768) {
+    root.style.removeProperty('--homepage-cookie-max');
+    return;
+  }
+  const screenCap = window.innerHeight * 0.15;
+  const shot = document.querySelector('.hv3-shot');
+  const pictureCap = shot
+    ? shot.getBoundingClientRect().height * 0.15
+    : screenCap;
+  root.style.setProperty(
+    '--homepage-cookie-max',
+    `${Math.min(screenCap, pictureCap)}px`
+  );
+}
+
 export function StageMotion({
   paletteQuery,
   paletteTarget,
 }: Readonly<{ paletteQuery: string; paletteTarget: string }>) {
+  useLayoutEffect(() => {
+    capHomepageCookie();
+    window.addEventListener('resize', capHomepageCookie);
+    return () => {
+      window.removeEventListener('resize', capHomepageCookie);
+      document.documentElement.style.removeProperty('--homepage-cookie-max');
+    };
+  }, []);
   useEffect(() => {
     const layout = () => {
       fitStages();

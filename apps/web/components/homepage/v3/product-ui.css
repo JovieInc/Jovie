@@ -462,8 +462,7 @@
   object-position: left top;
 }
 
-/* Keep the captured controls visible in the Releases and Profile chapters. */
-.hv3-releases .hv3-capture.imagery-stage__img,
+/* Keep the captured controls visible in the Profile chapter. */
 .hv3-profile .hv3-capture.imagery-stage__img {
   object-fit: contain;
   object-position: center;

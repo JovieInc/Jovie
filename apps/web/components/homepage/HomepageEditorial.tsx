@@ -18,8 +18,10 @@ import {
   CLAIM_PROFILE_STARTER_PROMPT,
   getClaimProfileIntent,
 } from '@/data/marketingCtaIntents';
+import { HeroArtistPage, HeroWorkspace } from './v3/HeroProduct';
 import { RealCapture } from './v3/RealCapture';
 import './v3/stage.css';
+import './v3/rest.css';
 import './v3/product-ui.css';
 import './v3/phone.css';
 import './v3/chapters.css';
@@ -103,18 +105,18 @@ function ChapterRule({
 }
 
 /**
- * Hero: the locked line beside the lede and actions, then Jovie for Mac shot
- * straight on, its release page lifted out of the window, standing in one
- * key light from above. No rings or glow blobs: hairline light, edge and shadow only.
+ * Hero: the locked line, the lede and one white button centred over one
+ * shot, lit by one off-centre light (JOV-17979). Computers show the app: the
+ * Work table with its open release, in live product code filled with the
+ * demo artist. Phones show that artist's page instead, never both at once.
+ * The window runs off the first screen and falls off into the black.
  */
 export function HomepageStoryHero({
   copy = HOMEPAGE_EDITORIAL_COPY.hero,
   headingId = 'home-hero-heading',
-  chapters = DEFAULT_CHAPTERS,
 }: Readonly<{
   copy?: HeroCopy;
   headingId?: string;
-  chapters?: readonly HomepageChapter[];
 }>) {
   const primary = resolveHomepageHeroPrimaryAction(copy);
   return (
@@ -134,78 +136,45 @@ export function HomepageStoryHero({
         >
           {lines(HOMEPAGE_EDITORIAL_COPY.hero.headline)}
         </h1>
-        <div className='hv3-hero__side'>
-          <p className='hv3-lede marketing-hero-subtitle'>{copy.subhead}</p>
-          <div className='hv3-ctas'>
-            <Link
-              href={primary.href}
-              prefetch={false}
-              className='hv3-btn hv3-btn--primary'
-              data-testid='homepage-primary-cta'
-              data-primary-action='true'
-            >
-              {primary.label}
-            </Link>
-            <Link
-              href={copy.secondaryHref}
-              prefetch={false}
-              className='hv3-btn hv3-btn--ghost'
-              data-testid='homepage-hero-live-profile'
-            >
-              {copy.secondaryAction}
-              <ArrowRight className='size-4' aria-hidden />
-            </Link>
-          </div>
-          {primary.showInviteNote ? (
-            <p className='hv3-mono hv3-hero__note'>{COPY.hero.note}</p>
-          ) : null}
+        <p className='hv3-lede marketing-hero-subtitle'>{copy.subhead}</p>
+        <div className='hv3-ctas'>
+          <Link
+            href={primary.href}
+            prefetch={false}
+            className='hv3-btn hv3-btn--primary'
+            data-testid='homepage-primary-cta'
+            data-primary-action='true'
+          >
+            {primary.label}
+          </Link>
+          <Link
+            href={copy.secondaryHref}
+            prefetch={false}
+            className='hv3-btn hv3-btn--ghost'
+            data-testid='homepage-hero-live-profile'
+          >
+            {copy.secondaryAction}
+            <ArrowRight className='size-4' aria-hidden />
+          </Link>
         </div>
+        {primary.showInviteNote ? (
+          <p className='hv3-mono hv3-hero__note'>{COPY.hero.note}</p>
+        ) : null}
       </div>
-      {/* Product mockups under the 3D camera: their boxes overlap by projection,
-          not by layout, so the DOM layout detectors skip them. */}
+      <div aria-hidden className='hv3-hero__light' />
       <div
-        className='hv3-stage hv3-stage--hero'
+        className='hv3-shot'
+        role='img'
+        aria-label={COPY.hero.windowLabel}
         data-dom-certification='ignore'
       >
-        {/* The key light: one Ion wedge from above the frame, falling onto the
-            selected release. The window stands in it; it shows only as haze
-            above the window and as spill below it. */}
-        <div aria-hidden className='hv3-keylight' />
-        <div
-          className='hv3-rig hv3-rig--hero'
-          role='img'
-          aria-label={COPY.hero.windowLabel}
-        >
-          <div className='hv3-window hv3-edge'>
-            <RealCapture
-              capture='releases'
-              decorative
-              priority
-              sizes='(min-width: 1024px) 70vw, 100vw'
-            />
-            <div className='hv3-sheen' />
-          </div>
-          {/* What a listener gets from the selected row: its release page,
-              on the third column, down to its first listen rows. */}
-          <div
-            aria-hidden
-            className='hv3-lift hv3-lift--page hv3-edge'
-            data-hv3-parallax
-          >
-            <div className='hv3-phone hv3-phone--hero'>
-              <RealCapture capture='releasePage' decorative priority />
-            </div>
-          </div>
+        <div className='hv3-shot__mac'>
+          <HeroWorkspace />
+        </div>
+        <div className='hv3-shot__phone'>
+          <HeroArtistPage />
         </div>
       </div>
-      <nav className='hv3-index' aria-label={COPY.chaptersLabel}>
-        {chapters.map(chapter => (
-          <a key={chapter.id} href={`#${chapter.anchor}`} className='hv3-mono'>
-            <b>{chapter.number}</b>
-            {chapter.label}
-          </a>
-        ))}
-      </nav>
     </section>
   );
 }

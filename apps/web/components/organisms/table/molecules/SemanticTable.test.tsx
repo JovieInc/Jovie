@@ -1,8 +1,22 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { TableCell } from '../atoms/TableCell';
 import { TableBody, TableHead, TableRoot, TableRow } from './SemanticTable';
+
+const rowModeCss = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), 'table-row-mode.css'),
+  'utf8'
+);
+
+beforeAll(() => {
+  const style = document.createElement('style');
+  style.textContent = rowModeCss;
+  document.head.appendChild(style);
+});
 
 describe('SemanticTable row geometry', () => {
   it('forwards the canonical dense row mode to the semantic table', () => {
@@ -20,10 +34,13 @@ describe('SemanticTable row geometry', () => {
     );
     const table = screen.getByRole('table');
     expect(table).toHaveAttribute('data-table-row-mode', 'dense');
-    expect(table.style.getPropertyValue('--table-row-height')).toBe('32px');
-    expect(table.style.getPropertyValue('--table-cell-content-height')).toBe(
-      '24px'
+    expect(table).not.toHaveAttribute('style');
+    expect(getComputedStyle(table).getPropertyValue('--table-row-height')).toBe(
+      '32px'
     );
+    expect(
+      getComputedStyle(table).getPropertyValue('--table-cell-content-height')
+    ).toBe('24px');
     expect(screen.getByRole('row')).toHaveClass('system-b-table-row-height');
     expect(screen.getByRole('cell')).toContainElement(
       screen.getByRole('button', { name: 'Copy token' })
@@ -42,7 +59,10 @@ describe('SemanticTable row geometry', () => {
     );
     const table = screen.getByRole('table');
     expect(table).toHaveAttribute('data-table-row-mode', 'dense');
-    expect(table.style.getPropertyValue('--table-row-height')).toBe('32px');
+    expect(table).not.toHaveAttribute('style');
+    expect(getComputedStyle(table).getPropertyValue('--table-row-height')).toBe(
+      '32px'
+    );
   });
 
   it('composes an axe-clean table with a header row', async () => {

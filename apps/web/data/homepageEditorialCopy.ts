@@ -1,5 +1,4 @@
 import {
-  featuredArtistPossessive,
   featuredArtistPossessiveTitle,
   HOMEPAGE_FEATURED_ARTIST,
 } from '@/data/demoArtists';
@@ -54,8 +53,10 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     secondaryAction: 'See a live profile',
     secondaryHref: TIM_WHITE_PROFILE.publicProfilePath,
     note: 'two fields · we email when your spot opens',
-    // Names what the real captures show: the releases list and The Deep End.
-    windowLabel: `Jovie for Mac: ${featuredArtistPossessive(HOMEPAGE_FEATURED_ARTIST)} Releases list, beside the release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
+    // Names what the hero shows (JOV-17979): the demo artist's work in the
+    // app on a computer, and the same artist's page on a phone.
+    windowLabel:
+      'Jovie on a computer: the Work table with Slow Weather open, and the creator’s page on a phone',
   },
   /** Chapter index (mono, lowercase, as approved). */
   chapters: ['profile', 'releases', 'waitlist'],

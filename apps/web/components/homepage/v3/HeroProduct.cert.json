@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "HeroWorkspace and HeroArtistPage take no props: they render the fixed demo catalog in data/homepageHeroProduct.ts, whose cover lookup throws at import for a missing cover, so there is no empty catalog to render.",
+    "partial": "Every demo release carries its title, kind, status, date and cover together in one typed record, so no row or panel field can be partially present.",
+    "long-content": "Titles are fixed demo data, and each title cell truncates with an ellipsis inside a fixed table layout, so no caller or record can lengthen what it lays out.",
+    "rtl-overflow": "The hero product is a decorative picture of the app inside a labeled role=img frame on an English-only marketing page; it carries no locale input to mirror."
+  }
+}

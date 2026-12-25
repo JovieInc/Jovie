@@ -36,6 +36,7 @@ function rect(left: number, top: number, width = 2, height = 2): DOMRect {
 afterEach(() => {
   vi.unstubAllGlobals();
   document.documentElement.classList.remove('hv3-motion');
+  document.documentElement.style.removeProperty('--homepage-cookie-max');
   document.body.innerHTML = '';
 });
 
@@ -66,6 +67,46 @@ describe('StageMotion', () => {
     window.dispatchEvent(new Event('resize'));
     expect(section.style.getPropertyValue('--hv3-z')).toBe('');
     document.documentElement.style.fontSize = '';
+  });
+
+  it('caps the cookie notice to the smaller of the screen and the picture on a phone', () => {
+    mockReducedMotion(false);
+    Object.defineProperty(window, 'innerWidth', {
+      value: 390,
+      configurable: true,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      value: 800,
+      configurable: true,
+    });
+    document.body.innerHTML = `<div class="hv3-shot"></div>`;
+    const shot = document.querySelector('.hv3-shot') as HTMLElement;
+    shot.getBoundingClientRect = () => rect(0, 0, 390, 200);
+    const { unmount } = render(
+      <StageMotion paletteQuery='releases' paletteTarget='Releases' />
+    );
+    expect(
+      document.documentElement.style.getPropertyValue('--homepage-cookie-max')
+    ).toBe('30px');
+
+    Object.defineProperty(window, 'innerWidth', {
+      value: 1440,
+      configurable: true,
+    });
+    window.dispatchEvent(new Event('resize'));
+    expect(
+      document.documentElement.style.getPropertyValue('--homepage-cookie-max')
+    ).toBe('');
+
+    Object.defineProperty(window, 'innerWidth', {
+      value: 390,
+      configurable: true,
+    });
+    window.dispatchEvent(new Event('resize'));
+    unmount();
+    expect(
+      document.documentElement.style.getPropertyValue('--homepage-cookie-max')
+    ).toBe('');
   });
 
   it('turns motion on, and off again on unmount', async () => {

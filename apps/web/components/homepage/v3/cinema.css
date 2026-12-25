@@ -2,16 +2,11 @@
  * Homepage v3 cinema layer. Tim (2026-11-08): "push on the image sections and
  * the flow between secitons for more frame.io cinematic quality and depth".
  *
- * 1. Horizon: the key light marks each chapter boundary as a faint accent
- *    line and a soft point, both fading into the black. No rule, no grid.
- * 2. Dolly: each chapter's stage travels up into the approved v3 pose as it
- *    enters, and the hero stage sinks back as the page leaves it, so the
- *    sections hand off in depth instead of cutting.
+ * Horizon: the key light marks each chapter boundary as a faint accent line
+ * and a soft point, both fading into the black. No rule, no grid.
  *
- * Transform and opacity only, scroll-driven (no script, no scroll hijack).
- * The rest state is the approved v3 frame: under prefers-reduced-motion, in
- * browsers without view timelines and in full-page stills the stages sit
- * exactly where v3 put them. Nothing animates to or from invisible.
+ * Nothing on the page is gated on scroll (JOV-16563): every section renders
+ * whole without JavaScript, at rest and in full-page captures.
  */
 
 /* ── Horizon ──────────────────────────────────────────────────────── */
@@ -64,70 +59,4 @@
   content: "";
   pointer-events: none;
   transform: translateX(-50%);
-}
-
-/* ── Timeline scope ───────────────────────────────────────────────── */
-
-/* view() binds to the nearest scroll container. overflow: hidden makes the
-   hero and each chapter one (with no scroll range), which would leave the
-   dolly and the copy reveals idle. overflow: clip clips the same edges
-   without creating a scroll container, so the timelines follow the page. */
-@supports (animation-timeline: view()) {
-  .hv3-hero,
-  .hv3-chapter {
-    overflow: clip;
-  }
-}
-
-/* ── Dolly (motion only) ──────────────────────────────────────────── */
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .hv3-stage--profile,
-    .hv3-stage--releases {
-      animation: hv3-dolly-in linear both;
-      animation-range: entry 5% cover 45%;
-      animation-timeline: view();
-    }
-
-    .hv3-stage--hero {
-      animation: hv3-recede linear forwards;
-      animation-range: exit 0% exit 100%;
-      animation-timeline: view();
-    }
-  }
-}
-
-@keyframes hv3-dolly-in {
-  from {
-    opacity: 0.4;
-    transform: translate3d(0, 4rem, 0) scale(0.94);
-  }
-}
-
-@keyframes hv3-recede {
-  to {
-    opacity: 0.5;
-    transform: translate3d(0, 6rem, 0) scale(0.96);
-  }
-}
-
-/* ── Falloff ──────────────────────────────────────────────────────── */
-
-/* The releases capture is Tim's real catalog: three rows, then empty list
-   down to the player. The empty half read as an unfinished app, so the frame
-   falls off into the black just past the last row (Tim, 2026-11-29: "fade to
-   the abuss... smooth suble always"). The rows end at 26% of the capture's
-   height: 35% of the hero window, 25% of the chapter plate. Percentages hold
-   under the stages' scale transforms.
-   Desktop widths only for now: below 64rem the falloff changes the phone and
-   tablet baselines, which move only with Tim's homepage approval. */
-@media (min-width: 64rem) {
-  .hv3-rig--hero .hv3-window {
-    mask-image: linear-gradient(180deg, black 42%, transparent 80%);
-  }
-
-  .hv3-releases .hv3-plate {
-    mask-image: linear-gradient(180deg, black 32%, transparent 66%);
-  }
 }

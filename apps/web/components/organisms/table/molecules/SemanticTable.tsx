@@ -4,8 +4,8 @@ import {
   presets,
   TABLE_CANONICAL_ROW_MODE,
   type TableRowMode,
-  tableRowModeStyle,
 } from '../table.styles';
+import './table-row-mode.css';
 
 export function TableRoot({
   children,
@@ -17,11 +17,7 @@ export function TableRoot({
   rowMode?: TableRowMode;
 }>) {
   return (
-    <table
-      className={className}
-      data-table-row-mode={rowMode}
-      style={tableRowModeStyle(rowMode)}
-    >
+    <table className={className} data-table-row-mode={rowMode}>
       {children}
     </table>
   );

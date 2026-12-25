@@ -1,0 +1,7 @@
+/* Cookie card on the first screen. The full rest sheet lands with sections 2–6. */
+@media (max-width: 47.9375rem) {
+  body:has(.home-viewport) .cookie-banner-card {
+    max-height: var(--homepage-cookie-max, 15svh);
+    overflow: auto;
+  }
+}

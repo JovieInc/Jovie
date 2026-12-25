@@ -68,6 +68,12 @@ describe('PublicPageShell', () => {
       MARKETING_PAGE_CONTRACTS['(home)/page.tsx'].primaryCta.href
     );
     expect(screen.queryByTestId('marketing-footer-cta')).toBeNull();
+    expect(container.querySelector('.homepage-header-logo')).toBeNull();
+    expect(
+      screen
+        .getByTestId('site-logo-link')
+        .querySelector('[data-wordmark-master]')
+    ).not.toBeNull();
   });
 
   it('renders children inside main#main-content with the header offset by default', () => {

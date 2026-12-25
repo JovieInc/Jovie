@@ -1,0 +1,14 @@
+[data-table-row-mode="dense"] {
+  --table-row-height: 32px;
+  --table-cell-content-height: 24px;
+}
+
+[data-table-row-mode="compact"] {
+  --table-row-height: 40px;
+  --table-cell-content-height: 32px;
+}
+
+[data-table-row-mode="list"] {
+  --table-row-height: 44px;
+  --table-cell-content-height: 36px;
+}
