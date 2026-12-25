@@ -826,6 +826,8 @@
   "lib/share/context.test.ts",
   "lib/sidebar-whats-new-card.test.ts",
   "lib/smart-link-mvp/artist-credits.server.test.ts",
+  "lib/smart-link-mvp/canonical-reuse.test.ts",
+  "lib/smart-link-mvp/canonical-route.test.ts",
   "lib/smart-link-mvp/create-link-album.test.ts",
   "lib/smart-link-mvp/create-link-identity.test.ts",
   "lib/smart-link-mvp/create-link.test.ts",
