@@ -106,7 +106,7 @@ describe('LibraryCatalogWaveformCell', () => {
     expect(cell).toHaveAttribute('aria-label', 'No verified audio preview yet');
     expect(cell).toHaveAttribute('title', 'No verified audio preview yet');
     expect(cell.querySelector('svg')).not.toBeInTheDocument();
-    expect(cell).toHaveTextContent('—');
+    expect(cell).toBeEmptyDOMElement();
     expect(cell).toHaveClass('h-6', 'w-40');
   });
 });

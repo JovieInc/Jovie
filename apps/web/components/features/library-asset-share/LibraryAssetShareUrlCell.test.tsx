@@ -26,6 +26,39 @@ describe('LibraryAssetShareUrlCell', () => {
     vi.restoreAllMocks();
   });
 
+  it('copies from the keyboard without displaying the URL or activating the row', async () => {
+    const user = userEvent.setup();
+    const write = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockResolvedValue(undefined);
+    const onRowClick = vi.fn();
+    const { container } = render(
+      <LibraryAssetShareUrlCell iconOnly asset={asset} share={share} />
+    );
+    document.body.addEventListener('click', onRowClick);
+    expect(container).toHaveTextContent(/^$/);
+    await user.tab();
+    expect(
+      screen.getByRole('button', { name: 'Copy share URL for Take Me Over' })
+    ).toHaveFocus();
+    await user.keyboard('{Enter}');
+    document.body.removeEventListener('click', onRowClick);
+    expect(write).toHaveBeenCalledWith(share.shareUrl);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it('leaves the copy slot empty for a revoked link', () => {
+    const { container } = render(
+      <LibraryAssetShareUrlCell
+        iconOnly
+        asset={asset}
+        share={{ ...share, tokenRevokedAt: '2026-01-01T00:00:00Z' }}
+      />
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container).toHaveTextContent(/^$/);
+  });
+
   it('shows the share URL without its scheme and copies the full URL', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

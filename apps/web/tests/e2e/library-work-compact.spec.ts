@@ -78,11 +78,67 @@ test('Work keeps all stages and filters visible beside an open song at 1369px', 
   await expect(photos).toHaveAccessibleName('Approved Photos');
   await expect(photos).toHaveAttribute('title', 'Approved Photos');
   await expect(photos.getByText('Approved Photos')).toHaveCSS('width', '1px');
-  const menu = work.getByRole('button', { name: 'Sort and View' });
+  const menu = work.getByRole('button', { name: 'Display' });
   const stageBox = await stages.boundingBox();
   const menuBox = await menu.boundingBox();
   if (!stageBox || !menuBox) throw new Error('Missing toolbar controls');
   expect(menuBox.y).toBeLessThan(stageBox.y + stageBox.height);
   await menu.click();
   await expect(page.getByRole('menuitem', { name: 'Grid View' })).toBeVisible();
+});
+
+test('Work reveals a bare copy icon without shifting the title', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1470, height: 860 });
+  await page.goto('/renders/surfaces/library-work');
+  const work = page.getByTestId('library-work-render-fixture');
+  const title = work.getByText('Night Ferry', { exact: true });
+  const copy = work.getByRole('button', {
+    name: 'Copy share URL for Night Ferry',
+    exact: true,
+  });
+  await expect(copy).toHaveCSS('opacity', '0');
+  await page.evaluate(() => document.fonts.ready);
+  const original = await title.boundingBox();
+  expect(original?.width).toBeGreaterThan(800);
+  await title.hover();
+  await expect(copy).toHaveCSS('opacity', '1');
+  await expect(copy).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  expect(await title.boundingBox()).toEqual(original);
+  await page.mouse.move(0, 0);
+  await expect(copy).toHaveCSS('opacity', '0');
+  await copy.focus();
+  await expect(copy).toHaveCSS('opacity', '1');
+  expect(await title.boundingBox()).toEqual(original);
+});
+
+test.describe('Work on touch screens', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('the action menu keeps Copy Link reachable without hover', async ({
+    page,
+  }) => {
+    await page.goto('/renders/surfaces/library-work');
+    const row = page
+      .getByRole('row')
+      .filter({ has: page.getByText('Night Ferry', { exact: true }) });
+    const actions = row.getByRole('button', { name: 'More actions' });
+    await expect(actions).toBeInViewport();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          async writeText(value: string) {
+            document.body.dataset.copied = value;
+          },
+        },
+      });
+    });
+    await actions.tap();
+    await page.getByPlaceholder('Search actions').fill('Copy Link');
+    await page.getByRole('menuitem', { name: /Smart Link .*Copy Link$/ }).tap();
+    await expect(page.locator('body')).toHaveAttribute(
+      'data-copied',
+      /\/renders\/streams-latest$/
+    );
+  });
 });

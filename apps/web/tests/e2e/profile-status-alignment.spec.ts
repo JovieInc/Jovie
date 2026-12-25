@@ -37,3 +37,35 @@ test('Profile status text shares its heading edge and row center', async ({
   );
   expect(Math.max(...offsets)).toBeLessThanOrEqual(1);
 });
+
+test('Profile leaves room for Beatport and aligns its heading on phones', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/renders/surfaces/presence-connections');
+  const workspace = page.getByTestId('presence-connections-render-fixture');
+  const table = workspace.getByRole('table');
+  const platform = table.getByText('Beatport', { exact: true }).first();
+  await expect(platform).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const { fits, edge } = await platform.evaluate(node => {
+    const label = node.closest('[data-testid="presence-page-identity"]');
+    const content = node.closest('[data-table-cell-content]');
+    if (!label || !content) throw new Error('Missing identity cell');
+    return {
+      fits:
+        node.getBoundingClientRect().right <=
+        label.getBoundingClientRect().right,
+      edge: content.getBoundingClientRect().left,
+    };
+  });
+  expect(fits).toBe(true);
+  const heading = table.getByText('Profile', { exact: true });
+  const left = await heading.evaluate(
+    node => node.getBoundingClientRect().left
+  );
+  expect(Math.abs(left - edge)).toBeLessThanOrEqual(1);
+  await expect(
+    workspace.getByRole('button', { name: 'Review Suggestions', exact: true })
+  ).toBeVisible();
+});

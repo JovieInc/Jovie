@@ -20,7 +20,6 @@ import {
 import {
   Check,
   ChevronDown,
-  Columns3,
   ExternalLink,
   FileAudio2,
   FileText,
@@ -186,6 +185,7 @@ import { capitalizeFirst } from '@/lib/utils/string-utils';
 import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
 import { buildLibraryAddOptions, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
+  LIBRARY_ACTION_CELL_CLASS,
   LIBRARY_CATALOG_ROW_MODE,
   LIBRARY_CATALOG_SKELETON_CONFIG,
   LIBRARY_LIST_ROW_MODE,
@@ -194,7 +194,7 @@ import {
 } from './LibraryLoadingState';
 import { LibraryMediaThumbnail } from './LibraryMediaThumbnail';
 import * as MediaViewer from './LibraryMediaViewer';
-import { SortDropdown, ViewToggle } from './LibraryViewControls';
+import { DisplayDropdown, ViewToggle } from './LibraryViewControls';
 import {
   libraryProviderLabels,
   useLibraryAppliedFilters,
@@ -644,7 +644,7 @@ const LibraryEntityActionCell = memo(function LibraryEntityActionCell({
   );
 });
 
-function createLibraryActionColumn(metaClassName: string) {
+function createLibraryActionColumn() {
   return libraryColumnHelper.display({
     id: 'actions',
     header: 'Actions',
@@ -653,7 +653,7 @@ function createLibraryActionColumn(metaClassName: string) {
     minSize: 40,
     enableSorting: false,
     meta: {
-      className: metaClassName,
+      className: LIBRARY_ACTION_CELL_CLASS,
       headerVisibility: 'sr-only',
       actionVisibility: 'contextual',
     },
@@ -667,12 +667,12 @@ function createLibraryActionColumn(metaClassName: string) {
 // entity-action context.
 export const LIBRARY_CATALOG_COLUMNS = [
   ...LIBRARY_CATALOG_TABLE_COLUMNS,
-  createLibraryActionColumn('w-10 pl-1 pr-2'),
+  createLibraryActionColumn(),
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
 
 export const LIBRARY_CATALOG_SCAN_COLUMNS = [
   ...LIBRARY_CATALOG_DEFAULT_COLUMNS,
-  createLibraryActionColumn('w-10 pl-1 pr-2'),
+  createLibraryActionColumn(),
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
 
 export const LIBRARY_TABLE_COLUMNS = [
@@ -680,10 +680,10 @@ export const LIBRARY_TABLE_COLUMNS = [
     id: 'release',
     header: 'Item',
     cell: ({ row }) => <ReleaseCell asset={row.original} />,
-    minSize: 220,
+    minSize: 260,
     size: 9999,
     enableSorting: false,
-    meta: { className: alignment.workspaceSeamX, primary: true, minWidth: 220 },
+    meta: { className: alignment.workspaceSeamX, primary: true, minWidth: 260 },
   }),
   libraryColumnHelper.display({
     id: 'releaseDate',
@@ -727,25 +727,25 @@ export const LIBRARY_TABLE_COLUMNS = [
   }),
   libraryColumnHelper.display({
     id: 'shareUrl',
-    header: 'Share URL',
+    header: 'Copy Link',
     cell: ({ row }) => (
       <LibraryAssetShareUrlCell
+        iconOnly
         asset={row.original}
         share={row.original.share}
       />
     ),
-    size: 220,
-    minSize: 180,
+    size: 40,
+    minSize: 40,
     enableSorting: false,
     meta: {
       className: 'px-2',
       priority: 1,
-      minWidth: 220,
-      // No compact form: a folded URL crowds the title out on narrow rows;
-      // sharing lives in the row menu and the inspector.
+      minWidth: 40,
+      headerVisibility: 'sr-only',
     },
   }),
-  createLibraryActionColumn('w-10 pl-1 pr-2'),
+  createLibraryActionColumn(),
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
 
 const STAGE_TABS = ['all', ...LIBRARY_LIFECYCLE_STAGES] as const;
@@ -1413,28 +1413,22 @@ function LibraryToolbar({
       }
       view={
         <>
-          <SortDropdown
+          <DisplayDropdown
             sortLabels={SORT_LABELS}
             className={LIBRARY_DESKTOP_ICON_CONTROL_DENSITY_CLASS}
             sort={sort}
             onSort={onSort}
             compactView={compact ? { view, onView } : undefined}
+            columns={
+              view === 'table'
+                ? { expanded: expandedColumns, onChange: onExpandedColumns }
+                : undefined
+            }
           />
           {view === 'grid' ? (
             <GridDensityToggle
               density={gridDensity}
               onDensity={onGridDensity}
-            />
-          ) : null}
-          {view === 'table' ? (
-            <PageToolbarActionButton
-              label='More Columns'
-              icon={<Columns3 className={PAGE_TOOLBAR_ICON_CLASS} />}
-              iconOnly
-              active={expandedColumns}
-              onClick={() => onExpandedColumns(!expandedColumns)}
-              tooltipLabel='Show technical and distribution columns when space permits'
-              ariaLabel='More Columns'
             />
           ) : null}
           {compact ? null : <ViewToggle view={view} onView={onView} />}
@@ -1773,7 +1767,10 @@ function useLibraryTableRowState(selectedId: string | null) {
   );
   const getRowClassName = useCallback(
     (asset: LibraryReleaseAsset) =>
-      asset.id === selectedId ? 'system-b-library-table-row-selected' : '',
+      cn(
+        'group',
+        asset.id === selectedId && 'system-b-library-table-row-selected'
+      ),
     [selectedId]
   );
 

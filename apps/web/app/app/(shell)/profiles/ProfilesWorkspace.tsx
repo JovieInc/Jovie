@@ -1864,7 +1864,7 @@ function ProfilesWorkspaceContent({
                 label={
                   showSuggestions
                     ? 'Close Suggestions'
-                    : suggestedCount === null
+                    : !suggestedCount
                       ? 'Review Suggestions'
                       : `Review Suggestions (${suggestedCount})`
                 }

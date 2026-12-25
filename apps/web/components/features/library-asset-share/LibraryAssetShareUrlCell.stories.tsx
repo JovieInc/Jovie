@@ -68,3 +68,24 @@ export const RtlArabicTitle: Story = {
   args: { asset: { ...ASSET, title: 'منتصف الليل' } },
   decorators: [withRtlDocument],
 };
+
+/** A released work without a share page can still copy its smart link. */
+export const MissingSharePage: Story = {
+  args: {
+    iconOnly: true,
+    asset: {
+      ...ASSET,
+      status: 'released',
+      smartLinkPath: '/renders/streams-latest',
+    },
+    share: null,
+  },
+  decorators: [
+    Story => (
+      <div className='group flex items-center justify-between'>
+        {ASSET.title}
+        <Story />
+      </div>
+    ),
+  ],
+};
