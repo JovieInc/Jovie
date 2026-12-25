@@ -103,6 +103,10 @@
       "required": [],
       "optional": "Default-off flag; unset keeps the artist-daily-snapshots cron a no-op."
     },
+    "AUTH_OTP_DELIVERY_ENABLED": {
+      "required": [],
+      "optional": "Only true in production enables sign-in delivery tracking and automatic repair."
+    },
     "AUTH_APPLE_CLIENT_ID": { "required": ["production", "preview"] },
     "AUTH_APPLE_KEY_ID": { "required": ["production", "preview"] },
     "AUTH_APPLE_PRIVATE_KEY": { "required": ["production", "preview"] },
