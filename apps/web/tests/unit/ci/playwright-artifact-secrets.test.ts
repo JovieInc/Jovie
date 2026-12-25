@@ -122,14 +122,13 @@ const unguardedProducerCommands = new Map([
     },
   ],
 ]);
-// Producer jobs whose safe uploads predate the staged-producer receipt.
 const producerStageExempt = new Set([
   'ci.yml:ci-profile-admission-browser',
   'nightly-testing-agent.yml:mutation-hotspots',
   'screenshots.yml:generate',
 ]);
-// Jobs that must keep the receipt even if their uploads move elsewhere.
 const producerStageRequired = [
+  'staging-release-pictures.yml:pictures',
   ...'ci-fast-remaining-shards ci-visual-snapshot-homepage ci-visual-marketing-dom ci-visual-marketing-routes ci-build-layout ci-storybook-surfaces ci-layout-guard ci-mobile-overflow ci-lighthouse-pr ci-lighthouse-dashboard-pr ci-a11y ci-a11y-authed ci-e2e-smoke ci-profile-viewport-sweep ci-admin-smoke ci-e2e-tests ci-smoke-required'
     .split(' ')
     .map(job => `ci.yml:${job}`),
@@ -166,6 +165,7 @@ const imageAllowedJobs = new Set([
   'postdeploy-probes.yml:product-crawl',
   'product-crawl.yml:crawl',
   'screenshots.yml:generate',
+  'staging-release-pictures.yml:pictures',
   'synthetic-monitoring.yml:synthetic-test',
   'visual-regression.yml:visual-regression',
   // Founder-approved homepage-*.png only, same render as the compare job.

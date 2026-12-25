@@ -4,6 +4,10 @@ import { TooltipProvider } from '@jovie/ui';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  QueryProvider,
+  resetBrowserQueryClientForTests,
+} from '@/components/providers/QueryProvider';
 import { APP_ROUTES } from '@/constants/routes';
 import { TASK_BOARD_STATUSES } from '@/lib/tasks/task-board';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
@@ -17,6 +21,10 @@ import {
 import {
   created,
   existingTasks,
+  getRenderedTaskIds,
+  getRowMenuItems,
+  openTask,
+  queryTaskRow,
   ShellIndexHarness,
   submitDraft,
 } from './tasks-shell-index-harness';
@@ -165,7 +173,13 @@ vi.mock('@jovie/ui', async () => {
   };
 });
 
-const mockCreateTask = vi.fn();
+const { mockCreateTask, mockUseCreate } = vi.hoisted(() => ({
+  mockCreateTask: vi.fn(),
+  mockUseCreate: vi.fn(),
+}));
+vi.mock('@/app/app/(shell)/dashboard/tasks/task-actions', () => ({
+  createTask: mockCreateTask,
+}));
 const mockDeleteTask = vi.fn();
 const mockUpdateTask = vi.fn();
 const mockUpdateTaskAsync = vi.fn();
@@ -210,48 +224,6 @@ function createMockTaskBoardResult(
     }),
     totalCount: tasks.length,
   };
-}
-
-function queryTaskRow(taskId: string) {
-  return screen.queryByTestId(`task-line-row-${taskId}`);
-}
-
-function revealTaskRow(task: TaskView) {
-  if (queryTaskRow(task.id)) return;
-  const doneToggle = screen.queryByRole('button', { name: /^\d+ Done$/ });
-  if (doneToggle && doneToggle.getAttribute('aria-expanded') !== 'true') {
-    fireEvent.click(doneToggle);
-  }
-}
-
-function openTask(task: TaskView = mockTaskTwo) {
-  revealTaskRow(task);
-  const row = queryTaskRow(task.id);
-  if (!row) throw new Error(`Task row ${task.id} is not rendered`);
-  act(() => {
-    fireEvent.click(within(row).getAllByRole('button')[0]!);
-  });
-}
-
-function getRenderedTaskIds() {
-  return screen
-    .queryAllByTestId(/^task-line-row-/)
-    .map(row => row.dataset.testid?.replace('task-line-row-', ''));
-}
-
-function getRowMenuItems(task: TaskView) {
-  revealTaskRow(task);
-  const row = queryTaskRow(task.id);
-  if (!row) return [];
-  return within(row)
-    .queryAllByRole('button')
-    .filter(button => button.dataset.menuItemId)
-    .map(button => ({
-      id: button.dataset.menuItemId,
-      label: button.textContent ?? '',
-      destructive: button.dataset.destructive === 'true',
-      onClick: () => fireEvent.click(button),
-    }));
 }
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
@@ -367,10 +339,7 @@ vi.mock('@/lib/queries/useTasksQuery', () => ({
 }));
 
 vi.mock('@/lib/queries/useTaskMutations', () => ({
-  useCreateTaskMutation: () => ({
-    mutateAsync: mockCreateTask,
-    isPending: false,
-  }),
+  useCreateTaskMutation: mockUseCreate,
   useDeleteTaskMutation: () => ({
     mutate: mockDeleteTask,
     mutateAsync: mockDeleteTask,
@@ -502,10 +471,6 @@ vi.mock('@/components/atoms/table-action-menu/TableActionMenu', () => ({
   ),
 }));
 
-vi.mock('@/components/organisms/release-sidebar', () => ({
-  ReleaseSidebar: () => null,
-}));
-
 import { preloadRichTextEditor } from '@/components/organisms/RichTextEditor.lazy';
 import { HeaderSearchSurfaceFromContext } from '@/components/shell/HeaderSearchSurfaceFromContext';
 import {
@@ -582,6 +547,7 @@ describe('TasksPageClient', () => {
     vi.useFakeTimers();
     editorTestState.real = false;
     mockCreateTask.mockReset();
+    mockUseCreate.mockReturnValue({ isPending: false });
     mockDeleteTask.mockReset();
     mockUpdateTask.mockReset();
     mockUpdateTaskAsync.mockReset().mockResolvedValue(undefined);
@@ -653,10 +619,19 @@ describe('TasksPageClient', () => {
 
   describe('sidebar index always on (JOV-17988, Dec 24)', () => {
     const openSidebar = { state: 'open', isMobile: false } as const;
+    beforeEach(async () => {
+      const real = await vi.importActual<
+        typeof import('@/lib/queries/useTaskMutations')
+      >('@/lib/queries/useTaskMutations');
+      mockUseCreate.mockImplementation(real.useCreateTaskMutation);
+    });
+    afterEach(resetBrowserQueryClientForTests);
     const shellPage = () => (
-      <ShellIndexHarness sidebar={openSidebar}>
-        <TasksPageClient />
-      </ShellIndexHarness>
+      <QueryProvider>
+        <ShellIndexHarness sidebar={openSidebar}>
+          <TasksPageClient />
+        </ShellIndexHarness>
+      </QueryProvider>
     );
     const index = () => screen.getByTestId('shell-index');
     const documentTitle = () =>
@@ -733,18 +708,35 @@ describe('TasksPageClient', () => {
       expect(indexRowIds()).toContain(created.id);
     });
 
-    it('keeps the draft and previous selection without a fake row on failure', async () => {
-      mockCreateTask.mockRejectedValue(new Error('offline'));
-      render(shellPage());
-      const before = indexRowIds();
-      await submitDraft('Create');
-      expect(mockToastError).toHaveBeenCalledWith("Couldn't create task");
-      expect(indexRowIds()).toEqual(before);
-      expect(screen.getByLabelText('New Task Name')).toHaveValue(created.title);
-      expect(screen.getByLabelText('Task Title')).toHaveValue(
-        mockTaskTwo.title
-      );
-    });
+    it.each(['Enter', 'Create'] as const)(
+      'retains the draft and selection on failed %s, then retries once',
+      async method => {
+        mockCreateTask
+          .mockRejectedValueOnce(new Error('offline'))
+          .mockResolvedValueOnce(created);
+        render(shellPage());
+        const before = indexRowIds();
+        await submitDraft(method);
+        expect(mockToastError).toHaveBeenCalledTimes(1);
+        expect(mockToastError).toHaveBeenCalledWith("Couldn't create task");
+        expect(indexRowIds()).toEqual(before);
+        expect(screen.getByLabelText('New Task Name')).toHaveValue(
+          created.title
+        );
+        expect(screen.getByLabelText('Task Title')).toHaveValue(
+          mockTaskTwo.title
+        );
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+        });
+        expect(mockCreateTask).toHaveBeenCalledTimes(2);
+        expect(mockCreateTask).toHaveBeenLastCalledWith({
+          title: created.title,
+        });
+        expect(screen.getByLabelText('Task Title')).toHaveValue(created.title);
+        expect(mockToastError).toHaveBeenCalledTimes(1);
+      }
+    );
 
     it('opens the first task as the document with the list in the sidebar and no Back', () => {
       mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];

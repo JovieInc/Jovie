@@ -14,15 +14,9 @@
  * Pure module: no I/O. Persistence lives in `claim-verification.server.ts`.
  */
 
-/**
- * The one config value. At or above this many Spotify followers, a claim goes
- * to pending verification instead of instant self-serve.
- *
- * Ship now: 50k (taste default; Tim may override). Re-evaluate when
- * pending_verification requests exceed 20 a week or a below-threshold
- * impersonation is reported. Then: automate proof (Spotify for Artists /
- * OAuth) rather than only moving this number.
- */
+/** At or above this follower count, hold the artist for verification. */
+// Revisit after 20 pending requests per week or a below-threshold impersonation.
+// Prefer automated Spotify or OAuth proof over moving the threshold.
 export const CLAIM_VERIFICATION_REACH_THRESHOLD = 50_000;
 
 export const CLAIM_VERIFICATION_REACH_SIGNAL = 'spotify_followers' as const;
@@ -385,6 +379,12 @@ export function isRecordBlockingPublication(
 }
 export function isProofBlockingPublication(settings: unknown): boolean {
   return isRecordBlockingPublication(readClaimVerification(settings));
+}
+
+// A private page awaiting review has finished setup, even for paid requests.
+export function isPublicationPending(settings: unknown): boolean {
+  const record = readClaimVerification(settings);
+  return isClaimVerificationOpen(record) || isRecordBlockingPublication(record);
 }
 
 /** Disputed pages stay public but take no owner writes until a human decides. */

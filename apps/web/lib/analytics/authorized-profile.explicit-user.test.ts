@@ -12,9 +12,6 @@ vi.mock('@/lib/auth/cached', () => ({
     return { userId: null };
   },
 }));
-vi.mock('@/lib/claim/claim-verification', () => ({
-  isProofBlockingPublication: () => false,
-}));
 vi.mock('@/lib/db/client', () => ({
   logDbError: vi.fn(),
   logDbInfo: vi.fn(),

@@ -287,20 +287,20 @@ test('update N always drafts from PR N diff and title, even in another checkout'
       return okText('');
     }
     if (args[0] === 'api')
-      return ok({
-        workflow_runs: runReads++ ? freshRuns(pr, 3) : freshRuns(pr, 1),
-      });
+      return ok({ workflow_runs: freshRuns(pr, runReads++ ? 3 : 1) });
     throw new Error(`unexpected ${args.join(' ')}`);
   };
   const code = await main(['update', '42'], x => out.push(x), {
     github,
-    execute: fakeDiffRunner,
+    execute: (command, args) => {
+      assert.ok(!args.includes('admit'), 'repairs bypass admission');
+      return fakeDiffRunner(command, args);
+    },
     diagnose: () => {},
     pause: async () => {},
   });
   assert.equal(code, 0, out.join('\n'));
-  // The drafted body differs from the live one, so the update emits exactly
-  // one PATCH (one edited event, one Source Validation flight; JOV-10354).
+  // One body change fires one edited event (JOV-10354).
   assert.equal(edits.length, 1);
   assert.match(edits[0], /Changes: apps\/web\/lib\/target/);
   assert.match(edits[0], /pr-open-target: JovieInc\/Jovie#42/);
