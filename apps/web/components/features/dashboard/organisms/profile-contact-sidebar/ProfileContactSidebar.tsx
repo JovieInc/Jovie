@@ -33,6 +33,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { ProfilePaySurface } from '@/features/dashboard/molecules/ProfilePaySurface';
 import { useEmailSignatureMenuAction } from '@/features/dashboard/molecules/useEmailSignatureMenuAction';
 import { getPlatformCategory } from '@/features/dashboard/organisms/links/utils/platform-category';
+import { PageErrorState } from '@/features/feedback/PageErrorState';
 import { buildSignatureInputFromProfile } from '@/lib/email-signature/profile-input';
 import {
   beginPreviewPanelEdit,
@@ -281,7 +282,17 @@ export function ProfileContactSidebar({
     hideMinimalHeaderBar: true,
   } as const;
   const { previewData, setPreviewData } = usePreviewPanelData();
-  const { selectedProfile } = useDashboardData();
+  const { selectedProfile, dashboardLoadError } = useDashboardData();
+  const [previewTimedOut, setPreviewTimedOut] = useState(false);
+  const waitingForPreview = isOpen && !previewData && !dashboardLoadError;
+  useEffect(() => {
+    if (!waitingForPreview) {
+      setPreviewTimedOut(false);
+      return;
+    }
+    const timer = globalThis.setTimeout(() => setPreviewTimedOut(true), 10_000);
+    return () => globalThis.clearTimeout(timer);
+  }, [waitingForPreview]);
 
   const router = useRouter();
   const pathname = usePathname();
@@ -1188,16 +1199,31 @@ export function ProfileContactSidebar({
 
   // Show skeleton sidebar until preview data loads (prevents CLS)
   if (!previewData) {
+    const failed = dashboardLoadError || previewTimedOut;
     return (
       <EntitySidebarShell
         {...railProps}
         ariaLabel='Profile Contact'
-        data-testid='profile-contact-sidebar-skeleton'
+        data-testid={
+          failed
+            ? 'profile-contact-sidebar-error'
+            : 'profile-contact-sidebar-skeleton'
+        }
         showMobileDismissal
         contentBleed
       >
         {emailSignatureModal}
-        {mode === 'view' ? <ProfileBentoSkeleton /> : <ProfileEditorSkeleton />}
+        {failed ? (
+          <PageErrorState
+            title='Your profile couldn’t load'
+            message='Reload the page to try again.'
+            actionLabel='Reload page'
+          />
+        ) : mode === 'view' ? (
+          <ProfileBentoSkeleton />
+        ) : (
+          <ProfileEditorSkeleton />
+        )}
       </EntitySidebarShell>
     );
   }
