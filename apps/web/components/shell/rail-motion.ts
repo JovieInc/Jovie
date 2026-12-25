@@ -77,13 +77,10 @@ export const SHELL_RAIL_STAGE_CONTROLS =
 export const SHELL_RAIL_LABEL =
   'max-w-full overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform] duration-cinematic ease-cinematic motion-reduce:transition-none group-data-[collapsible=icon]:max-w-0 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:-translate-x-1.5 group-data-[collapsible=icon]:pointer-events-none';
 
-/**
- * Staged exit for labels inside single-column collapsed grids: absolute
- * positioning pulls the label out of the (already collapsed) grid flow so it
- * cannot wrap to a phantom second row, while opacity + travel still stage.
- */
+// Contextual navigation is a fixed column. Keep labels accessible without
+// occupying a second grid track or animating through the adjacent list.
 export const SHELL_RAIL_LABEL_OVERLAY =
-  'transition-[opacity,transform] duration-cinematic ease-cinematic motion-reduce:transition-none group-data-sidebar-contextual-rail:absolute group-data-sidebar-contextual-rail:opacity-0 group-data-sidebar-contextual-rail:-translate-x-1.5 group-data-sidebar-contextual-rail:pointer-events-none';
+  'group-data-sidebar-contextual-rail:absolute group-data-sidebar-contextual-rail:opacity-0 group-data-sidebar-contextual-rail:-translate-x-1.5 group-data-sidebar-contextual-rail:pointer-events-none';
 
 /**
  * Staged exit for block-level rail labels (section headers): height and
