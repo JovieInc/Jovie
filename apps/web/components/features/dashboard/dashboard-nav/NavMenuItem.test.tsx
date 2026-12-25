@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { getSidebarNavRowClassName } from '@/components/shell/SidebarNavItem';
 import { NAV_SHORTCUTS } from '@/lib/keyboard-shortcuts';
 import { chatNavItem } from './config';
-import { NavMenuItem } from './NavMenuItem';
+import { NavMenuInteractiveElement, NavMenuItem } from './NavMenuItem';
 
 vi.mock('@/lib/desktop/electron-bridge', () => ({
   useIsElectronRuntime: () => false,
@@ -20,6 +20,29 @@ function readWebSource(sourcePath: string): string {
 }
 
 describe('NavMenuItem', () => {
+  it('renders a current phone link without desktop shortcut or pending state', () => {
+    render(
+      <NavMenuInteractiveElement
+        item={{
+          id: 'library',
+          name: 'Work',
+          href: '/app/library',
+          icon: Music,
+        }}
+        isActive
+        className='min-h-11'
+        onLinkClick={vi.fn()}
+      >
+        Work
+      </NavMenuInteractiveElement>
+    );
+    const link = screen.getByRole('link', { name: 'Work' });
+    expect(link).toHaveAttribute('href', '/app/library');
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).not.toHaveAttribute('aria-keyshortcuts');
+    expect(link).not.toHaveAttribute('aria-busy');
+  });
+
   it('keeps shortcut metadata on the link and puts the visual label in its badge slot', () => {
     render(
       <NavMenuItem

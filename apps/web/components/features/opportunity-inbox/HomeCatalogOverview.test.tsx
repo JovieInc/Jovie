@@ -43,6 +43,17 @@ describe('HomeCatalogOverview', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('keeps the sticky question field after all metrics inside the catalog scroll area', () => {
+    render(<HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />);
+    const form = screen.getByLabelText('Ask Jovie').closest('form');
+    const catalog = screen.getByTestId('opportunity-inbox-empty-state');
+    expect(catalog.lastElementChild).toBe(form);
+    expect(form).toHaveClass('sticky');
+    expect(form?.previousElementSibling).toContainElement(
+      screen.getByText('Link Clicks')
+    );
+  });
+
   it('lists what waits, what Jovie is doing and the last 30 days', () => {
     render(<HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />);
 
