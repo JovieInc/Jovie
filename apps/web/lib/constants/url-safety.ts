@@ -2,25 +2,9 @@
  * Canonical low-level URL safety constants shared across validation surfaces.
  */
 
-export const PRIVATE_IP_PATTERNS = [
-  /^127\./,
-  /^10\./,
-  /^172\.(1[6-9]|2\d|3[0-1])\./,
-  /^192\.168\./,
-  /^169\.254\./,
-  /^0\./,
-  /^::1$/,
-  /^::ffff:/i,
-  /^fc[\da-f]{2}:/i,
-  /^fd[\da-f]{2}:/i,
-  /^fe80:/i,
-  /^::ffff:(127\.|10\.|172\.(1[6-9]|2\d|3[0-1])\.|192\.168\.)/i,
-  /^\[::1\]$/,
-  /^\[::ffff:/i,
-  /^\[fe80:/i,
-  /^\[fc[\da-f]{2}:/i,
-  /^\[fd[\da-f]{2}:/i,
-] as const;
+import ipaddr from 'ipaddr.js';
+
+const GLOBAL_UNICAST = ipaddr.IPv6.parseCIDR('2000::/3');
 
 export const BLOCKED_HOSTNAMES = new Set([
   'localhost',
@@ -45,6 +29,22 @@ export const METADATA_HOSTNAMES = new Set([
   'metadata.google.internal',
 ]);
 
+/** Exclude non-public IP literals. Hostnames are checked separately. */
 export function isPrivateIpAddress(hostname: string): boolean {
-  return PRIVATE_IP_PATTERNS.some(pattern => pattern.test(hostname));
+  if (!hostname.includes(':')) {
+    return (
+      ipaddr.IPv4.isValidFourPartDecimal(hostname) &&
+      ipaddr.IPv4.parse(hostname).range() !== 'unicast'
+    );
+  }
+
+  // URL.hostname brackets IPv6. A scope identifier does not change the address.
+  const literal =
+    hostname.startsWith('[') && hostname.endsWith(']')
+      ? hostname.slice(1, -1)
+      : hostname;
+  const [ip] = literal.split('%', 1);
+  if (!ipaddr.IPv6.isValid(ip)) return false;
+  const address = ipaddr.IPv6.parse(ip);
+  return !(address.match(GLOBAL_UNICAST) && address.range() === 'unicast');
 }
