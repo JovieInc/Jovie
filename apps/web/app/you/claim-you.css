@@ -133,8 +133,27 @@
   pointer-events: none;
 }
 
+.claim-you-screen-hero::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: 90px;
+  pointer-events: none;
+  background:
+    url("/img/claim-page/hero-edge-fade.png") center / 100% 100% no-repeat;
+}
+
 .claim-you-screen-hero::after {
   background: url("/img/claim-page/hero-fade.png") center / 100% 100% no-repeat;
+}
+
+@media (max-width: 767px) {
+  .claim-you-screen-hero::after {
+    background-image: url("/img/claim-page/hero-fade-phone.png");
+  }
 }
 
 .claim-you-screen-hero .claim-you-product {
@@ -276,7 +295,9 @@
 }
 
 .claim-you-search .claim-you-search-results {
-  top: calc(100% + 2.35rem);
+  position: static;
+  top: auto;
+  max-height: none;
 }
 
 .claim-you-search-control {
@@ -330,6 +351,12 @@
 .claim-you-close::after {
   background:
     url("/img/claim-page/close-fade.png") center / 100% 100% no-repeat;
+}
+
+@media (min-width: 768px) {
+  .claim-you-close::after {
+    background-image: url("/img/claim-page/close-fade-desktop.png");
+  }
 }
 
 .claim-you-close .claim-you-backdrop img {
@@ -399,6 +426,11 @@
   .claim-you-signup-crop img {
     margin-top: -36px;
     margin-bottom: -22px;
+  }
+
+  .claim-you-screen-signup .claim-you-screen-inner {
+    align-content: center;
+    gap: 3.75rem;
   }
 
   .claim-you-close {
@@ -476,6 +508,16 @@
     display: block;
     max-width: 22.5rem;
     text-wrap: balance;
+  }
+
+  .claim-you-screen-signup .claim-you-body,
+  .claim-you-screen-release .claim-you-body {
+    max-width: 21.5rem;
+    text-wrap: pretty;
+  }
+
+  .claim-you-close .claim-you-backdrop img {
+    transform: translateY(43%);
   }
 
   .claim-you-product img,

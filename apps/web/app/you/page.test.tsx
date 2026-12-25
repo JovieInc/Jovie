@@ -81,7 +81,10 @@ describe('/you claim page', () => {
     expect(source).toContain('claim-you-release-crop');
     expect(source).toContain('radial-gradient');
     expect(source).toContain('hero-fade.png');
+    expect(source).toContain('hero-fade-phone.png');
+    expect(source).toContain('hero-edge-fade.png');
     expect(source).toContain('close-fade.png');
+    expect(source).toContain('close-fade-desktop.png');
     expect(source).toContain('var(--color-bg-base)');
     expect(source).toContain('getPublicPriceClaim');
     expect(source).toContain('FREE_CLAIM.displayName');

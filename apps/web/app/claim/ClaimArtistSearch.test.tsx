@@ -342,7 +342,7 @@ describe('ClaimArtistSearch', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('opens page-layout results under the field without moving the create link', async () => {
+  it('opens page-layout results under the field and above the create link', async () => {
     respondWith(RESULTS);
     const { container } = render(
       <ClaimArtistSearchPageProvider>
@@ -352,7 +352,6 @@ describe('ClaimArtistSearch', () => {
     const create = screen.getByRole('link', {
       name: 'Not on Spotify? Create your profile',
     });
-    const before = create.getBoundingClientRect();
 
     await userEvent
       .setup()
@@ -361,9 +360,10 @@ describe('ClaimArtistSearch', () => {
         'artist'
       );
     const results = await screen.findByTestId('claim-artist-results');
+    const list = results.closest('.claim-you-search-results');
 
-    expect(results.parentElement).toHaveClass('claim-you-search-results');
-    expect(create.getBoundingClientRect().top).toBe(before.top);
+    expect(list).toHaveClass('claim-you-search-results');
+    expect(list?.nextElementSibling).toBe(create);
     await expectNoA11yViolations(container);
   });
 });

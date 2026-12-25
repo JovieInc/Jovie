@@ -175,21 +175,22 @@ export function ClaimArtistSearch() {
             data-testid='claim-artist-search'
           />
         </div>
-        {pageLayout && showStatus ? (
-          <div
-            aria-live='polite'
-            aria-busy={state === 'loading'}
-            className='claim-you-search-results'
-          >
-            <ClaimArtistSearchStatus
-              loading={state === 'loading'}
-              error={state === 'error'}
-              empty={state === 'empty'}
-              results={results}
-            />
-          </div>
-        ) : null}
       </div>
+
+      {pageLayout && showStatus ? (
+        <div
+          aria-live='polite'
+          aria-busy={state === 'loading'}
+          className='claim-you-search-results'
+        >
+          <ClaimArtistSearchStatus
+            loading={state === 'loading'}
+            error={state === 'error'}
+            empty={state === 'empty'}
+            results={results}
+          />
+        </div>
+      ) : null}
 
       {pageLayout ? null : (
         <div
