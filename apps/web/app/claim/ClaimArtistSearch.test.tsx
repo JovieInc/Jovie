@@ -8,7 +8,10 @@ import { APP_ROUTES } from '@/constants/routes';
 import type { SpotifyArtistResult } from '@/lib/contracts/api';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { HomepageQueryProvider } from '../(home)/HomepageQueryProvider';
-import { ClaimArtistSearch } from './ClaimArtistSearch';
+import {
+  ClaimArtistSearch,
+  ClaimArtistSearchPageProvider,
+} from './ClaimArtistSearch';
 
 const RESULTS: SpotifyArtistResult[] = [
   {
@@ -336,6 +339,31 @@ describe('ClaimArtistSearch', () => {
     expect(await screen.findByTestId('claim-artist-option')).toHaveTextContent(
       '2.4M followers'
     );
+    await expectNoA11yViolations(container);
+  });
+
+  it('opens page-layout results under the field without moving the create link', async () => {
+    respondWith(RESULTS);
+    const { container } = render(
+      <ClaimArtistSearchPageProvider>
+        <ClaimArtistSearch />
+      </ClaimArtistSearchPageProvider>
+    );
+    const create = screen.getByRole('link', {
+      name: 'Not on Spotify? Create your profile',
+    });
+    const before = create.getBoundingClientRect();
+
+    await userEvent
+      .setup()
+      .type(
+        screen.getByRole('searchbox', { name: 'Find your artist on Spotify' }),
+        'artist'
+      );
+    const results = await screen.findByTestId('claim-artist-results');
+
+    expect(results.parentElement).toHaveClass('claim-you-search-results');
+    expect(create.getBoundingClientRect().top).toBe(before.top);
     await expectNoA11yViolations(container);
   });
 });

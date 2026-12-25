@@ -172,7 +172,9 @@
       },
       "sources": [
         "apps/web/app/claim/agent/[draftId]/page.tsx",
-        "apps/web/app/claim/page.tsx"
+        "apps/web/app/claim/page.tsx",
+        "apps/web/app/u/page.tsx",
+        "apps/web/app/you/page.tsx"
       ]
     },
     {
@@ -946,6 +948,20 @@
       "to": "holdout",
       "at": "2026-12-08T19:40:00Z",
       "evidence": "Mac dogfood pass 2: restores /app/settings/notifications as an alias to Account → Verification; redirect-only route, source registration only."
+    },
+    {
+      "source": "apps/web/app/u/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-25T06:17:00Z",
+      "evidence": "JOV-18097 registers /u as the same parked claim page as /you; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/you/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-25T06:17:00Z",
+      "evidence": "JOV-18097 registers the parked /you claim page; source registration only, not rendered certification."
     }
   ]
 }

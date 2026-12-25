@@ -1,0 +1,342 @@
+.claim-you-page {
+  --claim-you-grid: 75rem;
+  --claim-you-gutter: 1.25rem;
+  --claim-you-header: var(--mk-header-height, 4rem);
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--color-bg-base);
+  color: var(--color-text-primary-token);
+}
+
+.claim-you-header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--claim-you-header);
+  padding-inline: var(--claim-you-gutter);
+  background: transparent;
+}
+
+.claim-you-login {
+  color: var(--color-text-secondary-token);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.claim-you-scroll {
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+}
+
+.claim-you-screen {
+  position: relative;
+  display: flex;
+  min-height: 100svh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding: calc(var(--claim-you-header) + 1.5rem) var(--claim-you-gutter) 2.5rem;
+}
+
+.claim-you-screen-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-items: center;
+  gap: 1.5rem;
+  width: min(100%, var(--claim-you-grid));
+  margin-inline: auto;
+}
+
+.claim-you-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  max-width: 36rem;
+}
+
+.claim-you-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-medium, 500);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+  color: var(--color-text-primary-token);
+}
+
+.claim-you-heading-hero {
+  font-size: 2.375rem;
+}
+
+.claim-you-heading-mid {
+  max-width: 16ch;
+  font-size: 1.875rem;
+}
+
+.claim-you-heading-close {
+  font-size: 2.25rem;
+}
+
+.claim-you-body {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary-token);
+  text-wrap: pretty;
+}
+
+.claim-you-body-phone {
+  display: inline;
+}
+
+.claim-you-body-desktop {
+  display: none;
+}
+
+.claim-you-product {
+  display: flex;
+  justify-content: center;
+}
+
+.claim-you-screen-hero .claim-you-product {
+  justify-content: center;
+}
+
+.claim-you-screen-hero .claim-you-product img {
+  max-height: none;
+  width: min(100%, 20rem);
+}
+
+.claim-you-screen-hero .claim-you-screen-inner,
+.claim-you-screen-split .claim-you-screen-inner {
+  justify-items: center;
+}
+
+.claim-you-screen-split .claim-you-screen-inner {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.claim-you-product img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(62svh, 36rem);
+  object-fit: contain;
+}
+
+.claim-you-screen-split .claim-you-product img {
+  max-height: min(52svh, 28rem);
+}
+
+.claim-you-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.claim-you-backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.claim-you-search {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: min(100%, 24rem);
+}
+
+.claim-you-search-field {
+  position: relative;
+  width: 100%;
+}
+
+.claim-you-search-control {
+  position: relative;
+  width: 100%;
+}
+
+.claim-you-search-control input {
+  height: 3.25rem;
+  padding-left: 2.5rem;
+}
+
+.claim-you-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 1rem;
+  z-index: 1;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-text-tertiary-token);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.claim-you-search-results {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  left: 0;
+  z-index: 20;
+  max-height: 18rem;
+  overflow: auto;
+  padding: 0.5rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 1.25rem;
+  background: var(--color-bg-surface-1);
+}
+
+.claim-you-search-create {
+  color: var(--color-text-tertiary-token);
+  font-size: 0.875rem;
+}
+
+.claim-you-close {
+  align-items: center;
+  text-align: center;
+}
+
+.claim-you-close .claim-you-screen-inner {
+  justify-items: center;
+}
+
+.claim-you-close .claim-you-copy {
+  align-items: center;
+  max-width: 40rem;
+}
+
+.claim-you-close .claim-you-search {
+  align-items: center;
+}
+
+.claim-you-legal {
+  position: absolute;
+  right: var(--claim-you-gutter);
+  bottom: 1.5rem;
+  left: var(--claim-you-gutter);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  color: var(--color-text-tertiary-token);
+  font-size: 0.875rem;
+}
+
+.claim-you-legal nav {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.claim-you-copyright {
+  display: none;
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .claim-you-copy,
+  .claim-you-search {
+    align-items: center;
+    width: 100%;
+    max-width: none;
+    text-align: center;
+  }
+
+  .claim-you-heading-mid {
+    max-width: none;
+  }
+
+  .claim-you-body {
+    max-width: 22rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .claim-you-page {
+    --claim-you-gutter: max(1.25rem, calc((100vw - var(--claim-you-grid)) / 2));
+  }
+
+  .claim-you-screen-hero .claim-you-screen-inner,
+  .claim-you-screen-split .claim-you-screen-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    justify-items: stretch;
+    align-items: center;
+    gap: 4rem;
+  }
+
+  .claim-you-legal {
+    justify-content: space-between;
+  }
+
+  .claim-you-copyright {
+    display: block;
+  }
+
+  .claim-you-heading-mid {
+    max-width: 14ch;
+    font-size: 2.5rem;
+  }
+
+  .claim-you-heading-hero {
+    font-size: 4rem;
+  }
+
+  .claim-you-heading-mid {
+    font-size: 2.5rem;
+  }
+
+  .claim-you-heading-close {
+    font-size: 3.5rem;
+  }
+
+  .claim-you-body-phone {
+    display: none;
+  }
+
+  .claim-you-body-desktop {
+    display: inline;
+  }
+
+  .claim-you-product img,
+  .claim-you-screen-split .claim-you-product img {
+    max-width: min(100%, 22rem);
+    max-height: min(68svh, 40rem);
+  }
+
+  .claim-you-screen-hero .claim-you-product img {
+    width: min(100%, 22rem);
+    max-width: min(100%, 22rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (max-height: 699px) {
+  .claim-you-page {
+    height: auto;
+    overflow: visible;
+  }
+
+  .claim-you-header {
+    position: sticky;
+  }
+
+  .claim-you-scroll {
+    height: auto;
+    overflow: visible;
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+  }
+}
