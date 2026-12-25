@@ -707,12 +707,10 @@ export const DashboardAudienceTableUnified = memo(
       [panelMode, rows, setSelectedMember]
     );
 
-    // Close handler for the right panel
     const handleClosePanel = React.useCallback(() => {
       closePanel();
     }, [closePanel]);
 
-    // Register unified right panel — shows contact or analytics based on mode
     const sidebarPanel = useMemo(() => {
       if (panelMode === 'contact' && typeof document !== 'undefined') {
         const panel = (
@@ -750,7 +748,6 @@ export const DashboardAudienceTableUnified = memo(
 
         return <AnalyticsSidebar isOpen onClose={handleClosePanel} />;
       }
-      // Panel closed — render closed drawer to animate out
       return (
         <AudienceMemberSidebar
           member={null}
@@ -862,7 +859,11 @@ export const DashboardAudienceTableUnified = memo(
     );
     if (overview?.counts.all === 0 && !filters.segments.length && profileUrl) {
       return (
-        <div data-testid={testId} className='px-5 py-6 md:px-7'>
+        <div
+          data-shell-surface-mode='table'
+          data-testid={testId}
+          className='px-5 py-4 md:px-7'
+        >
           <p className='mb-3 text-secondary-token'>
             Share your profile link to start growing your audience.
           </p>

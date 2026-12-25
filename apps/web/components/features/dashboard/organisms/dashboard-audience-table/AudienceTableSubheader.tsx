@@ -159,7 +159,7 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
       endClassName='max-sm:ml-0'
       start={
         counts ? (
-          <div className='flex items-center gap-2 md:gap-4 text-app [&_button[aria-pressed=true]]:text-primary-token'>
+          <div className='flex items-center gap-2 md:gap-4 text-app'>
             {(Object.keys(tabs) as (keyof typeof tabs)[]).map(id => (
               <Button
                 variant='link'
@@ -170,7 +170,13 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
                 aria-pressed={view === id}
                 onClick={() => onViewChange(id)}
               >
-                {tabs[id]}
+                <span
+                  className={
+                    view === id ? 'text-primary-token' : 'text-secondary-token'
+                  }
+                >
+                  {tabs[id]}
+                </span>
                 <span className='tabular-nums text-tertiary-token'>
                   {counts[id].toLocaleString('en-US')}
                 </span>
