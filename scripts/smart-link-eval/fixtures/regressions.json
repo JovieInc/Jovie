@@ -4548,20 +4548,6 @@
         "providers": []
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:USAT21500313": {
-          "status": 200,
-          "body": {
-            "id": 95813354,
-            "type": "track",
-            "readable": true,
-            "title": "See You Again (feat. Charlie Puth)",
-            "isrc": "USAT21500313",
-            "link": "https://www.deezer.com/track/95813354",
-            "artist": {
-              "name": "Wiz Khalifa"
-            }
-          }
-        },
         "GET https://musicbrainz.org/ws/2/recording/c6cf4924-75b7-40b3-8d66-f50ff8aec30e?fmt=json&inc=artist-credits%20isrcs": {
           "status": 200,
           "body": {
@@ -5483,20 +5469,6 @@
         "providers": []
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:US38Y0811503": {
-          "status": 200,
-          "body": {
-            "id": 73916142,
-            "type": "track",
-            "readable": true,
-            "title": "Skinny Love",
-            "isrc": "US38Y0811503",
-            "link": "https://www.deezer.com/track/73916142",
-            "artist": {
-              "name": "Bon Iver"
-            }
-          }
-        },
         "GET https://musicbrainz.org/ws/2/recording/8a8ca6f4-2150-4b2b-935d-b66962de3b89?fmt=json&inc=artist-credits%20isrcs": {
           "status": 200,
           "body": {
@@ -5572,20 +5544,6 @@
         "providers": []
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:USWB11301111": {
-          "status": 200,
-          "body": {
-            "id": 67549188,
-            "type": "track",
-            "readable": true,
-            "title": "Dreams (2004 Remaster)",
-            "isrc": "USWB11301111",
-            "link": "https://www.deezer.com/track/67549188",
-            "artist": {
-              "name": "Fleetwood Mac"
-            }
-          }
-        },
         "GET https://musicbrainz.org/ws/2/recording/248cc9d1-97ea-493e-84d4-4c5ec718683b?fmt=json&inc=artist-credits%20isrcs": {
           "status": 200,
           "body": {
@@ -5673,20 +5631,6 @@
         "providers": []
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:GBDUW0000059": {
-          "status": 200,
-          "body": {
-            "id": 3135556,
-            "type": "track",
-            "readable": true,
-            "title": "Harder, Better, Faster, Stronger",
-            "isrc": "GBDUW0000059",
-            "link": "https://www.deezer.com/track/3135556",
-            "artist": {
-              "name": "Daft Punk"
-            }
-          }
-        },
         "GET https://musicbrainz.org/ws/2/recording/f1a6a40f-78f5-4918-968d-f64363bae94c?fmt=json&inc=artist-credits%20isrcs": {
           "status": 200,
           "body": {
