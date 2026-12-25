@@ -18,6 +18,7 @@ import { appUserIdFilter } from '@/lib/auth/app-user-id';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { CACHE_TAGS, CACHE_TTL, createAudienceDataTag } from '@/lib/cache/tags';
 import { doesColumnExist } from '@/lib/db';
+import { readWithOptionalColumns } from '@/lib/db/optional-column-read';
 import {
   buildCursorCondition,
   decodeCursor,
@@ -837,30 +838,47 @@ async function fetchAudienceData(
   view: AudienceView,
   segments: string[] | undefined
 ): Promise<AudienceServerData> {
-  const columns = await getAudienceMemberColumnAvailability();
+  const read = (columns: AudienceMemberColumnAvailability) =>
+    withDbSessionTx(
+      async (tx, appUserId) => {
+        const data = await buildDataPromise(
+          tx,
+          appUserId,
+          selectedProfileId,
+          view,
+          searchParams,
+          { includeDetails, memberId, segments, columns }
+        );
 
-  return await withDbSessionTx(
-    async (tx, appUserId) => {
-      const data = await buildDataPromise(
-        tx,
-        appUserId,
-        selectedProfileId,
-        view,
-        searchParams,
-        { includeDetails, memberId, segments, columns }
-      );
+        // Exact subscriber/audience counts are omitted per JOV-1262 —
+        // running COUNT(*) on every page load adds avoidable DB overhead.
+        // Clients use hasMore/nextCursor for pagination state instead.
+        return {
+          ...data,
+          view,
+          subscriberCount: null,
+          totalAudienceCount: null,
+        };
+      },
+      { clerkUserId: userId }
+    );
 
-      // Exact subscriber/audience counts are omitted per JOV-1262 —
-      // running COUNT(*) on every page load adds avoidable DB overhead.
-      // Clients use hasMore/nextCursor for pagination state instead.
-      return {
-        ...data,
-        view,
-        subscriberCount: null,
-        totalAudienceCount: null,
-      };
-    },
-    { clerkUserId: userId }
+  // A failed statement aborts the transaction. Probe after rollback and
+  // re-establish the session and ownership checks in a new transaction.
+  return readWithOptionalColumns(
+    'audience_members',
+    [
+      audienceMembers.hasActiveAlerts.name,
+      audienceMembers.activeAlertChannels.name,
+      audienceMembers.lastAlertConfirmedAt.name,
+    ],
+    () =>
+      read({
+        hasActiveAlerts: true,
+        activeAlertChannels: true,
+        lastAlertConfirmedAt: true,
+      }),
+    async () => read(await getAudienceMemberColumnAvailability())
   );
 }
 
