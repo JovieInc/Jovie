@@ -57,6 +57,9 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('server-only', () => ({}));
 
+const readPublicRoute = vi.hoisted(() => vi.fn());
+vi.mock('./public-route', () => ({ readPublicRoute }));
+
 vi.mock('@/lib/db', () => ({
   db: {
     select: mocks.select,
@@ -101,6 +104,7 @@ const SAMPLE = {
 describe('smart-link-mvp store', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    readPublicRoute.mockReset();
     mocks.rows.length = 0;
     mocks.setCountTotal(null);
     mocks.setWhereRows(null);
@@ -140,30 +144,45 @@ describe('smart-link-mvp store', () => {
     await expect(findSmartLinkByCode('zzzzzzzz')).resolves.toBeNull();
   });
 
-  it('maps a claimed single recording to its release page with its services', async () => {
+  const RELEASED = new Date('2020-01-01T00:00:00.000Z');
+
+  function appearanceRow(overrides: Record<string, unknown>) {
+    return {
+      recordingId: 'rec-1',
+      username: 'radiohead',
+      releaseId: 'rel-1',
+      releaseSlug: 'creep',
+      trackSlug: 'creep',
+      totalTracks: 1,
+      releaseDate: RELEASED,
+      ...overrides,
+    };
+  }
+
+  it('maps a claimed single recording to the release page the public reader serves', async () => {
     mocks.selectLimit
-      .mockResolvedValueOnce([
-        {
-          recordingId: 'rec-1',
-          slug: 'creep-2',
-          title: 'Creep',
-          username: 'radiohead',
-          artist: 'Radiohead',
-        },
-      ])
-      .mockResolvedValueOnce([
-        {
-          releaseId: 'rel-1',
-          releaseSlug: 'creep',
-          trackSlug: 'creep',
-          totalTracks: 1,
-          artworkUrl: 'https://i.scdn.co/image/creep',
-        },
-      ]);
-    mocks.setWhereRows([
-      { providerId: 'spotify', url: 'https://open.spotify.com/track/x' },
-      { providerId: 'deezer', url: 'https://www.deezer.com/album/1' },
-    ]);
+      .mockResolvedValueOnce([{ recordingId: 'rec-1' }])
+      .mockResolvedValueOnce([appearanceRow({})]);
+    readPublicRoute.mockImplementation(async route =>
+      route.slug === 'creep' && route.trackSlug === null
+        ? {
+            type: 'release',
+            id: 'rel-1',
+            releaseId: 'rel-1',
+            title: 'Creep',
+            artist: 'Radiohead',
+            artworkUrl: 'https://i.scdn.co/image/creep',
+            releaseDate: RELEASED,
+            providerLinks: [
+              {
+                providerId: 'spotify',
+                url: 'https://open.spotify.com/track/x',
+              },
+              { providerId: 'deezer', url: 'https://www.deezer.com/album/1' },
+            ],
+          }
+        : null
+    );
     const store = createSmartLinkStore();
     await expect(
       store.findCanonical({ isrc: 'GBAYE9200070' })
@@ -173,38 +192,69 @@ describe('smart-link-mvp store', () => {
       artist: 'Radiohead',
       artworkUrl: 'https://i.scdn.co/image/creep',
       providers: [
-        { key: 'spotify', label: 'Spotify' },
-        { key: 'deezer', label: 'Deezer' },
+        {
+          key: 'spotify',
+          label: 'Spotify',
+          url: 'https://open.spotify.com/track/x',
+        },
+        {
+          key: 'deezer',
+          label: 'Deezer',
+          url: 'https://www.deezer.com/album/1',
+        },
       ],
     });
   });
 
   it('maps an album track recording to its nested track page', async () => {
     mocks.selectLimit
+      .mockResolvedValueOnce([{ recordingId: 'rec-1' }])
       .mockResolvedValueOnce([
-        {
-          recordingId: 'rec-1',
-          slug: 'creep-2',
-          title: 'Creep',
-          username: 'radiohead',
-          artist: 'Radiohead',
-        },
-      ])
-      .mockResolvedValueOnce([
-        {
-          releaseId: 'rel-1',
-          releaseSlug: 'pablo-honey',
-          trackSlug: 'creep',
-          totalTracks: 12,
-          artworkUrl: null,
-        },
+        appearanceRow({ releaseSlug: 'pablo-honey', totalTracks: 12 }),
       ]);
-    mocks.setWhereRows([]);
+    readPublicRoute.mockImplementation(async route =>
+      route.slug === 'pablo-honey' && route.trackSlug === 'creep'
+        ? {
+            type: 'track',
+            id: 'rec-1',
+            releaseId: 'rel-1',
+            title: 'Creep',
+            artist: 'Radiohead',
+            artworkUrl: null,
+            releaseDate: RELEASED,
+            providerLinks: [
+              {
+                providerId: 'spotify',
+                url: 'https://open.spotify.com/track/x',
+              },
+            ],
+          }
+        : null
+    );
     const store = createSmartLinkStore();
     await expect(
       store.findCanonical({ isrc: 'GBAYE9200070' })
     ).resolves.toMatchObject({
       pageUrl: expect.stringMatching(/\/radiohead\/pablo-honey\/creep$/),
+      providers: [{ url: 'https://open.spotify.com/track/x' }],
+    });
+  });
+
+  it('returns no canonical page when the public ISRC row does not serve', async () => {
+    mocks.selectLimit
+      .mockResolvedValueOnce([{ recordingId: 'rec-1' }])
+      .mockResolvedValueOnce([
+        appearanceRow({ releaseSlug: 'never-say-a-word-2', username: 'tim' }),
+      ]);
+    readPublicRoute.mockResolvedValue(null);
+    const store = createSmartLinkStore();
+    await expect(
+      store.findCanonical({ isrc: 'GBAYE9200070' })
+    ).resolves.toBeNull();
+    expect(readPublicRoute).toHaveBeenCalledWith({
+      username: 'tim',
+      slug: 'never-say-a-word-2',
+      trackSlug: null,
     });
   });
 
@@ -213,16 +263,27 @@ describe('smart-link-mvp store', () => {
       {
         releaseId: 'rel-1',
         slug: 'never-say-a-word',
-        title: 'Never Say A Word',
-        artworkUrl: null,
         username: 'tim',
-        artist: 'Tim White',
         providerId: 'spotify',
         externalId: null,
         url: 'https://open.spotify.com/album/5YkdYrO76wLf0fl62y5rSQ',
       },
     ]);
-    mocks.setWhereRows([]);
+    readPublicRoute.mockResolvedValue({
+      type: 'release',
+      id: 'rel-1',
+      releaseId: 'rel-1',
+      title: 'Never Say A Word',
+      artist: 'Tim White',
+      artworkUrl: null,
+      releaseDate: RELEASED,
+      providerLinks: [
+        {
+          providerId: 'spotify',
+          url: 'https://open.spotify.com/album/5YkdYrO76wLf0fl62y5rSQ',
+        },
+      ],
+    });
     const store = createSmartLinkStore();
     await expect(
       store.findCanonical({
@@ -238,10 +299,7 @@ describe('smart-link-mvp store', () => {
       {
         releaseId: 'rel-1',
         slug: 'other',
-        title: 'Other',
-        artworkUrl: null,
         username: 'tim',
-        artist: 'Tim White',
         providerId: 'deezer',
         externalId: null,
         url: 'https://www.deezer.com/album/15832',
@@ -251,6 +309,7 @@ describe('smart-link-mvp store', () => {
     await expect(
       store.findCanonical({ providerKeys: ['album:deezer:583'] })
     ).resolves.toBeNull();
+    expect(readPublicRoute).not.toHaveBeenCalled();
   });
 
   it('prefers the earliest link over a later one that owns the key', async () => {

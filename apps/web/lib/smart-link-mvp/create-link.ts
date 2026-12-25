@@ -50,17 +50,22 @@ function failure(
   return { status: 'error', code };
 }
 
+/** The durable resolver URL for a stored link. */
+export function resolverUrl(code: string, origin: string): string {
+  return new URL(`/l/${code}`, origin).toString();
+}
+
 function fromStored(
   link: StoredLink,
   origin: string,
   status: 'created' | 'existing'
 ): LinkResult {
-  const pageUrl = new URL(`/l/${link.code}`, origin).toString();
+  const shortUrl = resolverUrl(link.code, origin);
   return {
     status,
     code: link.code,
-    shortUrl: pageUrl,
-    pageUrl,
+    shortUrl,
+    pageUrl: shortUrl,
     title: link.title,
     artist: link.artistName,
     artworkUrl: link.artworkUrl,
@@ -70,6 +75,11 @@ function fromStored(
   };
 }
 
+/**
+ * A claimed page findCanonical returned, which the public reader already
+ * served as this exact recording with a playable provider. That verified page
+ * is the stable alias in shortUrl; no unclaimed /l/ link is minted for it.
+ */
 function fromCanonical(canonical: CanonicalRelease): LinkResult {
   return {
     status: 'existing',
