@@ -124,8 +124,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-12-25T00:31:30.954Z",
-    "gitSha": "488abff3061163e85002264a4aa46745e22e3a83",
+    "capturedAt": "2026-12-25T01:32:07.726Z",
+    "gitSha": "e886496e672196a42d585d4a0a540d86eaba08d7",
     "imagePath": "artist-profile-outcomes-section-desktop.png"
   },
   {
@@ -215,8 +215,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-12-25T00:32:02.863Z",
-    "gitSha": "488abff3061163e85002264a4aa46745e22e3a83",
+    "capturedAt": "2026-12-25T01:32:36.958Z",
+    "gitSha": "e886496e672196a42d585d4a0a540d86eaba08d7",
     "imagePath": "tim-white-profile-mainstream-desktop.png",
     "publicExportPath": "tim-white-profile-mainstream-desktop.png"
   },
@@ -277,8 +277,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-12-25T00:32:19.640Z",
-    "gitSha": "488abff3061163e85002264a4aa46745e22e3a83",
+    "capturedAt": "2026-12-25T01:32:52.703Z",
+    "gitSha": "e886496e672196a42d585d4a0a540d86eaba08d7",
     "imagePath": "tim-white-profile-listen-fallback-mobile.png"
   },
   {
@@ -308,8 +308,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T23:34:33.132Z",
-    "gitSha": "199eab911f848d5eab6277e557749eb723d18ec5",
+    "capturedAt": "2026-12-25T01:33:00.196Z",
+    "gitSha": "e886496e672196a42d585d4a0a540d86eaba08d7",
     "imagePath": "profile-state-shows-mobile.png",
     "publicExportPath": "profile-state-shows.png"
   },
@@ -356,8 +356,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T23:34:45.625Z",
-    "gitSha": "199eab911f848d5eab6277e557749eb723d18ec5",
+    "capturedAt": "2026-12-25T01:33:33.413Z",
+    "gitSha": "e886496e672196a42d585d4a0a540d86eaba08d7",
     "imagePath": "demo-artist-profile-upcoming-mobile.png",
     "publicExportPath": "demo-artist-profile-upcoming-phone.png"
   },
@@ -420,8 +420,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-25T00:33:19.003Z",
-    "gitSha": "488abff3061163e85002264a4aa46745e22e3a83",
+    "capturedAt": "2026-12-25T01:33:48.780Z",
+    "gitSha": "e886496e672196a42d585d4a0a540d86eaba08d7",
     "imagePath": "demo-artist-profile-desktop.png",
     "publicExportPath": "demo-artist-profile-desktop.png"
   },
@@ -500,8 +500,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-25T00:33:39.163Z",
-    "gitSha": "488abff3061163e85002264a4aa46745e22e3a83",
+    "capturedAt": "2026-12-25T01:34:07.360Z",
+    "gitSha": "e886496e672196a42d585d4a0a540d86eaba08d7",
     "imagePath": "tim-white-profile-pay-mobile.png",
     "publicExportPath": "tim-white-profile-pay-phone.png"
   },
@@ -564,8 +564,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-25T00:33:55.911Z",
-    "gitSha": "488abff3061163e85002264a4aa46745e22e3a83",
+    "capturedAt": "2026-12-25T01:34:22.938Z",
+    "gitSha": "e886496e672196a42d585d4a0a540d86eaba08d7",
     "imagePath": "tim-white-profile-tour-nearby-mobile.png",
     "publicExportPath": "tim-white-profile-tour-nearby-phone.png"
   },
@@ -580,8 +580,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-25T00:33:59.978Z",
-    "gitSha": "488abff3061163e85002264a4aa46745e22e3a83",
+    "capturedAt": "2026-12-25T01:34:26.708Z",
+    "gitSha": "e886496e672196a42d585d4a0a540d86eaba08d7",
     "imagePath": "tim-white-profile-alerts-fallback-mobile.png",
     "publicExportPath": "tim-white-profile-alerts-fallback-phone.png"
   },
