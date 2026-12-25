@@ -95,7 +95,7 @@ it('skips an unset address, rejects a mismatch and respects dry run', async () =
 it('rolls back admission and Pro if another artist owns a reserved parent ID', async () => {
   await client.exec(`INSERT INTO creator_profiles(creator_type,username,username_normalized,display_name,is_public)
  VALUES ('artist','otherfixture','otherfixture','Other',false);
- INSERT INTO creator_documents(id,creator_profile_id,title) SELECT '859d1823-8989-41e9-bdf2-000000000040',id,'Other document' FROM creator_profiles WHERE username='otherfixture'`);
+ INSERT INTO creator_documents(id,creator_profile_id,title) SELECT '859d1823-8989-41e9-bdf2-000000000040',id,'Other set list' FROM creator_profiles WHERE username='otherfixture'`);
   try {
     const before = await snapshot();
     await expect(run()).rejects.toThrow('another profile');
