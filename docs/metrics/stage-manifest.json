@@ -1278,6 +1278,7 @@
       "ios-testflight.yml": "Jovie iOS TestFlight; gap tracked in the stage gap audit",
       "ios-app-store-graphics.yml": "store asset generation, not a delivery stage",
       "shipping-origin.yml": "origin receipt writer consumed by shipping attribution",
+      "staging-release-pictures.yml": "Manual design screenshots of an already deployed staging build. This workflow neither promotes a build nor gates delivery.",
       "stripe-staging-webhook.yml": "manual provisioning of the staging test-mode Stripe webhook secret, not a delivery stage",
       "sync-staging-canary-signer.yml": "manual one-shot that copies the checkout canary signer into Vercel Preview, not a delivery stage"
     }
