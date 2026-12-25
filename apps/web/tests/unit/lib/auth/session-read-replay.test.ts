@@ -25,10 +25,6 @@ vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: vi.fn(async () => ({ userId: null })),
 }));
 
-vi.mock('@/lib/claim/claim-verification', () => ({
-  isPublicationPending: vi.fn(() => false),
-}));
-
 vi.mock('@/lib/db/legacy-transaction', () => ({
   runLegacyDbTransaction: vi.fn(),
 }));
