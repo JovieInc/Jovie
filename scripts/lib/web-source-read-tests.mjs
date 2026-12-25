@@ -117,7 +117,10 @@ export function pathKeys(source, test) {
   /** @type {Set<string>} */
   const keys = new Set();
   for (const match of source.matchAll(LITERAL)) addKey(keys, match[2]);
-  for (const match of source.matchAll(CALL)) {
+  // CALL stops at a nested call, so `join(process.cwd(), 'lib', 'x')` would
+  // name no path. The working directory is a root, like any other identifier.
+  const calls = source.replaceAll(/\bprocess\.cwd\(\)/gu, 'ROOT');
+  for (const match of calls.matchAll(CALL)) {
     const relative =
       /^(?:__dirname|import\.meta\.dirname),\s*(['"])(\.\.?\/[^'"]+)\1$/u.exec(
         match[1].trim()
