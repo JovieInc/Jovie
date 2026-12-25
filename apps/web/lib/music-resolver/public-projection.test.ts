@@ -210,7 +210,10 @@ describe('core public music projection', () => {
     const projected = projectPublicMusic({
       ...empty,
       status: 'resolved',
-      degraded: [{ source: 'musicbrainz', reason: 'rate_limited' }],
+      degraded: [
+        { source: 'deezer', reason: 'unavailable' },
+        { source: 'musicbrainz', reason: 'rate_limited' },
+      ],
       links: [
         link(
           'https://open.spotify.com/track/4bc0TJNIiGEJjFYDwHuOjX',
@@ -221,6 +224,7 @@ describe('core public music projection', () => {
     });
     expect(projected.status).toBe('resolved');
     expect(projected.degraded).toEqual([
+      { source: 'deezer', reason: 'unavailable' },
       { source: 'musicbrainz', reason: 'rate_limited' },
     ]);
     expect(projected.links).toHaveLength(1);
