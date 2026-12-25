@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { load } from 'js-yaml';
 
 const workflow =
-  /** @type {{concurrency:unknown, jobs:Record<string,{if:string}>}} */ (
+  /** @type {{concurrency:unknown, jobs:Record<string,{if:string,steps:{run:string}[]}>}} */ (
     load(
       readFileSync(
         new URL(
@@ -175,4 +176,27 @@ test('bot edit during a run leaves the first run alone', async () => {
     /action == 'synchronize'/
   );
   assert.equal(await decide({ status: 'queued' }), 'full');
+});
+
+test('PR Ready replays only a green verdict with a successful resolver and seven skipped workers', () => {
+  const gate = workflow.jobs.ready.steps[0];
+  const replay = (VERDICT, RESOLVED = 'success', worker = 'skipped') =>
+    spawnSync('bash', ['-c', gate.run], {
+      env: {
+        VERDICT,
+        RESOLVED,
+        SOURCE_BASE_SHA: base,
+        RESULTS: [
+          'skipped',
+          RESOLVED,
+          worker,
+          ...Array(5).fill('skipped'),
+        ].join(','),
+      },
+    }).status;
+  assert.equal(replay('success'), 0);
+  for (const bad of ['failure', 'cancelled', 'full', ''])
+    assert.notEqual(replay(bad), 0);
+  assert.notEqual(replay('success', 'failure'), 0);
+  assert.notEqual(replay('success', 'success', 'failure'), 0);
 });

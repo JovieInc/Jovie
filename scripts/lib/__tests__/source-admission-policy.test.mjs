@@ -24,6 +24,7 @@ import {
   sourceValidationWorkflow,
 } from './source-proof-reuse.test-support.mjs';
 import { assertAffTipPackAdmissionStep } from './source-validation-aff-tip-pack.test-support.mjs';
+import { READY_GATE } from './source-validation-pinned-base.test-support.mjs';
 import { assertPrivacyListAdmissionStep } from './source-validation-privacy-lists.test-support.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
@@ -933,19 +934,7 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
       `${name} must provision Playwright on its component lane`
     );
   }
-  assert.equal(
-    workflow.jobs.ready.steps[0].run,
-    `set -euo pipefail
-[[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
-if [[ "\${VERDICT:-}" == success || "\${VERDICT:-}" == failure ]]; then
-  test "$RESOLVED" = success
-  test "$VERDICT" = success
-  test "\${RESULTS/success/skipped}" = 'skipped,skipped,skipped,skipped,skipped,skipped,skipped,skipped'
-  exit 0
-fi
-test "$RESULTS" = 'success,success,success,success,success,success,success,success'
-`
-  );
+  assert.equal(workflow.jobs.ready.steps[0].run, READY_GATE);
   assert.equal(
     workflow.jobs.ready.steps[0].env.SOURCE_BASE_SHA,
     '${{ needs.source-base.outputs.sha }}'

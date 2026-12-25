@@ -493,22 +493,3 @@ test('failed, skipped or missing resolver evidence blocks PR Ready', t => {
     );
   }
 });
-
-test('PR Ready replays only a green verdict with a successful resolver and seven skipped workers', t => {
-  const f = fixture(t);
-  const gate = workflow.jobs.ready.steps[0];
-  const replay = (VERDICT, RESOLVED = 'success', worker = 'skipped') =>
-    run(f, gate.run, {
-      VERDICT,
-      RESOLVED,
-      SOURCE_BASE_SHA: f.liveBase,
-      RESULTS: ['skipped', RESOLVED, worker, ...Array(5).fill('skipped')].join(
-        ','
-      ),
-    }).status;
-  assert.equal(replay('success'), 0);
-  for (const bad of ['failure', 'cancelled', 'full', ''])
-    assert.notEqual(replay(bad), 0);
-  assert.notEqual(replay('success', 'failure'), 0);
-  assert.notEqual(replay('success', 'success', 'failure'), 0);
-});

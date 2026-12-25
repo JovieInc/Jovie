@@ -56,6 +56,17 @@ printf 'sha=%s\n' "$base_sha" >> "$GITHUB_OUTPUT"
 echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA."
 `;
 
+export const READY_GATE = `set -euo pipefail
+[[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+if [[ "\${VERDICT:-}" == success || "\${VERDICT:-}" == failure ]]; then
+  test "$RESOLVED" = success
+  test "$VERDICT" = success
+  test "\${RESULTS/success/skipped}" = 'skipped,skipped,skipped,skipped,skipped,skipped,skipped,skipped'
+  exit 0
+fi
+test "$RESULTS" = 'success,success,success,success,success,success,success,success'
+`;
+
 // Compare the full worker contracts across the rollout. Only the exact
 // trusted lookup and fail-closed fan-out condition may differ from main.
 /** @param {Workflow} workflow */
@@ -102,19 +113,7 @@ function normalizeMetadata(workflow) {
   assert.equal(proof.env.RESOLVED, '${{ needs.source-base.result }}');
   delete proof.env.VERDICT;
   delete proof.env.RESOLVED;
-  assert.equal(
-    proof.run,
-    `set -euo pipefail
-[[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
-if [[ "\${VERDICT:-}" == success || "\${VERDICT:-}" == failure ]]; then
-  test "$RESOLVED" = success
-  test "$VERDICT" = success
-  test "\${RESULTS/success/skipped}" = 'skipped,skipped,skipped,skipped,skipped,skipped,skipped,skipped'
-  exit 0
-fi
-test "$RESULTS" = 'success,success,success,success,success,success,success,success'
-`
-  );
+  assert.equal(proof.run, READY_GATE);
   proof.run = String.raw`set -euo pipefail
 test "$RESULTS" = 'success,success,success,success,success,success,success,success'
 [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
