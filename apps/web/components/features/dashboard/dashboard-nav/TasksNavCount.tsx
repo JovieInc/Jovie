@@ -12,7 +12,9 @@ export function TasksNavCount({ count }: Readonly<{ count: number }>) {
       className='text-2xs tabular-nums text-tertiary-token'
     >
       {count}
-      <span className='sr-only'> open tasks</span>
+      <span className='sr-only'>
+        {count === 1 ? ' open task' : ' open tasks'}
+      </span>
     </span>
   );
 }
