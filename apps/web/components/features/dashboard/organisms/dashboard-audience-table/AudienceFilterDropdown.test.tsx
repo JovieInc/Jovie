@@ -2,6 +2,7 @@ import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import * as breakpoint from '@/hooks/useBreakpoint';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AudienceFilterDropdown } from './AudienceFilterDropdown';
 import type { AudienceFilters } from './types';
@@ -28,6 +29,25 @@ async function openSegments(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('AudienceFilterDropdown certificate', () => {
+  it('groups the shared checkboxes in the phone sheet', async () => {
+    const mobile = vi
+      .spyOn(breakpoint, 'useBreakpointDown')
+      .mockReturnValue(true);
+    try {
+      const user = userEvent.setup();
+      const { onFiltersChange } = renderDropdown({ segments: [] });
+      await user.click(screen.getByRole('button', { name: 'Filter' }));
+      expect(await screen.findAllByRole('checkbox')).toHaveLength(6);
+      const sheet = screen.getByRole('dialog');
+      expect(screen.getByRole('group', { name: 'Segments' })).toBeVisible();
+      await expectNoA11yViolations(sheet);
+      await user.click(screen.getByRole('checkbox', { name: 'Returning' }));
+      expect(onFiltersChange).toHaveBeenCalledWith({ segments: ['returning'] });
+    } finally {
+      mobile.mockRestore();
+    }
+  });
+
   it('adds a segment to the current filters', async () => {
     const user = userEvent.setup();
     const { container, onFiltersChange } = renderDropdown({ segments: [] });

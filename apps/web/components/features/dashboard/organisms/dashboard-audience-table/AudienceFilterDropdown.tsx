@@ -74,6 +74,8 @@ export function AudienceFilterDropdown({
 
   const mobile = useBreakpointDown('md');
   const active = filters.segments.length > 0;
+  const clearText = 'Clear All Filters';
+  const keepOpen = (event: Event) => event.preventDefault();
   const clear = () => onFiltersChange({ segments: [] });
   const trigger = (
     <Button
@@ -94,13 +96,9 @@ export function AudienceFilterDropdown({
       onCheckedChange: () => handleSegmentToggle(id),
     };
     return mobile ? (
-      <FilterCheckboxItem key={id} label={label} {...props} />
+      <FilterCheckboxItem role='checkbox' key={id} label={label} {...props} />
     ) : (
-      <DropdownMenuCheckboxItem
-        key={id}
-        {...props}
-        onSelect={e => e.preventDefault()}
-      >
+      <DropdownMenuCheckboxItem key={id} {...props} onSelect={keepOpen}>
         {label}
       </DropdownMenuCheckboxItem>
     );
@@ -117,12 +115,10 @@ export function AudienceFilterDropdown({
         }}
       >
         <SheetTitle>Filter Audience</SheetTitle>
-        <div role='menu' aria-label='Segments'>
-          {options}
-        </div>
+        <fieldset aria-label='Segments'>{options}</fieldset>
         {active && (
           <Button variant='ghost' onClick={clear}>
-            Clear All Filters
+            {clearText}
           </Button>
         )}
         <div className='grid [&_button]:border-0 [&_button]:h-8 [&_button]:w-full [&_button]:justify-start [&_button]:pl-9 [&_button]:text-app [&_button]:font-normal [&_button]:text-secondary-token [&_button_svg]:absolute [&_button_svg]:left-3 [&_button_span]:not-sr-only'>
@@ -140,9 +136,7 @@ export function AudienceFilterDropdown({
         <DropdownMenuContent align='end'>
           {options}
           {active && (
-            <DropdownMenuItem onSelect={clear}>
-              Clear All Filters
-            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={clear}>{clearText}</DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
