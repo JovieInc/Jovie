@@ -26,11 +26,17 @@ import { captureError } from '@/lib/error-tracking';
 import { isHandleUniqueViolation } from '@/lib/errors/onboarding';
 import { isMusicfetchVendorUnavailable } from '@/lib/musicfetch/errors';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
-import { scheduleOnboardingCatalogImport } from '@/lib/onboarding/catalog-import.server';
+import {
+  savePrivateCatalog,
+  scheduleOnboardingCatalogImport,
+} from '@/lib/onboarding/catalog-import.server';
 import {
   buildImportedProfileFields,
   buildOnboardingSettings,
   type HeldClaimVerification,
+  pendingPrivateArtist,
+  privateCatalog,
+  privateMatchFields,
 } from '@/lib/onboarding/claim-profile-settings';
 import { recordClaimedStage } from '@/lib/onboarding/claim-side-effects';
 import {
@@ -289,6 +295,7 @@ async function persistClaimedProfileRow({
 }
 
 async function persistClaimedProfileWithHandleRetry({
+  matchedArtist,
   userId,
   state,
   verification,
@@ -301,6 +308,7 @@ async function persistClaimedProfileWithHandleRetry({
 }: {
   readonly userId: string;
   readonly state: ClaimedOnboardingState;
+  readonly matchedArtist: ClaimedOnboardingState['artist'];
   readonly verification: HeldClaimVerification | null;
   readonly conversationId: string;
   readonly now: Date;
@@ -311,6 +319,7 @@ async function persistClaimedProfileWithHandleRetry({
 }): Promise<{
   profileId: string;
   handle: string;
+  startPrivateImport: boolean;
   status: 'created' | 'updated';
   isPublic: boolean | null;
 }> {
@@ -361,7 +370,34 @@ async function persistClaimedProfileWithHandleRetry({
               existingProfile?.id ?? null
             );
           }
-          return persistClaimedProfileRow({
+          const settings = buildOnboardingSettings(
+            existingProfile?.settings,
+            state,
+            conversationId,
+            now,
+            verification,
+            unproven
+          );
+          const startPrivateImport = Boolean(
+            matchedArtist &&
+              !existingProfile?.isPublic &&
+              !existingProfile?.spotifyId &&
+              !privateCatalog(settings) &&
+              pendingPrivateArtist(settings)?.spotifyArtistId ===
+                matchedArtist.id
+          );
+          const fields =
+            startPrivateImport && matchedArtist
+              ? privateMatchFields(existingProfile, matchedArtist)
+              : null;
+          if (fields && matchedArtist)
+            settings.privateCatalog = {
+              artistId: matchedArtist.id,
+              startedAt: now.getTime(),
+              status: 'pending',
+              fields,
+            };
+          const persisted = await persistClaimedProfileRow({
             creatorType: state.profileDraft?.activeRole
               ? state.profileDraft.activeRole === 'artist'
                 ? 'artist'
@@ -374,32 +410,34 @@ async function persistClaimedProfileWithHandleRetry({
             handle,
             existingProfile,
             displayName:
+              fields?.displayName ??
               state.artist?.name ??
-              (unproven &&
-              verification &&
-              !requiresClaimVerification(verification.reach)
-                ? verification.artistName
-                : null) ??
               existingProfile?.displayName ??
               handle,
-            settings: buildOnboardingSettings(
-              existingProfile?.settings,
-              state,
-              conversationId,
-              now,
-              verification,
-              unproven
-            ),
+            settings,
             now,
-            spotifyFields: buildImportedProfileFields({
-              existingProfile,
-              state,
-              musicFetch,
-            }),
+            spotifyFields:
+              fields ??
+              buildImportedProfileFields({
+                existingProfile,
+                state,
+                musicFetch,
+              }),
             reserved,
             unproven,
             waitlistEntryId,
           });
+          if (startPrivateImport && matchedArtist) {
+            await savePrivateCatalog(
+              tx,
+              persisted.profileId,
+              matchedArtist.id,
+              state.catalogPreview?.releases ?? [],
+              state.socialLinks,
+              handle
+            );
+          }
+          return { ...persisted, startPrivateImport };
         },
         { clerkUserId: userId }
       );
@@ -478,8 +516,9 @@ async function materializeProfile({
     .where(eq(chatMessages.conversationId, conversationId))
     .orderBy(chatMessages.createdAt);
 
+  const match = deriveClaimedOnboardingStateFromMessageRows(messageRows);
   const { state, verification } = await holdHighReachArtistForVerification(
-    deriveClaimedOnboardingStateFromMessageRows(messageRows),
+    match,
     { forceHold: requestedUnproven }
   );
   const unproven = requestedUnproven && verification !== null;
@@ -489,8 +528,9 @@ async function materializeProfile({
 
   const now = new Date();
   const musicFetch = await fetchMusicFetchProfile(state);
-  const { profileId, handle, status, isPublic } =
+  const { profileId, handle, status, isPublic, startPrivateImport } =
     await persistClaimedProfileWithHandleRetry({
+      matchedArtist: unproven ? match.artist : null,
       userId: verifiedUserId,
       state,
       verification,
@@ -502,12 +542,13 @@ async function materializeProfile({
       waitlistEntryId,
     });
 
-  // JOV-9758: import catalog for attached identities; held identities import on approval.
-  if (state.artist?.id && profileId) {
+  const importArtist = startPrivateImport ? match.artist : state.artist;
+  if (importArtist && profileId) {
     scheduleOnboardingCatalogImport({
       profileId,
-      spotifyArtistId: state.artist.id,
-      spotifyArtistUrl: state.artist.url,
+      spotifyArtistId: importArtist.id,
+      spotifyArtistUrl: importArtist.url,
+      ...(startPrivateImport ? { privateMatch: true } : {}),
       userId: verifiedUserId,
     });
   }
