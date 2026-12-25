@@ -439,7 +439,6 @@ describe('materializeClaimedOnboardingProfile', () => {
       status: 'skipped',
     });
 
-    // conversation + messages
     expect(mockDbSelect).toHaveBeenCalledTimes(2);
     expect(mockDbInsert).not.toHaveBeenCalled();
     expect(mockRecordFunnelStep).not.toHaveBeenCalled();
@@ -577,9 +576,7 @@ describe('materializeClaimedOnboardingProfile', () => {
         spotifyUrl: 'https://open.spotify.com/artist/spotify_1',
       })
     );
-    // JOV-9758 root cause: the chat claim attached the Spotify identity but
-    // never imported its catalog. The matched artist's releases and links
-    // must be imported as part of materializing the profile.
+    // JOV-9758: attaching the artist must also schedule their catalog.
     expect(mockScheduleCatalogImport).toHaveBeenCalledWith({
       profileId: 'profile_new',
       spotifyArtistId: 'spotify_1',

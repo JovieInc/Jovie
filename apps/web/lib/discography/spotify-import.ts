@@ -98,32 +98,8 @@ function sanitizeBoundedNullableInteger(
   return Math.max(min, Math.min(Math.trunc(value), max));
 }
 
-function getMaxReleasesPerImport(): number {
-  return MAX_RELEASES_PER_IMPORT;
-}
-
-function getMaxTracksPerRelease(): number {
-  return MAX_TRACKS_PER_RELEASE;
-}
-
-function getEffectiveMaxReleasesPerImport(
-  override: number | undefined
-): number {
-  return sanitizeBoundedInteger(
-    override,
-    1,
-    MAX_RELEASES_PER_IMPORT,
-    getMaxReleasesPerImport()
-  );
-}
-
-function getEffectiveMaxTracksPerRelease(override: number | undefined): number {
-  return sanitizeBoundedInteger(
-    override,
-    1,
-    MAX_TRACKS_PER_RELEASE,
-    getMaxTracksPerRelease()
-  );
+function cappedImportLimit(value: number | undefined, limit: number) {
+  return sanitizeBoundedInteger(value, 1, limit, limit);
 }
 
 function normalizeReleaseIdentity(value: string): string {
@@ -380,16 +356,8 @@ export async function importReleasesFromSpotify(
 
   // Normalize legacy boolean values to the new string union.
   // `true` preserves original sync behavior; only omitted defaults to background.
-  let discoverLinksMode: false | 'sync' | 'background';
-  if (discoverLinksOpt === undefined) {
-    discoverLinksMode = 'background';
-  } else if (discoverLinksOpt === true) {
-    discoverLinksMode = 'sync';
-  } else if (discoverLinksOpt === false) {
-    discoverLinksMode = false;
-  } else {
-    discoverLinksMode = discoverLinksOpt;
-  }
+  const discoverLinksMode =
+    discoverLinksOpt === true ? 'sync' : (discoverLinksOpt ?? 'background');
 
   const result: SpotifyImportResult = {
     success: false,
@@ -427,8 +395,10 @@ export async function importReleasesFromSpotify(
       span.setAttribute('creator_profile_id', creatorProfileId);
 
       try {
-        const maxReleasesPerImport =
-          getEffectiveMaxReleasesPerImport(maxReleases);
+        const maxReleasesPerImport = cappedImportLimit(
+          maxReleases,
+          MAX_RELEASES_PER_IMPORT
+        );
 
         // 1. Fetch all albums from Spotify
         const artistCatalog = await getSpotifyArtistAlbums(spotifyArtistId, {
@@ -506,8 +476,10 @@ export async function importReleasesFromSpotify(
           ? await getSpotifyAlbums(albumIds, market)
           : [];
 
-        const effectiveMaxTracksPerRelease =
-          getEffectiveMaxTracksPerRelease(maxTracksPerRelease);
+        const effectiveMaxTracksPerRelease = cappedImportLimit(
+          maxTracksPerRelease,
+          MAX_TRACKS_PER_RELEASE
+        );
         const spotifyTrackIds = fullAlbums.flatMap(album =>
           album.tracks.items
             .slice(0, effectiveMaxTracksPerRelease)

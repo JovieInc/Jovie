@@ -4,9 +4,15 @@ import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
+import { withSystemIngestionSession } from '@/lib/ingestion/session';
+import {
+  privateCatalog,
+  removePrivateMatchFields,
+} from '@/lib/onboarding/claim-profile-settings';
 import {
   CLAIM_VERIFICATION_SETTINGS_KEY,
   type ClaimVerificationRecord,
+  withClaimVerification,
 } from './claim-verification';
 
 /**
@@ -110,4 +116,64 @@ export class ClaimDecisionLeaseLostError extends Error {
     super('Claim decision lease lost before the decision was recorded');
     this.name = 'ClaimDecisionLeaseLostError';
   }
+}
+
+export async function recordRejection(
+  profileId: string,
+  settings: Record<string, unknown>,
+  next: ClaimVerificationRecord,
+  current: ClaimVerificationRecord,
+  leaseId: string,
+  now: Date
+) {
+  const where = and(
+    eq(creatorProfiles.id, profileId),
+    holdsDecisionLease(leaseId),
+    claimFactsUnchanged(current)
+  );
+  const receipt = privateCatalog(settings);
+  if (!receipt || receipt.artistId !== current.spotifyArtistId) {
+    const [recorded] = await db
+      .update(creatorProfiles)
+      .set({ settings: withClaimVerification(settings, next), updatedAt: now })
+      .where(where)
+      .returning({ id: creatorProfiles.id });
+    if (!recorded) throw new ClaimDecisionLeaseLostError();
+    return;
+  }
+  await withSystemIngestionSession(async tx => {
+    const [profile] = await tx
+      .select()
+      .from(creatorProfiles)
+      .where(where)
+      .limit(1)
+      .for('update');
+    if (!profile || profile.spotifyId) throw new ClaimDecisionLeaseLostError();
+    const { removePrivateCatalog } = await import(
+      '@/lib/onboarding/catalog-preview.server'
+    );
+    await removePrivateCatalog(tx, profileId, receipt.artistId);
+    const {
+      privateCatalog: _receipt,
+      onboarding,
+      ...rest
+    } = profile.settings ?? {};
+    const {
+      catalogPreview: _preview,
+      selectedSpotifyArtistId: _id,
+      selectedSpotifyArtistName: _name,
+      socialLinks: _links,
+      ...kept
+    } = onboarding as Record<string, unknown>;
+    const [recorded] = await tx
+      .update(creatorProfiles)
+      .set({
+        ...removePrivateMatchFields(profile, receipt),
+        settings: withClaimVerification({ ...rest, onboarding: kept }, next),
+        updatedAt: now,
+      })
+      .where(where)
+      .returning({ id: creatorProfiles.id });
+    if (!recorded) throw new ClaimDecisionLeaseLostError();
+  });
 }
