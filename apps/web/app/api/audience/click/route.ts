@@ -16,6 +16,7 @@ import {
 } from '@/lib/audience/click-event-helpers';
 import {
   anonymousMember,
+  anonymousVisitor,
   audienceMemberInProfile,
   visitorKey,
 } from '@/lib/audience/member-scope';
@@ -102,13 +103,7 @@ async function findAudienceMember(
       tags: audienceMembers.tags,
     })
     .from(audienceMembers)
-    .where(
-      and(
-        eq(audienceMembers.creatorProfileId, profileId),
-        anonymousMember(),
-        eq(audienceMembers.fingerprint, visitorKey(profileId, fingerprint))
-      )
-    )
+    .where(anonymousVisitor(profileId, fingerprint))
     .limit(1);
 
   return member ?? null;

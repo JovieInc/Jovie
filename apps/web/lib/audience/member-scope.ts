@@ -34,3 +34,11 @@ export function visitorKey(profileId: string, fingerprint: string) {
       AND (legacy.type <> 'anonymous' OR legacy.email IS NOT NULL OR legacy.phone IS NOT NULL)
   ) THEN ${`visitor:${fingerprint}`} ELSE ${fingerprint} END)`;
 }
+
+export function anonymousVisitor(profileId: string, fingerprint: string) {
+  return and(
+    eq(audienceMembers.creatorProfileId, profileId),
+    anonymousMember(),
+    eq(audienceMembers.fingerprint, visitorKey(profileId, fingerprint))
+  );
+}

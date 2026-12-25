@@ -1,11 +1,11 @@
-import { and, sql as drizzleSql, eq } from 'drizzle-orm';
+import { sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   createFingerprint,
   mergeAudienceTags,
 } from '@/app/api/audience/lib/audience-utils';
 import { isSmartLinkCrawler } from '@/lib/analytics/smart-link-admission';
-import { anonymousMember, visitorKey } from '@/lib/audience/member-scope';
+import { anonymousVisitor, visitorKey } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import { appendSourceUtmParams } from '@/lib/audience/source-links';
 import {
@@ -140,16 +140,7 @@ async function resolveAudienceMemberId(
       engagementScore: audienceMembers.engagementScore,
     })
     .from(audienceMembers)
-    .where(
-      and(
-        eq(audienceMembers.creatorProfileId, input.creatorProfileId),
-        anonymousMember(),
-        eq(
-          audienceMembers.fingerprint,
-          visitorKey(input.creatorProfileId, input.fingerprint)
-        )
-      )
-    )
+    .where(anonymousVisitor(input.creatorProfileId, input.fingerprint))
     .limit(1);
 
   if (!existing) {
