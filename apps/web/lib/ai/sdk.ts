@@ -272,16 +272,31 @@ function functionIdOf(options: unknown): string | undefined {
     ?.functionId;
 }
 
+type ReceiptValue<T> = T | PromiseLike<T>;
+
 /** Fire-and-forget receipt; never throws into the caller. */
 function recordReceipt(
-  functionId: string | undefined,
-  usage: PromiseLike<AiUsageLike> | AiUsageLike | undefined,
-  served: { provider?: AiProviderName } = {}
+  options: unknown,
+  result: {
+    totalUsage?: ReceiptValue<AiUsageLike>;
+    usage: ReceiptValue<AiUsageLike>;
+    providerMetadata: ReceiptValue<ai.ProviderMetadata | undefined>;
+  },
+  served: { provider?: AiProviderName }
 ): void {
-  Promise.resolve(usage)
-    .then(u =>
-      emitAiReceipt(buildAiReceipt(functionId, u, served.provider ?? 'gateway'))
-    )
+  const functionId = functionIdOf(options);
+  Promise.all([result.totalUsage ?? result.usage, result.providerMetadata])
+    .then(([u, meta]) => {
+      const workers = meta?.workersAi;
+      const provider = workers ? 'workers-ai' : (served.provider ?? 'gateway');
+      emitAiReceipt({
+        ...buildAiReceipt(functionId, u, provider),
+        responseModel:
+          typeof workers?.responseModel === 'string'
+            ? workers.responseModel
+            : null,
+      });
+    })
     .catch(() => undefined);
 }
 
@@ -290,7 +305,7 @@ export const generateText: typeof ai.generateText = async (...args) => {
   const result = await getWrapped().generateText(
     ...routeCallProvider(withBackgroundReasoning(tagFirstArg(args)), served)
   );
-  recordReceipt(functionIdOf(args[0]), result.totalUsage, served);
+  recordReceipt(args[0], result, served);
   if (!isLeakGuardEnabled()) {
     return result;
   }
@@ -311,7 +326,7 @@ export const streamText: typeof ai.streamText = ((...args) => {
   const result = getWrapped().streamText(
     ...routeCallProvider(guardedArgs, served)
   );
-  recordReceipt(functionIdOf(args[0]), result.totalUsage, served);
+  recordReceipt(args[0], result, served);
 
   if (!isLeakGuardEnabled()) {
     return result;
@@ -321,9 +336,11 @@ export const streamText: typeof ai.streamText = ((...args) => {
 }) as typeof ai.streamText;
 
 export const generateObject: typeof ai.generateObject = async (...args) => {
+  const served: { provider?: AiProviderName } = {};
   const result = await getWrapped().generateObject(
-    ...routeCallProvider(withBackgroundReasoning(tagFirstArg(args)), {})
+    ...routeCallProvider(withBackgroundReasoning(tagFirstArg(args)), served)
   );
+  recordReceipt(args[0], result, served);
   if (!isLeakGuardEnabled()) {
     return result;
   }
@@ -333,10 +350,12 @@ export const generateObject: typeof ai.generateObject = async (...args) => {
 
 export const streamObject: typeof ai.streamObject = (...args) => {
   const context = leakGuardContext('streamObject');
+  const served: { provider?: AiProviderName } = {};
   const result = getWrapped().streamObject(
-    ...routeCallProvider(tagFirstArg(args), {})
+    ...routeCallProvider(tagFirstArg(args), served)
   );
 
+  recordReceipt(args[0], result, served);
   if (!isLeakGuardEnabled()) {
     return result;
   }

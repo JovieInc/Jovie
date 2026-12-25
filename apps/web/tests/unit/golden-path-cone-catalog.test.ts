@@ -19,7 +19,7 @@ it('reads the completed catalog before checking the automatic offer', async () =
     displayName: 'Fixture Artist',
     handle: 'fixture-artist',
     isClaimed: true,
-    isPublic: true,
+    isPublic: false,
     activeProfileId: 'profile-id',
     conversationUserId: 'user-id',
     conversationProfileId: 'profile-id',
