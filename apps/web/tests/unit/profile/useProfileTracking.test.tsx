@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useProfileVisitTracking } from '@/components/organisms/hooks/useProfileTracking';
 
@@ -13,10 +13,11 @@ vi.mock('@/lib/queries/useTrackingMutation', () => ({
 }));
 
 describe('useProfileVisitTracking', () => {
-  const originalCi = process.env.NEXT_PUBLIC_CI;
+  const originalTestBuild = process.env.NEXT_PUBLIC_TEST_BUILD;
 
   beforeEach(() => {
     mutateMock.mockReset();
+    document.cookie = 'jv_cc_required=0; path=/';
     Object.defineProperty(document, 'referrer', {
       value: 'https://example.com/source',
       configurable: true,
@@ -29,11 +30,52 @@ describe('useProfileVisitTracking', () => {
   });
 
   afterEach(() => {
-    process.env.NEXT_PUBLIC_CI = originalCi;
+    document.cookie = 'jv_cc_required=; max-age=0; path=/';
+    localStorage.removeItem('jv_cc');
+    vi.unstubAllGlobals();
+    process.env.NEXT_PUBLIC_TEST_BUILD = originalTestBuild;
   });
 
-  it('skips visit tracking in CI builds', async () => {
-    process.env.NEXT_PUBLIC_CI = 'true';
+  it.each([true, false])(
+    'counts only a live opt-in on the first page (marketing=%s)',
+    marketing => {
+      process.env.NEXT_PUBLIC_TEST_BUILD = 'false';
+      document.cookie = 'jv_cc_required=1; path=/';
+      let notify = () => {};
+      vi.stubGlobal('JVConsent', {
+        onChange: (callback: () => void) => {
+          notify = callback;
+          return () => {};
+        },
+      });
+      window.history.replaceState(
+        null,
+        '',
+        '/fixture?utm_campaign=entry&key=private'
+      );
+      renderHook(() => useProfileVisitTracking('artist-123'));
+      // The public profile normalizes the address before the banner is answered.
+      window.history.replaceState(null, '', '/fixture');
+      expect(mutateMock).not.toHaveBeenCalled();
+      localStorage.setItem(
+        'jv_cc',
+        JSON.stringify({ essential: true, analytics: marketing, marketing })
+      );
+      act(() => notify());
+      act(() => notify());
+      expect(mutateMock).toHaveBeenCalledTimes(marketing ? 1 : 0);
+      if (marketing) {
+        expect(mutateMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            utmParams: { campaign: 'entry' },
+          })
+        );
+      }
+    }
+  );
+
+  it('skips visit tracking in test builds', async () => {
+    process.env.NEXT_PUBLIC_TEST_BUILD = 'true';
 
     renderHook(() => useProfileVisitTracking('artist-123', 'token-123'));
 
@@ -42,8 +84,8 @@ describe('useProfileVisitTracking', () => {
     });
   });
 
-  it('tracks profile visits outside CI builds', async () => {
-    process.env.NEXT_PUBLIC_CI = 'false';
+  it('tracks profile visits in release builds', async () => {
+    process.env.NEXT_PUBLIC_TEST_BUILD = 'false';
 
     renderHook(() => useProfileVisitTracking('artist-123', 'token-123'));
 
@@ -60,10 +102,23 @@ describe('useProfileVisitTracking', () => {
     });
   });
 
+  it('sends one visit and no unused token request without a server token', () => {
+    process.env.NEXT_PUBLIC_TEST_BUILD = 'false';
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      renderHook(() => useProfileVisitTracking('artist-123'));
+      expect(mutateMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('skips visit + visit-token calls for the demo profile (JOV-4932)', async () => {
     // Demo previews have no backing profile row — both audience endpoints
     // reject demo-profile with 400 and visits would pollute analytics.
-    process.env.NEXT_PUBLIC_CI = 'false';
+    process.env.NEXT_PUBLIC_TEST_BUILD = 'false';
     const { DEMO_PROFILE_ID } = await import('@/lib/demo-personas');
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

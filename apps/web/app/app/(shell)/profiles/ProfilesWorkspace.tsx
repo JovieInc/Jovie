@@ -77,6 +77,7 @@ import {
 import { APP_ROUTES } from '@/constants/routes';
 import { useFounderDoor } from '@/contexts/FounderDoorContext';
 import { SettingsProfileSection } from '@/features/dashboard/organisms/settings-profile-section';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithDraft } from '@/lib/chat/open-chat-with-prompt';
 import { fixForRow } from '@/lib/presence-loop/adapter';
@@ -336,7 +337,7 @@ function RankCell({ row }: Readonly<{ row: ProfileWorkspaceRow }>) {
     );
   }
   if (row.monitoringState === 'locked') {
-    return <PresenceLockAffordance />;
+    return <PresenceLockAffordance className='sm:-ml-2.5' />;
   }
   if (row.rank === null) {
     return <EmptyCell tooltip='No rank has been measured yet.' />;
@@ -485,17 +486,14 @@ function ConnectionRail({
                 onClose={onClose}
               />
             }
-            className='px-3 pt-3'
+            className='pt-3'
             data-testid='profiles-rail-entity-header'
           />
         ) : undefined
       }
     >
       {row && inspector ? (
-        <div
-          className='space-y-3 px-3 py-3'
-          data-testid='profiles-rail-content'
-        >
+        <div className='space-y-3 py-3' data-testid='profiles-rail-content'>
           {editableArtist ? (
             <SettingsProfileSection
               key={editableArtist.id}
@@ -1103,6 +1101,7 @@ function ProfilesWorkspaceContent({
   );
   const [isAddConnectionOpen, setIsAddConnectionOpen] = useState(false);
   const [photoSyncRowId, setPhotoSyncRowId] = useState<string | null>(null);
+  const isPhone = useMediaQuery('(max-width: 639px)');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [pendingCandidate, setPendingCandidate] =
     useState<ConnectionIntakeCandidate | null>(null);
@@ -1566,7 +1565,10 @@ function ProfilesWorkspaceContent({
           id: 'status',
           header: 'Status',
           size: 120,
-          meta: { className: cn('px-3', styles.statusColumn) },
+          meta: {
+            className: cn('px-3', styles.statusColumn),
+            cellContentClassName: '[&>span]:min-h-0 [&>span>span]:truncate',
+          },
           cell: context => (
             <StatusCell
               row={context.row.original}
@@ -1864,7 +1866,7 @@ function ProfilesWorkspaceContent({
                 label={
                   showSuggestions
                     ? 'Close Suggestions'
-                    : suggestedCount === null
+                    : !suggestedCount
                       ? 'Review Suggestions'
                       : `Review Suggestions (${suggestedCount})`
                 }
@@ -1881,7 +1883,7 @@ function ProfilesWorkspaceContent({
                 label='Add Profile'
                 icon={<Plus className='h-3.5 w-3.5' />}
                 onClick={handleAddConnection}
-                className='[&>span]:max-sm:sr-only'
+                iconOnly={isPhone}
               />
             </div>
           }

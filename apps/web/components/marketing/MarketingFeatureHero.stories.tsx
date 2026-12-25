@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { MarketingFeatureHero } from './MarketingFeatureHero';
+import { MarketingFeatureHeroBackdrop } from './MarketingFeatureHeroBackdrop';
 
 const meta = {
   title: 'Marketing/Heroes/MarketingFeatureHero',
@@ -62,7 +63,35 @@ export const Phone: Story = {
   },
 };
 
+/** The release's own picture, out of focus, in place of the soft light. */
+export const PhoneWithBackdrop: Story = {
+  args: {
+    ...Phone.args,
+    backdrop: <MarketingFeatureHeroBackdrop picture='rainy-window' />,
+  },
+};
+
 /** A full app screen under centred copy. */
 export const Wide: Story = {
   args: { ...Panel.args, kind: 'wide', title: 'Make your work easy to find.' },
+};
+
+/** Words centred, then the link, the phone, and the places. Live pages do not use this. */
+export const Route: Story = {
+  args: {
+    ...Phone.args,
+    kind: 'route',
+    title: 'Send one link. Fans pick where to listen.',
+    support: 'One address for the release, wherever listeners stream.',
+    routeLink: (
+      <p className='text-sm text-secondary-token'>jov.ie/l/slow-weather</p>
+    ),
+    routePlaces: (
+      <ul className='list-none p-0 text-sm text-secondary-token'>
+        <li>Spotify</li>
+        <li>Apple Music</li>
+        <li>Deezer</li>
+      </ul>
+    ),
+  },
 };

@@ -474,14 +474,14 @@ export function DashboardNav({
                     searchParams.get('panel') !== 'profile'
                   }
                   recentChats={threadsVisible ? recentChats : null}
-                  pending={pendingNavigation?.itemId === chatNavItem.id}
+                  pendingItemId={pendingNavigation?.itemId}
                   onActivate={event => handleCommandClick(event, chatNavItem)}
                 />
               ) : !headerOwnsInbox || (isDemo && searchSurface) ? (
                 commandSlot
               ) : null}
               <SidebarGroupContent
-                className={penRail ? 'pt-2' : 'pb-2 pt-5 lg:pt-px'}
+                className={penRail ? 'pt-0' : 'pb-2 pt-5 lg:pt-px'}
               >
                 {navSections.map(section => (
                   <div key={section.key} data-nav-section={section.key}>

@@ -142,10 +142,9 @@ describe('artist profile landing family System B source contract', () => {
       ),
       'utf8'
     );
-    expect(hero).toContain('MarketingPosterHero');
-    expect(hero).toContain('trackedLinkComponent={HomepageTrackedLink}');
-    expect(hero).toContain('ArtistProfileModeSwitcher');
-    expect(hero).toContain("sectionVariant='left-phone'");
+    expect(hero).toContain('<MarketingFeatureHero');
+    expect(hero).toContain('<HomepageTrackedLink');
+    expect(hero).toContain("kind='phone'");
     expect(hero).toContain("href: '#adaptive'");
     expect(hero).not.toContain('showSupport');
     expect(hero).not.toContain('hero.eyebrow');

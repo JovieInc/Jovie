@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import {
+  GATEWAY_INSUFFICIENT_FUNDS_ERROR_CODE,
+  isAiRefusalErrorCode,
+} from '@/lib/ai/gateway-errors';
 import { getSessionContext } from '@/lib/auth/session';
 import { ownedConversationCondition } from '@/lib/chat/conversation-access';
 import { getCreatorConversationDetail } from '@/lib/chat/conversation-queries';
@@ -11,7 +15,6 @@ import {
 import { db } from '@/lib/db';
 import { chatConversations } from '@/lib/db/schema/chat';
 import { captureError } from '@/lib/error-tracking';
-import { logger } from '@/lib/utils/logger';
 import { getSessionErrorResponse } from '../../session-error-response';
 
 export const runtime = 'nodejs';
@@ -91,6 +94,9 @@ export async function GET(req: Request, { params }: RouteParams) {
       content: message.content,
       clientMessageId: message.clientMessageId,
       turnId: message.turnId,
+      ...(isAiRefusalErrorCode(message.turnErrorCode)
+        ? { turnErrorCode: GATEWAY_INSUFFICIENT_FUNDS_ERROR_CODE }
+        : {}),
       createdAt: message.createdAt,
       toolCalls: message.toolCalls.length > 0 ? message.toolCalls : null,
     }));
@@ -104,8 +110,6 @@ export async function GET(req: Request, { params }: RouteParams) {
       { status: 200, headers: NO_STORE_HEADERS }
     );
   } catch (error) {
-    logger.error('Error fetching conversation:', error);
-
     const sessionErrorResponse = getSessionErrorResponse(
       error,
       NO_STORE_HEADERS
@@ -194,8 +198,6 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       { status: 200, headers: NO_STORE_HEADERS }
     );
   } catch (error) {
-    logger.error('Error updating conversation:', error);
-
     const sessionErrorResponse = getSessionErrorResponse(
       error,
       NO_STORE_HEADERS
@@ -257,8 +259,6 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
       { status: 200, headers: NO_STORE_HEADERS }
     );
   } catch (error) {
-    logger.error('Error deleting conversation:', error);
-
     const sessionErrorResponse = getSessionErrorResponse(
       error,
       NO_STORE_HEADERS

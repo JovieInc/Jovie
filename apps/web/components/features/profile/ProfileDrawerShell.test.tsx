@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -175,5 +175,37 @@ describe('ProfileDrawerShell', () => {
       'dialog'
     );
     expect(container.querySelector('dialog')).toBeNull();
+  });
+
+  it('keeps focus in a fast reopen when the last close hands focus back late', () => {
+    vi.useFakeTimers();
+    const trigger = document.createElement('button');
+    document.body.appendChild(trigger);
+    const shell = (open: boolean) => (
+      <ProfileDrawerShell
+        open={open}
+        onOpenChange={vi.fn()}
+        title='Menu'
+        anchorRef={{ current: trigger }}
+      >
+        <button type='button'>Share</button>
+      </ProfileDrawerShell>
+    );
+    try {
+      const view = render(shell(true));
+      expect(screen.getByRole('button', { name: 'Share' })).toHaveFocus();
+
+      view.rerender(shell(false));
+      view.rerender(shell(true));
+      expect(screen.getByRole('button', { name: 'Share' })).toHaveFocus();
+
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(screen.getByRole('button', { name: 'Share' })).toHaveFocus();
+    } finally {
+      vi.useRealTimers();
+      trigger.remove();
+    }
   });
 });

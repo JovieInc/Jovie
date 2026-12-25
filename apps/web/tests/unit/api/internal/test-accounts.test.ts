@@ -57,30 +57,6 @@ describe('test-account lease routes', () => {
     expect(mockAtomic).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['signup@canary.example.test', 'signup@canary.example.test'],
-    [undefined, ''],
-  ])(
-    'leases an inbox address only on the configured mailbox (%s)',
-    async (configured, passed) => {
-      vi.stubEnv('E2E_PROD_SIGNUP_EMAIL_BASE', configured);
-      mockCreate.mockResolvedValue({
-        ok: false,
-        reason: 'no_free_inbox_address',
-      });
-      const { POST } = await import('@/app/api/internal/test-accounts/route');
-      const response = await POST(
-        post(CREATE, { owner: 'a', runId: 'r', inbox: true }, auth)
-      );
-      expect(response.status).toBe(429);
-      expect(mockCreate).toHaveBeenCalledWith('tx', {
-        owner: 'a',
-        runId: 'r',
-        inboxMailboxBase: passed,
-      });
-    }
-  );
-
   it('creates a lease as the system actor and returns the minted address', async () => {
     mockCreate.mockResolvedValue({
       ok: true,

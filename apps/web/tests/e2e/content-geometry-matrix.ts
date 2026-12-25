@@ -98,6 +98,11 @@ test.describe('worst-case content', () => {
             `[data-surface="${surface}"][data-content-state="${state}"]`
           );
           await expect(root).toBeAttached();
+          if (surface === 'checkout') {
+            await expect(
+              root.getByTestId('upgrade-profile-preview')
+            ).toBeVisible();
+          }
           if (surface === 'releases')
             await expect(root.locator('ul > li')).toHaveCount(
               contentFixture(state).releases.length

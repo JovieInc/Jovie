@@ -29,6 +29,12 @@ function setCookie(value: string) {
   });
 }
 
+const loadDialog = vi.hoisted(() => vi.fn());
+vi.mock('./CookieModal', async importOriginal => {
+  loadDialog();
+  return importOriginal();
+});
+
 describe('CookieBannerSection uncertain region flags', () => {
   beforeEach(() => {
     vi.resetModules();
@@ -42,6 +48,14 @@ describe('CookieBannerSection uncertain region flags', () => {
     vi.unstubAllEnvs();
   });
 
+  it('shows the consent actions without loading the customization dialog', async () => {
+    setCookie('jv_cc_required=1');
+    const { CookieBannerSection } = await import('./CookieBannerSection');
+    render(<CookieBannerSection />);
+    expect(screen.getByRole('button', { name: 'Customize' })).toBeEnabled();
+    expect(loadDialog).not.toHaveBeenCalled();
+  });
+
   it.each(['', 'jv_cc_required=0=1', 'jv_cc_required=0; jv_cc_required=1'])(
     'keeps consent actions available for uncertain region flags: %j',
     async cookie => {
@@ -52,6 +66,26 @@ describe('CookieBannerSection uncertain region flags', () => {
       expect(screen.getByRole('button', { name: 'Accept all' })).toBeVisible();
     }
   );
+
+  it('reserves public profile consent on its own property, never the tab strip (JOV-17936)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
+    const mod = await import('@/components/organisms/CookieBannerSection');
+    setCookie('jv_cc_required=1');
+    render(
+      <mod.CookieBannerSection testOnlyPathname='/profile-admission-fixture' />
+    );
+    expect(screen.getByTestId('cookie-banner')).toHaveClass(
+      'cookie-banner-card--above-public-profile-dock'
+    );
+    const rootStyle = document.documentElement.style;
+    expect(rootStyle.getPropertyValue('--cookie-banner-dock-clearance')).toBe(
+      ''
+    );
+    expect(rootStyle.getPropertyValue('--cookie-banner-h')).toBe('');
+    expect(
+      rootStyle.getPropertyValue('--cookie-banner-profile-reserve')
+    ).not.toBe('');
+  });
 
   it.each([false, true])(
     'renders no consent actions when GPC already opts out (initialVisible=%s)',

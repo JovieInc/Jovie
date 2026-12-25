@@ -3,13 +3,13 @@ import { ReleaseSmartLinkAnalytics } from './ReleaseSmartLinkAnalytics';
 import type { Release, ReleaseSidebarAnalytics } from './types';
 
 const mockRelease: Release = {
-  profileId: 'profile-calvin',
-  id: 'release-im-not-alone-remixes',
-  title: "I'm Not Alone Remixes",
-  artistNames: ['Calvin Harris'],
+  profileId: 'profile-ivo',
+  id: 'release-night-ferry',
+  title: 'Night Ferry',
+  artistNames: ['Ivo Lindqvist'],
   status: 'released',
-  slug: 'im-not-alone-remixes',
-  smartLinkPath: '/calvinharris/im-not-alone-remixes',
+  slug: 'night-ferry',
+  smartLinkPath: '/artist/night-ferry',
   providers: [],
   releaseType: 'ep',
   isExplicit: false,
@@ -42,7 +42,7 @@ const meta = {
   },
   args: {
     release: mockRelease,
-    artistName: 'Calvin Harris',
+    artistName: 'Ivo Lindqvist',
     variant: 'card',
   },
   decorators: [

@@ -98,8 +98,8 @@ async function assertDashboardRouteLoaded(
 
   if (path === APP_ROUTES.AUDIENCE) {
     await expect(
-      page.getByTestId('dashboard-audience-client'),
-      'Audience: audience client did not render'
+      page.getByTestId('audience-overview'),
+      'Audience: audience overview did not render'
     ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
     return;
   }

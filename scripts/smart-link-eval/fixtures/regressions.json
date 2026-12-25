@@ -10,7 +10,7 @@
       "category": "major",
       "negative": null,
       "input": "https://open.spotify.com/track/0FE9t6xYkqWXU2ahLh6D8X",
-      "failures": ["not_resolved:upstream_failure"],
+      "failures": ["youtube:missing", "tidal:missing", "deezer:missing"],
       "expected": {
         "identity": {
           "isrc": "GBAHS1600463",
@@ -39,18 +39,55 @@
           "kind": "track",
           "source": "url"
         },
-        "status": "upstream_failure",
-        "title": null,
-        "artist": null,
-        "isrc": null,
-        "providers": []
+        "status": "resolved",
+        "title": "Shape of You",
+        "artist": "Ed Sheeran",
+        "isrc": "GBAHS1600463",
+        "providers": [
+          {
+            "key": "spotify",
+            "url": "https://open.spotify.com/track/0FE9t6xYkqWXU2ahLh6D8X"
+          }
+        ]
       },
       "responses": {
+        "GET https://api.deezer.com/track/isrc:GBAHS1600463": {
+          "status": 200,
+          "body": {
+            "id": 139470659,
+            "title": "Shape of You",
+            "isrc": "GBAHS1600463",
+            "link": "https://www.deezer.com/track/139470659",
+            "duration": 233,
+            "artist": {
+              "name": "Ed Sheeran"
+            }
+          }
+        },
+        "GET https://api.deezer.com/track/isrc:GBAHS1700003": {
+          "status": 200,
+          "body": {
+            "error": {
+              "type": "DataException",
+              "code": 800
+            }
+          }
+        },
+        "GET https://api.deezer.com/track/isrc:GBAHS1700050": {
+          "status": 200,
+          "body": {
+            "error": {
+              "type": "DataException",
+              "code": 800
+            }
+          }
+        },
         "GET https://musicbrainz.org/ws/2/recording/d7500dd6-b815-4299-88c6-3fbda358f1fc?fmt=json&inc=artist-credits%20isrcs": {
           "status": 200,
           "body": {
             "id": "d7500dd6-b815-4299-88c6-3fbda358f1fc",
             "title": "Shape of You",
+            "length": 233713,
             "isrcs": ["GBAHS1600463", "GBAHS1700003", "GBAHS1700050"],
             "artist-credit": [
               {
@@ -601,11 +638,56 @@
         "providers": []
       },
       "responses": {
+        "GET https://api.deezer.com/track/isrc:JPAM08401200": {
+          "status": 200,
+          "body": {
+            "id": 1532257762,
+            "title": "Plastic Love",
+            "isrc": "JPAM08401200",
+            "link": "https://www.deezer.com/track/1532257762",
+            "duration": 294,
+            "artist": {
+              "name": "Mariya Takeuchi"
+            }
+          }
+        },
+        "GET https://api.deezer.com/track/isrc:JPWP00800498": {
+          "status": 200,
+          "body": {
+            "error": {
+              "type": "DataException",
+              "code": 800
+            }
+          }
+        },
+        "GET https://api.deezer.com/track/isrc:JPWP01801549": {
+          "status": 200,
+          "body": {
+            "id": 1169627962,
+            "title": "Plastic Love",
+            "isrc": "JPWP01801549",
+            "link": "https://www.deezer.com/track/1169627962",
+            "duration": 294,
+            "artist": {
+              "name": "Mariya Takeuchi"
+            }
+          }
+        },
+        "GET https://api.deezer.com/track/isrc:JPWP02000926": {
+          "status": 200,
+          "body": {
+            "error": {
+              "type": "DataException",
+              "code": 800
+            }
+          }
+        },
         "GET https://musicbrainz.org/ws/2/recording/a5efcc7d-b28a-4917-bc4c-a23b6c59dee2?fmt=json&inc=artist-credits%20isrcs": {
           "status": 200,
           "body": {
             "id": "a5efcc7d-b28a-4917-bc4c-a23b6c59dee2",
             "title": "プラスティック・ラブ",
+            "length": 294000,
             "isrcs": [
               "JPAM08401200",
               "JPWP00800498",
@@ -875,28 +957,15 @@
               {
                 "wrapperType": "track",
                 "kind": "song",
-                "trackId": 1893284602,
-                "collectionId": 1893284208,
-                "artistId": 498030399,
-                "trackName": "Never Gonna Give You Up",
-                "collectionName": "When You're Gone - Single",
-                "artistName": "The Piano Guys",
-                "trackViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up/1893284208?i=1893284602&uo=4",
-                "collectionViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up/1893284208?i=1893284602&uo=4",
-                "trackTimeMillis": 182632
-              },
-              {
-                "wrapperType": "track",
-                "kind": "song",
-                "trackId": 1612648319,
+                "trackId": 1612648427,
                 "collectionId": 1612648318,
                 "artistId": 669771,
-                "trackName": "Never Gonna Give You Up (2022 Remaster)",
+                "trackName": "Never Gonna Give You Up (Phil Harding 12\" Mix)",
                 "collectionName": "Whenever You Need Somebody (Deluxe Edition - 2022 Remaster)",
                 "artistName": "Rick Astley",
-                "trackViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-2022-remaster/1612648318?i=1612648319&uo=4",
-                "collectionViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-2022-remaster/1612648318?i=1612648319&uo=4",
-                "trackTimeMillis": 213560
+                "trackViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-phil-harding-12-mix/1612648318?i=1612648427&uo=4",
+                "collectionViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-phil-harding-12-mix/1612648318?i=1612648427&uo=4",
+                "trackTimeMillis": 441280
               },
               {
                 "wrapperType": "track",
@@ -910,6 +979,19 @@
                 "trackViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-pianoforte/1485596039?i=1485596522&uo=4",
                 "collectionViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-pianoforte/1485596039?i=1485596522&uo=4",
                 "trackTimeMillis": 209413
+              },
+              {
+                "wrapperType": "track",
+                "kind": "song",
+                "trackId": 1612648319,
+                "collectionId": 1612648318,
+                "artistId": 669771,
+                "trackName": "Never Gonna Give You Up (2022 Remaster)",
+                "collectionName": "Whenever You Need Somebody (Deluxe Edition - 2022 Remaster)",
+                "artistName": "Rick Astley",
+                "trackViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-2022-remaster/1612648318?i=1612648319&uo=4",
+                "collectionViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-2022-remaster/1612648318?i=1612648319&uo=4",
+                "trackTimeMillis": 213560
               },
               {
                 "wrapperType": "track",
@@ -3950,7 +4032,7 @@
         "GET https://itunes.apple.com/search?country=us&entity=song&limit=8&term=Toto%20Africa": {
           "status": 200,
           "body": {
-            "resultCount": 8,
+            "resultCount": 7,
             "results": [
               {
                 "wrapperType": "track",
@@ -4042,19 +4124,6 @@
                 "trackViewUrl": "https://music.apple.com/us/album/toto-africa/1820064383?i=1820064384&uo=4",
                 "collectionViewUrl": "https://music.apple.com/us/album/toto-africa/1820064383?i=1820064384&uo=4",
                 "trackTimeMillis": 289194
-              },
-              {
-                "wrapperType": "track",
-                "kind": "song",
-                "trackId": 1734176148,
-                "collectionId": 1734176046,
-                "artistId": 1573940402,
-                "trackName": "Toto Africa (feat. Tonicah Akinyi & Dynamizoh)",
-                "collectionName": "Huru Kwa Minyororo (Freedom In Chain)",
-                "artistName": "Vioxii Dede",
-                "trackViewUrl": "https://music.apple.com/us/album/toto-africa-feat-tonicah-akinyi-dynamizoh/1734176046?i=1734176148&uo=4",
-                "collectionViewUrl": "https://music.apple.com/us/album/toto-africa-feat-tonicah-akinyi-dynamizoh/1734176046?i=1734176148&uo=4",
-                "trackTimeMillis": 224549
               }
             ]
           }
@@ -4383,112 +4452,394 @@
       }
     },
     {
-      "id": "yt-17",
+      "id": "yt-01",
       "category": "major",
       "negative": null,
-      "input": "GBAYE1101143",
-      "failures": ["tidal:missing"],
+      "input": "https://music.youtube.com/watch?v=xl8thVrlvjI",
+      "failures": ["not_resolved:not_found"],
       "expected": {
         "identity": {
-          "isrc": "GBAYE1101143",
-          "artist": "Coldplay",
-          "title": "Paradise",
+          "isrc": "USAT21500313",
+          "artist": "Wiz Khalifa",
+          "artistAliases": ["Wiz Khalifa feat. Charlie Puth"],
+          "title": "See You Again (feat. Charlie Puth)",
           "source": "live: deezer search + track (2026-12-12)",
-          "confirmedBy": "musicbrainz recording 574eafc0-6909-4278-94fa-083ea5aefc61"
+          "confirmedBy": "musicbrainz recording c6cf4924-75b7-40b3-8d66-f50ff8aec30e"
         },
         "providers": {
+          "youtube": {
+            "status": "present",
+            "url": "https://music.youtube.com/watch?v=xl8thVrlvjI"
+          },
           "tidal": {
             "status": "present",
-            "url": "https://tidal.com/track/460988016"
+            "url": "https://tidal.com/track/185960548"
           },
           "deezer": {
             "status": "present",
-            "url": "https://www.deezer.com/track/14299589"
+            "url": "https://www.deezer.com/track/95813354"
           }
         }
       },
       "observed": {
         "parsed": {
           "kind": "track",
-          "source": "isrc"
+          "source": "url"
         },
-        "status": "resolved",
-        "title": "Paradise",
-        "artist": "Coldplay",
-        "isrc": "GBAYE1101143",
-        "providers": [
-          {
-            "key": "deezer",
-            "url": "https://www.deezer.com/track/14299589"
-          }
-        ]
+        "status": "not_found",
+        "title": null,
+        "artist": null,
+        "isrc": null,
+        "providers": []
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:GBAYE1101143": {
+        "GET https://musicbrainz.org/ws/2/recording/c6cf4924-75b7-40b3-8d66-f50ff8aec30e?fmt=json&inc=artist-credits%20isrcs": {
           "status": 200,
           "body": {
-            "id": 14299589,
-            "type": "track",
-            "readable": true,
-            "title": "Paradise",
-            "isrc": "GBAYE1101143",
-            "link": "https://www.deezer.com/track/14299589",
-            "duration": 278,
-            "artist": {
-              "id": 892,
-              "name": "Coldplay"
-            },
-            "album": {
-              "id": 1312875,
-              "link": "https://www.deezer.com/album/1312875"
-            }
-          }
-        },
-        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=GBAYE1101143": {
-          "status": 200,
-          "body": {
-            "resultCount": 0,
-            "results": []
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/isrc/GBAYE1101143?fmt=json&inc=artist-credits%20releases": {
-          "status": 200,
-          "body": {
-            "recordings": [
+            "id": "c6cf4924-75b7-40b3-8d66-f50ff8aec30e",
+            "title": "See You Again",
+            "isrcs": [
+              "USAT21500313",
+              "USAT21501111",
+              "USAT21503426",
+              "USAT21503427",
+              "USAT21703595"
+            ],
+            "artist-credit": [
               {
-                "id": "fc1d88d9-8ed1-46f5-bf12-2e2374230204",
-                "title": "Paradise",
-                "artist-credit": [
-                  {
-                    "name": "Coldplay",
-                    "artist": {
-                      "id": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
-                      "name": "Coldplay"
-                    }
-                  }
-                ]
+                "name": "Wiz Khalifa",
+                "artist": {
+                  "id": "f5dfa020-ad69-41cd-b3d4-fd7af0414e94",
+                  "name": "Wiz Khalifa"
+                }
               },
               {
-                "id": "574eafc0-6909-4278-94fa-083ea5aefc61",
-                "title": "Paradise",
-                "artist-credit": [
+                "name": "Charlie Puth",
+                "artist": {
+                  "id": "525f1f1c-03f0-4bc8-8dfd-e7521f87631b",
+                  "name": "Charlie Puth"
+                }
+              }
+            ]
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3Dxl8thVrlvjI&resource=https%3A%2F%2Fmusic.youtube.com%2Fwatch%3Fv%3Dxl8thVrlvjI&resource=https%3A%2F%2Fyoutu.be%2Fxl8thVrlvjI": {
+          "status": 200,
+          "body": {
+            "urls": [
+              {
+                "resource": "https://music.youtube.com/watch?v=xl8thVrlvjI",
+                "relations": [
                   {
-                    "name": "Coldplay",
-                    "artist": {
-                      "id": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
-                      "name": "Coldplay"
+                    "ended": false,
+                    "recording": {
+                      "id": "c6cf4924-75b7-40b3-8d66-f50ff8aec30e"
                     }
                   }
                 ]
               }
             ]
           }
+        }
+      }
+    },
+    {
+      "id": "yt-10",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://music.youtube.com/watch?v=6gMBmZ28Xg4",
+      "failures": ["deezer:missing"],
+      "expected": {
+        "identity": {
+          "isrc": "JPU902305042",
+          "artist": "Creepy Nuts",
+          "title": "Bling-Bang-Bang-Born",
+          "source": "live: deezer search + track (2026-12-12)",
+          "confirmedBy": "musicbrainz recording 6f92c637-dec2-4899-b0bc-aea55255dfb2"
         },
-        "GET https://musicbrainz.org/ws/2/recording/fc1d88d9-8ed1-46f5-bf12-2e2374230204?fmt=json&inc=url-rels": {
+        "providers": {
+          "youtube": {
+            "status": "present",
+            "url": "https://music.youtube.com/watch?v=6gMBmZ28Xg4"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/2580253682"
+          }
+        }
+      },
+      "observed": {
+        "parsed": {
+          "kind": "track",
+          "source": "url"
+        },
+        "status": "resolved",
+        "title": "Bling‐Bang‐Bang‐Born",
+        "artist": "Creepy Nuts",
+        "isrc": "JPU902305042",
+        "providers": [
+          {
+            "key": "youtube",
+            "url": "https://music.youtube.com/watch?v=6gMBmZ28Xg4"
+          }
+        ]
+      },
+      "responses": {
+        "GET https://api.deezer.com/track/isrc:JPU902305042": {
           "status": 200,
           "body": {
-            "id": "fc1d88d9-8ed1-46f5-bf12-2e2374230204",
-            "title": "Paradise"
+            "id": 2580253682,
+            "type": "track",
+            "readable": true,
+            "title": "Bling-Bang-Bang-Born",
+            "isrc": "JPU902305042",
+            "link": "https://www.deezer.com/track/2580253682",
+            "duration": 169,
+            "artist": {
+              "id": 13046819,
+              "name": "Creepy Nuts"
+            },
+            "album": {
+              "id": 522318972,
+              "link": "https://www.deezer.com/album/522318972"
+            }
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/recording/6f92c637-dec2-4899-b0bc-aea55255dfb2?fmt=json&inc=artist-credits%20isrcs": {
+          "status": 200,
+          "body": {
+            "id": "6f92c637-dec2-4899-b0bc-aea55255dfb2",
+            "title": "Bling‐Bang‐Bang‐Born",
+            "isrcs": ["JPU902305042"],
+            "artist-credit": [
+              {
+                "name": "Creepy Nuts",
+                "artist": {
+                  "id": "e5e045da-59a3-4b65-8bb4-3c7f3ac9a529",
+                  "name": "Creepy Nuts"
+                }
+              }
+            ]
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D6gMBmZ28Xg4&resource=https%3A%2F%2Fmusic.youtube.com%2Fwatch%3Fv%3D6gMBmZ28Xg4&resource=https%3A%2F%2Fyoutu.be%2F6gMBmZ28Xg4": {
+          "status": 200,
+          "body": {
+            "urls": [
+              {
+                "resource": "https://music.youtube.com/watch?v=6gMBmZ28Xg4",
+                "relations": [
+                  {
+                    "ended": false,
+                    "recording": {
+                      "id": "6f92c637-dec2-4899-b0bc-aea55255dfb2"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-13",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://music.youtube.com/watch?v=ljUtuoFt-8c",
+      "failures": ["tidal:missing", "deezer:missing"],
+      "expected": {
+        "identity": {
+          "isrc": "USGF19942501",
+          "artist": "Nirvana",
+          "title": "Smells Like Teen Spirit",
+          "source": "live: deezer search + track (2026-12-12)",
+          "confirmedBy": "musicbrainz recording 5fb524f1-8cc8-4c04-a921-e34c0a911ea7"
+        },
+        "providers": {
+          "youtube": {
+            "status": "present",
+            "url": "https://music.youtube.com/watch?v=ljUtuoFt-8c"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/track/7772083"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/13693497"
+          }
+        }
+      },
+      "observed": {
+        "parsed": {
+          "kind": "track",
+          "source": "url"
+        },
+        "status": "resolved",
+        "title": "Smells Like Teen Spirit",
+        "artist": "Nirvana",
+        "isrc": "USGF19942501",
+        "providers": [
+          {
+            "key": "youtube",
+            "url": "https://music.youtube.com/watch?v=ljUtuoFt-8c"
+          }
+        ]
+      },
+      "responses": {
+        "GET https://api.deezer.com/track/isrc:USGF19942501": {
+          "status": 200,
+          "body": {
+            "id": 13693484,
+            "type": "track",
+            "readable": true,
+            "title": "Smells Like Teen Spirit",
+            "isrc": "USGF19942501",
+            "link": "https://www.deezer.com/track/13693484",
+            "duration": 301,
+            "artist": {
+              "id": 415,
+              "name": "Nirvana"
+            },
+            "album": {
+              "id": 1252978,
+              "link": "https://www.deezer.com/album/1252978"
+            }
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/recording/5fb524f1-8cc8-4c04-a921-e34c0a911ea7?fmt=json&inc=artist-credits%20isrcs": {
+          "status": 200,
+          "body": {
+            "id": "5fb524f1-8cc8-4c04-a921-e34c0a911ea7",
+            "title": "Smells Like Teen Spirit",
+            "isrcs": ["USGF19942501"],
+            "artist-credit": [
+              {
+                "name": "Nirvana",
+                "artist": {
+                  "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+                  "name": "Nirvana"
+                }
+              }
+            ]
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DljUtuoFt-8c&resource=https%3A%2F%2Fmusic.youtube.com%2Fwatch%3Fv%3DljUtuoFt-8c&resource=https%3A%2F%2Fyoutu.be%2FljUtuoFt-8c": {
+          "status": 200,
+          "body": {
+            "urls": [
+              {
+                "resource": "https://music.youtube.com/watch?v=ljUtuoFt-8c",
+                "relations": [
+                  {
+                    "ended": false,
+                    "recording": {
+                      "id": "5fb524f1-8cc8-4c04-a921-e34c0a911ea7"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-15",
+      "category": "region_limited",
+      "negative": null,
+      "input": "https://music.youtube.com/watch?v=5ICmO8CqdUY",
+      "failures": ["not_resolved:not_found"],
+      "expected": {
+        "identity": {
+          "isrc": "JPU902203702",
+          "artist": "Kenshi Yonezu",
+          "artistAliases": ["米津玄師"],
+          "title": "KICK BACK",
+          "source": "live: deezer search + track (2026-12-12)",
+          "confirmedBy": "musicbrainz recording d3b47582-8395-4b55-b428-b64eca7761d0"
+        },
+        "providers": {
+          "youtube": {
+            "status": "present",
+            "url": "https://music.youtube.com/watch?v=5ICmO8CqdUY"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/track/252167040"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/1946911957"
+          }
+        }
+      },
+      "observed": {
+        "parsed": {
+          "kind": "track",
+          "source": "url"
+        },
+        "status": "not_found",
+        "title": null,
+        "artist": null,
+        "isrc": null,
+        "providers": []
+      },
+      "responses": {
+        "GET https://api.deezer.com/track/isrc:JPU902203702": {
+          "status": 200,
+          "body": {
+            "id": 1946911957,
+            "type": "track",
+            "readable": true,
+            "title": "KICK BACK",
+            "isrc": "JPU902203702",
+            "link": "https://www.deezer.com/track/1946911957",
+            "duration": 193,
+            "artist": {
+              "id": 5289039,
+              "name": "Kenshi Yonezu"
+            },
+            "album": {
+              "id": 363015357,
+              "link": "https://www.deezer.com/album/363015357"
+            }
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/recording/d3b47582-8395-4b55-b428-b64eca7761d0?fmt=json&inc=artist-credits%20isrcs": {
+          "status": 200,
+          "body": {
+            "id": "d3b47582-8395-4b55-b428-b64eca7761d0",
+            "title": "KICK BACK",
+            "isrcs": ["JPU902203702"],
+            "artist-credit": [
+              {
+                "name": "米津玄師",
+                "artist": {
+                  "id": "09d4a85c-4916-4b4e-bc96-c4cfcf371046",
+                  "name": "米津玄師"
+                }
+              }
+            ]
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D5ICmO8CqdUY&resource=https%3A%2F%2Fmusic.youtube.com%2Fwatch%3Fv%3D5ICmO8CqdUY&resource=https%3A%2F%2Fyoutu.be%2F5ICmO8CqdUY": {
+          "status": 200,
+          "body": {
+            "urls": [
+              {
+                "resource": "https://music.youtube.com/watch?v=5ICmO8CqdUY",
+                "relations": [
+                  {
+                    "ended": false,
+                    "recording": {
+                      "id": "d3b47582-8395-4b55-b428-b64eca7761d0"
+                    }
+                  }
+                ]
+              }
+            ]
           }
         }
       }
@@ -4528,10 +4879,6 @@
           {
             "key": "deezer",
             "url": "https://www.deezer.com/track/1560786272"
-          },
-          {
-            "key": "spotify",
-            "url": "https://open.spotify.com/track/0WNGsQ1oAuHzNTk8jivBKW"
           }
         ]
       },
@@ -4563,45 +4910,35 @@
             "results": []
           }
         },
-        "GET https://musicbrainz.org/ws/2/isrc/KRA381700253?fmt=json&inc=artist-credits%20releases": {
+        "GET https://musicbrainz.org/ws/2/isrc/KRA381700253?fmt=json": {
           "status": 200,
           "body": {
             "recordings": [
               {
-                "id": "9ad58f1e-e977-4599-925f-9fba9f30b48b",
+                "id": "839dc766-7b5d-42cc-8ec0-8913c08458c7",
                 "title": "봄날",
                 "artist-credit": [
                   {
-                    "name": "BTS",
-                    "artist": {
-                      "id": "0d79fe8e-ba27-4859-bb8c-2f255f346853",
-                      "name": "BTS"
-                    }
+                    "name": "BTS"
                   }
                 ]
               }
             ]
           }
         },
-        "GET https://musicbrainz.org/ws/2/recording/9ad58f1e-e977-4599-925f-9fba9f30b48b?fmt=json&inc=url-rels": {
+        "GET https://musicbrainz.org/ws/2/isrc/KRA381700253?fmt=json&inc=url-rels": {
           "status": 200,
           "body": {
-            "id": "9ad58f1e-e977-4599-925f-9fba9f30b48b",
-            "title": "봄날",
-            "relations": [
+            "recordings": [
               {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://open.spotify.com/track/0WNGsQ1oAuHzNTk8jivBKW"
-                }
-              },
-              {
-                "type": "other databases",
-                "ended": false,
-                "url": {
-                  "resource": "https://utaitedb.net/S/40002"
-                }
+                "id": "839dc766-7b5d-42cc-8ec0-8913c08458c7",
+                "title": "봄날",
+                "artist-credit": [
+                  {
+                    "name": "BTS"
+                  }
+                ],
+                "relations": []
               }
             ]
           }
@@ -4673,31 +5010,572 @@
             "results": []
           }
         },
-        "GET https://musicbrainz.org/ws/2/isrc/JPU902403204?fmt=json&inc=artist-credits%20releases": {
+        "GET https://musicbrainz.org/ws/2/isrc/JPU902403204?fmt=json": {
           "status": 200,
           "body": {
             "recordings": [
               {
-                "id": "a6c65ad8-61f5-4061-b6e9-baa888c77a28",
+                "id": "a89a4059-d815-42dd-8eda-469539b0ec9b",
                 "title": "白日",
                 "artist-credit": [
                   {
-                    "name": "King Gnu",
-                    "artist": {
-                      "id": "338f5d97-3133-4bf8-a58e-068ff9b5405d",
-                      "name": "King Gnu"
-                    }
+                    "name": "King Gnu"
                   }
                 ]
               }
             ]
           }
         },
-        "GET https://musicbrainz.org/ws/2/recording/a6c65ad8-61f5-4061-b6e9-baa888c77a28?fmt=json&inc=url-rels": {
+        "GET https://musicbrainz.org/ws/2/isrc/JPU902403204?fmt=json&inc=url-rels": {
           "status": 200,
           "body": {
-            "id": "a6c65ad8-61f5-4061-b6e9-baa888c77a28",
-            "title": "白日"
+            "recordings": [
+              {
+                "id": "a89a4059-d815-42dd-8eda-469539b0ec9b",
+                "title": "白日",
+                "artist-credit": [
+                  {
+                    "name": "King Gnu"
+                  }
+                ],
+                "relations": []
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "td-02",
+      "category": "major",
+      "negative": null,
+      "input": "https://tidal.com/track/80349810",
+      "failures": ["deezer:missing"],
+      "expected": {
+        "identity": {
+          "isrc": "USUM71703085",
+          "artist": "Kendrick Lamar",
+          "title": "HUMBLE.",
+          "source": "live: deezer search + track (2026-12-12)",
+          "confirmedBy": "musicbrainz recording 398bf241-7d57-4993-860b-1f9ef496c97f"
+        },
+        "providers": {
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/track/80349810"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/350171311"
+          }
+        }
+      },
+      "observed": {
+        "parsed": {
+          "kind": "track",
+          "source": "url"
+        },
+        "status": "resolved",
+        "title": "HUMBLE.",
+        "artist": "Kendrick Lamar",
+        "isrc": "USUM71703085",
+        "providers": [
+          {
+            "key": "tidal",
+            "url": "https://tidal.com/track/80349810"
+          }
+        ]
+      },
+      "responses": {
+        "GET https://api.deezer.com/track/isrc:USUM71703085": {
+          "status": 200,
+          "body": {
+            "id": 350171311,
+            "type": "track",
+            "readable": true,
+            "title": "HUMBLE.",
+            "isrc": "USUM71703085",
+            "link": "https://www.deezer.com/track/350171311",
+            "duration": 177,
+            "artist": {
+              "id": 525046,
+              "name": "Kendrick Lamar"
+            },
+            "album": {
+              "id": 39949511,
+              "link": "https://www.deezer.com/album/39949511"
+            }
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/recording/398bf241-7d57-4993-860b-1f9ef496c97f?fmt=json&inc=artist-credits%20isrcs": {
+          "status": 200,
+          "body": {
+            "id": "398bf241-7d57-4993-860b-1f9ef496c97f",
+            "title": "HUMBLE.",
+            "isrcs": ["USUM71703085"],
+            "artist-credit": [
+              {
+                "name": "Kendrick Lamar",
+                "artist": {
+                  "id": "381086ea-f511-4aba-bdf9-71c753dc5077",
+                  "name": "Kendrick Lamar"
+                }
+              }
+            ]
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F80349810&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F80349810&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F80349810": {
+          "status": 200,
+          "body": {
+            "urls": [
+              {
+                "resource": "https://tidal.com/track/80349810",
+                "relations": [
+                  {
+                    "ended": false,
+                    "recording": {
+                      "id": "398bf241-7d57-4993-860b-1f9ef496c97f"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "td-03",
+      "category": "major",
+      "negative": null,
+      "input": "https://tidal.com/track/18006169",
+      "failures": ["youtube:missing", "deezer:missing"],
+      "expected": {
+        "identity": {
+          "isrc": "USUM71211793",
+          "artist": "Rihanna",
+          "title": "Diamonds",
+          "source": "live: deezer search + track (2026-12-12)",
+          "confirmedBy": "musicbrainz recording 9077d216-6a67-43d8-bf4f-0efe83dac8bc"
+        },
+        "providers": {
+          "youtube": {
+            "status": "present",
+            "url": "https://music.youtube.com/watch?v=4mVo93E9wpU"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/track/18006169"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/60978718"
+          }
+        }
+      },
+      "observed": {
+        "parsed": {
+          "kind": "track",
+          "source": "url"
+        },
+        "status": "resolved",
+        "title": "Diamonds",
+        "artist": "Rihanna",
+        "isrc": "USUM71211793",
+        "providers": [
+          {
+            "key": "tidal",
+            "url": "https://tidal.com/track/18006169"
+          }
+        ]
+      },
+      "responses": {
+        "GET https://api.deezer.com/track/isrc:USUM71211793": {
+          "status": 200,
+          "body": {
+            "id": 60978718,
+            "type": "track",
+            "readable": true,
+            "title": "Diamonds",
+            "isrc": "USUM71211793",
+            "link": "https://www.deezer.com/track/60978718",
+            "duration": 225,
+            "artist": {
+              "id": 564,
+              "name": "Rihanna"
+            },
+            "album": {
+              "id": 5969396,
+              "link": "https://www.deezer.com/album/5969396"
+            }
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/recording/9077d216-6a67-43d8-bf4f-0efe83dac8bc?fmt=json&inc=artist-credits%20isrcs": {
+          "status": 200,
+          "body": {
+            "id": "9077d216-6a67-43d8-bf4f-0efe83dac8bc",
+            "title": "Diamonds",
+            "isrcs": ["USUM71211793"],
+            "artist-credit": [
+              {
+                "name": "Rihanna",
+                "artist": {
+                  "id": "73e5e69d-3554-40d8-8516-00cb38737a1c",
+                  "name": "Rihanna"
+                }
+              }
+            ]
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F18006169&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F18006169&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F18006169": {
+          "status": 200,
+          "body": {
+            "urls": [
+              {
+                "resource": "https://tidal.com/track/18006169",
+                "relations": [
+                  {
+                    "ended": false,
+                    "recording": {
+                      "id": "9077d216-6a67-43d8-bf4f-0efe83dac8bc"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "td-07",
+      "category": "indie",
+      "negative": null,
+      "input": "https://tidal.com/track/82330908",
+      "failures": ["deezer:missing"],
+      "expected": {
+        "identity": {
+          "isrc": "USFP71765203",
+          "artist": "Soccer Mommy",
+          "title": "Your Dog",
+          "source": "live: deezer search + track (2026-12-12)",
+          "confirmedBy": "musicbrainz recording c1128a68-cab3-43ae-ae7a-06b25e67d8ad"
+        },
+        "providers": {
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/track/82330908"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/439775752"
+          }
+        }
+      },
+      "observed": {
+        "parsed": {
+          "kind": "track",
+          "source": "url"
+        },
+        "status": "resolved",
+        "title": "Your Dog",
+        "artist": "Soccer Mommy",
+        "isrc": "USFP71765203",
+        "providers": [
+          {
+            "key": "tidal",
+            "url": "https://tidal.com/track/82330908"
+          }
+        ]
+      },
+      "responses": {
+        "GET https://api.deezer.com/track/isrc:USFP71765203": {
+          "status": 200,
+          "body": {
+            "id": 439775752,
+            "type": "track",
+            "readable": true,
+            "title": "Your Dog",
+            "isrc": "USFP71765203",
+            "link": "https://www.deezer.com/track/439775752",
+            "duration": 194,
+            "artist": {
+              "id": 10758284,
+              "name": "Soccer Mommy"
+            },
+            "album": {
+              "id": 53298252,
+              "link": "https://www.deezer.com/album/53298252"
+            }
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/recording/c1128a68-cab3-43ae-ae7a-06b25e67d8ad?fmt=json&inc=artist-credits%20isrcs": {
+          "status": 200,
+          "body": {
+            "id": "c1128a68-cab3-43ae-ae7a-06b25e67d8ad",
+            "title": "Your Dog",
+            "isrcs": ["USFP71765203"],
+            "artist-credit": [
+              {
+                "name": "Soccer Mommy",
+                "artist": {
+                  "id": "84803b1d-dcb3-490d-9af5-debbba64a011",
+                  "name": "Soccer Mommy"
+                }
+              }
+            ]
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F82330908&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F82330908&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F82330908": {
+          "status": 200,
+          "body": {
+            "urls": [
+              {
+                "resource": "https://tidal.com/track/82330908",
+                "relations": [
+                  {
+                    "ended": false,
+                    "recording": {
+                      "id": "c1128a68-cab3-43ae-ae7a-06b25e67d8ad"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "td-09",
+      "category": "indie",
+      "negative": null,
+      "input": "https://tidal.com/track/25055556",
+      "failures": ["not_resolved:not_found"],
+      "expected": {
+        "identity": {
+          "isrc": "US38Y0811503",
+          "artist": "Bon Iver",
+          "title": "Skinny Love",
+          "source": "live: deezer search + track (2026-12-12)",
+          "confirmedBy": "musicbrainz recording 8a8ca6f4-2150-4b2b-935d-b66962de3b89"
+        },
+        "providers": {
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/track/25055556"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/73916142"
+          }
+        }
+      },
+      "observed": {
+        "parsed": {
+          "kind": "track",
+          "source": "url"
+        },
+        "status": "not_found",
+        "title": null,
+        "artist": null,
+        "isrc": null,
+        "providers": []
+      },
+      "responses": {
+        "GET https://musicbrainz.org/ws/2/recording/8a8ca6f4-2150-4b2b-935d-b66962de3b89?fmt=json&inc=artist-credits%20isrcs": {
+          "status": 200,
+          "body": {
+            "id": "8a8ca6f4-2150-4b2b-935d-b66962de3b89",
+            "title": "Skinny Love",
+            "isrcs": ["US38Y0800003", "US38Y0811503"],
+            "artist-credit": [
+              {
+                "name": "Bon Iver",
+                "artist": {
+                  "id": "437a0e49-c6ae-42f6-a6c1-84f25ed366bc",
+                  "name": "Bon Iver"
+                }
+              }
+            ]
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F25055556&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F25055556&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F25055556": {
+          "status": 200,
+          "body": {
+            "urls": [
+              {
+                "resource": "https://tidal.com/track/25055556",
+                "relations": [
+                  {
+                    "ended": false,
+                    "recording": {
+                      "id": "8a8ca6f4-2150-4b2b-935d-b66962de3b89"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "td-12",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://tidal.com/track/333881268",
+      "failures": ["not_resolved:not_found"],
+      "expected": {
+        "identity": {
+          "isrc": "USWB11301111",
+          "artist": "Fleetwood Mac",
+          "title": "Dreams (2004 Remaster)",
+          "source": "live: deezer search + track (2026-12-12)",
+          "confirmedBy": "musicbrainz recording 248cc9d1-97ea-493e-84d4-4c5ec718683b"
+        },
+        "providers": {
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/track/333881268"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/67549188"
+          }
+        }
+      },
+      "observed": {
+        "parsed": {
+          "kind": "track",
+          "source": "url"
+        },
+        "status": "not_found",
+        "title": null,
+        "artist": null,
+        "isrc": null,
+        "providers": []
+      },
+      "responses": {
+        "GET https://musicbrainz.org/ws/2/recording/248cc9d1-97ea-493e-84d4-4c5ec718683b?fmt=json&inc=artist-credits%20isrcs": {
+          "status": 200,
+          "body": {
+            "id": "248cc9d1-97ea-493e-84d4-4c5ec718683b",
+            "title": "Dreams",
+            "isrcs": [
+              "USRH11802580",
+              "USWB10101368",
+              "USWB10202603",
+              "USWB10400046",
+              "USWB11301111",
+              "USWB19900178",
+              "USWB22600016"
+            ],
+            "artist-credit": [
+              {
+                "name": "Fleetwood Mac",
+                "artist": {
+                  "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+                  "name": "Fleetwood Mac"
+                }
+              }
+            ]
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F333881268&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F333881268&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F333881268": {
+          "status": 200,
+          "body": {
+            "urls": [
+              {
+                "resource": "https://tidal.com/track/333881268",
+                "relations": [
+                  {
+                    "ended": false,
+                    "recording": {
+                      "id": "248cc9d1-97ea-493e-84d4-4c5ec718683b"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "td-13",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://tidal.com/track/1550549",
+      "failures": ["not_resolved:not_found"],
+      "expected": {
+        "identity": {
+          "isrc": "GBDUW0000059",
+          "artist": "Daft Punk",
+          "title": "Harder, Better, Faster, Stronger",
+          "source": "live: deezer search + track (2026-12-12)",
+          "confirmedBy": "musicbrainz recording f1a6a40f-78f5-4918-968d-f64363bae94c"
+        },
+        "providers": {
+          "youtube": {
+            "status": "present",
+            "url": "https://music.youtube.com/watch?v=JhulBGMA7G4"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/track/1550549"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/3135556"
+          }
+        }
+      },
+      "observed": {
+        "parsed": {
+          "kind": "track",
+          "source": "url"
+        },
+        "status": "not_found",
+        "title": null,
+        "artist": null,
+        "isrc": null,
+        "providers": []
+      },
+      "responses": {
+        "GET https://musicbrainz.org/ws/2/recording/f1a6a40f-78f5-4918-968d-f64363bae94c?fmt=json&inc=artist-credits%20isrcs": {
+          "status": 200,
+          "body": {
+            "id": "f1a6a40f-78f5-4918-968d-f64363bae94c",
+            "title": "Harder, Better, Faster, Stronger",
+            "isrcs": ["GBDUW0000059", "GBDUW0600059"],
+            "artist-credit": [
+              {
+                "name": "Daft Punk",
+                "artist": {
+                  "id": "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+                  "name": "Daft Punk"
+                }
+              }
+            ]
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F1550549&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F1550549&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F1550549": {
+          "status": 200,
+          "body": {
+            "urls": [
+              {
+                "resource": "https://tidal.com/track/1550549",
+                "relations": [
+                  {
+                    "ended": false,
+                    "recording": {
+                      "id": "f1a6a40f-78f5-4918-968d-f64363bae94c"
+                    }
+                  }
+                ]
+              }
+            ]
           }
         }
       }
@@ -4747,24 +5625,8 @@
         "isrc": "AUZS21100040",
         "providers": [
           {
-            "key": "apple_music",
-            "url": "https://music.apple.com/gb/song/1440764677"
-          },
-          {
-            "key": "qobuz",
-            "url": "https://open.qobuz.com/track/4739608"
-          },
-          {
-            "key": "spotify",
-            "url": "https://open.spotify.com/track/1qDrWA6lyx8cLECdZE7TV7"
-          },
-          {
             "key": "tidal",
             "url": "https://tidal.com/track/10813618"
-          },
-          {
-            "key": "youtube",
-            "url": "https://www.youtube.com/watch?v=8UVNT4wvIGY"
           },
           {
             "key": "youtube_music",
@@ -4800,108 +5662,50 @@
             "results": []
           }
         },
-        "GET https://musicbrainz.org/ws/2/isrc/AUZS21100040?fmt=json&inc=artist-credits%20releases": {
+        "GET https://musicbrainz.org/ws/2/isrc/AUZS21100040?fmt=json": {
           "status": 200,
           "body": {
             "recordings": [
               {
-                "id": "5b6ad1ba-9e08-4570-bcef-e3343519070a",
-                "title": "Somebody That I Used to Know",
+                "id": "dbbf17ab-b791-4458-85b1-9a0230f3dec9",
+                "title": "Somebody That I Used To Know",
                 "artist-credit": [
                   {
-                    "name": "Gotye",
-                    "artist": {
-                      "id": "6f6fd596-76e0-4b82-aa37-f558ac2d337b",
-                      "name": "Gotye"
-                    }
-                  },
-                  {
-                    "name": "Kimbra",
-                    "artist": {
-                      "id": "fad2875e-ba81-4637-b859-4684622dcb1c",
-                      "name": "Kimbra"
-                    }
+                    "name": "Gotye"
                   }
                 ]
               }
             ]
           }
         },
-        "GET https://musicbrainz.org/ws/2/recording/5b6ad1ba-9e08-4570-bcef-e3343519070a?fmt=json&inc=url-rels": {
+        "GET https://musicbrainz.org/ws/2/isrc/AUZS21100040?fmt=json&inc=url-rels": {
           "status": 200,
           "body": {
-            "id": "5b6ad1ba-9e08-4570-bcef-e3343519070a",
-            "title": "Somebody That I Used to Know",
-            "relations": [
+            "recordings": [
               {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://music.youtube.com/watch?v=jg51kFe7CWU"
-                }
-              },
-              {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://open.spotify.com/track/1qDrWA6lyx8cLECdZE7TV7"
-                }
-              },
-              {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://www.deezer.com/track/14993990"
-                }
-              },
-              {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://www.youtube.com/watch?v=8UVNT4wvIGY"
-                }
-              },
-              {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://www.youtube.com/watch?v=jg51kFe7CWU"
-                }
-              },
-              {
-                "type": "purchase for download",
-                "ended": false,
-                "url": {
-                  "resource": "https://music.apple.com/gb/song/1440764677"
-                }
-              },
-              {
-                "type": "purchase for download",
-                "ended": false,
-                "url": {
-                  "resource": "https://open.qobuz.com/track/4739608"
-                }
-              },
-              {
-                "type": "streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://music.apple.com/gb/song/1440764677"
-                }
-              },
-              {
-                "type": "streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://open.qobuz.com/track/4739608"
-                }
-              },
-              {
-                "type": "streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://tidal.com/track/10813618"
-                }
+                "id": "dbbf17ab-b791-4458-85b1-9a0230f3dec9",
+                "title": "Somebody That I Used To Know",
+                "artist-credit": [
+                  {
+                    "name": "Gotye"
+                  }
+                ],
+                "relations": [
+                  {
+                    "type": "free streaming",
+                    "ended": false,
+                    "url": {
+                      "resource": "https://music.youtube.com/watch?v=jg51kFe7CWU"
+                    }
+                  },
+                  {
+                    "type": "streaming",
+                    "ended": false,
+                    "url": {
+                      "resource": "https://tidal.com/track/10813618"
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -4937,6 +5741,26 @@
     {
       "caseId": "dz-14",
       "provider": "deezer"
+    },
+    {
+      "caseId": "yt-10",
+      "provider": "musicbrainz"
+    },
+    {
+      "caseId": "yt-13",
+      "provider": "musicbrainz"
+    },
+    {
+      "caseId": "td-02",
+      "provider": "musicbrainz"
+    },
+    {
+      "caseId": "td-03",
+      "provider": "musicbrainz"
+    },
+    {
+      "caseId": "td-07",
+      "provider": "musicbrainz"
     },
     {
       "caseId": "td-20",

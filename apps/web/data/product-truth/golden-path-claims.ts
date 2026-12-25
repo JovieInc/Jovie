@@ -101,8 +101,9 @@ export interface GoldenPathClaim {
 }
 
 const HOMEPAGE_COPY = 'apps/web/data/homepageEditorialCopy.ts';
-const CHECKOUT_CLIENT =
-  'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx';
+const CHECKOUT_COPY = 'apps/web/app/onboarding/checkout/checkout-copy.ts';
+const UPGRADE_PREVIEW =
+  'apps/web/components/organisms/billing/UpgradeProfilePreview.tsx';
 const PRESENCE_STEPS = 'apps/web/lib/onboarding/presence-build/execute-step.ts';
 
 export const GOLDEN_PATH_CLAIMS: readonly GoldenPathClaim[] = [
@@ -209,11 +210,11 @@ export const GOLDEN_PATH_CLAIMS: readonly GoldenPathClaim[] = [
     capabilityIds: ['pay', 'release-launch', 'instant-merch'],
   },
   {
-    id: 'upgrade.checkout.claim-time-proof',
+    id: 'upgrade.checkout.own-page',
     step: 'upgrade',
     route: APP_ROUTES.ONBOARDING_CHECKOUT,
-    source: CHECKOUT_CLIENT,
-    copy: 'Found from your profile',
+    source: UPGRADE_PREVIEW,
+    copy: "'s page at jov.ie/",
     nature: 'outcome',
     capabilityIds: ['public-profile'],
     evidence: { class: 'computed', slot: 'assembled-profile' },
@@ -222,8 +223,8 @@ export const GOLDEN_PATH_CLAIMS: readonly GoldenPathClaim[] = [
     id: 'upgrade.checkout.pre-release-pages',
     step: 'upgrade',
     route: APP_ROUTES.ONBOARDING_CHECKOUT,
-    source: CHECKOUT_CLIENT,
-    copy: 'Countdown pages that stay live through release day',
+    source: CHECKOUT_COPY,
+    copy: 'Countdown pages before every release',
     nature: 'capability',
     capabilityIds: ['release-launch'],
   },

@@ -85,6 +85,7 @@ describe('CountrySelector', () => {
       />
     );
     const canada = screen.getByRole('button', { name: /Canada/ });
+    expect(screen.getByTestId('popover-content')).toHaveClass('p-1');
     expect(canada.querySelector('.text-primary-token')).toHaveTextContent('+1');
     fireEvent.click(canada);
     expect(onSelect).toHaveBeenCalledWith(CA);

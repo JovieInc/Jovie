@@ -62,6 +62,7 @@ vi.mock('@/lib/server-analytics', () => ({
 
 vi.spyOn(errorTracking, 'captureCriticalError').mockResolvedValue(undefined);
 
+import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
 import { GET, POST } from './route';
 
 const LIST_LOCK = {
@@ -99,6 +100,7 @@ describe('checkout route survivor kills', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    stubCheckoutClaimState();
     mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
     mockIsMaxPlanEnabled.mockReturnValue(true);
     mockIsMaxPriceId.mockReturnValue(false);
@@ -381,7 +383,7 @@ describe('checkout route survivor kills', () => {
         await post({
           priceId: 'price_123',
           source: 'onboarding',
-          returnTo: '/chat?from=onboarding',
+          returnTo: '/app/chat?from=onboarding',
         })
       ).status
     ).toBe(200);

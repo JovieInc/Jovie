@@ -81,4 +81,22 @@ describe('ArtistProfileHowItWorks', () => {
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+
+  it('shows the real first setup step above the three step titles', async () => {
+    const { container } = render(
+      <ArtistProfileHowItWorks
+        howItWorks={ARTIST_PROFILE_COPY.howItWorks}
+        layout='stage'
+      />
+    );
+    expect(
+      screen.getByTestId('marketing-section-how-it-works')
+    ).toHaveAttribute('data-marketing-variant', '3-step-strip');
+    expect(
+      screen
+        .getAllByRole('heading', { level: 3 })
+        .map(heading => heading.textContent)
+    ).toEqual(ARTIST_PROFILE_COPY.howItWorks.steps.map(step => step.title));
+    await expectNoA11yViolations(container);
+  });
 });

@@ -2,9 +2,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { CookieActions } from '@/components/molecules/CookieActions';
-import { CookieModal } from '@/components/organisms/CookieModal';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   shouldPlaceCookieBannerAbovePublicProfileDock,
@@ -15,6 +22,10 @@ import { isCookieBannerRequiredFromCookieString } from '@/lib/cookies/consent-re
 import { usePublicPathname } from '@/lib/navigation/use-public-pathname';
 import { PROFILE_Z } from '@/lib/profile/z-index-constants';
 import { isGPCEnabled, setConsentState } from '@/lib/tracking/consent';
+
+const CookieModal = lazy(() =>
+  import('./CookieModal').then(mod => ({ default: mod.CookieModal }))
+);
 
 const CONSENT_SAVE_ERROR =
   'We could not save preferences. Check your connection and try again.';
@@ -183,47 +194,22 @@ export function CookieBannerSection({
   }, [visible, isSavingConsent]);
 
   // Publish banner height + its rendered bottom offset + a separation gap as a
-  // CSS custom property on :root so non-profile floating surfaces can reserve
-  // the exact space occupied by the fixed card. Public profiles place consent
-  // in a top overlay lane; publishing that rect as a bottom reservation would
-  // incorrectly reserve almost the entire viewport.
+  // CSS custom property on :root so floating surfaces can reserve the exact
+  // space occupied by the fixed card. Public profiles publish their own
+  // property: the compact tablet profile reserves it as scroll room, so the
+  // featured action can always be scrolled clear of an open card (JOVI-256).
   useEffect(() => {
     if (typeof document === 'undefined') return;
 
     const root = document.documentElement;
 
+    const property = shouldClearProfileDock
+      ? '--cookie-banner-profile-reserve'
+      : '--cookie-banner-h';
+
     if (!visible || isSuppressedPath || customize) {
-      root.style.removeProperty('--cookie-banner-h');
+      root.style.removeProperty(property);
       return;
-    }
-
-    if (shouldClearProfileDock) {
-      root.style.removeProperty('--cookie-banner-h');
-
-      // Tablet/narrow-desktop profiles are a centered card whose avatar sits
-      // under any top-anchored consent card. Anchor the card just above the
-      // dock instead, like phones, so identity stays uncovered. The dock top
-      // is not derivable in CSS (card height and viewport clamp vary).
-      const publishDockClearance = () => {
-        const dock = document.querySelector<HTMLElement>(
-          '[data-testid="profile-tab-bar"]'
-        );
-        if (!dock) {
-          root.style.removeProperty('--cookie-banner-dock-clearance');
-          return;
-        }
-        const gap = 8;
-        root.style.setProperty(
-          '--cookie-banner-dock-clearance',
-          `${Math.max(gap, globalThis.innerHeight - dock.getBoundingClientRect().top + gap)}px`
-        );
-      };
-      publishDockClearance();
-      globalThis.addEventListener('resize', publishDockClearance);
-      return () => {
-        globalThis.removeEventListener('resize', publishDockClearance);
-        root.style.removeProperty('--cookie-banner-dock-clearance');
-      };
     }
 
     const banner = document.querySelector<HTMLElement>(
@@ -246,7 +232,7 @@ export function CookieBannerSection({
           ? Math.max(0, globalThis.innerHeight - bounds.bottom)
           : DEFAULT_BANNER_BOTTOM_INSET_PX;
       root.style.setProperty(
-        '--cookie-banner-h',
+        property,
         `${bounds.height + renderedBottomInset + BANNER_SEPARATION_GAP_PX}px`
       );
     };
@@ -260,7 +246,7 @@ export function CookieBannerSection({
     return () => {
       ro.disconnect();
       globalThis.removeEventListener('resize', update);
-      root.style.removeProperty('--cookie-banner-h');
+      root.style.removeProperty(property);
     };
   }, [visible, isSuppressedPath, shouldClearProfileDock, customize]);
 
@@ -309,6 +295,8 @@ export function CookieBannerSection({
       active instanceof HTMLElement && bannerRef.current?.contains(active)
         ? active
         : null;
+    // A choice made while the preferences chunk is loading supersedes Customize.
+    setCustomize(false);
     setIsSavingConsent(true);
     setSaveError(null);
     try {
@@ -343,7 +331,7 @@ export function CookieBannerSection({
   };
 
   return (
-    <>
+    <Suspense fallback={null}>
       {visible && !isSuppressedPath && !customize ? (
         <aside
           ref={bannerRef}
@@ -378,7 +366,7 @@ export function CookieBannerSection({
                   compact
                   onAcceptAll={acceptAll}
                   onRejectAll={rejectAll}
-                  onCustomize={() => setCustomize(true)}
+                  onCustomize={() => startTransition(() => setCustomize(true))}
                   disabled={isSavingConsent}
                 />
               </div>
@@ -395,13 +383,13 @@ export function CookieBannerSection({
         </aside>
       ) : null}
 
-      {customize ? (
+      {visible && customize ? (
         <CookieModal
           open={customize}
           onClose={() => setCustomize(false)}
           onSave={saveCustomPreferences}
         />
       ) : null}
-    </>
+    </Suspense>
   );
 }

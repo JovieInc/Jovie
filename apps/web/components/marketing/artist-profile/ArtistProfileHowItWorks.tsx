@@ -6,12 +6,17 @@ import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 import ONBOARDING_DSP_CAPTURE from '@/screenshot-catalog/current/onboarding-dsp-desktop.png';
 import { ArtistProfileClaimPreview } from './ArtistProfileClaimPreview';
+import { ArtistProfileProductStage } from './ArtistProfileProductStage';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
 
 interface ArtistProfileHowItWorksProps {
   readonly howItWorks: ArtistProfileLandingCopy['howItWorks'];
+  /** `stage` sets the words over the real first setup step. */
+  readonly layout?: 'split' | 'stage';
 }
+
+const HANDLE_ALT = 'Jovie setup with a handle entered after jov.ie/.';
 
 const LIVE_PROFILE = getMarketingExportImage('tim-white-profile-live-mobile');
 
@@ -39,7 +44,40 @@ const SETUP_STAGES = [
 
 export function ArtistProfileHowItWorks({
   howItWorks,
+  layout = 'split',
 }: Readonly<ArtistProfileHowItWorksProps>) {
+  if (layout === 'stage') {
+    return (
+      <ArtistProfileSectionShell
+        sectionId='how-it-works'
+        sectionVariant='3-step-strip'
+        sectionOwner='apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx'
+        penContractId={MARKETING_PEN_CONTRACT_IDS.section.howItWorks}
+      >
+        <ArtistProfileSectionHeader
+          align='left'
+          headline={howItWorks.headline}
+          body={howItWorks.body}
+        />
+        <ArtistProfileProductStage
+          size='field'
+          scenarioId='demo-artist-handle-desktop'
+          alt={HANDLE_ALT}
+          phone={{ scenarioId: 'demo-artist-handle-mobile', alt: HANDLE_ALT }}
+        />
+        <ol className='ap-how-it-works__beats'>
+          {howItWorks.steps.map(step => (
+            <li key={step.id}>
+              <h3 className='text-balance text-mid font-semibold text-primary-token'>
+                {step.title}
+              </h3>
+            </li>
+          ))}
+        </ol>
+      </ArtistProfileSectionShell>
+    );
+  }
+
   return (
     <ArtistProfileSectionShell
       sectionId='how-it-works'

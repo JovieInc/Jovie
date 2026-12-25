@@ -5,6 +5,8 @@ import { CONSENT_COOKIE_NAME } from '@/lib/cookies/consent-state';
 import { SYNTHETIC_CLICK_TAG } from '@/lib/synthetic/smartlink-click';
 
 const hoisted = vi.hoisted(() => ({
+  linkRows: vi.fn(),
+  track: vi.fn(),
   resolvePassage: vi.fn(),
   detectBot: vi.fn(),
   ipLimit: vi.fn(),
@@ -13,10 +15,12 @@ const hoisted = vi.hoisted(() => ({
   updateCalls: [] as unknown[][],
 }));
 
+vi.mock('@/lib/server-analytics', () => ({ trackServerEvent: hoisted.track }));
 vi.mock('@/lib/db', () => ({
   db: {
     select: vi.fn(() => ({
       from: () => ({
+        innerJoin: () => ({ where: () => ({ limit: hoisted.linkRows }) }),
         where: () => ({
           limit: async () => [{ id: 'profile-1' }],
         }),
@@ -109,6 +113,46 @@ describe('POST /api/track synthetic passage tagging (JOV-9625)', () => {
       shouldBlock: false,
       userAgent: 'Mozilla/5.0 (prod-cert) Playwright',
     });
+  });
+
+  const viewId = 'fcef5e78-9357-4034-b484-5a7a9a16ef44';
+  const tap = { ...LISTEN_CLICK, smartLinkViewId: viewId, handle: null };
+  const link = { code: 'abcd2345', providers: [{ key: 'spotify' }] };
+
+  it.each([null, 'tim'])(
+    'counts a stored destination once per view for handle %s',
+    async handle => {
+      hoisted.linkRows.mockResolvedValue([link]);
+      const response = await POST(trackRequest({ ...tap, handle }));
+      expect(response.status).toBe(200);
+      expect(hoisted.track).toHaveBeenCalledExactlyOnceWith(
+        'smart_link_destination_clicked',
+        { code: link.code, eventId: viewId, provider: 'spotify' },
+        undefined,
+        { eventIdentity: `link:${viewId}:spotify` }
+      );
+      expect(hoisted.insertedValues).toHaveLength(handle ? 1 : 0);
+    }
+  );
+
+  it('keeps profile tracking when a redirect has a stale view', async () => {
+    hoisted.linkRows.mockResolvedValueOnce([]);
+    await POST(trackRequest({ ...tap, handle: 'tim' }));
+    expect(hoisted.insertedValues).toHaveLength(1);
+    expect(hoisted.track).not.toHaveBeenCalled();
+  });
+
+  it('drops unknown views, unlisted services, crawlers and throttled taps', async () => {
+    hoisted.linkRows.mockResolvedValueOnce([]).mockResolvedValue([link]);
+    await POST(trackRequest(tap));
+    await POST(trackRequest({ ...tap, target: 'unlisted' }));
+    hoisted.detectBot.mockReturnValueOnce({ isBot: true, reason: 'crawler' });
+    await POST(trackRequest(tap));
+    hoisted.ipLimit.mockResolvedValueOnce({ success: false, remaining: 0 });
+    await POST(trackRequest(tap));
+    expect(hoisted.linkRows).toHaveBeenCalledTimes(2);
+    expect(hoisted.track).not.toHaveBeenCalled();
+    expect(hoisted.insertedValues).toHaveLength(0);
   });
 
   it('acks and drops when the durable IP tracking backend is unavailable', async () => {

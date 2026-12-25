@@ -1,4 +1,5 @@
 import type { CatalogTrack, InHouseSources } from './in-house-contracts';
+import { readIsrcUrlRels } from './in-house-result';
 import {
   AUTO_MATCH_CONFIDENCE,
   scoreCatalogMatch,
@@ -136,12 +137,13 @@ export async function scoreTrackSearch(
 ) {
   const { anchor, isrc, tracks } = match;
   if (!anchor) return null;
-  const [byIsrc, rels] = isrc
+  const [byIsrc, relLookup] = isrc
     ? await Promise.all([
         sources.trackByIsrc(isrc, territory),
         sources.urlRelsForIsrc(isrc),
       ])
     : [[], []];
+  const musicbrainz = readIsrcUrlRels(relLookup);
   const withheld = byIsrc.filter(hit => hit.provenance === 'deezer_unreadable');
   const compatible = [
     ...tracks,
@@ -192,9 +194,11 @@ export async function scoreTrackSearch(
     anchor,
     isrc,
     confidence: score.confidence,
+    mbid: musicbrainz.mbid,
+    degraded: musicbrainz.degraded,
     links: [
       ...links,
-      ...rels,
+      ...musicbrainz.links,
       ...withheld.map(({ provider, url, provenance, confidence }) => ({
         provider,
         url,
@@ -203,4 +207,26 @@ export async function scoreTrackSearch(
       })),
     ],
   };
+}
+
+// Some Apple storefronts omit an ISRC hit. Only fill that gap when a
+// duration-checked search independently identifies the exact Spotify edition.
+export async function missingAppleTrack(
+  direct: CatalogTrack,
+  sources: InHouseSources,
+  territory: string
+) {
+  if (direct.provider !== 'spotify' || !direct.isrc || !direct.durationMs)
+    return [];
+  const hits = await sources
+    .searchTracks(direct.artist, direct.title, territory)
+    .catch(() => []);
+  const match = assessTrackSearch(direct, hits);
+  if (match.isrc !== direct.isrc || !match.anchor) return [];
+  return match.tracks.filter(
+    hit =>
+      hit.provider === 'apple_music' &&
+      trackEvidenceAgrees(direct, direct, hit) &&
+      hasNameAndDurationAgreement(direct, direct, hit)
+  );
 }

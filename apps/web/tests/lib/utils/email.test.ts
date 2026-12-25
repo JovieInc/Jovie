@@ -12,6 +12,7 @@ import {
   getEmailDomain,
   getEmailSendBlockReason,
   INTERNAL_ACCOUNT_EMAIL_SQL_PATTERN,
+  isCompanyDomainEmail,
   isInternalOrTestAccountEmail,
   isReservedTestEmailDomain,
   isSyntheticCanaryRecipient,
@@ -34,6 +35,19 @@ describe('email utils', () => {
     expect(isReservedTestEmailDomain('qa.example.com')).toBe(true);
     expect(isReservedTestEmailDomain('mail.localhost')).toBe(true);
     expect(isReservedTestEmailDomain('customer.com')).toBe(false);
+  });
+
+  it.each([
+    ['browse-ready+synthetic-prodcert-1@jov.ie', true],
+    [' Tim@TimWhite.co ', true],
+    ['artist+test@gmail.com', false],
+    ['artist+e2e@gmail.com', false],
+    ['artist@notjov.ie', false],
+    ['artist@jov.ie.example.net', false],
+    ['jov.ie@gmail.com', false],
+    ['jov.ie', false],
+  ])('recognises our own domains only: %s', (email, own) => {
+    expect(isCompanyDomainEmail(email)).toBe(own);
   });
 
   it('returns a send block reason for reserved test domains', () => {

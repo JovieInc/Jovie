@@ -43,6 +43,7 @@ export const PRODUCT_SCREENSHOT_CAPTURE_PAGE_PATHS = [
   '/demo',
   '/demo/audience',
   '/demo/showcase/analytics',
+  '/demo/showcase/audience',
   '/demo/showcase/earnings',
   '/demo/showcase/links',
   '/demo/showcase/releases',
@@ -60,6 +61,7 @@ export const PRODUCT_SCREENSHOT_CAPTURE_PAGE_PATHS = [
   '/demo/showcase/onboarding-dsp',
   '/demo/showcase/onboarding-profile-review',
   '/demo/showcase/public-profile',
+  '/demo/showcase/released-catalog',
 ] as const;
 
 /**

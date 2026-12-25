@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   getNotificationCaptureError,
   getNotificationCaptureIssue,
+  isFanSmsCountry,
 } from '@/lib/notifications/capture-validation';
 
 import { uuidSchema } from './base';
@@ -108,10 +109,9 @@ export const subscribeSchema = z
     source_context: z.record(z.string(), z.unknown()).optional(),
   })
   .superRefine((data, ctx) => {
-    const country = data.country_code?.toUpperCase();
     let capturePath: 'email' | 'country_code' | 'phone' = 'phone';
     if (data.channel === 'email') capturePath = 'email';
-    else if (country !== 'US' && country !== 'CA') capturePath = 'country_code';
+    else if (!isFanSmsCountry(data.country_code)) capturePath = 'country_code';
     const contactError = getNotificationCaptureError({
       channel: data.channel,
       value: data.channel === 'email' ? (data.email ?? '') : (data.phone ?? ''),

@@ -25,6 +25,37 @@ describe('OnboardingStepFrame', () => {
     expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
   });
 
+  it('grows its header for account details, so they push the step down instead of covering it', () => {
+    render(
+      <OnboardingStepFrame
+        trailing={<p data-testid='details'>Account details</p>}
+      >
+        step
+      </OnboardingStepFrame>
+    );
+    const details = screen.getByTestId('details');
+    const header = screen.getByRole('banner');
+    expect(header).toContainElement(details);
+    expect(header).toHaveClass('min-h-14');
+    expect(header).not.toHaveClass('h-14');
+    expect(
+      header.compareDocumentPosition(screen.getByRole('main')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('holds Back before the mark on the steps that have it (JOV-17962)', () => {
+    render(
+      <OnboardingStepFrame leading={<button type='button'>Back</button>}>
+        step
+      </OnboardingStepFrame>
+    );
+    const header = screen.getByRole('banner');
+    expect(header.firstElementChild).toBe(
+      screen.getByRole('button', { name: 'Back' })
+    );
+  });
+
   it('opens a step with one level-one headline and its gray line', async () => {
     const { container } = render(
       <OnboardingStepHeading

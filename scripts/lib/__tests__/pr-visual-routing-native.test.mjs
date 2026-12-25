@@ -244,6 +244,45 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
   }
 });
 
+test('the login harness and JovieKit login files require the login screenshot', () => {
+  const kit = 'apps/ios/Packages/JovieKit';
+  const files = [
+    'apps/ios/Jovie/App/UITestHarnessViews.swift',
+    `${kit}/Sources/JovieKit/GoogleMark.swift`,
+    `${kit}/Sources/JovieKit/LoginModels.swift`,
+    `${kit}/Sources/JovieKit/PhotoLoginScreen.swift`,
+    `${kit}/Tests/JovieKitTests/PhotoLoginTests.swift`,
+  ];
+  for (const file of files) {
+    const result = routeChangedFiles([file]);
+    assert.deepEqual(result.nativeScreens, ['ios-login'], file);
+    assert.equal(result.missingCoverage, undefined);
+  }
+  const surface = nativeVisualSurfaces['ios-login'];
+  assert.equal(
+    surface.test,
+    'LoginUITests/testLoginRestingScreenOffersEveryMethod'
+  );
+  assert.equal(surface.attachment, 'login-rest');
+  const neighbor = `${kit}/Sources/JovieKit/UnmappedView.swift`;
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('the transcript and video proposal require the in-chat video capture', () => {
+  for (const source of [
+    'Chat/MobileChatView',
+    'Teleprompter/TeleprompterProposal',
+  ]) {
+    const result = routeChangedFiles([
+      `apps/ios/Jovie/Features/${source}.swift`,
+    ]);
+    assert.deepEqual(result.nativeScreens, ['ios-chat-video']);
+    assert.equal(result.missingCoverage, undefined);
+  }
+});
+
 test('the app shell drawer captures with the shell screen (JOV-17735)', () => {
   const result = routeChangedFiles([
     'apps/ios/Jovie/Features/AppShell/AppShellLeftDrawer.swift',
@@ -335,7 +374,8 @@ test('capture surfaces name real iOS source files', () => {
     if (surface.platform === 'macos') continue;
     for (const file of surface.files) {
       assert.ok(
-        existsSync(`apps/ios/Jovie/Features/${file}`) ||
+        (file.startsWith('apps/ios/Packages/') && existsSync(file)) ||
+          existsSync(`apps/ios/Jovie/Features/${file}`) ||
           existsSync(`apps/ios/Jovie/${file}`),
         `${screen} names ${file}, which is not an iOS source file`
       );

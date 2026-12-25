@@ -212,6 +212,8 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 25
+    outputs:
+      kind: ${{ steps.classify.outputs.kind }}
     env:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
@@ -249,6 +251,7 @@ jobs:
           E2E_TEST_AUTH_PERSONA: creator-ready
           E2E_CLERK_USER_ID: user_test
       - name: Render and compare homepage snapshots
+        id: compare
         run: |
           set -euo pipefail
           cd apps/web
@@ -263,8 +266,9 @@ jobs:
           curl -sf http://localhost:3230 > /dev/null || { cat "$RUNNER_TEMP/homepage-visual-server.log"; exit 1; }
           node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
             pnpm exec playwright test tests/e2e/visual-regression.spec.ts \
-            --config=playwright.config.ts --project=chromium --reporter=line --grep homepage
+            --config=playwright.config.ts --project=chromium --reporter=line,json --grep homepage
         env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/homepage-visual-report.json
           BASE_URL: http://localhost:3230
           CI: 'true'
           E2E_SKIP_WEB_SERVER: '1'
@@ -279,6 +283,16 @@ jobs:
           E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
           E2E_TEST_AUTH_PERSONA: creator-ready
           E2E_CLERK_USER_ID: user_test
+      # JOV-18042: green enrollment holds a head only on the
+      # "Homepage picture differs" annotation; a capture error or an
+      # unreadable result is named apart and still admits.
+      - name: Name the homepage result
+        id: classify
+        if: always()
+        env:
+          REPORT_PATH: ${{ runner.temp }}/homepage-visual-report.json
+          COMPARE_OUTCOME: ${{ steps.compare.outcome }}
+        run: node .github/scripts/visual-baseline-carry.mjs classify
       - name: Upload homepage renders for adoption
         if: ${{ failure() && hashFiles('apps/web/test-results/**') != '' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
@@ -291,7 +305,7 @@ jobs:
           public-images: 'true'
           allow-markdown: 'true'
       - name: Tell the author to carry the new picture
-        if: failure()
+        if: failure() && steps.classify.outputs.kind == 'picture-differs'
         env:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
@@ -341,4 +355,5 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           COMPARE_RESULT: ${{ needs.homepage-snapshot.result }}
+          COMPARE_KIND: ${{ needs.homepage-snapshot.outputs.kind }}
         run: node .github/scripts/visual-baseline-carry.mjs comment

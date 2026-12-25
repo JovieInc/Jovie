@@ -123,4 +123,27 @@ it('takes keyboard focus as one footer account button named by its status', asyn
     'data-seam',
     ''
   );
+  expect(trigger).not.toHaveAttribute('data-sidebar-footer-logo');
+});
+
+it('shows the brand mark instead of the avatar when the footer passes one', () => {
+  render(
+    <PlainButton
+      {...getFooterAccountTriggerProps({
+        displayName: 'Tim',
+        userImageUrl: 'https://example.com/avatar.png',
+        footerStatus: { mark: <svg data-testid='brand-mark' /> },
+        dockStatus: undefined,
+      })}
+    />
+  );
+  const trigger = screen.getByRole('button', { name: 'Open user menu' });
+  expect(trigger).toHaveAttribute('data-sidebar-footer-logo', '');
+  expect(trigger.querySelector('[data-size="xs"]')).toBeNull();
+  expect(trigger.querySelector('img')).toBeNull();
+  expect(
+    trigger.querySelector(
+      '.sidebar-footer-mark-slot [data-testid="brand-mark"]'
+    )
+  ).toBeInTheDocument();
 });

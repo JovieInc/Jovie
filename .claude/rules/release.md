@@ -14,7 +14,7 @@ PR discipline, ship validation, branch strategy, deploy flow, bot-review blockin
 - Max 1500 lines of diff (additions + deletions) — enforced by `pr-size-guard.yml`
   (repo vars `PR_MAX_LINES`/`PR_MAX_FILES` = 1500/75; workflow fallback defaults
   are 800/40); approved mechanical codemods use `big-pr`
-- If a task requires more, split into a native GitHub stacked-PR sequence with
+- If a task requires more, split into a stacked-PR sequence with
   clear dependencies; push each layer normally, open children against their
   immediate parent while draft, then retarget/rebase each child onto `main`
   after its parent lands (see [`.claude/rules/pr-stacking.md`](pr-stacking.md))
@@ -69,12 +69,12 @@ required before ready/landing.
 - Root PRs and children being retargeted after a parent lands must rebase on
   `main` before becoming ready or entering the queue (never merge `main` into a
   branch). A dependent child may initially push its immediate-parent base while
-  draft; follow the native stacked-PR handoff in `pr-stacking.md` before readying.
+  draft; follow the stacked-PR handoff in `pr-stacking.md` before readying.
 - **History Sanity Check:** Before starting work or rebasing, verify the branch shares a recent ancestor with `main`. Use `git merge-base main <branch>`. If the result is empty or the branch is >5,000 commits behind, it is a zombie; re-plant it onto a fresh `main` base instead of rebasing.
 
 - **Agent routine waves:** `tim/jov-*` → `integration/loop-{domain}` → train PR →
   `main` (see [`.claude/rules/ci-branching.md`](ci-branching.md)). An explicitly
-  authorized dependent stack is the exception: use the native root-to-`main`,
+  authorized dependent stack is the exception: use the root-to-`main`,
   child-to-parent-draft, then retarget/rebase sequence in `pr-stacking.md`.
 - **Hotfix:** `hotfix/*` PRs may target `main` with full CI.
 - If a PR has been open >24h without progress, close it and re-create from fresh integration base or `main`.

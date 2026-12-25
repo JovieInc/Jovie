@@ -6,6 +6,7 @@ import { SCREEN_CERT_CONTACTS_SELECTED_NAME } from '@/app/api/dashboard/contacts
 import { wcag22AaAxeOptions } from '@/lib/a11y-gates/wcag-standard.cjs';
 import { waitForHydration } from '../e2e/utils/smoke-test-utils';
 import { collectBrowserErrors } from '../visual-qa/route-quality';
+import { createApiRequestSettler } from './_lib/api-request-settler';
 import { createAppShellDegradedTolerance } from './_lib/app-shell-degraded-tolerance';
 
 type ScreenProofWindow = Window & {
@@ -93,6 +94,7 @@ test('emits exact-head contacts desktop and mobile evidence', async ({
 
   const measured: ViewportMeasurement[] = [];
   const browserErrors = collectBrowserErrors(page, true);
+  const settleApiRequests = createApiRequestSettler(page);
   for (const viewport of viewports) {
     await page.setViewportSize({
       width: viewport.width,
@@ -115,12 +117,17 @@ test('emits exact-head contacts desktop and mobile evidence', async ({
 
     // Select a contact so the capture shows the populated list plus the
     // open detail sidebar, per JOV-7127-pattern review parity with Pen.
-    await root
-      .getByText(SCREEN_CERT_CONTACTS_SELECTED_NAME, { exact: false })
-      .click();
-    await expect(
-      page.locator('[data-testid="contact-detail-entity-header"]:visible')
-    ).toBeVisible();
+    // The server-rendered row is visible before React attaches its handler, so
+    // an early click is dropped: repeat it until the sidebar opens.
+    const header = page.locator(
+      '[data-testid="contact-detail-entity-header"]:visible'
+    );
+    await expect(async () => {
+      await root
+        .getByText(SCREEN_CERT_CONTACTS_SELECTED_NAME, { exact: false })
+        .click();
+      await expect(header).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
 
     await page.evaluate(async () => {
       await document.fonts.ready;
@@ -155,6 +162,7 @@ test('emits exact-head contacts desktop and mobile evidence', async ({
     expect(browserMetrics.brokenImages).toEqual([]);
     expect(browserMetrics.horizontalOverflow).toBeLessThanOrEqual(1);
     expect(browserMetrics.cls).toBeLessThanOrEqual(0.05);
+    await settleApiRequests();
     const unexpectedFailedResponses = browserErrors.failedResponses.filter(
       entry => !isExpectedDegradedResponse(entry)
     );

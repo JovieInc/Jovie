@@ -7,6 +7,15 @@
 
 import { APP_NAME } from '@/constants/app';
 import { BASE_URL } from '@/constants/domains';
+import {
+  emailCover,
+  emailDetails,
+  emailFooterLine,
+  emailHeading,
+  emailLink,
+  emailParagraph,
+  renderEmailLayout,
+} from '../layout';
 import { escapeHtml } from '../utils';
 
 export interface PromoDownloadFile {
@@ -83,58 +92,36 @@ ${APP_NAME}`;
 export function getPromoDownloadThankYouHtml(
   data: PromoDownloadThankYouTemplateData
 ): string {
-  const safeTitle = escapeHtml(data.releaseTitle);
   const safeArtist = escapeHtml(data.artistName);
   const profileUrl = `${BASE_URL}/${data.artistHandle}`;
   const prefsUrl = `${profileUrl}/notifications`;
 
-  const artworkSection = data.artworkUrl
-    ? `<img src="${escapeHtml(data.artworkUrl)}" alt="${safeTitle}" width="80" height="80" style="border-radius:8px;margin-bottom:16px;" />`
-    : '';
+  const fileRows = data.files.map(f => {
+    const size = formatFileSize(f.fileSizeBytes);
+    const ext = formatExtension(f.fileMimeType);
+    return {
+      label: f.title,
+      valueHtml: `${emailLink(f.downloadUrl, 'Download')} &middot; ${ext}${size ? ` / ${size}` : ''}`,
+    };
+  });
 
-  const fileRows = data.files
-    .map(f => {
-      const size = formatFileSize(f.fileSizeBytes);
-      const ext = formatExtension(f.fileMimeType);
-      const safeFileTitle = escapeHtml(f.title);
-      return `
-        <tr>
-          <td style="padding:8px 0;">
-            <a href="${escapeHtml(f.downloadUrl)}" style="color:#111;text-decoration:none;font-weight:500;">
-              ${safeFileTitle}
-            </a>
-            <span style="color:#999;font-size:12px;margin-left:8px;">${ext}${size ? ` / ${size}` : ''}</span>
-          </td>
-          <td style="padding:8px 0;text-align:right;">
-            <a href="${escapeHtml(f.downloadUrl)}" style="display:inline-block;padding:6px 12px;background:#111;color:#fff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:500;">
-              Download
-            </a>
-          </td>
-        </tr>
-      `;
-    })
-    .join('');
-
-  return `
-    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:480px;margin:0 auto;padding:32px 0;">
-      ${artworkSection}
-      <p style="margin:0 0 4px;font-size:16px;font-weight:600;color:#111;">
-        ${safeTitle}
-      </p>
-      <p style="margin:0 0 20px;font-size:14px;color:#666;">
-        by ${safeArtist}
-      </p>
-      <table style="width:100%;border-collapse:collapse;">
-        ${fileRows}
-      </table>
-      <p style="margin:24px 0 0;font-size:12px;color:#999;">
-        These links expire in 1 hour. After that, visit the release page to re-verify.
-      </p>
-      <hr style="border:none;border-top:1px solid #eee;margin:24px 0;" />
-      <p style="font-size:12px;color:#999;margin:0;">
-        You've been added to ${safeArtist}'s promo list.
-        <a href="${prefsUrl}" style="color:#666;">Manage preferences</a>
-      </p>
-    </div>
-  `;
+  return renderEmailLayout({
+    title: getPromoDownloadThankYouSubject(data),
+    sender: { kind: 'artist', name: data.artistName },
+    bodyHtml: [
+      data.artworkUrl ? emailCover(data.artworkUrl, data.releaseTitle) : '',
+      emailHeading(data.releaseTitle),
+      emailParagraph(`by ${safeArtist}`, { tone: 'secondary' }),
+      emailDetails(fileRows),
+      emailParagraph(
+        'These links expire in 1 hour. After that, visit the release page to re-verify.',
+        { tone: 'secondary', size: 'small' }
+      ),
+    ].join(''),
+    footerHtml: [
+      emailFooterLine(
+        `You've been added to ${safeArtist}'s promo list. ${emailLink(prefsUrl, 'Manage preferences')}`
+      ),
+    ],
+  });
 }

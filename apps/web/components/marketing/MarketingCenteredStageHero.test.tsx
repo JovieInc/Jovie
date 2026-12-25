@@ -45,6 +45,10 @@ describe('MarketingCenteredStageHero', () => {
       within(hero).getByRole('link', { name: 'Claim your profile' })
     ).toHaveAttribute('href', '/start');
     expect(within(hero).getAllByRole('link')).toHaveLength(2);
+    expect(within(hero).getByRole('link', { name: 'Product' })).toHaveClass(
+      'marketing-quiet-link',
+      'focus-ring-themed'
+    );
 
     const stage = screen.getByTestId('stage');
     expect(
@@ -71,5 +75,23 @@ describe('MarketingCenteredStageHero', () => {
       within(hero).getByRole('button', { name: 'Download for Mac' })
     ).toBeVisible();
     expect(within(hero).queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('keeps the default opening on the live centred stage', () => {
+    render(
+      <MarketingCenteredStageHero
+        headingId='t'
+        owner='apps/web/components/marketing/MarketingCenteredStageHero.test.tsx'
+        title='DSP links'
+        support='One outbound link per service.'
+        primaryCta={{ href: '/start', label: 'Claim your profile' }}
+        stageTestId='stage'
+      >
+        <p>Live rows</p>
+      </MarketingCenteredStageHero>
+    );
+    const hero = screen.getByTestId('marketing-section-hero');
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
+    expect(hero.closest('.marketing-feature-layout')).toBeNull();
   });
 });

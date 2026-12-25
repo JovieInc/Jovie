@@ -24,7 +24,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The /start entry shell before and after authentication. A verified account keeps the chat but no longer sees a Sign in menu item.',
+          'The /start entry shell before and after authentication. It opens on Who are you?. A verified account no longer sees a Sign in menu item.',
       },
     },
   },
@@ -42,10 +42,10 @@ export const Visitor: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByTestId('onboarding-start-step-rail')
+      canvas.getByRole('heading', { name: 'Who are you?' })
     ).toBeVisible();
     await expect(
-      canvas.getByRole('textbox', { name: /chat message input/i })
+      canvas.getByRole('combobox', { name: 'Who are you?' })
     ).toBeVisible();
     await expect(
       canvas.queryByText('One quick check before we send')
@@ -84,8 +84,8 @@ export const ClaimHandleEntry: Story = {
 };
 
 /**
- * A 390x615 phone with 32px root text is 19.2rem tall (JOV-7771). The step
- * rail gives its room back so the whole composer stays on screen.
+ * A 390x615 phone with 32px root text is 19.2rem tall (JOV-7771). Step 1
+ * gives its empty space back so its field and way out stay on screen.
  */
 export const ShortFrameLargeText: Story = {
   decorators: [
@@ -99,13 +99,10 @@ export const ShortFrameLargeText: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByTestId('onboarding-start-step-rail')
-    ).not.toBeVisible();
-    await expect(
-      canvas.getByRole('textbox', { name: /chat message input/i })
+      canvas.getByRole('combobox', { name: 'Who are you?' })
     ).toBeVisible();
     await expect(
-      canvas.getByRole('button', { name: 'Send message' })
+      canvas.getByRole('button', { name: 'Not listed? Start from scratch' })
     ).toBeVisible();
   },
 };

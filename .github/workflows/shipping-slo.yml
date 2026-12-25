@@ -330,6 +330,8 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          # Read-only here: counts the ejector's Linear incidents.
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
         run: |
           set -uo pipefail
           pnpm -s metrics:queue-ejection collect --days 14 \

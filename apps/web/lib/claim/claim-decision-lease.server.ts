@@ -4,7 +4,10 @@ import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
-import { CLAIM_VERIFICATION_SETTINGS_KEY } from './claim-verification';
+import {
+  CLAIM_VERIFICATION_SETTINGS_KEY,
+  type ClaimVerificationRecord,
+} from './claim-verification';
 
 /**
  * A decision reserves the claim before any side effect (Stripe refund, identity
@@ -21,9 +24,15 @@ export function holdsDecisionLease(leaseId: string) {
   return drizzleSql`${claimLeaseSql}->>'id' = ${leaseId}`;
 }
 
-/** False once the artist pays mid-decision, so that payment is never lost. */
-export function paymentUnchanged(paidAt: string | null) {
-  return drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}->>'paidAt' IS NOT DISTINCT FROM ${paidAt}::text`;
+/**
+ * False once the artist pays or sends proof mid-decision, so neither is lost
+ * and the reviewer decides again having seen it.
+ */
+export function claimFactsUnchanged(
+  seen: Pick<ClaimVerificationRecord, 'paidAt' | 'proofSentAt'>
+) {
+  const claim = drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}`;
+  return drizzleSql`(${claim}->>'paidAt' IS NOT DISTINCT FROM ${seen.paidAt}::text AND ${claim}->>'proofSentAt' IS NOT DISTINCT FROM ${seen.proofSentAt ?? null}::text)`;
 }
 
 /** Settings with the transient lease removed, so it never reaches a record. */

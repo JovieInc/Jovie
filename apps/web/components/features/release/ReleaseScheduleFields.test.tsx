@@ -15,7 +15,10 @@ vi.mock('@/components/atoms/Calendar', () => ({
 }));
 
 import { formatDatePickerValue } from '@/components/molecules/DatePicker';
-import { RELEASE_SCHEDULING_COPY } from '@/data/releaseSchedulingCopy';
+import {
+  getReleaseSchedulingFixture,
+  RELEASE_SCHEDULING_COPY,
+} from '@/data/releaseSchedulingCopy';
 import { ReleaseScheduleFields } from './ReleaseScheduleFields';
 
 describe('ReleaseScheduleFields', () => {
@@ -33,12 +36,9 @@ describe('ReleaseScheduleFields', () => {
       screen.getByText(RELEASE_SCHEDULING_COPY.fields.revealHelp)
     ).toBeVisible();
 
-    const releaseDate = formatDatePickerValue(
-      RELEASE_SCHEDULING_COPY.fixture.releaseDate
-    );
-    const revealDate = formatDatePickerValue(
-      RELEASE_SCHEDULING_COPY.fixture.revealDate
-    );
+    const fixture = getReleaseSchedulingFixture();
+    const releaseDate = formatDatePickerValue(fixture.releaseDate);
+    const revealDate = formatDatePickerValue(fixture.revealDate);
     const releaseTrigger = screen.getByRole('button', {
       name: RELEASE_SCHEDULING_COPY.fields.releaseDate,
     });
@@ -53,5 +53,33 @@ describe('ReleaseScheduleFields', () => {
 
     expect(releaseTrigger).toHaveTextContent('May 20, 2030');
     expect(revealTrigger).toHaveTextContent(revealDate);
+  });
+
+  it.each([
+    ['today', new Date('2026-12-24T06:00:00.000Z')],
+    ['a year from now', new Date('2027-12-24T23:30:00.000Z')],
+  ])('keeps both example dates ahead of %s, reveal first (A048)', (_, now) => {
+    const { releaseDate, revealDate } = getReleaseSchedulingFixture(now);
+    const today = now.toISOString().slice(0, 10);
+    expect(revealDate > today).toBe(true);
+    expect(releaseDate > revealDate).toBe(true);
+  });
+
+  it('shows the dates the server rendered, so hydration matches the HTML', () => {
+    render(
+      <ReleaseScheduleFields
+        fixture={{ releaseDate: '2031-03-14', revealDate: '2031-02-28' }}
+      />
+    );
+    expect(
+      screen.getByRole('button', {
+        name: RELEASE_SCHEDULING_COPY.fields.releaseDate,
+      })
+    ).toHaveTextContent(formatDatePickerValue('2031-03-14'));
+    expect(
+      screen.getByRole('button', {
+        name: RELEASE_SCHEDULING_COPY.fields.revealDate,
+      })
+    ).toHaveTextContent(formatDatePickerValue('2031-02-28'));
   });
 });

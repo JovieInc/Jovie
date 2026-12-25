@@ -1,10 +1,16 @@
 import { isToolUIPart, type UIMessage } from 'ai';
 import {
+  ATTACHMENT_ONLY_MESSAGE_TEXT,
+  CHAT_AI_REFUSED_USER_MESSAGE,
+  isAiRefusalErrorCode,
+} from '@/lib/ai/gateway-errors';
+import {
   type ComposerRecoveryContext,
   readSummerTurnRecovery,
 } from '@/lib/chat/composer-draft-store';
 import { summerRetryExplanation } from '@/lib/ovie/summer-failure';
 import { FetchError } from '@/lib/queries/fetch';
+import type { ChatMessage } from '@/lib/queries/useChatMutations';
 import type { ChatError } from '../types';
 
 /** Fast interval (ms) to poll for auto-generated title after first message. */
@@ -148,4 +154,30 @@ export function getLastAssistantMessage(messages: readonly UIMessage[]) {
     }
   }
   return undefined;
+}
+
+/**
+ * Drafts are memory-only, so after a page reload the stored turn is what puts a
+ * refused message back in the composer with its explanation. Newer draft text
+ * wins.
+ */
+export function storedAiRefusal(
+  messages: readonly ChatMessage[],
+  draft: string
+): (ChatError & { readonly failedMessage: string }) | null {
+  const last = messages.at(-1);
+  if (
+    last?.role !== 'user' ||
+    !isAiRefusalErrorCode(last.turnErrorCode) ||
+    last.content === ATTACHMENT_ONLY_MESSAGE_TEXT ||
+    (draft && draft !== last.content)
+  ) {
+    return null;
+  }
+  return {
+    type: 'server',
+    message: CHAT_AI_REFUSED_USER_MESSAGE,
+    errorCode: last.turnErrorCode,
+    failedMessage: last.content,
+  };
 }

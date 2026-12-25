@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { attachFirstTouchReceipt } from '@/lib/acquisition/activation-receipt';
 import { buildAgentHandoffDiscovery } from '@/lib/acquisition/agent-handoff';
 import { AGENT_INTENT_QUERY } from '@/lib/acquisition/agent-intent';
+import { isOfferLanding } from '@/lib/acquisition/artist-offer-funnel';
 import {
   buildFirstTouch,
   sealFirstTouchEnvelope,
@@ -99,11 +100,39 @@ describe('attachFirstTouchReceipt', () => {
       content: undefined,
       referrer: 'chatgpt.com',
       routeKind: 'signup',
-      landingPath: undefined,
+      landingPath: '/signup',
     });
     expect(values.capturedAt).toEqual(new Date(capturedAt));
     expect(values.linkedAt).toBeInstanceOf(Date);
   });
+
+  it.each([
+    ['/', 'home', '/', true],
+    ['/pricing', 'pricing', '/pricing', true],
+    ['/claim/private-token', 'claim', '/claim', true],
+    ['/you', 'you', '/you', true],
+    ['/u', 'u', '/u', true],
+    ['/YOU', 'you', '/you', true],
+    ['/download', 'download', '/download', false],
+    ['/support', 'support', '/support', false],
+    ['/l/private-code', 'l', '/l', false],
+    ['/someartist', 'profile', '/someartist', false],
+  ])(
+    'stores where a first visit to %s landed',
+    async (path, routeKind, landingPath, offer) => {
+      const sealed = await sealFirstTouchEnvelope(
+        buildFirstTouch({ url: new URL(path, 'https://jov.ie') })
+      );
+      mockCookies.mockReturnValue(cookieStoreWith(sealed ?? undefined));
+
+      await expect(attachFirstTouchReceipt(USER_ID)).resolves.toBe(true);
+
+      const { firstTouch } = lastInsertValues();
+      expect(firstTouch).toMatchObject({ routeKind, landingPath });
+      expect(JSON.stringify(firstTouch)).not.toContain('private');
+      expect(isOfferLanding(firstTouch.landingPath)).toBe(offer);
+    }
+  );
 
   it('retains signed agent fields and acquisition identity when claim completes', async () => {
     const discovery = await buildAgentHandoffDiscovery(

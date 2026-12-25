@@ -403,7 +403,7 @@ function HiddenHeaderSortStatus({
       className={cn(
         'sticky top-0',
         zIndex.toolbar,
-        'flex items-center gap-1.5 border-b border-subtle bg-(--app-shell-content-surface) px-3 py-1 text-2xs text-tertiary-token'
+        'flex items-center gap-1.5 mb-px bg-(--app-shell-content-surface) px-3 py-1 text-2xs text-tertiary-token'
       )}
     >
       <Icon

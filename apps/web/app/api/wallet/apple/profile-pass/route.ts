@@ -42,7 +42,6 @@ export async function GET(request: NextRequest) {
       (
         await getSessionContext({
           clerkUserId: userId,
-          requireProfile: true,
         })
       ).profile?.id;
     if (!profileId) {

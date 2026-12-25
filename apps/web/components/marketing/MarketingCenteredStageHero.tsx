@@ -3,11 +3,13 @@ import Link from 'next/link';
 import { isValidElement, type ReactElement } from 'react';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
 import { cn } from '@/lib/utils';
+import { MobileWebScreen } from './device/DeviceScreen';
 import { MarketingHero } from './MarketingHero';
 import {
   MarketingProductStage,
   type MarketingProductStageProps,
 } from './MarketingProductStage';
+import './MarketingFeatureLayout.css';
 
 export interface MarketingHeroLink {
   readonly href: string;
@@ -23,6 +25,29 @@ interface MarketingHeroCopyProps {
   /** A link, or a ready-made primary button such as a tracked download. */
   readonly primaryCta: MarketingHeroLink | ReactElement;
   readonly quietLink?: MarketingHeroLink;
+}
+
+/** The one white feature CTA. A ready-made button passes straight through. */
+export function MarketingPrimaryCta({
+  primaryCta,
+}: Readonly<{ primaryCta: MarketingHeroLink | ReactElement }>) {
+  if (isValidElement(primaryCta)) {
+    return primaryCta;
+  }
+  return (
+    <Button asChild variant='primary' size='md'>
+      <Link
+        href={primaryCta.href}
+        prefetch={resolveMarketingAuthPrefetch(
+          primaryCta.href,
+          primaryCta.prefetch
+        )}
+        data-primary-action='true'
+      >
+        {primaryCta.label}
+      </Link>
+    </Button>
+  );
 }
 
 /**
@@ -61,27 +86,12 @@ export function MarketingHeroCopy({
           centered && 'justify-center'
         )}
       >
-        {isValidElement(primaryCta) ? (
-          primaryCta
-        ) : (
-          <Button asChild variant='primary' size='md'>
-            <Link
-              href={primaryCta.href}
-              prefetch={resolveMarketingAuthPrefetch(
-                primaryCta.href,
-                primaryCta.prefetch
-              )}
-              data-primary-action='true'
-            >
-              {primaryCta.label}
-            </Link>
-          </Button>
-        )}
+        <MarketingPrimaryCta primaryCta={primaryCta} />
         {quietLink ? (
           <Link
             href={quietLink.href}
             prefetch={quietLink.prefetch}
-            className='focus-ring-themed rounded-full text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline'
+            className='marketing-quiet-link focus-ring-themed'
           >
             {quietLink.label}
           </Link>
@@ -106,6 +116,16 @@ export interface MarketingCenteredStageHeroProps {
   readonly children: React.ReactNode;
   /** Quiet content after the stage, such as related links. */
   readonly footer?: React.ReactNode;
+  /**
+   * stage: today's centred copy over a full-width stage (default, live pages).
+   * route: words centred, then the link, the phone, and the places.
+   */
+  readonly opening?: 'stage' | 'route';
+  /** Route opening only: the smart-link pill or address. */
+  readonly routeLink?: React.ReactNode;
+  /** Route opening only: where the link can send a listener. */
+  readonly routePlaces?: React.ReactNode;
+  readonly mediaTestId?: string;
 }
 
 /**
@@ -124,29 +144,67 @@ export function MarketingCenteredStageHero({
   stageFit,
   children,
   footer,
+  opening = 'stage',
+  routeLink,
+  routePlaces,
+  mediaTestId,
 }: Readonly<MarketingCenteredStageHeroProps>) {
+  const route = opening === 'route';
   return (
     <div
       data-accent='ion'
-      className='marketing-hero-dock marketing-hero-dock--inset relative overflow-hidden'
+      data-hero-kind={route ? 'route' : undefined}
+      className={
+        route
+          ? 'marketing-feature-layout marketing-hero-dock marketing-hero-dock--inset relative overflow-hidden'
+          : 'marketing-hero-dock marketing-hero-dock--inset relative overflow-hidden'
+      }
     >
       <MarketingHero
         variant='centered'
         headingId={headingId}
         testId='marketing-section-hero'
-        sectionVariant='centered-stage'
+        sectionVariant={route ? 'centered-route' : 'centered-stage'}
         sectionOwner={owner}
       >
-        <MarketingHeroCopy
-          headingId={headingId}
-          title={title}
-          support={support}
-          primaryCta={primaryCta}
-          quietLink={quietLink}
-        />
-        <MarketingProductStage testId={stageTestId} fit={stageFit}>
-          {children}
-        </MarketingProductStage>
+        {route ? (
+          <>
+            <h1
+              id={headingId}
+              data-wrap='editorial-title'
+              className='marketing-h1-max-two-lines marketing-type-display text-balance text-primary-token'
+            >
+              {title}
+            </h1>
+            <p className='marketing-type-lede mt-6 max-w-2xl text-balance text-secondary-token'>
+              {support}
+            </p>
+            <div className='marketing-feature-route'>
+              <div className='marketing-feature-route__link'>{routeLink}</div>
+              <div className='marketing-feature-route__phone'>
+                <MobileWebScreen testId={mediaTestId ?? stageTestId}>
+                  {children}
+                </MobileWebScreen>
+              </div>
+              <div className='marketing-feature-route__places'>
+                {routePlaces}
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <MarketingHeroCopy
+              headingId={headingId}
+              title={title}
+              support={support}
+              primaryCta={primaryCta}
+              quietLink={quietLink}
+            />
+            <MarketingProductStage testId={stageTestId} fit={stageFit}>
+              {children}
+            </MarketingProductStage>
+          </>
+        )}
         {footer}
       </MarketingHero>
     </div>

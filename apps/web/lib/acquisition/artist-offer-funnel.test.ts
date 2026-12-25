@@ -3,6 +3,7 @@ import {
   ARTIST_OFFER_FUNNEL_STAGES,
   buildArtistOfferFunnelReport,
   buildGoldenPathReport,
+  canonicalOfferLandingPath,
   findStalledGoldenPathStages,
   GOLDEN_PATH_MIN_SAMPLE,
   GOLDEN_PATH_STAGES,
@@ -183,14 +184,24 @@ describe('artist-offer funnel contract', () => {
     expect(landingPathname('https://jov.ie')).toBe('/');
     expect(landingPathname(null)).toBe('/');
     expect(landingPathname('tim')).toBe('/tim');
+    expect(landingPathname('/YOU')).toBe('/you');
   });
 
   it('counts only the offer front door and claim path as offer landings', () => {
     expect(isOfferLanding('/pricing')).toBe(true);
     expect(isOfferLanding('https://jov.ie/claim/start?spotify=x')).toBe(true);
     expect(isOfferLanding('/')).toBe(true);
+    expect(isOfferLanding('/you')).toBe(true);
+    expect(isOfferLanding('/u')).toBe(true);
+    expect(isOfferLanding('/YOU?utm_source=ig')).toBe(true);
+    expect(isOfferLanding('/U')).toBe(true);
+    expect(canonicalOfferLandingPath('/you')).toBe('/claim');
+    expect(canonicalOfferLandingPath('/U')).toBe('/claim');
+    expect(canonicalOfferLandingPath('/claim')).toBe('/claim');
     expect(isOfferLanding('https://jov.ie/some-artist')).toBe(false);
     expect(isOfferLanding('/pricing-old')).toBe(false);
+    expect(isOfferLanding('/x')).toBe(false);
+    expect(isOfferLanding('/tim')).toBe(false);
   });
 
   it('passes diagnostics through and defaults them to empty', () => {

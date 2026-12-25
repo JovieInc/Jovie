@@ -2,7 +2,6 @@ import 'server-only';
 
 import { invalidateProfileCache } from '@/lib/cache/profile';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
-import { env } from '@/lib/env-server';
 import { invalidateHandleCache } from '@/lib/onboarding/handle-availability-cache';
 import { linearGraphql } from '@/lib/ovie/linear-coordination-live';
 import {
@@ -92,7 +91,6 @@ export async function runScheduledTestAccountCleanup(
       apply: true,
       family: 'leased',
       now,
-      inboxMailboxBase: env.E2E_PROD_SIGNUP_EMAIL_BASE,
       afterRemoval: deps.afterRemoval,
       closeClaimCard: deps.closeClaimCard,
     });

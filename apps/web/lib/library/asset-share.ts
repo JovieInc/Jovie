@@ -4,6 +4,7 @@ import {
   LIBRARY_ASSET_PRIVATE_ROUTE_PREFIX,
   LIBRARY_ASSET_PUBLIC_ROUTE_PREFIX,
 } from './asset-share/constants';
+import { resolveItemLink } from './item-link';
 
 export type LibraryAssetVisibility = 'public' | 'private';
 
@@ -14,6 +15,7 @@ export const DEFAULT_LIBRARY_ASSET_VISIBILITY: LibraryAssetVisibility =
   'private';
 
 export interface LibraryAssetShareViewModel {
+  readonly openToEveryone?: boolean;
   readonly assetId: string;
   readonly visibility: LibraryAssetVisibility;
   readonly shareSlug: string;
@@ -76,11 +78,9 @@ export function buildLibraryAssetShareUrl(input: {
   readonly itemKind: LibraryItemKind;
   readonly smartLinkPath?: string;
 }): string {
+  if (input.itemKind === 'release')
+    return resolveItemLink(input.smartLinkPath)?.plain ?? '';
   if (input.visibility === 'public') {
-    if (input.itemKind === 'release' && input.smartLinkPath) {
-      return `${BASE_URL}${input.smartLinkPath}`;
-    }
-
     return `${BASE_URL}${LIBRARY_ASSET_PUBLIC_ROUTE_PREFIX}/${normalizeHandle(input.artistHandle)}/${input.shareSlug}`;
   }
 

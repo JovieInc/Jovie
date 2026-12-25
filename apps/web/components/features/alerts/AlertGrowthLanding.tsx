@@ -1,12 +1,19 @@
 'use client';
 
 import { Input, PlainButton } from '@jovie/ui';
+import {
+  QueryClient,
+  QueryClientContext,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { ArrowLeft, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
+import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { track } from '@/lib/analytics';
 import { captureError } from '@/lib/error-tracking';
+import { rememberSignup } from '@/lib/notifications/fan-confirmation-client';
 import {
   SMS_CONSENT_TEXT,
   SMS_CONSENT_VERSION,
@@ -18,6 +25,7 @@ import {
 import { useSubscribeNotificationsMutation } from '@/lib/queries/useNotificationStatusQuery';
 import type { Artist } from '@/types/db';
 import type { NotificationChannel } from '@/types/notifications';
+import { buildUsPhoneE164, sanitizeSourceCode } from './alert-growth-inputs';
 
 import {
   getInputValidationError,
@@ -28,6 +36,7 @@ import {
 
 interface AlertGrowthLandingProps {
   readonly artist: Artist;
+  readonly smsEnabled?: boolean;
   /**
    * Optional explicit source-link code override (server-provided). When
    * omitted the component reads `?s=<code>` from the live URL via
@@ -41,78 +50,36 @@ interface AlertGrowthLandingProps {
   readonly exitHref?: string;
 }
 
-// Source-link codes come from a public query string; sanitize at the boundary
-// to a tight charset so analytics/funnel parsers stay honest, no matter what
-// a bot or paste accident sends.
-const SOURCE_CODE_CHARSET = /[^a-zA-Z0-9_-]/g;
-const SOURCE_CODE_MAX_LEN = 32;
-
-// NANP: US area codes (and exchange codes) start with 2-9; treating
-// anything that starts with 0 or 1 as US is how `+44 7700 ...` ends up
-// becoming a malformed `+1447700...`. Enforce the 10-digit form here.
-const US_NATIONAL_RE = /^[2-9]\d{9}$/;
-
-/**
- * Build a US E.164 number from raw user input or return null.
- *
- * Strict: only accepts a 10-digit US national number whose first digit
- * is 2-9 (NANP), or 11 digits starting with `1`, or `+1` followed by a
- * valid 10-digit national number. Anything else (a `+44` paste, a
- * `0`-prefixed national number, an empty string, etc.) returns null so
- * the form rejects it instead of mangling it into a malformed
- * `+1<international-digits>` string that Twilio would reject — or
- * worse, route to the wrong country and bill the artist for it.
- */
-function buildUsPhoneE164(input: string): string | null {
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-  // For `+`-prefixed input, strip ALL non-digits before validating — the
-  // browser's `type="tel"` plus the placeholder `(555) 555-1234` actively
-  // encourage formatted entry (`+1 (555) 555-1234`, `+1-555-555-1234`),
-  // and earlier this code only stripped spaces, falsely rejecting them.
-  // Anything that's not exactly 11 digits starting with a NANP `1` after
-  // formatting is stripped (so `+44 …` and `+33 …` are still rejected).
-  if (trimmed.startsWith('+')) {
-    const plusDigits = trimmed.replaceAll(/[^\d]/g, '');
-    if (
-      plusDigits.length !== 11 ||
-      !plusDigits.startsWith('1') ||
-      !US_NATIONAL_RE.test(plusDigits.slice(1))
-    ) {
-      return null;
-    }
-    return `+${plusDigits}`;
-  }
-  const digits = trimmed.replaceAll(/[^\d]/g, '');
-  if (digits.length === 10 && US_NATIONAL_RE.test(digits)) {
-    return `+1${digits}`;
-  }
-  if (
-    digits.length === 11 &&
-    digits.startsWith('1') &&
-    US_NATIONAL_RE.test(digits.slice(1))
-  ) {
-    return `+${digits}`;
-  }
-  return null;
+// Public alerts, pending assets and unpublished releases can all render
+// outside the app shell. Keep the fallback client local to this render tree.
+export function AlertGrowthLanding(props: AlertGrowthLandingProps) {
+  return useContext(QueryClientContext) ? (
+    <AlertGrowthForm {...props} />
+  ) : (
+    <StandaloneAlertGrowthForm {...props} />
+  );
 }
 
-function sanitizeSourceCode(raw: string | undefined): string | undefined {
-  if (!raw) return undefined;
-  const cleaned = raw
-    .replace(SOURCE_CODE_CHARSET, '')
-    .slice(0, SOURCE_CODE_MAX_LEN);
-  return cleaned || undefined;
+function StandaloneAlertGrowthForm(props: AlertGrowthLandingProps) {
+  const [client] = useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={client}>
+      <AlertGrowthForm {...props} />
+    </QueryClientProvider>
+  );
 }
 
-export function AlertGrowthLanding({
+function AlertGrowthForm({
   artist,
+  smsEnabled = false,
   sourceCode: sourceCodeProp,
   exitHref,
 }: AlertGrowthLandingProps) {
-  const [channel, setChannel] = useState<NotificationChannel>('sms');
+  const [selectedChannel, setChannel] = useState<NotificationChannel>('sms');
+  const channel = smsEnabled ? selectedChannel : 'email';
   const [phoneInput, setPhoneInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
+  const [showReceipt, setShowReceipt] = useState(false);
   const [submitState, setSubmitState] = useState<SubmitState>({ kind: 'idle' });
 
   const subscribeMutation = useSubscribeNotificationsMutation();
@@ -180,14 +147,16 @@ export function AlertGrowthLanding({
       });
 
       try {
-        const response = await subscribeMutation.mutateAsync({
-          artistId: artist.id,
-          channel,
-          phone: phoneE164 ?? undefined,
-          email: email ?? undefined,
-          countryCode: isSms ? US_COUNTRY_CODE : undefined,
-          source,
-        });
+        const submit = () =>
+          subscribeMutation.mutateAsync({
+            artistId: artist.id,
+            channel,
+            phone: phoneE164 ?? undefined,
+            email: email ?? undefined,
+            countryCode: isSms ? US_COUNTRY_CODE : undefined,
+            source,
+          });
+        const response = await submit();
 
         track('alerts_landing_subscribe_success', {
           channel,
@@ -196,7 +165,14 @@ export function AlertGrowthLanding({
           pending_confirmation: response.pendingConfirmation ?? false,
         });
 
-        if (response.pendingConfirmation) {
+        if (
+          channel === 'email' &&
+          response.pendingConfirmation &&
+          response.requiresOtp === false
+        ) {
+          rememberSignup(artist.id, response, submit);
+          setSubmitState({ kind: 'idle' });
+        } else if (response.pendingConfirmation) {
           setSubmitState({ kind: 'pending_confirmation', channel });
         } else {
           setSubmitState({ kind: 'subscribed', channel });
@@ -263,12 +239,17 @@ export function AlertGrowthLanding({
             Get Alerts First.
           </h1>
           <p className='text-secondary-token mt-3 max-w-[28rem] text-sm leading-5'>
-            Text or email alerts for new music, shows, and major updates from{' '}
+            {smsEnabled ? 'Text or email' : 'Email'} alerts for new music,
+            shows, and major updates from{' '}
             <span className='text-primary-token'>{artistName}</span>.
           </p>
         </header>
 
-        {isDone ? (
+        <SubscriptionConfirmedBanner
+          artistId={artist.id}
+          onVisible={setShowReceipt}
+        />
+        {showReceipt ? null : isDone ? (
           <SubscribedState
             channel={
               submitState.kind === 'pending_confirmation' ||
@@ -280,21 +261,23 @@ export function AlertGrowthLanding({
           />
         ) : (
           <form onSubmit={handleSubmit} className='space-y-5' noValidate>
-            <fieldset className='flex gap-2 border-0 p-0 m-0'>
-              <legend className='sr-only'>Choose a channel</legend>
-              <ChannelToggle
-                pressed={channel === 'sms'}
-                disabled={isPending}
-                label='Text Me'
-                onSelect={() => handleChannelChange('sms')}
-              />
-              <ChannelToggle
-                pressed={channel === 'email'}
-                disabled={isPending}
-                label='Email Me'
-                onSelect={() => handleChannelChange('email')}
-              />
-            </fieldset>
+            {smsEnabled ? (
+              <fieldset className='flex gap-2 border-0 p-0 m-0'>
+                <legend className='sr-only'>Choose a channel</legend>
+                <ChannelToggle
+                  pressed={channel === 'sms'}
+                  disabled={isPending}
+                  label='Text Me'
+                  onSelect={() => handleChannelChange('sms')}
+                />
+                <ChannelToggle
+                  pressed={channel === 'email'}
+                  disabled={isPending}
+                  label='Email Me'
+                  onSelect={() => handleChannelChange('email')}
+                />
+              </fieldset>
+            ) : null}
 
             <div className='space-y-2'>
               {channel === 'sms' ? (
@@ -467,7 +450,7 @@ function SubscribedState({
         <p className='text-secondary-token mt-2 text-sm'>
           {channel === 'sms'
             ? 'We sent a confirmation. Reply YES to lock it in.'
-            : 'We emailed a 6-digit code. Open the email to confirm.'}
+            : 'Check your email to confirm updates.'}
         </p>
       </div>
     );

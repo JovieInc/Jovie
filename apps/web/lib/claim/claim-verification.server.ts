@@ -4,7 +4,6 @@ import { desc, eq } from 'drizzle-orm';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { generateProofCode } from '@/lib/claim/proof-code';
 import { db } from '@/lib/db';
-import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
@@ -15,6 +14,7 @@ import {
   markClaimPaymentReversed,
   markClaimVerificationPaid,
 } from './claim-payment';
+import { persistClaimChange } from './claim-record-store.server';
 import {
   buildClaimVerificationRequest,
   type ClaimVerificationRecord,
@@ -127,6 +127,39 @@ async function readRequesterEmail(profileId: string): Promise<string | null> {
   }
 }
 
+const CARD_REFILE_ATTEMPTS = 3;
+
+/**
+ * File the card, then read the claim again and refile while it has moved on.
+ * Payment and proof can land together, and whichever files last must not put
+ * back a card that is missing the other.
+ */
+export async function fileCurrentClaimCard(input: {
+  readonly profileId: string;
+  readonly handle: string;
+  readonly record: ClaimVerificationRecord;
+}): Promise<void> {
+  const requesterEmail = await readRequesterEmail(input.profileId);
+  let { record } = input;
+  for (let attempt = 0; attempt < CARD_REFILE_ATTEMPTS; attempt += 1) {
+    await fileClaimVerificationCard({ ...input, record, requesterEmail });
+    const [row] = await db
+      .select({ settings: creatorProfiles.settings })
+      .from(creatorProfiles)
+      .where(eq(creatorProfiles.id, input.profileId))
+      .limit(1);
+    const current = readClaimVerification(row?.settings);
+    if (
+      current?.status !== 'pending_verification' ||
+      isReachHold(current) ||
+      JSON.stringify(current) === JSON.stringify(record)
+    ) {
+      return;
+    }
+    record = current;
+  }
+}
+
 /**
  * File the operator review card for a self-serve private claim after the
  * response, so the claim request never waits on the card store. Filing is
@@ -151,54 +184,6 @@ export function scheduleClaimVerificationCard(input: {
       });
     }
   });
-}
-
-/** Serialize payment with reach resolution, retaining the current proof and settings. */
-async function persistClaimChange(input: {
-  profileId: string;
-  expected: ClaimVerificationRecord;
-  expectedUserId?: string | null;
-  change: (current: ClaimVerificationRecord) => ClaimVerificationRecord | null;
-}) {
-  return runAtomicDbOperation(
-    async tx => {
-      const [row] = await tx
-        .select({
-          settings: creatorProfiles.settings,
-          handle: creatorProfiles.usernameNormalized,
-          userId: creatorProfiles.userId,
-        })
-        .from(creatorProfiles)
-        .where(eq(creatorProfiles.id, input.profileId))
-        .for('update')
-        .limit(1);
-      const current = row ? readClaimVerification(row.settings) : null;
-      if (
-        !row ||
-        !current ||
-        current.spotifyArtistId !== input.expected.spotifyArtistId ||
-        current.requestedAt !== input.expected.requestedAt ||
-        (input.expectedUserId !== undefined &&
-          row.userId !== input.expectedUserId)
-      )
-        return null;
-      const next = input.change(current);
-      if (next)
-        await tx
-          .update(creatorProfiles)
-          .set({
-            settings: withClaimVerification(row.settings, next),
-            updatedAt: new Date(),
-          })
-          .where(eq(creatorProfiles.id, input.profileId));
-      return {
-        record: next ?? current,
-        transitioned: Boolean(next),
-        handle: row.handle,
-      };
-    },
-    { actorId: 'claim-payment', system: true, retry: 'never' }
-  );
 }
 
 /**
@@ -410,11 +395,10 @@ export async function markClaimVerificationsPaid(input: {
     }
     // File (or, on a webhook retry, replay) the review card in Tim's queue.
     if (pending?.status === 'pending_verification' && !isReachHold(pending)) {
-      await fileClaimVerificationCard({
+      await fileCurrentClaimCard({
         profileId: row.id,
         handle: receipt.handle,
         record: pending,
-        requesterEmail: await readRequesterEmail(row.id),
       });
     }
   }
@@ -467,11 +451,10 @@ export async function markClaimPaymentsReversed(input: {
     ) {
       continue;
     }
-    await fileClaimVerificationCard({
+    await fileCurrentClaimCard({
       profileId: row.id,
       handle: receipt.handle,
       record: receipt.record,
-      requesterEmail: await readRequesterEmail(row.id),
     });
   }
 }

@@ -8,8 +8,7 @@ import {
   selectSourceReadTests,
 } from '../web-source-read-tests.mjs';
 
-const CHECKOUT =
-  'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx';
+const CHECKOUT = 'apps/web/app/onboarding/checkout/checkout-copy.ts';
 const CLAIMS_TEST = 'apps/web/data/product-truth/golden-path-claims.test.ts';
 
 test('a checkout copy change selects the golden-path claim audit that reads it', () => {

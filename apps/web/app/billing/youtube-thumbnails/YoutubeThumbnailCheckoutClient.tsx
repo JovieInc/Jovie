@@ -3,12 +3,14 @@
 import { Button } from '@jovie/ui';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { ClaimTerms } from '@/app/claim/ClaimTerms';
 import { track } from '@/lib/analytics';
 import { useCheckoutMutation } from '@/lib/queries';
 
 export function YoutubeThumbnailCheckoutClient({
   priceId,
-}: Readonly<{ priceId: string | null }>) {
+  proofPending = false,
+}: Readonly<{ priceId: string | null; proofPending?: boolean }>) {
   const searchParams = useSearchParams();
   const checkout = useCheckoutMutation();
   const wasCancelled = searchParams.get('checkout') === 'cancel';
@@ -22,7 +24,11 @@ export function YoutubeThumbnailCheckoutClient({
     });
 
     checkout.mutate(
-      { priceId, source: 'youtube_thumbnails' },
+      {
+        priceId,
+        source: 'youtube_thumbnails',
+        ...(proofPending ? { proofTermsShown: true } : {}),
+      },
       {
         onSuccess: data => {
           track('checkout_redirect', {
@@ -76,6 +82,7 @@ export function YoutubeThumbnailCheckoutClient({
         </div>
       </div>
 
+      {proofPending ? <ClaimTerms className='mt-5' /> : null}
       {wasCancelled ? (
         <p className='mt-5 text-sm text-secondary-token' role='status'>
           Checkout was cancelled. Nothing was charged.

@@ -409,7 +409,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     });
     expect(review).toBeVisible();
     expect(
-      await screen.findByRole('button', { name: 'Review Suggestions (0)' })
+      await screen.findByRole('button', { name: 'Review Suggestions' })
     ).toBeVisible();
     // Keyboard activation opens the existing inspector, never an approval.
     review.focus();
@@ -946,10 +946,10 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(screen.getAllByText('Connected').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('row', { name: /Instagram/ }));
     renderRegisteredRail();
-    expect(screen.getByTestId('profiles-rail-content')).toHaveClass(
-      'px-3',
-      'py-3'
-    );
+    const content = screen.getByTestId('profiles-rail-content');
+    expect(content).toHaveClass('py-3');
+    expect(content).not.toHaveClass('px-3');
+    expect(content.closest('[data-right-rail-workspace]')).toHaveClass('px-3');
     expect(
       screen.queryByTestId('profiles-rail-summary')
     ).not.toBeInTheDocument();

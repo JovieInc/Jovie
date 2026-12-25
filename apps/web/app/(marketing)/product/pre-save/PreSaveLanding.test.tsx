@@ -1,5 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { PRE_SAVE_COPY, PRE_SAVE_FIXTURE } from '@/data/preSaveCopy';
 import { splitSupport } from '../ProductFeatureLanding';
 import { PreSaveLanding } from './PreSaveLanding';
@@ -71,6 +72,12 @@ describe('PreSaveLanding', () => {
     expect(within(countdown).getByText('D')).toBeVisible();
     expect(within(countdown).queryByText('YR')).toBeNull();
     expect(within(countdown).queryByText('YRS')).toBeNull();
+
+    // The page ends in one real next step (A047).
+    expect(screen.getByTestId('feature-closing-cta')).toHaveAttribute(
+      'href',
+      getClaimProfileIntent().href
+    );
 
     for (const link of PRE_SAVE_COPY.links) {
       expect(screen.getByRole('link', { name: link.label })).toHaveAttribute(

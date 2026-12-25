@@ -209,6 +209,7 @@ jobs:
       # canary can retain both profile and release semantics without /tim.
       - name: Reconcile isolated staging public-release fixture
         env:
+          STAGING_TEST_ARTIST_EMAIL: ${{ secrets.STAGING_TEST_ARTIST_EMAIL }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
         run: >-
           doppler run --project jovie-web --config stg
@@ -1418,6 +1419,24 @@ jobs:
         if: ${{ inputs.full_runtime_proof && steps.mutation-head.outputs.is_current == 'true' && steps.stage-production.outcome == 'success' }}
         uses: ./.github/actions/setup-playwright
 
+      # Snapshot before browser traffic consumes the runner's shared API window.
+      - name: Read alias certification before browser budgets
+        id: alias-ledger
+        if: ${{ inputs.full_runtime_proof && steps.mutation-head.outputs.is_current == 'true' && steps.stage-production.outcome == 'success' }}
+        env:
+          PRODUCTION_DEPLOYMENT_URL_B64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          set -euo pipefail
+          deployment_url="$(printf '%s' "$PRODUCTION_DEPLOYMENT_URL_B64" | base64 --decode)"
+          ledger=''
+          if [ -n "${DOPPLER_TOKEN:-}" ]; then
+            ledger="$(doppler run --project jovie-web --config prd --only-secrets=CRON_SECRET --no-fallback -- env -u DOPPLER_TOKEN \
+              node scripts/lib/alias-gate-certified-routes.mjs --read "$deployment_url")" || ledger=''
+          fi
+          printf 'ledger=%s\n' "$ledger" >> "$GITHUB_OUTPUT"
+
       - name: Prove canonical navigation budgets on exact staged build
         id: performance-gate
         if: ${{ inputs.full_runtime_proof && steps.mutation-head.outputs.is_current == 'true' && steps.stage-production.outcome == 'success' }}
@@ -1550,6 +1569,7 @@ jobs:
         if: ${{ !cancelled() && steps.performance-gate.outcome != 'skipped' }}
         timeout-minutes: 20
         env:
+          ALIAS_LEDGER: ${{ steps.alias-ledger.outputs.ledger }}
           EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
           PRODUCTION_DEPLOYMENT_URL_B64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
           RELEASE_BROWSER_TRAFFIC_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
@@ -1585,33 +1605,10 @@ jobs:
           # executions <=1500ms (JOV-8338).
           # Recheck by 2026-11-07 under JOV-8737; evidence is in
           # docs/performance/public-profile-alias-graduation.json.
-          # Same certified-only rule as the post-promotion gate (#24006, Tim
-          # 2026-10-31): a route blocks only while its golden-path surface holds
-          # a current certification in the Ovie ledger; every other route warns
-          # and is tracked on one Linear perf ticket. An unreadable ledger
-          # certifies nothing.
           routes='public-profile-listen public-profile-music public-profile-subscribe public-profile-tip public-profile-tour public-profile-releases'
-          ledger=''
-          ledger_detail='DOPPLER_TOKEN unset'
-          ledger_source=''
-          if [ -n "${DOPPLER_TOKEN:-}" ]; then
-            # Read the ledger from the exact staged build first: it always
-            # carries the endpoint this release ships, so a production build
-            # that predates the endpoint (405 on 2026-11-01) cannot blank it.
-            # jov.ie is the fallback. Both read the same Redis ledger.
-            for ledger_source in "${deployment_url}/api/internal/ovie/golden-path-evidence" https://jov.ie/api/internal/ovie/golden-path-evidence; do
-              # Expanded inside the Doppler child shell.
-              # shellcheck disable=SC2016
-              if ledger="$(LEDGER_URL="$ledger_source" doppler run --project jovie-web --config prd \
-                --only-secrets=CRON_SECRET --no-fallback -- env -u DOPPLER_TOKEN bash -c \
-                  '[ -n "${CRON_SECRET:-}" ] && curl -fsS --max-time 20 -H "authorization: Bearer ${CRON_SECRET}" -H "x-vercel-protection-bypass: ${PLAYWRIGHT_VERCEL_BYPASS_SECRET:-}" "$LEDGER_URL"' 2>&1)"; then
-                ledger_detail='read ok'
-                break
-              fi
-              ledger_detail="$(printf '%s' "$ledger" | tail -c 200)"
-              ledger=''
-            done
-          fi
+          ledger="${ALIAS_LEDGER:-}"
+          ledger_source='https://jov.ie/api/internal/ovie/golden-path-evidence'
+          ledger_detail='No usable preflight snapshot. See alias-ledger step for HTTP status.'
           # shellcheck disable=SC2086 # route ids are fixed tokens.
           split="$(printf '%s' "$ledger" | node "${GITHUB_WORKSPACE}/scripts/lib/alias-gate-certified-routes.mjs" $routes)"
           certification="$(printf '%s\n' "$split" | sed -n 's/^certification=//p')"
@@ -1619,10 +1616,7 @@ jobs:
           warning="$(printf '%s\n' "$split" | sed -n 's/^warning=//p')"
           echo "Certification ledger: ${certification}; blocking routes: ${blocking:-none}; warning routes: ${warning:-none}"
           if [ "$certification" != 'present' ]; then
-            # Never silent: an unreadable ledger turns every alias route into a
-            # warning and blinds Summer's golden-path reader. Warn and file a P1;
-            # the release still proceeds.
-            echo "::warning::Golden-path certification ledger ${certification} (${ledger_detail}); every alias route is treated as uncertified. Filing P1."
+            echo "::warning::Golden-path certification ledger ${certification} (${ledger_detail}); all alias budgets are blocking. Filing P1."
             doppler run --project jovie-web --config prd \
               --only-secrets=LINEAR_API_KEY --no-fallback -- env -u DOPPLER_TOKEN \
               node "${GITHUB_WORKSPACE}/scripts/alias-ledger-unreadable-intake.mjs" \
@@ -1658,7 +1652,7 @@ jobs:
           if [ -n "$blocking" ]; then
             # shellcheck disable=SC2086
             if ! staged_alias_guard $blocking; then
-              fail_performance_gate "Exact staged-build public-profile alias budgets failed on certified pages (${blocking})."
+              fail_performance_gate "Exact staged-build public-profile alias budgets failed on blocking pages (${blocking})."
             fi
           fi
           echo "performance_status=passed" >> "$GITHUB_OUTPUT"

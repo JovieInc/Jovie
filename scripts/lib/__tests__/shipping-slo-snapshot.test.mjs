@@ -226,6 +226,7 @@ if (args[1] === 'close') {
         SNAPSHOT_PRS: JSON.stringify(options.prs ?? []),
         SNAPSHOT_CREATE_FAIL: String(options.createFail === true),
         SNAPSHOT_CLOSE_FAIL: String(options.closeFail === true),
+        JOVIE_API_STATE_DIR: dir,
       },
     });
     if (options.expectStatus === undefined)
@@ -299,6 +300,26 @@ describe('shipping SLO snapshot PR publication', () => {
       );
     }
   );
+
+  it('closes every older snapshot when more than one is open', () => {
+    const { calls } = publishSnapshot(0, {
+      unchanged: true,
+      prs: [
+        snapshotPr({
+          number: 10,
+          headRefName: 'bot/shipping-slo-snapshot-90-1',
+        }),
+        snapshotPr({ number: 11 }),
+      ],
+    });
+    expect(closes(calls).map(call => call.args[2])).toEqual(['10', '11']);
+    for (const call of closes(calls)) {
+      expect(closeComment(call)).toBe(
+        'main already has this shipping-SLO snapshot from run 123.'
+      );
+      expect(call.args).not.toContain('--delete-branch');
+    }
+  });
 
   it('closes an older snapshot when the generated snapshots are unchanged', () => {
     const { calls } = publishSnapshot(0, {

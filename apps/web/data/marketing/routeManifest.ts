@@ -20,6 +20,7 @@ import {
   ROUTE_CAPABILITY_BINDINGS,
 } from '@/data/product-truth/registry';
 import { isRenderFixturePathname } from '@/lib/render-fixture-policy';
+import { findRetiredMarketingRedirect } from '@/lib/routing/retired-marketing-routes';
 import type { RecipeId } from './recipes';
 import { getMarketingRecipe } from './recipes';
 import type {
@@ -163,7 +164,7 @@ export function productEvidenceDeclarationIssue(
  */
 const EDITORIAL_HOME = 'apps/web/components/homepage/HomepageEditorial.tsx';
 
-export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
+const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
   // ── Proven recipes ────────────────────────────────────────────────────────
   {
     glob: '(home)/page.tsx',
@@ -182,7 +183,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'One source owner for the hero, the profile and releases chapters, and the invitation close. Deployment, visual certification, and Tim Taste remain separate receipts.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/',
     visualLanguage: 'precision',
     healthCheck: {
@@ -246,7 +247,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'No social proof or FAQ is rendered. Shared product-update opt-in is included. Source identity only; native comparison visual owner, deployed strict validation, and outcomes remain separate.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/pricing',
     visualLanguage: 'precision',
   },
@@ -255,33 +256,32 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     recipeId: 'artist-lp',
     renderedSections: [
       approvedVariantBinding(
-        'apps/web/components/marketing/MarketingPosterHero.tsx',
+        'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx',
         'hero',
-        'left-phone'
+        'split-screenshot-right'
       ),
       // logo-cloud renders only once a brand grants permission for this page
-      // (data/product-truth/logo-permissions.ts, JOV-7795). Mode switcher lives
-      // inside the hero (JOV-14242); no separate adaptive feature-split.
+      // (data/product-truth/logo-permissions.ts, JOV-7795).
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
         'feature-grid',
-        '4-ledger'
+        '4-equal'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
         'capture',
-        'product-demo',
+        'stacked-demo',
         'fan-capture'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
         'how-it-works',
-        'split-setup'
+        '3-step-strip'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
         'product-gallery',
-        'profile-grid',
+        'single-stage',
         'product-examples'
       ),
       approvedVariantBinding(
@@ -295,7 +295,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'JOV-14242 six-section homepage-system artist LP',
       notes:
-        'Six sections: left-phone hero with one mode-morphing mock, outcomes, capture, how-it-works, shipped sites, final CTA. Demo galleries are product examples, not customer adoption.',
+        'Six sections: the shared phone hero with the live profile, outcomes on four phones, capture, how-it-works, one whole profile, final CTA (JOV-17949). Demo galleries are product examples, not customer adoption.',
     },
     status: 'active',
     specVersion: '1.1.0',
@@ -353,30 +353,30 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     recipeId: 'artist-lp',
     renderedSections: [
       approvedVariantBinding(
-        'apps/web/components/marketing/MarketingPosterHero.tsx',
+        'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx',
         'hero',
-        'left-phone'
+        'split-screenshot-right'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
         'feature-grid',
-        '4-ledger'
+        '4-equal'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
         'capture',
-        'product-demo',
+        'stacked-demo',
         'fan-capture'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
         'how-it-works',
-        'split-setup'
+        '3-step-strip'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
         'product-gallery',
-        'profile-grid',
+        'single-stage',
         'product-examples'
       ),
       approvedVariantBinding(
@@ -416,25 +416,22 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'split-screenshot-right'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
-        'capture',
-        'product-demo',
-        'fan-capture'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileReactivationSection.tsx',
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
         'feature-split',
-        'editorial'
+        'editorial',
+        'audience-growth'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-notifications/ArtistNotificationsBenefitsSection.tsx',
-        'feature-grid',
-        '3-large'
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
+        'feature-split',
+        'editorial',
+        'profile-home'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileSpecWall.tsx',
-        'spec-wall',
-        '5-screenshot-bento'
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
+        'feature-split',
+        'editorial',
+        'release-page'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/FaqSection.tsx',
@@ -451,17 +448,17 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-10-15: split hero, product-demo capture, editorial reactivation, 3-large benefits, five-screenshot spec wall',
+        'mounted stamps 2026-12-24 (JOV-17136): shared phone hero with the sign-up sheet, then one real product picture per section: audience count and chart, profile home, release page',
     },
     status: 'active',
     specVersion: '1.0.0',
     url: '/artist-notifications',
     visualLanguage: 'precision',
     productEvidence: {
-      kind: 'interactive-mockup',
+      kind: 'framed-screenshot',
       componentPath:
         'apps/web/components/marketing/artist-notifications/ArtistNotificationsHero.tsx',
-      testId: 'artist-notifications-card-stage',
+      testId: 'artist-notifications-hero-phone',
     },
   },
   {
@@ -474,24 +471,6 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'split-screenshot-right'
       ),
       approvedVariantBinding(
-        'apps/web/app/(marketing)/download/page.tsx',
-        'feature-grid',
-        'two-column-text',
-        'platforms'
-      ),
-      approvedVariantBinding(
-        'apps/web/app/(marketing)/download/page.tsx',
-        'feature-grid',
-        '4-ledger',
-        'workflow'
-      ),
-      approvedVariantBinding(
-        'apps/web/app/(marketing)/download/page.tsx',
-        'feature-grid',
-        '3-large',
-        'install-details'
-      ),
-      approvedVariantBinding(
         'apps/web/components/marketing/FaqSection.tsx',
         'faq',
         'objection-handler'
@@ -506,7 +485,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-10-15: screenshot hero, two-column platforms, four-item workflow, three-card install details',
+        'mounted stamps 2026-12-24: screenshot hero, faq and closing CTA; the releases picture and the requirements list match no approved variant, so they carry no stamp',
     },
     status: 'active',
     specVersion: '1.0.0',
@@ -523,9 +502,9 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     recipeId: 'feature',
     renderedSections: [
       approvedVariantBinding(
-        'apps/web/components/features/pay/PayLanding.tsx',
+        'apps/web/app/(marketing)/pay/PayHero.tsx',
         'hero',
-        'split-claim-card'
+        'split-screenshot-right'
       ),
       approvedVariantBinding(
         'apps/web/components/features/pay/PayLanding.tsx',
@@ -534,14 +513,14 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       ),
       approvedVariantBinding(
         'apps/web/components/features/pay/PayLanding.tsx',
-        'feature-grid',
-        '3-large',
+        'feature-split',
+        'editorial',
         'benefits'
       ),
       approvedVariantBinding(
         'apps/web/components/features/pay/PayLanding.tsx',
-        'feature-grid',
-        '4-equal',
+        'feature-split',
+        'editorial',
         'use-cases'
       ),
       approvedVariantBinding(
@@ -555,7 +534,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'source binding audit 2026-09-01',
       notes:
-        'PayLanding uses MarketingHero, two feature-card sections, a use-case feature grid, and a terminal claim form. This records source reality without asserting full feature-recipe parity.',
+        'PayHero mounts MarketingFeatureHero (phone) with the live PaySection, three sections that each show one captured product picture, and a terminal claim form. This records source reality without asserting full feature-recipe parity.',
     },
     status: 'active',
     specVersion: '1.0.0',
@@ -563,9 +542,8 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
-      componentPath:
-        'apps/web/components/features/home/claim-handle/ClaimHandleForm.tsx',
-      testId: 'claim-handle-form',
+      componentPath: 'apps/web/app/(marketing)/pay/PayHero.tsx',
+      testId: 'pay-hero',
     },
     healthCheck: {
       path: '/pay',
@@ -671,7 +649,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'Mounted stamps match the manifest: left-none hero, 3-step-strip, two-column-text, and included-single CTA. Pen identity remains unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/youtube-thumbnails',
     visualLanguage: 'mixed',
     productEvidence: {
@@ -709,7 +687,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'Split claim-card hero and editorial-search close are the mounted stamps. Live marketing page — index and sitemap; do not 410 or treat as a reserved-gone username. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product',
     visualLanguage: 'precision',
     productEvidence: {
@@ -740,7 +718,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live smart-link analytics panel for the shared demo release. Each click is counted, with the provider that received it and the time of the last click. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/link-analytics',
     visualLanguage: 'precision',
     productEvidence: {
@@ -769,17 +747,17 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'UTM builder ship on /product/utm-links',
       notes:
-        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live UTM builder with a filled tracking link for the shared demo release. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the Share menu of a Work row open on the shared demo release, Smart Link then Instagram then Story, built from buildShareAction like the app. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/utm-links',
     visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
       componentPath:
-        'apps/web/components/features/profile/UtmBuilderDialog.tsx',
-      testId: 'utm-builder',
+        'apps/web/app/(marketing)/product/utm-links/ShareMenuShowcase.tsx',
+      testId: 'share-menu-showcase',
     },
     healthCheck: {
       path: '/product/utm-links',
@@ -804,7 +782,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live command palette. Cmd+K filters routes and skills from the workspace registry. An empty query shows five items in each group. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/command-palette',
     visualLanguage: 'precision',
     productEvidence: {
@@ -837,7 +815,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live release date and reveal date fields for the shared demo release. A future release date is stored as scheduled. A blank reveal date keeps the page off the public profile until release day. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/release-scheduling',
     visualLanguage: 'precision',
     productEvidence: {
@@ -868,7 +846,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live DSP rows for the shared demo release: a saved URL opens that service, and a missing service stays on Find. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/dsp-links',
     visualLanguage: 'precision',
     productEvidence: {
@@ -899,7 +877,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live ISRC field with a release code and a track code for the shared demo release. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/isrc',
     visualLanguage: 'precision',
     productEvidence: {
@@ -931,7 +909,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'Mounted stamp is split-screenshot-right (shared feature hero, phone kind, JOV-17951). Copy left, the real product large on the right: the live countdown on the shared demo release, inside one phone. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/product/pre-save',
     visualLanguage: 'precision',
     productEvidence: {
@@ -984,7 +962,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'Text-led coming-soon page while an approved Wallet depiction is unavailable. The declared planned description is not Wallet UI or issuance proof. Exact mounted identities are exercised by marketing-route-health.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/card',
     visualLanguage: 'precision',
     productEvidence: JOVIE_CARD_HERO_EVIDENCE,
@@ -1022,7 +1000,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'Hero is the shared feature hero, phone kind (JOV-17951): copy left, the interactive two-release dial in one phone on the right. The three-step handoff is one how-it-works section, followed by the closing CTA. Mounted stamps are split-screenshot-right, 3-step-strip, and included-single. Native save proof remains separate.',
     },
     status: 'active',
-    specVersion: '1.4.0',
+    specVersion: '1.5.0',
     url: '/smart-links',
     visualLanguage: 'precision',
     productEvidence: {
@@ -1897,6 +1875,31 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     noindex: true,
   },
 ] as const;
+
+/**
+ * JOV-17954: a culled route keeps its entry only until its page source is
+ * deleted. While both exist the entry is deprecated and its health check
+ * expects the one-hop 308 to the live destination.
+ */
+function retireCulledRoute(entry: RouteManifestEntry): RouteManifestEntry {
+  const probePath = entry.healthCheck?.path ?? entry.url;
+  const redirect = findRetiredMarketingRedirect(probePath);
+  if (!redirect) return entry;
+  return {
+    ...entry,
+    status: 'deprecated',
+    noindex: true,
+    healthCheck: {
+      path: probePath,
+      expected: 'redirect',
+      allowedFinalPaths: [redirect.destination],
+      requiresSharedChrome: false,
+    },
+  };
+}
+
+export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] =
+  MARKETING_ROUTE_MANIFEST_SOURCE.map(retireCulledRoute);
 
 export type MarketingRouteDisposition =
   | 'active-verified'

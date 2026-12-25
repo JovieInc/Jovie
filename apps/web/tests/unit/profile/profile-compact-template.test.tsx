@@ -949,8 +949,8 @@ describe('ProfileCompactTemplate', () => {
     expect(scrollRegion.className).toContain('min-w-0');
   });
 
-  it('does not bleed the content scroll region on non-music modes', async () => {
-    render(
+  it('bleeds only the swipeable tabs; the subscribe flow keeps its inset (JOV-17936)', async () => {
+    const { unmount } = render(
       <ProfileCompactTemplate
         mode='about'
         artist={mockArtist}
@@ -958,7 +958,20 @@ describe('ProfileCompactTemplate', () => {
         contacts={[]}
       />
     );
+    // A sliding tab clips at the shell edge, not under the side padding.
+    expect(screen.getByTestId('profile-content-scroll').className).toContain(
+      '-mx-(--page-pad)'
+    );
+    unmount();
 
+    render(
+      <ProfileCompactTemplate
+        mode='subscribe'
+        artist={mockArtist}
+        socialLinks={[]}
+        contacts={[]}
+      />
+    );
     const scrollRegion = screen.getByTestId('profile-content-scroll');
     expect(scrollRegion.className).not.toContain('-mx-(--page-pad)');
     expect(scrollRegion.className).not.toContain('overflow-x-clip');
@@ -1046,13 +1059,14 @@ describe('ProfileCompactTemplate', () => {
     }
   });
 
-  it('renders the compact bottom navigation without empty Events', async () => {
+  it('renders the compact tab strip without empty Events', async () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1074,6 +1088,27 @@ describe('ProfileCompactTemplate', () => {
     expect(
       within(bottomNav).queryByRole('button', { name: 'More options' })
     ).not.toBeInTheDocument();
+  });
+
+  it('draws no Music tab for a profile with no music (JOV-17936)', () => {
+    render(
+      <ProfileCompactTemplate
+        mode='profile'
+        artist={mockArtist}
+        socialLinks={[]}
+        contacts={[]}
+      />
+    );
+
+    const bottomNav = screen.getByTestId('profile-bottom-nav');
+    expect(
+      within(bottomNav).queryByRole('button', { name: 'Music' })
+    ).toBeNull();
+    for (const label of ['Home', 'About']) {
+      expect(
+        within(bottomNav).getByRole('button', { name: label })
+      ).toBeInTheDocument();
+    }
   });
 
   it('suppresses unowned fan capture and resolves subscribe deep links to home', async () => {
@@ -1911,6 +1946,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         profileBanner={
           <PublicClaimBanner
             profileHandle={mockArtist.handle}
@@ -2286,10 +2322,23 @@ describe('ProfileCompactTemplate', () => {
     );
 
     // JOV-7123: the editorial card resolves the newest catalog release as its
-    // subject; the rest of the catalog stays on the Music destination.
-    const homeRail = screen.getByTestId('profile-home-rail');
-    expect(homeRail).toHaveTextContent("Don't Look Down");
-    expect(homeRail).not.toHaveTextContent('Holding On');
+    // subject. JOV-17936: Home is the top of Music, so the rest of the
+    // catalog follows it as the Music list, never as a second card carousel.
+    const card = screen.getByTestId('profile-pac');
+    expect(card).toHaveTextContent("Don't Look Down");
+    expect(card).not.toHaveTextContent('Holding On');
+    expect(screen.getByTestId('mock-primary-tab-panel')).toHaveAttribute(
+      'data-mode',
+      'listen'
+    );
+    const listed = (
+      mockProfilePrimaryTabPanel.mock.lastCall?.[0] as {
+        readonly releases: readonly { readonly title: string }[];
+      }
+    ).releases.map(release => release.title);
+    expect(listed).toContain('Holding On');
+    expect(listed).not.toContain("Don't Look Down");
+    expect(screen.queryByTestId('profile-home-more-releases')).toBeNull();
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
   });
 
@@ -2353,9 +2402,16 @@ describe('ProfileCompactTemplate', () => {
     await waitFor(() => {
       expect(revealNotifications).toHaveBeenCalledTimes(1);
     });
+    // The reveal opens in place; the page never switches to the alerts tab.
     expect(
-      screen.queryByTestId('mock-primary-tab-panel')
-    ).not.toBeInTheDocument();
+      screen
+        .queryAllByTestId('mock-primary-tab-panel')
+        .map(panel => panel.dataset.mode)
+    ).not.toContain('subscribe');
+    expect(screen.getByTestId('profile-compact-surface')).toHaveAttribute(
+      'data-mode',
+      'profile'
+    );
   });
 
   it('keeps the fan-capture CTA unmounted until the visitor assignment resolves', async () => {

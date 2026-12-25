@@ -17,13 +17,17 @@ export interface WaitlistAdmissionReport {
   readonly stalePending: number;
 }
 
-const hasNoEntry = drizzleSql`not exists (
+export const hasNoEntry = drizzleSql`not exists (
   select 1 from ${waitlistEntries}
   where ${waitlistEntries.id} = ${users.waitlistEntryId}
-    or (${waitlistEntries.canonical} = true and (
-      ${waitlistEntries.emailNormalized} = lower(trim(${users.email}))
-      or lower(trim(${waitlistEntries.email})) = lower(trim(${users.email}))
-    ))
+) and not exists (
+  select 1 from ${waitlistEntries}
+  where ${waitlistEntries.canonical} = true
+    and ${waitlistEntries.emailNormalized} = lower(trim(${users.email}))
+) and not exists (
+  select 1 from ${waitlistEntries}
+  where ${waitlistEntries.canonical} = true
+    and lower(trim(${waitlistEntries.email})) = lower(trim(${users.email}))
 )`;
 
 /**

@@ -16,7 +16,8 @@ interface ReleaseArtworkImageProps {
 
 /**
  * Release cover art in the app's square artwork frame: scale-aware radius,
- * release art contained, never cropped.
+ * release art contained, never cropped. A fixed size, so the image ships a
+ * 1x/2x srcset instead of every breakpoint width.
  */
 export function ReleaseArtworkImage({
   src,
@@ -30,10 +31,10 @@ export function ReleaseArtworkImage({
       <Image
         src={src}
         alt={alt}
-        fill
-        sizes={`${size}px`}
+        width={size}
+        height={size}
         priority={priority}
-        className={getArtworkFitClassName('release')}
+        className={cn('h-full w-full', getArtworkFitClassName('release'))}
       />
     </ArtworkFrame>
   );

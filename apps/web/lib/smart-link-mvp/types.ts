@@ -43,7 +43,11 @@ export interface SmartLinkStore {
    * keys. The earliest such link wins, so a later duplicate never splits it.
    */
   findByProviderKeys(keys: readonly string[]): Promise<StoredLink | null>;
-  /** A claimed public release or recording page for any of these ids. */
+  /**
+   * A claimed public release or recording page for any of these ids, only
+   * when the signed-out page reader serves that exact recording or release
+   * with a playable provider. Selection is deterministic; null otherwise.
+   */
   findCanonical(input: LinkIdentity): Promise<CanonicalRelease | null>;
   /** Diagnostic after a conflict; this read never grants permission to insert. */
   countAnonymousInMonth(subjectHash: string, month: Date): Promise<number>;
@@ -65,6 +69,15 @@ export interface ResolvedRelease {
   readonly providers: readonly LinkProvider[];
 }
 
+/**
+ * A song-search hit. `release` is set when the search already resolved the
+ * recording (ISRC and every provider), so creating from it needs no second
+ * lookup that could lose those identifiers.
+ */
+export interface TrackSearchHit extends LinkCandidate {
+  readonly release?: ResolvedRelease;
+}
+
 export type ResolveFailureCode =
   | 'NOT_FOUND'
   | 'UNSUPPORTED_INPUT'
@@ -84,7 +97,9 @@ export interface SmartLinkResolver {
   resolveIsrc(isrc: string): Promise<ResolveResult<ResolvedRelease>>;
   resolveAlbumUrl(url: string): Promise<ResolveResult<ResolvedRelease>>;
   resolveAlbumUpc(upc: string): Promise<ResolveResult<ResolvedRelease>>;
-  searchTracks(query: string): Promise<ResolveResult<readonly LinkCandidate[]>>;
+  searchTracks(
+    query: string
+  ): Promise<ResolveResult<readonly TrackSearchHit[]>>;
   resolveArtist(query: string): Promise<
     ResolveResult<
       | { readonly status: 'resolved'; readonly release: ResolvedRelease }

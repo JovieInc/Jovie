@@ -797,7 +797,6 @@ export const DashboardAudienceTableUnified = memo(
         >
           <CommonDropdown
             variant='dropdown'
-            size='compact'
             align='end'
             items={sourceShareItems}
             trigger={

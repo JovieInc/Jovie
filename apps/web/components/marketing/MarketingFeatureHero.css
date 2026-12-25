@@ -3,6 +3,7 @@
    behind the product, in the one ion accent. No lines, no second frame. */
 .marketing-feature-hero {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   --feature-hero-gap: var(--space-6);
   --feature-hero-panel-width: min(100%, 21.875rem);
@@ -35,10 +36,54 @@
   justify-content: center;
 }
 
+/* The server sends the light or backdrop immediately after the panel.
+   Reserve space only until that sibling arrives. The complete panel uses
+   the actual row heights, including any wrapping in the visitor's font. */
+.marketing-feature-hero[data-hero-kind="panel"]
+  .marketing-feature-hero__media:not(
+    :has(> .marketing-feature-hero__panel + *)
+  ) {
+  min-height: var(--panel-loading-height, 0px);
+}
+
+.marketing-feature-hero__media[data-hero-media="utm-links-panel"] {
+  --panel-loading-height: 556px;
+}
+
+.marketing-feature-hero__media[data-hero-media="dsp-links-panel"] {
+  --panel-loading-height: 244px;
+}
+
+.marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+  --panel-loading-height: 210px;
+}
+
+.marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
+  --panel-loading-height: 250px;
+}
+
+.marketing-feature-hero__media[data-hero-media="release-scheduling-panel"] {
+  --panel-loading-height: 280px;
+}
+
+.marketing-feature-hero__media[data-hero-media="command-palette-panel"] {
+  --panel-loading-height: 426px;
+}
+
+@media (width < 348px) {
+  .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+    --panel-loading-height: 226px;
+  }
+}
+
 .marketing-feature-hero__light {
   position: absolute;
   z-index: -1;
-  inset: -20% -25%;
+  /* The top edge is a fixed length, not a share of the media height, so
+     the light keeps its origin while the panel or phone grows after load.
+     A percentage top moved it up and counted as layout shift (CLS 0.149
+     on a cold /product/command-palette load at 1440px). */
+  inset: calc(-1 * var(--space-28)) -25% -20%;
   pointer-events: none;
   opacity: 0.32;
   background: radial-gradient(
@@ -46,6 +91,37 @@
     var(--color-accent-blue),
     transparent 80%
   );
+}
+
+/* The page's own picture, out of focus (85 mm, f/4), in place of the light.
+   It is drawn at a fixed multiple of the phone width (80rem beside a
+   26.875rem phone), so its baked disc stays 0.295 x the phone width at
+   every size. Masks only fade it to the page black (the mask stops use the
+   opaque accent token, as only their alpha counts); no tint, filter or
+   blend. Below 1024px it fills the product's own column, edge to edge, and
+   fades in over the gap above the phone, so it never reaches the words
+   however short the screen. */
+.marketing-feature-hero__backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--feature-hero-gap)) calc(-1 * var(--ds-public-gutter)) 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    var(--color-accent-blue) 20%
+  );
+}
+
+.marketing-feature-hero__backdrop img {
+  position: absolute;
+  top: calc(var(--feature-hero-gap) + 15rem);
+  left: 50%;
+  width: calc(var(--feature-hero-phone-width) * 2.9767);
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%);
 }
 
 /* The panel is scaled as one piece, so its type grows with it. */
@@ -64,6 +140,35 @@
   width: var(--feature-hero-phone-width);
   height: var(--feature-hero-phone-show);
   overflow: hidden;
+}
+
+/* On phones the phone rises from the bottom edge of the first screen, or
+   from the top of the cookie card while it shows. The section is exactly
+   one screen tall and gives the card's height (--cookie-banner-h,
+   published by CookieBannerSection and unset when no card shows) to its
+   bottom padding; the phone window shrinks from its show height to fit the
+   room left under the copy. The hero keeps its height and the phone its
+   top, so nothing moves when the card opens or closes. On very short screens the window keeps a small
+   minimum. */
+@media (max-width: 767.98px) {
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__section {
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
+    padding-bottom: var(--cookie-banner-h, 0px);
+  }
+
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__media {
+    flex: 0 1 var(--feature-hero-phone-show);
+    min-height: var(--space-32);
+  }
+
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__phone {
+    height: auto;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -95,6 +200,30 @@
     justify-content: flex-end;
   }
 
+  .marketing-feature-hero__media[data-hero-media="utm-links-panel"] {
+    --panel-loading-height: 490px;
+  }
+
+  .marketing-feature-hero__media[data-hero-media="dsp-links-panel"] {
+    --panel-loading-height: 365px;
+  }
+
+  .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+    --panel-loading-height: 314px;
+  }
+
+  .marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
+    --panel-loading-height: 374px;
+  }
+
+  .marketing-feature-hero__media[data-hero-media="release-scheduling-panel"] {
+    --panel-loading-height: 392px;
+  }
+
+  .marketing-feature-hero__media[data-hero-media="command-palette-panel"] {
+    --panel-loading-height: 638px;
+  }
+
   /* The phone sits on the bottom edge of the first screen. */
   .marketing-feature-hero[data-hero-kind="phone"]
     .marketing-feature-hero__media {
@@ -107,7 +236,40 @@
   }
 }
 
+/* From 1024px the picture spans the hero below the header, centred on the
+   phone. It fades in under the header and out to the left, so the header
+   and the words sit on near black. The product column stops being its
+   positioning box and stacking context, so it sits behind the copy. */
+@media (min-width: 1024px) {
+  .marketing-feature-hero__media:has(> .marketing-feature-hero__backdrop) {
+    position: static;
+    isolation: auto;
+  }
+
+  .marketing-feature-hero__backdrop {
+    inset: var(--marketing-dock-offset, 0px) 0 0;
+    overflow: visible;
+    mask-image:
+      linear-gradient(to right, transparent 42%, var(--color-accent-blue) 70%),
+      linear-gradient(to bottom, transparent, var(--color-accent-blue) 24%),
+      linear-gradient(to top, transparent, var(--color-accent-blue) 22%);
+    mask-composite: intersect;
+  }
+
+  /* Centred on the phone: the container's right edge less half a phone. */
+  .marketing-feature-hero__backdrop img {
+    top: 50%;
+    left: calc(
+      50% +
+      min(50% - var(--ds-public-gutter), var(--ds-public-content-max) / 2) -
+      var(--feature-hero-phone-width) /
+      2
+    );
+  }
+}
+
 @media (prefers-contrast: more) {
+  .marketing-feature-hero__backdrop,
   .marketing-feature-hero__light {
     display: none;
   }

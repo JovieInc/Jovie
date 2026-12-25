@@ -39,7 +39,7 @@ export default function BillingPage() {
   }, []);
 
   return (
-    <StandaloneProductPage width='xl'>
+    <StandaloneProductPage width='lg'>
       <BillingDashboard />
     </StandaloneProductPage>
   );

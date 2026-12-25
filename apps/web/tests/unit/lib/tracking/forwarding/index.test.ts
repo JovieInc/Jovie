@@ -11,6 +11,7 @@ const mockUpdate = vi.fn().mockReturnValue({
 const mockSelect = vi.fn().mockReturnValue({
   from: vi.fn().mockReturnValue({
     where: vi.fn().mockReturnValue({
+      orderBy: vi.fn().mockReturnThis(),
       limit: vi.fn().mockResolvedValue([]),
     }),
     innerJoin: vi.fn().mockReturnValue({
@@ -28,10 +29,6 @@ vi.mock('@/lib/db', () => ({
     update: (...args: unknown[]) => mockUpdate(...args),
     select: (...args: unknown[]) => mockSelect(...args),
   },
-}));
-
-vi.mock('@/lib/db/schema/auth', () => ({
-  users: { plan: 'plan', id: 'id', isPro: 'isPro' },
 }));
 
 vi.mock('@/lib/db/schema/profiles', () => ({
@@ -58,6 +55,10 @@ vi.mock('@/lib/utils/pii-encryption', () => ({
 
 vi.mock('@/lib/tracking/forwarding/young-audience-suppress', () => ({
   profileHasYoungAudienceSuppress: vi.fn().mockResolvedValue(false),
+}));
+
+vi.mock('@/lib/tracking/forwarding/jovie-meta-profile', () => ({
+  isJovieMetaProfile: vi.fn().mockResolvedValue(true),
 }));
 
 const mockForwardToFacebook = vi.fn().mockResolvedValue({
@@ -151,6 +152,7 @@ function installPendingEvents(events: PixelEvent[]): void {
   mockSelect.mockReturnValueOnce({
     from: vi.fn().mockReturnValue({
       where: vi.fn().mockReturnValue({
+        orderBy: vi.fn().mockReturnThis(),
         limit: vi.fn().mockResolvedValue(events),
       }),
     }),

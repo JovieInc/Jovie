@@ -53,7 +53,7 @@ the inner text control is `HostDrawnInput` (no standalone `Input`, no raw
 |---|---|---|
 | Toolbar inline search | `AppSearchField` | `app-search-field-composite-contract.test.ts` (shipped #28239) |
 | Filter submenu search | `FilterSearchInput` | `filter-search-input-composite-contract.test.ts` |
-| Header / command palette | `HeaderSearchSurface`, `CmdKSearchField`, `PillSearch` | Source uses `HostDrawnInput` inside `CompositeField` |
+| Header / command palette | `CmdKSearchField`, `PillSearch` | Source uses `HostDrawnInput` inside `CompositeField` |
 
 Work list/footer jank ratchets live in sibling PR #28242 — do not duplicate
 that table here.

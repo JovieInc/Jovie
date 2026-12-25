@@ -278,7 +278,9 @@ export async function waitForProductionOnboardingLanding(
       origin: expectedOrigin,
       pathname: APP_ROUTES.START,
       shellSelector: '[data-testid="onboarding-chat"]',
-      inputSelector: '[aria-label="Chat message input" i]',
+      // A blank /start opens step 1 (JOV-17962); restored setups keep chat.
+      inputSelector:
+        '[data-onboarding-who-input], [aria-label="Chat message input" i]',
     },
     { timeout: timeoutMs }
   );

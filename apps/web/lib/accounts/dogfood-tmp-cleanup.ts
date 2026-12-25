@@ -38,7 +38,6 @@ import {
 import {
   forgetHalfCreatedInboxIdentities,
   forgetInboxWaitlistEntries,
-  inboxAddressLabel,
   inboxLeasePool,
 } from './inbox-lease-pool';
 import {
@@ -203,7 +202,7 @@ function withInboxPool(family: FamilyRules, pool: string[]): FamilyRules {
     isExpired: (email, createdAt, now) =>
       pool.includes(email) || family.isExpired(email, createdAt, now),
     redact: email =>
-      pool.includes(email) ? inboxAddressLabel(email) : family.redact(email),
+      pool.includes(email) ? 'leased-inbox' : family.redact(email),
   };
 }
 
@@ -274,8 +273,7 @@ export async function runDogfoodTmpCleanup(
     /** Which test-account family to sweep; the founder tmp family by default. */
     family?: TestAccountCleanupFamily;
     now?: Date;
-    /** Canary inbox whose leased addresses the `leased` family also covers. */
-    inboxMailboxBase?: string;
+
     sampleSize?: number;
     /** Return every matched account (redacted) with its rule. Read only. */
     inventory?: boolean;
@@ -292,7 +290,7 @@ export async function runDogfoodTmpCleanup(
   const now = options.now ?? new Date();
   const familyName = options.family ?? 'dogfood-tmp';
   const inboxPool = FAMILIES[familyName].coversInboxPool
-    ? [...inboxLeasePool(options.inboxMailboxBase)]
+    ? await db.atomic(tx => inboxLeasePool(tx, now))
     : [];
   const family = withInboxPool(FAMILIES[familyName], inboxPool);
   const cutoff = new Date(now.getTime() - family.maxAgeDays * DAY_MS);

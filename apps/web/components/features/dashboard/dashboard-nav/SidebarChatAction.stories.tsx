@@ -16,7 +16,6 @@ const meta = {
   ],
   args: {
     current: false,
-    pending: false,
     onActivate: fn(event => event.preventDefault()),
     recentChats: <Link href='/app/chat/release-notes'>Release notes</Link>,
   },
@@ -25,7 +24,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Chat: Story = {};
-export const Loading: Story = { args: { pending: true } };
+export const Loading: Story = { args: { pendingItemId: 'chat' } };
 
 export const HeaderOwnsHistory: Story = {
   args: { current: true, recentChats: null },

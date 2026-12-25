@@ -1,4 +1,5 @@
 import 'server-only';
+import { testArtistVisibility } from '@/lib/e2e/test-artist-visibility';
 
 /**
  * Core dashboard data fetching logic.
@@ -18,6 +19,7 @@ import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile'
 import { resolveUserState } from '@/lib/auth/gate';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { CACHE_TAGS, CACHE_TTL } from '@/lib/cache/tags';
+import type { ArtistProofStage } from '@/lib/claim/artist-proof';
 import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
 import {
   type LegacyNudge,
@@ -183,6 +185,8 @@ export interface DashboardData<Profile = DashboardProfile> {
    * Null when the selected profile is not a legacy claim. No UI reads it yet.
    */
   legacyNudge?: LegacyNudge | null;
+  /** Where the selected profile's artist claim stands; null without one. */
+  claimStage?: ArtistProofStage | null;
 }
 
 export type ServerDashboardData = DashboardData<CreatorProfile>;
@@ -588,7 +592,9 @@ function shouldUseVisualCaptureSyntheticDashboard(
   );
 }
 
-function createE2EDashboardCoreData(clerkUserId: string): CoreData {
+async function createE2EDashboardCoreData(
+  clerkUserId: string
+): Promise<CoreData> {
   const now = new Date();
   const userId = '00000000-0000-4000-8000-000000000101';
   const profile = {
@@ -597,12 +603,12 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
     creatorType: 'artist',
     username: 'e2e-chat-smoke',
     usernameNormalized: 'e2e-chat-smoke',
-    displayName: 'E2E Chat Smoke',
+    displayName: 'Ivo Lindqvist',
     bio: null,
     careerHighlights: null,
     targetPlaylists: null,
     venmoHandle: null,
-    avatarUrl: null,
+    avatarUrl: '/img/demo-artists/ivo-lindqvist/white-building.webp',
     spotifyUrl: 'https://open.spotify.com/artist/e2e',
     appleMusicUrl: null,
     youtubeUrl: null,
@@ -615,7 +621,7 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
     musicbrainzId: null,
     bandsintownArtistName: null,
     bandsintownApiKey: null,
-    isPublic: true,
+    ...(await testArtistVisibility(clerkUserId, now)),
     isVerified: false,
     isFeatured: false,
     marketingOptOut: false,
@@ -632,7 +638,6 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
     lastIngestionError: null,
     profileViews: 0,
     onboardingCompletedAt: now,
-    settings: {},
     theme: {},
     notificationPreferences: {
       releasePreview: true,

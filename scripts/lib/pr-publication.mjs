@@ -1,17 +1,21 @@
 // Shared publication transport and qualified repair priority, owned by pr-open.
 // api-budget: github-user-core 300/hr - existing on-demand publication/read calls, at most 30 per update
-// api-budget: github-user-graphql 100/hr - existing on-demand publication metadata, at most 10 per update
+// api-budget: github-user-graphql 100/hr - existing on-demand publication metadata, at most 20 per update
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { section } from '../pr-fleet-rules.mjs';
-import { hasGreenSourceHold } from './auto-ready-green-drafts.mjs';
+import {
+  hasGreenSourceHold,
+  withVerifiedDraftPush,
+} from './auto-ready-green-drafts.mjs';
 import {
   hasControlledProofMarker,
   hasParkMarker,
 } from './auto-ready-provenance.mjs';
 import { classifyCiRisk, loadCiHarnessManifest } from './ci-harness.mjs';
+import { withRestFallback } from './gh-pr-rest.mjs';
 import { isRepairPr } from './preflight-changed.mjs';
 
 /** Called only after all body/diff gates pass. Reuse the existing repair reserve for
@@ -78,7 +82,7 @@ export function recordPublication(row) {
 }
 
 /** @type {(cwd: string, args: string[], options?: object) => {status: number|null, stdout: string, stderr: string, error?: Error}} */
-export const runGithub = (
+const runGithubDirect = (
   cwd,
   args,
   { once = false, priority = 'default', ...opts } = {}
@@ -96,6 +100,16 @@ export const runGithub = (
     ],
     { cwd, encoding: 'utf8', ...opts }
   );
+
+/**
+ * The shared GitHub CLI runner. A pull-request subcommand that GitHub refuses because GraphQL is
+ * unavailable in this session runs its REST plan instead (gh-pr-rest.mjs); every
+ * other result is returned unchanged.
+ * @type {(cwd: string, args: string[], options?: object) => {status: number|null, stdout: string, stderr: string, error?: Error}}
+ */
+export const runGithub = withRestFallback(runGithubDirect, {
+  readFile: file => readFileSync(file, 'utf8'),
+});
 
 /** Publish only the intended branch and prove the exact remote head before PR creation. */
 export function publishHead(git, a) {
@@ -197,6 +211,110 @@ export function armShipping(
     log(`armed ${step[1]} for ${target}`);
   }
   return 0;
+}
+
+const HOLD_STATE_QUERY =
+  'query($number:Int!){repository(owner:"JovieInc",name:"Jovie"){pullRequest(number:$number){isDraft isInMergeQueue autoMergeRequest{enabledAt}}}}';
+
+/**
+ * Make a park a complete hold: disarm native auto-merge, then return the PR to
+ * draft. A queued PR is left alone, because a draft conversion dequeues it.
+ */
+export function holdParked(github, a, log, repository = 'JovieInc/Jovie') {
+  const target = String(a.number);
+  const run = args => {
+    const r = github(a.repo, args);
+    if (r.status !== 0)
+      throw new Error(
+        `park: the marker is written but the hold is incomplete: ${(r.stderr || r.stdout || 'request failed').toString().trim()}`
+      );
+    return r.stdout;
+  };
+  const steps = [];
+  for (;;) {
+    const pr = JSON.parse(
+      run([
+        'api',
+        'graphql',
+        '-f',
+        `query=${HOLD_STATE_QUERY}`,
+        '-F',
+        `number=${target}`,
+      ])
+    ).data?.repository?.pullRequest;
+    if (!pr) throw new Error(`park: unable to read the state of #${target}`);
+    if (pr.isInMergeQueue) {
+      log(
+        `warn  #${target} is already in the merge queue. Parking does not remove it, so it can still merge. The queue, draft state and auto-merge were left alone.`
+      );
+      return 0;
+    }
+    const [name, step] = pr.autoMergeRequest
+      ? ['auto-merge disarmed', ['merge', target, '--disable-auto']]
+      : !pr.isDraft
+        ? ['returned to draft', ['ready', target, '--undo']]
+        : [];
+    if (!step) break;
+    if (steps.includes(name))
+      throw new Error(`park: #${target} did not stay held after: ${name}`);
+    run(['pr', ...step, '--repo', repository]);
+    steps.push(name);
+  }
+  log(
+    `parked #${target}: ${steps.join(', ') || 'already a draft with auto-merge off'}`
+  );
+  return 0;
+}
+
+const CONVERSION_QUERY =
+  'query($number:Int!){repository(owner:"JovieInc",name:"Jovie"){pullRequest(number:$number){isDraft headRefOid headRefName timelineItems(last:1,itemTypes:[CONVERT_TO_DRAFT_EVENT]){nodes{... on ConvertToDraftEvent{createdAt}}}}}}';
+
+/**
+ * True when a draft conversion, such as the one `--park` makes, is newer than the last
+ * push. The green-source controller holds such a draft until a push or a ready, whatever
+ * its body says, so `--on-green` has to mark it ready itself.
+ */
+export function heldByConversion(
+  github,
+  a,
+  log,
+  repository = 'JovieInc/Jovie'
+) {
+  const read = args => {
+    const r = github(a.repo, ['api', ...args]);
+    if (r.status !== 0)
+      throw new Error(
+        `on-green: the body is saved but the draft state is unreadable: ${(r.stderr || r.stdout || 'request failed').toString().trim()}`
+      );
+    return JSON.parse(r.stdout);
+  };
+  const pr = read([
+    'graphql',
+    '-f',
+    `query=${CONVERSION_QUERY}`,
+    '-F',
+    `number=${a.number}`,
+  ]).data?.repository?.pullRequest;
+  const parkedAt = pr?.timelineItems.nodes[0]?.createdAt;
+  if (!pr?.isDraft || !parkedAt) return false;
+  const held = withVerifiedDraftPush({
+    state: {
+      head: pr.headRefOid,
+      branch: pr.headRefName,
+      parkedAt,
+      parkedDraft: true,
+    },
+    suites: read([
+      `repos/${repository}/commits/${pr.headRefOid}/check-suites?per_page=100`,
+    ]),
+    repository,
+    prNumber: Number(a.number),
+  }).parkedDraft;
+  if (held)
+    log(
+      `#${a.number} was converted to a draft after its last push, which green checks never release. Marking it ready.`
+    );
+  return held;
 }
 
 /** Over the open-PR limit: open as a draft that ships on green, or refuse (JOV-17728). */

@@ -698,7 +698,7 @@ canonical semantic or hit-target treatment; the icon itself is not decorated.
 | Inner cards | 10px |
 | Nested cards | 8px |
 | App item | 8px |
-| App menu | 8px |
+| App menu | 16px surface, 4px inset, 12px rows |
 | App shell frame | 12px |
 | App control | 9999px (pill) |
 

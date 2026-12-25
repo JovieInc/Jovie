@@ -29,12 +29,14 @@ export const PRESENCE_SURFACE_FILE =
 const UNCAPTURABLE_PRESENCE_ROUTES = new Set([
   '/app/presence',
   '/app/dashboard/presence',
-  '/app/admin/presence',
+  '/app/ov/presence',
 ]);
 
 export function capturableSignedInRoute(url) {
-  if (!url || !UNCAPTURABLE_PRESENCE_ROUTES.has(url)) return url;
-  return PRESENCE_CONNECTIONS_CAPTURE_ROUTE;
+  if (UNCAPTURABLE_PRESENCE_ROUTES.has(url)) {
+    return PRESENCE_CONNECTIONS_CAPTURE_ROUTE;
+  }
+  return url;
 }
 
 const PUBLIC_PROFILE_LINK_DEPENDENCIES = new Set([

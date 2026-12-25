@@ -29,6 +29,9 @@ for (const width of [320, 390]) {
     await expect(claim).toHaveAccessibleName('jov.ie/you Claim yours');
     await expect(claim).toHaveAttribute('href', '/start');
 
+    // Home now runs into the Music list (JOV-17936), so the foot credit can
+    // start below the fold; bring it on screen before measuring focus.
+    await claim.scrollIntoViewIfNeeded();
     const claimBox = await claim.boundingBox();
     const dockBox = await dock.boundingBox();
     expect(claimBox).not.toBeNull();

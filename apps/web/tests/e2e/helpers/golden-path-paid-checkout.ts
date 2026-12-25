@@ -8,7 +8,7 @@ import {
 } from '../utils/prod-cert-steps';
 import { captureBranch, captureFreeReturn } from './flow-storyboard';
 import { expectAppMain } from './golden-path-app-main';
-import type { GoldenPathBillingContext } from './golden-path-billing';
+import type { PaidJourneyContext } from './golden-path-billing';
 import { prepareCertifiedCheckout } from './golden-path-checkout-fixture';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
 import { readHostedCheckoutFormProgress } from './hosted-checkout-form';
@@ -26,7 +26,7 @@ import {
 } from './stripe-helpers';
 import { assertStripeProviderRoute } from './stripe-provider-route';
 
-const PAID_CHECKS = {
+export const PAID_CHECKS = {
   checkout: [
     'cone-checkout-launches-owned-context',
     'cone-checkout-payment-is-authority',
@@ -55,7 +55,7 @@ export function paidTasksWorkspace(page: Page) {
  * The synthetic webhook controls remain in golden-path-billing/canary specs.
  */
 export async function completeCertifiedPaidJourney(
-  context: GoldenPathBillingContext
+  context: PaidJourneyContext
 ) {
   const {
     page,
@@ -210,6 +210,7 @@ export async function completeCertifiedPaidJourney(
         plan: 'pro',
         stripeSubscriptionId: ids.subscriptionId,
       });
+      await context.afterPayment();
       await captureBranch(page, 'first-paid');
     });
     await step('checkout', 'cone-checkout-retry-idempotent', async () => {
@@ -280,6 +281,18 @@ export async function completeCertifiedPaidJourney(
         freshPage.getByTestId('tasks-upgrade-interstitial')
       ).toHaveCount(0);
     });
+    let persistedTaskId = '';
+    const taskRow = () =>
+      freshPage
+        .getByTestId(`task-line-row-${persistedTaskId}`)
+        .filter({ visible: true });
+    const pane = freshPage
+      .getByTestId('task-document-pane')
+      .filter({ visible: true });
+    const title = pane.getByRole('textbox', {
+      name: 'Task Title',
+      exact: true,
+    });
     await step('onboarding', 'cone-activation-visible-path', async () => {
       const toolbar = freshPage.getByTestId('tasks-workspace-subheader');
       await toolbar
@@ -297,20 +310,24 @@ export async function completeCertifiedPaidJourney(
             const rows =
               await sql`SELECT id FROM tasks WHERE creator_profile_id=${profileId}
           AND title=${taskTitle} AND deleted_at IS NULL`;
+            if (rows.length === 1) persistedTaskId = rows[0].id;
             return rows.length;
           },
           { timeout: 30_000 }
         )
         .toBe(1);
-      await expect(
-        workspace.getByText(taskTitle, { exact: true }).first()
-      ).toBeVisible();
+      // Creation itself must open the document. A click here would mask a regression.
+      await expect(title).toHaveValue(taskTitle);
+      // On phones the document replaces the list. Desktop keeps the sidebar.
+      const back = pane.getByRole('button', { name: 'Back', exact: true });
+      if (await back.isVisible()) await back.click();
+      await expect(taskRow()).toBeVisible();
     });
     await step('onboarding', 'cone-activation-no-dead-end', async () => {
       await freshPage.reload();
-      await expect(
-        workspace.getByText(taskTitle, { exact: true }).first()
-      ).toBeVisible();
+      await expect(taskRow()).toBeVisible();
+      await taskRow().click();
+      await expect(title).toHaveValue(taskTitle);
       await expect(
         freshPage.getByTestId('tasks-upgrade-interstitial')
       ).toHaveCount(0);

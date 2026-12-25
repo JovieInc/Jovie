@@ -378,13 +378,9 @@ test('source-backed childcare references preserve neighboring wrong domains', ()
   );
 });
 
-test('exact wordmark and machine identifiers preserve same-line and neighboring copy checks', () => {
+test('exact machine identifiers preserve same-line and neighboring copy checks', () => {
   /** @type {Array<[string, (span: string) => string]>} */
   const cases = [
-    [
-      'apps/web/app/brand/page.tsx',
-      span => `<section>${span}<h1>Welcome to jovie and JOVIE</h1></section>;`,
-    ],
     [
       'apps/web/components/organisms/home-loop/fixtures.ts',
       span =>

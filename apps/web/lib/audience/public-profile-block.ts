@@ -623,7 +623,7 @@ async function profileHasActiveBlocks(username: string): Promise<boolean> {
     .from(creatorProfiles)
     .where(
       and(
-        eq(creatorProfiles.username, normalizeUsername(username)),
+        eq(creatorProfiles.usernameNormalized, normalizeUsername(username)),
         exists(
           db
             .select({ id: audienceBlocks.id })
@@ -666,7 +666,7 @@ async function isVisitorBlockedByFingerprint(
     )
     .where(
       and(
-        eq(creatorProfiles.username, normalizeUsername(username)),
+        eq(creatorProfiles.usernameNormalized, normalizeUsername(username)),
         eq(audienceBlocks.fingerprint, fingerprint),
         isNull(audienceBlocks.unblockedAt)
       )

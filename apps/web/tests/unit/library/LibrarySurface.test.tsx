@@ -193,6 +193,13 @@ function clickGridView() {
   fireEvent.click(screen.getByRole('radio', { name: 'Grid View' }));
 }
 
+async function showMoreColumns() {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Display' }));
+  await user.click(screen.getByRole('menuitem', { name: 'More Columns' }));
+  await user.keyboard('{Escape}');
+}
+
 describe('LibrarySurface', () => {
   it.each([
     [1, '1 of 1 Item'],
@@ -540,7 +547,7 @@ describe('LibrarySurface', () => {
     ).toBeEnabled();
   });
 
-  it('defaults to a dense title-first table on first load', () => {
+  it('defaults to a dense title-first table on first load', async () => {
     window.localStorage.removeItem(LIBRARY_VIEW_MODE_STORAGE_KEY);
     renderLibrary([buildAsset()]);
 
@@ -556,7 +563,7 @@ describe('LibrarySurface', () => {
     fireEvent.click(row);
     const inspector = screen.getByTestId('library-asset-drawer');
     expect(inspector).toHaveAttribute('aria-hidden', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'More Columns' }));
+    await showMoreColumns();
     expect(
       screen.getByTestId('library-catalog-waveform-release-1')
     ).toBeInTheDocument();
@@ -608,10 +615,9 @@ describe('LibrarySurface', () => {
       screen.getByRole('button', { name: /^Show filters/i }),
       { square: true }
     );
-    expectDesktop28Control(
-      screen.getByRole('button', { name: 'Sort by Release Date' }),
-      { square: true }
-    );
+    expectDesktop28Control(screen.getByRole('button', { name: 'Display' }), {
+      square: true,
+    });
     expectDesktop28Control(
       screen.getByRole('button', { name: /Small cards/u }),
       { square: true }
@@ -993,11 +999,7 @@ describe('LibrarySurface', () => {
 
   it('copies the canonical share URL from the drawer overflow menu', async () => {
     const user = userEvent.setup();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
 
     renderLibrary([
       buildAsset({
@@ -1026,7 +1028,9 @@ describe('LibrarySurface', () => {
       screen.getByRole('menuitem', { name: 'Copy › Share Link' })
     );
 
-    expect(writeText).toHaveBeenCalledWith('https://jov.ie/p/token-1');
+    expect(writeText).toHaveBeenCalledWith(
+      'https://jov.ie/tim/take-me-over?key=token-1'
+    );
   });
 
   it.each([false, true, 'ovie'] as const)(
@@ -1468,7 +1472,9 @@ describe('LibrarySurface', () => {
     expect(
       drawer.queryByText('Public Page', { exact: true })
     ).not.toBeInTheDocument();
-    expect(presentation.getByText('Hidden from profile')).toBeInTheDocument();
+    expect(
+      presentation.getByText('Only people with the key can open it')
+    ).toBeInTheDocument();
     expect(presentation.getByText('Listen')).toBeInTheDocument();
     // Destinations render once, as their own section, not also as a row.
     expect(presentation.queryByText('Destinations')).not.toBeInTheDocument();
@@ -1647,7 +1653,7 @@ describe('LibrarySurface', () => {
     drawer.getByRole('tabpanel').scrollTop = 500;
     expect(
       drawer.getByTestId('library-asset-share-url-release-a')
-    ).toHaveTextContent('jov.ie/p/private-a');
+    ).toHaveTextContent('jov.ie/tim/take-me-over');
     await user.click(
       drawer.getByRole('button', { name: 'Share link actions for Release A' })
     );
@@ -1848,7 +1854,6 @@ describe('LibrarySurface', () => {
       'table'
     );
 
-    // No regression: switching back to list restores release rows.
     fireEvent.click(screen.getByRole('radio', { name: 'List View' }));
     expect(
       screen.getByTestId('library-release-row-release-1')
@@ -1859,15 +1864,13 @@ describe('LibrarySurface', () => {
     expect(window.localStorage.getItem('jovie:library-view-mode')).toBe('list');
   });
 
-  it('reveals the full labeled catalog only when More Columns is requested', () => {
+  it('reveals the full labeled catalog only when More Columns is requested', async () => {
     renderLibrary([buildAsset()]);
 
     fireEvent.click(screen.getByRole('radio', { name: 'Table View' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'More Columns' }));
+    await showMoreColumns();
 
-    // Full experiment column set: status · artwork · title · artist · type ·
-    // length · waveform · DSP providers.
     for (const header of [
       'Status',
       'Artwork',
@@ -1883,7 +1886,6 @@ describe('LibrarySurface', () => {
       ).toBeInTheDocument();
     }
 
-    // Production data populates the real fields.
     expect(
       screen.getByTestId('library-status-glyph-release-1')
     ).toHaveAccessibleName('Released · Not approved');
@@ -2609,7 +2611,7 @@ describe('LibrarySurface', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('presents the shared filter panel in a desktop popover with Escape focus return', async () => {
+  it('presents the shared desktop filter menu with Escape focus return', async () => {
     window.matchMedia = vi.fn().mockImplementation(query => ({
       matches: query === '(min-width: 1024px)',
       media: query,
@@ -2635,17 +2637,14 @@ describe('LibrarySurface', () => {
     await user.click(trigger);
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByTestId('library-filter-popover')).toHaveAccessibleName(
-      'Work Filters'
-    );
-    expect(screen.getByTestId('library-filter-panel')).toBeInTheDocument();
-
+    const menu = screen.getByRole('menu', { name: /Show filters/i });
+    expect(menu).toHaveAttribute('data-slot', 'common-dropdown-content');
+    expect(within(menu).getByRole('menuitem', { name: /Kind/ })).toBeVisible();
+    expect(
+      within(menu).getByRole('menuitem', { name: /Smart Filters/ })
+    ).toBeVisible();
     await user.keyboard('{Escape}');
-    await waitFor(() => {
-      expect(
-        screen.queryByTestId('library-filter-popover')
-      ).not.toBeInTheDocument();
-    });
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
     expect(trigger).toHaveFocus();
   });
 

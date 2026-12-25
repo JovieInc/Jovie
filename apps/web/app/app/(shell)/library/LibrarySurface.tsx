@@ -2,12 +2,11 @@
 
 import {
   Button,
+  CommonDropdown,
+  type CommonDropdownItem,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -19,24 +18,19 @@ import {
   TooltipTrigger,
 } from '@jovie/ui';
 import {
-  ArrowUpDown,
   Check,
   ChevronDown,
-  Columns3,
   ExternalLink,
   FileAudio2,
   FileText,
   Filter,
-  Grid3x3,
   ImageIcon,
   Layers,
-  LayoutList,
   type LucideIcon,
   Music2,
   Pause,
   PlayCircle,
   RefreshCw,
-  Table2,
   Video,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -75,6 +69,7 @@ import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { LibraryFilesPanel } from '@/components/features/library/LibraryFilesPanel';
+import { LibraryLinkAccess } from '@/components/features/library/LibraryLinkAccess';
 import {
   formatLibraryItemType,
   formatLibraryStatus,
@@ -119,10 +114,10 @@ import {
   type ToolbarFilterSuggestion,
   ToolbarFilterSuggestions,
   UnifiedTable,
-  ViewModeSlider,
-  type ViewModeSliderOption,
+  useContainerWidth,
 } from '@/components/organisms/table';
 import { TableDependencyGuide } from '@/components/organisms/table/atoms/TableDependencyGuide';
+import { PageToolbarDivider } from '@/components/organisms/table/molecules/PageToolbarParts';
 import {
   PageToolbarAddMenu,
   type PageToolbarAppliedFilter,
@@ -164,6 +159,7 @@ import {
 } from '@/lib/library/approval-status';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import type { LibraryMerchProductOption } from '@/lib/library/graph-types';
+import { releaseLinkBlocker } from '@/lib/library/item-link';
 import {
   LIBRARY_LIFECYCLE_STAGES,
   LIBRARY_STAGE_LABELS,
@@ -175,7 +171,6 @@ import {
   type LibraryPostReleaseBundle,
   type LibraryPresenceFindingView,
 } from '@/lib/library/post-release-types';
-import { updateLibraryProfileVisibility } from '@/lib/library/profile-visibility/client-mutations';
 import { releaseStatusDotClasses } from '@/lib/library/release-status';
 import type { LibraryRelationshipView } from '@/lib/library/track-drawer-types';
 import type { WorkLaunchSummary } from '@/lib/library/work-actions';
@@ -189,8 +184,10 @@ import {
 } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
+import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
 import { buildLibraryAddOptions, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
+  LIBRARY_ACTION_CELL_CLASS,
   LIBRARY_CATALOG_ROW_MODE,
   LIBRARY_CATALOG_SKELETON_CONFIG,
   LIBRARY_LIST_ROW_MODE,
@@ -199,6 +196,7 @@ import {
 } from './LibraryLoadingState';
 import { LibraryMediaThumbnail } from './LibraryMediaThumbnail';
 import * as MediaViewer from './LibraryMediaViewer';
+import { DisplayDropdown, ViewToggle } from './LibraryViewControls';
 import {
   libraryProviderLabels,
   useLibraryAppliedFilters,
@@ -257,6 +255,7 @@ import {
 } from './library-text-search';
 import { RightsholdersList } from './PostReleasePanel';
 import { useLibraryReviewGestures } from './use-library-review-gestures';
+import { useLibraryVisibility } from './useLibraryVisibility';
 import { WorkInspectorDocumentsAndActivity } from './WorkInspectorDocumentsAndActivity';
 import {
   YouTubeMerchRelationshipEditor,
@@ -648,7 +647,7 @@ const LibraryEntityActionCell = memo(function LibraryEntityActionCell({
   );
 });
 
-function createLibraryActionColumn(metaClassName: string) {
+function createLibraryActionColumn() {
   return libraryColumnHelper.display({
     id: 'actions',
     header: 'Actions',
@@ -657,7 +656,7 @@ function createLibraryActionColumn(metaClassName: string) {
     minSize: 40,
     enableSorting: false,
     meta: {
-      className: metaClassName,
+      className: LIBRARY_ACTION_CELL_CLASS,
       headerVisibility: 'sr-only',
       actionVisibility: 'contextual',
     },
@@ -671,12 +670,12 @@ function createLibraryActionColumn(metaClassName: string) {
 // entity-action context.
 export const LIBRARY_CATALOG_COLUMNS = [
   ...LIBRARY_CATALOG_TABLE_COLUMNS,
-  createLibraryActionColumn('w-10 pl-1 pr-2'),
+  createLibraryActionColumn(),
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
 
 export const LIBRARY_CATALOG_SCAN_COLUMNS = [
   ...LIBRARY_CATALOG_DEFAULT_COLUMNS,
-  createLibraryActionColumn('w-10 pl-1 pr-2'),
+  createLibraryActionColumn(),
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
 
 export const LIBRARY_TABLE_COLUMNS = [
@@ -684,10 +683,10 @@ export const LIBRARY_TABLE_COLUMNS = [
     id: 'release',
     header: 'Item',
     cell: ({ row }) => <ReleaseCell asset={row.original} />,
-    minSize: 220,
+    minSize: 260,
     size: 9999,
     enableSorting: false,
-    meta: { className: alignment.workspaceSeamX, primary: true, minWidth: 220 },
+    meta: { className: alignment.workspaceSeamX, primary: true, minWidth: 260 },
   }),
   libraryColumnHelper.display({
     id: 'releaseDate',
@@ -731,25 +730,25 @@ export const LIBRARY_TABLE_COLUMNS = [
   }),
   libraryColumnHelper.display({
     id: 'shareUrl',
-    header: 'Share URL',
+    header: 'Copy Link',
     cell: ({ row }) => (
       <LibraryAssetShareUrlCell
+        iconOnly
         asset={row.original}
         share={row.original.share}
       />
     ),
-    size: 220,
-    minSize: 180,
+    size: 40,
+    minSize: 40,
     enableSorting: false,
     meta: {
       className: 'px-2',
       priority: 1,
-      minWidth: 220,
-      // No compact form: a folded URL crowds the title out on narrow rows;
-      // sharing lives in the row menu and the inspector.
+      minWidth: 40,
+      headerVisibility: 'sr-only',
     },
   }),
-  createLibraryActionColumn('w-10 pl-1 pr-2'),
+  createLibraryActionColumn(),
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
 
 const STAGE_TABS = ['all', ...LIBRARY_LIFECYCLE_STAGES] as const;
@@ -832,6 +831,10 @@ interface LibraryFilterPanelProps {
   readonly onFilters: (filters: LibraryFilters) => void;
   readonly onClearFilters: () => void;
   readonly className?: string;
+  readonly isDesktop: boolean;
+  readonly trigger: ReactNode;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
 }
 
 function LibraryFilterPanel({
@@ -844,6 +847,10 @@ function LibraryFilterPanel({
   onFilters,
   onClearFilters,
   className,
+  isDesktop,
+  trigger,
+  open,
+  onOpenChange,
 }: LibraryFilterPanelProps) {
   const releaseTypes = uniqueSorted(assets.map(asset => asset.releaseType));
   const statuses = uniqueSorted(assets.map(asset => asset.status));
@@ -876,171 +883,235 @@ function LibraryFilterPanel({
     filters.assetKinds.size +
     filters.providers.size;
 
+  const facets = [
+    {
+      label: 'Approval Status',
+      options: approvalStatuses.map(status => ({
+        id: status,
+        active: filters.approvalStatuses.has(status),
+        count: counts.approvalStatuses.get(status) ?? 0,
+        label: formatLibraryApprovalStatus(status),
+        dotClassName: libraryApprovalStatusDotClasses(status),
+        onClick: () =>
+          onFilters({
+            ...filters,
+            approvalStatuses: toggleSet(filters.approvalStatuses, status),
+          }),
+      })),
+    },
+    {
+      label: 'Release Status',
+      options: statuses.map(status => ({
+        id: status,
+        active: filters.statuses.has(status),
+        count: counts.statuses.get(status) ?? 0,
+        label: formatReleaseStatus(status),
+        dotClassName: releaseStatusDotClasses(status),
+        onClick: () =>
+          onFilters({
+            ...filters,
+            statuses: toggleSet(filters.statuses, status),
+          }),
+      })),
+    },
+    {
+      label: 'Type',
+      options: releaseTypes.map(type => ({
+        id: type,
+        active: filters.releaseTypes.has(type),
+        count: counts.releaseTypes.get(type) ?? 0,
+        label: formatReleaseType(type),
+        icon: Layers,
+        onClick: () =>
+          onFilters({
+            ...filters,
+            releaseTypes: toggleSet(filters.releaseTypes, type),
+          }),
+      })),
+    },
+    {
+      label: 'Assets',
+      options: assetKinds.map(kind => ({
+        id: kind,
+        active: filters.assetKinds.has(kind),
+        count: counts.assetKinds.get(kind) ?? 0,
+        label: ASSET_KIND_LABELS[kind],
+        icon: ASSET_KIND_ICONS[kind],
+        onClick: () =>
+          onFilters({
+            ...filters,
+            assetKinds: toggleSet(filters.assetKinds, kind),
+          }),
+      })),
+    },
+    {
+      label: 'Providers',
+      options: providerKeys.map(key => ({
+        id: key,
+        active: filters.providers.has(key),
+        count: counts.providers.get(key) ?? 0,
+        label: providerLabels.get(key) ?? capitalizeFirst(key),
+        leadingIcon: (
+          <ProviderIcon provider={key as ProviderKey} className='h-3 w-3' />
+        ),
+        onClick: () =>
+          onFilters({
+            ...filters,
+            providers: toggleSet(filters.providers, key),
+          }),
+      })),
+    },
+  ].filter(group => group.label !== 'Providers' || group.options.length);
+  const kinds = PRESETS.map(view => ({
+    id: view.id,
+    label: view.label,
+    count: assets.filter(view.predicate).length,
+    active: preset === view.id,
+    onClick: () => onPreset(view.id),
+  }));
+  const smart = LIBRARY_SAVED_VIEWS.map(view => ({
+    id: view.id,
+    label: view.label,
+    count: countLibrarySavedViewMatches(assets, view.id),
+    active: savedView === view.id,
+    onClick: () => onSavedView(view.id),
+  }));
+  if (isDesktop) {
+    const items: CommonDropdownItem[] = [
+      { label: 'Kind', options: kinds },
+      { label: 'Smart Filters', options: smart },
+      ...facets,
+    ].map(group => ({
+      id: group.label,
+      type: 'submenu',
+      label: group.label,
+      disabled: group.options.length === 0,
+      items: group.options.map(option => ({
+        id: option.id,
+        type: 'checkbox',
+        label: option.label,
+        count: option.count,
+        checked: option.active,
+        onCheckedChange: option.onClick,
+      })),
+    }));
+    if (preset !== 'all')
+      items.push({
+        id: 'reset',
+        type: 'action',
+        label: 'Reset',
+        onClick: () => onPreset('all'),
+      });
+    if (activeFilterCount || preset !== 'all')
+      items.push({
+        id: 'clear',
+        type: 'action',
+        label: `Clear Filters (${activeFilterCount + Number(preset !== 'all')})`,
+        onClick: onClearFilters,
+      });
+    return (
+      <CommonDropdown
+        items={items}
+        trigger={trigger}
+        open={open}
+        onOpenChange={onOpenChange}
+      />
+    );
+  }
   return (
-    <fieldset
-      data-testid='library-filter-panel'
-      className={cn(
-        'system-b-library-rail flex min-h-0 min-w-0 flex-col border-0 p-2.5',
-        className
-      )}
-    >
-      <legend className='sr-only'>Work Filters</legend>
-      <div className='min-h-0 flex-1 overflow-y-auto px-1.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
-        <div className='pb-2'>
-          <div className='flex items-center justify-between gap-2 pb-1 pt-2'>
-            <p className='system-b-library-rail-title'>Kind</p>
-            {preset !== 'all' ? (
-              <Button
-                type='button'
-                variant='tertiary'
-                size='sm'
-                onClick={() => onPreset('all')}
-              >
-                Reset
-              </Button>
-            ) : null}
-          </div>
-          <div className='space-y-px' data-testid='library-view-filter-chips'>
-            {PRESETS.map(view => (
-              <LibrarySavedViewRow
-                key={view.id}
-                label={view.label}
-                count={assets.filter(view.predicate).length}
-                active={preset === view.id}
-                onClick={() => onPreset(view.id)}
-              />
-            ))}
-          </div>
-        </div>
+    <Tooltip>
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <TooltipTrigger asChild>
+          <SheetTrigger asChild>{trigger}</SheetTrigger>
+        </TooltipTrigger>
+        <SheetContent
+          side='right'
+          className='flex w-full max-w-[22rem] flex-col gap-0 p-0'
+          testId='library-filter-sheet'
+        >
+          <SheetHeader className='shrink-0 border-b border-subtle px-4 py-3 text-left'>
+            <SheetTitle>Work Filters</SheetTitle>
+            <SheetDescription className='sr-only'>
+              Filter by saved view, approval, release status, type, asset, or
+              provider.
+            </SheetDescription>
+          </SheetHeader>
+          <fieldset
+            data-testid='library-filter-panel'
+            className={cn(
+              'system-b-library-rail flex min-h-0 min-w-0 flex-col border-0 p-2.5',
+              className
+            )}
+          >
+            <legend className='sr-only'>Work Filters</legend>
+            <div className='min-h-0 flex-1 overflow-y-auto px-1.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+              <div className='pb-2'>
+                <div className='flex items-center justify-between gap-2 pb-1 pt-2'>
+                  <p className='system-b-library-rail-title'>Kind</p>
+                  {preset !== 'all' ? (
+                    <Button
+                      type='button'
+                      variant='tertiary'
+                      size='sm'
+                      onClick={() => onPreset('all')}
+                    >
+                      Reset
+                    </Button>
+                  ) : null}
+                </div>
+                <div
+                  className='space-y-px'
+                  data-testid='library-view-filter-chips'
+                >
+                  {kinds.map(({ id, ...row }) => (
+                    <LibrarySavedViewRow key={id} {...row} />
+                  ))}
+                </div>
+              </div>
 
-        <div className='pb-2'>
-          <p className='system-b-library-rail-title pb-1 pt-2'>Smart Filters</p>
-          <div className='space-y-px' data-testid='library-saved-filter-views'>
-            {LIBRARY_SAVED_VIEWS.map(view => (
-              <LibrarySavedViewRow
-                key={view.id}
-                label={view.label}
-                count={countLibrarySavedViewMatches(assets, view.id)}
-                active={savedView === view.id}
-                onClick={() => onSavedView(view.id)}
-              />
-            ))}
-          </div>
-        </div>
+              <div className='pb-2'>
+                <p className='system-b-library-rail-title pb-1 pt-2'>
+                  Smart Filters
+                </p>
+                <div
+                  className='space-y-px'
+                  data-testid='library-saved-filter-views'
+                >
+                  {smart.map(({ id, ...row }) => (
+                    <LibrarySavedViewRow key={id} {...row} />
+                  ))}
+                </div>
+              </div>
 
-        <div className='flex items-center justify-between gap-2 border-t border-subtle pb-1 pt-2'>
-          <p className='system-b-library-rail-title'>Filters</p>
-          {hasActiveFilters(filters) || preset !== 'all' ? (
-            <Button
-              type='button'
-              variant='tertiary'
-              size='sm'
-              onClick={onClearFilters}
-              className='h-auto rounded-xs px-1.5 py-0.5 text-tertiary-token hover:bg-surface-1 hover:text-primary-token'
-            >
-              Clear Filters ({activeFilterCount + (preset === 'all' ? 0 : 1)})
-            </Button>
-          ) : null}
-        </div>
+              <div className='flex items-center justify-between gap-2 border-t border-subtle pb-1 pt-2'>
+                <p className='system-b-library-rail-title'>Filters</p>
+                {hasActiveFilters(filters) || preset !== 'all' ? (
+                  <Button
+                    type='button'
+                    variant='tertiary'
+                    size='sm'
+                    onClick={onClearFilters}
+                    className='h-auto rounded-xs px-1.5 py-0.5 text-tertiary-token hover:bg-surface-1 hover:text-primary-token'
+                  >
+                    Clear Filters (
+                    {activeFilterCount + (preset === 'all' ? 0 : 1)})
+                  </Button>
+                ) : null}
+              </div>
 
-        <FilterSection label='Approval Status'>
-          {approvalStatuses.map(status => (
-            <FilterRow
-              key={status}
-              active={filters.approvalStatuses.has(status)}
-              count={counts.approvalStatuses.get(status) ?? 0}
-              label={formatLibraryApprovalStatus(status)}
-              dotClassName={libraryApprovalStatusDotClasses(status)}
-              onClick={() =>
-                onFilters({
-                  ...filters,
-                  approvalStatuses: toggleSet(filters.approvalStatuses, status),
-                })
-              }
-            />
-          ))}
-        </FilterSection>
-
-        <FilterSection label='Release Status'>
-          {statuses.map(status => (
-            <FilterRow
-              key={status}
-              active={filters.statuses.has(status)}
-              count={counts.statuses.get(status) ?? 0}
-              label={formatReleaseStatus(status)}
-              dotClassName={releaseStatusDotClasses(status)}
-              onClick={() =>
-                onFilters({
-                  ...filters,
-                  statuses: toggleSet(filters.statuses, status),
-                })
-              }
-            />
-          ))}
-        </FilterSection>
-
-        <FilterSection label='Type'>
-          {releaseTypes.map(type => (
-            <FilterRow
-              key={type}
-              active={filters.releaseTypes.has(type)}
-              count={counts.releaseTypes.get(type) ?? 0}
-              icon={Layers}
-              label={formatReleaseType(type)}
-              onClick={() =>
-                onFilters({
-                  ...filters,
-                  releaseTypes: toggleSet(filters.releaseTypes, type),
-                })
-              }
-            />
-          ))}
-        </FilterSection>
-
-        <FilterSection label='Assets'>
-          {assetKinds.map(kind => (
-            <FilterRow
-              key={kind}
-              active={filters.assetKinds.has(kind)}
-              count={counts.assetKinds.get(kind) ?? 0}
-              icon={ASSET_KIND_ICONS[kind]}
-              label={ASSET_KIND_LABELS[kind]}
-              onClick={() =>
-                onFilters({
-                  ...filters,
-                  assetKinds: toggleSet(filters.assetKinds, kind),
-                })
-              }
-            />
-          ))}
-        </FilterSection>
-
-        {providerKeys.length > 0 ? (
-          <FilterSection label='Providers'>
-            {providerKeys.map(key => (
-              <FilterRow
-                key={key}
-                active={filters.providers.has(key)}
-                count={counts.providers.get(key) ?? 0}
-                leadingIcon={
-                  <ProviderIcon
-                    provider={key as ProviderKey}
-                    className='h-3 w-3'
-                  />
-                }
-                label={providerLabels.get(key) ?? capitalizeFirst(key)}
-                onClick={() =>
-                  onFilters({
-                    ...filters,
-                    providers: toggleSet(filters.providers, key),
-                  })
-                }
-              />
-            ))}
-          </FilterSection>
-        ) : null}
-      </div>
-    </fieldset>
+              {facets.map(group => (
+                <FilterSection key={group.label} label={group.label}>
+                  {group.options.map(({ id, ...row }) => (
+                    <FilterRow key={id} {...row} />
+                  ))}
+                </FilterSection>
+              ))}
+            </div>
+          </fieldset>
+        </SheetContent>
+      </Sheet>
+      <TooltipContent side='bottom'>Show filters</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -1155,7 +1226,10 @@ function LibraryFiltersControl({
   onOpenChange,
 }: {
   readonly activeFilterCount: number;
-  readonly filterPanel: ReactNode;
+  readonly filterPanel: Omit<
+    LibraryFilterPanelProps,
+    'isDesktop' | 'trigger' | 'open' | 'onOpenChange'
+  >;
   readonly isDesktop: boolean;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
@@ -1186,125 +1260,13 @@ function LibraryFiltersControl({
     />
   );
 
-  if (isDesktop) {
-    return (
-      <Tooltip>
-        <Popover open={open} onOpenChange={onOpenChange}>
-          <TooltipTrigger asChild>
-            <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-          </TooltipTrigger>
-          <PopoverContent
-            aria-label='Work Filters'
-            align='end'
-            sideOffset={6}
-            className='flex max-h-[min(36rem,var(--radix-popover-content-available-height))] w-80 overflow-hidden p-0'
-            testId='library-filter-popover'
-          >
-            {filterPanel}
-          </PopoverContent>
-        </Popover>
-        <TooltipContent side='bottom'>Show filters</TooltipContent>
-      </Tooltip>
-    );
-  }
-
   return (
-    <Tooltip>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <TooltipTrigger asChild>
-          <SheetTrigger asChild>{trigger}</SheetTrigger>
-        </TooltipTrigger>
-        <SheetContent
-          side='right'
-          className='flex w-full max-w-[22rem] flex-col gap-0 p-0'
-          testId='library-filter-sheet'
-        >
-          <SheetHeader className='shrink-0 border-b border-subtle px-4 py-3 text-left'>
-            <SheetTitle>Work Filters</SheetTitle>
-            <SheetDescription className='sr-only'>
-              Filter by saved view, approval, release status, type, asset, or
-              provider.
-            </SheetDescription>
-          </SheetHeader>
-          {filterPanel}
-        </SheetContent>
-      </Sheet>
-      <TooltipContent side='bottom'>Show filters</TooltipContent>
-    </Tooltip>
-  );
-}
-
-function SortDropdown({
-  sort,
-  onSort,
-}: {
-  readonly sort: LibrarySortKey;
-  readonly onSort: (sort: LibrarySortKey) => void;
-}) {
-  return (
-    <Tooltip>
-      <DropdownMenu>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <PageToolbarActionButton
-              label={`Sort by ${SORT_LABELS[sort]}`}
-              icon={
-                <ArrowUpDown
-                  className={PAGE_TOOLBAR_ICON_CLASS}
-                  strokeWidth={2.25}
-                />
-              }
-              ariaLabel={`Sort by ${SORT_LABELS[sort]}`}
-              iconOnly
-              className={LIBRARY_DESKTOP_ICON_CONTROL_DENSITY_CLASS}
-            />
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <DropdownMenuContent
-          align='end'
-          side='bottom'
-          sideOffset={6}
-          aria-label='Sort Work'
-          className={TOOLBAR_MENU_CONTENT_CLASS}
-        >
-          {(Object.keys(SORT_LABELS) as LibrarySortKey[]).map(key => (
-            <ToolbarMenuChoiceItem
-              key={key}
-              active={sort === key}
-              label={SORT_LABELS[key]}
-              onSelect={() => onSort(key)}
-            />
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <TooltipContent side='bottom'>
-        Sort by {SORT_LABELS[sort].toLowerCase()}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
-const LIBRARY_VIEW_MODE_OPTIONS: readonly ViewModeSliderOption<LibraryViewMode>[] =
-  [
-    { value: 'grid', label: 'Grid View', icon: Grid3x3 },
-    { value: 'list', label: 'List View', icon: LayoutList },
-    { value: 'table', label: 'Table View', icon: Table2 },
-  ];
-
-function ViewToggle({
-  view,
-  onView,
-}: {
-  readonly view: LibraryViewMode;
-  readonly onView: (view: LibraryViewMode) => void;
-}) {
-  return (
-    <ViewModeSlider
-      aria-label='Work View'
-      data-testid='library-view-mode-slider'
-      value={view}
-      onChange={onView}
-      options={LIBRARY_VIEW_MODE_OPTIONS}
+    <LibraryFilterPanel
+      {...filterPanel}
+      isDesktop={isDesktop}
+      trigger={trigger}
+      open={open}
+      onOpenChange={onOpenChange}
     />
   );
 }
@@ -1387,7 +1349,10 @@ function LibraryToolbar({
   readonly filtersOpen: boolean;
   readonly onFiltersOpenChange: (open: boolean) => void;
   readonly activeFilterCount: number;
-  readonly filterPanel: ReactNode;
+  readonly filterPanel: Omit<
+    LibraryFilterPanelProps,
+    'isDesktop' | 'trigger' | 'open' | 'onOpenChange'
+  >;
   readonly isDesktop: boolean;
   readonly suggestedFilters: readonly ToolbarFilterSuggestion[];
   readonly canSyncSpotify: boolean;
@@ -1402,13 +1367,17 @@ function LibraryToolbar({
   readonly onRemoveFilter: (id: string) => void;
   readonly onClearFilters: () => void;
 }) {
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
+  // Match the toolbar's @5xl container breakpoint for the portaled menu.
+  const compact = useContainerWidth(toolbar, 1024) < 1024;
   return (
     <PageToolbar
-      // Below sm the stage row takes the full width and actions wrap beneath
+      ref={setToolbar}
+      // In narrow containers the stages take the full width and actions wrap beneath
       // it, so tabs scroll instead of clipping beside the action group.
-      className='flex-wrap sm:flex-nowrap'
-      startClassName='basis-full sm:basis-auto'
-      endClassName='max-sm:w-full max-sm:flex-wrap max-sm:justify-start'
+      className='@container/work flex-wrap'
+      startClassName='basis-full @2xl/work:basis-0'
+      endClassName='@max-2xl/work:w-full @max-2xl/work:flex-wrap @max-2xl/work:justify-start'
       tabs={<LibraryStageTabs stage={stage} onStage={onStage} />}
       filters={
         <div className='group/toolbar-filters flex min-w-0 flex-wrap items-center gap-1'>
@@ -1429,46 +1398,41 @@ function LibraryToolbar({
             suggestions={suggestedFilters}
             hidden={filtersOpen}
           />
+          {/* The status bar owns the count from sm up. */}
+          <span
+            className={cn(
+              PAGE_TOOLBAR_META_TEXT_CLASS,
+              'whitespace-nowrap sm:hidden'
+            )}
+            data-testid='library-toolbar-count'
+          >
+            {visibleCount}
+            {visibleCount === totalCount ? '' : ` of ${totalCount}`} visible
+          </span>
         </div>
       }
-      meta={
-        // One count per breakpoint: the status bar owns it from sm up.
-        <span
-          className={cn(
-            PAGE_TOOLBAR_META_TEXT_CLASS,
-            'whitespace-nowrap sm:hidden'
-          )}
-          data-testid='library-toolbar-count'
-        >
-          {visibleCount}
-          {visibleCount === totalCount ? '' : ` of ${totalCount}`} visible
-        </span>
-      }
-      view={
+      end={
         <>
-          <SortDropdown sort={sort} onSort={onSort} />
+          <DisplayDropdown
+            sortLabels={SORT_LABELS}
+            className={LIBRARY_DESKTOP_ICON_CONTROL_DENSITY_CLASS}
+            sort={sort}
+            onSort={onSort}
+            compactView={compact ? { view, onView } : undefined}
+            columns={
+              view === 'table'
+                ? { expanded: expandedColumns, onChange: onExpandedColumns }
+                : undefined
+            }
+          />
           {view === 'grid' ? (
             <GridDensityToggle
               density={gridDensity}
               onDensity={onGridDensity}
             />
           ) : null}
-          {view === 'table' ? (
-            <PageToolbarActionButton
-              label='More Columns'
-              icon={<Columns3 className={PAGE_TOOLBAR_ICON_CLASS} />}
-              iconOnly
-              active={expandedColumns}
-              onClick={() => onExpandedColumns(!expandedColumns)}
-              tooltipLabel='Show technical and distribution columns when space permits'
-              ariaLabel='More Columns'
-            />
-          ) : null}
-          <ViewToggle view={view} onView={onView} />
-        </>
-      }
-      actions={
-        <>
+          {compact ? null : <ViewToggle view={view} onView={onView} />}
+          <PageToolbarDivider />
           <Button asChild variant='ghost' size='sm'>
             <Link
               href={`${APP_ROUTES.LIBRARY}?view=approved-photos`}
@@ -1479,26 +1443,30 @@ function LibraryToolbar({
                 className={PAGE_TOOLBAR_ICON_CLASS}
                 aria-hidden='true'
               />
-              <span className='sr-only lg:not-sr-only'>Approved Photos</span>
+              <span className='sr-only @5xl/work:not-sr-only'>
+                Approved Photos
+              </span>
             </Link>
           </Button>
-          <PageToolbarSearch label='Search Work' param={LIBRARY_SEARCH_PARAM} />
+          <PageToolbarSearch
+            label='Search Work'
+            param={LIBRARY_SEARCH_PARAM}
+            className='@max-5xl/work:w-28 @max-2xl/work:flex-1'
+          />
+          <PageToolbarAddMenu
+            label={isImportingYouTube ? 'Importing…' : 'Add'}
+            options={buildLibraryAddOptions({
+              canSyncSpotify,
+              isSyncingSpotify,
+              onSyncSpotify,
+              youtubeConnected,
+              isImportingYouTube,
+              youtubeImportDisabled,
+              onImportYouTube,
+              onOpenLedger,
+            })}
+          />
         </>
-      }
-      primaryAction={
-        <PageToolbarAddMenu
-          label={isImportingYouTube ? 'Importing…' : 'Add'}
-          options={buildLibraryAddOptions({
-            canSyncSpotify,
-            isSyncingSpotify,
-            onSyncSpotify,
-            youtubeConnected,
-            isImportingYouTube,
-            youtubeImportDisabled,
-            onImportYouTube,
-            onOpenLedger,
-          })}
-        />
       }
     />
   );
@@ -1794,7 +1762,10 @@ function useLibraryTableRowState(selectedId: string | null) {
   );
   const getRowClassName = useCallback(
     (asset: LibraryReleaseAsset) =>
-      asset.id === selectedId ? 'system-b-library-table-row-selected' : '',
+      cn(
+        'group',
+        asset.id === selectedId && 'system-b-library-table-row-selected'
+      ),
     [selectedId]
   );
 
@@ -2184,6 +2155,8 @@ function AssetDrawer({
   postReleaseBundle,
   onApprovalStatusChange,
   onShareChange,
+  onVisibilityChange,
+  savingVisibility,
 }: {
   readonly asset: LibraryReleaseAsset | null;
   readonly open: boolean;
@@ -2209,6 +2182,10 @@ function AssetDrawer({
     asset: LibraryReleaseAsset,
     approvalStatus: LibraryApprovalStatus
   ) => Promise<void>;
+  readonly savingVisibility: ReadonlySet<string>;
+  readonly onVisibilityChange: ReturnType<
+    typeof useLibraryVisibility
+  >['changeVisibility'];
   readonly onShareChange: (
     assetId: string,
     share: LibraryAssetShareViewModel
@@ -2643,24 +2620,52 @@ function AssetDrawer({
                   </dl>
                   {presentation && !isDocument ? (
                     <dl data-testid='work-inspector-presentation'>
-                      {!isMerch ? (
+                      {workKind === 'release' ? (
                         <MetadataRow
                           label='Link Access'
                           value={
-                            current.share
-                              ? capitalizeFirst(current.share.visibility)
-                              : 'Unknown'
+                            <div>
+                              <LibraryLinkAccess
+                                disabled={
+                                  !profileId || savingVisibility.has(current.id)
+                                }
+                                value={current.profileVisibility}
+                                onValueChange={value => {
+                                  void onVisibilityChange(
+                                    current,
+                                    value === 'visible' ? 'visible' : 'hidden'
+                                  );
+                                }}
+                              />
+                              <p className='system-b-library-meta-text text-secondary-token'>
+                                {releaseLinkBlocker(current) ??
+                                  'Anyone can open it'}
+                              </p>
+                            </div>
                           }
                         />
-                      ) : null}
-                      <MetadataRow
-                        label='Profile'
-                        value={
-                          presentation.profileVisibility === 'visible'
-                            ? 'Shown on profile'
-                            : 'Hidden from profile'
-                        }
-                      />
+                      ) : (
+                        <>
+                          {!isMerch ? (
+                            <MetadataRow
+                              label='Link Access'
+                              value={
+                                current.share
+                                  ? capitalizeFirst(current.share.visibility)
+                                  : 'Unknown'
+                              }
+                            />
+                          ) : null}
+                          <MetadataRow
+                            label='Profile'
+                            value={
+                              presentation.profileVisibility === 'visible'
+                                ? 'Shown on profile'
+                                : 'Hidden from profile'
+                            }
+                          />
+                        </>
+                      )}
                       <MetadataRow
                         label='Page Action'
                         value={presentation.primaryVisitorAction}
@@ -2759,6 +2764,18 @@ function AssetDrawer({
                       profileId={profileId}
                       videoId={current.source.canonicalId}
                       disabled={!open}
+                    />
+                  </InspectorSection>
+                ) : null}
+
+                {workKind === 'release' && !current.source ? (
+                  <InspectorSection title='Creator videos'>
+                    <CreatorPlacementsPanel
+                      key={current.id}
+                      profileId={profileId}
+                      releaseId={current.id}
+                      disabled={!open}
+                      closedTabIndex={closedTabIndex}
                     />
                   </InspectorSection>
                 ) : null}
@@ -2874,12 +2891,8 @@ export function LibrarySurface({
   const [approvalSavingIds, setApprovalSavingIds] = useState<
     ReadonlySet<string>
   >(() => new Set());
-  const [profileVisibilityOverrides, setProfileVisibilityOverrides] = useState<
-    Record<string, LibraryReleaseAsset['profileVisibility']>
-  >({});
-  const [profileVisibilitySavingIds, setProfileVisibilitySavingIds] = useState<
-    ReadonlySet<string>
-  >(() => new Set());
+  const { visibilityOverrides, savingVisibilityIds, changeVisibility } =
+    useLibraryVisibility(profileId);
   const [lifecycleStatusOverrides, setLifecycleStatusOverrides] = useState<
     Record<string, NonNullable<LibraryReleaseAsset['lifecycleStatus']>>
   >({});
@@ -2974,7 +2987,7 @@ export function LibrarySurface({
         const approvalStatus =
           approvalStatusOverrides[asset.id] ?? asset.approvalStatus;
         const profileVisibility =
-          profileVisibilityOverrides[asset.id] ?? asset.profileVisibility;
+          visibilityOverrides[asset.id] ?? asset.profileVisibility;
         const lifecycleStatus =
           lifecycleStatusOverrides[asset.id] ??
           asset.lifecycleStatus ??
@@ -3014,7 +3027,7 @@ export function LibrarySurface({
       lifecycleStatusOverrides,
       merchProducts,
       postReleaseBundle,
-      profileVisibilityOverrides,
+      visibilityOverrides,
       relationships,
       shareOverrides,
     ]
@@ -3358,47 +3371,6 @@ export function LibrarySurface({
     return () => globalThis.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const handleProfileVisibilityChange = useCallback(
-    async (
-      asset: LibraryReleaseAsset,
-      profileVisibility: LibraryReleaseAsset['profileVisibility']
-    ) => {
-      if (!profileId || profileVisibility === asset.profileVisibility) {
-        return;
-      }
-
-      setProfileVisibilitySavingIds(previous =>
-        new Set(previous).add(asset.id)
-      );
-      setProfileVisibilityOverrides(previous => ({
-        ...previous,
-        [asset.id]: profileVisibility,
-      }));
-
-      try {
-        await updateLibraryProfileVisibility({
-          profileId,
-          assetId: asset.id,
-          itemKind: getLibraryItemKind(asset),
-          profileVisibility,
-        });
-      } catch {
-        toast.error('Unable to update profile visibility right now');
-        setProfileVisibilityOverrides(previous => ({
-          ...previous,
-          [asset.id]: asset.profileVisibility,
-        }));
-      } finally {
-        setProfileVisibilitySavingIds(previous => {
-          const next = new Set(previous);
-          next.delete(asset.id);
-          return next;
-        });
-      }
-    },
-    [profileId]
-  );
-
   const handleLifecycleChange = useCallback(
     async (
       asset: LibraryReleaseAsset,
@@ -3477,8 +3449,8 @@ export function LibrarySurface({
           isApprovalSaving: approvalSavingIds.has(asset.id),
           profileVisibility: {
             value: asset.profileVisibility,
-            isSaving: profileVisibilitySavingIds.has(asset.id),
-            onChange: handleProfileVisibilityChange,
+            isSaving: savingVisibilityIds.has(asset.id),
+            onChange: changeVisibility,
           },
           lifecycle: {
             value: asset.lifecycleStatus ?? 'active',
@@ -3495,12 +3467,12 @@ export function LibrarySurface({
       handleAskJovie,
       handleApprovalStatusChange,
       handleLifecycleChange,
-      handleProfileVisibilityChange,
+      changeVisibility,
       handleTogglePreview,
       lifecycleSavingIds,
       playingPreviewId,
       profileId,
-      profileVisibilitySavingIds,
+      savingVisibilityIds,
     ]
   );
 
@@ -3538,19 +3510,17 @@ export function LibrarySurface({
   );
 
   const filterPanel = useMemo(
-    () => (
-      <LibraryFilterPanel
-        assets={effectiveAssets}
-        preset={preset}
-        onPreset={handlePresetChange}
-        savedView={savedView}
-        onSavedView={handleSavedViewChange}
-        filters={filters}
-        onFilters={setFilters}
-        onClearFilters={handleClearFilters}
-        className='max-h-full flex-1'
-      />
-    ),
+    () => ({
+      assets: effectiveAssets,
+      preset,
+      onPreset: handlePresetChange,
+      savedView,
+      onSavedView: handleSavedViewChange,
+      filters,
+      onFilters: setFilters,
+      onClearFilters: handleClearFilters,
+      className: 'max-h-full flex-1',
+    }),
     [
       effectiveAssets,
       filters,
@@ -3701,6 +3671,8 @@ export function LibrarySurface({
           relationships={relationships}
           postReleaseBundle={postReleaseBundle}
           onApprovalStatusChange={handleApprovalStatusChange}
+          onVisibilityChange={changeVisibility}
+          savingVisibility={savingVisibilityIds}
           onShareChange={handleShareChange}
         />
       </MediaViewer.LibraryMediaViewerScope>
@@ -3717,6 +3689,8 @@ export function LibrarySurface({
       handleArtworkUploaded,
       handleAudioUploaded,
       handleShareChange,
+      changeVisibility,
+      savingVisibilityIds,
       handleTogglePreview,
       mediaViewer.open,
       playingPreviewId,

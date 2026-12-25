@@ -74,7 +74,8 @@ def diagnose_design_ratchet(worktree: Path, source: str, target: str, target_bra
 
 def run_design_ratchet(worktree: Path, target_branch: str, *, sh, log):
     return sh(["node", DESIGN_RATCHET_CLI], cwd=worktree, log=log,
-              env={**os.environ, "GITHUB_BASE_REF": target_branch})
+              env={**os.environ, "GITHUB_BASE_REF": target_branch,
+                   "DESIGN_RATCHET_MERGE_BASE": ""})
 
 
 def repair(lane, host, pr, worktree, log, receipt, boundary, charge):

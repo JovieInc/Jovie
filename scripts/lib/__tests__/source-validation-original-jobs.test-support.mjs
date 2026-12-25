@@ -15,23 +15,18 @@ import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-e
 import { withLockfileSourceProof } from './source-validation-lockfile-proof.test-support.mjs';
 import {
   BASE_PROOF,
-  CHECKOUT_UNIT,
   DISK_READ_GUARD,
-  FETCH_HEAD,
   MQ_PARITY_SCOPE,
   MQ_PARITY_TOOLS,
-  PREPARE_MERGED,
-  PRESERVE_MERGED,
   PRODUCT_SCREENSHOTS,
   QUEUE_TWIN_STEPS,
   REMAINING_TWIN,
   SCRIPTS_TYPECHECK_TWIN,
-  SETUP_MERGED_BROWSERS,
-  SETUP_MERGED_DEPS,
   SETUP_NODE,
   SETUP_PLAYWRIGHT,
   SETUP_PLAYWRIGHT_AFTER_UNITS,
   SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
+  STORYBOOK_PR_STEPS,
   TWIN_TSC_HOUR,
   TWIN_TSC_RESTORE,
   TYPECHECK_TWIN,
@@ -63,10 +58,10 @@ import {
   RESTORE_SOURCE_GENERATION,
 } from './source-validation-source-generation.test-support.mjs';
 import {
-  ensureMergedReuseGate,
   isPlaywrightWarmMovedToContracts,
   normalizeDiskReadStep,
   normalizeReuseStep,
+  normalizeUnit4x4ReuseGate,
   normalizeWebPartition,
   withVitestBudget,
 } from './source-validation-unit-step-normalize.test-support.mjs';
@@ -105,44 +100,6 @@ function normalizeSetupNodeStep(step, opts = {}) {
   }
   return next;
 }
-/**
- * CI-28: drop the unit 4/4 exception that kept checkout/fetch/guards live on
- * metadata reuse. Transform baseline forms to the gated shape for deepEqual.
- * @param {Step} step
- * @param {{ requireCi28?: boolean }} [opts]
- */
-function normalizeUnit4x4ReuseGate(step, opts = {}) {
-  const name = step?.name;
-  let ifExpr = String(step.if ?? '');
-  if (name === CHECKOUT_UNIT || name === FETCH_HEAD) {
-    if (!ifExpr.includes("matrix.shard == '4/4'") && !opts.requireCi28) {
-      return step;
-    }
-    ifExpr = ifExpr
-      .replace(/\s*\|\|\s*matrix\.shard == '4\/4'/, '')
-      .replace(/matrix\.shard == '4\/4'\s*\|\|\s*/, '');
-    if (opts.requireCi28) {
-      assert.equal(ifExpr, "steps.reuse.outputs.reuse != 'true'");
-    }
-    return { ...step, if: ifExpr };
-  }
-  if (
-    name === PREPARE_MERGED ||
-    name === PRESERVE_MERGED ||
-    name === SETUP_MERGED_DEPS ||
-    name === SETUP_MERGED_BROWSERS ||
-    name === DISK_READ_GUARD
-  ) {
-    ifExpr = ensureMergedReuseGate(ifExpr);
-    if (opts.requireCi28) {
-      assert.match(ifExpr, /matrix\.shard == '4\/4'/);
-      assert.match(ifExpr, /steps\.reuse\.outputs\.reuse != 'true'/);
-    }
-    return { ...step, if: ifExpr };
-  }
-  return step;
-}
-
 /** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts] */
 function normalizeUnitJob(job, opts = {}) {
   return {
@@ -194,6 +151,32 @@ export function assertOriginalJobsRetained(current, baseline) {
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   withLockfileSourceProof(baseline.jobs.deterministic.steps);
+  // Require exactly the new blocking step when comparing against a base
+  // that predates the pending-artist walk. Keep all prior steps intact.
+  const baselineSteps = baseline.jobs.deterministic.steps;
+  const dashboard = 'Verify pending artist dashboard in Chromium';
+  if (!baselineSteps.some(step => step.name === dashboard)) {
+    const recovery = baselineSteps.findIndex(
+      step => step.name === 'Verify onboarding recovery browser behavior'
+    );
+    assert.ok(recovery > 0);
+    const pendingArtistStep = {
+      name: dashboard,
+      if: "(matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')",
+      'timeout-minutes': 5,
+      shell: 'bash',
+      env: { BASE_BRANCH: '${{ github.base_ref }}' },
+      run: [
+        'set -euo pipefail',
+        'changed_files="$(git diff --no-renames --name-only "origin/$BASE_BRANCH...HEAD")"',
+        'if grep -qE \'^apps/web/(lib/auth/|app/app/\\(shell\\)/|lib/onboarding/|scripts/pending-dashboard\\.|tests/e2e/helpers/golden-path-pending-dashboard\\.|lib/e2e/test-artist-visibility\\.)\' <<< "$changed_files"; then',
+        '  env -i HOME="$HOME" PATH="$PATH" CI=true PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-}" bash apps/web/scripts/pending-dashboard.sh',
+        'fi',
+        '',
+      ].join('\n'),
+    };
+    baselineSteps.splice(recovery, 0, pendingArtistStep);
+  }
   const linear = 'Require a Linear issue reference from trusted base';
   const extension = 'Verify changed Chrome extension';
   const hermeticity = 'Guard script tests against ambient GitHub inputs';
@@ -243,6 +226,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
     PRESERVE_SOURCE_GENERATION,
     RESTORE_SOURCE_GENERATION,
+    ...STORYBOOK_PR_STEPS,
   ]);
   const strip = job => ({
     ...job,
@@ -297,7 +281,8 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS ||
               name === PRESERVE_SOURCE_GENERATION ||
               name === RESTORE_SOURCE_GENERATION)) ||
-          (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
+          (id === 'coverage' && name === PRODUCT_SCREENSHOTS) ||
+          (id === 'a11y' && STORYBOOK_PR_STEPS.includes(name))) &&
         !kept.length &&
         added.length === 1;
       const intentionalRemoval = isScriptsTypecheckTwinRemoval(
@@ -349,7 +334,9 @@ export function assertOriginalJobsRetained(current, baseline) {
       if (name === SETUP_PLAYWRIGHT_AFTER_UNITS && id === 'unit') {
         assert.deepEqual(
           added.map(step =>
-            normalizeLatePlaywrightWebGate(step, { requireScriptsWebCut: true })
+            normalizeLatePlaywrightWebGate(step, {
+              requireScriptsWebCut: true,
+            })
           ),
           kept.map(step => normalizeLatePlaywrightWebGate(step)),
           `${id}: ${name}`

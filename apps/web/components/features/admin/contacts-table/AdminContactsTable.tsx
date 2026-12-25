@@ -23,11 +23,18 @@ import type {
   ContactEvidenceDecision,
   ContactEvidenceItem,
 } from '@/lib/contacts/certification';
-import { evidenceConfidenceLabel } from '@/lib/contacts/evidence-display';
+import {
+  evidenceConfidenceLabel,
+  humanize,
+} from '@/lib/contacts/evidence-display';
 import {
   type ContactLifecycleStage,
   getContactLifecycleStageLabel,
 } from '@/lib/contacts/lifecycle';
+import {
+  formatHandleForDisplay,
+  personDisplayName,
+} from '@/lib/contacts/person-display-name';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import {
@@ -86,13 +93,7 @@ interface ContactDetailResponse {
   readonly certification: ContactCertificationInspection;
 }
 
-export function humanize(value: string) {
-  if (value === 'dsp') return 'DSP artist identities';
-  if (value === 'catalog') return 'Releases, recordings & ISRCs';
-  if (value === 'stale') return 'Recertification required';
-  const label = value.replaceAll('_', ' ');
-  return label[0]?.toUpperCase() + label.slice(1);
-}
+export { humanize };
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -138,7 +139,8 @@ const ADMIN_CONTACT_COLUMNS = [
     header: 'Name',
     cell: ({ row }) => (
       <PersonCell
-        name={row.original.displayName ?? row.original.email ?? '—'}
+        name={personDisplayName(row.original)}
+        anonymous={!row.original.avatarUrl}
         avatarUrl={row.original.avatarUrl}
       />
     ),
@@ -151,10 +153,7 @@ const ADMIN_CONTACT_COLUMNS = [
   }),
   adminContactColumn.accessor('handle', {
     header: 'Handle',
-    cell: ({ getValue }) => {
-      const handle = getValue();
-      return handle ? `@${handle}` : '—';
-    },
+    cell: ({ getValue }) => formatHandleForDisplay(getValue()) ?? '—',
     size: 140,
   }),
   adminContactColumn.accessor('stage', {
@@ -194,7 +193,7 @@ export function EvidenceItemCard({
   return (
     <article
       className={cn(
-        'space-y-2 border-t border-subtle px-1 py-3 first:border-t-0',
+        'space-y-2 border-t border-subtle -mx-3 lg:-mx-4 lg:px-4 px-3 py-3 first:border-t-0',
         active && 'rounded-md bg-surface-1'
       )}
       aria-current={active ? 'true' : undefined}
@@ -419,12 +418,7 @@ function ContactDetailPanel({
       entityHeader={
         contact ? (
           <EntityHeader
-            title={
-              contact.displayName ??
-              contact.email ??
-              contact.handle ??
-              'Unknown'
-            }
+            title={personDisplayName(contact)}
             subtitle={contact.email ?? contact.handle ?? contact.dedupeKey}
             meta={
               <div className='flex items-center gap-2'>
@@ -479,14 +473,14 @@ function ContactDetailPanel({
         </DrawerSection>
       ) : null}
       {contact && !contact.network && !detail ? (
-        <p className='min-h-24 p-4 text-xs text-secondary-token'>
+        <p className='min-h-24 py-4 text-xs text-secondary-token'>
           Loading discovered evidence…
         </p>
       ) : null}
       {contact && certification ? (
         <>
           <DrawerSection title='Coverage' collapsible={false}>
-            <div className='grid grid-cols-4 gap-1 px-1 text-center text-xs'>
+            <div className='grid grid-cols-4 gap-1 text-center text-xs'>
               {(['confirmed', 'rejected', 'unresolved', 'stale'] as const).map(
                 key => (
                   <div key={key} className='rounded-md bg-surface-0 px-1 py-2'>
@@ -498,11 +492,13 @@ function ContactDetailPanel({
                 )
               )}
             </div>
-            <p className='px-1 pt-2 text-2xs text-tertiary-token'>
+            <p className='pt-2 text-2xs text-tertiary-token'>
               Checked:{' '}
-              {certification.coverage.sourceClassesChecked.join(', ') || 'none'}
+              {certification.coverage.sourceClassesChecked
+                .map(humanize)
+                .join(', ') || 'none'}
             </p>
-            <p className='px-1 text-2xs text-tertiary-token'>
+            <p className='text-pretty text-2xs text-tertiary-token'>
               Stale is a freshness warning and may overlap review decisions.
             </p>
           </DrawerSection>
@@ -523,7 +519,7 @@ function ContactDetailPanel({
             </DrawerSection>
           ))}
           <DrawerSection title='Lifecycle'>
-            <div className='flex gap-2 px-1 pb-2'>
+            <div className='flex gap-2 pb-2'>
               <Button
                 size='sm'
                 variant='secondary'
@@ -541,7 +537,7 @@ function ContactDetailPanel({
                 Mark Churned
               </Button>
             </div>
-            <ol className='space-y-2 px-1'>
+            <ol className='space-y-2'>
               {(detail?.timeline ?? []).map(entry => (
                 <li key={entry.id} className='text-xs text-secondary-token'>
                   {entry.fromStage

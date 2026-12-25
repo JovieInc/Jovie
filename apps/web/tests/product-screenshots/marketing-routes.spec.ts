@@ -6,6 +6,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { MARKETING_EXACT_PUBLIC_ROUTE_TARGETS } from '@/data/marketing';
 import { MARKETING_EXACT_ROUTE_VISUAL_QA_ENTRIES } from '@/lib/agent-os/visual-qa/coverage';
 import { SCREENSHOT_VIEWPORTS } from '@/lib/screenshots/registry';
+import { measureBufferedLayoutShifts } from '../helpers/cls-measurement';
 import {
   assertRegisteredQualityChecks,
   collectBrowserErrors,
@@ -216,7 +217,6 @@ test.describe('Marketing auth-entry prefetch boundary', () => {
     '/artist-notifications',
     '/smart-links',
     '/launch',
-    '/instant-merch',
   ]) {
     test(`auth-entry waits for visitor intent on ${route}`, async ({
       page,
@@ -247,7 +247,7 @@ test.describe('Marketing auth-entry prefetch boundary', () => {
         }
       });
       await page.setViewportSize(
-        ['/artist-profiles', '/instant-merch'].includes(route)
+        route === '/artist-profiles'
           ? { width: 390, height: 844 }
           : { width: 1440, height: 900 }
       );
@@ -294,7 +294,7 @@ test.describe('Public footer incremental content stability', () => {
       });
       try {
         const page = await context.newPage();
-        await page.goto('/values', { waitUntil: 'load' });
+        await page.goto('/about', { waitUntil: 'load' });
         const footer = page.getByTestId('marketing-footer');
         const originalTop = (await footer.boundingBox())?.y;
         expect(originalTop).toBeDefined();
@@ -331,162 +331,97 @@ test.describe('Public footer incremental content stability', () => {
   }
 });
 
-test.describe('Instant merch hero media stability', () => {
-  for (const width of [390, 1023, 1024, 1440]) {
-    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-      test(`preview arrival at ${width}px with ${reducedMotion} motion`, async ({
-        browser,
-        baseURL,
-      }, testInfo) => {
-        // Exercise the real server-rendered preview without hydration replacing
-        // the detached nodes. This is a deterministic sizing dependency probe;
-        // it does not assert what caused the original CI arrival timing.
+test.describe('UTM links hero panel stability', () => {
+  for (const width of [390, 768, 1024, 1440]) {
+    test(`share menu at ${width}px is final in the server HTML`, async ({
+      browser,
+      baseURL,
+    }) => {
+      // A client island that grew after load once pushed this hero copy
+      // (CLS 0.0686). The Share menu is server-rendered and has no client
+      // state, so the hero must lay out the same with and without scripts:
+      // the copy, the panel, the menu columns and the next band.
+      const measureAt = async (javaScriptEnabled: boolean) => {
         const context = await browser.newContext({
           baseURL,
           viewport: { width, height: 900 },
-          javaScriptEnabled: false,
-          reducedMotion,
+          javaScriptEnabled,
+          reducedMotion: 'reduce',
+          colorScheme: 'dark',
         });
         try {
           const page = await context.newPage();
-          const response = await page.goto('/instant-merch', {
+          const response = await page.goto('/product/utm-links', {
             waitUntil: 'load',
           });
           expect(response?.status()).toBe(200);
           await page.evaluate(() => document.fonts.ready);
-          const surface = page.getByTestId('chat-generation-artifact-surface');
-          const media = await surface.locator('..').elementHandle();
-          if (!media) throw new Error('Missing hero media wrapper');
-          const measure = async () => ({
-            media: await media.boundingBox(),
-            heading: await page.getByTestId('hero-heading').boundingBox(),
-            cta: await page
-              .getByTestId('instant-merch-primary-cta')
+          const showcase = page.getByTestId('share-menu-showcase');
+          await expect(showcase.getByRole('list')).toHaveCount(3);
+          return {
+            copy: await page
+              .getByRole('heading', { level: 1, name: 'UTM links' })
               .boundingBox(),
-            following: await page
-              .getByTestId('marketing-section-how-it-works')
+            panel: await page.getByTestId('utm-links-panel').boundingBox(),
+            menus: await Promise.all(
+              (await showcase.getByRole('list').all()).map(menu =>
+                menu.boundingBox()
+              )
+            ),
+            footer: await page
+              .locator('footer, [role="contentinfo"]')
+              .first()
               .boundingBox(),
-          });
-          const complete = await measure();
-          const images = await surface.locator('img').elementHandles();
-          expect(images).toHaveLength(3);
-          for (const image of images) {
-            await image.evaluate(element => {
-              const marker = document.createComment('merch-image');
-              element.before(marker);
-              (element as Element & { restoreMarker?: Comment }).restoreMarker =
-                marker;
-              element.remove();
-            });
-          }
-          expect(
-            await measure(),
-            'image arrival must not change layout'
-          ).toEqual(complete);
-          for (const image of images) {
-            await image.evaluate(element => {
-              const marker = (element as Element & { restoreMarker?: Comment })
-                .restoreMarker;
-              if (!marker) throw new Error('Missing image restore marker');
-              marker.replaceWith(element);
-            });
-          }
-          let partial = complete;
-          if (width >= 1024) {
-            const preview = await surface.elementHandle();
-            if (!preview) throw new Error('Missing merch preview');
-            await preview.evaluate(element => element.remove());
-            partial = await measure();
-            await media.evaluate(
-              (element, child) => element.append(child),
-              preview
-            );
-            expect(partial, 'desktop media must reserve its grid cell').toEqual(
-              complete
-            );
-          }
-          expect(await measure(), 'restored preview geometry').toEqual(
-            complete
-          );
-          expect(
-            await page.evaluate(
-              () => document.documentElement.scrollWidth - innerWidth
-            )
-          ).toBeLessThanOrEqual(1);
-          await testInfo.attach('hero-media-geometry', {
-            body: JSON.stringify({ width, reducedMotion, complete, partial }),
-            contentType: 'application/json',
-          });
-          await testInfo.attach('hero-media-render', {
-            body: await page.screenshot({ animations: 'disabled' }),
-            contentType: 'image/png',
-          });
+          };
         } finally {
           await context.close();
         }
-      });
-    }
+      };
+
+      const serverOnly = await measureAt(false);
+      expect(
+        await measureAt(true),
+        'scripts must not change hero layout'
+      ).toEqual(serverOnly);
+    });
   }
 });
 
-test.describe('UTM links hero panel stability', () => {
-  for (const width of [390, 768, 1024, 1440]) {
-    test(`builder arrival at ${width}px keeps the hero still`, async ({
-      browser,
-      baseURL,
-    }) => {
-      // CI saw utm-links-panel grow 424px -> 775px about 370ms after load
-      // and push the hero copy (CLS 0.0686). Deterministic probe: with the
-      // server render only, take the builder out (an island that has not
-      // painted yet) and require the copy, the panel and the next band to
-      // keep their geometry.
-      const context = await browser.newContext({
-        baseURL,
-        viewport: { width, height: 900 },
-        javaScriptEnabled: false,
-        reducedMotion: 'reduce',
-      });
-      try {
-        const page = await context.newPage();
-        const response = await page.goto('/product/utm-links', {
-          waitUntil: 'load',
-        });
+test.describe('Narrow product hero reservations', () => {
+  for (const route of [
+    APP_ROUTES.PRODUCT_ISRC,
+    APP_ROUTES.PRODUCT_LINK_ANALYTICS,
+  ]) {
+    for (const width of [320, 390, 1440]) {
+      test(`${route} follows its rendered rows at ${width}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const response = await page.goto(route, { waitUntil: 'load' });
         expect(response?.status()).toBe(200);
+        expect(new URL(page.url()).pathname).toBe(route);
         await page.evaluate(() => document.fonts.ready);
-        const measure = async () => ({
-          copy: await page
-            .getByRole('heading', { level: 1, name: 'UTM links' })
-            .boundingBox(),
-          panel: await page.getByTestId('utm-links-panel').boundingBox(),
-          footer: await page
-            .locator('footer, [role="contentinfo"]')
-            .first()
-            .boundingBox(),
+        const media = page.locator('.marketing-feature-hero__media');
+        await expect(
+          media.locator('.marketing-feature-hero__panel')
+        ).toBeVisible();
+        const { cls } = await measureBufferedLayoutShifts(page);
+        expect(cls).toBeLessThanOrEqual(0.05);
+        // The first chunk needs a floor. Once streamed, the rows themselves
+        // own the height, including when another font wraps a label differently.
+        const heights = await media.evaluate(shell => {
+          const height = () => shell.getBoundingClientRect().height;
+          const rendered = height();
+          const children = Array.from(shell.childNodes);
+          shell.replaceChildren();
+          const reserved = height();
+          shell.replaceChildren(...children);
+          shell.removeAttribute('data-hero-media');
+          return { rendered, reserved, natural: height() };
         });
-        const complete = await measure();
-        const builder = await page.getByTestId('utm-builder').elementHandle();
-        if (!builder) throw new Error('Missing UTM builder');
-        await builder.evaluate(element => {
-          const marker = document.createComment('utm-builder');
-          element.before(marker);
-          (element as Element & { restoreMarker?: Comment }).restoreMarker =
-            marker;
-          element.remove();
-        });
-        expect(
-          await measure(),
-          'builder arrival must not change hero layout'
-        ).toEqual(complete);
-        await builder.evaluate(element => {
-          const marker = (element as Element & { restoreMarker?: Comment })
-            .restoreMarker;
-          if (!marker) throw new Error('Missing builder restore marker');
-          marker.replaceWith(element);
-        });
-        expect(await measure(), 'restored builder geometry').toEqual(complete);
-      } finally {
-        await context.close();
-      }
-    });
+        expect(heights.reserved).toBeGreaterThan(0);
+        expect(heights.rendered).toBe(heights.natural);
+      });
+    }
   }
 });

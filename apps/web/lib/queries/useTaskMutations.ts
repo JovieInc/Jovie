@@ -8,6 +8,7 @@ import {
   moveTask,
   updateTask,
 } from '@/app/app/(shell)/dashboard/tasks/task-actions';
+import { isWaitingTask } from '@/lib/inbox/waiting';
 import {
   applyTaskBoardMove,
   applyTaskListMove,
@@ -26,7 +27,7 @@ import { queryKeys } from './keys';
 
 type TaskStatsStatusKey = Exclude<
   keyof TaskStats,
-  'activeTodoCount' | 'newActiveTodoCount'
+  'activeTodoCount' | 'newActiveTodoCount' | 'waitingTaskCount'
 >;
 type TaskListCacheEntry = readonly [
   readonly unknown[],
@@ -249,53 +250,30 @@ function getOptimisticCompletedAt(
   return nextStatus === 'done' ? (task?.completedAt ?? new Date()) : null;
 }
 
-function updateTaskStatsForStatusChange(
+// A deletion has no next status. Reassignments can change who is waiting
+// without moving the task between columns.
+function updateTaskStats(
   stats: TaskStats,
-  previousStatus: TaskView['status'],
-  nextStatus: TaskView['status']
+  previous: TaskView,
+  nextStatus?: TaskView['status'],
+  assigneeKind = previous.assigneeKind
 ): TaskStats {
-  const previousStatusKey = toTaskStatsStatusKey(previousStatus);
-  const nextStatusKey = toTaskStatsStatusKey(nextStatus);
+  const counts = { ...stats };
+  const from = toTaskStatsStatusKey(previous.status);
+  counts[from] = Math.max(0, counts[from] - 1);
+  if (nextStatus) counts[toTaskStatsStatusKey(nextStatus)] += 1;
 
-  const previousStatusCount = Math.max(0, stats[previousStatusKey] - 1);
-  const nextStatusCount =
-    previousStatusKey === nextStatusKey
-      ? previousStatusCount + 1
-      : stats[nextStatusKey] + 1;
-
-  const resolveCount = (key: keyof TaskStats): number => {
-    if (previousStatusKey === key) return previousStatusCount;
-    if (nextStatusKey === key) return nextStatusCount;
-    return stats[key];
-  };
-
+  const nowWaiting =
+    nextStatus && isWaitingTask({ status: nextStatus, assigneeKind });
   return {
-    ...stats,
-    [previousStatusKey]: previousStatusCount,
-    [nextStatusKey]: nextStatusCount,
-    activeTodoCount:
-      resolveCount('backlog') +
-      resolveCount('todo') +
-      resolveCount('inProgress'),
-  };
-}
-
-function updateTaskStatsForDeletion(
-  stats: TaskStats,
-  previousStatus: TaskView['status']
-): TaskStats {
-  const previousStatusKey = toTaskStatsStatusKey(previousStatus);
-  const previousStatusCount = Math.max(0, stats[previousStatusKey] - 1);
-
-  return {
-    ...stats,
-    [previousStatusKey]: previousStatusCount,
-    activeTodoCount:
-      (previousStatusKey === 'backlog' ? previousStatusCount : stats.backlog) +
-      (previousStatusKey === 'todo' ? previousStatusCount : stats.todo) +
-      (previousStatusKey === 'inProgress'
-        ? previousStatusCount
-        : stats.inProgress),
+    ...counts,
+    waitingTaskCount: Math.max(
+      0,
+      stats.waitingTaskCount -
+        Number(isWaitingTask(previous)) +
+        (nowWaiting ? 1 : 0)
+    ),
+    activeTodoCount: counts.backlog + counts.todo + counts.inProgress,
   };
 }
 
@@ -365,16 +343,17 @@ function patchMovedTaskStatsIfNeeded(
 
     queryClient.setQueryData(
       queryKey,
-      updateTaskStatsForStatusChange(stats, previousTask.status, nextStatus)
+      updateTaskStats(stats, previousTask, nextStatus)
     );
   }
 }
 
-export function useCreateTaskMutation() {
+export function useCreateTaskMutation(onError: () => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (data: CreateTaskInput) => createTask(data),
+    onError,
     onSuccess: async () => {
       await invalidateTaskQueries(queryClient);
     },
@@ -466,7 +445,7 @@ export function useUpdateTaskMutation() {
         });
       }
 
-      if (previousTask && data.status) {
+      if (previousTask && (data.status || data.assigneeKind)) {
         for (const [queryKey, stats] of snapshot.previousStatsEntries) {
           if (!stats) {
             continue;
@@ -474,10 +453,11 @@ export function useUpdateTaskMutation() {
 
           queryClient.setQueryData(
             queryKey,
-            updateTaskStatsForStatusChange(
+            updateTaskStats(
               stats,
-              previousTask.status,
-              data.status
+              previousTask,
+              data.status ?? previousTask.status,
+              data.assigneeKind
             )
           );
         }
@@ -620,7 +600,7 @@ export function useDeleteTaskMutation() {
 
           queryClient.setQueryData(
             queryKey,
-            updateTaskStatsForDeletion(stats, previousTask.status)
+            updateTaskStats(stats, previousTask)
           );
         }
       }

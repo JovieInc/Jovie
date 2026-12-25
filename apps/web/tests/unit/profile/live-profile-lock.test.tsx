@@ -227,13 +227,16 @@ describe('live public profile lock', () => {
         .getByTestId('public-profile-layout-shell')
         .querySelector('.public-profile-layout-compact-slot') as HTMLElement
     );
-    // JOV-14241: empty Events is omitted from the dock.
-    for (const label of ['Home', 'Music', 'About', 'Menu']) {
+    // JOV-14241: empty Events is omitted from the tab strip. JOV-17936: this
+    // artist has no releases and no streaming links, so Music is omitted too.
+    for (const label of ['Home', 'About', 'Menu']) {
       expect(compact.getByRole('button', { name: label })).toBeInTheDocument();
     }
-    expect(
-      compact.queryByRole('button', { name: 'Events' })
-    ).not.toBeInTheDocument();
+    for (const label of ['Events', 'Music']) {
+      expect(
+        compact.queryByRole('button', { name: label })
+      ).not.toBeInTheDocument();
+    }
 
     // Credits live in the overflow menu, not as a raw control in the shell.
     fireEvent.click(compact.getByRole('button', { name: 'Menu' }));

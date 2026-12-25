@@ -1,18 +1,11 @@
 /** Shared Data Access for Smart Link Pages (`/{username}/{slug}` and `/sounds`). */
 
-import {
-  and,
-  sql as drizzleSql,
-  eq,
-  gt,
-  isNotNull,
-  isNull,
-  or,
-} from 'drizzle-orm';
+import { and, sql as drizzleSql, eq, isNotNull, isNull } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { sanitizeCacheTags } from '@/lib/cache/tags';
 import { db, doesColumnExist, withRetry } from '@/lib/db';
+import { readWithOptionalColumns } from '@/lib/db/optional-column-read';
 import { QUERY_TIMEOUTS } from '@/lib/db/query-timeout';
 import { users } from '@/lib/db/schema/auth';
 import {
@@ -26,6 +19,7 @@ import {
   recordingArtists,
   releaseArtists,
 } from '@/lib/db/schema/content';
+import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { promoDownloads } from '@/lib/db/schema/promo-downloads';
 import {
@@ -449,55 +443,38 @@ export interface CachedContentData {
  */
 const fetchCreatorByUsername = async (usernameNormalized: string) => {
   return await withSmartLinkReadRetry(async () => {
-    // Columns added after the oldest supported creator_profiles schema.
-    // Gate each on information_schema so environments that predate their
-    // migration don't fail with 42703 ("Failed query: ... does not exist")
-    // (JOV-4394). doesColumnExist is TTL-cached, so the parallel checks are
-    // effectively free after first load.
     const optionalColumns = [
       {
         key: 'settings',
-        name: 'settings',
-        ref: creatorProfiles.settings,
+        name: creatorProfiles.settings.name,
         fallback: {},
       },
       {
         key: 'spotifyUrl',
-        name: 'spotify_url',
-        ref: creatorProfiles.spotifyUrl,
+        name: creatorProfiles.spotifyUrl.name,
         fallback: null,
       },
       {
         key: 'appleMusicUrl',
-        name: 'apple_music_url',
-        ref: creatorProfiles.appleMusicUrl,
+        name: creatorProfiles.appleMusicUrl.name,
         fallback: null,
       },
       {
         key: 'youtubeUrl',
-        name: 'youtube_url',
-        ref: creatorProfiles.youtubeUrl,
+        name: creatorProfiles.youtubeUrl.name,
         fallback: null,
       },
       {
         key: 'musicbrainzId',
-        name: 'musicbrainz_id',
-        ref: creatorProfiles.musicbrainzId,
+        name: creatorProfiles.musicbrainzId.name,
         fallback: null,
       },
       {
         key: 'isClaimed',
-        name: 'is_claimed',
-        ref: creatorProfiles.isClaimed,
+        name: creatorProfiles.isClaimed.name,
         fallback: true,
       },
     ] as const;
-
-    const availability = await Promise.all(
-      optionalColumns.map(column =>
-        doesColumnExist('creator_profiles', column.name)
-      )
-    );
 
     const smartLinkCreatorSelect = {
       id: creatorProfiles.id,
@@ -515,18 +492,36 @@ const fetchCreatorByUsername = async (usernameNormalized: string) => {
       isPublic: creatorProfiles.isPublic,
     };
     const fallbacks: Record<string, unknown> = {};
-    optionalColumns.forEach((column, index) => {
-      if (!availability[index]) {
-        delete (smartLinkCreatorSelect as Record<string, unknown>)[column.key];
-        fallbacks[column.key] = column.fallback;
-      }
-    });
+    const selectCreator = () =>
+      db
+        .select(smartLinkCreatorSelect)
+        .from(creatorProfiles)
+        .where(eq(creatorProfiles.usernameNormalized, usernameNormalized))
+        .limit(1);
 
-    const [creator] = await db
-      .select(smartLinkCreatorSelect)
-      .from(creatorProfiles)
-      .where(eq(creatorProfiles.usernameNormalized, usernameNormalized))
-      .limit(1);
+    const [creator] = await readWithOptionalColumns(
+      'creator_profiles',
+      optionalColumns.map(column => column.name),
+      selectCreator,
+      async () => {
+        const availability = await Promise.all(
+          optionalColumns.map(column =>
+            doesColumnExist('creator_profiles', column.name)
+          )
+        );
+
+        optionalColumns.forEach((column, index) => {
+          if (!availability[index]) {
+            delete (smartLinkCreatorSelect as Record<string, unknown>)[
+              column.key
+            ];
+            fallbacks[column.key] = column.fallback;
+          }
+        });
+
+        return selectCreator();
+      }
+    );
 
     if (!creator) return null;
 
@@ -912,41 +907,40 @@ function rehydrateContent(
   };
 }
 
-/**
- * Soft presence check for a genuinely upcoming release: a non-deleted row that
- * is not public-eligible yet AND has a future release or reveal date. Used to
- * convert 404s into alerts opt-in (JOV-3682). Orphans (drafts, past-dated rows
- * that never became eligible, stale duplicates) resolve to null so the route
- * returns a real 404 instead of a misleading "Coming soon" page. Does not leak
- * draft status beyond title + existence; deleted rows resolve to null.
- */
+// Only an explicit Public setting may disclose existence. Never select
+// unreleased titles for the placeholder, including metadata and alias probes.
 export async function getUnpublishedReleasePresence(
   creatorProfileId: string,
   slug: string,
   options: { readonly onError?: 'return-null' | 'throw' } = {}
-): Promise<{ readonly title: string } | null> {
+) {
   try {
     const [row] = await db
-      .select({
-        title: discogReleases.title,
-        status: discogReleases.status,
-      })
+      .select({ id: discogReleases.id })
       .from(discogReleases)
+      .innerJoin(
+        libraryAssetApprovalStatuses,
+        and(
+          eq(
+            libraryAssetApprovalStatuses.creatorProfileId,
+            discogReleases.creatorProfileId
+          ),
+          eq(
+            libraryAssetApprovalStatuses.assetId,
+            drizzleSql`${discogReleases.id}::text`
+          ),
+          eq(libraryAssetApprovalStatuses.profileVisibility, 'visible')
+        )
+      )
       .where(
         and(
           eq(discogReleases.creatorProfileId, creatorProfileId),
           eq(discogReleases.slug, slug),
-          isNull(discogReleases.deletedAt),
-          or(
-            gt(discogReleases.releaseDate, drizzleSql`NOW()`),
-            gt(discogReleases.revealDate, drizzleSql`NOW()`)
-          )
+          isNull(discogReleases.deletedAt)
         )
       )
       .limit(1);
-
-    if (!row) return null;
-    return { title: row.title };
+    return row ? { title: '' } : null;
   } catch (error) {
     logger.error(
       'Failed unpublished release presence check',

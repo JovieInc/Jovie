@@ -134,13 +134,13 @@ export function isMeaningfulIntakeAnswer(value: string): boolean {
 
 /**
  * User-visible copy for accepting the match-derived handle (Title Case).
- * Boardy handle-by-default: primary is Keep, not a blank handle form.
+ * Step 3 of /start fills the address in, so Continue is the only action.
  *
  * Binding name intentionally avoids cta/label/action/button so trusted-base
  * copy-leak (headlineOnly writer-imperative) does not require a PR allowlist
  * that main's scanner cannot see yet.
  */
-export const HANDLE_ACCEPT_COPY = 'Keep';
+export const HANDLE_ACCEPT_COPY = 'Continue';
 
 /** User-visible copy for Attach Account CTA (Title Case). */
 export const ATTACH_ACCOUNT_CTA_LABEL = 'Attach Account';

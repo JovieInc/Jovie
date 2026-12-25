@@ -34,6 +34,8 @@ export async function callTestAccountLease({
   }
   const response = await fetchImpl(url, {
     method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
     headers: {
       authorization: `Bearer ${secret}`,
       'content-type': 'application/json',
@@ -60,7 +62,6 @@ export interface TestAccountLeaseFlags {
   readonly run?: string;
   readonly purpose?: string;
   readonly 'ttl-hours'?: string;
-  readonly inbox?: boolean;
   readonly lease?: string;
   readonly token?: string;
 }
@@ -79,7 +80,6 @@ export function leaseRequestBody(
       runId: flags.run,
     };
     if (flags.purpose) body.purpose = flags.purpose;
-    if (flags.inbox) body.inbox = true;
     if (flags['ttl-hours'] !== undefined) {
       const ttl = Number(flags['ttl-hours']);
       if (!Number.isFinite(ttl))

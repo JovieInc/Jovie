@@ -336,6 +336,26 @@ describe('DashboardNav route warming', () => {
     runtimeUpdateState.available = false;
   });
 
+  it('moves selection from Chat to Home before the route commits', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
+    const { container } = renderDashboardNav({
+      renderFn: render,
+      headerOwnsInbox: true,
+      penRail: true,
+    });
+    const chat = screen.getByRole('link', { name: 'Chat' });
+    expect(chat).toHaveClass('bg-sidebar-accent-active');
+    const home = container.querySelector<HTMLAnchorElement>(
+      'a[data-navigation-item-id="home"]'
+    )!;
+    fireEvent.click(home);
+    expect(chat).toHaveAttribute('aria-current', 'page');
+    expect([...container.querySelectorAll('[data-nav-highlighted]')]).toEqual([
+      home,
+    ]);
+    expect(chat).not.toHaveClass('bg-sidebar-accent-active');
+  });
+
   it('labels the rail Home bell with a qualified accessible name', () => {
     const view = renderDashboardNav({
       renderFn: render,
@@ -371,4 +391,17 @@ it('keeps direct Chat access above the existing Pen rail destinations', () => {
   ).toEqual(['chat', 'home', 'tasks', 'library', 'audience', 'presence']);
   expect(screen.queryByRole('button', { name: 'Search Jovie' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
+});
+
+it('keeps one row pitch from Chat into the Pen rail places (JOV-16959)', () => {
+  renderDashboardNav({
+    renderFn: render,
+    headerOwnsInbox: true,
+    penRail: true,
+  });
+  const places = document
+    .querySelector('[data-nav-section]')
+    ?.closest('[data-sidebar="group-content"]');
+  expect(places).toHaveClass('pt-0');
+  expect(places).not.toHaveClass('pt-2');
 });

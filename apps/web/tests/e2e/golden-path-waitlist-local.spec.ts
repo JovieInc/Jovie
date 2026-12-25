@@ -12,8 +12,6 @@ test.use({
 
 type StreamChunk = Record<string, unknown>;
 
-const COMPOSER_TEXTAREA = '[aria-label="Chat Message Input"]';
-
 function uiStreamBody(chunks: readonly StreamChunk[]) {
   return `${chunks.map(chunk => `data: ${JSON.stringify(chunk)}\n\n`).join('')}data: [DONE]\n\n`;
 }
@@ -299,10 +297,8 @@ test.describe('local seeded waitlist golden path', () => {
     await page.goto('/start', { waitUntil: 'domcontentloaded' });
     await waitForHydration(page);
     await capture(page, testInfo, 'golden-path-02-signed-up-start');
-    await page
-      .locator(COMPOSER_TEXTAREA)
-      .fill('Golden Path Artist has a release in three weeks.');
-    await page.getByRole('button', { name: 'Send message' }).click();
+    // A blank /start opens the Who are you? step (JOV-17962).
+    await page.getByTestId('onboarding-who-scratch').click();
     await expect(
       page.getByRole('heading', { name: "You're on the list" })
     ).toBeVisible({

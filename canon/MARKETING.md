@@ -190,7 +190,7 @@ not lines, and restrained color. Mockups read as a real pro tool at true scale.
 Design intent. This does not claim the current build is finished.
 
 The opening hero is full-bleed and 100vh, header included: no inset card and
-no rounded corners. The header is minimal: a 28px Jovie O on the left, Sign
+no rounded corners. The header is minimal: the Jovie name alone on the left, Sign
 in on the right. The central name/handle input is the focus. The headline
 is the homepage H1 above.
 

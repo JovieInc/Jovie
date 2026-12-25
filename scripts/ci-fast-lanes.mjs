@@ -643,9 +643,9 @@ export const SOURCE_GUARDS = Object.freeze([
     // 44 merge groups on 2026-11-10) and queue-drift-guards --check (a baseline with no combine semantic).
     // Also runs hermetic-ci-guard: live network, unpinned tools, floating runner images,
     // unprovisioned toolchains, shared temp state, unseeded randomness and dependency skew (.claude/rules/hermetic-ci.md).
-    command: `node ${shellQuote(fileURLToPath(new URL('./external-api-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./model-id-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./metric-owners-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./ai-call-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./cost-hotpath-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./subscription-cli-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./price-literal-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./entitlement-gate-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./wall-clock-test-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./hermetic-ci-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./workflow-dependency-skew-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./lib/queue-drift-guards.mjs', import.meta.url)))} --check && python3 ${shellQuote(fileURLToPath(new URL('./lanes/model_pools.py', import.meta.url)))} check`,
+    command: `node ${shellQuote(fileURLToPath(new URL('./external-api-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./model-id-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./metric-owners-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./ai-call-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./cost-hotpath-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./subscription-cli-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./price-literal-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./item-address-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./entitlement-gate-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./wall-clock-test-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./hermetic-ci-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./workflow-dependency-skew-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./lib/queue-drift-guards.mjs', import.meta.url)))} --check && python3 ${shellQuote(fileURLToPath(new URL('./lanes/model_pools.py', import.meta.url)))} check`,
     inputs:
-      /(?:\.(?:ts|tsx|js|mjs|cjs|mts|cts|py|sh|bash|ya?ml)$|^packages\/api-client\/providers\.json$|^apps\/web\/lib\/email\/stream-registry\.json$|^scripts\/lib\/(?:external-api-guard|mail-send-guard)\.|^scripts\/lib\/subscription-cli-guard\.json$|^scripts\/lib\/(?:price-literal-guard|entitlement-gate-guard|wall-clock-test-guard|hermetic-ci-guard|cost-hotpath-guard|sparse-checkout-handwritten)\.ratchet\.json$|^(?:apps\/web\/)?vercel\.json$|^scripts\/(?:lanes|hyperagent)\/[^/]+\.json$|^scripts\/backlog-orchestrator\/config\/model-registry\.json$|^ops\/(?:models\/task-registry|registry\/capacity)\.json$|^ops\/agents\/|^canon\/metrics\.json$|^scripts\/company-guards\/metric-owners-baseline\.json$|baseline[^/]*\.json$|\.baseline\/)/u,
+      /(?:\.(?:ts|tsx|js|jsx|mjs|cjs|mts|cts|swift|py|sh|bash|ya?ml)$|^packages\/api-client\/providers\.json$|^apps\/web\/lib\/email\/stream-registry\.json$|^scripts\/lib\/(?:external-api-guard|mail-send-guard)\.|^scripts\/lib\/subscription-cli-guard\.json$|^scripts\/lib\/(?:item-address-guard|price-literal-guard|entitlement-gate-guard|wall-clock-test-guard|hermetic-ci-guard|cost-hotpath-guard|sparse-checkout-handwritten)\.ratchet\.json$|^(?:apps\/web\/)?vercel\.json$|^scripts\/(?:lanes|hyperagent)\/[^/]+\.json$|^scripts\/backlog-orchestrator\/config\/model-registry\.json$|^ops\/(?:models\/task-registry|registry\/capacity)\.json$|^ops\/agents\/|^canon\/metrics\.json$|^scripts\/company-guards\/metric-owners-baseline\.json$|baseline[^/]*\.json$|\.baseline\/)/u,
     prOnly: false, // metric-owners-guard: one computing owner per metric in canon/metrics.json (JOV-16610).
   }),
   Object.freeze({
@@ -3022,19 +3022,20 @@ export async function runStructural(opts = {}) {
   // Script contracts run with the operations lane, but they also read web and
   // docs sources. Without operations, run the ones whose derived imports/reads
   // the diff touches (#20922 reddened main through rubric.test.mjs).
-  // Landing events (push to main, merge groups) validate the exact tree the
-  // PR fleet judges. Aff PR script-contracts uses dependency selection
-  // (toolchain-only full); repo-wide ratchets that scan dynamically
-  // (git ls-files + whole-repo scans) can miss on that PR path. #25864's
-  // apps/ios-only landing carried a wall-clock assertion that kept every
-  // open PR's merged-tree guard red for ~53h while main's own push stayed
-  // green (JOV-13095). On landing events run the full lists too, so the
-  // break reds main/merge-group, not PRs on stale heads (JOV-16231).
-  const landingEvent = event === 'push' || event === 'merge_group';
+  // Dynamic repo-wide reads escape dependency selection (JOV-16231). Run
+  // full lists on landing and its merged PR shards. Nested contract tests
+  // inherit ONLY_STRUCTURAL but the outer runner consumes the shard spec.
+  const shardSpec = process.env.CI_FAST_STRUCTURAL_SHARD;
+  const fullScriptContracts =
+    event === 'push' ||
+    event === 'merge_group' ||
+    (event === 'pull_request' &&
+      process.env.CI_FAST_ONLY_STRUCTURAL === 'true' &&
+      Boolean(shardSpec));
   const dependentScriptTests =
     selected.has('operations') || !changed?.length
       ? []
-      : landingEvent
+      : fullScriptContracts
         ? SCRIPT_CONTRACT_NODE_TESTS
         : testsAffectedBy(SCRIPT_CONTRACT_NODE_TESTS, changed, REPO_ROOT);
   const allParts = [
@@ -3068,7 +3069,7 @@ export async function runStructural(opts = {}) {
     // The vitest half of the script contracts (workspace-scripts project:
     // wall-clock ratchet, copy inventory, ...) is otherwise operations-only.
     // Reuse the same command operations runs; operations still runs it once.
-    ...(landingEvent && !selected.has('operations')
+    ...(fullScriptContracts && !selected.has('operations')
       ? [SCRIPT_CONTRACT_VITEST_COMMAND]
       : []),
     ...(selected.has('operations') ? operationsParts : []),
@@ -3144,7 +3145,6 @@ export async function runStructural(opts = {}) {
   // the pool; the union of shards is exactly the unsharded pool (pinned by
   // the runner's contract suite). Consumed like the split modes so a nested
   // contract run never inherits the filter.
-  const shardSpec = process.env.CI_FAST_STRUCTURAL_SHARD;
   delete process.env.CI_FAST_STRUCTURAL_SHARD;
   const parts = shardSpec
     ? selectStructuralShard(lanesGroupParts, shardSpec)

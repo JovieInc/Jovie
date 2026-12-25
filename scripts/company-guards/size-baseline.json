@@ -271,8 +271,6 @@
   "apps/web/components/providers/QueryProvider.test.tsx": 543,
   "apps/web/components/shell/EntityPopover.test.tsx": 513,
   "apps/web/components/shell/EntityPopover.tsx": 782,
-  "apps/web/components/shell/HeaderSearchSurface.test.tsx": 568,
-  "apps/web/components/shell/HeaderSearchSurface.tsx": 648,
   "apps/web/components/shell/PillSearch.tsx": 559,
   "apps/web/components/shell/ShellDropdown.tsx": 899,
   "apps/web/components/shell/SidebarThreadsSection.test.tsx": 704,

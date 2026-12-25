@@ -1,7 +1,5 @@
 import { Buffer } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import {
   type APIRequestContext,
   expect,
@@ -20,7 +18,6 @@ import {
   PRODCERT_ADMIN_READBACK_EMAIL,
   PRODCERT_CHAT_HEALTH_CANARY_EMAIL,
 } from '@/lib/synthetic/prodcert-identities';
-import { fillControlledInputUntilEnabled } from '../helpers/auth';
 import { openAuthEmailStep } from '../helpers/auth-email-step';
 import {
   type FirstDashboardReceiptSample,
@@ -36,7 +33,12 @@ import {
 } from '../helpers/vercel-preview';
 import { deleteSyntheticChats } from './helpers/synthetic-chat-cleanup';
 import { assertSidebarClickNavigation } from './utils/dashboard-click-navigation';
+import { assertOnboardingFirstReply } from './utils/onboarding-first-reply';
 import { primeOriginBoundVercelBypass } from './utils/prime-vercel-bypass';
+import {
+  requireReturningArtist,
+  verifyAudienceConsent,
+} from './utils/prod-cert-audience';
 import { assertChatResponseOk } from './utils/prod-cert-chat-response';
 import { assertProdCertCheckoutEntry } from './utils/prod-cert-checkout-entry';
 import {
@@ -110,44 +112,12 @@ recordCertCapabilities({
   chat: ['composer-ready', 'first-reply'],
   checkout: ['checkout-entry-renders', 'fresh-user-checkout-entry'],
 });
-/** Saved signed-in session for the chat cert test (serial same-worker). */
-let signedInStatePath: string | null = null;
 
 /** Run tag shared by the fresh-user address and the edit-readback marker. */
 function runTag(): string {
   return process.env.GITHUB_RUN_ID
     ? `${process.env.GITHUB_RUN_ID}${process.env.GITHUB_RUN_ATTEMPT ?? '1'}`
     : `local${Date.now().toString(36)}`;
-}
-
-/**
- * The reply element is also the surface a quota wall or an application error
- * renders into: run 41165214531's receipt claimed a passed first reply at
- * 703ms while its frame showed "You have reached your weekly AI message
- * limit". A visible reply element proves nothing on its own — the reply must
- * carry real assistant content and must never be the rate limit or an error
- * surface (JOV-9625). This intentionally extends the chat cert's inline quota
- * pattern (#24014) with the generic error surfaces.
- */
-const PROD_REPLY_FAILURE_PATTERN =
-  /reached your chat limit|out of messages|weekly (ai )?(message|chat) limit|message limit|application error|something went wrong|internal server error|could not verify your billing|temporarily limited|try again later/u;
-
-async function assertAssistantReply(page: Page, label: string): Promise<void> {
-  const reply = page.getByTestId('chat-message-reply').first();
-  let text = '';
-  await expect
-    .poll(
-      async () => {
-        text = (await reply.innerText()).trim();
-        return text.length;
-      },
-      { timeout: 15_000 }
-    )
-    .toBeGreaterThanOrEqual(2);
-  expect(
-    text,
-    `${label}: the reply is a quota or error surface, not an assistant response: ${text.slice(0, 200)}`
-  ).not.toMatch(PROD_REPLY_FAILURE_PATTERN);
 }
 
 function hasProdAuthCredentials(): boolean {
@@ -633,10 +603,9 @@ async function logWarmFirstDashboardReady(page: Page, expectedOrigin: string) {
 }
 
 test.describe('Production Auth Smoke @production-smoke', () => {
-  // Keep sign-in and authenticated navigation in one browser session. Requesting
-  // another Better Auth OTP can invalidate the prior code, so future checks must
-  // extend this flow instead of creating a second authenticated test.
-  test.describe.configure({ mode: 'serial' });
+  // Each identity signs in independently. Keep them ordered, but never replay
+  // a passing dashboard walk on signup retries against the same IP quota.
+  test.describe.configure({ mode: 'default' });
   test.setTimeout(180_000);
 
   test.beforeEach(async ({ context }, testInfo) => {
@@ -768,7 +737,7 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     // must be live on its public URL. A sign-in that lands on a dashboard with
     // no claimed profile, or a claimed handle that 404s, breaks the artist
     // golden path even though the dashboard shell renders.
-    const claimedUsername = await certStep(
+    const { username: claimedUsername, id } = await certStep(
       'claim',
       'claimed-profile-owned',
       async () => {
@@ -779,30 +748,25 @@ test.describe('Production Auth Smoke @production-smoke', () => {
           profileResponse.status(),
           'Signed-in identity must resolve its claimed profile'
         ).toBe(200);
-        const username = (
-          (await profileResponse.json()) as {
-            profile?: { username?: unknown };
-          }
-        ).profile?.username;
-        expect(typeof username, 'Claimed profile has no handle').toBe('string');
-        expect(String(username).length).toBeGreaterThan(0);
-        return String(username);
+        const { profile } = await profileResponse.json();
+        return requireReturningArtist(profile, credentials.email);
       },
-      username => `signed-in identity owns /${username}`
+      profile => `signed-in identity owns /${profile.username}`
     );
     await certStep(
       'public-profile',
       'owned-profile-renders-publicly',
       async () => {
-        const publicResponse = await page
-          .context()
-          .request.get(`${expectedOrigin}/${claimedUsername}`);
+        const url = `${expectedOrigin}/${claimedUsername}`;
+        const publicResponse = await page.request.get(url);
         expect(
           publicResponse.status(),
           `Claimed profile /${claimedUsername} must render publicly`
         ).toBe(200);
+        await verifyAudienceConsent(page, expectedOrigin, id);
       },
-      () => `/${claimedUsername} renders publicly`
+      () =>
+        `/${claimedUsername} renders publicly and only the accepted visit appears in Audience`
     );
 
     // JOV-9625 / JOV-14474 outcome certs: perform the artist's edits as the
@@ -1054,12 +1018,9 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     if (performanceAuthStatePath) {
       await page.context().storageState({ path: performanceAuthStatePath });
     }
-    // The returning-creator checks reuse this session without another OTP.
-    signedInStatePath = join(tmpdir(), `prodcert-signed-in-${runTag()}.json`);
-    await page.context().storageState({ path: signedInStatePath });
   });
 
-  // JOV-9625 outcome rework: the chat certification is its own serial test
+  // JOV-9625 outcome rework: the chat certification is its own test
   // so the exact-build perf lane can run the returning-creator sign-in
   // without waiting for a chat turn from the separate chat-health identity.
   test('chat cert: first reply is a real assistant reply', async ({
@@ -1506,16 +1467,11 @@ test.describe('Production Auth Smoke @production-smoke', () => {
             expectedOrigin,
             'Onboarding chat'
           );
-          const input = page.locator('[aria-label="Chat message input" i]');
-          const sendButton = page.getByRole('button', {
-            name: 'Send message',
-          });
-          await expect(input).toBeVisible({ timeout: 30_000 });
-          await fillControlledInputUntilEnabled(
-            input,
-            sendButton,
-            'Help me set up my artist profile'
-          );
+          // A fresh user lands on the Who are you? step (JOV-17962). The
+          // no-Spotify way out needs no live provider and still reaches the
+          // first real assistant turn.
+          const scratch = page.getByTestId('onboarding-who-scratch');
+          await expect(scratch).toBeEnabled({ timeout: 30_000 });
           const [response] = await Promise.all([
             page.waitForResponse(
               candidate =>
@@ -1523,7 +1479,7 @@ test.describe('Production Auth Smoke @production-smoke', () => {
                 new URL(candidate.url()).pathname === '/api/chat',
               { timeout: 60_000 }
             ),
-            sendButton.click(),
+            scratch.click(),
           ]);
           if (response.status() !== 200) {
             const body = await response.text().catch(() => '');
@@ -1531,13 +1487,7 @@ test.describe('Production Auth Smoke @production-smoke', () => {
               `/api/chat HTTP ${response.status()} ${body.slice(0, 160)}`
             );
           }
-          await expect(
-            page.locator("[data-testid='chat-message-reply']").first()
-          ).toBeVisible({ timeout: 60_000 });
-          // The reply element is also where a quota wall renders (the weekly
-          // limit streams its notice as an assistant message); a visible
-          // element alone is a false pass (JOV-9625). Require real content.
-          await assertAssistantReply(page, 'fresh-user onboarding first value');
+          await assertOnboardingFirstReply(page, response);
           return 'first assistant reply';
         },
         () => 'fresh user reached first value: onboarding chat first reply'

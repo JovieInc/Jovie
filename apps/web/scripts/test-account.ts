@@ -5,13 +5,12 @@
  *
  *   pnpm --filter @jovie/web exec tsx scripts/test-account.ts create
  *     --owner <agent> --run <run-id> [--purpose walk|seed] [--ttl-hours 24]
- *     [--inbox] [--origin https://jov.ie]
+ *     [--origin https://jov.ie]
  *   pnpm --filter @jovie/web exec tsx scripts/test-account.ts release
  *     --lease <lease-id> [--token <release-token>]
  *
  * `create` prints the address to sign up with, the lease id, the expiry and
- * the release token (`--inbox` leases an address on the canary inbox, which
- * really receives email; the token is shown once; TEST_ACCOUNT_RELEASE_TOKEN can carry it to
+ * the release token (shown once; TEST_ACCOUNT_RELEASE_TOKEN can carry it to
  * `release`). `release` moves the expiry to now. Neither deletes: the
  * server's cleanup job removes the account after expiry. Needs CRON_SECRET.
  */
@@ -30,7 +29,6 @@ async function main() {
       run: { type: 'string' },
       purpose: { type: 'string' },
       'ttl-hours': { type: 'string' },
-      inbox: { type: 'boolean' },
       lease: { type: 'string' },
       token: { type: 'string' },
     },

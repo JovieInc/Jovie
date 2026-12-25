@@ -80,7 +80,7 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
       taskNumber: 101,
       title: SCREEN_CERT_TASKS_SELECTED_TITLE,
       description:
-        'Final crop from the photo shoot is ready — confirm before it goes to distributors.',
+        'Final cover crop is ready. Confirm it before it goes to distributors.',
       status: 'in_progress',
       priority: 'high',
       category: 'release',
@@ -89,8 +89,9 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-2',
       taskNumber: 102,
-      title: 'Draft press release for album announcement',
-      description: 'Cover the release date, lead single, and tour teaser.',
+      title: 'Draft the Paper Satellites press release',
+      description:
+        'Cover the release date, the new remix and the hometown show.',
       status: 'todo',
       priority: 'urgent',
       assigneeKind: 'jovie',
@@ -103,7 +104,7 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-3',
       taskNumber: 103,
-      title: 'Schedule Spotify pre-save campaign',
+      title: 'Schedule the Paper Satellites pre-save',
       status: 'todo',
       priority: 'medium',
       category: 'release',
@@ -112,7 +113,7 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-4',
       taskNumber: 104,
-      title: 'Review AI-drafted artist bio',
+      title: 'Review the drafted bio for Ivo',
       description: 'Check tone and factual accuracy before publishing.',
       status: 'in_progress',
       priority: 'low',
@@ -125,7 +126,7 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-5',
       taskNumber: 105,
-      title: 'Confirm venue for release show',
+      title: 'Confirm Södra Teatern load-in for the Stockholm show',
       status: 'backlog',
       priority: 'medium',
       category: 'touring',
@@ -133,7 +134,7 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-6',
       taskNumber: 106,
-      title: 'Upload mastered audio files to distributor',
+      title: 'Upload the Slow Weather (Acoustic) master to the distributor',
       status: 'done',
       priority: 'high',
       category: 'release',
@@ -143,7 +144,7 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-7',
       taskNumber: 107,
-      title: 'Send updated press kit to Pitchfork',
+      title: 'Send the updated press kit to Nordic Sound Weekly',
       status: 'cancelled',
       priority: 'none',
       assigneeKind: 'jovie',
@@ -156,7 +157,7 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-8',
       taskNumber: 108,
-      title: 'Reply to fan DM about merch drop',
+      title: 'Reply to fan DM about the Night Ferry vinyl',
       status: 'todo',
       priority: 'low',
       category: 'fan-relations',

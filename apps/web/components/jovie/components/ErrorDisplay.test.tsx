@@ -1,6 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  CHAT_AI_REFUSED_USER_MESSAGE,
+  CHAT_STREAM_FAILED_USER_MESSAGE,
+} from '@/lib/ai/gateway-errors';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { fastRender } from '@/tests/utils/fast-render';
 import type { ChatError } from '../types';
@@ -33,6 +37,41 @@ describe('ErrorDisplay', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry Message' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['AI_UNAVAILABLE', 'GATEWAY_BUDGET_EXCEEDED'])(
+    'offers no retry or next step when the AI refused with %s',
+    async errorCode => {
+      const { container } = renderError({
+        type: 'server',
+        message: CHAT_AI_REFUSED_USER_MESSAGE,
+        errorCode,
+        failedMessage: 'Plan my release',
+      });
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        CHAT_AI_REFUSED_USER_MESSAGE
+      );
+      expect(screen.queryByText(/try again/i)).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: 'Retry Message' })
+      ).toBeNull();
+      await expectNoA11yViolations(container);
+    }
+  );
+
+  it('keeps retry and the next step for an outage or provider rate limit', () => {
+    renderError({
+      type: 'server',
+      message: CHAT_STREAM_FAILED_USER_MESSAGE,
+      errorCode: 'CHAT_STREAM_FAILED',
+      failedMessage: 'Plan my release',
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Try again or contact support if this persists'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Retry Message' })
+    ).toBeInTheDocument();
   });
 
   it('offers retry for a failed attachment without a text caption', () => {

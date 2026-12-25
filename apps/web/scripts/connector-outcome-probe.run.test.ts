@@ -30,13 +30,6 @@ interface FakeProduction {
   readonly profileId?: string | null;
 }
 
-function integrationsHtml(googleConfigured: boolean): string {
-  return getConnectorDefinitions()
-    .filter(d => googleConfigured || d.oauthBundle === 'spotify')
-    .map(d => `<h2 id="integration-${d.id}">${d.label}</h2>`)
-    .join('');
-}
-
 function settingsHtml(fake: FakeProduction): string {
   const cards = getConnectorDefinitions()
     .map(d => {
@@ -90,7 +83,7 @@ function installFakeProduction(fake: FakeProduction) {
         headers: location ? { location } : {},
       });
     if (url.pathname === '/integrations') {
-      return respond(200, integrationsHtml(fake.googleConfigured));
+      return respond(308, '', '/developers');
     }
     if (url.pathname === '/app/settings/connectors') {
       return respond(fake.settingsStatus ?? 200, settingsHtml(fake));
@@ -168,8 +161,11 @@ describe('connector outcome probe against a fake production', () => {
         new URL(s.url).searchParams.get('redirect_uri')?.startsWith(CANONICAL)
       )
     ).toBe(true);
-    const settingsHit = seen.find(s => s.url.includes('/app/settings/'));
-    expect(settingsHit?.cookie).toBe('session=fixture');
+    expect(
+      seen.filter(s => s.url.startsWith(ORIGIN) && !s.url.includes('/api/'))
+    ).toEqual([
+      { url: `${ORIGIN}/app/settings/connectors`, cookie: 'session=fixture' },
+    ]);
   });
 
   it('fails identity connectors when Settings has no selected identity', async () => {

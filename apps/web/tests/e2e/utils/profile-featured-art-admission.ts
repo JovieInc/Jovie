@@ -1,45 +1,22 @@
 import { expect, type Page, test } from '@playwright/test';
 import { waitForSettledProfileLayout } from './profile-admission-layout';
+import {
+  auditProfileHomeOrder,
+  readProfileHomeGeometry,
+} from './profile-home-order-audit';
 import { installPublicRouteMocks } from './public-surface-helpers';
-
-// Pen D14lo6: the featured mode card reserves 20rem and shows 104px art.
-// It compacts (art 48px) only when the home region is shorter than that.
-const RESERVED_CARD_PX = 320;
-const FULL_ART_PX = 104;
-const COMPACT_ART_PX = 48;
-
-type FeaturedGeometry = {
-  readonly art: number;
-  readonly card: number;
-  readonly cardBottom: number;
-  readonly dockTop: number | null;
-};
-
-async function readFeaturedGeometry(page: Page): Promise<FeaturedGeometry> {
-  return page.evaluate(() => {
-    const art = document.querySelector(
-      '[data-testid="profile-pac-featured-art"]'
-    );
-    const card = document.querySelector(
-      '[data-testid="profile-home-rail"] > [data-presentation="featured"]'
-    );
-    const dock = document.querySelector('.profile-floating-tab-bar');
-    if (!art || !card) throw new Error('featured card or art missing');
-    const cardRect = card.getBoundingClientRect();
-    return {
-      art: Math.round(art.getBoundingClientRect().width),
-      card: Math.round(cardRect.height),
-      cardBottom: Math.round(cardRect.bottom),
-      dockTop: dock ? Math.round(dock.getBoundingClientRect().top) : null,
-    };
-  });
-}
 
 async function openFeaturedProfile(
   page: Page,
-  viewport: { width: number; height: number }
+  viewport: { width: number; height: number },
+  { blockImages = false } = {}
 ) {
   await installPublicRouteMocks(page);
+  if (blockImages) {
+    await page.route(/\/_next\/image|\.(png|jpe?g|webp|avif)(\?|$)/, route =>
+      route.abort()
+    );
+  }
   await page.setViewportSize(viewport);
   await page.goto('/renders/profile-admission?layout=public&state=claimed', {
     waitUntil: 'domcontentloaded',
@@ -49,42 +26,38 @@ async function openFeaturedProfile(
 
 export function registerProfileFeaturedArtAdmissionTests() {
   for (const viewport of [
+    { width: 320, height: 568 },
     { width: 390, height: 844 },
     { width: 430, height: 932 },
   ]) {
-    test(`featured card keeps its reserved height and full art at ${viewport.width}x${viewport.height}`, async ({
+    test(`featured card leads with a full-width cover under the tabs at ${viewport.width}x${viewport.height} (JOV-17936)`, async ({
       page,
     }) => {
-      await openFeaturedProfile(page, viewport);
-      const geometry = await readFeaturedGeometry(page);
-      expect(geometry.card, JSON.stringify(geometry)).toBe(RESERVED_CARD_PX);
-      expect(geometry.art, JSON.stringify(geometry)).toBe(FULL_ART_PX);
+      // Images blocked: the cover holds its square before the image loads.
+      await openFeaturedProfile(page, viewport, { blockImages: true });
+      const geometry = await readProfileHomeGeometry(page);
+      expect(auditProfileHomeOrder(geometry)).toEqual([]);
+      if (!geometry.card || !geometry.art) {
+        throw new Error(`featured card missing: ${JSON.stringify(geometry)}`);
+      }
+      // Media size scales with the card: the cover spans the card's content
+      // box (16px padding each side), never a 104px stamp.
+      expect(geometry.art.right - geometry.art.left).toBe(
+        geometry.card.right - geometry.card.left - 32
+      );
+      const artHeight = geometry.art.bottom - geometry.art.top;
+      const artWidth = geometry.art.right - geometry.art.left;
+      expect(Math.abs(artHeight - artWidth)).toBeLessThanOrEqual(1);
     });
   }
 
-  test('featured card compacts only when the home region is short, and clears the dock', async ({
-    page,
-  }) => {
-    await openFeaturedProfile(page, { width: 375, height: 560 });
-    const geometry = await readFeaturedGeometry(page);
-    expect(geometry.card, JSON.stringify(geometry)).toBeLessThan(
-      RESERVED_CARD_PX
-    );
-    expect(geometry.art, JSON.stringify(geometry)).toBe(COMPACT_ART_PX);
-    if (geometry.dockTop !== null) {
-      expect(geometry.cardBottom).toBeLessThanOrEqual(geometry.dockTop);
-    }
-  });
-
-  test('deliberate red: a content-sized rail collapses the featured art', async ({
+  test('deliberate red: a centred 104px cover breaks the shared left edge', async ({
     page,
   }) => {
     await openFeaturedProfile(page, { width: 390, height: 844 });
-    // The pre-fix layout: the rail sized to content, so the card's 100%
-    // height never resolved and it fell to its 13rem floor.
     await page.addStyleTag({
-      content:
-        '[data-testid="profile-home-rail"] { flex: 0 1 auto !important; }',
+      content: `[data-testid="profile-pac"] [data-slot="media"] { display: flex; justify-content: center; }
+        [data-testid="profile-pac-featured-art"] { width: 104px !important; }`,
     });
     await page.evaluate(
       () =>
@@ -92,7 +65,36 @@ export function registerProfileFeaturedArtAdmissionTests() {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
         )
     );
-    const geometry = await readFeaturedGeometry(page);
-    expect(geometry.art, JSON.stringify(geometry)).toBe(COMPACT_ART_PX);
+    const codes = auditProfileHomeOrder(
+      await readProfileHomeGeometry(page)
+    ).map(violation => violation.code);
+    expect(codes).toContain('card_edges_misaligned');
+  });
+
+  test('deliberate red: a cover without its aspect ratio loses its reserved space', async ({
+    page,
+  }) => {
+    await openFeaturedProfile(
+      page,
+      { width: 390, height: 844 },
+      { blockImages: true }
+    );
+    await page.addStyleTag({
+      content:
+        '[data-testid="profile-pac-featured-art"] { aspect-ratio: auto !important; }',
+    });
+    await page.evaluate(
+      () =>
+        new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    );
+    const art = await page
+      .getByTestId('profile-pac-featured-art')
+      .evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return { width: rect.width, height: rect.height };
+      });
+    expect(art.height, JSON.stringify(art)).toBeLessThan(art.width);
   });
 }

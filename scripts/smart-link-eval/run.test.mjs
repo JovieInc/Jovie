@@ -18,6 +18,8 @@ import { ENGINE_SOURCES, recordingRegressions } from './run.mjs';
 import {
   compareToBaseline,
   judgeCase,
+  outageKeptRegressions,
+  projectScoredUrl,
   sameArtist,
   sameTitle,
 } from './score.mjs';
@@ -133,6 +135,59 @@ describe('matching', () => {
     assert.equal(verdict.wrongArtist, true);
     assert.equal(verdict.identity, false);
   });
+
+  it('scores the projected YouTube link, so a watch URL without v is a miss', () => {
+    const videoId = 'dQw4w9WgXcQ';
+    const testCase = {
+      expected: {
+        identity: {
+          isrc: 'USABC1234567',
+          artist: 'Artist',
+          title: 'Track',
+        },
+        providers: {
+          youtube: {
+            status: 'present',
+            url: `https://music.youtube.com/watch?v=${videoId}`,
+          },
+        },
+      },
+    };
+    const observation = {
+      parsed: { kind: 'track' },
+      status: 'resolved',
+      isrc: 'USABC1234567',
+      artist: 'Artist',
+      title: 'Track',
+    };
+    const broken = judgeCase(testCase, {
+      ...observation,
+      providers: [
+        { key: 'youtube_music', url: 'https://music.youtube.com/watch' },
+      ],
+    });
+    assert.equal(broken.failures.includes('youtube:missing'), true);
+    const kept = judgeCase(testCase, {
+      ...observation,
+      providers: [
+        {
+          key: 'youtube',
+          url: `https://www.youtube.com/watch?v=${videoId}&access_token=secret`,
+        },
+      ],
+    });
+    assert.equal(kept.failures.includes('youtube:missing'), false);
+    assert.equal(kept.failures.includes('youtube:wrong_link'), false);
+    assert.equal(
+      projectScoredUrl(`https://youtu.be/${videoId}?si=secret`),
+      `https://youtu.be/${videoId}`
+    );
+    assert.equal(projectScoredUrl('https://music.youtube.com/watch'), null);
+    assert.equal(
+      projectScoredUrl('https://www.youtube.com/watch?v=short'),
+      null
+    );
+  });
 });
 
 describe('baseline gate', () => {
@@ -171,10 +226,34 @@ describe('baseline gate', () => {
       ).length,
       1
     );
-    assert.equal(
-      compareToBaseline({ ...metrics, outage: { musicbrainz: 0.5 } }, baseline)
-        .length,
-      1
+    assert.deepEqual(
+      compareToBaseline({ ...metrics, outage: { musicbrainz: 0.5 } }, baseline),
+      []
+    );
+  });
+
+  it('fails when a previously surviving outage case is lost, not when the ratio drops', () => {
+    const floor = {
+      metrics: baseline,
+      outageKept: { musicbrainz: ['td-01', 'td-02'] },
+    };
+    const kept = {
+      musicbrainz: { keptIds: ['td-01', 'td-02'], rate: 0.5 },
+    };
+    assert.deepEqual(outageKeptRegressions(kept, floor), []);
+    assert.match(
+      outageKeptRegressions(
+        { musicbrainz: { keptIds: ['td-01'], rate: 1 } },
+        floor
+      )[0],
+      /lost previously surviving td-02/
+    );
+    assert.match(
+      outageKeptRegressions(
+        { musicbrainz: { keptIds: ['td-01'] } },
+        { metrics: baseline }
+      )[0],
+      /missing committed survivor list/
     );
   });
 });
@@ -253,8 +332,38 @@ describe('replay storage', () => {
       )
     );
     assert.deepEqual(recording.isrcs, ['GBARL9300135']);
-    assert.equal(recording.length, undefined);
+    assert.equal(recording.length, 213000);
     assert.equal(recording.tags, undefined);
+    assert.deepEqual(
+      minimizeResponse(
+        'https://musicbrainz.org/ws/2/artist/09d4a85c-4916-4b4e-bc96-c4cfcf371046?inc=aliases',
+        {
+          id: '09d4a85c-4916-4b4e-bc96-c4cfcf371046',
+          name: '米津玄師',
+          country: 'JP',
+          aliases: [
+            {
+              name: 'Kenshi Yonezu',
+              type: 'Artist name',
+              primary: true,
+              'sort-name': 'Yonezu, Kenshi',
+            },
+            { name: 'ハチ', type: 'Search hint' },
+            { name: '米津 玄師', type: 'Artist name', ended: true },
+            { name: '   ', type: 'Artist name' },
+          ],
+        }
+      ),
+      {
+        id: '09d4a85c-4916-4b4e-bc96-c4cfcf371046',
+        name: '米津玄師',
+        aliases: [
+          { name: 'Kenshi Yonezu', type: 'Artist name' },
+          { name: 'ハチ', type: 'Search hint' },
+          { name: '米津 玄師', type: 'Artist name', ended: true },
+        ],
+      }
+    );
     assert.deepEqual(
       minimizeResponse(
         'https://musicbrainz.org/ws/2/url?resource=https%3A%2F%2Fmusic.apple.com%2Fus%2Fsong%2F1&inc=recording-rels',

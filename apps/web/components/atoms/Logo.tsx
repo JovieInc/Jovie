@@ -1,4 +1,5 @@
 import { BrandLogo, type BrandLogoTone } from '@/components/atoms/BrandLogo';
+import { compactPath } from '@/lib/brand/compact-path';
 import { wordmarkGeometry } from '@/lib/brand/primitives';
 import type { BrandMarkSize } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
@@ -89,7 +90,7 @@ export function Logo({
         fill='currentColor'
       >
         {g.glyphs.map(glyph => (
-          <path key={glyph.char} d={glyph.d} />
+          <path key={glyph.char} d={compactPath(glyph.d)} />
         ))}
       </svg>
     );

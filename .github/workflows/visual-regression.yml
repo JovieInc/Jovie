@@ -79,6 +79,8 @@ jobs:
     if: ${{ !inputs.approved_homepage_baselines && inputs.lfs_upload_glob == '' }}
     environment: Preview – jovie
     runs-on: ubuntu-24.04
+    outputs:
+      branch_name: ${{ steps.visual-neon.outputs.branch_name }}
     timeout-minutes: 25
     permissions:
       contents: read
@@ -103,20 +105,11 @@ jobs:
           # (JOV-17969).
           schema_only: 'true'
 
-      - name: Resolve DATABASE_URL from Neon branch (early)
-        id: resolve-visual-neon-db-url-early
-        uses: ./.github/actions/resolve-neon-database-url
-        with:
-          candidate_url: ${{ steps.neon-branch.outputs.db_url }}
-          fallback_candidate_url: ${{ steps.neon-branch.outputs.db_url_pooled }}
-          connection_file: ${{ steps.neon-branch.outputs.connection_file }}
-          candidate_json_key: db_url
-          fallback_json_key: db_url_pooled
-          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
-          credential_fallback_url: ${{ secrets.DATABASE_URL }}
-
-      - name: Export DATABASE_URL
-        run: echo "DATABASE_URL=${{ steps.resolve-visual-neon-db-url-early.outputs.database_url }}" >> "$GITHUB_ENV"
+      - name: Resolve the visual Neon branch
+        id: visual-neon
+        env:
+          SETUP_CONNECTION_FILE: ${{ steps.neon-branch.outputs.connection_file }}
+        run: bash .github/scripts/visual-neon.sh
 
       - name: Fail if Neon DB URL is missing
         run: |
@@ -167,9 +160,7 @@ jobs:
           NEXT_IGNORE_TYPECHECK: '1'
           NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
 
-      - name: Package build and Neon connection for the suites
-        # Same shared-Neon + build-artifact hand-off as ci.yml's mobile
-        # overflow and Full E2E shards: one branch, one seed, one build.
+      - name: Package build for the suites
         run: |
           set -euo pipefail
           if [ ! -f apps/web/.next/standalone/apps/web/server.js ]; then
@@ -180,23 +171,12 @@ jobs:
           # standalone. Ship that runtime tree without the outer build output
           # and Turbopack cache, which no suite needs to start the server.
           tar -cf "$RUNNER_TEMP/nextjs-build.tar" -C apps/web .next/standalone
-          mkdir -p "$RUNNER_TEMP/visual-neon"
-          jq -n --arg url "$DATABASE_URL" '{db_url: $url, db_url_pooled: $url}' \
-            > "$RUNNER_TEMP/visual-neon/connection.json"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-regression-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/nextjs-build.tar
-          retention-days: 1
-          if-no-files-found: error
-
-      - name: Upload Neon DB connection artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: visual-regression-neon-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/visual-neon/connection.json
           retention-days: 1
           if-no-files-found: error
 
@@ -243,6 +223,8 @@ jobs:
           # Storybook iframe screenshots independent of the app server.
           - { suite: storybook-elevation, spec: storybook-elevation.spec.ts, server: storybook, update: 'true', persona: admin }
           - { suite: storybook-chat-history-switcher, spec: storybook-chat-history-switcher.spec.ts, server: storybook, update: 'true', persona: admin }
+          # Every signed-in menu side by side: one surface, one row (JOV-17352)
+          - { suite: storybook-menu-family, spec: storybook-menu-family.spec.ts, server: storybook, update: 'true', persona: admin }
           # Audience table: Linear-parity density, quiet status, no empty columns.
           - { suite: storybook-audience-table, spec: storybook-audience-table.spec.ts, server: storybook, update: 'true', persona: admin }
     env:
@@ -266,21 +248,13 @@ jobs:
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
 
-      - name: Download Neon DB connection artifact
+      - name: Resolve the visual Neon branch
         if: ${{ matrix.server == 'app' }}
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: visual-regression-neon-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/visual-neon
-
-      - name: Resolve DATABASE_URL from Neon artifact
-        if: ${{ matrix.server == 'app' }}
-        id: resolve-suite-db-url
-        uses: ./.github/actions/resolve-neon-database-url
-        with:
-          connection_file: ${{ runner.temp }}/visual-neon/connection.json
-          candidate_json_key: db_url
-          fallback_json_key: db_url_pooled
+        env:
+          VISUAL_BRANCH: ${{ needs.visual-baseline-setup.outputs.branch_name }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: bash .github/scripts/visual-neon.sh
 
       - name: Download build artifact
         if: ${{ matrix.server == 'app' }}
@@ -349,7 +323,6 @@ jobs:
           BASE_URL: http://localhost:3100
           SMOKE_ONLY: '1'
           CI: true
-          DATABASE_URL: ${{ steps.resolve-suite-db-url.outputs.database_url }}
           E2E_USE_TEST_AUTH_BYPASS: '1'
           E2E_TEST_AUTH_PERSONA: ${{ matrix.persona }}
           PROFILE_AUDIT_CYCLE: run-${{ github.run_id }}

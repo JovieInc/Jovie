@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
 import { AppShellFrame } from './AppShellFrame';
@@ -30,7 +30,8 @@ function DefaultSidebarSkeleton({
   return (
     <div
       // Match Sidebar's desktop allocation without requiring its provider.
-      style={{ width: collapsed ? 52 : 'var(--app-shell-sidebar-width)' }}
+      data-rail-pinned={!collapsed}
+      style={{ width: collapsed ? 0 : 'var(--app-shell-sidebar-width)' }}
       className={cn(
         'max-lg:hidden bg-sidebar lg:flex overflow-hidden lg:shrink-0 lg:flex-col',
         brandVariant === 'ov' && 'ov-mode'
@@ -128,17 +129,19 @@ export function AppShellSkeleton({
       />
     );
 
+  // Keep the first-boot announcement available even if the frame suspends.
+  const status = (
+    <p className='sr-only' role='status'>
+      Loading your workspace…
+    </p>
+  );
+
+  // The live shell can replace this fallback before its last rows or audio
+  // tray stream in. Give the frame its own boundary so late segments never
+  // target placeholders that were removed with the fallback.
   return (
-    <>
-      {/*
-       * Text-legible loading status (JOV-8791): the skeleton is all shapes, so
-       * its text content is empty — screen readers and text-based probes see a
-       * blank page for the whole first-boot load. Announce it (sr-only keeps
-       * the visuals identical).
-       */}
-      <p className='sr-only' role='status'>
-        Loading your workspace…
-      </p>
+    <Suspense fallback={status}>
+      {status}
       <AppShellFrame
         brandVariant={brandVariant}
         placeholder
@@ -193,6 +196,6 @@ export function AppShellSkeleton({
           )
         }
       />
-    </>
+    </Suspense>
   );
 }

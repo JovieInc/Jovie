@@ -23,6 +23,24 @@ function Probe() {
 }
 
 describe('HeaderSearchSurfaceFromContext', () => {
+  it('renders the sidebar first-row field that toggles the one palette', async () => {
+    render(
+      <HeaderActionsProvider>
+        <HeaderSearchSurfaceFromContext field />
+        <Probe />
+      </HeaderActionsProvider>
+    );
+    const trigger = screen.getByRole('button', { name: 'Search Jovie' });
+    expect(trigger).toHaveAttribute('data-sidebar-search-trigger', 'true');
+    expect(trigger).toHaveAttribute('aria-keyshortcuts', 'Meta+K');
+    expect(trigger).toHaveClass('sidebar-search-trigger', 'rounded-full');
+    expect(trigger.querySelector('kbd')?.textContent).toBe('');
+    expect(screen.getByRole('status')).toHaveTextContent('Closed');
+    await userEvent.click(trigger);
+    expect(screen.getByRole('status')).toHaveTextContent('Open');
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('renders the calm chat-search treatment used by the canonical rail', () => {
     renderSurface(true);
 

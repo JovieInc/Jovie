@@ -13,6 +13,7 @@ import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { discogReleases } from '@/lib/db/schema/content';
 import { tasks } from '@/lib/db/schema/tasks';
 import { requireTasksWorkspaceAccess } from '@/lib/entitlements/tasks-gate';
+import { isWaitingTask } from '@/lib/inbox/waiting';
 import { visibleTaskCondition } from '@/lib/release-tasks/launch-task-visibility';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
 import { isScreenCertAppShellFixtureProfile } from '@/lib/screen-cert/app-shell-fixture-gate';
@@ -59,8 +60,9 @@ const ACTIVE_TASK_STATUSES: TaskView['status'][] = [
 ];
 
 function formatTaskStats(
-  rows: Array<{ status: string; count: number }>
+  rows: Array<Pick<TaskView, 'status' | 'assigneeKind'> & { count: number }>
 ): TaskStats {
+  let waitingTaskCount = 0;
   let backlog = 0;
   let todo = 0;
   let inProgress = 0;
@@ -69,6 +71,7 @@ function formatTaskStats(
 
   for (const row of rows) {
     const value = Number(row.count);
+    if (isWaitingTask(row)) waitingTaskCount += value;
     switch (row.status) {
       case 'backlog':
         backlog += value;
@@ -96,6 +99,7 @@ function formatTaskStats(
     inProgress,
     done,
     cancelled,
+    waitingTaskCount,
     activeTodoCount: backlog + todo + inProgress,
     newActiveTodoCount: 0,
   };
@@ -290,7 +294,11 @@ export async function getTaskStats(
   ) {
     const fixtureTasks = getScreenCertTasksFixture().tasks;
     const stats = formatTaskStats(
-      fixtureTasks.map(({ status }) => ({ status, count: 1 }))
+      fixtureTasks.map(({ status, assigneeKind }) => ({
+        status,
+        assigneeKind,
+        count: 1,
+      }))
     );
     return {
       ...stats,
@@ -310,6 +318,7 @@ export async function getTaskStats(
   const rows = await db
     .select({
       status: tasks.status,
+      assigneeKind: tasks.assigneeKind,
       count: count(),
     })
     .from(tasks)
@@ -321,7 +330,7 @@ export async function getTaskStats(
         visibleTaskCondition()
       )
     )
-    .groupBy(tasks.status);
+    .groupBy(tasks.status, tasks.assigneeKind);
 
   const stats = formatTaskStats(rows);
   if (!newerThan) {

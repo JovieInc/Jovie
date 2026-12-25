@@ -16,8 +16,12 @@ import {
   persistHomepageIntent,
   readHomepageIntent,
 } from '@/components/homepage/intent-store';
-import { ONBOARDING_ENTRY_TITLE } from '@/lib/onboarding/empty-state';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+
+// A blank /start opens the "Who are you?" step (JOV-17962). Composer
+// mechanics are exercised on the handle-entry composer, which keeps it.
+const COMPOSER_ENTRY = { status: 'available', handle: 'test-handle' } as const;
+
 import { OnboardingChat } from './OnboardingChat'; // ONB-76/78/80 CTA: OnboardingChat.auth-cta.test.tsx
 
 const chat = vi.hoisted(() => ({
@@ -104,8 +108,11 @@ const verified = {
 
 async function sendAndFail(error: Error) {
   const user = userEvent.setup();
-  const view = render(<OnboardingChat {...verified} />);
+  const view = render(
+    <OnboardingChat {...verified} entryProfile={COMPOSER_ENTRY} />
+  );
   const composer = await screen.findByRole('textbox');
+  await user.clear(composer);
   await user.type(composer, 'I want to claim jov.ie/timwhite');
   await user.keyboard('{Enter}');
   await waitFor(() => expect(chat.sendMessage).toHaveBeenCalledTimes(1));
@@ -122,80 +129,49 @@ describe('OnboardingChat states', () => {
     chat.onError = undefined;
   });
 
-  it('opens the scripted entry with the composer ready before any challenge', async () => {
+  it('opens a blank visit on the Who are you? step, not a chat', async () => {
     const { container } = render(
       <OnboardingChat requiresTurnstile={false} turnstileToken={null} />
     );
 
+    const step = await screen.findByTestId('onboarding-who-step');
     expect(
-      await screen.findByRole('heading', { name: ONBOARDING_ENTRY_TITLE })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toBeInTheDocument();
+      screen.getByRole('combobox', { name: 'Who are you?' })
+    ).toBeEnabled();
+    expect(step).toContainElement(
+      screen.getByRole('button', { name: 'Not listed? Start from scratch' })
+    );
+    // JOV-17962: one thing per page. No composer, chips or chat rows.
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByTestId('onboarding-starter-suggestion')).toBeNull();
+    expect(screen.queryByTestId('onboarding-speaker-row')).toBeNull();
     await expectNoA11yViolations(container);
   });
 
-  it.each([
-    ['Plan A Release', 'Help me plan my next release.'],
-    [
-      'Find My Spotify Artist',
-      "I'm an artist — help me find my Spotify profile.",
-    ],
-    ['Build Artist Profile', 'Help me build my artist profile.'],
-  ])('sends the %s chip after verification', async (label, prompt) => {
-    const onTurnstileRequired = vi.fn();
-    const { rerender } = render(
-      <OnboardingChat
-        turnstileToken={null}
-        turnstileStatus='interactive'
-        onTurnstileRequired={onTurnstileRequired}
-      />
-    );
-
-    await userEvent.click(screen.getByRole('button', { name: label }));
-
-    expect(onTurnstileRequired).toHaveBeenCalledWith(
-      'One quick check before we send'
-    );
-    expect(chat.sendMessage).not.toHaveBeenCalled();
-    expect(screen.getByRole('textbox')).toHaveValue(prompt);
-
-    rerender(
-      <OnboardingChat {...verified} onTurnstileRequired={onTurnstileRequired} />
-    );
-
-    expect(chat.sendMessage).toHaveBeenCalledExactlyOnceWith({ text: prompt });
-    expect(screen.getByRole('textbox')).toHaveValue('');
-  });
-
-  it('shows the mobile profile peek above the composer without replacing it', async () => {
-    // JOV-14243: 390 peek strip sits above the keyboard; inputs stay put.
-    const { container, rerender } = render(<OnboardingChat {...verified} />);
-    const composer = await screen.findByRole('textbox');
-    await userEvent.type(composer, 'My next release');
-    rerender(
-      <OnboardingChat
-        {...verified}
-        profilePeekState={{
-          artistConfirmed: true,
-          handle: 'testartist',
-          handleConfirmed: false,
-          socialLinks: [],
-          artist: {
-            id: 'a1',
-            name: 'Test Artist',
-            url: 'https://open.spotify.com/artist/a1',
+  it('gives a proposed address its own page, not a chat card', async () => {
+    chat.messages = [
+      text('u1', 'user', 'Ivo Lindqvist'),
+      {
+        id: 'a1',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool-checkHandle',
+            toolCallId: 'handle',
+            state: 'output-available',
+            input: {},
+            output: { action: 'check_handle', handle: 'ivolindqvist' },
           },
-        }}
-      />
-    );
+        ],
+      } as UIMessage,
+    ];
+    render(<OnboardingChat {...verified} />);
 
     expect(
-      await screen.findByTestId('onboarding-profile-peek-strip')
-    ).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toBe(composer);
-    expect(composer).toHaveValue('My next release');
-    expect(composer).toHaveFocus();
-    await expectNoA11yViolations(container);
+      await screen.findByRole('textbox', { name: 'Your Address' })
+    ).toHaveValue('ivolindqvist');
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.queryByTestId('onboarding-speaker-row')).toBeNull();
   });
 
   it('restores a real stored intent through the golden path and auto-sends it', async () => {
@@ -229,7 +205,7 @@ describe('OnboardingChat states', () => {
     ).toBeNull();
   });
 
-  it('lands in the full onboarding entry when the intent id holds no stored intent', async () => {
+  it('lands on step 1 when the intent id holds no stored intent', async () => {
     render(
       <OnboardingChat
         {...verified}
@@ -237,49 +213,14 @@ describe('OnboardingChat states', () => {
       />
     );
 
-    const intro = await screen.findByRole('region', {
-      name: ONBOARDING_ENTRY_TITLE,
-    });
-    expect(intro).toHaveAttribute('data-entry-mode', 'blank');
+    expect(await screen.findByTestId('onboarding-who-step')).toBeVisible();
     expect(
-      screen.getByRole('heading', { name: ONBOARDING_ENTRY_TITLE })
-    ).toBeInTheDocument();
-    const input = screen.getByRole('textbox');
-    expect(input).toBeEnabled();
-    expect(intro).toContainElement(input);
+      screen.getByRole('combobox', { name: 'Who are you?' })
+    ).toBeEnabled();
     expect(chat.sendMessage).not.toHaveBeenCalled();
-
-    // The full less-personalized entry includes the default walkthrough:
-    // the canonical starter pills are offered instead of a bare composer.
-    expect(screen.getAllByTestId('onboarding-starter-suggestion')).toHaveLength(
-      4
-    );
   });
 
-  it('starts the conversation from a walkthrough pill when no intent is present', async () => {
-    // Walking the fallback: the visitor with no stored intent clicks a
-    // starter pill and the real submit path sends its canonical prompt —
-    // the /start entry never dead-ends on an empty chat.
-    const user = userEvent.setup();
-    render(
-      <OnboardingChat
-        {...verified}
-        intentId='11111111-1111-4111-8111-111111111111'
-      />
-    );
-
-    const pills = await screen.findAllByTestId('onboarding-starter-suggestion');
-    await user.click(pills[0]!);
-
-    await waitFor(() => expect(chat.sendMessage).toHaveBeenCalledTimes(1));
-    expect(chat.sendMessage).toHaveBeenCalledWith(
-      expect.objectContaining({
-        text: "I'm an artist — help me find my Spotify profile.",
-      })
-    );
-  });
-
-  it('lands in the full onboarding entry when the stored intent expired', async () => {
+  it('lands on step 1 when the stored intent expired', async () => {
     const intent = createHomepageIntent({
       finalPrompt: 'Generate album art for my single',
       pillId: 'generate_album_art',
@@ -297,11 +238,7 @@ describe('OnboardingChat states', () => {
 
     render(<OnboardingChat {...verified} intentId={intent.id} />);
 
-    const intro = await screen.findByTestId('onboarding-empty-intro');
-    expect(intro).toHaveAttribute('data-entry-mode', 'blank');
-    expect(
-      screen.getByRole('heading', { name: ONBOARDING_ENTRY_TITLE })
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId('onboarding-who-step')).toBeVisible();
     expect(chat.sendMessage).not.toHaveBeenCalled();
   });
 
@@ -309,7 +246,9 @@ describe('OnboardingChat states', () => {
   // scrollable-region-focusable): it carries a region label and a keyboard
   // entry point.
   it('gives the transcript scroll region keyboard access', async () => {
-    const { container } = render(<OnboardingChat {...verified} />);
+    const { container } = render(
+      <OnboardingChat {...verified} entryProfile={COMPOSER_ENTRY} />
+    );
 
     const scrollRegion = await screen.findByRole('region', {
       name: 'Onboarding Conversation',
@@ -444,7 +383,7 @@ describe('OnboardingChat states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders the entry inside a right-to-left page', async () => {
+  it('renders step 1 inside a right-to-left page', async () => {
     const { container } = render(
       <div dir='rtl' lang='ar'>
         <OnboardingChat {...verified} />
@@ -452,14 +391,17 @@ describe('OnboardingChat states', () => {
     );
 
     expect(
-      await screen.findByRole('region', { name: 'Jovie Onboarding Chat' })
+      await screen.findByRole('region', { name: 'Set Up Your Page' })
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'Who are you?' })
+    ).toHaveAttribute('dir', 'auto');
     await expectNoA11yViolations(container);
   });
 
   it('auto-sends an arriving starterHandoff prompt when landing from / -> /start', async () => {
     const { rerender } = render(<OnboardingChat {...verified} />);
-    await screen.findByRole('textbox');
+    await screen.findByRole('combobox', { name: 'Who are you?' });
     expect(chat.sendMessage).not.toHaveBeenCalled();
 
     rerender(

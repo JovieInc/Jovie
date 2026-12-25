@@ -16,7 +16,6 @@ const ROUTES = [
   { path: '/cli', title: 'CLI, MCP server, and JavaScript SDK | Jovie' },
   { path: '/developers', title: 'Jovie API for public profiles' },
   { path: '/developers/agents', title: 'Jovie MCP connector for agents' },
-  { path: '/integrations', title: 'Integrations | Jovie' },
   { path: '/compare/linktree', title: 'Jovie vs Linktree' },
 ] as const;
 

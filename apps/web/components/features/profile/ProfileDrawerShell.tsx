@@ -78,7 +78,12 @@ export function ProfileDrawerShell({
   // activate the same boundary that synchronous embedded dialogs already use.
   const modalRef = useMemo(() => ({ current: modalNode }), [modalNode]);
   const openerRef = useRef<HTMLElement | null>(null);
+  // Radix hands focus back on close from a timer. Read the live open state
+  // there, so a close that settles after a fast reopen cannot pull focus out
+  // of the reopened surface.
+  const openRef = useRef(open);
   useLayoutEffect(() => {
+    openRef.current = open;
     if (open) {
       openerRef.current =
         document.activeElement instanceof HTMLElement
@@ -100,11 +105,12 @@ export function ProfileDrawerShell({
   const handleCloseAutoFocus = useCallback(
     (event: Event) => {
       event.preventDefault();
-      if (!open) restoreOpenerFocus();
+      if (!openRef.current) restoreOpenerFocus();
     },
-    [open, restoreOpenerFocus]
+    [restoreOpenerFocus]
   );
   const restoreAnchorFocus = useCallback(() => {
+    if (openRef.current) return;
     const anchor = anchorRef?.current;
     if (anchor?.isConnected) anchor.focus({ preventScroll: true });
   }, [anchorRef]);

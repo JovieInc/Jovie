@@ -148,7 +148,9 @@ test('titlebar sidebar-cell width matches CSS sidebar-width token (rail alignmen
       trafficLightY: readPx('--electron-traffic-light-y'),
       sidebarWidth: readPx('--electron-sidebar-width'),
       shellGap: readPx('--app-shell-gap'),
-      collapsedSidebarWidth: readPx('--electron-sidebar-collapsed-width'),
+      collapsedSidebarWidth: getComputedStyle(
+        document.documentElement
+      ).getPropertyValue('--electron-sidebar-collapsed-width'),
       trafficLightToggleGap: readPx('--electron-traffic-light-toggle-gap'),
     };
   });
@@ -162,7 +164,7 @@ test('titlebar sidebar-cell width matches CSS sidebar-width token (rail alignmen
   // JOV-8974: the titlebar band sits one shell gap below the window top, so
   // the native lights ride down with it (locked 15px in-band + the gutter).
   expect(tokens.trafficLightY).toBe(15 + (tokens.shellGap ?? 0));
-  expect(tokens.collapsedSidebarWidth).toBe(52);
+  expect(tokens.collapsedSidebarWidth).toBe('');
   // The first interactive control clears the hidden native lights by the
   // locked toggle gap instead of hugging them.
   expect(tokens.trafficLightToggleGap).toBeGreaterThanOrEqual(12);

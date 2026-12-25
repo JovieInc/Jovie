@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { requireDspDisplayName } from '@/lib/dsp-registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ArtistSearchCommandPalette } from './ArtistSearchCommandPalette';
 
@@ -50,6 +51,24 @@ describe('ArtistSearchCommandPalette', () => {
     ).toBeDisabled();
 
     await expectNoA11yViolations(dialog);
+  });
+
+  it('names the Apple Music search from the DSP registry', async () => {
+    render(
+      <ArtistSearchCommandPalette
+        open
+        onOpenChange={vi.fn()}
+        provider='apple_music'
+        onArtistSelect={vi.fn()}
+      />
+    );
+
+    const label = requireDspDisplayName('apple_music');
+    expect(
+      within(await screen.findByRole('dialog')).getByLabelText(
+        `Search ${label} artists`
+      )
+    ).toBeInTheDocument();
   });
 });
 

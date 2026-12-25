@@ -29,12 +29,12 @@ vi.mock('@/components/providers/NuqsProvider', async () => {
 Element.prototype.scrollIntoView = vi.fn();
 
 const WORK_TITLES = [
-  'Take Me Over',
-  'Night Drive',
-  'Summer Lights',
-  'Take Me Over Tee',
-  'Night Drive (Official Video)',
-  'Night Drive script',
+  'Night Ferry',
+  'Harbour Static',
+  'Paper Satellites',
+  'Night Ferry Tee',
+  'Night Ferry (Official Video)',
+  'Night Ferry script',
 ];
 const DEAD_END = /unavailable|not available|coming soon/i;
 
@@ -56,7 +56,7 @@ describe('Work render fixture for PR visual capture', () => {
     render(<LibraryWorkRenderFixture />);
     fireEvent.click(screen.getByRole('radio', { name: 'Grid View' }));
     fireEvent.contextMenu(
-      screen.getByRole('button', { name: 'View Night Drive script' })
+      screen.getByRole('button', { name: 'View Night Ferry script' })
     );
     expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeVisible();
     expect(
@@ -74,7 +74,7 @@ describe('Work render fixture for PR visual capture', () => {
         'Script · Needs review'
       )
     ).toBeVisible();
-    fireEvent.click(screen.getByText('Night Drive script'));
+    fireEvent.click(screen.getByText('Night Ferry script'));
     const inspector = within(
       screen.getByTestId('library-work-render-inspector')
     );
@@ -85,7 +85,7 @@ describe('Work render fixture for PR visual capture', () => {
       'href',
       '/app/library?document=11111111-1111-4111-8111-111111111111'
     );
-    expect(screen.getByText('Night Drive (Official Video)')).toBeVisible();
+    expect(screen.getByText('Night Ferry (Official Video)')).toBeVisible();
     expect(screen.queryByText(/open document/i)).not.toBeInTheDocument();
     expect(
       inspector.queryByTestId('work-inspector-share')
@@ -131,12 +131,12 @@ describe('Work render fixture for PR visual capture', () => {
     render(<LibraryWorkRenderFixture />);
     const surface = screen.getByTestId('library-surface');
     fireEvent.click(
-      within(surface).getAllByText('Take Me Over', { exact: true })[0]
+      within(surface).getAllByText('Night Ferry', { exact: true })[0]
     );
     const inspector = screen.getByTestId('library-work-render-inspector');
     expect(
       within(inspector).getByTestId('library-asset-entity-header')
-    ).toHaveTextContent('Take Me Over');
+    ).toHaveTextContent('Night Ferry');
     fireEvent.click(within(inspector).getByRole('tab', { name: 'Files' }));
     expect(
       within(inspector).getByTestId('library-files-panel')

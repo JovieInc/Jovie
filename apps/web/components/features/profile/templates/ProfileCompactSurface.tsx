@@ -2,7 +2,7 @@
 'use client';
 
 import { IconButton } from '@jovie/ui';
-import { ArrowRight, ChevronLeft, MoreHorizontal } from 'lucide-react';
+import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import {
   type MouseEvent,
@@ -14,7 +14,6 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { ShareLinkButton } from '@/components/features/share/ShareLinkButton';
-import { FooterBranding } from '@/components/molecules/FooterBranding';
 import { BASE_URL } from '@/constants/app';
 import { useArtistContacts } from '@/features/profile/artist-contacts-button/useArtistContacts';
 import type {
@@ -25,12 +24,14 @@ import type {
   ProfileSurfacePresentation,
 } from '@/features/profile/contracts';
 import { BottomTabBar } from '@/features/profile/nav/BottomTabBar';
+import { getProfileContentTabs } from '@/features/profile/nav/visible-profile-tabs';
+import { ProfileCompactCredit } from '@/features/profile/ProfileCompactCredit';
 import { ProfileHomeRail } from '@/features/profile/ProfileHomeRail';
 import { ProfileIdentityHeader } from '@/features/profile/ProfileIdentityHeader';
 import type { ProfilePrimaryActionCardRelease } from '@/features/profile/ProfilePrimaryActionCard';
 import { ProfilePrimaryTabPanel } from '@/features/profile/ProfilePrimaryTabPanel';
+import { ProfileTabPanes } from '@/features/profile/ProfileTabPanes';
 import type { DrawerView } from '@/features/profile/ProfileUnifiedDrawer';
-import { ProofClaimCtaLink } from '@/features/profile/ProofClaimCtaLink';
 import {
   getPublicProfileHistoryServerSnapshot,
   getPublicProfileHistorySnapshot,
@@ -163,7 +164,7 @@ function getNewestPublicRelease(
 }
 
 interface ProfileCompactSurfaceProps {
-  /** Proof profiles only: phone claim bar above the dock (JOV-7114). */
+  /** Proof profiles only: the claim line at the foot of the page (JOV-7114). */
   readonly proofClaimCta?: {
     readonly href: string;
     readonly label: string;
@@ -423,6 +424,7 @@ export function ProfileCompactSurface({
     isReturnVisit: false,
     isInteractive: renderMode === 'interactive',
   });
+  const showTabStrip = showBottomNav && renderMode !== 'preview';
   const isPreviewEmbedded =
     renderMode === 'preview' && presentation === 'embedded';
   const shouldUseOverflowScroll = useProfileMobileOverflow({
@@ -485,6 +487,21 @@ export function ProfileCompactSurface({
   );
   const hasTip = surfaceState.hasTip;
   const hasReleases = surfaceState.hasReleases;
+  const hasMusicDestination =
+    mergedDSPs.length > 0 ||
+    releases.length > 0 ||
+    Boolean(latestRelease) ||
+    Boolean(featuredPlaylistFallback) ||
+    catalogLoadFailed;
+  // JOV-17936: Home and the first tab are one scroll; tabs swipe sideways.
+  const contentTabs = getProfileContentTabs({
+    hasTourDates,
+    hasMusic: hasMusicDestination,
+  });
+  const usesPanes =
+    showTabStrip &&
+    renderMode === 'interactive' &&
+    (isHomeMode || contentTabs.some(tab => tab === activeVisiblePrimaryTab));
   const IdentityHeading =
     renderMode === 'preview' || !renderSemanticHeading ? 'p' : 'h1';
   const isMenuActive =
@@ -640,6 +657,85 @@ export function ProfileCompactSurface({
     ? { ...profileSettings, showOldReleases: true }
     : profileSettings;
 
+  const renderTabBar = (
+    activeTab: ProfilePrimaryTab,
+    onTabSelect: (tab: ProfilePrimaryTab) => void
+  ) => (
+    <BottomTabBar
+      activeTab={activeTab}
+      hasTourDates={hasTourDates}
+      hasMusic={hasMusicDestination}
+      showAlerts={allowFanCapture}
+      isMenuOpen={isMenuActive}
+      onTabSelect={onTabSelect}
+    />
+  );
+  const renderTabPanel = (
+    mode: Exclude<typeof activeVisiblePrimaryTab, 'profile'>,
+    featuredSlug?: string | null
+  ) => {
+    const listed = featuredSlug
+      ? releases.filter(release => release.slug !== featuredSlug)
+      : releases;
+    if (mode === 'listen' && releases.length > 0 && listed.length === 0) {
+      return null;
+    }
+    return (
+      <ProfilePrimaryTabPanel
+        mode={mode}
+        renderMode={renderMode}
+        artist={artist}
+        notificationsPortalContainer={notificationsPortalContainer ?? undefined}
+        dsps={mergedDSPs}
+        enableDynamicEngagement={enableDynamicEngagement}
+        subscribeTwoStep={subscribeTwoStep}
+        alertOptInVariant={alertOptInVariant}
+        visitorAssignmentResolved={visitorAssignmentResolved}
+        isSubscribed={isSubscribed}
+        contentPrefs={contentPrefs}
+        onTogglePref={onTogglePref}
+        onUnsubscribe={onUnsubscribe}
+        isUnsubscribing={isUnsubscribing}
+        genres={genres}
+        pressPhotos={pressPhotos}
+        allowPhotoDownloads={allowPhotoDownloads}
+        contacts={availableContacts}
+        creditSegments={creditSegments}
+        tourDates={tourDates}
+        releases={listed}
+        catalogLoadFailed={catalogLoadFailed}
+        alertSourceContext={defaultNotificationSourceContext}
+        previewNotificationsState={previewNotificationsState}
+        onFlowClosed={returnToProfileAfterNotifications}
+        onSubscriptionActivated={handleSubscriptionActivated}
+        modeCardAccents={modeCardAccents}
+      />
+    );
+  };
+  const homeRail = (
+    <ProfileHomeRail
+      artist={artist}
+      latestRelease={homeLatestRelease}
+      profileSettings={homeProfileSettings}
+      tourDates={tourDates}
+      hasPlayableDestinations={mergedDSPs.length > 0}
+      captureEnabled={allowFanCapture}
+      renderMode={renderMode}
+      isSubscribed={homeAlertsSubscribed}
+      profilePacAssignment={profilePacAssignment}
+      viewerLocation={viewerLocation}
+      resolveNearbyTour={resolveNearbyTour}
+      merchCards={merchCards}
+      releases={releases}
+      hasTip={hasTip}
+      pacArtPriority={!resolvedHeroImageUrl}
+      featuredAccent={modeCardAccents.listen}
+      renderTrailing={
+        usesPanes ? slug => renderTabPanel(contentTabs[0], slug) : undefined
+      }
+    />
+  );
+
   return (
     <div
       className='relative h-full w-full'
@@ -765,30 +861,15 @@ export function ProfileCompactSurface({
 
           <div
             className={cn(
-              // md+ the document scrolls (globals.css unlock), so the pane
-              // must chain overscroll to the page; contain trapped the wheel
-              // at the pane's edges (JOV-7412). Mobile keeps contain — the
-              // document is locked there anyway.
+              // md+ chains overscroll to the page (JOV-7412).
               'profile-content-scroll-region overflow-y-auto overscroll-contain md:overscroll-auto',
-              // Home and Music bleed this scrollport to the shell edge. With
-              // overflow-y-auto, overflow-x computes to auto (CSS Overflow 3),
-              // so the region clips at its own padding box. The parent column
-              // already pads by --page-pad, which puts that clip under the
-              // side padding. Home keeps the bleed so the single editorial
-              // card clips at the surface edge (JOV-3377, JOV-7123). Music
-              // uses the same bleed so the
-              // release rows stay inside the inset, and locks the cross axis
-              // so a vertical drag cannot pan the leftover overflow (JOV-6573).
-              (isHomeMode || isMusicMode) && '-mx-(--page-pad) px-(--page-pad)',
-              isMusicMode && 'min-w-0 overflow-x-clip touch-pan-y',
+              // Bleed the scrollport to the shell edge so cards and swiped
+              // panes clip there, and lock the cross axis (JOV-6573, JOV-7123).
+              (isHomeMode || isMusicMode || usesPanes) &&
+                '-mx-(--page-pad) min-w-0 overflow-x-clip px-(--page-pad) touch-pan-y',
               'min-h-0 flex-1',
               isHomeMode && 'profile-home-content-scroll',
-              // Home mode: the scroll region becomes a flex column so the
-              // home rail can flex into the full remaining height
-              // (percentage heights fail against flexed parents).
               isHomeMode && 'flex flex-col',
-              // Exactly one stable reservation. The navigation material floats
-              // above this region; authorized destinations stay visible.
               CONTENT_SAFE_AREA_BOTTOM_PADDING,
               !isHomeMode &&
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70'
@@ -824,111 +905,35 @@ export function ProfileCompactSurface({
                   : 'pt-[max(env(safe-area-inset-top),16px)]'
               )}
             />
-            {isHomeMode ? (
-              <ProfileHomeRail
-                artist={artist}
-                latestRelease={homeLatestRelease}
-                profileSettings={homeProfileSettings}
-                tourDates={tourDates}
-                hasPlayableDestinations={mergedDSPs.length > 0}
-                captureEnabled={allowFanCapture}
-                renderMode={renderMode}
-                isSubscribed={homeAlertsSubscribed}
-                profilePacAssignment={profilePacAssignment}
-                viewerLocation={viewerLocation}
-                resolveNearbyTour={resolveNearbyTour}
-                merchCards={merchCards}
-                releases={releases}
-                hasTip={hasTip}
-                pacArtPriority={!resolvedHeroImageUrl}
-                featuredAccent={modeCardAccents.listen}
+            {usesPanes ? (
+              <ProfileTabPanes
+                tabs={contentTabs}
+                activeTab={activeVisiblePrimaryTab}
+                onTabChange={handleTabSelect}
+                renderTabBar={renderTabBar}
+                renderPane={(tab, index) =>
+                  index === 0 ? homeRail : renderTabPanel(tab)
+                }
               />
             ) : (
-              <ProfilePrimaryTabPanel
-                mode={activeVisiblePrimaryTab}
-                renderMode={renderMode}
-                artist={artist}
-                notificationsPortalContainer={
-                  notificationsPortalContainer ?? undefined
-                }
-                dsps={mergedDSPs}
-                enableDynamicEngagement={enableDynamicEngagement}
-                subscribeTwoStep={subscribeTwoStep}
-                alertOptInVariant={alertOptInVariant}
-                visitorAssignmentResolved={visitorAssignmentResolved}
-                isSubscribed={isSubscribed}
-                contentPrefs={contentPrefs}
-                onTogglePref={onTogglePref}
-                onUnsubscribe={onUnsubscribe}
-                isUnsubscribing={isUnsubscribing}
-                genres={genres}
-                pressPhotos={pressPhotos}
-                allowPhotoDownloads={allowPhotoDownloads}
-                contacts={availableContacts}
-                creditSegments={creditSegments}
-                tourDates={tourDates}
-                releases={releases}
-                catalogLoadFailed={catalogLoadFailed}
-                alertSourceContext={defaultNotificationSourceContext}
-                previewNotificationsState={previewNotificationsState}
-                onFlowClosed={returnToProfileAfterNotifications}
-                onSubscriptionActivated={handleSubscriptionActivated}
-                modeCardAccents={modeCardAccents}
+              <>
+                {showTabStrip
+                  ? renderTabBar(visibleNavTab, handleTabSelect)
+                  : null}
+                {isHomeMode
+                  ? homeRail
+                  : renderTabPanel(activeVisiblePrimaryTab)}
+              </>
+            )}
+            {renderMode === 'preview' ? null : (
+              <ProfileCompactCredit
+                artistHandle={artist.handle}
+                proofClaimCta={proofClaimCta}
+                hideJovieBranding={hideJovieBranding}
               />
             )}
-            {!hideJovieBranding && renderMode !== 'preview' ? (
-              /* JOV-8777: free public profiles carry the Jovie mark so the
-                 free tier has real branding for the paid removal upgrade to
-                 take away. Opt-outs (previews, demos) pass hideJovieBranding. */
-              <div
-                className='flex justify-center pb-4 pt-2'
-                data-testid='profile-jovie-branding'
-              >
-                <FooterBranding
-                  artistHandle={artist.handle}
-                  variant='linear'
-                  showCTA={false}
-                  size='sm'
-                  mark='brand'
-                />
-              </div>
-            ) : null}
           </div>
         </div>
-
-        {showBottomNav && renderMode !== 'preview' ? (
-          <BottomTabBar
-            activeTab={visibleNavTab}
-            hasTourDates={hasTourDates}
-            showAlerts={allowFanCapture}
-            isMenuOpen={isMenuActive}
-            onTabSelect={handleTabSelect}
-            aboveNav={
-              proofClaimCta ? (
-                <div
-                  className='pointer-events-auto mb-3 md:hidden'
-                  data-testid='profile-proof-claim-bar'
-                >
-                  <ProofClaimCtaLink
-                    href={proofClaimCta.href}
-                    label={proofClaimCta.label}
-                    ariaLabel={`jov.ie/you ${proofClaimCta.label}`}
-                    testId='profile-proof-claim-bar-cta'
-                    className='flex h-11 w-full items-center justify-between rounded-full border border-(--profile-dock-border) bg-(--profile-dock-solid-bg) px-4 text-sm font-medium text-on-media/88 transition-colors duration-subtle hover:text-on-media focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70'
-                  >
-                    <span>
-                      <span className='text-on-media/55'>jov.ie/</span>you
-                    </span>{' '}
-                    <span className='inline-flex items-center gap-1.5'>
-                      {proofClaimCta.label}
-                      <ArrowRight className='size-4' aria-hidden='true' />
-                    </span>
-                  </ProofClaimCtaLink>
-                </div>
-              ) : null
-            }
-          />
-        ) : null}
       </div>
 
       {renderMode !== 'preview' && renderInteractiveOverlays ? (

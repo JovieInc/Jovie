@@ -393,26 +393,29 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
         className='flex min-w-0 flex-1 items-center gap-1.5'
         title={release.title}
       >
-        <EntityHoverLink
-          entity={releaseEntity}
-          className={cn(
-            typography.cellPrimary,
-            SHELL_RELEASE_TITLE_SIZE_CLASS,
-            'truncate min-h-6 inline-flex min-w-0 leading-none hover:no-underline'
-          )}
-        >
-          <span className='min-w-0 truncate'>{release.title}</span>
-        </EntityHoverLink>
-        <span
-          className={cn(
-            typography.cellSecondary,
-            'truncate min-w-0 shrink-9999 leading-none'
-          )}
-          data-testid='shell-release-subtitle'
-          title={typeLabel}
-        >
-          {typeLabel}
-        </span>
+        {/* Keep the kind whole. If it wraps, only the title line stays visible. */}
+        <div className='flex h-6 min-w-0 flex-wrap content-start items-center gap-1.5 overflow-clip'>
+          <EntityHoverLink
+            entity={releaseEntity}
+            className={cn(
+              typography.cellPrimary,
+              SHELL_RELEASE_TITLE_SIZE_CLASS,
+              'truncate min-h-6 inline-flex min-w-0 leading-5 hover:no-underline'
+            )}
+          >
+            <span className='min-w-0 truncate'>{release.title}</span>
+          </EntityHoverLink>
+          <span
+            className={cn(
+              typography.cellSecondary,
+              'shrink-0 whitespace-nowrap leading-5'
+            )}
+            data-testid='shell-release-subtitle'
+            title={typeLabel}
+          >
+            {typeLabel}
+          </span>
+        </div>
         {syncLabel ? (
           <span className='inline-flex shrink-0 items-center text-2xs leading-none text-accent-blue'>
             <span aria-hidden='true' className='mr-1 text-quaternary-token'>

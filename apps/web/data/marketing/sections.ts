@@ -16,6 +16,9 @@
  * section = minor bump; removing/deprecating one = major bump + lifecycle field.
  */
 
+import { FEATURE_LAYOUT_SECTION } from './featureLayoutSection';
+import { SINGLE_STAGE_GALLERY, STACKED_CAPTURE_DEMO } from './stageVariants';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Primitive enums / unions
 // ─────────────────────────────────────────────────────────────────────────────
@@ -47,9 +50,11 @@ export type MarketingSectionId =
   | 'ownership' // own-your-fans/data/earnings; artist-recipe emotional differentiator
   // ── Long-form / editorial (SEO + blog-landing recipes) ──────────────────────
   | 'content-prose' // article body / long-form prose (SEO, founder-letter, release-notes)
-  | 'blog-feed'; // featured post + grid (blog-landing, blog-category)
+  | 'blog-feed' // featured post + grid (blog-landing, blog-category)
+  // ── Feature-page layout (JOV-17951). Explicit source binding only. ─────────
+  | 'feature-layout';
 
-/** 18 sections. Asserted by the manifest gate (count floor). */
+/** 19 sections. The storybook coverage gate asserts the registered count. */
 export const MARKETING_SECTION_IDS: readonly MarketingSectionId[] = [
   'hero',
   'logo-cloud',
@@ -69,6 +74,7 @@ export const MARKETING_SECTION_IDS: readonly MarketingSectionId[] = [
   'ownership',
   'content-prose',
   'blog-feed',
+  'feature-layout',
 ] as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -650,8 +656,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         media: 'none',
         alignment: 'left',
         chooseWhen:
-          'default for feature-grid; items.length=4 rendered as one ordered outcomes ledger (numbered rows, semantic <ol>) — the shipped /artist-profiles outcomes body',
-        exemplar: { route: '/artist-profiles', section: 'outcomes' },
+          'default for feature-grid; items.length=4 rendered as one ordered outcomes ledger (numbered rows, semantic <ol>) — the shipped /download body',
+        exemplar: { route: '/download', section: 'feature-grid' },
         status: 'active',
       },
       {
@@ -663,7 +669,6 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'centered',
         chooseWhen:
           'items.length=3 AND emphasis=high (breadth survey before depth)',
-        exemplar: { route: '/artist-notifications', section: 'benefits' },
         status: 'active',
       },
       {
@@ -674,7 +679,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'centered',
         chooseWhen: 'items.length=4 AND emphasis=medium',
-        exemplar: { route: '/pay', section: 'use-cases' },
+        exemplar: { route: '/launch', section: 'deeplinks' },
         status: 'active',
       },
       {
@@ -899,7 +904,6 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'explicit source-owned setup copy with screenshot rail right; no automatic selection',
-        exemplar: { route: '/artist-profiles', section: 'how-it-works' },
         status: 'active',
       },
       {
@@ -1573,9 +1577,9 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'explicit source-owned demonstration gallery; no automatic selection',
-        exemplar: { route: '/artist-profiles', section: 'product-examples' },
         status: 'active',
       },
+      SINGLE_STAGE_GALLERY,
       {
         id: 'release-rail',
         layout: 'contained',
@@ -1636,8 +1640,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'left',
         chooseWhen:
-          'default for spec-wall; tiles.length=5 AND every tile carries a screenshot-registry visual (shipped /artist-notifications spec-wall body)',
-        exemplar: { route: '/artist-notifications', section: 'spec-wall' },
+          'default for spec-wall; tiles.length=5 AND every tile carries a screenshot-registry visual (shipped /solutions/artists spec-wall body)',
+        exemplar: { route: '/solutions/artists', section: 'spec-wall' },
         status: 'active',
       },
       {
@@ -1719,9 +1723,10 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'audience=artist AND media is a phone-framed capture demo (Jovie delta: capture is a product demo, not just a form)',
-        exemplar: { route: '/artist-profiles', section: 'capture' },
+        exemplar: { route: '/artist-notifications', section: 'capture' },
         status: 'active',
       },
+      STACKED_CAPTURE_DEMO,
       {
         id: 'email-only',
         layout: 'centered',
@@ -2075,6 +2080,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
     ],
     status: 'approved',
   },
+  FEATURE_LAYOUT_SECTION,
 ] as const;
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { run as axe } from 'axe-core';
 import { describe, expect, it, vi } from 'vitest';
-import { MENU_MOTION_ANCHORED } from '../lib/dropdown-styles';
 import { CommonDropdown } from './common-dropdown';
 import {
   getMenuScrollEdges,
@@ -202,6 +201,8 @@ describe('CommonDropdown scrollBody', () => {
     expect(content).toHaveAttribute('data-scroll-body', 'true');
     expect(content?.style.overflowY).toBe('hidden');
     expect(body).not.toBeNull();
+    expect(content).toHaveClass('p-1');
+    expect(body).not.toHaveClass('p-1');
     expect(body?.contains(header)).toBe(false);
     expect(body?.querySelectorAll('[role="menuitem"]')).toHaveLength(30);
   });
@@ -467,20 +468,14 @@ describe('CommonDropdown type to filter', () => {
 });
 
 describe('CommonDropdown motion', () => {
-  it('scales from the trigger with motion="anchored"', () => {
-    render(
-      <CommonDropdown
-        items={historyItems(2)}
-        open
-        motion={MENU_MOTION_ANCHORED}
-      />
-    );
+  it('only fades and respects reduced motion', () => {
+    render(<CommonDropdown items={historyItems(2)} open />);
     const content = document.querySelector(
       '[data-slot="common-dropdown-content"]'
     );
-    expect(content).toHaveAttribute('data-motion', 'anchored');
-    expect(content?.className).toContain('data-[state=open]:zoom-in-97');
-    expect(content?.className).toContain('data-[state=closed]:zoom-out-97');
+    expect(content).toHaveAttribute('data-motion', 'fade');
+    expect(content?.className).toContain('data-[state=open]:fade-in-0');
+    expect(content?.className).not.toMatch(/zoom-|slide-/);
     expect(content?.className).toContain(
       'motion-reduce:data-[state=open]:animate-none'
     );

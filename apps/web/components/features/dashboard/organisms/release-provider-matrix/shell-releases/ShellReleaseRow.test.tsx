@@ -187,6 +187,24 @@ describe('ShellReleaseRow optical fixes (JOV-12568)', () => {
 });
 
 describe('ShellReleaseRow title priority', () => {
+  it('keeps sync status outside the clipped title and kind line', () => {
+    const title = 'Glass Coast (Harbour Lights Remix)';
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={{ ...release, title }}
+          syncStatus='refreshing'
+          isSelected={false}
+          onSelect={vi.fn()}
+        />
+      </ul>
+    );
+    const line = screen.getByTestId('shell-release-subtitle').parentElement;
+    expect(line).toHaveClass('overflow-clip');
+    expect(line).toContainElement(screen.getByText(title));
+    expect(line).not.toContainElement(screen.getByText('Syncing…'));
+  });
+
   it('hides meta columns by list container width so the title keeps its room', () => {
     render(
       <ul>

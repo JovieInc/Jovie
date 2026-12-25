@@ -3,10 +3,23 @@
 import { Lock } from 'lucide-react';
 import { useState } from 'react';
 
+export type LibraryShareUnlockResult =
+  | 'unlocked'
+  | 'incorrect'
+  | 'too-many-attempts'
+  | 'server-error';
+
+const UNLOCK_ERRORS = {
+  incorrect: 'Incorrect passphrase. Try again.',
+  'too-many-attempts': 'Too many attempts. Try again in a few minutes.',
+  'server-error': 'Something went wrong. Try again.',
+  unreachable: 'Could not reach Jovie. Check your connection and try again.',
+} as const;
+
 interface LibrarySharePassphraseGateProps {
   readonly title: string;
   readonly artistName: string;
-  readonly onUnlock: (passphrase: string) => Promise<boolean>;
+  readonly onUnlock: (passphrase: string) => Promise<LibraryShareUnlockResult>;
 }
 
 export function LibrarySharePassphraseGate({
@@ -23,11 +36,12 @@ export function LibrarySharePassphraseGate({
     setLoading(true);
     setError(null);
 
-    const ok = await onUnlock(passphrase);
-    if (!ok) {
-      setError('Incorrect passphrase. Try again.');
+    const result = await onUnlock(passphrase).catch(
+      () => 'unreachable' as const
+    );
+    if (result !== 'unlocked') {
+      setError(UNLOCK_ERRORS[result]);
       setLoading(false);
-      return;
     }
   }
 

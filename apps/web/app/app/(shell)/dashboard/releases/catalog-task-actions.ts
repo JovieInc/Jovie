@@ -6,7 +6,6 @@ import { APP_ROUTES } from '@/constants/routes';
 import { db } from '@/lib/db';
 import { runLegacyDbTransaction } from '@/lib/db/legacy-transaction';
 import { discogReleases } from '@/lib/db/schema/content';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
   releaseSkillClusters,
   releaseTaskCatalog,
@@ -25,6 +24,10 @@ import {
   selectTasks,
 } from '@/lib/release-tasks/select-tasks';
 import { computeTaskDueDate } from '@/lib/tasks/task-due-date';
+import {
+  reserveTaskNumber,
+  reserveTaskNumbers,
+} from '@/lib/tasks/task-reservation';
 import { requireProfileId } from '../requireProfileId';
 import { getReleaseTasks } from './task-actions';
 
@@ -205,16 +208,11 @@ export async function instantiateReleaseTasksFromCatalog(
       );
     if (freshExisting && freshExisting.taskCount > 0) return;
 
-    const [counterRow] = await tx
-      .update(creatorProfiles)
-      .set({
-        nextTaskNumber: drizzleSql`${creatorProfiles.nextTaskNumber} + ${selections.length}`,
-        updatedAt: new Date(),
-      })
-      .where(eq(creatorProfiles.id, profileId))
-      .returning({ nextTaskNumber: creatorProfiles.nextTaskNumber });
-    const firstTaskNumber =
-      (counterRow?.nextTaskNumber ?? selections.length + 1) - selections.length;
+    const firstTaskNumber = await reserveTaskNumbers(
+      profileId,
+      selections.length,
+      tx
+    );
     const taskRows = buildTaskRows(firstTaskNumber);
 
     await tx.insert(tasks).values(taskRows);
@@ -384,15 +382,7 @@ export async function addCatalogTaskToRelease(releaseId: string, slug: string) {
         .limit(1);
       if (existingSnapshot) return;
 
-      const [counterRow] = await tx
-        .update(creatorProfiles)
-        .set({
-          nextTaskNumber: drizzleSql`${creatorProfiles.nextTaskNumber} + 1`,
-          updatedAt: new Date(),
-        })
-        .where(eq(creatorProfiles.id, profileId))
-        .returning({ nextTaskNumber: creatorProfiles.nextTaskNumber });
-      const taskNumber = (counterRow?.nextTaskNumber ?? 1) - 1;
+      const taskNumber = await reserveTaskNumber(profileId, tx);
 
       await tx.insert(tasks).values({
         taskNumber,

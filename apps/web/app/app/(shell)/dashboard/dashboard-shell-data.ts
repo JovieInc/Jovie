@@ -1,6 +1,10 @@
 import 'server-only';
 
-import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
+import { artistProofStage } from '@/lib/claim/artist-proof';
+import {
+  isPublicationPending,
+  readClaimVerification,
+} from '@/lib/claim/claim-verification';
 import type { CreatorProfile } from '@/lib/db/schema/profiles';
 import type {
   DashboardData,
@@ -34,7 +38,7 @@ function projectProfile(profile: CreatorProfile) {
     targetPlaylists: profile.targetPlaylists,
     isPublic: profile.isPublic,
     ownerPublicationChoice: profile.ownerPublicationChoice,
-    proofPending: isProofBlockingPublication(profile.settings),
+    proofPending: isPublicationPending(profile.settings),
     isVerified: profile.isVerified,
     isFeatured: profile.isFeatured,
     marketingOptOut: profile.marketingOptOut,
@@ -54,6 +58,9 @@ export function projectDashboardShellData(
 ): DashboardData {
   return {
     ...data,
+    claimStage: artistProofStage(
+      readClaimVerification(data.selectedProfile?.settings)
+    ),
     user: data.user ? { id: data.user.id } : null,
     creatorProfiles: data.creatorProfiles.map(projectProfile),
     selectedProfile: data.selectedProfile

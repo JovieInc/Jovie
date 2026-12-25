@@ -22,8 +22,8 @@ const CODESMITH_FOOTER_OPEN = '<!-- codesmith:footer -->';
 const CODESMITH_FOOTER_CLOSE = '<!-- /codesmith:footer -->';
 
 /**
- * Placeholder scan only. One complete codesmith footer, with nothing but
- * whitespace after it, is bot HTML. Any other shape stays in the scan.
+ * Placeholder scan only. One complete codesmith footer is bot HTML; the text on
+ * both sides stays in the scan, and so does any other footer shape.
  * @param {string} text
  */
 function placeholderProse(text) {
@@ -33,11 +33,10 @@ function placeholderProse(text) {
     start < 0 ||
     end < start ||
     text.indexOf(CODESMITH_FOOTER_OPEN, start + 1) !== -1 ||
-    text.indexOf(CODESMITH_FOOTER_CLOSE, end + 1) !== -1 ||
-    text.slice(end + CODESMITH_FOOTER_CLOSE.length).trim() !== ''
+    text.indexOf(CODESMITH_FOOTER_CLOSE, end + 1) !== -1
   )
     return text;
-  return text.slice(0, start);
+  return `${text.slice(0, start)}\n${text.slice(end + CODESMITH_FOOTER_CLOSE.length)}`;
 }
 
 /** @param {{ title: string, body: string, labels?: string[], files: Array<{ filename: string, status?: string, patch?: string, previous_filename?: string }>, extra?: string[] }} input */
@@ -63,6 +62,7 @@ export function gate({ title, body, labels = [], files, extra = [] }) {
           !/^<(?:!--|\/?(?:details|summary|br|hr|p|a|img|code|pre|kbd|sub|sup|b|i|em|strong|ul|ol|li|table|thead|tbody|tr|td|th|div|span)(?:\s[^>]*)?\/?>)/.test(
             t
           ) &&
+          !/^<(?:\/?picture|source(?:\s+[\w-]+="[^"]*")+\s*\/?)>$/.test(t) &&
           !/^<https?:/.test(t)
       )
       .map(t => `placeholder: replace ${t} with real content`),

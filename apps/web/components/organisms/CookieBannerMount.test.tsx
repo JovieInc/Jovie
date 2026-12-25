@@ -53,9 +53,22 @@ vi.mock('@/components/organisms/CookieModal', () => ({
     ) : null,
 }));
 
+const loadDialog = vi.hoisted(() => vi.fn());
+vi.mock('./PrivacyChoices', async importOriginal => {
+  loadDialog();
+  return importOriginal();
+});
+
 describe('CookieBannerMount consent gate', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.restoreAllMocks());
+
+  it('leaves privacy choices unloaded for a visitor without a privacy signal', async () => {
+    vi.spyOn(document, 'cookie', 'get').mockReturnValue('jv_cc_required=1');
+    render(<CookieBannerMount />);
+    expect(await screen.findByTestId('cookie-banner')).toBeVisible();
+    expect(loadDialog).not.toHaveBeenCalled();
+  });
 
   it.each([
     '',

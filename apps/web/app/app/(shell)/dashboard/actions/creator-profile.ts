@@ -20,6 +20,7 @@ import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { type CreatorProfile, creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
+import { profilePublication } from '@/lib/profile/publication';
 import { isContentClean } from '@/lib/validation/content-filter';
 
 const EXPECTED_PROFILE_ACTION_ERRORS = new Set([
@@ -61,11 +62,19 @@ export async function updateCreatorProfile(
     // Add other updatable fields as needed
   }>
 ): Promise<CreatorProfile> {
+  return applyCreatorProfileUpdate(profileId, updates, updates.isPublic);
+}
+
+async function applyCreatorProfileUpdate(
+  profileId: string,
+  updates: Parameters<typeof updateCreatorProfile>[1],
+  requestedVisibility?: boolean
+): Promise<CreatorProfile> {
   // Prevent caching of mutations
   noStore();
 
   try {
-    const visibilityWrite = updates.isPublic !== undefined;
+    const visibilityWrite = requestedVisibility !== undefined;
     const { userId, actorUserId } = await getCachedAuth(
       visibilityWrite ? { session: 'fresh' } : undefined
     );
@@ -73,7 +82,7 @@ export async function updateCreatorProfile(
     if (
       !userId ||
       (visibilityWrite &&
-        (actorUserId || typeof updates.isPublic !== 'boolean'))
+        (actorUserId || typeof requestedVisibility !== 'boolean'))
     ) {
       throw new Error('Unauthorized');
     }
@@ -90,6 +99,24 @@ export async function updateCreatorProfile(
         throw new TypeError('User not found');
       }
 
+      let visibility: { isPublic?: boolean } =
+        requestedVisibility === false ? { isPublic: false } : {};
+      if (requestedVisibility === true) {
+        const [current] = await db
+          .select()
+          .from(creatorProfiles)
+          .where(
+            and(
+              eq(creatorProfiles.id, profileId),
+              eq(creatorProfiles.userId, user.id)
+            )
+          )
+          .limit(1);
+        if (!current) throw new TypeError('Profile not found');
+        visibility = await profilePublication({ current, ownerRequest: true });
+        if (visibility.isPublic === false)
+          throw new Error('Profile publication requires verification');
+      }
       // Update the creator profile
       const [updatedProfile] = await db
         .update(creatorProfiles)
@@ -101,11 +128,8 @@ export async function updateCreatorProfile(
           onboardingCompletedAt: updates.onboardingCompletedAt,
           username: updates.username,
           usernameNormalized: updates.usernameNormalized,
-          isPublic: updates.isPublic,
-          ownerPublicationChoice:
-            typeof updates.isPublic === 'boolean'
-              ? updates.isPublic
-              : undefined,
+          ...visibility,
+          ownerPublicationChoice: requestedVisibility,
           updatedAt: new Date(),
         })
         .where(
@@ -125,7 +149,7 @@ export async function updateCreatorProfile(
       await invalidateProfileCache(
         updatedProfile.usernameNormalized,
         undefined,
-        { privacyChanged: typeof updates.isPublic === 'boolean' }
+        { privacyChanged: visibilityWrite }
       );
 
       return updatedProfile;
@@ -178,12 +202,15 @@ export async function publishProfileBasics(formData: FormData): Promise<void> {
         : undefined;
 
     // updateCreatorProfile already handles cache invalidation via invalidateProfileCache
-    await updateCreatorProfile(profileId, {
-      displayName,
-      bio,
-      onboardingCompletedAt: new Date(),
-      isPublic: true,
-    });
+    await applyCreatorProfileUpdate(
+      profileId,
+      {
+        displayName,
+        bio,
+        onboardingCompletedAt: new Date(),
+      },
+      true
+    );
 
     // Passive first-touch receipt (JOV-5036): idempotent, best-effort.
     const { userId } = await getCachedAuth();

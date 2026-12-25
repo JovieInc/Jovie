@@ -6,6 +6,7 @@
 // mutation-actor safety check must stay meaningful when the fallback identity
 // is not a trusted queue writer (defer honestly, never bypass).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubLinear } from './helpers/linear-fake.mjs';
 
 const ghCalls = [];
 const backendCalls = [];
@@ -25,6 +26,7 @@ let fallbackViewerLogin = 'jovie-bot[bot]';
 /** Router for backend calls made with the fallback credential. */
 /** @type {(line: string) => GhResult} */
 let backendRoute = () => rateLimited;
+let linear;
 /** Router for gh() calls made with the fallback credential. */
 /** @type {(line: string) => GhResult} */
 let ghRoutes = () => {
@@ -142,11 +144,6 @@ const wireHappyGh = () => {
           }),
         },
       ]);
-    if (line.includes('labels=main-health-incident')) return okJson([]);
-    if (line.includes('-X POST') && line.includes('/issues?'))
-      throw new Error('unexpected issue-create route shape');
-    if (line.includes('/issues -f') || line.includes('issues -f title='))
-      return okJson({ number: 555 });
     if (line.includes('-X POST')) return okJson({});
     if (line.includes('workflow run')) return okJson('');
     return { code: 1, stdout: '', stderr: `unrouted gh call: ${line}` };
@@ -168,9 +165,13 @@ beforeEach(() => {
   vi.stubEnv('GITHUB_REPOSITORY', 'JovieInc/Jovie');
   wireHappyBackend();
   wireHappyGh();
+  linear = stubLinear();
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe('stuck-head dequeue under installation quota exhaustion (run 41227299023)', () => {
   it('simulates installation-403 on the actor-verify call and completes the dequeue on the fallback token when its identity is a trusted mutation actor', async () => {
@@ -213,17 +214,11 @@ describe('stuck-head dequeue under installation quota exhaustion (run 4122729902
     expect(backendCalls.some(c => c.line.includes('DequeuePullRequest'))).toBe(
       false
     );
-    // The incident POST is attempted on the exhausted primary and retried
-    // on fallback. Neither attempt performs labels or queue follow-up work.
-    const attempts = writes();
-    expect(attempts.map(c => c.credential)).toEqual([
-      'installation-token',
-      'fallback-token',
-    ]);
-    for (const attempt of attempts) {
-      expect(attempt.line).toContain('/issues -f');
-      expect(attempt.line).toContain('dequeue deferred');
-    }
+    // The deferral is recorded in Linear, outside the exhausted GitHub budget,
+    // and no labels or queue follow-up work ran.
+    expect(writes()).toEqual([]);
+    expect(linear.issues).toHaveLength(1);
+    expect(linear.issues[0].title).toContain('dequeue deferred');
   });
 
   it.each(['pr-remediation-swarm.yml', 'merge-queue-green-enroll.yml'])(
@@ -252,9 +247,9 @@ describe('stuck-head dequeue under installation quota exhaustion (run 4122729902
             expect.stringContaining(
               'workflow run merge-queue-green-enroll.yml'
             ),
-            expect.stringContaining('/issues -f'),
           ])
         );
+        expect(linear.issues[0].title).toContain('UNMERGEABLE');
       } finally {
         warn.mockRestore();
       }
@@ -272,7 +267,7 @@ describe('stuck-head dequeue under installation quota exhaustion (run 4122729902
       await expect(stuckHead({ doApply: true, now: NOW })).rejects.toThrow(
         'unknown flag'
       );
-      expect(writes().some(c => c.line.includes('/issues -f'))).toBe(false);
+      expect(linear.issues).toEqual([]);
       if (workflow === 'pr-remediation-swarm.yml')
         expect(
           writes().some(c => c.line.includes('merge-queue-green-enroll.yml'))
@@ -295,11 +290,9 @@ describe('stuck-head dequeue under installation quota exhaustion (run 4122729902
 
   it('keeps the deferred result honest when incident reporting fails', async () => {
     fallbackViewerLogin = 'github-actions[bot]';
-    const happyGh = ghRoutes;
-    ghRoutes = line =>
-      line.includes('/issues -f')
-        ? { code: 1, stdout: '', stderr: 'HTTP 403: Resource not accessible' }
-        : happyGh(line);
+    linear.down = true;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const before = process.exitCode;
     expect(await stuckHead({ doApply: true, now: NOW })).toMatchObject({
       dequeued: false,
       deferred: true,
@@ -307,7 +300,9 @@ describe('stuck-head dequeue under installation quota exhaustion (run 4122729902
     expect(backendCalls.some(c => c.line.includes('DequeuePullRequest'))).toBe(
       false
     );
-    expect(writes().every(c => c.line.includes('/issues -f'))).toBe(true);
+    expect(writes()).toEqual([]);
+    process.exitCode = before;
+    error.mockRestore();
   });
 
   it('preserves an unrelated backend failure on the fallback credential', async () => {
@@ -478,8 +473,6 @@ describe('stuck-head dequeue under installation quota exhaustion (run 4122729902
         return okJson({
           workflow_runs: [{ status: 'completed', conclusion: 'success' }],
         });
-      if (line.includes('labels=main-health-incident')) return okJson([]);
-      if (line.includes('/issues -f')) return okJson({ number: 556 });
       if (line.includes('-X POST')) return okJson({});
       if (line.includes('workflow run')) return okJson('');
       return { code: 1, stdout: '', stderr: `unrouted gh call: ${line}` };

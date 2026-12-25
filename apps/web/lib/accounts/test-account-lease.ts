@@ -1,31 +1,12 @@
-import {
-  createHash,
-  randomBytes,
-  randomUUID,
-  timingSafeEqual,
-} from 'node:crypto';
-import {
-  and,
-  count,
-  sql as drizzleSql,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-} from 'drizzle-orm';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { and, count, sql as drizzleSql, eq, isNull } from 'drizzle-orm';
 import type { DbOrTransaction } from '@/lib/db';
-import { users } from '@/lib/db/schema/auth';
-import { baUsers } from '@/lib/db/schema/better-auth';
-import { emailSuppressions } from '@/lib/db/schema/suppression';
 import {
   TEST_ACCOUNT_LEASE_PURPOSES,
   type TestAccountLeasePurpose,
   testAccountLeases,
 } from '@/lib/db/schema/test-account-leases';
-import { waitlistEntries } from '@/lib/db/schema/waitlist';
-import { hashEmail } from '@/lib/notifications/suppression';
 import { newProdcertUserEmail } from '@/lib/synthetic/prodcert-identities';
-import { inboxLeasePool } from './inbox-lease-pool';
 
 /**
  * The test-account lease service (Tim, 2026-11-28). The only way an agent
@@ -49,8 +30,6 @@ export const TEST_ACCOUNT_LEASE_DEFAULT_TTL_HOURS = 24;
 export const TEST_ACCOUNT_LEASE_MAX_TTL_HOURS = 7 * 24;
 /** Open leases allowed at once, so a runaway loop cannot mint accounts without end. */
 export const TEST_ACCOUNT_LEASE_MAX_OPEN = 100;
-/** Far longer than the delivery walk, so cleanup never removes a live run. */
-export const INBOX_LEASE_MIN_TTL_HOURS = 1;
 
 const OWNER_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/u;
 const RUN_PATTERN = /^[A-Za-z0-9._-]{1,64}$/u;
@@ -64,8 +43,7 @@ export interface CreateTestAccountLeaseInput {
   readonly runId: string;
   readonly purpose?: TestAccountLeasePurpose;
   readonly ttlHours?: number;
-  /** Lease a real canary inbox address on this server-configured mailbox. */
-  readonly inboxMailboxBase?: string;
+  readonly inbox?: boolean;
   readonly now?: Date;
 }
 
@@ -80,10 +58,7 @@ export type CreateTestAccountLeaseResult =
     }
   | {
       readonly ok: false;
-      readonly reason:
-        | 'invalid_input'
-        | 'too_many_open_leases'
-        | 'no_free_inbox_address';
+      readonly reason: 'invalid_input' | 'too_many_open_leases';
     };
 
 export type ReleaseTestAccountLeaseResult =
@@ -97,54 +72,6 @@ export function hashReleaseToken(token: string): string {
 /** A fresh prodcert-run address (`browse-ready+synthetic-prodcert-l<hex>@jov.ie`). */
 export function mintTestAccountLeaseEmail(): string {
   return newProdcertUserEmail(`l${randomBytes(10).toString('hex')}`);
-}
-
-/**
- * Pool addresses nothing is using: no open lease, and nothing left of the
- * last run (app user, sign-in identity, waitlist entry or send suppression).
- */
-async function freeInboxAddresses(
-  db: DbOrTransaction,
-  mailboxBase: string
-): Promise<readonly string[]> {
-  const pool = [...inboxLeasePool(mailboxBase)];
-  if (pool.length === 0) return [];
-  const taken = [
-    await db
-      .select({ email: testAccountLeases.email })
-      .from(testAccountLeases)
-      .where(
-        and(
-          inArray(testAccountLeases.email, pool),
-          isNull(testAccountLeases.closedAt)
-        )
-      ),
-    await db
-      .select({ email: users.email })
-      .from(users)
-      .where(inArray(drizzleSql`lower(${users.email})`, pool)),
-    await db
-      .select({ email: baUsers.email })
-      .from(baUsers)
-      .where(inArray(drizzleSql`lower(${baUsers.email})`, pool)),
-    await db
-      .select({ email: waitlistEntries.emailNormalized })
-      .from(waitlistEntries)
-      .where(inArray(waitlistEntries.emailNormalized, pool)),
-  ].flat();
-  const used = new Set(taken.map(row => row.email?.toLowerCase()));
-  // A bounce on an earlier run would block every later code to the address.
-  const suppressed = new Set(
-    (
-      await db
-        .select({ hash: emailSuppressions.emailHash })
-        .from(emailSuppressions)
-        .where(inArray(emailSuppressions.emailHash, pool.map(hashEmail)))
-    ).map(row => row.hash)
-  );
-  return pool.filter(
-    email => !used.has(email) && !suppressed.has(hashEmail(email))
-  );
 }
 
 export function isValidLeaseOwner(owner: unknown): owner is string {
@@ -163,13 +90,15 @@ export async function createTestAccountLease(
   const ttlHours = input.ttlHours ?? TEST_ACCOUNT_LEASE_DEFAULT_TTL_HOURS;
   if (
     !isValidLeaseOwner(input.owner) ||
+    (input.inbox &&
+      (input.owner !== 'inbox-delivery' ||
+        purpose !== 'walk' ||
+        ttlHours < 1)) ||
     !isValidLeaseRunId(input.runId) ||
     !TEST_ACCOUNT_LEASE_PURPOSES.includes(purpose) ||
     !Number.isFinite(ttlHours) ||
     ttlHours <= 0 ||
-    ttlHours > TEST_ACCOUNT_LEASE_MAX_TTL_HOURS ||
-    (input.inboxMailboxBase !== undefined &&
-      ttlHours < INBOX_LEASE_MIN_TTL_HOURS)
+    ttlHours > TEST_ACCOUNT_LEASE_MAX_TTL_HOURS
   ) {
     return { ok: false, reason: 'invalid_input' };
   }
@@ -185,50 +114,20 @@ export async function createTestAccountLease(
   const now = input.now ?? new Date();
   const expiresAt = new Date(now.getTime() + ttlHours * HOUR_MS);
   const releaseToken = randomBytes(32).toString('base64url');
-  const lease = {
-    owner: input.owner,
-    runId: input.runId,
-    purpose,
-    releaseTokenHash: hashReleaseToken(releaseToken),
-    createdAt: now,
-    expiresAt,
-  };
-  if (input.inboxMailboxBase !== undefined) {
-    for (const email of await freeInboxAddresses(db, input.inboxMailboxBase)) {
-      // A closed lease on the address is replaced under a new id, so the old
-      // id and token stop working. A concurrent caller that won the address
-      // leaves no row here, and the next address is tried.
-      const [row] = await db
-        .insert(testAccountLeases)
-        .values({ email, ...lease })
-        .onConflictDoUpdate({
-          target: testAccountLeases.email,
-          set: {
-            ...lease,
-            id: randomUUID(),
-            releasedAt: null,
-            closedAt: null,
-            closedReason: null,
-          },
-          setWhere: isNotNull(testAccountLeases.closedAt),
-        })
-        .returning({ id: testAccountLeases.id });
-      if (row) {
-        return {
-          ok: true,
-          leaseId: row.id,
-          email,
-          expiresAt: expiresAt.toISOString(),
-          releaseToken,
-        };
-      }
-    }
-    return { ok: false, reason: 'no_free_inbox_address' };
-  }
-  const email = mintTestAccountLeaseEmail();
+  const email = input.inbox
+    ? `signup+synthetic-canary-${randomBytes(10).toString('hex')}@inbound.jov.ie`
+    : mintTestAccountLeaseEmail();
   const [row] = await db
     .insert(testAccountLeases)
-    .values({ email, ...lease })
+    .values({
+      email,
+      owner: input.owner,
+      runId: input.runId,
+      purpose,
+      releaseTokenHash: hashReleaseToken(releaseToken),
+      createdAt: now,
+      expiresAt,
+    })
     .returning({ id: testAccountLeases.id });
   if (!row) throw new Error('Test-account lease insert returned no row.');
   return {

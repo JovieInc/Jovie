@@ -11,11 +11,12 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { syntheticLighthouseArgs } from '../lib/synthetic-lighthouse-args.mjs';
+import { resolveTooling } from './tooling.mjs';
 
 export const RECEIPT_SCHEMA = 'jovie.public-benchmark/v1';
 export const CLAIMS_SCHEMA = 'jovie.public-benchmark.claims/v1';
@@ -612,25 +613,6 @@ async function benchFetch(url, headers = {}) {
   }
 }
 
-function resolveTooling() {
-  const webDir = resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    '../../apps/web'
-  );
-  const webRequire = createRequire(join(webDir, 'package.json'));
-  const lhciRequire = createRequire(
-    webRequire.resolve('@lhci/cli/package.json')
-  );
-  const lighthousePkg = lhciRequire.resolve('lighthouse/package.json');
-  const playwright = webRequire('playwright');
-  return {
-    lighthouseCli: join(dirname(lighthousePkg), 'cli/index.js'),
-    lighthouseVersion: lhciRequire('lighthouse/package.json').version,
-    playwright,
-    chromePath: playwright.chromium.executablePath(),
-  };
-}
-
 /** @param {ReturnType<typeof resolveTooling>} tools @param {string} url @param {string} outDir */
 function runLighthouse(tools, url, outDir) {
   const out = join(outDir, `lh-${urlDigest(url)}-${Date.now()}.json`);
@@ -645,6 +627,7 @@ function runLighthouse(tools, url, outDir) {
       '--quiet',
       `--chrome-path=${tools.chromePath}`,
       '--chrome-flags=--headless=new',
+      ...syntheticLighthouseArgs(url),
     ],
     { encoding: 'utf8', timeout: 180_000 }
   );

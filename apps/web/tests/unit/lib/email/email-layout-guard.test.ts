@@ -16,6 +16,9 @@ import {
   getAuthOtpText,
 } from '@/lib/email/templates/auth-otp';
 import { getChangelogVerifyEmail } from '@/lib/email/templates/changelog-verify';
+import { getClaimInviteEmail } from '@/lib/email/templates/claim-invite';
+import { getFollowUpEmail } from '@/lib/email/templates/claim-invite-followup';
+import { getDspBioUpdateEmail } from '@/lib/email/templates/dsp-bio-update';
 import {
   getFanSubscriptionConfirmedEmail,
   getFanSubscriptionVerifyEmail,
@@ -33,6 +36,18 @@ import {
   getPaymentRecoveredSubject,
   getPaymentRecoveredText,
 } from '@/lib/email/templates/payment-recovered';
+import {
+  getPromoDownloadOtpHtml,
+  getPromoDownloadOtpSubject,
+  getPromoDownloadOtpText,
+} from '@/lib/email/templates/promo-download-otp';
+import {
+  getPromoDownloadThankYouHtml,
+  getPromoDownloadThankYouSubject,
+  getPromoDownloadThankYouText,
+} from '@/lib/email/templates/promo-download-thank-you';
+import { getReleaseDayNotificationEmail } from '@/lib/email/templates/release-day-notification';
+import { getTipThankYouEmail } from '@/lib/email/templates/tip-thank-you';
 import { getVerificationApprovedEmail } from '@/lib/email/templates/verification-approved';
 import { EMAIL_THEME } from '@/lib/email/theme';
 import {
@@ -59,10 +74,11 @@ interface EmailBuilderCase {
 }
 
 const artist = FOUNDER_DEMO_PERSONA.profile;
-const _release = FOUNDER_DEMO_PERSONA.releases[0];
+const release = FOUNDER_DEMO_PERSONA.releases[0];
 const asset = (path: string) => `${BASE_URL.replace(/\/$/, '')}${path}`;
 const artistName = artist.displayName;
 const profileUrl = asset(`/${artist.handle}`);
+const fanEmail = 'fan@example.com';
 
 const paymentFailed: PaymentFailedTemplateData = {
   userName: artistName,
@@ -98,6 +114,46 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
     file: 'lib/email/templates/changelog-verify.ts',
     fromArtist: false,
     build: () => getChangelogVerifyEmail({ verificationToken: 'demo-token' }),
+  },
+  {
+    id: 'claim-invite',
+    file: 'lib/email/templates/claim-invite.ts',
+    fromArtist: false,
+    build: () =>
+      getClaimInviteEmail({
+        creatorName: artistName,
+        username: artist.handle,
+        claimToken: 'demo-claim-token',
+        avatarUrl: asset(artist.avatarSrc),
+        recipientEmail: 'artist@example.com',
+      }),
+  },
+  {
+    id: 'claim-invite-followup',
+    file: 'lib/email/templates/claim-invite-followup.ts',
+    fromArtist: false,
+    build: () =>
+      getFollowUpEmail({
+        creatorName: artistName,
+        username: artist.handle,
+        claimToken: 'demo-claim-token',
+        recipientEmail: 'artist@example.com',
+        followUpNumber: 1,
+      }),
+  },
+  {
+    id: 'dsp-bio-update',
+    file: 'lib/email/templates/dsp-bio-update.ts',
+    fromArtist: false,
+    build: () =>
+      getDspBioUpdateEmail({
+        artistName,
+        username: artist.handle,
+        dspDisplayName: 'Apple Music',
+        externalArtistUrl: artist.appleMusicUrl,
+        bioText: 'Tim White is an electronic artist based in San Francisco.',
+        spotifyUrl: artist.spotifyUrl,
+      }),
   },
   {
     id: 'founder-welcome',
@@ -140,6 +196,97 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
     },
   },
   {
+    id: 'promo-download-otp',
+    file: 'lib/email/templates/promo-download-otp.ts',
+    fromArtist: true,
+    build: () => {
+      const data = {
+        title: release.title,
+        artistName,
+        otpCode: '428193',
+        artworkUrl: asset(release.artworkUrl),
+      };
+      return {
+        subject: getPromoDownloadOtpSubject(data),
+        text: getPromoDownloadOtpText(data),
+        html: getPromoDownloadOtpHtml(data),
+      };
+    },
+  },
+  {
+    id: 'promo-download-thank-you',
+    file: 'lib/email/templates/promo-download-thank-you.ts',
+    fromArtist: true,
+    build: () => {
+      const data = {
+        releaseTitle: release.title,
+        artistName,
+        artistHandle: artist.handle,
+        artworkUrl: asset(release.artworkUrl),
+        files: [
+          {
+            title: `${release.title} (Extended Mix)`,
+            downloadUrl: 'https://downloads.example.com/extended.wav',
+            fileMimeType: 'audio/wav',
+            fileSizeBytes: 62_914_560,
+          },
+          {
+            title: `${release.title} (Radio Edit)`,
+            downloadUrl: 'https://downloads.example.com/radio.mp3',
+            fileMimeType: 'audio/mpeg',
+            fileSizeBytes: 8_388_608,
+          },
+        ],
+      };
+      return {
+        subject: getPromoDownloadThankYouSubject(data),
+        text: getPromoDownloadThankYouText(data),
+        html: getPromoDownloadThankYouHtml(data),
+      };
+    },
+  },
+  {
+    id: 'release-day-notification',
+    file: 'lib/email/templates/release-day-notification.ts',
+    fromArtist: true,
+    build: () =>
+      getReleaseDayNotificationEmail({
+        artistName,
+        releaseTitle: release.title,
+        artworkUrl: asset(release.artworkUrl),
+        username: artist.handle,
+        slug: release.slug,
+        streamingLinks: Object.entries(release.providerUrls).map(
+          ([providerId, url]) => ({ providerId, url: url ?? '' })
+        ),
+        subscriberName: 'Sam',
+      }),
+  },
+  {
+    id: 'tip-thank-you',
+    file: 'lib/email/templates/tip-thank-you.ts',
+    fromArtist: true,
+    build: () =>
+      getTipThankYouEmail({
+        fanName: 'Sam',
+        artistName,
+        profileHandle: artist.handle,
+        artistPhoto: asset(artist.avatarSrc),
+        amountCents: 1000,
+        musicLinks: {
+          spotify: artist.spotifyUrl,
+          appleMusic: artist.appleMusicUrl,
+          youtube: artist.youtubeUrl,
+        },
+        socialLinks: [
+          { platform: 'Instagram', url: 'https://instagram.com/timwhite' },
+        ],
+        unsubscribeToken: 'demo-unsubscribe-token',
+        profileId: 'demo-profile',
+        recipientEmail: fanEmail,
+      }),
+  },
+  {
     id: 'fan-subscription-confirmed',
     file: 'lib/email/templates/fan-subscription.ts',
     fromArtist: true,
@@ -150,7 +297,10 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
     file: 'lib/email/templates/fan-subscription.ts',
     fromArtist: true,
     build: () =>
-      getFanSubscriptionVerifyEmail({ artistName, otpCode: '428193' }),
+      getFanSubscriptionVerifyEmail({
+        artistName,
+        confirmUrl: profileUrl + '#confirm-updates=fixture',
+      }),
   },
   {
     id: 'verification-approved',
@@ -216,19 +366,6 @@ const HEX_COLOUR = /#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?\b/g;
 const HAND_WRITTEN_CHROME = /style=|<table|<body|<!DOCTYPE|bgcolor/gi;
 const LAYOUT_IMPORT = /from '(?:\.\.\/layout|@\/lib\/email\/layout)'/;
 
-/** Not on the shared layout yet; the next JOV-17955 pull request empties it. */
-const PENDING_FILES = new Set(
-  [
-    'claim-invite',
-    'claim-invite-followup',
-    'dsp-bio-update',
-    'promo-download-otp',
-    'promo-download-thank-you',
-    'release-day-notification',
-    'tip-thank-you',
-  ].map(name => `${TEMPLATES_DIR}/${name}.ts`)
-);
-
 /** Builder files with hand-written HTML or colours. JOV-17955 took it to zero. */
 const KNOWN_VIOLATIONS: readonly string[] = [];
 
@@ -236,7 +373,7 @@ function builderFiles(): string[] {
   const templates = readdirSync(join(WEB_ROOT, TEMPLATES_DIR))
     .filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts'))
     .map(name => `${TEMPLATES_DIR}/${name}`)
-    .filter(file => !HELPER_ONLY_FILES.has(file) && !PENDING_FILES.has(file));
+    .filter(file => !HELPER_ONLY_FILES.has(file));
   return [...templates, ...EXTRA_BUILDER_FILES].sort();
 }
 
@@ -261,18 +398,11 @@ describe('email layout guard (JOV-17955)', () => {
     expect(violations).toEqual(KNOWN_VIOLATIONS);
   });
 
-  it('drops a file from the pending list once it uses the layout', () => {
-    const migrated = [...PENDING_FILES].filter(file =>
-      LAYOUT_IMPORT.test(readFileSync(join(WEB_ROOT, file), 'utf8'))
-    );
-    expect(migrated).toEqual([]);
-  });
-
   it('keeps every builder file in the built case list', () => {
     const covered = new Set(EMAIL_BUILDER_CASES.map(c => c.file));
     const missing = builderFiles().filter(file => !covered.has(file));
     expect(missing).toEqual([]);
-    expect(EMAIL_BUILDER_CASES).toHaveLength(12);
+    expect(EMAIL_BUILDER_CASES).toHaveLength(19);
   });
 
   it('takes every colour from the canonical design tokens', () => {

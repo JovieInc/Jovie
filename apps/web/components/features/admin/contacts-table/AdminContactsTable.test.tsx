@@ -178,6 +178,24 @@ describe('AdminContactsTable', () => {
     vi.unstubAllGlobals();
   });
 
+  it('shows a handle-only person with a neutral avatar and the same detail title', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse(detailResponse()));
+    renderTable({
+      rows: [
+        { ...contact, displayName: null, handle: 'moonharbor', email: null },
+      ],
+    });
+    const row = screen.getByTestId('admin-contact-row');
+    const person = row.querySelector('[data-table-person-cell]');
+    expect(person).toHaveTextContent('@moonharbor');
+    expect(person?.querySelector('[data-slot="app-avatar"]')).toHaveTextContent(
+      '?'
+    );
+    fireEvent.click(row);
+    const panel = await screen.findByTestId('admin-contact-detail-panel');
+    expect(panel).toHaveTextContent('@moonharbor');
+  });
+
   it('filters by stage while preserving search and resetting pagination', async () => {
     const user = userEvent.setup();
     renderTable({ rows: [], total: 0, search: 'missing', page: 3 });
@@ -311,6 +329,7 @@ describe('AdminContactsTable', () => {
     renderTable();
     fireEvent.click(screen.getByTestId('admin-contact-row'));
     expect(await screen.findByText('Display name')).toBeVisible();
+    expect(screen.getByText('Display name').closest('article')).toHaveClass('-mx-3', 'px-3', 'lg:-mx-4', 'lg:px-4');
 
     fireEvent.click(screen.getByRole('button', { name: 'No' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
@@ -384,6 +403,7 @@ describe('AdminContactsTable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
     expect(onDecision).toHaveBeenCalledWith(item, 'yes');
     expect(humanize('dsp')).toBe('DSP artist identities');
+    expect(humanize('catalog')).toBe('Releases, recordings & ISRCs');
   });
 
   it('keeps typed search and correction text and focus across rerenders', async () => {

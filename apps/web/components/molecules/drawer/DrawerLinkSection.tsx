@@ -57,7 +57,7 @@ export function DrawerLinkSection({
       {showHeaderRow && (
         <div
           className={cn(
-            'flex min-h-8 items-center gap-2 px-1 lg:min-h-0',
+            'flex min-h-8 items-center gap-2 lg:min-h-0',
             showHeading ? 'justify-between' : 'justify-end'
           )}
         >
@@ -89,7 +89,7 @@ export function DrawerLinkSection({
       {isEmpty ? (
         <DrawerInlineNote
           message={emptyMessage}
-          className='min-h-18'
+          inset='flush'
           testId={emptyStateTestId}
         />
       ) : (

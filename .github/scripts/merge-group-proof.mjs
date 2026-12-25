@@ -49,14 +49,77 @@ const advisory = job =>
   ADVISORY_QUEUE_JOBS.some(pattern => pattern.test(String(job?.name ?? '')));
 
 /**
- * Names of advisory jobs without a confirmed pass. They are reported, not
- * enforced: nothing downstream holds a release on them.
+ * Names of advisory jobs that finished without a pass. A job that is still
+ * running is not a failure: main must not file a repair issue for it, and
+ * must not close one either. The finished outcome is reported after the
+ * queue run completes.
  * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
  */
 export function advisoryQueueFailures(jobs) {
   return (jobs ?? [])
-    .filter(job => !passed(job) && advisory(job))
+    .filter(job => advisory(job) && job?.status === 'completed' && !passed(job))
     .map(job => String(job.name));
+}
+
+/**
+ * What the advisory repair report should do with the jobs main or the
+ * finished queue run can see. skip neither files nor resolves. failure files
+ * one issue. success resolves the open issue. A missing lane, a lane that
+ * has not finished, or a lane that was skipped is skip: an unread or
+ * unselected lane must not close an open repair issue.
+ * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
+ * @returns {'skip' | 'failure' | 'success'}
+ */
+export function advisoryReportDecision(jobs) {
+  const lanes = (jobs ?? []).filter(advisory);
+  if (lanes.length === 0) return 'skip';
+  if (lanes.some(job => job?.status !== 'completed')) return 'skip';
+  if (lanes.some(job => !passed(job))) return 'failure';
+  if (lanes.some(job => job?.conclusion === 'success')) return 'success';
+  return 'skip';
+}
+
+/**
+ * The post-queue report. Skip unless the list is complete and that attempt
+ * has exactly one successful PR Ready job. An ejected group must not file a
+ * main repair issue or close a real one. A lane that finished only as
+ * cancelled, with no real failure, is also skip: this workflow can see that
+ * conclusion, and a cancellation is not a red lane.
+ * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
+ * @param {{ complete?: boolean }} [options]
+ * @returns {'skip' | 'failure' | 'success'}
+ */
+export function advisoryReportFromJobs(jobs, { complete = true } = {}) {
+  if (!complete) return 'skip';
+  const list = jobs ?? [];
+  if (list.filter(isSuccessfulPrReady).length !== 1) return 'skip';
+  const decision = advisoryReportDecision(list);
+  if (decision !== 'failure') return decision;
+  const misses = list.filter(
+    job => advisory(job) && job?.status === 'completed' && !passed(job)
+  );
+  if (
+    misses.length > 0 &&
+    misses.every(job => job?.conclusion === 'cancelled')
+  ) {
+    return 'skip';
+  }
+  return 'failure';
+}
+
+/**
+ * Fields main attaches when a finished advisory lane is worth reporting.
+ * A skip stays absent, so an unread lane cannot look like a report.
+ * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
+ * @returns {{ advisoryReport?: 'failure' | 'success', advisoryFailures?: string[] }}
+ */
+export function advisoryProofFields(jobs) {
+  const advisoryReport = advisoryReportDecision(jobs);
+  const advisoryFailures = advisoryQueueFailures(jobs);
+  return {
+    ...(advisoryReport === 'skip' ? {} : { advisoryReport }),
+    ...(advisoryFailures.length ? { advisoryFailures } : {}),
+  };
 }
 
 /**
@@ -80,28 +143,60 @@ export const MERGE_SUITE_SCOPE_ORDINARY = 'ordinary_admission';
 const MERGE_SUITE_SCOPE_JOB_PREFIX = 'Merge Suite Scope / ';
 
 /**
- * Job name that encodes the merge-group suite scope for main provenance.
+ * Job or step name that encodes the merge-group suite scope for main provenance.
  * @param {string} scope
  */
 export function mergeSuiteScopeJobName(scope) {
   return `${MERGE_SUITE_SCOPE_JOB_PREFIX}${scope}`;
 }
 
+export const isSuccessfulPrReady = job =>
+  job.name === 'PR Ready' &&
+  job.status === 'completed' &&
+  job.conclusion === 'success';
+
+function successfulScopeName(name, status, conclusion) {
+  const text = String(name ?? '');
+  if (!text.startsWith(MERGE_SUITE_SCOPE_JOB_PREFIX)) return null;
+  if (status !== 'completed' || conclusion !== 'success') return null;
+  return text.slice(MERGE_SUITE_SCOPE_JOB_PREFIX.length);
+}
+
 /**
- * Resolve the suite scope claimed by successful merge-group jobs.
- * Require a single, explicit successful scope claim.
- * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
+ * Resolve the suite scope claimed before GitHub merged.
+ * A successful step on the successful PR Ready job is the claim that exists
+ * at merge time. A successful job of the same name still counts, for a queue
+ * run that started before that step existed. More than one successful claim
+ * of either kind, or a disagreement, is not a claim. A missing or non-array
+ * step list is not a step claim; without a matching job claim the proof
+ * falls back.
+ * @param {Array<{ name?: string, status?: string, conclusion?: string, steps?: unknown }>} jobs
  */
 export function resolveMergeSuiteScope(jobs) {
-  const claims = jobs.filter(job =>
-    String(job.name ?? '').startsWith(MERGE_SUITE_SCOPE_JOB_PREFIX)
-  );
-  const [claim] = claims;
-  return claims.length === 1 &&
-    claim.status === 'completed' &&
-    claim.conclusion === 'success'
-    ? claim.name.slice(MERGE_SUITE_SCOPE_JOB_PREFIX.length)
-    : null;
+  const jobScopes = [];
+  const stepScopes = [];
+  for (const job of jobs ?? []) {
+    const jobScope = successfulScopeName(
+      job?.name,
+      job?.status,
+      job?.conclusion
+    );
+    if (jobScope) jobScopes.push(jobScope);
+    if (!isSuccessfulPrReady(job) || !Array.isArray(job.steps)) continue;
+    for (const step of job.steps) {
+      const stepScope = successfulScopeName(
+        step?.name,
+        step?.status,
+        step?.conclusion
+      );
+      if (stepScope) stepScopes.push(stepScope);
+    }
+  }
+  if (jobScopes.length > 1 || stepScopes.length > 1) return null;
+  const scopes = [...jobScopes, ...stepScopes];
+  if (scopes.length === 0 || scopes.some(scope => scope !== scopes[0]))
+    return null;
+  return scopes[0];
 }
 
 function hasCompleteWebMatrix(jobs) {
@@ -124,15 +219,13 @@ function hasCompleteWebMatrix(jobs) {
   );
 }
 
-export const isSuccessfulPrReady = job =>
-  job.name === 'PR Ready' &&
-  job.status === 'completed' &&
-  job.conclusion === 'success';
-
 /**
  * Exact merge-group PR Ready proof that may authorize main to skip duplicate lanes.
- * PR Ready checks the selected lanes and the scope job depends on its result.
- * Both must be successful on the same attempt.
+ * PR Ready checks the selected lanes and records the suite claim as its last
+ * step, so the claim exists before GitHub merges. A listed advisory job that
+ * is still running does not void the proof, and it neither files nor closes
+ * a repair issue. Main does not wait. The queue run reports that lane after
+ * it finishes: a failure files one issue, and a pass resolves the open one.
  * @param {{
  *   sha: string,
  *   runs: Array<Record<string, unknown>>,

@@ -23,6 +23,7 @@ import {
   type InspectorTabId,
   LIBRARY_INSPECTOR_TABS,
 } from '@/components/molecules/inspector';
+import { previewSourceLabel } from '@/lib/discography/preview-source-label';
 import type { TrackTags } from '@/lib/discography/track-tags';
 import type {
   PreviewSource,
@@ -31,8 +32,9 @@ import type {
   ProviderConfidenceSummary,
   ProviderKey,
 } from '@/lib/discography/types';
+import { copyTrackLink } from '@/lib/library/artist-copy';
+import { resolveItemLink } from '@/lib/library/item-link';
 import { formatDuration } from '@/lib/utils/formatDuration';
-import { getBaseUrl } from '@/lib/utils/platform-detection';
 import { TrackTagRows } from './TrackMetaSummary';
 import { TrackPlatformLinksSection } from './TrackPlatformLinksSection';
 import { partitionProvidersByConfidence } from './track-provider-confidence';
@@ -72,6 +74,7 @@ export interface TrackSidebarData {
 
 export interface TrackSidebarProps {
   readonly track: TrackSidebarData | null;
+  readonly futureAccessBlocked?: boolean;
   readonly isOpen: boolean;
   readonly width?: number;
   readonly onClose: () => void;
@@ -91,25 +94,6 @@ function getPreviewStatusLabel(
     case 'missing':
     default:
       return 'Preview Not Checked';
-  }
-}
-
-function getPreviewSourceLabel(
-  source: PreviewSource | undefined
-): string | null {
-  switch (source) {
-    case 'spotify':
-      return 'Spotify preview';
-    case 'apple_music':
-      return 'Apple Music preview';
-    case 'deezer':
-      return 'Deezer preview';
-    case 'musicfetch':
-      return 'MusicFetch preview';
-    case 'audio_url':
-      return 'Stored audio';
-    default:
-      return null;
   }
 }
 
@@ -140,6 +124,7 @@ function getPlaybackAnnouncement(params: {
 
 export function TrackSidebar({
   track,
+  futureAccessBlocked,
   isOpen,
   width,
   onClose,
@@ -163,7 +148,13 @@ export function TrackSidebar({
     setActiveTab('details');
   }, [track?.id]);
 
-  const smartLinkUrl = track ? `${getBaseUrl()}${track.smartLinkPath}` : '';
+  const copyTrack = useCallback(async () => {
+    if (!track) return;
+    await copyTrackLink(track);
+  }, [track]);
+  const smartLinkUrl = track
+    ? (resolveItemLink(track.smartLinkPath)?.plain ?? '')
+    : '';
 
   const showSmartLinkCopied = useCallback(() => {
     toast.success('Track link copied');
@@ -177,13 +168,13 @@ export function TrackSidebar({
 
   const handleCopySmartLink = useCallback(() => {
     if (!smartLinkUrl) return;
-    navigator.clipboard.writeText(smartLinkUrl).then(
+    copyTrack().then(
       () => {
         showSmartLinkCopied();
       },
       () => toast.error('Failed to copy link')
     );
-  }, [showSmartLinkCopied, smartLinkUrl]);
+  }, [showSmartLinkCopied, smartLinkUrl, copyTrack]);
 
   const handleBackToRelease = useCallback(() => {
     if (track?.releaseId && onBackToRelease) {
@@ -198,7 +189,7 @@ export function TrackSidebar({
     track?.providerConfidenceSummary?.unresolvedProviders ?? [];
 
   const trackActionItems = useMemo<CommonDropdownItem[]>(() => {
-    if (!track) return [];
+    if (!track || futureAccessBlocked) return [];
     return [
       {
         type: 'action',
@@ -223,7 +214,13 @@ export function TrackSidebar({
         },
       },
     ];
-  }, [track, isSmartLinkCopied, handleCopySmartLink, smartLinkUrl]);
+  }, [
+    track,
+    futureAccessBlocked,
+    isSmartLinkCopied,
+    handleCopySmartLink,
+    smartLinkUrl,
+  ]);
 
   const playableUrl = track?.audioUrl ?? track?.previewUrl ?? null;
   const isThisTrack = playbackState.activeTrackId === track?.id;
@@ -301,7 +298,7 @@ export function TrackSidebar({
             ) : null}
             <EntityHeader
               data-testid='track-entity-header'
-              className='px-3 pt-3'
+              className='pt-3'
               title={
                 editor ? (
                   <DrawerEditableTextField
@@ -367,9 +364,17 @@ export function TrackSidebar({
                 />
               }
               footer={
-                smartLinkUrl ? (
+                futureAccessBlocked ? (
+                  <p className='text-pretty text-xs text-secondary-token'>
+                    {smartLinkUrl}
+                    <br />
+                    Your plan keeps this track closed until release day, even
+                    with a key.
+                  </p>
+                ) : smartLinkUrl ? (
                   <ShareableLinkRow
                     url={smartLinkUrl}
+                    onCopy={copyTrack}
                     density='compact'
                     surface='boxed'
                     copyButtonTitle='Copy Track Link'
@@ -458,8 +463,7 @@ export function TrackSidebar({
               <p>{getPreviewStatusLabel(track.previewVerification)}</p>
               {track.previewVerification === 'fallback' ? (
                 <p>
-                  {getPreviewSourceLabel(track.previewSource) ??
-                    'Fallback source'}
+                  {previewSourceLabel(track.previewSource) ?? 'Fallback source'}
                 </p>
               ) : null}
               {track.previewVerification === 'unknown' ? (

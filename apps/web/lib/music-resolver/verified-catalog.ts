@@ -1,9 +1,13 @@
 import 'server-only';
 
+import { confirmedCatalogArtist } from './catalog-artist';
+import { sameCatalogName } from './catalog-names';
 import {
+  catalogIdentitySource,
   isCatalogProvider,
   UnsupportedCatalogSourceError,
 } from './catalog-url';
+import { confirmedRecordingIsrc } from './catalog-url-isrc';
 import { type CatalogTrack, PROVENANCE_CONFIDENCE } from './in-house-contracts';
 import { usableDuration } from './match-confidence';
 import {
@@ -37,6 +41,12 @@ export async function verifyCatalogUrl(
     ? AbortSignal.any([AbortSignal.timeout(8_000), callerSignal])
     : AbortSignal.timeout(8_000);
   signal.throwIfAborted();
+  if (catalogIdentitySource(provider) === 'musicbrainz_url') {
+    if (provider !== 'youtube' && provider !== 'tidal') {
+      throw new UnsupportedCatalogSourceError(provider);
+    }
+    return indexedUrlTrack(provider, href, kind, signal);
+  }
   let item: Record<string, unknown> | null;
   let canonicalUrl: string;
   let title: unknown;
@@ -196,8 +206,10 @@ export async function verifyCatalogUrl(
 
 /**
  * Spotify's Web API is the official read. When it is down, an indexed
- * recording still names the song. The ISRC stays off this row so the resolver
- * can adopt it without fanning out a different release.
+ * recording still names the song. Several ISRCs stay unresolved unless Deezer
+ * confirms exactly one for the same artist, title and duration. The ISRC
+ * stays off this row so the resolver can adopt it without fanning out a
+ * different release.
  */
 async function indexedSpotifyTrack(
   href: string,
@@ -210,7 +222,12 @@ async function indexedSpotifyTrack(
   );
   const recordings = await lookupMusicBrainzRecordingsByUrl(href, signal);
   const row = recordings.length === 1 ? recordings[0] : undefined;
-  if (!row || row.isrcs.length !== 1) return null;
+  if (!row) return null;
+  if (row.isrcs.length !== 1) {
+    // A single ISRC is the song. Several are releases: keep the recording
+    // only when Deezer names exactly one for this artist, title and duration.
+    if (!(await confirmedRecordingIsrc(row, signal))) return null;
+  }
   return {
     provider: 'spotify',
     title: row.title,
@@ -221,6 +238,73 @@ async function indexedSpotifyTrack(
     provenance: 'musicbrainz_url_rel',
     confidence: PROVENANCE_CONFIDENCE.musicbrainz_url_rel,
   };
+}
+
+/**
+ * A YouTube or Tidal URL has no catalog verifier here. The indexed recording
+ * names the song. Deezer must confirm that one ISRC for the same artist and
+ * title. A Deezer outage keeps the recording so the identity does not vanish
+ * with the confirmation call. The ISRC stays off this row so it is not fanned
+ * out into a different release.
+ */
+async function indexedUrlTrack(
+  provider: 'youtube' | 'tidal',
+  href: string,
+  kind: 'track' | 'album',
+  signal: AbortSignal
+): Promise<CatalogTrack | null> {
+  if (kind !== 'track') return null;
+  const { lookupMusicBrainzRecordingsByUrl } = await import(
+    '@/lib/dsp-enrichment/providers/musicbrainz-recording-url'
+  );
+  const recordings = await lookupMusicBrainzRecordingsByUrl(href, signal);
+  const row = recordings.length === 1 ? recordings[0] : undefined;
+  const isrc = row?.isrcs.length === 1 ? row.isrcs[0] : undefined;
+  if (!row || !isrc) return null;
+  if (
+    !(await deezerAllowsIndexedIsrc(
+      isrc,
+      row.artist,
+      row.title,
+      row.artistId,
+      signal
+    ))
+  )
+    return null;
+  return {
+    provider,
+    title: row.title,
+    artist: row.artist,
+    url: href,
+    isrc: null,
+    upc: null,
+    provenance: 'musicbrainz_url_rel',
+    confidence: PROVENANCE_CONFIDENCE.musicbrainz_url_rel,
+  };
+}
+
+async function deezerAllowsIndexedIsrc(
+  isrc: string,
+  artist: string,
+  title: string,
+  artistId: string | undefined,
+  signal: AbortSignal
+): Promise<boolean> {
+  const { lookupDeezerByIsrcOutcome } = await import(
+    '@/lib/discography/provider-links'
+  );
+  const outcome = await lookupDeezerByIsrcOutcome(isrc, { signal });
+  if (outcome.status === 'ok') {
+    const confirmedTitle = outcome.value.title;
+    const confirmedArtist = outcome.value.artistName;
+    return (
+      typeof confirmedTitle === 'string' &&
+      typeof confirmedArtist === 'string' &&
+      sameCatalogName(confirmedTitle, title) &&
+      (await confirmedCatalogArtist(confirmedArtist, artist, artistId, signal))
+    );
+  }
+  return outcome.status !== 'not_found' && outcome.status !== 'skipped';
 }
 
 function catalogDurationMs(

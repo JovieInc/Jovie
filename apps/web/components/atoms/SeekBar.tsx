@@ -16,6 +16,8 @@ interface SeekBarProps {
   readonly onSeek: (time: number) => void;
   readonly disabled?: boolean;
   readonly className?: string;
+  /** Compact track. Height is owned by HostDrawnInput, not a restyle class. */
+  readonly track?: 'compact';
 }
 
 export function SeekBar({
@@ -24,6 +26,7 @@ export function SeekBar({
   onSeek,
   disabled = false,
   className,
+  track,
 }: SeekBarProps) {
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [scrubTime, setScrubTime] = useState(currentTime);
@@ -82,6 +85,7 @@ export function SeekBar({
       onBlur={endScrub}
       aria-label='Seek Track'
       disabled={isDisabled}
+      track={track}
       className={cn('w-full', className)}
     />
   );

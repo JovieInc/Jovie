@@ -12,6 +12,7 @@ import {
   isGatewayInsufficientFundsError,
 } from '@/lib/ai/gateway-errors';
 import {
+  ONBOARDING_WIDGET_EVENTS,
   type OnboardingWidgetEventType,
   parseWidgetEventFromMetadata,
 } from '@/lib/chat/onboarding-script/widget-events';
@@ -315,11 +316,9 @@ export function cleanHandle(handle: string | undefined): string | null {
 }
 
 export function deriveProfileBuilderState({
-  handleDraft,
   messages,
   selectedArtist,
 }: {
-  readonly handleDraft: string | null;
   readonly messages: readonly UIMessage[];
   readonly selectedArtist: OnboardingArtistSelection | null;
 }): OnboardingProfileBuilderState {
@@ -332,6 +331,14 @@ export function deriveProfileBuilderState({
 
   for (const message of messages) {
     profileDraft = readOnboardingProfileDraft(message.metadata) ?? profileDraft;
+    if (
+      hasWidgetEvent([message], ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE)
+    ) {
+      // The visitor turned the artist and its handle down.
+      artist = null;
+      artistConfirmed = false;
+      handle = null;
+    }
     for (const part of getToolParts(message)) {
       const output = part.output;
       profileDraft = readOnboardingProfileDraft(output) ?? profileDraft;
@@ -361,10 +368,8 @@ export function deriveProfileBuilderState({
     artist,
     artistConfirmed,
     handleConfirmed: confirmedHandle !== null,
-    // Confirmed server output wins over stale proposal cards and their drafts.
-    handle:
-      confirmedHandle ??
-      (handleDraft == null ? handle : cleanHandle(handleDraft)),
+    // Confirmed server output wins over stale proposals.
+    handle: confirmedHandle ?? handle,
     socialLinks,
   };
 }

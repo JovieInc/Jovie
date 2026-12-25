@@ -146,7 +146,7 @@ from `SOURCE_GUARDS` or mark it advisory.
 ## Open PRs with `pnpm pr:open`
 
 `pnpm pr:open open` opens a PR; `draft [N]` drafts, `check --body-file f` validates,
-and `update N` repairs N from its own diff. The body gate is `scripts/pr-body-lint.mjs` —
+and `update N` repairs N from its own diff (with `--park` or `--on-green` it keeps the live body and changes only the marker). The body gate is `scripts/pr-body-lint.mjs` —
 the same implementation the advisory PR-body lint runs, so fix the module, never a copy.
 `--ready` marks the PR ready and `--auto-merge` arms squash auto-merge, both only after every
 gate passes. Drafting recovers PR/issue metrics and red CI URLs,

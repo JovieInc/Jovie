@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "Step 2 sends no request. It draws the artist the server already confirmed, and a pick that fails to send returns to step 1, which owns the retry.",
+    "permission-denied": "The only refusal step 2 can show is an artist somebody else already owns, covered by the ErrorAlreadyClaimed story."
+  }
+}

@@ -1270,6 +1270,7 @@
       "ovie-summer-canary.yml": "synthetic Summer fast-chat probe, not a delivery stage",
       "vs-linktree-claims.yml": "weekly claim re-measure of public pages, not a delivery stage",
       "release-flag-sweep.yml": "daily flag-lifecycle sweep; its removal PRs ride the normal PR delivery stages",
+      "production-continuity-release.yml": "Read-only release observations for the continuity guard. Production Controller owns the delivery stage.",
       "production-controller-health.yml": "controller liveness monitor; measures the controller, not a stage",
       "postdeploy-probes.yml": "manual re-run of production probes; production-controller.yml owns the stage",
       "prod-deploy-paused-skip.yml": "reusable workflow_call pause gate; parent monitors own delivery stages",
@@ -1278,6 +1279,7 @@
       "ios-testflight.yml": "Jovie iOS TestFlight; gap tracked in the stage gap audit",
       "ios-app-store-graphics.yml": "store asset generation, not a delivery stage",
       "shipping-origin.yml": "origin receipt writer consumed by shipping attribution",
+      "staging-release-pictures.yml": "Manual design screenshots of an already deployed staging build. This workflow neither promotes a build nor gates delivery.",
       "stripe-staging-webhook.yml": "manual provisioning of the staging test-mode Stripe webhook secret, not a delivery stage",
       "sync-staging-canary-signer.yml": "manual one-shot that copies the checkout canary signer into Vercel Preview, not a delivery stage"
     }

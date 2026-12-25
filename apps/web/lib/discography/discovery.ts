@@ -1,39 +1,38 @@
 /**
- * Cross-platform link discovery service
- *
- * Discovers streaming platform links for releases using ISRC lookups.
- * Supports:
- * - Apple Music (via MusicKit API, with iTunes fallback)
- * - Deezer (via public API)
- * - All other DSPs via Musicfetch API (supplementary)
- * - Search URL fallbacks for any DSPs not resolved by the above
+ * Cross-platform link discovery: ISRC lookups on Apple Music (MusicKit, then
+ * iTunes), Deezer, Spotify, Musicfetch and MusicBrainz recording links, with
+ * search URL fallbacks for the rest.
  */
 
 import { invalidateSmartLinkContentCache } from '@/lib/cache/releases';
-import {
-  getAlbum,
-  isAppleMusicAvailable,
-  lookupByIsrc as musicKitLookupByIsrc,
-} from '@/lib/dsp-enrichment/providers/apple-music';
-
+import type { AppleMusicTrack } from '@/lib/dsp-enrichment/types';
+import { mapConcurrent } from '@/lib/utils/map-concurrent';
 import { parseArtistCreditsFromArtistLine } from './artist-parser';
 import { processProviderRecordingArtistCredits } from './artist-queries';
+import { loadAppleTracks, lookupAppleMusic } from './discovery-apple';
+import {
+  discoverMusicBrainzRecordingLinks,
+  saveDiscoveredLink,
+} from './discovery-links';
+import {
+  type DiscoveryTrack,
+  getDiscoveryTracksForRelease,
+  saveDiscoveryTrackLyrics,
+} from './discovery-tracks';
 import {
   isMusicfetchAvailable,
   lookupByIsrc as musicfetchLookupByIsrc,
 } from './musicfetch';
 import {
   buildSearchUrl,
-  lookupAppleMusicByIsrc,
   lookupDeezerByIsrc,
   lookupSpotifyByIsrc,
 } from './provider-links';
 import {
   getReleaseById,
-  getTracksForRelease,
+  type ReleaseWithProviders,
   setRecordingPreviewResolutionByIsrc,
   updateRecordingPreviewByIsrc,
-  updateTrackLyrics,
   upsertProviderLink,
 } from './queries';
 import type { ProviderKey } from './types';
@@ -121,156 +120,126 @@ function extractArtistNameFromMetadata(
   return null;
 }
 
-/**
- * Derive album URL from a MusicKit song URL when possible.
- */
-function deriveAlbumUrl(songUrl: string): string | null {
-  if (!songUrl.includes('/album/')) return null;
-  try {
-    const parsed = new URL(songUrl);
-    parsed.search = '';
-    return parsed.toString();
-  } catch {
-    return null;
+type ReleaseInput = { releaseId: string; existingProviders: string[] };
+
+function groupRecordings(
+  tracks: DiscoveryTrack[],
+  existingProviders: string[],
+  options: DiscoverLinksOptions
+) {
+  const limit =
+    Number.isSafeInteger(options.maxRecordings) &&
+    (options.maxRecordings ?? 0) > 0
+      ? Math.min(options.maxRecordings!, 100)
+      : 25;
+  const grouped = new Map<string | number, DiscoveryTrack[]>();
+  for (const [index, track] of tracks.entries()) {
+    const id = track.isrc?.trim().toUpperCase();
+    // Keep unknown recordings separate and in their original positions.
+    const key = id && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(id) ? id : index;
+    const group = grouped.get(key) ?? [];
+    group.push(track);
+    grouped.set(key, group);
   }
+  let searched = 0;
+  return Array.from(grouped, ([key, group]) => {
+    const isrc = typeof key === 'string' ? key : null;
+    const search = isrc !== null && searched++ < limit;
+    const apple =
+      search &&
+      (options.skipExisting === false ||
+        !existingProviders.includes('apple_music') ||
+        Boolean(group[0]?.creatorProfileId));
+    return { group, isrc, search, apple };
+  });
 }
 
-/**
- * Attempt to resolve the album URL via the album relationship for /song/ URLs.
- */
-async function resolveAlbumFromRelationship(
-  track: { relationships?: { albums?: { data?: { id: string }[] } } },
-  storefront: string
-): Promise<string | null> {
-  const albumId = track.relationships?.albums?.data?.[0]?.id;
-  if (!albumId) return null;
-  try {
-    const album = await getAlbum(albumId, { storefront });
-    return album?.attributes?.url ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Look up Apple Music URL for a given ISRC, trying MusicKit first then iTunes.
- */
-async function lookupAppleMusic(
-  isrc: string,
-  storefront: string
-): Promise<{
-  url: string;
-  externalId: string | null;
-  source: string;
-  previewUrl: string | null;
-  trackName: string | null;
-  artistName: string | null;
-} | null> {
-  // Try MusicKit API first (officially supports ISRC filtering)
-  if (isAppleMusicAvailable()) {
-    try {
-      const track = await musicKitLookupByIsrc(isrc, { storefront });
-      if (track?.attributes?.url) {
-        const songUrl = track.attributes.url;
-        const albumUrl =
-          deriveAlbumUrl(songUrl) ??
-          (await resolveAlbumFromRelationship(track, storefront));
+// Load tracks once. Defer writes and individual read failures to each
+// caller's existing release loop, preserving its pacing and error boundary.
+async function prepareDiscovery(
+  releases: ReleaseInput[],
+  options: DiscoverLinksOptions
+) {
+  const plans = await mapConcurrent(
+    releases,
+    5,
+    async ({ releaseId, existingProviders }) => {
+      try {
+        const tracks = await getDiscoveryTracksForRelease(releaseId);
+        const groups = groupRecordings(tracks, existingProviders, options);
         return {
-          url: albumUrl ?? songUrl,
-          externalId: track.id,
-          source: 'musickit_isrc',
-          previewUrl:
-            track.attributes.previews?.find(preview =>
-              preview.url?.startsWith('https://')
-            )?.url ?? null,
-          trackName: track.attributes.name ?? null,
-          artistName: track.attributes.artistName ?? null,
+          groups,
+          run: (matches: Map<string, AppleMusicTrack>) =>
+            discoverRecordings(
+              releaseId,
+              existingProviders,
+              options,
+              tracks.length,
+              groups,
+              matches
+            ),
+        };
+      } catch (error) {
+        return {
+          groups: [],
+          run: async () => {
+            throw error;
+          },
         };
       }
-    } catch {
-      // MusicKit failed, will try iTunes fallback below
+    }
+  );
+  const ids = new Set<string>();
+  for (const { groups } of plans) {
+    for (const { apple, isrc } of groups) {
+      if (apple && isrc) ids.add(isrc);
     }
   }
-
-  // Fall back to iTunes Search API (undocumented ISRC support)
-  try {
-    const itunesResult = await lookupAppleMusicByIsrc(isrc, { storefront });
-    if (itunesResult) {
-      return {
-        url: itunesResult.url,
-        externalId: itunesResult.trackId,
-        source: 'itunes_isrc',
-        previewUrl: itunesResult.previewUrl,
-        trackName: itunesResult.trackName,
-        artistName: itunesResult.artistName,
-      };
-    }
-  } catch {
-    // Both APIs failed
-  }
-
-  return null;
+  const matches = await loadAppleTracks(ids, options.storefront ?? 'us');
+  return plans.map(plan => () => plan.run(matches));
 }
 
-/**
- * Save a discovered provider link and record it in the result.
- */
-async function saveDiscoveredLink(opts: {
-  releaseId: string;
-  providerId: string;
-  url: string;
-  externalId: string | null;
-  source: string;
-  isrc: string;
-  result: DiscoveryResult;
-  extraMetadata?: Record<string, unknown>;
-}): Promise<void> {
-  const {
-    releaseId,
-    providerId,
-    url,
-    externalId,
-    source,
-    isrc,
-    result,
-    extraMetadata,
-  } = opts;
-  if (result.releaseEditionUnverified) {
-    result.recordingCandidates.push({
-      provider: providerId,
-      url,
-      quality: 'canonical',
-    });
-    return;
-  }
-  await upsertProviderLink({
-    releaseId,
-    providerId,
-    url,
-    externalId,
-    sourceType: 'ingested',
-    metadata: {
-      discoveredFrom: source,
-      discoveredAt: new Date().toISOString(),
-      isrc,
-      ...extraMetadata,
-    },
-  });
-
-  result.discovered.push({ provider: providerId, url, quality: 'canonical' });
+export function prepareCatalogDiscovery(
+  releases: ReleaseWithProviders[],
+  storefront: string
+) {
+  return prepareDiscovery(
+    releases.map(release => ({
+      releaseId: release.id,
+      // Search fallback links are still eligible for a canonical upgrade.
+      existingProviders: release.providerLinks
+        .filter(
+          link =>
+            (link.metadata as Record<string, unknown> | null)
+              ?.discoveredFrom !== 'search_fallback'
+        )
+        .map(link => link.providerId),
+    })),
+    { skipExisting: true, storefront }
+  );
 }
 
-/**
- * Inspect each distinct recording, without inferring an EP/album edition from
- * its first song. Existing release links survive; multi-track candidates need
- * release-level confirmation before publication.
- */
 export async function discoverLinksForRelease(
   releaseId: string,
   existingProviders: string[] = [],
   options: DiscoverLinksOptions = {}
 ): Promise<DiscoveryResult> {
-  const tracks = await getTracksForRelease(releaseId);
+  const tasks = await prepareDiscovery(
+    [{ releaseId, existingProviders }],
+    options
+  );
+  return tasks[0]();
+}
+
+/** Inspect distinct recordings without inferring an edition from its first song. */
+async function discoverRecordings(
+  releaseId: string,
+  existingProviders: string[],
+  options: DiscoverLinksOptions,
+  trackCount: number,
+  groups: ReturnType<typeof groupRecordings>,
+  matches: Map<string, AppleMusicTrack>
+): Promise<DiscoveryResult> {
   const result: DiscoveryResult = {
     releaseId,
     discovered: [],
@@ -278,48 +247,25 @@ export async function discoverLinksForRelease(
     errors: [],
     recordings: [],
     recordingCandidates: [],
-    releaseEditionUnverified: tracks.length > 1,
+    releaseEditionUnverified: trackCount > 1,
   };
-  if (tracks.length === 0) {
+  if (trackCount === 0) {
     result.errors.push('No tracks found for release');
     return result;
   }
-  const grouped = new Map<string, typeof tracks>();
-  for (const track of tracks) {
-    const isrc = track.isrc?.trim().toUpperCase();
-    if (!isrc || !/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc)) {
-      result.recordings.push({
-        trackIds: [track.id],
-        isrc: null,
-        status: 'unknown',
-        destinations: [],
-      });
-      continue;
-    }
-    const group = grouped.get(isrc) ?? [];
-    group.push(track);
-    grouped.set(isrc, group);
-  }
-  if (grouped.size === 0) {
+  if (!groups.some(g => g.isrc))
     result.errors.push('No ISRC found on any track');
-    return result;
-  }
-  const limit =
-    Number.isSafeInteger(options.maxRecordings) &&
-    (options.maxRecordings ?? 0) > 0
-      ? Math.min(options.maxRecordings!, 100)
-      : 25;
-  let searched = 0;
-  for (const [isrc, group] of grouped) {
+  for (const { group, isrc, search, apple } of groups) {
     const trackIds = group.map(track => track.id);
-    if (searched++ >= limit) {
+    if (!isrc || !search) {
       result.recordings.push({
         trackIds,
         isrc,
-        status: 'unsearched',
+        status: isrc ? 'unsearched' : 'unknown',
         destinations: [],
       });
-      result.errors.push(`Recording discovery limit reached: ${isrc}`);
+      if (isrc)
+        result.errors.push(`Recording discovery limit reached: ${isrc}`);
       continue;
     }
     const trackResult = await discoverLinksForTrack(
@@ -327,7 +273,8 @@ export async function discoverLinksForRelease(
       { ...group[0]!, isrc },
       existingProviders,
       options,
-      result.releaseEditionUnverified
+      result.releaseEditionUnverified,
+      apple ? matches : undefined
     );
     const destinations = [
       ...trackResult.discovered,
@@ -359,12 +306,13 @@ export async function discoverLinksForRelease(
 
 async function discoverLinksForTrack(
   releaseId: string,
-  trackWithIsrc: Awaited<ReturnType<typeof getTracksForRelease>>[number] & {
+  trackWithIsrc: DiscoveryTrack & {
     isrc: string;
   },
   existingProviders: string[],
   options: DiscoverLinksOptions,
-  releaseEditionUnverified: boolean
+  releaseEditionUnverified: boolean,
+  appleTracks?: ReadonlyMap<string, AppleMusicTrack>
 ): Promise<DiscoveryResult> {
   const { skipExisting = true, storefront = 'us' } = options;
 
@@ -389,14 +337,10 @@ async function discoverLinksForTrack(
   const lookupPromises: Promise<void>[] = [];
 
   // Apple Music lookup — prefer MusicKit API (reliable), fall back to iTunes
-  const needsAppleLookup =
-    !skipExisting ||
-    !existingSet.has('apple_music') ||
-    Boolean(trackWithIsrc.creatorProfileId);
-  if (needsAppleLookup) {
+  if (appleTracks) {
     attemptedPreviewSources.push('apple_music');
     lookupPromises.push(
-      lookupAppleMusic(isrc, storefront)
+      lookupAppleMusic(appleTracks.get(isrc), isrc, storefront)
         .then(async match => {
           if (match) {
             appleMusicPreviewUrl = match.previewUrl;
@@ -510,8 +454,11 @@ async function discoverLinksForTrack(
           }
 
           // Persist lyrics to the track if returned
-          if (musicfetchResult.lyrics && trackWithIsrc.id) {
-            await updateTrackLyrics(trackWithIsrc.id, musicfetchResult.lyrics);
+          if (musicfetchResult.lyrics) {
+            await saveDiscoveryTrackLyrics(
+              trackWithIsrc,
+              musicfetchResult.lyrics
+            );
           }
 
           for (const [providerKey, url] of Object.entries(
@@ -557,17 +504,36 @@ async function discoverLinksForTrack(
   }
 
   await Promise.all(lookupPromises);
+  const needsSpotifyLink =
+    !existingSet.has('spotify') &&
+    !result.discovered.some(link => link.provider === 'spotify');
+  const spotifyMatch =
+    needsSpotifyLink || !musicfetchPreviewUrl
+      ? await lookupSpotifyByIsrc(isrc, { market: storefront.toUpperCase() })
+      : null;
+  if (spotifyMatch && needsSpotifyLink) {
+    await saveDiscoveredLink({
+      releaseId,
+      providerId: 'spotify',
+      url: spotifyMatch.url,
+      externalId: spotifyMatch.trackId,
+      source: 'spotify_isrc',
+      isrc,
+      result,
+    });
+  }
+  await discoverMusicBrainzRecordingLinks({
+    releaseId,
+    isrc,
+    existingSet,
+    result,
+  });
 
   if (trackWithIsrc.creatorProfileId) {
-    let spotifyPreviewUrl: string | null = null;
-
-    if (!musicfetchPreviewUrl) {
-      attemptedPreviewSources.push('spotify');
-      const spotifyResult = await lookupSpotifyByIsrc(isrc, {
-        market: storefront.toUpperCase(),
-      });
-      spotifyPreviewUrl = spotifyResult?.previewUrl ?? null;
-    }
+    if (!musicfetchPreviewUrl) attemptedPreviewSources.push('spotify');
+    const spotifyPreviewUrl = musicfetchPreviewUrl
+      ? null
+      : (spotifyMatch?.previewUrl ?? null);
 
     const previewCandidates: Array<{
       previewUrl: string;
@@ -692,16 +658,13 @@ export async function discoverLinksForReleases(
 ): Promise<DiscoveryResult[]> {
   const results: DiscoveryResult[] = [];
 
-  for (const release of releases) {
-    const result = await discoverLinksForRelease(
-      release.releaseId,
-      release.existingProviders,
-      options
-    );
+  const tasks = await prepareDiscovery(releases, options);
+  for (const [index, run] of tasks.entries()) {
+    const result = await run();
     results.push(result);
 
     // Small delay between releases to be nice to APIs
-    if (releases.indexOf(release) < releases.length - 1) {
+    if (index < releases.length - 1) {
       await new Promise(resolve => setTimeout(resolve, 200));
     }
   }

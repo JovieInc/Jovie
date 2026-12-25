@@ -54,6 +54,17 @@ export const nativeVisualSurfaces = {
     test: 'JovieUITests/testSignedOutLaunchShowsAuthScreen',
     attachment: 'signed-out',
   },
+  'ios-login': {
+    files: [
+      'App/UITestHarnessViews.swift',
+      'apps/ios/Packages/JovieKit/Sources/JovieKit/GoogleMark.swift',
+      'apps/ios/Packages/JovieKit/Sources/JovieKit/LoginModels.swift',
+      'apps/ios/Packages/JovieKit/Sources/JovieKit/PhotoLoginScreen.swift',
+      'apps/ios/Packages/JovieKit/Tests/JovieKitTests/PhotoLoginTests.swift',
+    ],
+    test: 'LoginUITests/testLoginRestingScreenOffersEveryMethod',
+    attachment: 'login-rest',
+  },
   'ios-calendar': {
     files: ['Calendar/CalendarSurfaceView.swift'],
     test: 'JovieUITests/testCalendarLaunchShowsSurface',
@@ -79,6 +90,14 @@ export const nativeVisualSurfaces = {
     ],
     test: 'PRVisualUITests/testLibraryWithoutCatalog',
     attachment: 'pr-visual-library-no-catalog',
+  },
+  'ios-chat-video': {
+    files: [
+      'Chat/MobileChatView.swift',
+      'Teleprompter/TeleprompterProposal.swift',
+    ],
+    test: 'JovieUITests/testAllChatComponentsRenderLabelsNotRawMarkup',
+    attachment: 'chat-all-components-video',
   },
   'ios-entity-rail': {
     files: ['AppShell/EntityContextSheet.swift'],
@@ -138,7 +157,8 @@ export function nativeVisualSurfacesForFile(file) {
     const surface = nativeVisualSurfaces[screen];
     if (file === '.github/scripts/pr-visual-native-capture.mjs')
       return screen === 'ios-shell' || surface.platform === 'macos';
-    if (surface.platform === 'macos') return surface.files.includes(file);
+    if (surface.platform === 'macos' || file.startsWith('apps/ios/Packages/'))
+      return surface.files.includes(file);
     return (
       surface.files.includes(iosPath) ||
       surface.files.includes(legacyFeaturePath)

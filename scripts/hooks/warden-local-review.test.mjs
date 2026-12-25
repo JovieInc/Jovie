@@ -14,8 +14,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import {
+  isolatedHookRepo,
   localHookChildEnv,
   localHookTestsMissingCiIsolation,
+  wardenHookSpawnsWithoutCwd,
 } from './local-hook-child-env.mjs';
 import { structuredResult } from './warden-review-fixture.mjs';
 
@@ -84,6 +86,7 @@ function runHook(mode, extraPath = '', extraEnv = {}) {
       : {}),
   };
   return spawnSync('bash', [script, mode], {
+    cwd: isolatedHookRepo(temporaryDirectories),
     encoding: 'utf8',
     env: localHookChildEnv(env, extraPath),
   });
@@ -136,6 +139,7 @@ describe('warden-local-review.sh', () => {
     symlinkSync(process.execPath, join(bin, 'node'));
     // Only the stub npm and system tools; a real warden must not shadow it.
     const result = spawnSync('bash', [script, 'staged'], {
+      cwd: isolatedHookRepo(temporaryDirectories),
       encoding: 'utf8',
       env: {
         ...localHookChildEnv(
@@ -174,6 +178,7 @@ describe('warden-local-review.sh', () => {
       encoding: 'utf8',
     }).stdout.trim();
     const result = spawnSync(bash, [script, 'staged'], {
+      cwd: isolatedHookRepo(temporaryDirectories),
       encoding: 'utf8',
       env: { ...localHookChildEnv(configuredEnv(), bin), PATH: bin },
     });
@@ -229,8 +234,10 @@ describe('warden-local-review.sh', () => {
       WARDEN_VERCEL_REFRESH: 'on',
       WARDEN_LOCAL_REVIEW: 'warn',
     });
+    const cwd = isolatedHookRepo(temporaryDirectories);
     const run = () =>
       spawnSync('bash', [script, 'staged'], {
+        cwd,
         encoding: 'utf8',
         env: localHookChildEnv(env, bin),
       });
@@ -393,6 +400,10 @@ describe('warden-local-review.sh', () => {
 
   it('requires every CI-skipping hook test to isolate ambient CI', () => {
     assert.deepEqual(localHookTestsMissingCiIsolation(repoRoot), []);
+  });
+
+  it('requires every warden hook test to run outside the live checkout', () => {
+    assert.deepEqual(wardenHookSpawnsWithoutCwd(repoRoot), []);
   });
 
   it('propagates a non-zero warden exit only in strict mode', () => {

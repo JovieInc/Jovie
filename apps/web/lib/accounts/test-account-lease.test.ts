@@ -1,18 +1,17 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { drizzle } from 'drizzle-orm/pglite';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { users } from '@/lib/db/schema/auth';
+import { baUsers } from '@/lib/db/schema/better-auth';
+import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { testAccountLeases } from '@/lib/db/schema/test-account-leases';
 import {
-  cleanupDb,
-  database,
-  hoursAfter,
-  isGone,
-  lease,
-  leaseRow,
-  seedAccount,
-  sweep,
-  t0,
-} from '@/tests/helpers/test-account-lease-db';
-import { runDogfoodTmpCleanup } from './dogfood-tmp-cleanup';
+  type DogfoodTmpCleanupDb,
+  runDogfoodTmpCleanup,
+} from './dogfood-tmp-cleanup';
 import {
   createTestAccountLease,
   hashReleaseToken,
@@ -26,6 +25,125 @@ import {
  * made and whose lease has expired. Real PostgreSQL with the production
  * migrations; no production database.
  */
+
+let client: PGlite;
+let database: ReturnType<typeof drizzle>;
+
+beforeAll(async () => {
+  client = new PGlite();
+  const dir = path.join(process.cwd(), 'drizzle', 'migrations');
+  const journal = JSON.parse(
+    readFileSync(path.join(dir, 'meta', '_journal.json'), 'utf8')
+  ) as { entries: { tag: string }[] };
+  for (const { tag } of journal.entries) {
+    await client.exec(
+      readFileSync(path.join(dir, `${tag}.sql`), 'utf8').replaceAll(
+        '--> statement-breakpoint',
+        ''
+      )
+    );
+  }
+  database = drizzle(client);
+}, 120_000);
+
+afterAll(async () => client?.close());
+
+beforeEach(async () => {
+  await client.exec(
+    'TRUNCATE test_account_leases, ba_sessions, ba_accounts, ba_users, creator_profiles, users CASCADE'
+  );
+});
+
+const HOUR_MS = 60 * 60 * 1000;
+const t0 = new Date('2026-11-20T12:00:00Z');
+const hoursAfter = (hours: number) => new Date(t0.getTime() + hours * HOUR_MS);
+
+const cleanupDb: () => DogfoodTmpCleanupDb = () => ({
+  atomic: fn => database.transaction(tx => fn(tx as never)),
+});
+
+const sweep = (now: Date, extra: { inventory?: boolean } = {}) =>
+  runDogfoodTmpCleanup(cleanupDb(), {
+    apply: true,
+    family: 'leased',
+    now,
+    ...extra,
+  });
+
+let seq = 0;
+async function seedAccount(
+  email: string,
+  options: {
+    createdAt: Date;
+    accountClass?: 'internal' | 'test' | null;
+    subscriptionId?: string;
+  }
+) {
+  seq += 1;
+  const baId = `ba-lease-${seq}`;
+  await database.insert(baUsers).values({
+    id: baId,
+    name: 'Walk',
+    email: `${seq}-${email}`,
+    emailVerified: true,
+  });
+  const [user] = await database
+    .insert(users)
+    .values({
+      clerkId: `ba:${baId}`,
+      betterAuthUserId: baId,
+      email,
+      userStatus: 'active',
+      accountClass:
+        options.accountClass === undefined ? 'internal' : options.accountClass,
+      stripeSubscriptionId: options.subscriptionId ?? null,
+      createdAt: options.createdAt,
+    } as never)
+    .returning({ id: users.id });
+  await database.insert(creatorProfiles).values({
+    userId: user!.id,
+    creatorType: 'artist',
+    username: `lease${seq}`,
+    usernameNormalized: `lease${seq}`,
+  } as never);
+  return user!.id;
+}
+
+async function lease(ttlHours = 24) {
+  const result = await createTestAccountLease(database as never, {
+    owner: 'summer',
+    runId: `run-${seq + 1}`,
+    ttlHours,
+    now: t0,
+  });
+  if (!result.ok) throw new Error(result.reason);
+  return result;
+}
+
+async function isGone(userId: string) {
+  const row = await client.query<{ deleted_at: Date | null }>(
+    'SELECT deleted_at FROM users WHERE id = $1',
+    [userId]
+  );
+  const profiles = await client.query(
+    'SELECT id FROM creator_profiles WHERE user_id = $1',
+    [userId]
+  );
+  return row.rows[0]?.deleted_at != null && profiles.rows.length === 0;
+}
+
+async function leaseRow(leaseId: string) {
+  const rows = await client.query<{
+    closed_at: Date | null;
+    closed_reason: string | null;
+    expires_at: Date;
+    released_at: Date | null;
+  }>(
+    'SELECT closed_at, closed_reason, expires_at, released_at FROM test_account_leases WHERE id = $1',
+    [leaseId]
+  );
+  return rows.rows[0]!;
+}
 
 describe('createTestAccountLease', () => {
   it('mints its own prodcert address and stores only the token hash', async () => {
@@ -286,4 +404,27 @@ describe('the leased cleanup job (proof tests)', () => {
     expect(report.removed).toBe(0);
     expect(await isGone(userId)).toBe(false);
   });
+});
+
+it('leases a fresh company inbox, then removes only expired accounts', async () => {
+  const mint = async () => {
+    const result = await createTestAccountLease(database as never, {
+      owner: 'inbox-delivery',
+      runId: 'inbox-run',
+      inbox: true,
+      ttlHours: 2,
+      now: t0,
+    });
+    if (!result.ok) throw new Error('lease unavailable');
+    return result.email;
+  };
+  const email = await mint();
+  expect(email.endsWith('@inbound.jov.ie') && email !== (await mint())).toBe(
+    true
+  );
+  const id = await seedAccount(email, { createdAt: hoursAfter(1) });
+  await sweep(hoursAfter(1));
+  expect(await isGone(id)).toBe(false);
+  await sweep(hoursAfter(3));
+  expect(await isGone(id)).toBe(true);
 });

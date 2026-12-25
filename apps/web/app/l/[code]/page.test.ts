@@ -1,23 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BASE_URL } from '@/constants/app';
+import * as page from './page';
 
 const mocks = vi.hoisted(() => ({
   find: vi.fn(),
+  canonical: vi.fn(),
+  creator: vi.fn(),
+  content: vi.fn(),
+  recording: vi.fn(),
+  redirect: vi.fn((url: string) => {
+    throw new Error('redirect ' + url);
+  }),
   click: vi.fn(),
-  headers: vi.fn(async () => new Headers({ 'x-forwarded-for': '192.0.2.10' })),
-  detectBot: vi.fn(() => ({
-    isBot: false,
-    isMeta: false,
-    reason: 'none',
-    shouldBlock: false,
-    userAgent: 'vitest',
-  })),
+  headers: vi.fn(
+    async () =>
+      new Headers({
+        'x-forwarded-for': '192.0.2.10',
+        'user-agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36',
+      })
+  ),
   limit: vi.fn(async () => ({ success: true })),
   allow: vi.fn((result: unknown) => result),
   track: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NOT_FOUND');
   }),
-  landing: vi.fn((props: unknown) => props),
   after: vi.fn(),
   loadProfiles: vi.fn(async () => new Map()),
 }));
@@ -27,14 +35,24 @@ vi.mock('@/lib/smart-link-mvp/artist-credits.server', () => ({
   scheduleSmartLinkArtistCredits: mocks.after,
 }));
 
-vi.mock('next/navigation', () => ({ notFound: mocks.notFound }));
+vi.mock('@/lib/smart-link-mvp/canonical', () => ({
+  findCanonical: mocks.canonical,
+}));
+vi.mock('@/app/[username]/[slug]/_lib/data', () => ({
+  getCreatorByUsername: mocks.creator,
+  getContentBySlug: mocks.content,
+  getTrackBySlugInRelease: mocks.recording,
+}));
+vi.mock('next/navigation', () => ({
+  notFound: mocks.notFound,
+  redirect: mocks.redirect,
+}));
 vi.mock('next/headers', () => ({ headers: mocks.headers }));
 vi.mock('@/lib/smart-link-mvp/store', () => ({
   findSmartLinkByCode: mocks.find,
   findSmartLinkPageByCode: mocks.find,
-  recordSmartLinkClick: mocks.click,
+  recordSmartLinkArrival: mocks.click,
 }));
-vi.mock('@/lib/utils/bot-detection', () => ({ detectBot: mocks.detectBot }));
 vi.mock('@/lib/rate-limit', () => ({
   allowIfRateLimitBackendDegraded: mocks.allow,
   publicClickLimiter: { limit: mocks.limit },
@@ -42,10 +60,6 @@ vi.mock('@/lib/rate-limit', () => ({
 vi.mock('@/lib/server-analytics', () => ({
   trackServerEvent: mocks.track,
 }));
-vi.mock('@/app/r/[slug]/ReleaseLandingPage', () => ({
-  ReleaseLandingPage: mocks.landing,
-}));
-
 const LINK = {
   code: 'abcd2345',
   query: 'https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r',
@@ -77,20 +91,12 @@ describe('/l/[code] reader', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.find.mockResolvedValue(LINK);
-    mocks.detectBot.mockReturnValue({
-      isBot: false,
-      isMeta: false,
-      reason: 'none',
-      shouldBlock: false,
-      userAgent: 'vitest',
-    });
     mocks.allow.mockImplementation((result: unknown) => result);
     mocks.limit.mockResolvedValue({ success: true });
     mocks.loadProfiles.mockResolvedValue(new Map());
   });
 
   it('404s for an invalid or unknown code without a store read on bad input', async () => {
-    const page = await import('./page');
     await expect(
       page.default({ params: Promise.resolve({ code: 'BAD' }) })
     ).rejects.toThrow('NOT_FOUND');
@@ -104,7 +110,6 @@ describe('/l/[code] reader', () => {
 
   it('404s a stored link with no providers before click accounting', async () => {
     mocks.find.mockResolvedValueOnce({ ...LINK, providers: [] });
-    const page = await import('./page');
 
     await expect(
       page.default({ params: Promise.resolve({ code: 'abcd2345' }) })
@@ -113,41 +118,35 @@ describe('/l/[code] reader', () => {
     expect(mocks.track).not.toHaveBeenCalled();
   });
 
-  it('renders the release landing and records a human click', async () => {
-    const page = await import('./page');
+  it('renders the release landing and records only a human view', async () => {
+    mocks.track.mockResolvedValue({ ok: true, eventId: 'view-1' });
     const rendered = await page.default({
       params: Promise.resolve({ code: 'abcd2345' }),
     });
     expect(mocks.click).toHaveBeenCalledWith('abcd2345');
-    expect(mocks.track).toHaveBeenCalledWith(
-      'smart_link_clicked',
-      expect.objectContaining({ smartLinkCode: 'abcd2345', unclaimed: true })
-    );
+    expect(mocks.track).toHaveBeenCalledExactlyOnceWith('smart_link_viewed', {
+      code: 'abcd2345',
+    });
     const element = rendered as {
       props?: { release?: { title?: string }; artist?: { name?: string } };
     };
     expect(element.props).toMatchObject({
       release: { title: 'Creep' },
       artist: { name: 'Radiohead' },
+      tracking: { smartLinkViewId: 'view-1' },
     });
   });
 
   it('skips click accounting for crawlers', async () => {
-    mocks.detectBot.mockReturnValue({
-      isBot: true,
-      isMeta: false,
-      reason: 'Known crawler detected',
-      shouldBlock: false,
-      userAgent: 'Googlebot',
-    });
-    const page = await import('./page');
+    mocks.headers.mockResolvedValueOnce(
+      new Headers({ 'user-agent': 'Googlebot/2.1' })
+    );
     await page.default({ params: Promise.resolve({ code: 'abcd2345' }) });
     expect(mocks.click).not.toHaveBeenCalled();
     expect(mocks.track).not.toHaveBeenCalled();
   });
 
   it('builds metadata for known links only', async () => {
-    const page = await import('./page');
     await expect(
       page.generateMetadata({ params: Promise.resolve({ code: 'abcd2345' }) })
     ).resolves.toMatchObject({
@@ -163,7 +162,6 @@ describe('/l/[code] reader', () => {
   });
 
   it('schedules artist credits on first view and keeps the name as plain text', async () => {
-    const page = await import('./page');
     const rendered = (await page.default({
       params: Promise.resolve({ code: 'abcd2345' }),
     })) as { props: Record<string, unknown> };
@@ -189,7 +187,6 @@ describe('/l/[code] reader', () => {
         [GUEST, { profileId: 'p2', handle: 'guest', isClaimed: true }],
       ])
     );
-    const page = await import('./page');
     const rendered = (await page.default({
       params: Promise.resolve({ code: 'abcd2345' }),
     })) as { props: Record<string, unknown> };
@@ -208,9 +205,92 @@ describe('/l/[code] reader', () => {
     });
   });
 
+  it.each([false, true])(
+    'hands off only an exact verified credit (shared %s)',
+    async shared => {
+      const guest = { name: 'Guest', spotifyId: GUEST };
+      mocks.find.mockResolvedValue({
+        ...LINK,
+        artistCredits: shared
+          ? [{ name: 'Radiohead', spotifyId: RADIOHEAD }, guest]
+          : [guest],
+      });
+      const profile = {
+        profileId: 'p2',
+        handle: 'guest',
+        isClaimed: true,
+        verified: true,
+      };
+      mocks.loadProfiles.mockResolvedValue(new Map([[GUEST, profile]]));
+      mocks.track.mockResolvedValue({ ok: true, eventId: 'view-1' });
+      mocks.creator.mockResolvedValue({ id: 'p2', isClaimed: true });
+      mocks.content.mockResolvedValue({ type: 'release', id: 'release' });
+      mocks.recording.mockResolvedValue({ id: 'recording' });
+      mocks.canonical.mockImplementation(async (identity, reader) => {
+        expect(identity.isrc).toBe(LINK.isrc);
+        expect(
+          await reader({
+            username: 'radiohead',
+            slug: 'creep',
+            trackSlug: null,
+          })
+        ).toBeNull();
+        const route = { username: 'guest', slug: 'album', trackSlug: 'creep' };
+        if (!(await reader(route))) return null;
+        return { pageUrl: new URL('/guest/album/creep', BASE_URL).href };
+      });
+      const request = {
+        params: Promise.resolve({ code: LINK.code }),
+        searchParams: Promise.resolve({
+          utm_source: 'instagram',
+          key: 'private',
+        }),
+      };
+      await expect(page.default(request)).rejects.toThrow(
+        'redirect /guest/album/creep?utm_source=instagram#link-view=view-1'
+      );
+      expect(mocks.creator).toHaveBeenCalledExactlyOnceWith('guest');
+      expect(mocks.content).toHaveBeenCalledExactlyOnceWith('p2', 'album');
+      expect(mocks.recording).toHaveBeenCalledExactlyOnceWith(
+        'release',
+        'creep'
+      );
+      expect(mocks.click).toHaveBeenCalledExactlyOnceWith(LINK.code);
+      // A transferred handle alone cannot inherit the previous artist's link.
+      mocks.creator.mockResolvedValueOnce({ id: 'other', isClaimed: true });
+      await page.default(request);
+      expect(mocks.redirect).toHaveBeenCalledTimes(1);
+      expect(mocks.content).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('keeps the original page when verification or the public release is missing', async () => {
+    const request = { params: Promise.resolve({ code: LINK.code }) };
+    mocks.find.mockResolvedValue({
+      ...LINK,
+      artistCredits: [{ name: 'Guest', spotifyId: GUEST }],
+    });
+    const profile = {
+      profileId: 'p2',
+      handle: 'guest',
+      isClaimed: true,
+      verified: false,
+    };
+    mocks.loadProfiles.mockResolvedValue(new Map([[GUEST, profile]]));
+    await page.default(request);
+    expect(mocks.canonical).not.toHaveBeenCalled();
+    profile.verified = true;
+    mocks.canonical
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ pageUrl: 'https://example.com/guest/track' });
+    for (let i = 0; i < 3; i++) await page.default(request);
+    expect(mocks.canonical).toHaveBeenCalledTimes(3);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
   it('still renders the link when the profile lookup fails', async () => {
     mocks.loadProfiles.mockRejectedValue(new Error('db down'));
-    const page = await import('./page');
     const rendered = (await page.default({
       params: Promise.resolve({ code: 'abcd2345' }),
     })) as { props: Record<string, unknown> };

@@ -5,7 +5,6 @@ import { cronBearerAccess } from '@/lib/api/cron-bearer-access';
 import { defineRoute } from '@/lib/api/route-pipeline';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { TEST_ACCOUNT_LEASE_PURPOSES } from '@/lib/db/schema/test-account-leases';
-import { env } from '@/lib/env-server';
 
 export const runtime = 'nodejs';
 
@@ -15,9 +14,8 @@ const bodySchema = z.object({
   owner: z.string().min(1).max(40),
   runId: z.string().min(1).max(64),
   purpose: z.enum(TEST_ACCOUNT_LEASE_PURPOSES).optional(),
-  ttlHours: z.number().positive().max(168).optional(),
-  /** Lease an address on the canary inbox, which really receives email. */
   inbox: z.boolean().optional(),
+  ttlHours: z.number().positive().max(168).optional(),
 });
 
 /**
@@ -34,22 +32,16 @@ export const POST = defineRoute(
     body: { schema: bodySchema },
     errorMessage: 'Failed to lease a test account',
   },
-  async ({ body: { inbox, ...body }, responseHeaders }) => {
+  async ({ body, responseHeaders }) => {
     const result = await runAtomicDbOperation(
-      tx =>
-        createTestAccountLease(tx, {
-          ...body,
-          ...(inbox
-            ? { inboxMailboxBase: env.E2E_PROD_SIGNUP_EMAIL_BASE ?? '' }
-            : {}),
-        }),
+      tx => createTestAccountLease(tx, body),
       { actorId: 'jovie-test-account-lease', system: true, retry: 'never' }
     );
     if (!result.ok) {
       return NextResponse.json(
         { error: result.reason },
         {
-          status: result.reason === 'invalid_input' ? 400 : 429,
+          status: result.reason === 'too_many_open_leases' ? 429 : 400,
           headers: responseHeaders,
         }
       );

@@ -4,14 +4,20 @@
  * Sent to fans when an artist's release is now available.
  */
 
-import { APP_NAME } from '@/constants/app';
 import { BASE_URL } from '@/constants/domains';
 import { PROVIDER_CONFIG } from '@/lib/discography/config';
 import type { ProviderKey } from '@/lib/discography/types';
 import {
-  getEmailPostalFooterHtml,
-  getEmailPostalFooterText,
-} from '../legal-footer';
+  emailButton,
+  emailCover,
+  emailFooterLine,
+  emailFooterLink,
+  emailHeading,
+  emailLink,
+  emailParagraph,
+  renderEmailLayout,
+} from '../layout';
+import { getEmailPostalFooterText } from '../legal-footer';
 import { escapeHtml } from '../utils';
 
 export interface ReleaseDayNotificationData {
@@ -123,110 +129,37 @@ export function getReleaseDayNotificationHtml(
     subscriberName,
   } = data;
   const releaseUrl = buildReleaseUrl(username, slug);
-
-  // Escape user-provided values to prevent XSS
-  const safeArtistName = escapeHtml(artistName);
   const safeReleaseTitle = escapeHtml(releaseTitle);
   const safeSubscriberName = subscriberName ? escapeHtml(subscriberName) : null;
-  const safeArtworkUrl = artworkUrl ? escapeHtml(artworkUrl) : null;
-
-  // Build streaming link buttons
-  const streamingButtons = streamingLinks
+  const serviceLinks = streamingLinks
     .slice(0, 4)
-    .map(link => {
-      const label = getProviderLabel(link.providerId);
-      const config = PROVIDER_CONFIG[link.providerId as ProviderKey];
-      const accent = config?.accent ?? '#000000';
+    .map(link => emailLink(link.url, getProviderLabel(link.providerId)))
+    .join(' &middot; ');
 
-      return `
-        <a href="${escapeHtml(link.url)}" target="_blank" style="display: inline-block; margin: 4px; padding: 10px 20px; background-color: ${accent}; color: #fff; text-decoration: none; border-radius: 6px; font-weight: 500; font-size: 14px;">
-          ${escapeHtml(label)}
-        </a>
-      `;
-    })
-    .join('');
-
-  const artworkSection = safeArtworkUrl
-    ? `
-      <div style="text-align: center; margin-bottom: 24px;">
-        <img src="${safeArtworkUrl}" alt="${safeReleaseTitle}" style="width: 200px; height: 200px; border-radius: 12px; object-fit: cover; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" />
-      </div>
-    `
-    : '';
-
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${safeArtistName} just launched new music</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f5f5f5;">
-  <table role="presentation" style="width: 100%; border-collapse: collapse;">
-    <tr>
-      <td style="padding: 40px 20px;">
-        <table role="presentation" style="max-width: 500px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
-          <!-- Header -->
-          <tr>
-            <td style="padding: 32px 32px 16px; text-align: center;">
-              <span style="font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 1px;">${APP_NAME}</span>
-            </td>
-          </tr>
-
-          <!-- Artwork -->
-          <tr>
-            <td style="padding: 0 32px;">
-              ${artworkSection}
-            </td>
-          </tr>
-
-          <!-- Main Content -->
-          <tr>
-            <td style="padding: 16px 32px 24px;">
-              ${safeSubscriberName ? `<p style="margin: 0 0 4px; font-size: 15px; color: #666; text-align: center;">Hey ${safeSubscriberName},</p>` : ''}
-              <h1 style="margin: 0 0 8px; font-size: 20px; font-weight: 600; color: #000; text-align: center;">
-                ${safeArtistName} just launched new music
-              </h1>
-              <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.5; color: #333; text-align: center;">
-                "<strong>${safeReleaseTitle}</strong>" is out now.
-              </p>
-
-              <!-- Streaming Buttons -->
-              <div style="text-align: center; margin-bottom: 24px;">
-                ${streamingButtons}
-              </div>
-
-              <!-- More Platforms Link -->
-              <div style="text-align: center;">
-                <a href="${escapeHtml(releaseUrl)}" style="font-size: 14px; color: #666; text-decoration: underline;">
-                  View all platforms
-                </a>
-              </div>
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="padding: 24px 32px; background-color: #f9f9f9; border-top: 1px solid #eee;">
-              <p style="margin: 0; font-size: 12px; color: #999; text-align: center;">
-                You're getting this because you asked to be notified.
-              </p>
-              <p style="margin: 8px 0 0; font-size: 12px; color: #999; text-align: center;">
-                <a href="${escapeHtml(buildManageNotificationsUrl(username))}" style="color: #999; text-decoration: underline;">
-                  Manage notifications
-                </a>
-              </p>
-              ${getEmailPostalFooterHtml()}
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-`;
+  return renderEmailLayout({
+    title: `${artistName} just launched new music`,
+    sender: { kind: 'artist', name: artistName },
+    bodyHtml: [
+      artworkUrl ? emailCover(artworkUrl, releaseTitle) : '',
+      safeSubscriberName
+        ? emailParagraph(`Hey ${safeSubscriberName},`, { tone: 'secondary' })
+        : '',
+      emailHeading(`${artistName} just launched new music`),
+      emailParagraph(`"<strong>${safeReleaseTitle}</strong>" is out now.`),
+      emailButton(releaseUrl, 'View all platforms'),
+      serviceLinks
+        ? emailParagraph(`Listen here: ${serviceLinks}`, { tone: 'secondary' })
+        : '',
+    ].join(''),
+    footerHtml: [
+      emailFooterLine("You're getting this because you asked to be notified."),
+      emailFooterLink(
+        buildManageNotificationsUrl(username),
+        'Manage notifications'
+      ),
+    ],
+    postalAddress: true,
+  });
 }
 
 /**

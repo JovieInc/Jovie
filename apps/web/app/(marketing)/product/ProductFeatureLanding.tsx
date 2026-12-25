@@ -4,6 +4,7 @@ import {
   type MarketingFeatureHeroKind,
   MarketingPageShell,
 } from '@/components/marketing';
+import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
 import { PRODUCT_PAGE_COPY } from '@/data/marketing/productPageCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { FeatureReleaseHeader } from './FeatureReleaseHeader';
@@ -14,7 +15,7 @@ interface ProductFeatureLandingProps {
   /** Repo path of the page component, for the section owner contract. */
   readonly owner: string;
   /** What the page showcases: a phone-sized product or a compact panel. */
-  readonly kind: Exclude<MarketingFeatureHeroKind, 'wide'>;
+  readonly kind: Exclude<MarketingFeatureHeroKind, 'wide' | 'route'>;
   /** Opens the panel with the shared demo release (release pages only). */
   readonly showRelease?: boolean;
   readonly copy: {
@@ -53,6 +54,7 @@ export function ProductFeatureLanding({
   children,
 }: Readonly<ProductFeatureLandingProps>) {
   const [quietLink, ...moreLinks] = copy.links;
+  const claim = getClaimProfileIntent();
   const { lead, rest } = splitSupport(copy.support);
 
   return (
@@ -63,36 +65,42 @@ export function ProductFeatureLanding({
         owner={owner}
         title={copy.headline}
         support={lead}
-        primaryCta={getClaimProfileIntent()}
+        primaryCta={claim}
         quietLink={quietLink}
         mediaTestId={`${slug}-panel`}
         footer={
-          rest || moreLinks.length > 0 ? (
-            <div className='public-container pt-12 pb-20 sm:pb-24'>
-              {rest ? (
-                <p className='max-w-2xl text-base leading-7 text-pretty text-secondary-token'>
-                  {rest}
-                </p>
-              ) : null}
-              {moreLinks.length > 0 ? (
-                <ul
-                  aria-label={PRODUCT_PAGE_COPY.feature.relatedLinksLabel}
-                  className='mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm'
-                >
-                  {moreLinks.map(link => (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        className='focus-ring-themed rounded-full text-tertiary-token underline-offset-4 hover:text-primary-token hover:underline'
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ) : null
+          <div className='public-container pt-12 pb-20 sm:pb-24'>
+            {rest ? (
+              <p className='max-w-2xl text-base leading-7 text-pretty text-secondary-token'>
+                {rest}
+              </p>
+            ) : null}
+            {moreLinks.length > 0 ? (
+              <ul
+                aria-label={PRODUCT_PAGE_COPY.feature.relatedLinksLabel}
+                className='mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm'
+              >
+                {moreLinks.map(link => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className='marketing-related-link focus-ring-themed'
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <Link
+              href={claim.href}
+              prefetch={resolveMarketingAuthPrefetch(claim.href)}
+              className='public-action-secondary focus-ring-themed mt-10'
+              data-testid='feature-closing-cta'
+            >
+              {claim.label}
+            </Link>
+          </div>
         }
       >
         {showRelease ? (

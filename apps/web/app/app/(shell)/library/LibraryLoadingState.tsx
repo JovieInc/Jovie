@@ -13,6 +13,7 @@ import { WorkspacePage } from '@/components/organisms/WorkspacePage';
 import { SKELETON_ROW_COUNT } from '@/lib/constants/layout';
 import { LIBRARY_LIFECYCLE_STAGES } from '@/lib/library/lifecycle-stage';
 import type { ColumnDef } from '@/lib/tanstack-table';
+import styles from './library-actions.module.css';
 import type { LibraryReleaseAsset } from './library-data';
 
 /**
@@ -53,16 +54,18 @@ export const LIBRARY_TABLE_SKELETON_CONFIG: Array<{
   { variant: 'avatar', width: '16px' },
   { variant: 'text', width: '88px' },
   { variant: 'meta', width: '72px' },
-  { variant: 'text', width: '96px' },
+  { variant: 'text', width: '16px' },
 ];
+
+export const LIBRARY_ACTION_CELL_CLASS = `w-10 pl-1 pr-2 ${styles.actions}`;
 
 export const LIBRARY_TABLE_SKELETON_COLUMNS = [
   {
     id: 'release',
     header: 'Item',
-    minSize: 220,
+    minSize: 260,
     size: 9999,
-    meta: { className: alignment.workspaceSeamX, primary: true, minWidth: 220 },
+    meta: { className: alignment.workspaceSeamX, primary: true, minWidth: 260 },
   },
   {
     id: 'releaseDate',
@@ -94,10 +97,15 @@ export const LIBRARY_TABLE_SKELETON_COLUMNS = [
   },
   {
     id: 'shareUrl',
-    header: 'Share URL',
-    size: 220,
-    minSize: 180,
-    meta: { className: 'px-2', priority: 1, minWidth: 220 },
+    header: 'Copy Link',
+    size: 40,
+    minSize: 40,
+    meta: {
+      className: 'px-2',
+      priority: 1,
+      minWidth: 40,
+      headerVisibility: 'sr-only',
+    },
   },
   {
     id: 'actions',
@@ -105,7 +113,7 @@ export const LIBRARY_TABLE_SKELETON_COLUMNS = [
     size: 40,
     minSize: 40,
     meta: {
-      className: 'w-10 pl-1 pr-2',
+      className: LIBRARY_ACTION_CELL_CLASS,
       headerVisibility: 'sr-only',
       actionVisibility: 'contextual',
     },
@@ -163,10 +171,15 @@ export const LIBRARY_CATALOG_SKELETON_COLUMNS = [
   },
   {
     id: 'link',
-    header: 'Link',
-    size: 200,
-    minSize: 168,
-    meta: { className: 'px-2', priority: 4, minWidth: 200 },
+    header: 'Copy Link',
+    size: 40,
+    minSize: 40,
+    meta: {
+      className: 'px-2',
+      priority: 4,
+      minWidth: 40,
+      headerVisibility: 'sr-only',
+    },
   },
   LIBRARY_TABLE_SKELETON_COLUMNS[6],
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
@@ -179,7 +192,7 @@ export const LIBRARY_CATALOG_SKELETON_CONFIG: typeof LIBRARY_TABLE_SKELETON_CONF
     { variant: 'text', width: '96px' },
     { variant: 'text', width: '72px' },
     { variant: 'text', width: '48px' },
-    { variant: 'text', width: '144px' },
+    { variant: 'text', width: '16px' },
     { variant: 'text', width: '24px' },
   ];
 

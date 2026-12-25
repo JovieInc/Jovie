@@ -710,6 +710,10 @@
       "required": [],
       "optional": "CI-only switch that disables client tracking and Sentry; off when unset."
     },
+    "NEXT_PUBLIC_TEST_BUILD": {
+      "required": [],
+      "optional": "next.config.js computes this at build time from CI and VERCEL_ENV. It is never set in Vercel."
+    },
     "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": {
       "required": [],
       "optional": "Legacy Clerk key, only defaulted by the Playwright chat-production config; Better Auth replaced Clerk."
@@ -846,6 +850,10 @@
     "PRINTFUL_WEBHOOK_SECRET": {
       "required": [],
       "optional": "Printful webhook answers 'not configured' (fail closed) when unset; merch fulfillment is not on a core path."
+    },
+    "PRIVATE_BLOB_READ_WRITE_TOKEN": {
+      "required": [],
+      "optional": "Private uploads are unavailable when unset."
     },
     "PRODUCTION_WAITLIST_CANARY_READ_TOKEN": {
       "required": [],

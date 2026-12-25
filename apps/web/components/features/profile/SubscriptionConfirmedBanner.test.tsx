@@ -8,6 +8,7 @@ import {
   screen,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberSignup } from '@/lib/notifications/fan-confirmation-client';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SubscriptionConfirmedBanner } from './SubscriptionConfirmedBanner';
 
@@ -21,8 +22,110 @@ describe('SubscriptionConfirmedBanner', () => {
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
     vi.useRealTimers();
     window.history.replaceState({}, '', '/');
+  });
+
+  it('waits for a tap before confirming, removes the fragment, then stays on the artist page', async () => {
+    const post = vi.fn(async () =>
+      Response.json({ state: 'confirmed', receipt: 'status' })
+    );
+    vi.stubGlobal('fetch', post);
+    window.history.replaceState({}, '', '/tim#confirm-updates=fixture');
+    render(<SubscriptionConfirmedBanner artistId='one' />);
+    expect(location.hash).toBe('');
+    expect(post).not.toHaveBeenCalled();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    );
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith(
+      '/api/notifications/confirm',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          artist: 'one',
+          token: 'fixture',
+          action: 'confirm',
+        }),
+      })
+    );
+    expect(location.pathname).toBe('/tim');
+    act(() => vi.advanceTimersByTime(60000));
+    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    expect(sessionStorage.getItem('fan-confirmation:one')).toBe('status');
+  });
+
+  it('explains how to replace an expired link without showing success', async () => {
+    const post = vi.fn(async () =>
+      Response.json({ state: 'invalid' }, { status: 400 })
+    );
+    vi.stubGlobal('fetch', post);
+    window.history.replaceState({}, '', '/tim#confirm-updates=expired');
+    render(<SubscriptionConfirmedBanner artistId='expired' />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'One tap to join the list.'
+    );
+    expect(post).not.toHaveBeenCalled();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Sign up again for a new link.'
+    );
+    expect(screen.queryByText('Notifications on!')).toBeNull();
+    expect(sessionStorage.getItem('fan-confirmation:expired')).toBeNull();
+  });
+
+  it('handles a link opened in the current tab without requesting confirmation', () => {
+    const post = vi.fn();
+    vi.stubGlobal('fetch', post);
+    render(<SubscriptionConfirmedBanner artistId='same-tab' />);
+    window.history.replaceState({}, '', '/tim#confirm-updates=fixture');
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(location.hash).toBe('');
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeVisible();
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  });
+
+  it('checks on return and on a fresh mount without storing a contact or management credential', async () => {
+    const post = vi.fn(async () => Response.json({ state: 'confirmed' }));
+    vi.stubGlobal('fetch', post);
+    render(<SubscriptionConfirmedBanner artistId='two' />);
+    act(() =>
+      rememberSignup(
+        'two',
+        {
+          success: true,
+          message: '',
+          durationMs: 1,
+          emailDispatched: true,
+          confirmationReceipt: 'only-status',
+          pendingConfirmation: true,
+        },
+        vi.fn()
+      )
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Check your email');
+    expect(screen.queryByRole('button', { name: 'Resend' })).toBeNull();
+    act(() => vi.advanceTimersByTime(30000));
+    expect(screen.getByRole('button', { name: 'Resend' })).toBeEnabled();
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    cleanup();
+    sessionStorage.setItem('fan-confirmation:three', 'only-status');
+    await act(async () => {
+      render(<SubscriptionConfirmedBanner artistId='three' />);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    expect(post).toHaveBeenCalledTimes(2);
   });
 
   it('renders nothing when the confirmation query is absent', () => {
@@ -34,7 +137,7 @@ describe('SubscriptionConfirmedBanner', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('overlays the confirmation out of flow through auto-dismissal', async () => {
+  it('overlays the confirmation out of flow until manual dismissal', async () => {
     // Regression (JOV-6454): the banner used to render an in-flow spacing
     // wrapper after first paint, pushing the profile down and pulling it
     // back up on dismissal — two layout shifts on the post-subscribe visit.
@@ -64,6 +167,8 @@ describe('SubscriptionConfirmedBanner', () => {
     act(() => {
       vi.advanceTimersByTime(8000);
     });
+    expect(screen.getByText(/Notifications on!/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /dismiss/i }));
     expect(screen.queryByText(/Notifications on!/)).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('subscription-confirmed-banner-viewport')

@@ -125,8 +125,10 @@ export const ONBOARDING_ENTRY_CAPTURE_ROUTE = '/start';
 const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
   'apps/web/components/features/onboarding/OnboardingChat.tsx',
   'apps/web/components/features/onboarding/OnboardingChatEmptyIntro.tsx',
+  'apps/web/components/features/onboarding/OnboardingStepFrame.tsx',
   'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
   'apps/web/components/features/onboarding/OnboardingTurnstile.tsx',
+  'apps/web/components/features/onboarding/OnboardingWhoStep.tsx',
   'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
   'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
   'apps/web/lib/onboarding/tool-artifact-format.ts',
@@ -414,7 +416,7 @@ export function routeChangedFiles(
     const work = workCaptureRouting(file, changed);
     if (work) {
       routes.add(work.route);
-      if (work.additionalRoute) routes.add(work.additionalRoute);
+      for (const route of work.additionalRoutes ?? []) routes.add(route);
       if (work.requiredState)
         missingCoverage.push({
           file,

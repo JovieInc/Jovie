@@ -45,7 +45,7 @@ export const AmountSelector = memo(function AmountSelector({
         className
       )}
     >
-      <span className='text-app font-semibold tracking-[-0.02em]' aria-hidden>
+      <span className='text-app font-semibold tracking-tighter' aria-hidden>
         ${amount}
       </span>
     </PlainButton>

@@ -140,6 +140,104 @@
   opacity: 1;
 }
 
+/* One footer button shows the brand mark: hover puts a circle over the mark
+   only, never a box around the row (Tim, Dec 24, JOV-16959). */
+[data-sidebar-footer-trigger][data-sidebar-footer-logo] {
+  border-width: 0;
+  outline: none;
+}
+
+[data-sidebar-footer-trigger][data-sidebar-footer-logo]:is(
+  :hover,
+  :focus-visible,
+  [aria-expanded="true"]
+) {
+  border-color: transparent;
+  background: transparent;
+}
+
+[data-sidebar-footer-logo] .sidebar-footer-mark {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-sidebar-footer-logo] .sidebar-footer-mark::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 50% auto auto 50%;
+  width: var(--app-shell-sidebar-row-height);
+  height: var(--app-shell-sidebar-row-height);
+  border-radius: var(--radius-full);
+  background: var(--color-sidebar-accent);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity var(--duration-subtle) var(--ease-subtle);
+}
+
+[data-sidebar-footer-trigger][data-sidebar-footer-logo]:is(
+    :hover,
+    [aria-expanded="true"]
+  )
+  .sidebar-footer-mark::before {
+  opacity: 1;
+}
+
+[data-sidebar-footer-trigger][data-sidebar-footer-logo]:focus-visible
+  .sidebar-footer-mark::before {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--color-sidebar-ring);
+}
+
+/* The open rail names Jovie: the wordmark starts on the icon column and the
+   hover circle stretches into a pill around it. Folded, the name does not fit,
+   so the mark stands alone; OV keeps its own mark (JOV-17949). */
+[data-sidebar-footer-logo] .sidebar-footer-mark:has(.sidebar-footer-wordmark) {
+  /* Keep the anchor on the icon column. Only the artwork and its hover
+     background use the full width of the wordmark. */
+  display: grid;
+  width: var(--app-shell-sidebar-icon-size);
+  grid-template-columns: max-content;
+  align-items: center;
+}
+
+[data-sidebar-footer-logo]:has(.sidebar-footer-wordmark) .sidebar-o-glyph {
+  display: none;
+}
+
+[data-sidebar-footer-logo]:has(.sidebar-footer-wordmark)
+  .sidebar-footer-mark::before {
+  grid-column: 1 / 2;
+  width: calc(100% + 2 * var(--space-2));
+}
+
+.group[data-collapsible="icon"] [data-sidebar-footer-logo] {
+  grid-template-columns: var(--app-shell-sidebar-icon-size);
+  justify-content: center;
+}
+
+.group[data-collapsible="icon"]
+  [data-sidebar-footer-logo]
+  .sidebar-footer-mark-slot {
+  grid-column: 1;
+  justify-self: center;
+  width: var(--app-shell-sidebar-icon-size);
+}
+
+.group[data-collapsible="icon"] [data-sidebar-footer-logo] .sidebar-o-glyph {
+  display: flex;
+}
+
+.group[data-collapsible="icon"] .sidebar-footer-wordmark {
+  display: none;
+}
+
+.group[data-collapsible="icon"]
+  [data-sidebar-footer-logo]
+  .sidebar-footer-mark::before {
+  width: var(--app-shell-sidebar-row-height);
+}
+
 .sidebar-footer-play-mark {
   position: absolute;
   color: rgb(var(--sidebar-rail-ink, var(--app-shell-sidebar-foreground-rgb)));
@@ -228,7 +326,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sidebar-footer-mark {
+  .sidebar-footer-mark,
+  [data-sidebar-footer-logo] .sidebar-footer-mark::before {
     transition: none;
   }
 

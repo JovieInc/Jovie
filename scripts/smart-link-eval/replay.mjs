@@ -115,6 +115,21 @@ function minimizeIsrcs(value) {
   return codes.length > 0 ? codes : undefined;
 }
 
+function minimizeAliases(aliases) {
+  if (!Array.isArray(aliases)) return undefined;
+  const kept = [];
+  for (const alias of aliases) {
+    if (!alias || typeof alias.name !== 'string' || !alias.name.trim())
+      continue;
+    kept.push({
+      name: alias.name,
+      ...(typeof alias.type === 'string' ? { type: alias.type } : {}),
+      ...(alias.ended === true ? { ended: true } : {}),
+    });
+  }
+  return kept.length > 0 ? kept : undefined;
+}
+
 function minimizeRelations(relations) {
   if (!Array.isArray(relations)) return undefined;
   const kept = [];
@@ -149,10 +164,14 @@ function minimizeMusicBrainz(pathname, body) {
   if (!body || typeof body !== 'object') return null;
   if (pathname.startsWith('/ws/2/isrc/')) {
     return {
-      recordings: (body.recordings ?? []).map(recording => ({
-        ...pick(recording, ['id', 'title']),
-        'artist-credit': minimizeArtistCredit(recording['artist-credit']),
-      })),
+      recordings: (body.recordings ?? []).map(recording => {
+        const relations = minimizeRelations(recording.relations);
+        return {
+          ...pick(recording, ['id', 'title']),
+          'artist-credit': minimizeArtistCredit(recording['artist-credit']),
+          ...(relations ? { relations } : {}),
+        };
+      }),
     };
   }
   if (pathname.startsWith('/ws/2/url')) {
@@ -166,10 +185,12 @@ function minimizeMusicBrainz(pathname, body) {
   const relations = minimizeRelations(body.relations);
   const isrcs = minimizeIsrcs(body.isrcs);
   const credits = body['artist-credit'];
+  const aliases = minimizeAliases(body.aliases);
   return {
-    ...pick(body, ['id', 'title', 'name', 'resource']),
+    ...pick(body, ['id', 'title', 'name', 'resource', 'length']),
     ...(isrcs ? { isrcs } : {}),
     ...(credits ? { 'artist-credit': minimizeArtistCredit(credits) } : {}),
+    ...(aliases ? { aliases } : {}),
     ...(relations ? { relations } : {}),
   };
 }

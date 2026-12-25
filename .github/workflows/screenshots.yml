@@ -1105,7 +1105,11 @@ jobs:
 
   publish:
     name: Publish Screenshot Catalog
-    needs: [generate, product-shots-freshness]
+    # Runs after certify, pass or fail. While any job waits for a runner GitHub
+    # reports the whole run as queued, and certification only trusts a same-run
+    # producer when the run is in progress. Publish waiting in parallel turned
+    # every certification red (run 51562240518).
+    needs: [generate, product-shots-freshness, certify]
     # Captures from a dispatch on any other ref describe unmerged source.
     if: >-
       ${{ !cancelled() && github.ref == 'refs/heads/main' &&
@@ -1156,6 +1160,9 @@ jobs:
       - name: Repair stale product shots
         id: product-shot-repair
         if: needs.product-shots-freshness.outputs.stale_ids != ''
+        # A step timeout is a failure the next steps recover from; the job
+        # timeout cancels them, so the new catalog would never publish.
+        timeout-minutes: 20
         working-directory: apps/web
         env:
           BASE_URL: http://localhost:3000
@@ -1332,7 +1339,9 @@ jobs:
           else
             PR_URL=$(gh pr create \
               --title "chore: update product screenshots" \
-              --body "Auto-generated screenshot update triggered by ${GITHUB_SHA::8}.")
+              --body "Auto-generated screenshot update triggered by ${GITHUB_SHA::8}.
+
+          <!-- customer-changelog/v1 {\"releaseWorthy\":false} -->")
             python3 scripts/shipping_origin.py emit-automation \
               --pr "$PR_URL" --head-sha "$(git rev-parse HEAD)"
             if hold_screenshot_merge_queue; then

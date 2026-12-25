@@ -11,6 +11,9 @@ export const metadata = RENDER_FIXTURE_METADATA;
 export const dynamicParams = false;
 const ONBOARDING_RENDER_STATES = [
   'picker',
+  'music',
+  'address',
+  'live',
   'recovery',
   'waitlist-reserved',
   'waitlist-artist-search',

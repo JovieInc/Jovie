@@ -1,7 +1,7 @@
 name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
-# capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
+# capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one pre-fan-out lookup for bot edits, per-job source proofs for labels.
 # github-token-budget: 271 calls/run - mutually exclusive cleanup <=211 or 40 metadata workers <=240, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
@@ -28,10 +28,36 @@ env:
   CF_TURBO_URL: ${{ secrets.CF_TURBO_CACHE_URL }}
   CF_TURBO_ROLE: ro
   CF_TURBO_TOKEN: ${{ secrets.CF_TURBO_CACHE_RO_TOKEN }}
+  # Runs one git read of github.com: bash -c "$GIT_READ" git fetch ...
+  # Anonymous fetches sometimes got HTTP 403 (cause unproven). Sends the job's
+  # read-only GIT_READ_TOKEN for that command only, never in argv or git config,
+  # and ignores repository hooks. Only HTTP 403, 429 and 5xx get 2 more tries.
+  # Never set GIT_READ_TOKEN on a step that runs PR code.
+  GIT_READ: |
+    set -uo pipefail
+    token="${GIT_READ_TOKEN:?GIT_READ_TOKEN is required}"
+    auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$token" | base64 | tr -d '\n')"
+    unset GIT_READ_TOKEN GH_TOKEN token
+    log="$(mktemp)" || exit
+    trap 'rm -f "$log"' EXIT
+    for delay in 5 10 0; do
+      status=0
+      LC_ALL=C GIT_CONFIG_COUNT=4 \
+        GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="$auth" \
+        GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null \
+        GIT_CONFIG_KEY_2=maintenance.auto GIT_CONFIG_VALUE_2=false \
+        GIT_CONFIG_KEY_3=gc.auto GIT_CONFIG_VALUE_3=0 \
+        git "$@" 2> "$log" || status=$?
+      cat "$log" >&2
+      (( status != 0 && delay > 0 )) || exit "$status"
+      grep -Eq 'returned error: (403|429|5[0-9][0-9])' "$log" || exit "$status"
+      echo "::warning title=GitHub refused a git read::git $1 exited $status; trying again in ${delay}s." >&2
+      sleep "$delay"
+    done
 jobs:
   cancel-superseded:
     name: Source Validation / cancel superseded heads
-    if: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 5
     permissions:
@@ -127,22 +153,29 @@ jobs:
               exit 1
             fi
           done <<<"$ids"
+  # Every worker needs source-base and implicitly requires its success.
+  # Guard both independent roots and the always() aggregate on event state.
   source-base:
     name: Resolve source validation base
+    if: ${{ github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
       contents: read
+      actions: read
     outputs:
       sha: ${{ steps.resolve.outputs.sha }}
+      verdict: ${{ steps.metadata.outputs.verdict }}
+      inputs: ${{ steps.metadata.outputs.inputs }}
     steps:
       # One Git ref advertisement binds every unit/guard worker to the same
-      # live base. No checkout, dependencies, REST request or advisory cleanup.
+      # live base before checking whether a prior verdict applies.
       - name: Resolve live base for the exact source head
         id: resolve
         timeout-minutes: 1
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           SOURCE_REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}.git
           SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           TARGET_BASE_REF: ${{ github.base_ref }}
@@ -161,7 +194,7 @@ jobs:
           # Read both refs together, at most five times, until the exact head
           # appears; a replaced head never appears and fails on the last read.
           for delay in 2 4 8 12 0; do
-            refs="$(git ls-remote --exit-code --refs -- "$SOURCE_REPOSITORY_URL" "$base_ref" "$head_ref")" || fail 'the live source/base refs are unavailable'
+            refs="$(bash -c "$GIT_READ" git ls-remote --exit-code --refs -- "$SOURCE_REPOSITORY_URL" "$base_ref" "$head_ref")" || fail 'the live source/base refs are unavailable'
             awk -v base="$base_ref" -v head="$head_ref" 'NF != 2 || ($2 != base && $2 != head) { exit 1 }' <<<"$refs" || fail 'the ref advertisement is malformed'
             base_sha="$(awk -v ref="$base_ref" '$2 == ref { print $1 }' <<<"$refs")"
             live_head="$(awk -v ref="$head_ref" '$2 == ref { print $1 }' <<<"$refs")"
@@ -173,8 +206,34 @@ jobs:
           done
           printf 'sha=%s\n' "$base_sha" >> "$GITHUB_OUTPUT"
           echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA."
+      - name: Load trusted metadata policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc packages/api-client
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client
+            scripts/ci/source-validation-metadata-reuse.mjs
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check prior PR Ready verdict
+        id: metadata
+        if: hashFiles('scripts/ci/source-validation-metadata-reuse.mjs') != ''
+        env:
+          LIVE_BASE: ${{ steps.resolve.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/source-validation-metadata-reuse.mjs
   deterministic:
     name: Source Validation (${{ matrix.lane }})
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     strategy:
       fail-fast: true
       matrix:
@@ -192,7 +251,7 @@ jobs:
       # Bootstrap only the existing, dependency-free client from the trusted base.
       - &quota-client
         name: Checkout the trusted quota client
-        if: ${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
+        if: ${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
@@ -207,7 +266,7 @@ jobs:
       # (run 40176111773, 2026-10-25): one REST manifest call each.
       - &quota-prime
         name: Prime Node toolcache (no GitHub API manifest call)
-        if: ${{ ((github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled') && hashFiles('.source-validation-client/.github/actions/prime-node-toolcache/action.yml') != '' }}
+        if: ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && hashFiles('.source-validation-client/.github/actions/prime-node-toolcache/action.yml') != '' }}
         # A run step, not `uses:`: the client checkout path does not exist when
         # workflow references are validated, so a local action there is rejected.
         env:
@@ -215,20 +274,16 @@ jobs:
         run: bash .source-validation-client/.github/actions/prime-node-toolcache/prime.sh
       - &quota-runtime
         name: Setup the quota client runtime
-        if: ${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
+        if: ${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .source-validation-client/.nvmrc
-      # A PR body/title edit or a label change (fleet bots relabel every PR) re-runs this workflow at an unchanged head and
-      # base. 262 of 303 same-head reruns on 2026-10-03 were body edits. When
-      # the newest completed earlier run for this exact head and branch
-      # succeeded, its proof still holds: only body-dependent decisions (the
-      # customer changelog guard) are re-proven. A base retarget, a failed or
-      # cancelled predecessor, or an unreadable run list runs everything.
+      # Only label events retain worker-level source reuse. Every edit
+      # without an exact prior verdict must execute every proof.
       - &proof-reuse
         name: Reuse exact-head proof for a metadata-only edit
         id: reuse
-        if: ${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
+        if: ${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
@@ -315,11 +370,12 @@ jobs:
         if: matrix.lane != 'control-contracts' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
+          bash -c "$GIT_READ" git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - uses: ./.github/actions/setup-node-pnpm
         if: matrix.lane != 'workflows' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         with:
@@ -346,6 +402,7 @@ jobs:
         if: matrix.lane == 'control-contracts'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -353,7 +410,7 @@ jobs:
           set -euo pipefail
           [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
-          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+          bash -c "$GIT_READ" git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
           test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       - name: Set up Python for brand safety
         if: matrix.lane == 'workflows'
@@ -416,6 +473,18 @@ jobs:
       - name: Setup Playwright (Chromium)
         if: matrix.lane == 'components'
         uses: ./.github/actions/setup-playwright
+      - name: Verify pending artist dashboard in Chromium
+        if: (matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')
+        timeout-minutes: 5
+        shell: bash
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          changed_files="$(git diff --no-renames --name-only "origin/$BASE_BRANCH...HEAD")"
+          if grep -qE '^apps/web/(lib/auth/|app/app/\(shell\)/|lib/onboarding/|scripts/pending-dashboard\.|tests/e2e/helpers/golden-path-pending-dashboard\.|lib/e2e/test-artist-visibility\.)' <<< "$changed_files"; then
+            env -i HOME="$HOME" PATH="$PATH" CI=true PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-}" bash apps/web/scripts/pending-dashboard.sh
+          fi
       - name: Verify onboarding recovery browser behavior
         if: (matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
@@ -440,12 +509,14 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
+          bash -c "$GIT_READ" git fetch --no-tags origin "${{ github.base_ref }}"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
           guard_root="$(mktemp -d "$RUNNER_TEMP/changelog-source-guard.XXXXXX")"
           trap 'rm -rf "$guard_root"' EXIT
@@ -464,12 +535,14 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           LINEAR_API_KEY: ${{ github.event.pull_request.head.repo.fork == false && secrets.LINEAR_API_KEY || '' }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
+          bash -c "$GIT_READ" git fetch --no-tags origin "${{ github.base_ref }}"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
           if ! git cat-file -e "$trusted_ref:scripts/lib/linear-reference-requirement.mjs" 2>/dev/null; then
             echo "Linear reference check not on base yet (bootstrap PR); skipping."
@@ -493,11 +566,13 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
+          bash -c "$GIT_READ" git fetch --no-tags origin "${{ github.base_ref }}"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
           guard_root="$(mktemp -d "$RUNNER_TEMP/agent-context-guard.XXXXXX")"
           trap 'rm -rf "$guard_root"' EXIT
@@ -561,12 +636,14 @@ jobs:
         if: matrix.lane == 'components'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "$BASE_BRANCH"
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_BRANCH"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse --verify "refs/remotes/origin/$BASE_BRANCH^{commit}")"
           guard_root="$(mktemp -d "$RUNNER_TEMP/ui-interaction-guard.XXXXXX")"
           trap 'rm -rf "$guard_root"' EXIT
@@ -579,13 +656,15 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "$BASE_BRANCH"
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_BRANCH"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse --verify "refs/remotes/origin/$BASE_BRANCH^{commit}")"
           if ! git cat-file -e "$trusted_ref:scripts/anti-slop/brand-name-messages.mjs" 2>/dev/null; then
             echo "brand-name guard not on $BASE_BRANCH yet; skipping"
@@ -602,12 +681,14 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           PR_BODY: ${{ github.event.pull_request.body }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "$BASE_BRANCH"
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_BRANCH"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse --verify "refs/remotes/origin/$BASE_BRANCH^{commit}")"
           if ! git cat-file -e "$trusted_ref:scripts/anti-slop/docs-first.mjs" 2>/dev/null; then
             echo "docs-first guard not on $BASE_BRANCH yet; skipping"
@@ -626,12 +707,14 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "$BASE_BRANCH"
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_BRANCH"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse --verify "refs/remotes/origin/$BASE_BRANCH^{commit}")"
           base_sha="$(git merge-base "$trusted_ref" HEAD)"
           lane_dir="$(mktemp -d "$RUNNER_TEMP/product-lane-classification.XXXXXX")"
@@ -667,12 +750,14 @@ jobs:
         if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "$BASE_BRANCH"
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_BRANCH"
+          unset GIT_READ_TOKEN
           base_sha="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
           changed="$(git diff --name-only "$base_sha" HEAD -- .github/workflows .github/actions)"
           if [[ -z "$changed" ]]; then
@@ -737,6 +822,16 @@ jobs:
           restore-keys: |
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.json', 'apps/web/tsconfig.json', 'apps/web/tsconfig.typecheck.json', 'apps/web/tsconfig.test.json', 'apps/web/tsconfig.stories.json') }}-
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-
+      # The next steps run PR code, so the token stays in this step.
+      - name: Refresh the base tip before PR code runs
+        if: matrix.lane != 'control-contracts' && steps.reuse.outputs.reuse != 'true'
+        shell: bash
+        env:
+          GIT_READ_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_REF"
       - name: Run deterministic source contract
         id: deterministic-contract
         if: steps.reuse.outputs.reuse != 'true'
@@ -760,8 +855,6 @@ jobs:
           # history and can race a newer main (hosted #27495).
           if [[ "$lane" == control-contracts ]]; then
             test "$(git rev-parse "origin/${{ github.base_ref }}")" = "${{ github.event.pull_request.base.sha }}"
-          else
-            git fetch --no-tags origin "${{ github.base_ref }}"
           fi
           selected() { [[ "$lane" == all || "$lane" == "$1" ]]; }
           # The union is the original contract. Each required runner owns one
@@ -840,7 +933,6 @@ jobs:
           # head: a branch cut before the guard landed has no script
           # (Cannot find module, 5 of 83 sampled failures). Judge the merged
           # tree in a throwaway worktree instead of failing a stale branch.
-          git fetch --no-tags origin "${{ github.base_ref }}"
           trusted_ref="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
           merged="$(mktemp -d "$RUNNER_TEMP/pen-contracts-merged.XXXXXX")"
           trap 'git worktree remove --force "$merged" >/dev/null 2>&1 || true' EXIT
@@ -863,7 +955,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" "$EXPECTED_HEAD")"
           SHADCN_LINT_DIFF_BASE="$base_sha" \
             pnpm --filter @jovie/web exec node eslint-rules/__tests__/shadcn-lint-changed.mjs
@@ -912,6 +1003,8 @@ jobs:
           fi
   security:
     name: Security Evidence
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-latest"') }}
     timeout-minutes: 20
     permissions:
@@ -1070,6 +1163,8 @@ jobs:
           config-file: ./.github/dependency-review-config.yml
   migration:
     name: Migration Guard
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-latest"') }}
     timeout-minutes: 10
     permissions:
@@ -1093,11 +1188,12 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
+          bash -c "$GIT_READ" git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - name: Select migration-affecting diff
         id: migration-scope
         if: steps.reuse.outputs.reuse != 'true'
@@ -1148,6 +1244,8 @@ jobs:
           node scripts/db/lint-changed-migrations.mjs --base "$BASE_SHA"
   coverage:
     name: Exact-head Coverage (${{ matrix.proof }})
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     strategy:
       fail-fast: true
       matrix:
@@ -1176,11 +1274,13 @@ jobs:
         id: scope
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true'
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
+          bash -c "$GIT_READ" git fetch --no-tags origin "${{ github.base_ref }}"
+          unset GIT_READ_TOKEN
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
           if git diff --quiet "$base_sha" HEAD -- \
             apps/web packages pnpm-lock.yaml package.json turbo.json \
@@ -1328,6 +1428,7 @@ jobs:
   unit:
     name: ${{ matrix.role == 'source-contracts' && format('Affected Source Contracts ({0})', matrix.shard) || format('Affected Unit Tests ({0})', matrix.shard) }}
     needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     env:
       SOURCE_REUSE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
@@ -1397,6 +1498,7 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && matrix.role != 'guard-unit' && matrix.role != 'source-contracts' && matrix.parity_group != 'typecheck'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           BASE_SHA: ${{ needs.source-base.outputs.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -1404,7 +1506,7 @@ jobs:
           set -euo pipefail
           [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
-          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+          bash -c "$GIT_READ" git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
           test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       # CI-104/CI-108: Aff Ready-pole roles restore before history. Scope and
       # MQ tools still need BASE_SHA after this early setup — post-restore fetch
@@ -1425,6 +1527,7 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.role == 'source-contracts' || matrix.parity_group == 'typecheck')
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           BASE_SHA: ${{ needs.source-base.outputs.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -1432,7 +1535,7 @@ jobs:
           set -euo pipefail
           [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
-          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+          bash -c "$GIT_READ" git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
           test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       - name: Resolve MQ parity tools for older source heads
         id: mq-parity-tools
@@ -1460,6 +1563,7 @@ jobs:
               printf '%s\n' \
                 "console.log('typecheck=false')" \
                 "console.log('remaining=false')" \
+                "console.log('structural=false')" \
                 "console.log('ovie=false')" \
                 "console.log('evals=false')" \
                 >"$tool_root/scripts/ci/mq-parity-scope.mjs"
@@ -1547,6 +1651,90 @@ jobs:
           CI_FAST_SKIP_LANE_IDS: source-guards
           TURBO_SCM_BASE: ${{ steps.scope.outputs.base }}
         run: node scripts/ci-fast-lanes.mjs
+      # JOV-17305: the queue runs this shard's structural commands and script
+      # coverage floors on the combined head; the twin above skips them, so
+      # they first failed after enqueue (#29537 statement coverage, #29619 a
+      # hook test). After the twin judged the exact head, merge the live base,
+      # set up on the merged tree and run the same shard. Selection policy is
+      # the trusted base's; a base without the structural key runs the lane.
+      - name: Merge the live base for structural parity
+        id: structural-merge
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining'
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ needs.source-base.outputs.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
+          merge_base="$(git merge-base "$BASE_SHA" HEAD)"
+          tool_root="$(mktemp -d "$RUNNER_TEMP/structural-parity-scope.XXXXXX")"
+          structural=true
+          if git archive "$BASE_SHA" scripts/ci/mq-parity-scope.mjs scripts/lib/ci-repo-lanes.mjs 2>/dev/null | tar -x -C "$tool_root"; then
+            scope="$(node "$tool_root/scripts/ci/mq-parity-scope.mjs" "$merge_base")"
+            if grep -qx 'structural=false' <<<"$scope"; then structural=false; fi
+          fi
+          echo "run=$structural" >> "$GITHUB_OUTPUT"
+          [ "$structural" = true ] || { echo 'Documentation only: the queue skips this structural lane too.'; exit 0; }
+          if ! git -c user.name=source-validation -c user.email=source-validation@invalid merge --no-edit --no-ff --quiet "$BASE_SHA"; then
+            conflicts="$(git diff --name-only --diff-filter=U | tr '\n' ' ')"
+            echo "::error title=merge conflict with $BASE_REF::This PR conflicts with $BASE_REF in: ${conflicts:-unknown files}. Resolve the conflict (lane-fix-conflict); the merge queue tests the merged tree."
+            exit 1
+          fi
+      - name: Setup Node.js and pnpm on the merged tree
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          save_package_cache: 'false'
+      - name: Setup Playwright on the merged tree
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        uses: ./.github/actions/setup-playwright
+      - name: Set up Python (structural regression tests)
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/requirements/pytest.txt
+      - name: Install pytest (structural regression tests)
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        run: python -m pip install --quiet --require-hashes -r .github/requirements/pytest.txt
+      - name: Run structural ci-fast lane on the merged tree
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ needs.source-base.outputs.sha }}
+          CI_FAST_LANE_GROUP: remaining
+          CI_FAST_ONLY_STRUCTURAL: 'true'
+          CI_FAST_STRUCTURAL_SHARD: ${{ matrix.parity_shard }}
+          CI_FAST_STRUCTURAL_PYTEST: skip
+          CI_FAST_STRUCTURAL_WEB: skip
+          CI_FAST_STRUCTURAL_LANES: skip
+          CI_FAST_LANES_OUT: ${{ runner.temp }}/ci-fast-lanes-structural.json
+          SHELLCHECK_OPTS: >-
+            --exclude=SC2001,SC2016,SC2028,SC2034,SC2086,SC2126,SC2129,SC2329
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          lane_dir="$(mktemp -d "$RUNNER_TEMP/structural-parity-lanes.XXXXXX")"
+          git diff --name-only "$BASE_SHA" HEAD > "$lane_dir/changed-paths.txt"
+          # The queue's selected_lanes, from the trusted base classifier.
+          git show "$BASE_SHA:scripts/lib/product-lane-classifier.mjs" \
+            > "$lane_dir/product-lane-classifier.mjs"
+          node "$lane_dir/product-lane-classifier.mjs" \
+            --files-from "$lane_dir/changed-paths.txt" \
+            --base-ref "$BASE_SHA" \
+            --head-ref HEAD \
+            --json-out "$lane_dir/receipt.json" \
+            --github-output "$lane_dir/lanes.env"
+          test -s "$lane_dir/receipt.json"
+          selected="$(sed -n 's/^selected_lanes=//p' "$lane_dir/lanes.env")"
+          CI_PRODUCT_LANES="${selected:-none}" TURBO_SCM_BASE="$BASE_SHA" \
+            node scripts/ci-fast-lanes.mjs
       # The parity group overlaps three web tsc programs (~5.6 GB each cold)
       # on one 16 GB hosted runner. Started cold, runners were stopped
       # mid-typecheck ("The runner has received a shutdown signal", exit 143),
@@ -1946,6 +2134,8 @@ jobs:
           echo "Successful exact-head signature for trusted base $TRUSTED_BASE."
   a11y:
     name: A11y (UI paths)
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 20
     permissions:
@@ -1962,11 +2152,13 @@ jobs:
         id: scope
         if: steps.reuse.outputs.reuse != 'true'
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
+          bash -c "$GIT_READ" git fetch --no-tags origin "${{ github.base_ref }}"
+          unset GIT_READ_TOKEN
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
           if git diff --quiet "$base_sha" HEAD -- \
             apps/web/app \
@@ -2001,19 +2193,77 @@ jobs:
         run: >-
           node .github/scripts/guard-playwright-artifacts.mjs --run --
           pnpm --filter @jovie/web exec playwright test --config=playwright.a11y-gate.config.ts
+      # JOV-18056: the Storybook Surface Matrix runs only in the merge queue
+      # and on main, so a PR that broke its own Storybook spec merged
+      # (#29670) and then failed main's release gate. Run the queue specs
+      # this PR touches (the spec, its story, or a module the story imports)
+      # with the queue's own command. The list comes from ci.yml.
+      - name: Select queue Storybook specs this PR touches
+        id: storybook
+        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          BASE_SHA="$(git merge-base "origin/$BASE_REF" HEAD)"
+          export BASE_SHA
+          specs="$(node scripts/lib/storybook-pr-specs.mjs | tr '\n' ' ' | sed 's/ *$//')"
+          echo "Selected Storybook specs: ${specs:-none}"
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+      - name: Run selected Storybook specs (merge-queue command)
+        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true' && steps.storybook.outputs.specs != ''
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          nohup pnpm exec storybook dev -p 6006 --no-open \
+            > "$RUNNER_TEMP/storybook-dev.log" 2>&1 &
+          STORYBOOK_PID=$!
+          trap 'kill "$STORYBOOK_PID" 2>/dev/null || true
+            echo "::group::Storybook dev server log"
+            cat "$RUNNER_TEMP/storybook-dev.log" 2>/dev/null || true
+            echo "::endgroup::"' EXIT
+          for ((attempt = 1; attempt <= 150; attempt++)); do
+            kill -0 "$STORYBOOK_PID" 2>/dev/null || {
+              echo "::error::Storybook dev server died"
+              exit 1
+            }
+            if curl -sf http://localhost:6006/iframe.html >/dev/null 2>&1; then
+              read -r -a specs <<< "$STORYBOOK_SPECS"
+              node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+                pnpm exec playwright test "${specs[@]}" \
+                  --config=playwright.config.storybook.ts --project=chromium --reporter=line \
+                  --workers=2
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Storybook dev server failed to start within 300s"
+          exit 1
+        env:
+          STORYBOOK_SPECS: ${{ steps.storybook.outputs.specs }}
+          STORYBOOK_BASE_URL: http://localhost:6006
+          CI: true
+          JOVIE_STORYBOOK_MANUAL_AXE: '1'
+          PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+          PLAYWRIGHT_ARTIFACT_REPORT_PATHS: 'true'
   # Rendered phone and desktop capture of every routed UI change (homepage,
   # public and app surfaces), with route DOM certification. Required through
   # PR Ready: before 2026-11-29 it ran as its own optional workflow, and the
   # homepage claim bar merged without it. Unprivileged; passes no secrets.
   visual:
     name: Rendered UI (phone + desktop)
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     permissions:
       actions: read
       contents: read
     uses: ./.github/workflows/pr-visual-review.yml
   ready:
     name: PR Ready
-    if: ${{ always() }}
+    if: ${{ always() && github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}
     needs: [deterministic, security, migration, coverage, unit, a11y, visual, source-base]
     runs-on: ${{ fromJSON(vars.RUNNER_READY || '"ubuntu-latest"') }}
     permissions:
@@ -2022,12 +2272,23 @@ jobs:
     steps:
       - name: Require every source proof
         env:
+          VERDICT: ${{ needs.source-base.outputs.verdict }}
+          RESOLVED: ${{ needs.source-base.result }}
           RESULTS: ${{ join(needs.*.result, ',') }}
           SOURCE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
         run: |
           set -euo pipefail
-          test "$RESULTS" = 'success,success,success,success,success,success,success,success'
           [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+          if [[ "${VERDICT:-}" == success || "${VERDICT:-}" == failure ]]; then
+            test "$RESOLVED" = success
+            test "$VERDICT" = success
+            test "${RESULTS/success/skipped}" = 'skipped,skipped,skipped,skipped,skipped,skipped,skipped,skipped'
+            exit 0
+          fi
+          test "$RESULTS" = 'success,success,success,success,success,success,success,success'
+      - name: Source inputs ${{ needs.source-base.outputs.inputs }}
+        if: always()
+        run: echo "Recorded source validation inputs"
       # Fleet-rule evidence is read by .github/workflows/fleet-rules-evidence.yml
       # (pull_request_target: base-branch code only, so no PR branch can reach
       # the CI App key) on the dedicated CI App installation budget. This step

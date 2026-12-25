@@ -1,0 +1,10 @@
+[
+  { "source": "/solutions", "destination": "/solutions/artists" },
+  { "source": "/alternatives", "destination": "/compare" },
+  { "source": "/alternatives/linktree", "destination": "/compare/linktree" },
+  { "source": "/alternatives/:slug*", "destination": "/compare" },
+  { "source": "/values", "destination": "/about" },
+  { "source": "/integrations", "destination": "/developers" },
+  { "source": "/youtube-thumbnails", "destination": "/product" },
+  { "source": "/instant-merch", "destination": "/product" }
+]

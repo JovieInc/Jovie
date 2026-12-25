@@ -12,7 +12,7 @@ import {
   isRecordBlockingPublication,
   readClaimVerification,
 } from '@/lib/claim/claim-verification';
-import { db } from '@/lib/db';
+import { type DbOrTransaction, db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { waitlistAuditLogs } from '@/lib/db/schema/waitlist';
@@ -110,6 +110,12 @@ async function readCapacityHold(): Promise<GoldenPathAdmissionReason | null> {
   }
 }
 
+interface AdmissionReadOptions {
+  readonly waitForChecks?: boolean;
+  /** Our own verified account: a full day doesn't hold it. */
+  readonly isOwnAccount?: boolean;
+}
+
 export interface GoldenPathTurnContext {
   /** Cached verdict; null when unreadable. */
   readonly verdict: GoldenPathVerdict | null;
@@ -124,14 +130,21 @@ export interface GoldenPathTurnContext {
  * transaction.
  */
 export async function readGoldenPathTurnContext(
-  options: { readonly waitForChecks?: boolean } = {}
+  options: AdmissionReadOptions = {}
 ): Promise<GoldenPathTurnContext> {
   const [verdict, capacityHold, learningsHold] = await Promise.all([
     readVerdict(options.waitForChecks === true),
     readCapacityHold(),
     readLearningsHold(),
   ]);
-  return { verdict, holdReason: capacityHold ?? learningsHold };
+  const dayIsFull = capacityHold === 'hold_capacity_full';
+  return {
+    verdict,
+    holdReason:
+      options.isOwnAccount && dayIsFull
+        ? learningsHold
+        : (capacityHold ?? learningsHold),
+  };
 }
 
 /**
@@ -144,7 +157,7 @@ export async function decideGoldenPathAdmissionForArtist(
     readonly spotifyArtistId: string | null;
     readonly reach: number | null;
   },
-  options: { readonly waitForChecks?: boolean } = {}
+  options: AdmissionReadOptions = {}
 ): Promise<GoldenPathAdmissionDecision> {
   const identity = decideGoldenPathAdmission({
     ...input,
@@ -178,9 +191,10 @@ export async function decideGoldenPathAdmissionForArtist(
  * needs proof, including reasons added later.
  */
 export async function requiresProofBeforePublic(
-  appUserId: string
+  appUserId: string,
+  reader: DbOrTransaction = db
 ): Promise<boolean> {
-  const profiles = await db
+  const profiles = await reader
     .select({ settings: creatorProfiles.settings })
     .from(creatorProfiles)
     .where(eq(creatorProfiles.userId, appUserId))
@@ -192,7 +206,7 @@ export async function requiresProofBeforePublic(
     return records.some(record => isRecordBlockingPublication(record));
   }
 
-  const [adminApproval] = await db
+  const [adminApproval] = await reader
     .select({ id: waitlistAuditLogs.id })
     .from(users)
     .innerJoin(

@@ -939,18 +939,19 @@ export function ProfilePacCard({
               ? `Support ${artist.name}`
               : `${artist.name} primary action`
           }
-          // Reserved height covers every PAC state (art + CTA, the capture
-          // form, the playing seek bar) so state swaps never move the page.
-          className='min-h-80'
+          // Sizes to its content (JOV-17936): the cover leads, and the
+          // title, artist and action share its left edge.
+          layout='lead'
+          className='min-h-0'
           title={subjectTitle}
           description={subjectMeta}
           media={
             isCaptureState || state.kind === 'success' ? null : (
               <div
                 className={cn(
-                  'relative h-26 w-26 overflow-hidden bg-surface-2',
+                  'relative aspect-square w-full overflow-hidden bg-surface-2',
                   isReleaseArtwork
-                    ? getArtworkRadiusClassName('default')
+                    ? getArtworkRadiusClassName('hero')
                     : fallbackArtRadiusClassName
                 )}
                 data-testid='profile-pac-featured-art'
@@ -963,7 +964,7 @@ export function ProfilePacCard({
                     fill
                     priority={artPriority}
                     {...featuredArtLoadHints(isInteractive, artPriority)}
-                    sizes='(min-width: 1024px) 400px, 104px'
+                    sizes='(min-width: 1024px) 400px, (min-width: 768px) 360px, 92vw'
                     className={
                       isReleaseArtwork
                         ? ARTWORK_FIT_CLASSNAME

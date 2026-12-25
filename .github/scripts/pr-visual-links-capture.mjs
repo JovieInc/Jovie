@@ -5,7 +5,7 @@
 export const LINKS_CAPTURE_ROUTE = '/app/links';
 
 /** Title of the fixture row this producer selects into the inspector. */
-export const LINKS_CAPTURE_SELECTED_TITLE = 'Midnight City';
+export const LINKS_CAPTURE_SELECTED_TITLE = 'Night Ferry';
 
 export async function prepareLinksCapture(page, { timeout = 30_000 } = {}) {
   const visible = locator => locator.filter({ visible: true }).first();

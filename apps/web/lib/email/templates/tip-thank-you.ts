@@ -9,6 +9,14 @@ import { APP_NAME, LEGAL } from '@/constants/app';
 import { BASE_URL, getProfileUrl } from '@/constants/domains';
 import { buildOptInUrl } from '@/lib/email/opt-in-token';
 import { formatAmount } from '@/lib/utils/format-number';
+import {
+  emailButton,
+  emailFooterLine,
+  emailFooterLink,
+  emailLink,
+  emailParagraph,
+  renderEmailLayout,
+} from '../layout';
 import { escapeHtml } from '../utils';
 
 export interface TipThankYouTemplateData {
@@ -81,24 +89,6 @@ Privacy Policy: ${BASE_URL}${LEGAL.privacyPath}`;
 }
 
 /**
- * Build a styled button for HTML emails
- */
-function buildLinkButton(
-  label: string,
-  url: string,
-  bgColor = '#000',
-  textColor = '#fff'
-): string {
-  const safeUrl = escapeHtml(url);
-  const safeLabel = escapeHtml(label);
-  return `
-    <a href="${safeUrl}" style="display: inline-block; padding: 10px 20px; background-color: ${bgColor}; color: ${textColor}; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px; margin: 4px;">
-      ${safeLabel}
-    </a>
-  `;
-}
-
-/**
  * Generate HTML email body
  */
 export function getTipThankYouHtml(data: TipThankYouTemplateData): string {
@@ -120,169 +110,69 @@ export function getTipThankYouHtml(data: TipThankYouTemplateData): string {
 
   const greeting = safeFanName ? `Hey ${safeFanName},` : 'Hey there,';
 
-  // Artist photo section
-  const photoSection = artistPhoto
-    ? `
-      <div style="text-align: center; margin-bottom: 24px;">
-        <img src="${escapeHtml(artistPhoto)}" alt="${safeArtistName}" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover;" />
-      </div>
-    `
-    : '';
-
-  // Music links section
-  const musicButtons: string[] = [];
+  const musicLinkHtml: string[] = [];
   if (musicLinks?.spotify)
-    musicButtons.push(
-      buildLinkButton('Spotify', musicLinks.spotify, '#1DB954', '#fff')
-    );
+    musicLinkHtml.push(emailLink(musicLinks.spotify, 'Spotify'));
   if (musicLinks?.appleMusic)
-    musicButtons.push(
-      buildLinkButton('Apple Music', musicLinks.appleMusic, '#FC3C44', '#fff')
-    );
+    musicLinkHtml.push(emailLink(musicLinks.appleMusic, 'Apple Music'));
   if (musicLinks?.youtube)
-    musicButtons.push(
-      buildLinkButton('YouTube', musicLinks.youtube, '#FF0000', '#fff')
-    );
+    musicLinkHtml.push(emailLink(musicLinks.youtube, 'YouTube'));
 
   const musicSection =
-    musicButtons.length > 0
-      ? `
-      <div style="border-top: 1px solid #eee; padding-top: 24px; margin-top: 24px;">
-        <p style="margin: 0 0 12px; font-size: 14px; font-weight: 600; color: #333; text-align: center;">
-          Listen to ${safeArtistName}
-        </p>
-        <div style="text-align: center;">
-          ${musicButtons.join('\n')}
-        </div>
-      </div>
-    `
+    musicLinkHtml.length > 0
+      ? emailParagraph(
+          `Listen to ${safeArtistName}: ${musicLinkHtml.join(' &middot; ')}`,
+          { tone: 'secondary' }
+        )
       : '';
 
-  // Social links section
   const socialSection =
     socialLinks && socialLinks.length > 0
-      ? `
-      <div style="padding-top: 16px; margin-top: 16px; text-align: center;">
-        ${socialLinks
-          .map(
-            link =>
-              `<a href="${escapeHtml(link.url)}" style="display: inline-block; margin: 4px 8px; font-size: 13px; color: #666; text-decoration: underline;">${escapeHtml(link.platform)}</a>`
-          )
-          .join('\n')}
-      </div>
-    `
+      ? emailParagraph(
+          socialLinks
+            .map(link => emailLink(link.url, link.platform))
+            .join(' &middot; '),
+          { tone: 'secondary', size: 'small' }
+        )
       : '';
 
-  // Unsubscribe URL
   const unsubscribeUrl = data.unsubscribeToken
     ? `${BASE_URL}/api/audience/unsubscribe?token=${encodeURIComponent(data.unsubscribeToken)}`
     : null;
-  const safeUnsubscribeUrl = unsubscribeUrl ? escapeHtml(unsubscribeUrl) : null;
 
   // Opt-in CTA URL (HMAC-signed to prevent URL forgery)
   const optInUrl = buildOptInUrl(data.recipientEmail, profileId);
-  const safeOptInUrl = optInUrl ? escapeHtml(optInUrl) : null;
 
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Thanks for supporting ${safeArtistName}!</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f5f5f5;">
-  <table role="presentation" style="width: 100%; border-collapse: collapse;">
-    <tr>
-      <td style="padding: 40px 20px;">
-        <table role="presentation" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-          <!-- Header -->
-          <tr>
-            <td style="padding: 32px 40px 0;">
-              <div style="text-align: center; margin-bottom: 8px;">
-                <span style="font-size: 24px; font-weight: 700; color: #000;">${APP_NAME}</span>
-              </div>
-            </td>
-          </tr>
+  const footerHtml: string[] = [];
+  if (optInUrl) {
+    footerHtml.push(
+      emailFooterLine(
+        `Want to hear about upcoming shows and new releases? ${emailLink(optInUrl, 'Stay Updated')}`
+      )
+    );
+  }
+  if (unsubscribeUrl) {
+    footerHtml.push(emailFooterLink(unsubscribeUrl, 'Unsubscribe'));
+  }
+  footerHtml.push(
+    emailFooterLink(`${BASE_URL}${LEGAL.privacyPath}`, 'Privacy Policy')
+  );
 
-          <!-- Artist Photo -->
-          <tr>
-            <td style="padding: 24px 40px 0;">
-              ${photoSection}
-            </td>
-          </tr>
-
-          <!-- Main Content -->
-          <tr>
-            <td style="padding: 24px 40px;">
-              <h1 style="margin: 0 0 16px; font-size: 24px; font-weight: 600; color: #000; text-align: center;">
-                Thanks for supporting ${safeArtistName}!
-              </h1>
-              <p style="margin: 0 0 8px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-                ${greeting}
-              </p>
-              <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-                Your ${amount} support means the world to ${safeArtistName}. Thank you for your generous support.
-              </p>
-
-              <!-- Profile Link -->
-              <div style="text-align: center; margin-bottom: 24px;">
-                <a href="${escapeHtml(profileUrl)}" style="display: inline-block; padding: 14px 32px; background-color: #000; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
-                  See More from ${safeArtistName}
-                </a>
-              </div>
-
-              <!-- Music Links -->
-              ${musicSection}
-
-              <!-- Social Links -->
-              ${socialSection}
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="padding: 24px 40px; background-color: #f9f9f9; border-top: 1px solid #eee;">
-              ${
-                safeOptInUrl
-                  ? `<!-- Opt-in CTA -->
-              <div style="text-align: center; margin-bottom: 16px;">
-                <p style="margin: 0 0 8px; font-size: 13px; color: #666;">
-                  Want to hear about upcoming shows and new releases?
-                </p>
-                <a href="${safeOptInUrl}" style="display: inline-block; padding: 8px 20px; border: 1px solid #ddd; color: #333; text-decoration: none; border-radius: 6px; font-size: 13px; font-weight: 500;">
-                  Stay Updated
-                </a>
-              </div>`
-                  : ''
-              }
-
-              ${
-                safeUnsubscribeUrl
-                  ? `
-              <p style="margin: 12px 0 0; font-size: 11px; color: #bbb; text-align: center;">
-                <a href="${safeUnsubscribeUrl}" style="color: #999; text-decoration: underline;">Unsubscribe</a>
-              </p>
-              `
-                  : ''
-              }
-
-              <p style="margin: 8px 0 0; font-size: 11px; color: #bbb; text-align: center;">
-                <a href="${escapeHtml(`${BASE_URL}${LEGAL.privacyPath}`)}" style="color: #999; text-decoration: underline;">Privacy Policy</a>
-              </p>
-
-              <p style="margin: 8px 0 0; font-size: 11px; color: #bbb; text-align: center;">
-                Sent by ${APP_NAME} on behalf of ${safeArtistName}
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-`;
+  return renderEmailLayout({
+    title: `Thanks for supporting ${artistName}!`,
+    sender: { kind: 'artist', name: artistName, imageUrl: artistPhoto },
+    heading: `Thanks for supporting ${artistName}!`,
+    bodyHtml: [
+      emailParagraph(greeting),
+      emailParagraph(
+        `Your ${amount} support means the world to ${safeArtistName}. Thank you for your generous support.`
+      ),
+      emailButton(profileUrl, `See More from ${artistName}`),
+      musicSection,
+      socialSection,
+    ].join(''),
+    footerHtml,
+  });
 }
 
 /**

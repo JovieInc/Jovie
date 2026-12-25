@@ -1,16 +1,5 @@
-import { AuthPageSkeleton } from '@/features/auth';
+import { UpgradeScreenSkeleton } from '@/components/organisms/billing/UpgradeScreenSkeleton';
 
-/**
- * Loading skeleton for the onboarding checkout page.
- * Uses AuthLayout-compatible skeleton since the page wraps in AuthLayout.
- */
 export default function OnboardingCheckoutLoading() {
-  return (
-    <main id='main-content'>
-      <AuthPageSkeleton
-        formTitle='Upgrade your profile'
-        showFormTitle={false}
-      />
-    </main>
-  );
+  return <UpgradeScreenSkeleton variant='offer' />;
 }

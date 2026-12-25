@@ -9,12 +9,9 @@ import {
   CLOSED_MENU_ROOT_CLASS,
   CONTEXT_MENU_PLACEMENT,
   contextMenuContentClasses,
-  contextMenuContentCompactClasses,
   dropdownMenuContentClasses,
-  dropdownMenuContentCompactClasses,
   MENU_ICON_TRIGGER_BASE,
   MENU_ITEM_BASE,
-  MENU_ITEM_COMPACT,
   OVERLAY_COLLISION_PADDING,
   SELECT_TRIGGER_BASE,
 } from '../lib/dropdown-styles';
@@ -35,6 +32,7 @@ import {
   flattenMenuItems,
   getContentStyle,
   MENU_MAX_SUBMENU_DEPTH,
+  menuHasSelection,
   menuNeedsSearch,
   menuSubmenuDepth,
 } from './common-dropdown-utils';
@@ -46,7 +44,6 @@ import {
 export function CommonDropdown(props: CommonDropdownProps) {
   const {
     variant = 'dropdown',
-    size = 'default',
     items,
     trigger,
     defaultTriggerType = 'button',
@@ -76,20 +73,10 @@ export function CommonDropdown(props: CommonDropdownProps) {
     minWidth,
     maxHeight,
     scrollBody,
-    motion,
     children,
   } = props;
   const deepMenu = menuSubmenuDepth(items) > MENU_MAX_SUBMENU_DEPTH;
   const searchable = requestedSearchable || deepMenu || menuNeedsSearch(items);
-
-  const isCompact = size === 'compact';
-  const itemBase = isCompact ? MENU_ITEM_COMPACT : MENU_ITEM_BASE;
-  const dropdownContentBase = isCompact
-    ? dropdownMenuContentCompactClasses
-    : dropdownMenuContentClasses;
-  const contextContentBase = isCompact
-    ? contextMenuContentCompactClasses
-    : contextMenuContentClasses;
 
   const [searchQuery, setSearchQuery] = React.useState('');
   const [isOpen, setIsOpen] = React.useState(Boolean(open));
@@ -170,14 +157,15 @@ export function CommonDropdown(props: CommonDropdownProps) {
     (itemsToRender: readonly CommonDropdownItem[], kind: MenuPrimitiveKind) => {
       const context: MenuRenderContext = {
         kind,
-        itemBase,
+        itemBase: MENU_ITEM_BASE,
+        reserveCheck: menuHasSelection(menuItems),
         disablePortal,
         portalProps,
       };
 
       return itemsToRender.map(item => renderItem(item, context));
     },
-    [disablePortal, itemBase, portalProps]
+    [disablePortal, portalProps, menuItems]
   );
 
   if (variant === 'context') {
@@ -267,12 +255,11 @@ export function CommonDropdown(props: CommonDropdownProps) {
         role={searchable ? 'group' : 'menu'}
         aria-orientation={searchable ? undefined : 'vertical'}
         data-scroll-body={scrollBody ? 'true' : undefined}
-        data-motion={motion?.name ?? 'fade'}
+        data-motion='fade'
         className={cn(
-          dropdownContentBase,
-          !motion && CLOSED_MENU_ROOT_CLASS,
+          dropdownMenuContentClasses,
+          CLOSED_MENU_ROOT_CLASS,
           scrollBody?.contentClassName,
-          motion?.className,
           contentClassName
         )}
         style={
@@ -348,8 +335,8 @@ export function CommonDropdown(props: CommonDropdownProps) {
         role={searchable ? 'group' : 'menu'}
         aria-orientation={searchable ? undefined : 'vertical'}
         className={cn(
-          contextContentBase,
-          !motion && CLOSED_MENU_ROOT_CLASS,
+          contextMenuContentClasses,
+          CLOSED_MENU_ROOT_CLASS,
           contentClassName
         )}
         style={getContentStyle(minWidth, maxHeight, 'context')}

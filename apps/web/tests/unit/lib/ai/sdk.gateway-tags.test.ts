@@ -30,6 +30,39 @@ import {
 describe('withGatewayReportingTags', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('renames legacy Token Pass options without changing gateway routing', () => {
+    const legacy = { reasoningEffort: 'low' };
+    const providerOptions = Object.freeze({
+      'token-pass': legacy,
+      gateway: { models: ['model-a'], tags: ['feature:chat'] },
+    });
+    const call = withGatewayReportingTags({
+      model: 'model-a',
+      providerOptions,
+    });
+    expect(call.model).toBe('model-a');
+    expect(call.providerOptions).not.toHaveProperty('token-pass');
+    expect(call.providerOptions.tokenPass).toEqual(legacy);
+    expect(call.providerOptions.gateway).toMatchObject({
+      models: ['model-a'],
+      tags: expect.arrayContaining(['feature:chat']),
+    });
+  });
+
+  it('keeps canonical settings authoritative when options overlap', () => {
+    const { providerOptions } = withGatewayReportingTags({
+      providerOptions: {
+        'token-pass': { user: 'artist', reasoningEffort: 'high' },
+        tokenPass: { reasoningEffort: 'low' },
+      },
+    });
+    expect(providerOptions).not.toHaveProperty('token-pass');
+    expect(providerOptions.tokenPass).toEqual({
+      user: 'artist',
+      reasoningEffort: 'low',
+    });
+  });
+
   it('derives the feature tag from the telemetry function id', () => {
     expect(
       withGatewayReportingTags({
