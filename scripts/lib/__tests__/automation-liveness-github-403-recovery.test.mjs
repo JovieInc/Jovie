@@ -165,17 +165,18 @@ describe('workflow run-list reads survive a denied Actions token (JOV-11677)', (
       {
         fetchImpl: deniedTokenFetch({
           workflow_runs: [
+            { ...runs([3, 'failure', 3]).workflow_runs[0], run_attempt: 1 },
+            ...runs([5, 'success', 2]).workflow_runs,
+          ],
+          total_count: 1,
+          jobs: [
             {
-              id: 3,
+              run_id: 3,
+              run_attempt: 1,
+              status: 'completed',
               conclusion: 'failure',
-              created_at: iso(3),
-              updated_at: iso(3),
-            },
-            {
-              id: 2,
-              conclusion: 'success',
-              created_at: iso(5),
-              updated_at: iso(5),
+              started_at: iso(4),
+              completed_at: iso(3),
             },
           ],
         }),

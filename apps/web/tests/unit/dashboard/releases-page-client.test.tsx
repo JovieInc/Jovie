@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 // Mock dashboard context
 const mockProfile = {
   id: 'profile-1',
+  isPublic: true,
   spotifyId: 'sp-123',
   appleMusicId: null,
   settings: {},
@@ -32,6 +33,9 @@ vi.mock(
     ShellReleasesView: (props: Record<string, unknown>) => (
       <div
         data-testid='releases-experience'
+        data-public={(props.releases as { isPublicLink?: boolean }[])
+          .map(r => String(r.isPublicLink))
+          .join(',')}
         data-count={String((props.releases as unknown[])?.length ?? 0)}
         data-spotify-connected={String(props.spotifyConnected)}
       >
@@ -137,6 +141,27 @@ describe('@critical ReleaseCatalogPageClient', () => {
     expect(exp.getAttribute('data-count')).toBe('2');
 
     // Reset
+    mockQueryResult.data = [];
+  });
+
+  it('allows tracking only for a visible, approved release', () => {
+    mockQueryResult.data = ['a', 'b', 'c'].map(id => ({
+      id,
+      artworkUrl: '/cover.png',
+      releaseDate: '2020-01-01',
+      providers: [{ url: 'https://example.org' }],
+    }));
+    render(
+      <ReleaseCatalogPageClient
+        view='list'
+        approvalStatusByAssetId={{ a: 'approved', b: 'approved' }}
+        profileVisibilityByAssetId={{ a: 'visible', b: 'hidden', c: 'visible' }}
+      />
+    );
+    expect(screen.getByTestId('releases-experience')).toHaveAttribute(
+      'data-public',
+      'true,false,false'
+    );
     mockQueryResult.data = [];
   });
 

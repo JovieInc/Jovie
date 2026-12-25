@@ -155,17 +155,46 @@ describe('workflow failure streak freshness', () => {
     streak: 3,
   };
   const tracked = { ...entry, receipt: streakReceipt, maxStalenessMinutes: 30 };
-  const observe = rows =>
+  const observe = (
+    rows,
+    terminal = rows.map(row => [
+      row.id,
+      job(
+        row,
+        row.conclusion,
+        (nowMs - Date.parse(row.run_started_at)) / 60000 - 1
+      ),
+    ])
+  ) =>
     observeWorkflowFailureStreak(streakReceipt, {
-      fetchImpl: async () => response({ workflow_runs: rows }),
+      ...fetchFixtures(rows, new Map(terminal)),
       nowMs,
     });
+
+  it.each(['success', 'failure'])(
+    'credits a long %s only at the exact attempt completion',
+    async conclusion => {
+      const row = { ...run(22, 48, conclusion, 2), updated_at: iso(1) };
+      const rows = [row, run(21, 55)];
+      const proof = job(row, conclusion, 3);
+      const result = await observe(rows, [[22, proof]]);
+      expect(result.lastProofAt).toBe(iso(3));
+      expect(evaluateEntry(tracked, result, nowMs).status).toBe('fresh');
+      for (const invalid of [
+        { ...proof, run_attempt: 1 },
+        { ...proof, completed_at: iso(-1) },
+        { ...proof, conclusion: 'skipped' },
+      ]) {
+        expect((await observe(rows, [[22, invalid]])).ok).toBe(false);
+      }
+    }
+  );
 
   it('keeps stale, empty and inconclusive histories from proving freshness', async () => {
     const old = await observe([
       { ...run(20, 65, 'success'), updated_at: iso(0) },
     ]);
-    expect(old.lastProofAt).toBe(iso(65));
+    expect(old.lastProofAt).toBe(iso(64));
     expect(evaluateEntry(tracked, old, nowMs).status).toBe('stale');
     for (const rows of [[], [run(19, 3, 'skipped')], [run(18, 3, 'failure')]]) {
       const result = await observe(rows);
@@ -181,7 +210,7 @@ describe('workflow failure streak freshness', () => {
       run(3, 6, 'failure'),
       run(2, 9, 'success'),
     ]);
-    expect(interrupted.lastProofAt).toBe(iso(6));
+    expect(interrupted.lastProofAt).toBe(iso(5));
     expect(evaluateEntry(tracked, interrupted, nowMs).status).toBe('fresh');
     const exposed = await observe([
       run(5, 2, 'failure'),

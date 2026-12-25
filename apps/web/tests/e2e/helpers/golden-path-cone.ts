@@ -195,7 +195,7 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     displayName: artistName,
     handle,
     isClaimed: true,
-    isPublic: false,
+    isPublic: true,
     activeProfileId: profileId,
     conversationUserId: appUserId,
     conversationProfileId: profileId,

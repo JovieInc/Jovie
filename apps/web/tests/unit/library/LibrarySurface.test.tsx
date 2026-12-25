@@ -865,32 +865,31 @@ describe('LibrarySurface', () => {
     });
   });
 
-  it('keeps Approval Status once in the detail rail editor only', () => {
+  it('shows Released once without a redundant editor for an approved song', () => {
     renderLibrary([
-      buildAsset({ status: 'released', approvalStatus: 'draft' }),
+      buildAsset({ status: 'released', approvalStatus: 'approved' }),
     ]);
 
     fireEvent.click(screen.getByTestId('library-release-row-release-1'));
 
     const drawer = within(screen.getByTestId('library-asset-drawer'));
-    // Hero shows lifecycle once; approval lives only in the Details editor.
     expect(
       drawer.getByTestId('library-status-glyph-release-1')
     ).toHaveTextContent(/^Released$/);
     expect(
       drawer.queryByTestId('library-approval-status-release-1')
     ).not.toBeInTheDocument();
-    // Editable approval lives exactly once under Details.
+    expect(drawer.queryByText('Approval')).toBeNull();
     expect(
-      drawer.getByRole('button', { name: /^Approval Status: / })
-    ).toBeInTheDocument();
-    expect(
-      drawer.getAllByRole('button', { name: /^Approval Status: / })
-    ).toHaveLength(1);
+      drawer.queryByRole('button', { name: /^Approval Status: / })
+    ).toBeNull();
+    expect(drawer.getAllByText('Released')).toHaveLength(1);
   });
 
-  it('keeps the approval status inline control labelled after the details refactor', () => {
-    renderLibrary([buildAsset({ approvalStatus: 'draft' })]);
+  it('keeps the approval status inline control labelled for upcoming songs', () => {
+    renderLibrary([
+      buildAsset({ status: 'scheduled', approvalStatus: 'draft' }),
+    ]);
 
     fireEvent.click(screen.getByTestId('library-release-row-release-1'));
 
@@ -921,10 +920,9 @@ describe('LibrarySurface', () => {
         name: 'More actions',
       })
     ).toBeInTheDocument();
-    // Approval status stays a single accessible editor on the Overview tab.
     expect(
-      drawer.getByRole('button', { name: /^Approval Status: / })
-    ).toBeInTheDocument();
+      drawer.getByRole('button', { name: 'Approval Status: Draft' })
+    ).toBeDisabled();
     expect(drawer.getByRole('link', { name: /Spotify/u })).toHaveAttribute(
       'href',
       'https://open.spotify.com/album/take-me-over'
@@ -1096,10 +1094,8 @@ describe('LibrarySurface', () => {
 
     const actions = within(screen.getByTestId('library-row-actions-release-1'));
     await user.click(actions.getByRole('button', { name: 'More actions' }));
-    await user.hover(screen.getByRole('menuitem', { name: 'Visibility' }));
-    fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Hidden from Profile' })
-    );
+    await user.hover(screen.getByRole('menuitem', { name: 'Link' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Private' }));
 
     await waitFor(() => {
       expect(libraryMutationMocks.updateProfileVisibility).toHaveBeenCalledWith(
@@ -1113,9 +1109,9 @@ describe('LibrarySurface', () => {
     });
 
     await user.click(actions.getByRole('button', { name: 'More actions' }));
-    await user.hover(screen.getByRole('menuitem', { name: 'Visibility' }));
+    await user.hover(screen.getByRole('menuitem', { name: 'Link' }));
     expect(
-      await screen.findByRole('menuitem', { name: 'Hidden from Profile' })
+      await screen.findByRole('menuitem', { name: 'Private' })
     ).toBeInTheDocument();
   });
 
@@ -1466,16 +1462,17 @@ describe('LibrarySurface', () => {
       drawer.getByTestId('library-status-glyph-release-1')
     ).toHaveTextContent(/^Released$/);
     expect(presentation.queryByText('Released')).not.toBeInTheDocument();
-    expect(presentation.getByText('Link Access')).toBeInTheDocument();
-    expect(presentation.getByText('Private')).toBeInTheDocument();
+    expect(presentation.queryByText('Link Access')).toBeNull();
+    const block = within(drawer.getByTestId('work-inspector-share'));
+    expect(block.getByRole('radio', { name: 'Private' })).toBeChecked();
     expect(drawer.queryByText('Not public')).not.toBeInTheDocument();
     expect(
       drawer.queryByText('Public Page', { exact: true })
     ).not.toBeInTheDocument();
     expect(
-      presentation.getByText('Only people with the key can open it')
+      block.getByText('Only people you send it to can open it.')
     ).toBeInTheDocument();
-    expect(presentation.getByText('Listen')).toBeInTheDocument();
+    expect(presentation.queryByText('Page Action')).toBeNull();
     // Destinations render once, as their own section, not also as a row.
     expect(presentation.queryByText('Destinations')).not.toBeInTheDocument();
     expect(drawer.getAllByText('Destinations')).toHaveLength(1);
@@ -1654,15 +1651,19 @@ describe('LibrarySurface', () => {
     expect(
       drawer.getByTestId('library-asset-share-url-release-a')
     ).toHaveTextContent('jov.ie/tim/take-me-over');
-    await user.click(
-      drawer.getByRole('button', { name: 'Share link actions for Release A' })
+    await user.click(drawer.getByRole('button', { name: 'More actions' }));
+    const menu = screen.getAllByRole('menuitem').map(item => item.textContent);
+    expect(menu.slice(-2)).toEqual(['Reset Access', 'Archive']);
+    expect(menu).not.toContain('Close');
+    expect(menu).not.toContain('Share Files');
+    await user.hover(screen.getByRole('menuitem', { name: 'Share' }));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Share Files' })
     );
-    await user.click(screen.getByRole('menuitem', { name: 'Share Files' }));
 
-    expect(drawer.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
+    expect(
+      await drawer.findByRole('tab', { name: 'Overview' })
+    ).toHaveAttribute('aria-selected', 'true');
     expect(drawer.getByTestId('work-private-share')).toHaveTextContent(
       'Share Files'
     );
@@ -1715,8 +1716,8 @@ describe('LibrarySurface', () => {
 
     const close = screen.getByTestId('drawer-header-close');
     expect(close).toHaveAttribute('aria-label', 'Close');
-    // Desktop keeps Esc and the overflow menu; the X is for the sheet.
-    expect(close.className).toContain('lg:hidden'); // via the shared header
+    // The sheet keeps its visible close button alongside the menu.
+    expect(close.className).toContain('lg:hidden');
     fireEvent.click(close);
     expect(screen.getByTestId('library-asset-drawer')).toHaveAttribute(
       'aria-hidden',
