@@ -18,6 +18,7 @@ import {
   useRightPanel,
 } from '@/contexts/RightPanelContext';
 import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
+import type { ProviderKey } from '@/lib/discography/types';
 
 /**
  * ReleaseProviderMatrix Component Tests
@@ -561,12 +562,9 @@ const providerConfig = {
   anghami: { label: 'Anghami', accent: '#8B00FF' },
   boomplay: { label: 'Boomplay', accent: '#FF6600' },
   iheartradio: { label: 'iHeartRadio', accent: '#C6002B' },
-} as Record<import('@/lib/discography/types').ProviderKey, ProviderConfigEntry>;
+} as Record<ProviderKey, ProviderConfigEntry>;
 
-const primaryProviders = [
-  'spotify',
-  'apple_music',
-] as import('@/lib/discography/types').ProviderKey[];
+const primaryProviders = ['spotify', 'apple_music'] as ProviderKey[];
 
 describe('ReleaseProviderMatrix', () => {
   beforeEach(() => {
@@ -935,15 +933,17 @@ describe('ReleaseProviderMatrix', () => {
       );
     });
 
-    it('passes the parent scheduled restriction to the track drawer', async () => {
+    it('denies early track access', async ({ onTestFinished }) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-01T00:00:00Z'));
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
       mockUsePlanGate.mockReturnValue({
         ...mockUsePlanGate(),
         canAccessFutureReleases: false,
       });
-      const release = {
-        ...makeRelease('future'),
-        releaseDate: new Date(Date.now() + 86400000).toISOString(),
-      };
+      const release = { ...makeRelease('future'), releaseDate: '2026-03-02' };
       renderWithProviders(
         <ReleaseProviderMatrix
           releases={[release]}
