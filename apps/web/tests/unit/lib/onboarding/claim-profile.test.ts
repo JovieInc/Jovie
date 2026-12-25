@@ -624,7 +624,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     >;
     expect(inserted.spotifyId ?? null).toBeNull();
     expect(inserted.displayName).not.toBe('Famous Artist');
-    // A held identity is not attached, so its catalog is not imported yet.
+    expect(inserted.isPublic).toBe(false);
     expect(mockScheduleCatalogImport).not.toHaveBeenCalled();
     expect(claimVerification.request).toHaveBeenCalledWith(
       expect.objectContaining({

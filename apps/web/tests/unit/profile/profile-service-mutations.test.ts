@@ -52,6 +52,7 @@ vi.mock('@/lib/profile/profile-theme.server', () => ({
 
 // Mock drizzle-orm sql template tag
 vi.mock('drizzle-orm', () => ({
+  and: vi.fn((...conditions) => conditions),
   eq: vi.fn((a, b) => ({ field: a, value: b })),
   sql: vi.fn((...args: unknown[]) => ({ type: 'sql', args })),
 }));
@@ -394,6 +395,19 @@ describe('Profile Service Mutations', () => {
   });
 
   describe('publishProfile', () => {
+    beforeEach(() => {
+      createSelectChain([{ ...mockUpdatedProfile, isPublic: false }]);
+    });
+
+    it('does not publish without a profile to check', async () => {
+      createSelectChain([]);
+      const { publishProfile } = await import(
+        '@/lib/services/profile/mutations'
+      );
+      expect(await publishProfile('missing', 'Artist')).toBeNull();
+      expect(mockDbUpdate).not.toHaveBeenCalled();
+    });
+
     it('sets isPublic to true and marks onboarding complete', async () => {
       const chain = createUpdateChain([
         { ...mockUpdatedProfile, isPublic: true },
