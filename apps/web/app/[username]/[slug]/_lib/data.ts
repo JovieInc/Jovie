@@ -453,38 +453,32 @@ const fetchCreatorByUsername = async (usernameNormalized: string) => {
     const optionalColumns = [
       {
         key: 'settings',
-        name: 'settings',
-        ref: creatorProfiles.settings,
+        name: creatorProfiles.settings.name,
         fallback: {},
       },
       {
         key: 'spotifyUrl',
-        name: 'spotify_url',
-        ref: creatorProfiles.spotifyUrl,
+        name: creatorProfiles.spotifyUrl.name,
         fallback: null,
       },
       {
         key: 'appleMusicUrl',
-        name: 'apple_music_url',
-        ref: creatorProfiles.appleMusicUrl,
+        name: creatorProfiles.appleMusicUrl.name,
         fallback: null,
       },
       {
         key: 'youtubeUrl',
-        name: 'youtube_url',
-        ref: creatorProfiles.youtubeUrl,
+        name: creatorProfiles.youtubeUrl.name,
         fallback: null,
       },
       {
         key: 'musicbrainzId',
-        name: 'musicbrainz_id',
-        ref: creatorProfiles.musicbrainzId,
+        name: creatorProfiles.musicbrainzId.name,
         fallback: null,
       },
       {
         key: 'isClaimed',
-        name: 'is_claimed',
-        ref: creatorProfiles.isClaimed,
+        name: creatorProfiles.isClaimed.name,
         fallback: true,
       },
     ] as const;

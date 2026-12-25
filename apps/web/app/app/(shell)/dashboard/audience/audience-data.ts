@@ -17,8 +17,6 @@ import { loadSharedContactKeys } from '@/lib/audience/share-gate.server';
 import { appUserIdFilter } from '@/lib/auth/app-user-id';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { CACHE_TAGS, CACHE_TTL, createAudienceDataTag } from '@/lib/cache/tags';
-import { doesColumnExist } from '@/lib/db';
-import { readWithOptionalColumns } from '@/lib/db/optional-column-read';
 import {
   buildCursorCondition,
   decodeCursor,
@@ -45,6 +43,7 @@ import type {
   AudienceReferrer,
   AudienceUtmParams,
 } from '@/types';
+import { readWithAudienceColumns } from './audience-columns';
 
 export type AudienceMode = 'members' | 'subscribers';
 
@@ -130,21 +129,6 @@ const FALLBACK_AUDIENCE_MEMBER_COLUMN_AVAILABILITY: AudienceMemberColumnAvailabi
     activeAlertChannels: false,
     lastAlertConfirmedAt: false,
   };
-
-async function getAudienceMemberColumnAvailability(): Promise<AudienceMemberColumnAvailability> {
-  const [hasActiveAlerts, activeAlertChannels, lastAlertConfirmedAt] =
-    await Promise.all([
-      doesColumnExist('audience_members', 'has_active_alerts'),
-      doesColumnExist('audience_members', 'active_alert_channels'),
-      doesColumnExist('audience_members', 'last_alert_confirmed_at'),
-    ]);
-
-  return {
-    hasActiveAlerts,
-    activeAlertChannels,
-    lastAlertConfirmedAt,
-  };
-}
 
 /**
  * Build ownership filter based on the authenticated app user ID.
@@ -863,23 +847,7 @@ async function fetchAudienceData(
       { clerkUserId: userId }
     );
 
-  // A failed statement aborts the transaction. Probe after rollback and
-  // re-establish the session and ownership checks in a new transaction.
-  return readWithOptionalColumns(
-    'audience_members',
-    [
-      audienceMembers.hasActiveAlerts.name,
-      audienceMembers.activeAlertChannels.name,
-      audienceMembers.lastAlertConfirmedAt.name,
-    ],
-    () =>
-      read({
-        hasActiveAlerts: true,
-        activeAlertChannels: true,
-        lastAlertConfirmedAt: true,
-      }),
-    async () => read(await getAudienceMemberColumnAvailability())
-  );
+  return readWithAudienceColumns(read);
 }
 
 export async function getAudienceServerData(params: {
