@@ -80,14 +80,6 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testLibraryWithoutCatalog',
     attachment: 'pr-visual-library-no-catalog',
   },
-  'ios-chat-video': {
-    files: [
-      'Chat/MobileChatView.swift',
-      'Teleprompter/TeleprompterProposal.swift',
-    ],
-    test: 'JovieUITests/testAllChatComponentsRenderLabelsNotRawMarkup',
-    attachment: 'chat-all-components-video',
-  },
   'ios-entity-rail': {
     files: ['AppShell/EntityContextSheet.swift'],
     test: 'PRVisualUITests/testEntityRail',

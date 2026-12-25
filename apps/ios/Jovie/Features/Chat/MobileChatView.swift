@@ -235,9 +235,7 @@ struct MobileChatView: View {
   private var transcriptView: some View {
     ScrollViewReader { proxy in
       ScrollView {
-        // The bottom anchor needs the actual height of the newest message.
-        // Keep its controls and labels mounted while older rows are recycled.
-        VStack(alignment: .leading, spacing: JovieSpacing.large) {
+        LazyVStack(alignment: .leading, spacing: JovieSpacing.large) {
           if ChatTranscriptWindow.shouldOfferLoadEarlier(
             hasMoreOlder: repository.hasMoreOlder
           ) {
@@ -255,16 +253,33 @@ struct MobileChatView: View {
             .accessibilityIdentifier("chat-load-earlier")
           }
 
-          if repository.timeline.count > 1 {
-            LazyVStack(alignment: .leading, spacing: JovieSpacing.large) {
-              ForEach(repository.timeline.dropLast()) { item in
-                messageRow(item)
+          ForEach(repository.timeline) { item in
+            MobileChatMessageRow(
+              item: item,
+              webBaseURL: webBaseURL,
+              onRetry: {
+                guard let clientTurnId = item.clientTurnId else { return }
+                Task { await repository.retry(clientTurnId: clientTurnId) }
+              },
+              onSubmitPrompt: { prompt in
+                Task { await repository.send(text: prompt) }
+              },
+              onEntityTap: onEntityTap,
+              onRecordVideo: onRecordVideo
+            )
+            #if DEBUG
+            .background {
+              if let presentationMonitor, item.clientTurnId == repository.measurementTurnID {
+                ChatPresentationCheckpoint(monitor: presentationMonitor,
+                  generation: presentationMonitor.measurement.generation,
+                  kind: item.role == .user ? .feedback : .reply,
+                  eligible: item.role == .user || (item.role == .assistant && item.status == .completed && !item.content.isEmpty))
+                  .allowsHitTesting(false)
+                  .accessibilityHidden(true)
               }
             }
-          }
-
-          ForEach(repository.timeline.suffix(1)) { item in
-            messageRow(item)
+            #endif
+            .transition(.opacity)
           }
         }
         // Keyed on `count` only, so this fires when a message is appended --
@@ -328,35 +343,6 @@ struct MobileChatView: View {
         }
       }
     }
-  }
-
-  private func messageRow(_ item: MobileChatTimelineItem) -> some View {
-    MobileChatMessageRow(
-      item: item,
-      webBaseURL: webBaseURL,
-      onRetry: {
-        guard let clientTurnId = item.clientTurnId else { return }
-        Task { await repository.retry(clientTurnId: clientTurnId) }
-      },
-      onSubmitPrompt: { prompt in
-        Task { await repository.send(text: prompt) }
-      },
-      onEntityTap: onEntityTap,
-      onRecordVideo: onRecordVideo
-    )
-    #if DEBUG
-    .background {
-      if let presentationMonitor, item.clientTurnId == repository.measurementTurnID {
-        ChatPresentationCheckpoint(monitor: presentationMonitor,
-          generation: presentationMonitor.measurement.generation,
-          kind: item.role == .user ? .feedback : .reply,
-          eligible: item.role == .user || (item.role == .assistant && item.status == .completed && !item.content.isEmpty))
-          .allowsHitTesting(false)
-          .accessibilityHidden(true)
-      }
-    }
-    #endif
-    .transition(.opacity)
   }
 
   private var composerChrome: some View {

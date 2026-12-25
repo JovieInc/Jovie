@@ -244,19 +244,6 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
   }
 });
 
-test('the transcript and video proposal require the in-chat video capture', () => {
-  for (const source of [
-    'Chat/MobileChatView',
-    'Teleprompter/TeleprompterProposal',
-  ]) {
-    const result = routeChangedFiles([
-      `apps/ios/Jovie/Features/${source}.swift`,
-    ]);
-    assert.deepEqual(result.nativeScreens, ['ios-chat-video']);
-    assert.equal(result.missingCoverage, undefined);
-  }
-});
-
 test('the app shell drawer captures with the shell screen (JOV-17735)', () => {
   const result = routeChangedFiles([
     'apps/ios/Jovie/Features/AppShell/AppShellLeftDrawer.swift',

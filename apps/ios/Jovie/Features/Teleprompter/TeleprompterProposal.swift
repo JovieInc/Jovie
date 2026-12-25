@@ -35,9 +35,6 @@ struct TeleprompterProposalCardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .accessibilityElement(children: .combine)
-      .accessibilityLabel(payload.title)
-      .accessibilityValue("\(payload.kind.label). \(payload.script)")
 
       Button {
         onRecord(payload)
@@ -55,7 +52,6 @@ struct TeleprompterProposalCardView: View {
       RoundedRectangle(cornerRadius: 16, style: .continuous)
         .stroke(JovieColor.borderDefault, lineWidth: 1)
     }
-    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("teleprompter-proposal-card")
   }
 }
