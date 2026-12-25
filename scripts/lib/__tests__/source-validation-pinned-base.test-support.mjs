@@ -165,6 +165,20 @@ test "$RESULTS" = 'success,success,success,success,success,success,success,succe
 export function normalizePinnedBase(workflow, options = {}) {
   const source = workflow.jobs['source-base'];
   if (!source) return;
+  // Compare against the pre-guard workflow only after proving the exact
+  // state predicate and preserving always() for failed open-PR dependencies.
+  if (source.if !== undefined) {
+    assert.equal(
+      source.if,
+      "${{ github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}"
+    );
+    assert.equal(
+      workflow.jobs.ready.if,
+      "${{ always() && github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}"
+    );
+    delete source.if;
+    workflow.jobs.ready.if = '${{ always() }}';
+  }
   normalizeMetadata(workflow);
   const retries =
     options.requireHeadRefRetry === true ||
