@@ -67,21 +67,21 @@ interface NavMenuItemProps {
 interface NavMenuInteractiveElementProps {
   readonly item: NavItem;
   readonly isActive: boolean;
-  readonly pending: boolean;
-  readonly highlighted: boolean;
+  readonly pending?: boolean;
+  readonly highlighted?: boolean;
   readonly shortcutLabel?: string;
   readonly prefetch?: boolean;
-  readonly preventNavigation: boolean;
-  readonly renderAsButton: boolean;
+  readonly preventNavigation?: boolean;
+  readonly renderAsButton?: boolean;
   readonly className: string;
-  readonly onButtonClick: () => void;
+  readonly onButtonClick?: () => void;
   readonly onLinkClick: (event: MouseEvent<HTMLAnchorElement>) => void;
-  readonly onPressStart: () => void;
+  readonly onPressStart?: () => void;
   readonly onPrefetch?: () => void;
   readonly children: ReactNode;
 }
 
-function NavMenuInteractiveElement({
+export function NavMenuInteractiveElement({
   item,
   isActive,
   pending,
