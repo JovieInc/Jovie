@@ -392,6 +392,7 @@
   "lib/connectors/youtube/sync-inbound-comments.test.ts",
   "lib/contacts/evidence-display.test.ts",
   "lib/contacts/lifecycle.test.ts",
+  "lib/contacts/person-display-name.test.ts",
   "lib/content-records/access.server.test.ts",
   "lib/content-records/marketing-media.test.ts",
   "lib/content-records/marketing-page.test.ts",
