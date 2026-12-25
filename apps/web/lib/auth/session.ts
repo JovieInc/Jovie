@@ -17,20 +17,9 @@ import { logDbError, logDbInfo, withRetry } from '@/lib/db/client';
 import { runLegacyDbTransaction } from '@/lib/db/legacy-transaction';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { SESSION_ERRORS, UnauthorizedSessionError } from './session-errors';
 
-/** Shared error messages for auth/profile resolution. Used by route guards. */
-export const SESSION_ERRORS = {
-  USER_NOT_FOUND: 'User not found',
-  PROFILE_NOT_FOUND: 'Profile not found',
-  UNAUTHORIZED: 'Unauthorized',
-} as const;
-
-export class UnauthorizedSessionError extends Error {
-  constructor() {
-    super(SESSION_ERRORS.UNAUTHORIZED);
-    this.name = 'UnauthorizedSessionError';
-  }
-}
+export { SESSION_ERRORS, UnauthorizedSessionError };
 
 export function isUnauthorizedSessionError(error: unknown): boolean {
   return (
