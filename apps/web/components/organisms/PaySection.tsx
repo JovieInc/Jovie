@@ -1,25 +1,31 @@
 'use client';
 // @coverage-via apps/web/tests/unit/organisms/TipSection.test.tsx
 
-import { Input, PlainButton } from '@jovie/ui';
+import { Input } from '@jovie/ui';
 import { useEffect, useRef, useState } from 'react';
+import { AmountSelector } from '@/components/atoms/AmountSelector';
 import { toast } from '@/components/feedback';
 import {
   buildVenmoPaymentUrl,
   isAllowedVenmoUrl,
 } from '@/features/profile/utils/venmo';
+import { SmartLinkProviderButton } from '@/features/release/SmartLinkProviderButton';
 import { track } from '@/lib/analytics';
 import { captureError } from '@/lib/error-tracking';
 import { cn } from '@/lib/utils';
 import { formatDollarAmount } from '@/lib/utils/format-number';
 
-const amountClass =
-  'flex h-11 min-w-0 items-center justify-center rounded-full bg-on-media/[0.075] text-base font-semibold text-(--profile-amount-fg,var(--color-text-secondary-token)) aria-pressed:bg-on-media/[0.22] aria-pressed:text-primary-token';
 const payButton =
-  'flex h-12 w-full items-center justify-center gap-1 rounded-full text-base font-semibold disabled:opacity-50';
-const primary =
-  'bg-(--profile-pearl-primary-bg) text-(--profile-pearl-primary-fg)';
+  'min-h-12 h-12 border-0 shadow-none gap-1 [&_span]:text-inherit';
+const primary = cn(
+  payButton,
+  'bg-(--profile-pearl-primary-bg) text-(--profile-pearl-primary-fg)'
+);
 
+const secondary = cn(
+  payButton,
+  'bg-on-media/10 text-primary-token hover:bg-on-media/15'
+);
 function ApplePayLogo({ className }: { readonly className?: string }) {
   return (
     <svg
@@ -173,6 +179,8 @@ export function PaySection({
       ? `Pay ${formatDollarAmount(selectedAmount)}`
       : 'Enter an amount';
 
+  const venmoLabel =
+    selectedAmount > 0 ? `${actionLabel} with Venmo` : actionLabel;
   return (
     <div className={cn('w-full', className)}>
       <fieldset
@@ -182,42 +190,38 @@ export function PaySection({
         )}
         aria-label='Amount Options'
       >
-        {amounts.map((amount, index) => (
-          <PlainButton
-            key={amount}
-            className={amountClass}
-            type='button'
-            aria-pressed={!customMode && index === selectedAmountIndex}
-            aria-label={`Select ${formatDollarAmount(amount)} payment amount`}
-            onClick={() => {
-              setCustomMode(false);
-              setSelectedAmountIndex(index);
-            }}
-          >
-            {formatDollarAmount(amount)}
-          </PlainButton>
-        ))}
-        {customMode ? (
-          <Input
-            inputSize='lg'
-            ref={customInputRef}
-            type='text'
-            inputMode='decimal'
-            aria-label='Custom Amount'
-            value={customAmount}
-            onChange={event => setCustomAmount(event.currentTarget.value)}
-            className='min-w-0 text-center'
-            placeholder='$'
-          />
-        ) : (
-          <PlainButton
-            type='button'
-            className={amountClass}
-            aria-label='Other'
-            onClick={() => setCustomMode(true)}
-          >
-            Other
-          </PlainButton>
+        {[...amounts, 'Other' as const].map((amount, index) =>
+          amount === 'Other' && customMode ? (
+            <Input
+              key={amount}
+              inputSize='lg'
+              ref={customInputRef}
+              type='text'
+              inputMode='decimal'
+              aria-label='Custom Amount'
+              value={customAmount}
+              onChange={event => setCustomAmount(event.currentTarget.value)}
+              className='min-w-0 text-center'
+              placeholder='$'
+            />
+          ) : (
+            <AmountSelector
+              compact
+              key={amount}
+              amount={amount}
+              index={index}
+              isSelected={!customMode && index === selectedAmountIndex}
+              onClick={i => {
+                setCustomMode(amount === 'Other');
+                if (amount !== 'Other') setSelectedAmountIndex(i);
+              }}
+              ariaLabel={
+                amount === 'Other'
+                  ? undefined
+                  : `Select ${formatDollarAmount(amount)} payment amount`
+              }
+            />
+          )
         )}
       </fieldset>
       {customMode && !validCustomAmount ? (
@@ -227,28 +231,25 @@ export function PaySection({
       ) : null}
       <div className='mt-4 flex flex-col gap-2'>
         {onStripePayment ? (
-          <PlainButton
-            type='button'
-            className={cn(payButton, primary)}
+          <SmartLinkProviderButton
+            primary
+            label={actionLabel}
+            ariaLabel={actionLabel}
+            className={primary}
             disabled={disabled}
+            icon={applePay ? <ApplePayLogo className='size-5' /> : null}
             onClick={() => void handleStripePayment(selectedAmount)}
-          >
-            {applePay ? <ApplePayLogo className='size-5' /> : null}
-            {actionLabel}
-          </PlainButton>
+          />
         ) : null}
         {hasVenmo ? (
-          <PlainButton
-            type='button'
-            className={cn(
-              payButton,
-              onStripePayment ? 'bg-on-media/10 text-primary-token' : primary
-            )}
+          <SmartLinkProviderButton
+            primary
+            label={venmoLabel}
+            ariaLabel={venmoLabel}
+            className={onStripePayment ? secondary : primary}
             disabled={disabled}
             onClick={() => handleVenmoPayment(selectedAmount)}
-          >
-            {selectedAmount > 0 ? `${actionLabel} with Venmo` : actionLabel}
-          </PlainButton>
+          />
         ) : null}
       </div>
     </div>

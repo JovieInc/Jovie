@@ -177,10 +177,6 @@ function resetScrollLock() {
   document.documentElement.style.removeProperty('overscroll-behavior');
 }
 
-function button(name: string) {
-  return screen.getByRole('button', { name });
-}
-
 describe('ProfileDrawerShell keyboard modal contract', () => {
   afterEach(resetScrollLock);
 
@@ -217,7 +213,7 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
       render(
         <OpenShell presentation={presentation} onOpenChange={onOpenChange} />
       );
-      const opener = button('Open menu');
+      const opener = screen.getByRole('button', { name: 'Open menu' });
       opener.focus();
       await user.click(opener);
 
@@ -225,16 +221,16 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
       expect(dialog).toHaveAttribute('aria-modal', 'true');
       expect(screen.getByRole('dialog')).toBe(dialog);
 
-      const first = button('Close');
-      const last = button('Pay');
+      const first = screen.getByRole('button', { name: 'Close' });
+      const last = screen.getByRole('button', { name: 'Pay' });
       expect(first).toHaveFocus();
       await user.tab();
-      expect(button('Share Profile')).toHaveFocus();
+      const share = screen.getByRole('button', { name: 'Share Profile' });
+      expect(share).toHaveFocus();
       await user.tab();
       expect(last).toHaveFocus();
       fireEvent.keyDown(document, { key: 'Tab' });
       expect(first).toHaveFocus();
-      first.focus();
       fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
       expect(last).toHaveFocus();
       opener.focus();
@@ -323,7 +319,7 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
     }
     const sheet = screen.getByTestId('profile-menu-drawer');
     expect(sheet).toHaveAttribute('aria-modal', 'true');
-    expect(button('Close')).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -350,8 +346,8 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
         </div>
       </MenuShell>
     );
-    button('Confirm').focus();
-    fireEvent.keyDown(button('Confirm'), {
+    screen.getByRole('button', { name: 'Confirm' }).focus();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Confirm' }), {
       key: 'Escape',
     });
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -361,7 +357,9 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
   it('closes from the supported backdrop control', () => {
     const onOpenChange = vi.fn();
     renderOpenShell('modal', onOpenChange);
-    fireEvent.click(button('Close Modal Overlay'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Close Modal Overlay' })
+    );
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
@@ -387,7 +385,7 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
       );
     }
     render(<LeavingShell />);
-    fireEvent.click(button('Leave'));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
     expect(screen.getByTestId('destination')).toBeInTheDocument();
     expect(screen.queryByTestId('profile-menu-drawer')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open menu' })).toBeNull();
@@ -418,7 +416,9 @@ describe('ProfileUnifiedDrawer public menu interactions', () => {
       />
     );
 
-    expect(button('Pay $10 with Venmo')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Pay $10 with Venmo' })
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/tips/create-checkout?profileId=artist-1',
@@ -492,7 +492,7 @@ describe('ProfileUnifiedDrawer public menu interactions', () => {
       );
     }
     render(<Harness />);
-    button('Share Profile').focus();
+    screen.getByRole('button', { name: 'Share Profile' }).focus();
     await user.keyboard('{Enter}');
     expect(onViewChange).toHaveBeenCalledWith('share');
     expect(screen.getByTestId('profile-menu-drawer')).toBeInTheDocument();

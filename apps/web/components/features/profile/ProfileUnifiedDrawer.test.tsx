@@ -75,38 +75,27 @@ vi.mock('@/features/profile/StaticListenInterface', () => ({
   StaticListenInterface: () => <div data-testid='static-listen-interface' />,
 }));
 
-vi.mock(
-  '@/features/profile/artist-notifications-cta/ArtistNotificationsCTA',
-  () => ({
-    ArtistNotificationsCTA: ({
-      presentation,
-      onFlowClosed,
-    }: {
-      presentation: string;
-      onFlowClosed: () => void;
-    }) => (
-      <button type='button' onClick={onFlowClosed}>
-        {presentation}
-      </button>
-    ),
-  })
-);
+function NotificationFlow({
+  presentation,
+  onFlowClosed,
+}: {
+  presentation: string;
+  onFlowClosed: () => void;
+}) {
+  return (
+    <button type='button' onClick={onFlowClosed}>
+      {presentation}
+    </button>
+  );
+}
 
 vi.mock(
+  '@/features/profile/artist-notifications-cta/ArtistNotificationsCTA',
+  () => ({ ArtistNotificationsCTA: NotificationFlow })
+);
+vi.mock(
   '@/features/profile/artist-notifications-cta/TwoStepNotificationsCTA',
-  () => ({
-    TwoStepNotificationsCTA: ({
-      presentation,
-      onFlowClosed,
-    }: {
-      presentation: string;
-      onFlowClosed: () => void;
-    }) => (
-      <button type='button' onClick={onFlowClosed}>
-        {presentation}
-      </button>
-    ),
-  })
+  () => ({ TwoStepNotificationsCTA: NotificationFlow })
 );
 
 vi.mock('@/components/molecules/TipSelector', () => ({

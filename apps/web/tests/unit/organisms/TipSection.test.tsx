@@ -39,10 +39,7 @@ describe('TipSection', () => {
   });
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal(
-      'open',
-      vi.fn(() => ({}))
-    );
+    vi.stubGlobal('open', vi.fn().mockReturnValue({}));
   });
 
   it('leaves naming the recipient to its host instead of repeating it', () => {

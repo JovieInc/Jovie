@@ -312,16 +312,13 @@ describe('formatPublicContactSubtitle', () => {
 
   it('joins person name and company', () => {
     expect(
-      formatPublicContactSubtitle(
-        {
-          contactName: 'Kelly Strickland',
-          primaryContactLabel: 'Kelly Strickland',
-          companyLabel: 'Maverick',
-          secondaryLabel: 'Maverick',
-        },
-        ', '
-      )
-    ).toBe('Kelly Strickland, Maverick');
+      formatPublicContactSubtitle({
+        contactName: 'Kelly Strickland',
+        primaryContactLabel: 'Kelly Strickland',
+        companyLabel: 'Maverick',
+        secondaryLabel: 'Maverick',
+      })
+    ).toBe('Kelly Strickland · Maverick');
   });
 
   it('collapses a company that repeats the person name', () => {
@@ -366,6 +363,8 @@ describe('placeholder values never render publicly', () => {
     expect(contact.companyLabel).toBeUndefined();
     expect(contact.contactName).toBeUndefined();
     expect(formatPublicContactSubtitle(contact)).toBe('');
+    const row = { ...contact, contactName: 'Lina', companyLabel: 'Nightshift' };
+    expect(formatPublicContactSubtitle(row, ', ')).toBe('Lina, Nightshift');
   });
 
   it.each(placeholders)(
