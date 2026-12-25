@@ -6,6 +6,14 @@ import {
   readClaimVerification,
 } from '@/lib/claim/claim-verification';
 
+const scheduleImport = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/onboarding/catalog-preview.server', () => ({
+  savePrivateCatalog: vi.fn(),
+}));
+vi.mock('@/lib/onboarding/catalog-import.server', () => ({
+  scheduleOnboardingCatalogImport: scheduleImport,
+}));
+
 const claimVerification = vi.hoisted(() => ({
   getReach: vi.fn().mockResolvedValue(null),
   request: vi.fn().mockResolvedValue(undefined),
@@ -113,7 +121,7 @@ function buildOnboardingToolRows(options: {
           id: options.artist.id,
           name: options.artist.name,
           url: options.artist.url,
-          imageUrl: null,
+          imageUrl: 'https://i.scdn.co/image/fictionalsun',
           followers: options.artist.followers,
           popularity: options.artist.popularity ?? 25,
           genres: [],
@@ -205,6 +213,55 @@ describe('materializeClaimedOnboardingProfile — held artist handle fallback & 
     mockReserveOnboardingHandle.mockResolvedValue('signalartist');
   });
 
+  it.each([620, 90000])(
+    'fills the first private app at %i followers',
+    async followers => {
+      const id = 'FictionalSun0000000001';
+      const url = 'https://open.spotify.com/artist/' + id;
+      const artist = { id, name: 'Fictional Sun', followers, url };
+      const release = {
+        id: 'TestMoon00000000000001',
+        title: 'Invented Moon',
+        releaseType: 'single' as const,
+        releaseDate: '2025-11-01',
+        artworkUrl: 'https://i.scdn.co/image/inventedmoon',
+        spotifyUrl: 'https://open.spotify.com/album/TestMoon00000000000001',
+      };
+      setupQueries(
+        buildOnboardingToolRows({
+          artist,
+          catalogPreview: { total: 1, releases: [release] },
+          handle: 'testsun',
+        })
+      );
+      const insert = setupWrites();
+      await materializeClaimedOnboardingProfile({
+        userId: 'user_1',
+        conversationId: 'conv_1',
+        ipAddress: null,
+        userAgent: null,
+      });
+      const row = insert.mock.calls[0][0];
+      expect({
+        photo: row.avatarUrl,
+        link: row.spotifyUrl,
+        name: row.displayName,
+        scheduled: scheduleImport.mock.calls.length,
+        preview: row.settings.onboarding.catalogPreview.releases.length,
+        public: row.isPublic,
+        identity: row.spotifyId ?? null,
+      }).toEqual({
+        photo: 'https://i.scdn.co/image/fictionalsun',
+        link: url,
+        name: artist.name,
+        scheduled: 1,
+        preview: 1,
+        public: false,
+        identity: null,
+      });
+    }
+  );
+
   it('materializes a held artist when state.handle is null and writes claimVerification atomically', async () => {
     setupQueries(
       buildOnboardingToolRows({
@@ -264,7 +321,7 @@ describe('materializeClaimedOnboardingProfile — held artist handle fallback & 
     });
   });
 
-  it('preserves catalogPreview on unproven <50k claims while keeping >=50k high-reach displayName neutral', async () => {
+  it('keeps the selected name and catalog preview private at either reach', async () => {
     const catalogPreview = {
       total: 2,
       releases: [
@@ -327,7 +384,7 @@ describe('materializeClaimedOnboardingProfile — held artist handle fallback & 
       visibility: 'unproven',
     });
     const highRow = highInsert.mock.calls[0]?.[0] as { displayName: string };
-    expect(highRow.displayName).toBe('famoushandle');
+    expect(highRow.displayName).toBe('Famous Artist');
   });
 
   it('forbids direct SQL catalog seeding in golden-path E2E specs so real import/preview paths are exercised', () => {

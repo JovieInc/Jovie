@@ -191,6 +191,10 @@ export interface SpotifyImportResult {
 }
 
 export interface SpotifyImportOptions {
+  /** Unverified selections may consume the catalog but never reserve Work identities. */
+  readonly privateCatalog?: (
+    albums: readonly import('@/lib/onboarding/catalog-preview.server').PrivateAlbum[]
+  ) => Promise<void>;
   /** Include album types. Defaults to ['album', 'single', 'compilation'] */
   includeGroups?: ('album' | 'single' | 'compilation' | 'appears_on')[];
   /** Import tracks for each release. Defaults to true to enable ISRC discovery */
@@ -441,6 +445,11 @@ export async function importReleasesFromSpotify(
           return result;
         }
 
+        if (spotifyAlbums.length === 0 && options.privateCatalog) {
+          await options.privateCatalog([]);
+          result.success = true;
+          return result;
+        }
         if (spotifyAlbums.length === 0) {
           await reconcileCollaboratorProfilesBestEffort(
             creatorProfileId,
@@ -465,31 +474,32 @@ export async function importReleasesFromSpotify(
 
         span.setAttribute('spotify.album_count', albumsToImport.length);
 
-        // Early-write total to settings so polling can show determinate progress
-        try {
-          const { creatorProfiles } = await import('@/lib/db/schema');
-          const [current] = await db
-            .select({ settings: creatorProfiles.settings })
-            .from(creatorProfiles)
-            .where(eq(creatorProfiles.id, creatorProfileId))
-            .limit(1);
-          const currentSettings = (current?.settings ?? {}) as Record<
-            string,
-            unknown
-          >;
-          await db
-            .update(creatorProfiles)
-            .set({
-              settings: {
-                ...currentSettings,
-                spotifyImportTotal: result.total,
-              },
-            })
-            .where(eq(creatorProfiles.id, creatorProfileId));
-        } catch {
-          // Non-critical: progress bar falls back to shimmer if this fails
+        // Private imports commit under a fresh proof check, including settings.
+        if (!options.privateCatalog) {
+          try {
+            const { creatorProfiles } = await import('@/lib/db/schema');
+            const [current] = await db
+              .select({ settings: creatorProfiles.settings })
+              .from(creatorProfiles)
+              .where(eq(creatorProfiles.id, creatorProfileId))
+              .limit(1);
+            const currentSettings = (current?.settings ?? {}) as Record<
+              string,
+              unknown
+            >;
+            await db
+              .update(creatorProfiles)
+              .set({
+                settings: {
+                  ...currentSettings,
+                  spotifyImportTotal: result.total,
+                },
+              })
+              .where(eq(creatorProfiles.id, creatorProfileId));
+          } catch {
+            // Non-critical: progress bar falls back to shimmer if this fails
+          }
         }
-
         // 2. Get full album details (includes tracks and UPC)
         const albumIds = albumsToImport.map(a => a.id);
         const fullAlbums = includeTracks
@@ -535,6 +545,31 @@ export async function importReleasesFromSpotify(
           fullAlbumMap
         );
         result.total = canonicalAlbums.length;
+
+        if (options.privateCatalog) {
+          const copies = canonicalAlbums.map(album => {
+            const full = fullAlbumMap.get(album.id);
+            if (includeTracks && !full)
+              throw new Error('Incomplete album details');
+            const { sanitizedTitle, artworkUrl } = sanitizeAlbumMetadata(
+              album,
+              full
+            );
+            return {
+              id: album.id,
+              title: sanitizedTitle,
+              artworkUrl,
+              releaseDate: album.release_date,
+              releaseType: album.album_type,
+              spotifyUrl: buildSpotifyAlbumUrl(album.id),
+              tracks: full?.tracks.items.slice(0, effectiveMaxTracksPerRelease),
+            };
+          });
+          await options.privateCatalog(copies);
+          result.imported = copies.length;
+          result.success = true;
+          return result;
+        }
 
         // 3. Import each canonical album
         await importAlbumBatch(

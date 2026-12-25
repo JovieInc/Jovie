@@ -180,6 +180,9 @@ vi.mock('@/lib/onboarding/reserved-handle', () => ({
 }));
 
 const mockScheduleCatalogImport = vi.hoisted(() => vi.fn(() => true));
+vi.mock('@/lib/onboarding/catalog-preview.server', () => ({
+  savePrivateCatalog: vi.fn(),
+}));
 vi.mock('@/lib/onboarding/catalog-import.server', () => ({
   scheduleOnboardingCatalogImport: mockScheduleCatalogImport,
 }));
@@ -1036,7 +1039,7 @@ describe('materializeClaimedOnboardingProfile — unproven admission (private un
       expect.objectContaining({ isPublic: false, isClaimed: true })
     );
     const inserted = insertValues.mock.calls[0]?.[0] as Record<string, unknown>;
-    // No catalog or identity is attributed to the requester before proof.
+    // The catalog does not confer ownership before proof.
     expect(inserted.spotifyId).toBeUndefined();
     expect(claimVerification.request).toHaveBeenCalledWith(
       expect.objectContaining({

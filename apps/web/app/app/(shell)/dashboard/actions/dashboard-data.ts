@@ -71,6 +71,10 @@ import {
 } from '@/lib/inbox/navigation-availability';
 import { handleMigrationErrors } from '@/lib/migrations/handleMigrationErrors';
 import {
+  pendingPrivateArtist,
+  privateCatalog,
+} from '@/lib/onboarding/claim-profile-settings';
+import {
   type AvatarQuality,
   UNKNOWN_AVATAR_QUALITY,
 } from '@/lib/profile/avatar-quality';
@@ -806,10 +810,23 @@ async function fetchDashboardBaseWithSession(
     return createEmptyCoreData({ user: userData });
   }
 
-  const selected = userData.activeProfileId
+  let selected = userData.activeProfileId
     ? (creatorData.find(p => p.id === userData.activeProfileId) ??
       selectDashboardProfile(creatorData))
     : selectDashboardProfile(creatorData);
+
+  if (
+    selected.isPublic === false &&
+    !selected.spotifyId &&
+    pendingPrivateArtist(selected.settings) &&
+    privateCatalog(selected.settings)?.status !== 'complete'
+  ) {
+    const { resumePrivateCatalog } = await import(
+      '@/lib/onboarding/catalog-import.server'
+    );
+    selected = await resumePrivateCatalog(tx, selected, userData.id);
+    creatorData[creatorData.findIndex(p => p.id === selected.id)] = selected;
+  }
 
   const settings =
     options?.includeSettings === false

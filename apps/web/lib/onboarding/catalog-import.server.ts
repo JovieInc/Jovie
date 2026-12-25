@@ -1,8 +1,16 @@
 import 'server-only';
 
+import { and, eq, isNull } from 'drizzle-orm';
+import { withDbSessionTx } from '@/lib/auth/session';
 import { invalidateReleaseCaches } from '@/lib/cache/releases';
-import { db } from '@/lib/db';
-import { syncReleasesFromSpotify } from '@/lib/discography/spotify-import';
+import { type DbOrTransaction, db } from '@/lib/db';
+import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
+import { discogReleases } from '@/lib/db/schema/content';
+import { type CreatorProfile, creatorProfiles } from '@/lib/db/schema/profiles';
+import {
+  importReleasesFromSpotify,
+  syncReleasesFromSpotify,
+} from '@/lib/discography/spotify-import';
 import {
   processDspArtistDiscoveryJobStandalone,
   processMusicFetchEnrichmentJob,
@@ -11,7 +19,17 @@ import { captureError } from '@/lib/error-tracking';
 import { musicfetchNetworkAllowed } from '@/lib/music-resolver/musicfetch-gate';
 import { scheduleAfter } from '@/lib/next/schedule-after';
 import { trackServerEvent } from '@/lib/server-analytics';
-import { isValueBeforePaywallEnabled } from './catalog-preview.server';
+import { readOnboardingCatalogPreview } from './catalog-preview';
+import {
+  isValueBeforePaywallEnabled,
+  savePrivateCatalog,
+} from './catalog-preview.server';
+import {
+  pendingPrivateArtist,
+  privateCatalog,
+  privateMatchFields,
+} from './claim-profile-settings';
+import { deriveClaimedOnboardingStateFromMessageRows } from './claimed-state';
 
 const DSP_DISCOVERY_PROVIDERS = [
   'apple_music',
@@ -21,6 +39,7 @@ const DSP_DISCOVERY_PROVIDERS = [
 
 export interface OnboardingCatalogImportInput {
   readonly profileId: string;
+  readonly privateMatch?: boolean;
   readonly spotifyArtistId: string;
   readonly spotifyArtistUrl: string;
   /** App user id that owns the profile (release cache key). */
@@ -41,6 +60,7 @@ export interface OnboardingCatalogImportInput {
 export async function runOnboardingCatalogImport(
   input: OnboardingCatalogImportInput
 ): Promise<{ readonly imported: number; readonly total: number }> {
+  if (input.privateMatch) return runPrivateImport(input);
   const result = await syncReleasesFromSpotify(input.profileId, {
     includeTracks: true,
   });
@@ -121,6 +141,16 @@ export function scheduleOnboardingCatalogImport(
     try {
       await runOnboardingCatalogImport(input);
     } catch (error) {
+      if (input.privateMatch) {
+        const { enqueueSpotifyImportRetry } = await import(
+          './spotify-import-retry'
+        );
+        await enqueueSpotifyImportRetry({
+          creatorProfileId: input.profileId,
+          spotifyArtistId: input.spotifyArtistId,
+          privateUserId: input.userId,
+        }).catch(cause => captureError('Private catalog retry failed', cause));
+      }
       await captureError('Onboarding catalog import failed', error, {
         action: 'scheduleOnboardingCatalogImport',
         creatorProfileId: input.profileId,
@@ -128,4 +158,193 @@ export function scheduleOnboardingCatalogImport(
     }
   });
   return true;
+}
+
+async function lockedMatch(
+  tx: DbOrTransaction,
+  profileId: string,
+  userId: string,
+  artistId: string
+) {
+  const [row] = await tx
+    .select()
+    .from(creatorProfiles)
+    .where(
+      and(
+        eq(creatorProfiles.id, profileId),
+        eq(creatorProfiles.userId, userId),
+        eq(creatorProfiles.isPublic, false),
+        eq(creatorProfiles.isClaimed, true),
+        isNull(creatorProfiles.spotifyId)
+      )
+    )
+    .limit(1)
+    .for('update');
+  return row && pendingPrivateArtist(row.settings)?.spotifyArtistId === artistId
+    ? row
+    : null;
+}
+
+// Called only for a signed-in owner. A row lock arbitrates concurrent shell
+// and page reads. A lost after() task can be reclaimed on a later visit.
+export async function resumePrivateCatalog(
+  tx: DbOrTransaction,
+  profile: CreatorProfile,
+  userId: string
+): Promise<CreatorProfile> {
+  const proof = pendingPrivateArtist(profile.settings);
+  if (
+    !proof ||
+    profile.userId !== userId ||
+    profile.isPublic !== false ||
+    profile.spotifyId ||
+    !isValueBeforePaywallEnabled()
+  )
+    return profile;
+  const id = proof.spotifyArtistId;
+  const locked = await lockedMatch(tx, profile.id, userId, id);
+  if (!locked) return profile;
+  const receipt = privateCatalog(locked.settings);
+  const now = Date.now();
+  if (
+    receipt &&
+    (receipt.status === 'complete' ||
+      receipt.artistId !== id ||
+      now - receipt.startedAt < 15 * 60_000)
+  )
+    return locked;
+  if (!receipt) {
+    const [existing] = await tx
+      .select({ id: discogReleases.id })
+      .from(discogReleases)
+      .where(eq(discogReleases.creatorProfileId, locked.id))
+      .limit(1);
+    if (existing) return locked;
+  }
+  const settings = locked.settings as Record<string, unknown>;
+  const onboarding = settings.onboarding as Record<string, unknown>;
+  const conversationId = onboarding.claimedConversationId;
+  const rows =
+    !receipt && typeof conversationId === 'string'
+      ? await tx
+          .select({ toolCalls: chatMessages.toolCalls })
+          .from(chatMessages)
+          .innerJoin(
+            chatConversations,
+            eq(chatConversations.id, chatMessages.conversationId)
+          )
+          .where(
+            and(
+              eq(chatConversations.userId, userId),
+              eq(chatConversations.id, conversationId)
+            )
+          )
+          .orderBy(chatMessages.createdAt)
+      : [];
+  const match = deriveClaimedOnboardingStateFromMessageRows(rows);
+  const artist = match.artist?.id === id ? match.artist : null;
+  const url = 'https://open.spotify.com/artist/' + encodeURIComponent(id);
+  const fields = receipt
+    ? {}
+    : privateMatchFields(
+        locked,
+        artist ?? {
+          id,
+          url,
+          name: proof.artistName ?? locked.username,
+          followers: null,
+          popularity: null,
+          genres: [],
+          imageUrl: null,
+        }
+      );
+  const next = {
+    ...settings,
+    privateCatalog: {
+      artistId: id,
+      status: 'pending',
+      startedAt: now,
+      fields: receipt?.fields ?? fields,
+    },
+  };
+  if (!receipt) {
+    const preview =
+      (artist && match.catalogPreview) ||
+      readOnboardingCatalogPreview(onboarding.catalogPreview);
+    await savePrivateCatalog(
+      tx,
+      profile.id,
+      id,
+      preview?.releases ?? [],
+      artist ? match.socialLinks : []
+    );
+  }
+  await tx
+    .update(creatorProfiles)
+    .set({ ...fields, settings: next })
+    .where(eq(creatorProfiles.id, profile.id));
+  scheduleOnboardingCatalogImport({
+    userId,
+    profileId: profile.id,
+    spotifyArtistId: id,
+    spotifyArtistUrl: url,
+    privateMatch: true,
+  });
+  return { ...locked, ...fields, settings: next };
+}
+
+async function runPrivateImport(input: OnboardingCatalogImportInput) {
+  const { userId, profileId, spotifyArtistId: id } = input;
+  const session = { clerkUserId: userId };
+  const initial = await withDbSessionTx(
+    tx => lockedMatch(tx, profileId, userId, id),
+    session
+  );
+  if (privateCatalog(initial?.settings)?.status !== 'pending')
+    return { imported: 0, total: 0 };
+  const artist = initial?.avatarUrl
+    ? null
+    : await import('@/lib/spotify').then(m => m.getSpotifyArtist(id));
+  const result = await importReleasesFromSpotify(profileId, id, {
+    includeTracks: true,
+    discoverLinks: false,
+    privateCatalog: albums =>
+      withDbSessionTx(async tx => {
+        const row = await lockedMatch(tx, profileId, userId, id);
+        const receipt = privateCatalog(row?.settings);
+        if (!row || receipt?.artistId !== id || receipt.status !== 'pending')
+          return;
+        const fields =
+          artist?.id === id
+            ? privateMatchFields(row, {
+                id,
+                name: artist.name,
+                url: input.spotifyArtistUrl,
+                followers: artist.followers?.total ?? null,
+                popularity: artist.popularity ?? null,
+                genres: artist.genres ?? [],
+                imageUrl: artist.images?.[0]?.url ?? null,
+              })
+            : {};
+        await savePrivateCatalog(tx, profileId, id, albums);
+        await tx
+          .update(creatorProfiles)
+          .set({
+            ...fields,
+            settings: {
+              ...(row.settings as Record<string, unknown>),
+              privateCatalog: {
+                ...receipt,
+                fields: { ...receipt.fields, ...fields },
+                status: 'complete',
+              },
+            },
+          })
+          .where(eq(creatorProfiles.id, profileId));
+      }, session),
+  });
+  if (!result.success)
+    throw new Error('Private Spotify catalog import incomplete');
+  invalidateReleaseCaches(userId, profileId);
+  return { imported: result.imported, total: result.total };
 }

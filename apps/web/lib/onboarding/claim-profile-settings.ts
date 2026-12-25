@@ -129,3 +129,103 @@ export function buildImportedProfileFields({
     genres: [...state.artist.genres],
   };
 }
+
+// This receipt is private profile data, never an identity or publication grant.
+export interface PrivateCatalog {
+  artistId: string;
+  startedAt: number;
+  status: 'pending' | 'complete';
+  fields: Partial<
+    Pick<
+      CreatorProfile,
+      | 'avatarUrl'
+      | 'spotifyUrl'
+      | 'genres'
+      | 'displayName'
+      | 'spotifyFollowers'
+      | 'spotifyPopularity'
+    >
+  >;
+}
+
+export function privateCatalog(settings: unknown): PrivateCatalog | null {
+  if (!isRecord(settings) || !isRecord(settings.privateCatalog)) return null;
+  const receipt = settings.privateCatalog;
+  if (
+    typeof receipt.artistId !== 'string' ||
+    typeof receipt.startedAt !== 'number' ||
+    !isRecord(receipt.fields)
+  )
+    return null;
+  return receipt as unknown as PrivateCatalog;
+}
+
+export function pendingPrivateArtist(settings: unknown) {
+  const proof = readClaimVerification(settings);
+  return proof?.proofOnly &&
+    !('decisionLease' in proof) &&
+    proof.status === 'pending_verification' &&
+    isRecord(settings) &&
+    isRecord(settings.onboarding) &&
+    settings.onboarding.selectedSpotifyArtistId === proof.spotifyArtistId
+    ? proof
+    : null;
+}
+
+export function privateMatchFields(
+  current: CreatorProfile | null,
+  artist: NonNullable<ClaimedOnboardingState['artist']>
+): PrivateCatalog['fields'] {
+  const avatar = cleanSpotifyAvatarUrl(artist.imageUrl);
+  return {
+    ...(!current?.displayNameLocked &&
+    (!current?.displayName ||
+      current.displayName === current.username ||
+      current.displayName === artist.name)
+      ? { displayName: artist.name }
+      : {}),
+    ...(!current?.avatarUrl && !current?.avatarLockedByUser && avatar
+      ? { avatarUrl: avatar }
+      : {}),
+    ...(!current?.spotifyUrl
+      ? {
+          spotifyUrl:
+            'https://open.spotify.com/artist/' + encodeURIComponent(artist.id),
+        }
+      : {}),
+    ...(!current?.genres?.length && artist.genres.length
+      ? { genres: [...artist.genres] }
+      : {}),
+    ...(current?.spotifyFollowers == null && artist.followers != null
+      ? { spotifyFollowers: artist.followers }
+      : {}),
+    ...(current?.spotifyPopularity == null && artist.popularity != null
+      ? { spotifyPopularity: artist.popularity }
+      : {}),
+  };
+}
+
+export function removePrivateMatchFields(
+  profile: CreatorProfile,
+  receipt: PrivateCatalog
+) {
+  const clear: PrivateCatalog['fields'] = {};
+  for (const key of [
+    'avatarUrl',
+    'spotifyUrl',
+    'genres',
+    'displayName',
+    'spotifyFollowers',
+    'spotifyPopularity',
+  ] as const) {
+    if (key === 'avatarUrl' && profile.avatarLockedByUser) continue;
+    if (key === 'displayName' && profile.displayNameLocked) continue;
+    if (
+      receipt.fields[key] != null &&
+      JSON.stringify(profile[key]) === JSON.stringify(receipt.fields[key])
+    )
+      clear[key] = null;
+  }
+  if (clear.displayName === null) clear.displayName = profile.username;
+  return clear;
+}
