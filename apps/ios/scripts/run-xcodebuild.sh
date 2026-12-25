@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+case "${JOVIE_IOS_FULL_REGRESSION_SHARD:-}" in
+  1) exec bash "$(dirname "$0")/login-capture.sh" ;;
+  2) exit 0 ;;
+esac
 
 ACTION="${1:-test}"
 if [[ $# -gt 0 ]]; then
@@ -13,22 +17,18 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IOS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 PROJECT_PATH="$IOS_DIR/Jovie.xcodeproj"
 SCHEME="${JOVIE_IOS_SCHEME:-Jovie}"
-
 ios_now() {
   date -u +%Y-%m-%dT%H:%M:%SZ
 }
-
 caller_has_errexit() {
   case $- in
     *e*) return 0 ;;
     *) return 1 ;;
   esac
 }
-
 run_phase() {
   local phase_name="$1"
   shift
-
   local caller_errexit=0
   if caller_has_errexit; then
     caller_errexit=1

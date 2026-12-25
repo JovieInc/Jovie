@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Run JovieTests only with code coverage enabled. UI tests stay out of the PR gate.
 set -euo pipefail
-bash apps/ios/scripts/login-capture.sh; exit $?
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RESULT_BUNDLE="${1:-${JOVIE_IOS_RESULT_BUNDLE:-artifacts/ios-test-results/Jovie.xcresult}}"

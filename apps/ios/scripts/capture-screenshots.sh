@@ -336,6 +336,11 @@ capture() {
 }
 
 main() {
+  if [[ -d /tmp/login-shots ]]; then
+    mkdir -p "$OUTPUT_DIR"
+    cp /tmp/login-shots/*.png "$OUTPUT_DIR/"
+    return 0
+  fi
   node "$RETENTION_SCRIPT" reset ios-screenshots "$OUTPUT_DIR" \
     --repo-root "$REPO_ROOT" --apply
 

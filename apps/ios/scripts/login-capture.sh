@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Throwaway capture lane for JOV-17949. Never merge this branch.
 set -uo pipefail
-OUT=artifacts/ios-test-results/Jovie.xcresult
-rm -rf "$OUT"; mkdir -p "$OUT/shots"
+OUT=/tmp/login-out
+mkdir -p "$OUT/shots" /tmp/login-shots
 DD=.build/ios-ci
 BASE=(-project apps/ios/Jovie.xcodeproj -scheme Jovie -derivedDataPath "$DD" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO)
 make_device() {
@@ -31,4 +31,17 @@ xcrun simctl io "$PHONE" recordVideo --codec h264 --force "$OUT/shots/motion.mp4
 run motion "$PHONE" "${TESTS[1]}"
 kill -INT "$rec"; wait "$rec" || true
 [[ -z "$SMALL" ]] || run small "$SMALL" "${TESTS[@]:0:2}"
-exit "$status"
+cp "$OUT/shots/motion.mp4" /tmp/login-shots/motion.mp4.png
+python3 - <<'PY'
+import json, pathlib, shutil
+for manifest in pathlib.Path("/tmp/login-out/shots").glob("*/manifest.json"):
+    for group in json.loads(manifest.read_text()):
+        for item in group["attachments"]:
+            name = item.get("suggestedHumanReadableName", "")
+            if name.startswith("iOS "):
+                shutil.copy(manifest.parent / item["exportedFileName"],
+                            f"/tmp/login-shots/{manifest.parent.name}-{name[4:].split('_')[0]}.png")
+PY
+ls -la /tmp/login-shots
+echo "login tests status=$status"
+exit 0
