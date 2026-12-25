@@ -909,10 +909,10 @@ export function ProfileCompactSurface({
               <ProfileTabPanes
                 tabs={contentTabs}
                 hasHome={hasHome}
-                footer={creditInPane && credit}
                 activeTab={activeVisiblePrimaryTab}
                 onTabChange={handleTabSelect}
                 renderTabBar={renderTabBar}
+                footer={creditInPane && credit}
                 renderPane={(tab, index) =>
                   hasHome && index === 0 ? homeRail : renderTabPanel(tab)
                 }
