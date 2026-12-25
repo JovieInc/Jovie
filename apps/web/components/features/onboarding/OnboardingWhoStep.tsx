@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, CompositeField, HostDrawnInput, PlainButton } from '@jovie/ui';
+import { Button, CompositeField, HostDrawnInput } from '@jovie/ui';
 import Image from 'next/image';
 import {
   type KeyboardEvent,
@@ -367,24 +367,27 @@ export function OnboardingWhoStep({
         </div>
 
         {noMatch ? (
-          <PlainButton
+          <Button
             type='button'
-            className='flex min-h-16 w-full max-w-80 items-center gap-3 bg-surface-1 rounded-xl px-3 py-2 text-left'
+            variant='secondary'
+            className='w-full max-w-80'
             disabled={disabled}
             onClick={startPage}
           >
-            <span className='min-w-0 flex-1'>
-              <span dir='auto' className='block truncate text-sm'>
-                {trimmed}
+            <span className='flex min-h-16 w-full min-w-0 items-center gap-3 text-left'>
+              <span className='min-w-0 flex-1'>
+                <span dir='auto' className='block truncate text-sm'>
+                  {trimmed}
+                </span>
+                <span className='block text-xs text-secondary-token'>
+                  You’re new here. Start your page
+                </span>
               </span>
-              <span className='block text-xs text-secondary-token'>
-                You’re new here. Start your page
+              <span aria-hidden='true' className='text-xs text-tertiary-token'>
+                Return
               </span>
             </span>
-            <span aria-hidden='true' className='text-xs text-tertiary-token'>
-              Return
-            </span>
-          </PlainButton>
+          </Button>
         ) : null}
 
         {pastedLink ? (
@@ -420,15 +423,17 @@ export function OnboardingWhoStep({
         ) : null}
       </div>
 
-      <PlainButton
+      <Button
         type='button'
-        className='min-h-11 shrink-0 px-3 text-sm text-secondary-token hover:text-primary-token'
+        variant='ghost'
+        size='sm'
+        className='shrink-0'
         onClick={startPage}
         disabled={disabled}
         data-testid='onboarding-who-scratch'
       >
         {WHO_STEP_SCRATCH_LABEL}
-      </PlainButton>
+      </Button>
     </div>
   );
 }
