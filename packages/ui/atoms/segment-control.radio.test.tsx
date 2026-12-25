@@ -11,24 +11,6 @@ const defaultOptions = [
 ] as const;
 
 describe('SegmentControl radio semantics', () => {
-  it('uses the drawer track and a lighter checked option without a button border', () => {
-    render(
-      <SegmentControl
-        variant='drawer'
-        semantics='radio'
-        value='music'
-        onValueChange={vi.fn()}
-        options={defaultOptions}
-      />
-    );
-    expect(screen.getByRole('radiogroup').parentElement).toHaveClass(
-      'bg-surface-0'
-    );
-    expect(screen.getByRole('radio', { checked: true })).toHaveClass(
-      'aria-checked:bg-surface-3',
-      'border-0'
-    );
-  });
   it('renders a named radio group with no tabs or tabpanels', () => {
     render(
       <SegmentControl

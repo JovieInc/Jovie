@@ -2415,7 +2415,12 @@ function AssetDrawer({
       tabsAriaLabel='Inspector tabs'
       objectHeader={
         current ? (
-          <div className='space-y-3'>
+          <div
+            className={cn(
+              'space-y-3',
+              canShare && workKind === 'release' && 'pb-3'
+            )}
+          >
             <EntityHeader
               layout='grid'
               className='pt-3'
@@ -2462,7 +2467,7 @@ function AssetDrawer({
             />
             {canShare ? (
               <div
-                className={workKind === 'release' ? 'pb-4.5' : undefined}
+                className={workKind === 'release' ? 'pb-1.5' : undefined}
                 data-testid='work-inspector-share'
               >
                 <LibraryAssetSharePanel

@@ -62,7 +62,7 @@ it('keeps an actionable approval editor when a released song is still a draft', 
   );
   await user.click(screen.getByTestId('library-release-row-release-1'));
   const panel = within(screen.getByTestId('library-asset-drawer'));
-  expect(panel.getByText('Private link only. Needs approval.')).toBeVisible();
+  expect(panel.getByText('Approve the release to open it.')).toBeVisible();
   expect(panel.queryByText(/^Anyone can open/)).toBeNull();
   const approval = panel.getByRole('button', {
     name: 'Approval Status: Draft',

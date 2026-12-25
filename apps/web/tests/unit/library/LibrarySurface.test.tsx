@@ -1094,10 +1094,8 @@ describe('LibrarySurface', () => {
 
     const actions = within(screen.getByTestId('library-row-actions-release-1'));
     await user.click(actions.getByRole('button', { name: 'More actions' }));
-    await user.hover(screen.getByRole('menuitem', { name: 'Visibility' }));
-    fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Hidden from Profile' })
-    );
+    await user.hover(screen.getByRole('menuitem', { name: 'Link' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Private' }));
 
     await waitFor(() => {
       expect(libraryMutationMocks.updateProfileVisibility).toHaveBeenCalledWith(
@@ -1111,9 +1109,9 @@ describe('LibrarySurface', () => {
     });
 
     await user.click(actions.getByRole('button', { name: 'More actions' }));
-    await user.hover(screen.getByRole('menuitem', { name: 'Visibility' }));
+    await user.hover(screen.getByRole('menuitem', { name: 'Link' }));
     expect(
-      await screen.findByRole('menuitem', { name: 'Hidden from Profile' })
+      await screen.findByRole('menuitem', { name: 'Private' })
     ).toBeInTheDocument();
   });
 

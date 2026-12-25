@@ -50,7 +50,11 @@ function accessDescription(blocker: string | null, onProfile: boolean) {
   if (blocker === 'Only people with the key can open it') {
     return 'Only people you send it to can open it.';
   }
-  return `Private link only. ${blocker}.`;
+  if (blocker === 'Needs approval') return 'Approve the release to open it.';
+  if (blocker === 'Publish the draft first')
+    return 'Publish the draft to open it.';
+  if (blocker === 'Release unavailable') return 'This release is unavailable.';
+  return `${blocker} to open it.`;
 }
 
 export function LibraryAssetSharePanel({

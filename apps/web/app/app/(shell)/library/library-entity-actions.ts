@@ -19,6 +19,7 @@ import {
   EyeOff,
   FileCheck2,
   ImageIcon,
+  Link2,
   type LucideIcon,
   Pause,
   PlayCircle,
@@ -154,32 +155,44 @@ function buildProfileVisibilityAction({
   'asset' | 'profileId' | 'profileVisibility'
 >): LibraryEntityAction | null {
   if (!profileVisibility) return null;
+  const release = (asset.itemKind ?? 'release') === 'release';
+  const options = release
+    ? (['hidden', 'visible'] as const)
+    : (['visible', 'hidden'] as const);
+  const labels = release
+    ? { hidden: 'Private', visible: 'Public' }
+    : { hidden: 'Hidden from Profile', visible: 'Shown on Profile' };
 
   const unavailableReason = !profileId
     ? 'Requires an owned creator profile'
     : profileVisibility.isSaving
-      ? 'Saving profile visibility'
+      ? release
+        ? 'Saving link access'
+        : 'Saving profile visibility'
       : undefined;
 
   return {
     id: 'profile-visibility',
-    label: 'Visibility',
-    icon: Eye,
+    label: release ? 'Link' : 'Visibility',
+    icon: release ? Link2 : Eye,
     authority: 'profile-owner',
     disabled: false,
     destructive: false,
-    children: (['visible', 'hidden'] as const).map(visibility => {
+    children: options.map(visibility => {
       const isCurrent = visibility === profileVisibility.value;
       return {
         id: `profile-visibility:${visibility}`,
-        label:
-          visibility === 'visible' ? 'Shown on Profile' : 'Hidden from Profile',
+        label: labels[visibility],
         icon: isCurrent ? Check : visibility === 'visible' ? Eye : EyeOff,
         authority: 'profile-owner',
         disabled: Boolean(unavailableReason) || isCurrent,
         disabledReason:
           unavailableReason ??
-          (isCurrent ? 'Current profile visibility' : undefined),
+          (isCurrent
+            ? release
+              ? 'Current link access'
+              : 'Current profile visibility'
+            : undefined),
         destructive: false,
         onExecute: () => profileVisibility.onChange(asset, visibility),
       } satisfies LibraryEntityAction;

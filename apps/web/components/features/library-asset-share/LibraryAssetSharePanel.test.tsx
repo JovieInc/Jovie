@@ -381,8 +381,11 @@ it.each([
     },
     'Opens to everyone on January 10.',
   ],
-  [{ approvalStatus: 'draft' }, 'Private link only. Needs approval.'],
-  [{ providerCount: 0 }, 'Private link only. Add a streaming link.'],
+  [{ approvalStatus: 'draft' }, 'Approve the release to open it.'],
+  [{ providerCount: 0 }, 'Add a streaming link to open it.'],
+  [{ artworkUrl: null }, 'Add a cover to open it.'],
+  [{ releaseDate: null }, 'Set a release date to open it.'],
+  [{ status: 'draft' }, 'Publish the draft to open it.'],
   [
     { lifecycleStatus: 'archived' },
     'Restore the release to allow public access.',
