@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { db } from '@/lib/db';
-import { notificationSubscriptions as subscriptions } from '@/lib/db/schema/analytics';
+import { notificationSubscriptions } from '@/lib/db/schema/analytics';
 import {
   generateSubscribeConfirmToken,
   verifySubscribeConfirmToken,
@@ -64,18 +64,18 @@ export async function POST(request: NextRequest) {
   if (!z.string().uuid().safeParse(id).success) return reply('invalid');
   try {
     const match = and(
-      eq(subscriptions.id, id),
-      eq(subscriptions.creatorProfileId, artist),
-      eq(subscriptions.channel, 'email'),
-      isNull(subscriptions.unsubscribedAt)
+      eq(notificationSubscriptions.id, id),
+      eq(notificationSubscriptions.creatorProfileId, artist),
+      eq(notificationSubscriptions.channel, 'email'),
+      isNull(notificationSubscriptions.unsubscribedAt)
     );
     const [row] = await db
       .select({
-        key: subscriptions.confirmationToken,
-        email: subscriptions.email,
-        confirmedAt: subscriptions.confirmedAt,
+        key: notificationSubscriptions.confirmationToken,
+        email: notificationSubscriptions.email,
+        confirmedAt: notificationSubscriptions.confirmedAt,
       })
-      .from(subscriptions)
+      .from(notificationSubscriptions)
       .where(match)
       .limit(1);
     if (
@@ -98,17 +98,17 @@ export async function POST(request: NextRequest) {
     if (!budget.success) return createRateLimitedResponse(budget);
 
     const [updated] = await db
-      .update(subscriptions)
+      .update(notificationSubscriptions)
       .set({ confirmedAt: new Date() })
       .where(
         and(
           match,
-          eq(subscriptions.email, row.email),
-          eq(subscriptions.confirmationToken, row.key),
-          isNull(subscriptions.confirmedAt)
+          eq(notificationSubscriptions.email, row.email),
+          eq(notificationSubscriptions.confirmationToken, row.key),
+          isNull(notificationSubscriptions.confirmedAt)
         )
       )
-      .returning({ id: subscriptions.id });
+      .returning({ id: notificationSubscriptions.id });
     if (updated) {
       const ua = request.headers.get('user-agent') ?? '';
       await recordFunnelStep({
@@ -126,8 +126,8 @@ export async function POST(request: NextRequest) {
       refreshAudience(artist);
     } else {
       const [current] = await db
-        .select({ confirmedAt: subscriptions.confirmedAt })
-        .from(subscriptions)
+        .select({ confirmedAt: notificationSubscriptions.confirmedAt })
+        .from(notificationSubscriptions)
         .where(match)
         .limit(1);
       if (!current?.confirmedAt) return reply('invalid');
