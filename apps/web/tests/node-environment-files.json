@@ -2168,6 +2168,7 @@
   "tests/unit/security/email-otp-routes-limited.test.ts",
   "tests/unit/security/lead-claim-token-hashed.test.ts",
   "tests/unit/security/ovie-mcp-write-step-up-guard.test.ts",
+  "tests/unit/security/profile-publication.test.ts",
   "tests/unit/security/profile-setup-eligibility.test.ts",
   "tests/unit/security/server-action-mass-assignment.test.ts",
   "tests/unit/security/stripe-skip-reasons.test.ts",
