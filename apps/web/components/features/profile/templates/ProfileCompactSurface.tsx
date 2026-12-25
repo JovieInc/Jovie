@@ -706,7 +706,7 @@ export function ProfileCompactSurface({
       />
     );
   };
-  const creditInPane = usesPanes && publicPhone && !proofClaimCta;
+  const creditInPane = usesPanes && !proofClaimCta;
   const credit =
     renderMode === 'preview' ? null : (
       <ProfileCompactCredit

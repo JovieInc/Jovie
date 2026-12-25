@@ -1166,7 +1166,8 @@ test.describe('public profile browser admission', () => {
   for (const [size, height, query] of [
     ['900x1000 short', 1000, '&releases=none&events=empty'],
     ['900x700', 700, ''],
-    ['red', 640, '&releases=one&events=empty'],
+    ['900x540', 540, '&releases=one&events=empty'],
+    ['red', 540, '&releases=one&events=empty'],
   ] as const) {
     test(`tablet consent keeps the action reachable: ${size} (JOVI-256)`, async ({
       page,

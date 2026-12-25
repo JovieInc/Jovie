@@ -440,7 +440,7 @@ export function ProfileTabPanes({
         // header and keep adjacent panes aligned under the sticky tabs.
         className={
           hasHome
-            ? 'relative min-h-full min-w-0 shrink-0 touch-pan-y'
+            ? 'relative min-w-0 shrink-0 touch-pan-y max-md:min-h-full'
             : 'relative min-w-0 touch-pan-y'
         }
         data-testid='profile-tab-panes'

@@ -86,6 +86,9 @@ describe('ProfileHomeRail', () => {
     expect(artwork).toHaveClass('object-contain');
     expect(artwork).not.toHaveClass('object-cover');
     expect(within(shelf).getByText('Listen')).toBeInTheDocument();
+    expect(
+      within(shelf).getByRole('link', { name: 'Listen now' })
+    ).toHaveAttribute('href');
     expect(screen.getAllByText('Never Say A Word')).toHaveLength(1);
   });
 

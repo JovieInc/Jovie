@@ -99,27 +99,25 @@ export function PublicProfileFixture({
         artworkNone,
       })
     : null;
-  const artist = demoArtist
-    ? getDemoProfileAdmissionArtist()
-    : {
-        ...HOMEPAGE_PROFILE_PREVIEW_ARTIST,
-        ...(noMusic ? NO_STREAMING_FIELDS : {}),
-        ...(invented ? { image_url: undefined } : {}),
-        id: '123e4567-e89b-12d3-a456-426614174000',
-        name:
-          displayName ??
-          (invented
-            ? 'Nova Reyes'
-            : longName
-              ? 'The Extraordinary Midnight Radio Orchestra'
-              : 'Unfazed'),
-        handle: 'unfazed',
-      };
-  const socialLinks = demoArtist
-    ? getDemoProfileAdmissionSocialLinks()
-    : HOMEPAGE_PROFILE_PREVIEW_SOCIAL_LINKS.filter(
-        link => !noMusic || !STREAMING_PLATFORMS.has(link.platform)
-      );
+  const previewArtist = {
+    ...HOMEPAGE_PROFILE_PREVIEW_ARTIST,
+    ...(noMusic ? NO_STREAMING_FIELDS : {}),
+    ...(invented ? { image_url: undefined } : {}),
+    id: '123e4567-e89b-12d3-a456-426614174000',
+    name:
+      displayName ??
+      (invented
+        ? 'Nova Reyes'
+        : longName
+          ? 'The Extraordinary Midnight Radio Orchestra'
+          : 'Unfazed'),
+    handle: 'unfazed',
+  };
+  const socialLinks = HOMEPAGE_PROFILE_PREVIEW_SOCIAL_LINKS.filter(
+    link => !noMusic || !STREAMING_PLATFORMS.has(link.platform)
+  );
+
+  const artist = demoArtist ? getDemoProfileAdmissionArtist() : previewArtist;
   const resolvedTourDates = [
     ...(tourDates ??
       (demoArtist
@@ -144,7 +142,9 @@ export function PublicProfileFixture({
     <ProfileCompactTemplate
       mode='profile'
       artist={artist}
-      socialLinks={socialLinks}
+      socialLinks={
+        demoArtist ? getDemoProfileAdmissionSocialLinks() : socialLinks
+      }
       contacts={[...HOMEPAGE_PROFILE_PREVIEW_CONTACTS]}
       showPayButton
       allowFanCapture={fanCapture}
