@@ -28,6 +28,7 @@ function Harness({
     <div data-testid='scroll' style={{ overflowY: 'auto' }}>
       <ProfileTabPanes
         tabs={tabs}
+        footer={<span>Profile footer</span>}
         hasHome={tabs.includes('listen')}
         activeTab={tab}
         onTabChange={next => {
@@ -64,6 +65,12 @@ function scrollTo(top: number) {
 }
 
 describe('ProfileTabPanes (JOV-17936)', () => {
+  it('places the footer below the songs inside the scroll floor, outside the slide', () => {
+    render(<Harness />);
+    expect(screen.getByTestId('profile-tab-panes').lastElementChild).toBe(
+      screen.getByText('Profile footer')
+    );
+  });
   it('lists the swipeable tabs without Home, skipping missing events and music', () => {
     expect(getProfileContentTabs({ hasTourDates: true })).toEqual([
       'listen',

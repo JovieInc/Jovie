@@ -4586,6 +4586,11 @@ html:not(.dark) .smart-link-powered-by {
   text-decoration: none;
 }
 
+[data-public-phone]
+  [data-testid="profile-about-contacts"]
+  li
+  > a
+  > span:first-child,
 .profile-song-row-title {
   margin: 0;
   color: var(--color-on-media);
@@ -4595,6 +4600,7 @@ html:not(.dark) .smart-link-powered-by {
   overflow-wrap: anywhere;
 }
 
+[data-public-phone] [data-testid="profile-about-contacts"] li > a > span + span,
 .profile-song-row-type,
 .profile-song-row-year {
   margin: 0;
@@ -4671,6 +4677,48 @@ html:not(.dark) .smart-link-powered-by {
       filter: blur(32px);
       transform: scale(1.4);
       opacity: 0.32;
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  [data-public-phone] {
+    & [data-testid="profile-primary-tab-about"] {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+      padding: 0 max(0px, calc(var(--profile-shelf-inset) - var(--page-pad)));
+
+      /* The artist-specific screen reader label remains in AboutSection. */
+      & > :first-child {
+        display: none;
+      }
+    }
+
+    & .profile-genre {
+      border: none;
+      background: color-mix(in srgb, var(--color-on-media) 10%, transparent);
+      color: color-mix(in srgb, var(--color-on-media) 80%, transparent);
+    }
+
+    & [data-testid="profile-about-contacts"] {
+      & ul {
+        gap: 0;
+      }
+      & li > a {
+        display: flex;
+        gap: 0;
+        min-height: var(--profile-song-row-min-height);
+      }
+    }
+
+    & [data-testid="profile-jovie-branding"] {
+      padding-top: var(--space-8);
+      & a {
+        color: color-mix(in srgb, var(--color-on-media) 65%, transparent);
+      }
     }
   }
 }

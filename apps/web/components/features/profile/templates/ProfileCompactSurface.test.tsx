@@ -365,27 +365,21 @@ describe('ProfileCompactSurface', () => {
     expect(screen.queryByTestId('profile-jovie-branding')).toBeNull();
   });
 
-  it('hides the bottom tab bar in static previews so it cannot cover clipped content (JOV-7192)', () => {
-    renderSurface({ renderMode: 'preview', presentation: 'embedded' });
-
-    expect(screen.queryByTestId('profile-bottom-nav')).toBeNull();
-    expect(screen.getByTestId('profile-compact-surface')).toHaveAttribute(
-      'data-render-mode',
-      'preview'
-    );
-  });
-
-  it('exposes the interactive render mode so md+ embedded chrome still reserves the dock', () => {
-    renderSurface({ presentation: 'embedded' });
-
-    const surface = screen.getByTestId('profile-compact-surface');
-    expect(surface).toHaveAttribute('data-presentation', 'embedded');
-    expect(screen.getByTestId('profile-identity-header')).not.toHaveClass(
-      'profile-phone-identity'
-    );
-    expect(surface).toHaveAttribute('data-render-mode', 'interactive');
-    expect(screen.getByTestId('profile-bottom-nav')).toBeTruthy();
-  });
+  it.each(['interactive', 'preview'] as const)(
+    'keeps the embedded %s header and shows the dock only for interactive profiles',
+    renderMode => {
+      renderSurface({ renderMode, presentation: 'embedded' });
+      const surface = screen.getByTestId('profile-compact-surface');
+      expect(surface).toHaveAttribute('data-presentation', 'embedded');
+      expect(surface).toHaveAttribute('data-render-mode', renderMode);
+      expect(screen.getByTestId('profile-identity-header')).not.toHaveClass(
+        'profile-phone-identity'
+      );
+      expect(Boolean(screen.queryByTestId('profile-bottom-nav'))).toBe(
+        renderMode === 'interactive'
+      );
+    }
+  );
 
   it('uses pearlQuiet top chrome without IconButton restyle classes', () => {
     mockUseIsAuthenticated.mockReturnValue(true);
