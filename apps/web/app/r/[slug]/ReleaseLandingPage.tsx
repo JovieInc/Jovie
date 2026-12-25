@@ -51,7 +51,10 @@ import {
   releaseTitleTransitionName,
 } from '@/lib/motion/view-transition-names';
 import { canonicalizeReleaseArtistHandle } from '@/lib/profile/opaque-internal-profile-handle';
-import { postJsonBeacon } from '@/lib/tracking/json-beacon';
+import {
+  type SmartLinkTracking,
+  trackSmartLinkTap,
+} from '@/lib/tracking/smart-link-tap';
 import {
   appendUTMParamsToUrl,
   type PartialUTMParams,
@@ -88,11 +91,7 @@ interface ReleaseLandingPageProps
     readonly artworkSizes?: Record<string, string> | null;
     readonly allowDownloads?: boolean;
     readonly soundsUrl?: string | null;
-    readonly tracking?: {
-      readonly contentType: 'release' | 'track';
-      readonly contentId: string;
-      readonly smartLinkSlug?: string | null;
-    };
+    readonly tracking?: SmartLinkTracking;
     readonly utmParams?: PartialUTMParams;
     readonly parentRelease?: {
       readonly title: string;
@@ -327,24 +326,7 @@ export function ReleaseLandingPage({
   );
   const handleProviderClick = useCallback(
     (providerKey: ProviderKey) => {
-      if (!artist.handle || !tracking?.contentId || !tracking?.contentType)
-        return;
-      postJsonBeacon(
-        '/api/track',
-        {
-          handle: artist.handle,
-          linkType: 'listen',
-          target: providerKey,
-          source: 'link',
-          context: {
-            contentType: tracking.contentType,
-            contentId: tracking.contentId,
-            provider: providerKey,
-            smartLinkSlug: tracking.smartLinkSlug ?? undefined,
-          },
-        },
-        () => {}
-      );
+      trackSmartLinkTap(artist.handle, tracking, providerKey, 'link');
     },
     [artist.handle, tracking]
   );

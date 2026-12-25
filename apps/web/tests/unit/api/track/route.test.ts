@@ -27,19 +27,17 @@ const hoisted = vi.hoisted(() => {
     set: updateSetMock,
   });
 
+  const clickValues = vi.fn().mockReturnValue({
+    returning: vi.fn().mockResolvedValue([{ id: 'click_event_123' }]),
+  });
   const withSystemIngestionSession = vi
     .fn()
     .mockImplementation(async callback =>
-      callback({
-        insert: vi.fn().mockReturnValue({
-          values: vi.fn().mockReturnValue({
-            returning: vi.fn().mockResolvedValue([{ id: 'click_event_123' }]),
-          }),
-        }),
-      })
+      callback({ insert: vi.fn().mockReturnValue({ values: clickValues }) })
     );
 
   return {
+    clickValues,
     detectBotMock,
     selectMock,
     selectWhereMock,
@@ -313,12 +311,7 @@ describe('POST /api/track', () => {
     ['Unrecognized browser', null],
     [null, null],
   ])('stores the detected OS %s as %s', async (userAgent, expected) => {
-    const values = vi.fn().mockReturnValue({
-      returning: vi.fn().mockResolvedValue([{ id: 'click_event_123' }]),
-    });
-    hoisted.withSystemIngestionSession.mockImplementationOnce(async callback =>
-      callback({ insert: vi.fn().mockReturnValue({ values }) })
-    );
+    const values = hoisted.clickValues;
     const request = new NextRequest('http://localhost/api/track', {
       method: 'POST',
       headers: {
@@ -342,14 +335,7 @@ describe('POST /api/track', () => {
   });
 
   it('uses server geo headers when the consent-required cookie is tampered off', async () => {
-    const valuesMock = vi.fn().mockReturnValue({
-      returning: vi.fn().mockResolvedValue([{ id: 'click_event_123' }]),
-    });
-    const insertMock = vi.fn().mockReturnValue({ values: valuesMock });
-    hoisted.withSystemIngestionSession.mockImplementationOnce(async callback =>
-      callback({ insert: insertMock })
-    );
-
+    const valuesMock = hoisted.clickValues;
     const request = new NextRequest('http://localhost/api/track', {
       method: 'POST',
       headers: {
@@ -511,19 +497,76 @@ describe('POST /api/track', () => {
     expect(recordAudienceEvent).not.toHaveBeenCalled();
   });
 
-  it('decodes percent-encoded x-vercel-ip-city before storing click events', async () => {
-    const clickValuesMock = vi.fn().mockReturnValue({
-      returning: vi.fn().mockResolvedValue([{ id: 'click_event_123' }]),
-    });
-
-    hoisted.withSystemIngestionSession.mockImplementationOnce(async callback =>
-      callback({
-        insert: vi.fn().mockReturnValue({
-          values: clickValuesMock,
+  it('stores one anonymous track tap with its path and tags, excluding access keys', async () => {
+    const values = hoisted.clickValues;
+    const utmParams = {
+      utm_source: 'instagram',
+      utm_medium: 'story',
+      utm_id: '42',
+    };
+    const context = {
+      contentType: 'track',
+      contentId: 'song-id',
+      smartLinkSlug: 'song',
+      smartLinkPath: '/artist/album/song',
+      provider: 'spotify',
+    };
+    const response = await POST(
+      new NextRequest('https://jov.ie/api/track', {
+        method: 'POST',
+        headers: {
+          Cookie:
+            'jv_cc={"essential":true,"analytics":false,"marketing":false}',
+          referer: 'https://example.com/post?key=private-fixture',
+        },
+        body: JSON.stringify({
+          handle: 'artist123',
+          linkType: 'listen',
+          target: 'spotify',
+          source: 'link',
+          context: {
+            ...context,
+            smartLinkPath: context.smartLinkPath + '?key=private-fixture',
+          },
+          utmParams: { ...utmParams, key: 'private-fixture' },
         }),
       })
     );
+    expect(response.status).toBe(200);
+    expect(values).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        audienceMemberId: null,
+        linkType: 'listen',
+        metadata: { ...context, utmParams, source: 'link', target: 'spotify' },
+      })
+    );
+    expect(JSON.stringify(values.mock.calls)).not.toContain('private-fixture');
+    expect(recordAudienceEvent).not.toHaveBeenCalled();
+  });
 
+  it('skips bot and preview Listen requests before writing any events', async () => {
+    hoisted.detectBotMock.mockReturnValueOnce({
+      isBot: true,
+      reason: 'Meta crawler',
+    });
+    const response = await POST(
+      new NextRequest('https://jov.ie/api/track', {
+        method: 'POST',
+        body: JSON.stringify({
+          handle: 'artist123',
+          linkType: 'listen',
+          target: 'spotify',
+          context: { contentType: 'release', contentId: 'release-1' },
+        }),
+      })
+    );
+    expect(response.ok).toBe(true);
+    expect(hoisted.withSystemIngestionSession).not.toHaveBeenCalled();
+    expect(recordAudienceEvent).not.toHaveBeenCalled();
+  });
+
+  it('decodes percent-encoded x-vercel-ip-city before storing click events', async () => {
+    const clickValuesMock = hoisted.clickValues;
     const request = new NextRequest('http://localhost/api/track', {
       method: 'POST',
       headers: {
