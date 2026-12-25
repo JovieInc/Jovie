@@ -467,6 +467,9 @@ function buildMemberQuery(
   const page = tx
     .select({
       ...buildMemberSelectFields(includeDetails, columns),
+      // Keep contact reads with the per-request share gate in this module.
+      email: audienceMembers.email,
+      phone: audienceMembers.phone,
       firstSeenAt: audienceMembers.firstSeenAt,
     })
     .from(audienceMembers)

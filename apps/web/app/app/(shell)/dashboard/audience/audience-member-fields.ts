@@ -26,8 +26,6 @@ export function buildMemberSelectFields(
       ? audienceMembers.referrerHistory
       : drizzleSql<unknown[]>`ARRAY[]::jsonb[]`.as('referrer_history'),
     utmParams: audienceMembers.utmParams,
-    email: audienceMembers.email,
-    phone: audienceMembers.phone,
     spotifyConnected: audienceMembers.spotifyConnected,
     purchaseCount: audienceMembers.purchaseCount,
     ltvMerchSalesCents: drizzleSql<number>`0`.as('ltv_merch_sales_cents'),
