@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ARTWORK_FIT_CLASSNAME } from '@/components/atoms/ArtworkFrame';
+import { releaseItemPath } from '@/lib/library/item-link';
 import { featuredArtLoadHints } from './pac/featured-art-hints';
 import {
   formatShelfReleaseMeta,
@@ -43,7 +44,7 @@ export function ProfileFeaturedShelf({
   const artRef = useRef<HTMLImageElement | null>(null);
   const artworkUrl = release.artworkUrl?.trim() ? release.artworkUrl : null;
   const showArt = Boolean(artworkUrl) && !artFailed;
-  const href = `/${artistHandle}/${release.slug}`;
+  const href = releaseItemPath(artistHandle, release.slug);
   const hints = featuredArtLoadHints(renderMode === 'interactive', artPriority);
   const longTitle = isLongShelfTitle(release.title);
 
@@ -106,7 +107,7 @@ export function ProfileFeaturedShelf({
             {formatShelfReleaseMeta(release.releaseType, release.releaseDate)}
           </p>
         </div>
-        {renderMode === 'preview' ? (
+        {renderMode === 'preview' || !href ? (
           <span
             className='profile-featured-shelf-listen'
             data-testid='profile-featured-shelf-listen'

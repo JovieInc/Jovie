@@ -2,7 +2,11 @@ import { expect, it } from 'vitest';
 import { BASE_URL } from '@/constants/app';
 import { appendUTMParamsToUrl, buildUTMUrl } from '@/lib/utm/build-url';
 import { buildLibraryAssetShareUrl } from './asset-share';
-import { releaseItemLink, releaseLinkBlocker } from './item-link';
+import {
+  releaseItemLink,
+  releaseItemPath,
+  releaseLinkBlocker,
+} from './item-link';
 import {
   resolvePrimaryShareTarget,
   resolveShareTargets,
@@ -100,6 +104,11 @@ it('visibility never changes the address and reset replaces only the key', () =>
       share: { ...share, tokenRevokedAt: '2026-01-01' },
     })?.copy
   ).toBeNull();
+});
+it('builds a release path only when the item resolver accepts it', () => {
+  expect(releaseItemPath('artist', 'night-ferry')).toBe('/artist/night-ferry');
+  expect(releaseItemPath('artist', '../secret')).toBeNull();
+  expect(releaseItemPath('app', 'library')).toBeNull();
 });
 it('keeps credentials out of campaign and streaming destinations', () => {
   const url = 'https://jov.ie/artist/song?key=private';

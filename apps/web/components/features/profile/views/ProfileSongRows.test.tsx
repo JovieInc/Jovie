@@ -44,6 +44,7 @@ describe('ProfileSongRows', () => {
     );
 
     const rows = screen.getAllByRole('link');
+    expect(rows[0]).toHaveAttribute('href', '/artist/night-ferry');
     expect(rows[0]).toHaveTextContent('Night Ferry');
     expect(rows[0]).toHaveTextContent('Single');
     expect(rows[0]).toHaveTextContent('2026');

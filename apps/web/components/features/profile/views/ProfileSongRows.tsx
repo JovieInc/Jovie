@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { track } from '@/lib/analytics';
+import { releaseItemPath } from '@/lib/library/item-link';
 import {
   formatShelfReleaseType,
   formatSongReleaseYear,
@@ -37,11 +38,11 @@ export function ProfileSongRows({
   const visibleReleases = useMemo(
     () =>
       [...releases]
-        .filter(release => Boolean(release.slug))
+        .filter(release => Boolean(releaseItemPath(artistHandle, release.slug)))
         .sort(
           (left, right) => getReleaseSortTime(right) - getReleaseSortTime(left)
         ),
-    [releases]
+    [artistHandle, releases]
   );
 
   if (visibleReleases.length === 0) return null;
@@ -49,11 +50,13 @@ export function ProfileSongRows({
   return (
     <div className='profile-song-rows' data-testid={dataTestId}>
       {visibleReleases.map(release => {
+        const href = releaseItemPath(artistHandle, release.slug);
+        if (!href) return null;
         const year = formatSongReleaseYear(release.releaseDate);
         return (
           <a
             key={release.id}
-            href={`/${artistHandle}/${release.slug}`}
+            href={href}
             className='profile-song-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
             onClick={() =>
               track('release_click', {

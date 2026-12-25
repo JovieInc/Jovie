@@ -19,6 +19,14 @@ type ReleaseItem = Pick<
   >;
 
 // JOV-16992, canon/PRODUCT.md#item-addresses. Only trusted, same-origin release and track paths may receive a credential.
+export function releaseItemPath(
+  artistHandle: string,
+  releaseSlug: string
+): string | null {
+  const path = `/${artistHandle}/${releaseSlug}`;
+  return resolveItemLink(path) ? path : null;
+}
+
 export function resolveItemLink(path: string | undefined, key?: string | null) {
   if (!path || !/^\/[a-z0-9_.-]+\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)?$/i.test(path))
     return null;
