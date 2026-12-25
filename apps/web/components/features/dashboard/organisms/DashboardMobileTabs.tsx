@@ -80,7 +80,7 @@ export function DashboardMobileTabs({
     <nav
       aria-label='Dashboard Tabs'
       data-layout='in-flow'
-      className={cn(styles.tabs, 'lg:hidden', className)}
+      className={cn(styles.tabs, 'before:mask-t-from-0% lg:hidden', className)}
     >
       {mobilePrimaryNavigation.map(item => {
         const Icon = item.id === 'audience' ? Users : item.icon;

@@ -5,14 +5,22 @@
     padding-bottom: 0;
   }
 
-  /* Keep the fade and the opaque area below the field in normal flow.
-     At scroll end the final row therefore clears the whole composer. */
+  /* The sticky field reserves its own height. Mask only the 40px above
+     it so scrolling content never shows through the bottom gutter. */
   .catalog > form {
     bottom: 0;
-    padding-block: 40px 20px;
-    background: linear-gradient(
-      transparent,
-      var(--app-shell-content-surface) 40px
-    );
+    padding-block: 0 20px;
+    border-top: 40px solid transparent;
+    background-clip: padding-box;
+    background-color: var(--app-shell-content-surface);
+  }
+
+  .catalog > form::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 100%;
+    height: 40px;
+    pointer-events: none;
+    background-color: inherit;
   }
 }

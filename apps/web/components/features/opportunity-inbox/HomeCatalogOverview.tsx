@@ -101,7 +101,7 @@ export function HomeAskJovie() {
   return (
     <form
       onSubmit={submit}
-      className='sticky bottom-4 mt-auto pt-10'
+      className='sticky bottom-4 mt-auto pt-10 before:mask-t-from-0%'
       data-testid='home-ask-jovie'
     >
       <label htmlFor='home-ask-jovie-input' className='sr-only'>

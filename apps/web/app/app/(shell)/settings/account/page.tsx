@@ -24,7 +24,7 @@ export default function SettingsAccountPage() {
         >
           <ArrowLeft size={21} aria-hidden />
         </Link>
-        <h1 className={styles.heading}>Settings</h1>
+        <h1 className={`truncate ${styles.heading}`}>Settings</h1>
       </div>
       <SettingsSection id='account' title='Account'>
         <AccountSettingsSection isGrowth={isGrowth} />
