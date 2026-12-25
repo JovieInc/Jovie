@@ -15,6 +15,11 @@ export const DSP_LINKS_COPY = {
   support:
     'Connect Spotify, and Jovie looks for your releases on Apple and Deezer.',
   quietLink: { href: APP_ROUTES.SMART_LINKS, label: 'Smart links' },
+  links: [
+    { href: APP_ROUTES.PRODUCT, label: 'Product' },
+    { href: APP_ROUTES.SMART_LINKS, label: 'Smart links' },
+    { href: APP_ROUTES.PRICING, label: 'Pricing' },
+  ],
   suggestion: {
     title: 'The right Ivo Lindqvist.',
     support: 'Two people can share a name. When Jovie is unsure, it asks.',

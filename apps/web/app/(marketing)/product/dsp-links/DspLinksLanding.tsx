@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { ImageryStage } from '@/components/marketing/ImageryStage';
 import { MarketingFeatureHero } from '@/components/marketing/MarketingFeatureHero';
 import {
@@ -60,6 +61,30 @@ export function DspLinksLanding() {
           primaryCta={claim}
           quietLink={DSP_LINKS_COPY.quietLink}
           mediaTestId='dsp-links-panel'
+          footer={
+            <div className='public-container dsp-links-related'>
+              <p className='dsp-links-related__list'>
+                <Link
+                  href={DSP_LINKS_COPY.links[0].href}
+                  className='marketing-related-link focus-ring-themed'
+                >
+                  {DSP_LINKS_COPY.links[0].label}
+                </Link>
+                <Link
+                  href={DSP_LINKS_COPY.links[1].href}
+                  className='marketing-related-link focus-ring-themed'
+                >
+                  {DSP_LINKS_COPY.links[1].label}
+                </Link>
+                <Link
+                  href={DSP_LINKS_COPY.links[2].href}
+                  className='marketing-related-link focus-ring-themed'
+                >
+                  {DSP_LINKS_COPY.links[2].label}
+                </Link>
+              </p>
+            </div>
+          }
         >
           <DspLinksShot
             shot={DSP_LINKS_COPY.shots.found}

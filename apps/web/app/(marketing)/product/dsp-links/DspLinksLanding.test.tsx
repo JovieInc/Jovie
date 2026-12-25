@@ -62,6 +62,14 @@ describe('DspLinksLanding', () => {
     expect(
       within(hero).getByRole('link', { name: DSP_LINKS_COPY.quietLink.label })
     ).toHaveAttribute('href', DSP_LINKS_COPY.quietLink.href);
+
+    for (const link of DSP_LINKS_COPY.links) {
+      expect(
+        screen
+          .getAllByRole('link', { name: link.label })
+          .some(anchor => anchor.getAttribute('href') === link.href)
+      ).toBe(true);
+    }
   });
 
   it('shows the Apple suggestion and the paste form', () => {
