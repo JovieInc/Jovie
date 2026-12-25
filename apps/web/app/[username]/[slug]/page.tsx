@@ -184,10 +184,7 @@ export default async function ContentSmartLinkPage({
     }
     return (
       <Suspense fallback={<UnpublishedEntityAlertsFallback />}>
-        <UnpublishedEntityAlerts
-          artist={creatorToArtist(creator)}
-          entityTitle={unpublished.title}
-        />
+        <UnpublishedEntityAlerts artist={creatorToArtist(creator)} />
       </Suspense>
     );
   }

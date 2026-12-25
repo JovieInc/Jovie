@@ -517,18 +517,21 @@ function artistChoices(
   );
 }
 
-async function loadDefaultSources(): Promise<InHouseSources> {
+async function loadDefaultSources(
+  signal?: AbortSignal
+): Promise<InHouseSources> {
   const { createDefaultInHouseSources } = await import('./in-house-sources');
-  return createDefaultInHouseSources();
+  return createDefaultInHouseSources(signal);
 }
 
 export async function resolveInHouse(
   query: InHouseQuery,
-  sources?: InHouseSources
+  sources?: InHouseSources,
+  signal?: AbortSignal
 ): Promise<InHouseResolution> {
   const kind = query.kind;
   try {
-    const active = sources ?? (await loadDefaultSources());
+    const active = sources ?? (await loadDefaultSources(signal));
     const resolution =
       query.kind === 'track'
         ? await resolveTrack(query, active)

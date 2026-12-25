@@ -74,7 +74,7 @@ function SidebarHeaderNav({
   isDemoRoute,
   routeBackHref = APP_ROUTES.DASHBOARD,
   routeBackLabel = 'Back to App',
-  hidePenSidebarHeader = false,
+  backInContent,
 }: Readonly<{
   headerOwnsCollapsedToggle: boolean;
   /** Same derivation the nav uses to suppress its search-slot Home bell. */
@@ -84,7 +84,7 @@ function SidebarHeaderNav({
   isDemoRoute: boolean;
   routeBackHref?: string;
   routeBackLabel?: string;
-  hidePenSidebarHeader?: boolean;
+  backInContent: boolean;
 }>) {
   const { inboxNavigation, selectedProfile } = useDashboardData();
 
@@ -95,6 +95,7 @@ function SidebarHeaderNav({
         data-sidebar-brand-slot={isRouteSidebar ? undefined : ''}
       >
         {(() => {
+          if (backInContent) return null;
           if (isRouteSidebar) {
             return (
               <div className='flex w-full items-center gap-2'>
@@ -185,6 +186,7 @@ export function UnifiedSidebar({
   const isRouteSidebar = isInSettings || sidebarOverride !== null;
   const penRail =
     !isMobile && !isLegacyAdminSection && !isDemoRoute && !sidebarOverride;
+  const backInContent = penRail && isInSettings;
   // One owner per surface: the nav suppresses its bell only where the brand
   // row actually renders the inbox link (see `showActions` below).
   const headerOwnsInbox = !isDemoRoute && !isLegacyAdminSection;
@@ -244,10 +246,10 @@ export function UnifiedSidebar({
             isDemoRoute={isDemoRoute}
             routeBackHref={sidebarOverride?.backHref}
             routeBackLabel={sidebarOverride?.backLabel}
-            hidePenSidebarHeader={hidePenSidebarHeader}
+            backInContent={backInContent}
           />
         </SidebarHeader>
-        {penRail && isInSettings ? (
+        {backInContent ? (
           <div className='shrink-0 px-(--app-shell-sidebar-inset) group-data-[collapsible=icon]:px-0'>
             <Link
               href={APP_ROUTES.DASHBOARD}
