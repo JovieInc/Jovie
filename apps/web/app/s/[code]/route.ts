@@ -5,7 +5,7 @@ import {
   mergeAudienceTags,
 } from '@/app/api/audience/lib/audience-utils';
 import { isSmartLinkCrawler } from '@/lib/analytics/smart-link-admission';
-import { anonymousMember } from '@/lib/audience/member-scope';
+import { anonymousMember, visitorKey } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import { appendSourceUtmParams } from '@/lib/audience/source-links';
 import {
@@ -103,7 +103,7 @@ async function resolveAudienceMemberId(
     .insert(audienceMembers)
     .values({
       creatorProfileId: input.creatorProfileId,
-      fingerprint: input.fingerprint,
+      fingerprint: visitorKey(input.creatorProfileId, input.fingerprint),
       type: 'anonymous',
       displayName: 'Visitor',
       firstSeenAt: now,
@@ -144,7 +144,10 @@ async function resolveAudienceMemberId(
       and(
         eq(audienceMembers.creatorProfileId, input.creatorProfileId),
         anonymousMember(),
-        eq(audienceMembers.fingerprint, input.fingerprint)
+        eq(
+          audienceMembers.fingerprint,
+          visitorKey(input.creatorProfileId, input.fingerprint)
+        )
       )
     )
     .limit(1);

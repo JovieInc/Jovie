@@ -4,7 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { fanSignupQuery } from '@/lib/audience/fan-identity';
-import { anonymousMember } from '@/lib/audience/member-scope';
+import { anonymousMember, visitorKey } from '@/lib/audience/member-scope';
 import { audienceMembers } from '@/lib/db/schema/analytics';
 import { upsertPromoAudienceMember } from '@/lib/notifications/otp-service';
 
@@ -87,4 +87,17 @@ it('never matches a stranger to a named fan by network, even on a legacy row', a
     .from(audienceMembers)
     .where(anonymousMember());
   expect(rows).toEqual([{ email: null, phone: null }]);
+});
+
+it('counts a fresh anonymous visit when a legacy contact owns the fingerprint', async () => {
+  await client.exec(`INSERT INTO audience_members(creator_profile_id,type,email,fingerprint)
+    VALUES ('artist-a','email','a@example.com','shared')`);
+  const key = visitorKey('artist-a', 'shared');
+  await database.insert(audienceMembers).values({
+    creatorProfileId: 'artist-a',
+    type: 'anonymous',
+    fingerprint: key,
+    visits: 1,
+  });
+  expect(await emails()).toEqual(['a@example.com', null]);
 });

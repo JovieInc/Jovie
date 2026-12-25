@@ -24,3 +24,13 @@ export function anonymousMember() {
     drizzleSql`${audienceMembers.email} IS NULL AND ${audienceMembers.phone} IS NULL`
   );
 }
+
+// A legacy contact can occupy the unique slot. Reserve a separate slot for
+// subsequent anonymous traffic without changing that contact or its history.
+export function visitorKey(profileId: string, fingerprint: string) {
+  return drizzleSql<string>`(CASE WHEN EXISTS (
+    SELECT 1 FROM audience_members AS legacy
+    WHERE legacy.creator_profile_id = ${profileId} AND legacy.fingerprint = ${fingerprint}
+      AND (legacy.type <> 'anonymous' OR legacy.email IS NOT NULL OR legacy.phone IS NOT NULL)
+  ) THEN ${`visitor:${fingerprint}`} ELSE ${fingerprint} END)`;
+}

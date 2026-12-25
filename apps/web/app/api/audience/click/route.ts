@@ -17,6 +17,7 @@ import {
 import {
   anonymousMember,
   audienceMemberInProfile,
+  visitorKey,
 } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import { type DbOrTransaction, db } from '@/lib/db';
@@ -105,7 +106,7 @@ async function findAudienceMember(
       and(
         eq(audienceMembers.creatorProfileId, profileId),
         anonymousMember(),
-        eq(audienceMembers.fingerprint, fingerprint)
+        eq(audienceMembers.fingerprint, visitorKey(profileId, fingerprint))
       )
     )
     .limit(1);
@@ -315,7 +316,7 @@ export async function POST(request: NextRequest) {
           .insert(audienceMembers)
           .values({
             creatorProfileId: profileId,
-            fingerprint,
+            fingerprint: visitorKey(profileId, fingerprint),
             type: 'anonymous',
             displayName: 'Visitor',
             firstSeenAt: now,

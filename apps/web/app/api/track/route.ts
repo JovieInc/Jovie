@@ -6,7 +6,7 @@ import {
   resolveAudienceClickObjectType,
   resolveAudienceClickVerb,
 } from '@/lib/audience/click-event-helpers';
-import { anonymousMember } from '@/lib/audience/member-scope';
+import { anonymousMember, visitorKey } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import {
   COOKIE_BANNER_REQUIRED_COOKIE,
@@ -164,7 +164,7 @@ async function upsertAudienceMember(
     .insert(audienceMembers)
     .values({
       creatorProfileId: opts.profileId,
-      fingerprint: opts.fingerprint,
+      fingerprint: visitorKey(opts.profileId, opts.fingerprint),
       type: 'anonymous',
       displayName: 'Visitor',
       firstSeenAt: new Date(),
@@ -199,7 +199,10 @@ async function upsertAudienceMember(
           and(
             eq(audienceMembers.creatorProfileId, opts.profileId),
             anonymousMember(),
-            eq(audienceMembers.fingerprint, opts.fingerprint)
+            eq(
+              audienceMembers.fingerprint,
+              visitorKey(opts.profileId, opts.fingerprint)
+            )
           )
         )
         .limit(1)
