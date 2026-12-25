@@ -36,6 +36,8 @@ import {
 import { observeHomeNavigation } from './helpers/golden-path-home-navigation';
 import {
   expectDisplacedGreetingIsRed,
+  expectOneHomeGreeting,
+  homeGreeting,
   installHomeInsight,
   measureHomeGreetingPlacement,
   openHomeWelcome,
@@ -128,7 +130,7 @@ async function verifyHomeWelcome(page: Page) {
   };
   page.on('request', watchPosts);
   const insight = await installHomeInsight(page);
-  const heading = page.getByTestId('chat-empty-state-greeting-text');
+  const heading = homeGreeting(page);
   const input = page.getByRole('textbox', {
     name: 'Chat message input',
     exact: false,
@@ -192,7 +194,7 @@ async function verifyHomeWelcome(page: Page) {
         'the Home greeting is pinned just above the docked composer (MDF-020), not floated into the canvas'
       ).toBeLessThanOrEqual(placement.tolerance);
     }
-    await expect(heading).toHaveCount(1);
+    await expectOneHomeGreeting(page);
     await expect(heading).toContainText(TEST_SPOTIFY_ARTIST.name.split(' ')[0]);
     await expect(page.getByTestId('chat-empty-state-sample')).toHaveCount(0);
     await assertNoChore();
