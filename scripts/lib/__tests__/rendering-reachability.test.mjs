@@ -152,17 +152,13 @@ describe('classifier corpus', () => {
     const flagged = unsupported(listSources('apps/web/lib/routing'));
     const { exempt, kept } = classifyNonRendering(ROOT, flagged);
     // alias-budget-static-params.ts is reached from profile static params.
-    // The claim hops and the other two stay non-rendering: no screen imports them.
+    // The other two stay non-rendering: no screen imports them.
     assert.deepEqual(flagged, [
       'apps/web/lib/routing/alias-budget-static-params.ts',
-      'apps/web/lib/routing/claim-alias-redirect.ts',
-      'apps/web/lib/routing/claim-alias-redirects.js',
       'apps/web/lib/routing/legacy-root-path-redirects.ts',
       'apps/web/lib/routing/not-found-context.ts',
     ]);
     assert.deepEqual(exempt, [
-      'apps/web/lib/routing/claim-alias-redirect.ts',
-      'apps/web/lib/routing/claim-alias-redirects.js',
       'apps/web/lib/routing/legacy-root-path-redirects.ts',
       'apps/web/lib/routing/not-found-context.ts',
     ]);

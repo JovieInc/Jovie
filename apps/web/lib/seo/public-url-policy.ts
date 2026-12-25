@@ -5,8 +5,8 @@ import { APP_ROUTES } from '@/constants/routes';
  *
  * Keep this table exact-path and small. Do not invent marketing pages here.
  * /product is DESIGN_READY — Drive is shipping the real marketing route.
- * /you and /u temporarily redirect to /claim (307) until the parked claim
- * page replaces them. Both handles are reserved.
+ * /you and /u are the parked claim page. Both handles stay reserved, and
+ * the roots stay on hold until that page is certified.
  * Root /music and /shows are 410 only; profile paths stay /{username}/music|shows.
  */
 
@@ -130,19 +130,15 @@ export const PUBLIC_URL_POLICY = [
   },
   {
     path: '/you',
-    action: 'redirect',
-    destination: APP_ROUTES.CLAIM,
-    status: 307,
+    action: 'hold',
     owner: 'web',
-    note: 'Temporary claim alias (JOV-17949). Any capitalisation, query string kept. Reserve the handle.',
+    note: 'Parked claim page (JOV-18097). Handle reserved. Stays out of the sitemap until the door is certified.',
   },
   {
     path: '/u',
-    action: 'redirect',
-    destination: APP_ROUTES.CLAIM,
-    status: 307,
+    action: 'hold',
     owner: 'web',
-    note: 'Temporary claim alias (JOV-17949). Any capitalisation, query string kept. Reserve the handle.',
+    note: 'Same parked claim page as /you. Handle reserved. Canonical is /you.',
   },
 ] as const satisfies readonly PublicUrlPolicyEntry[];
 
@@ -164,7 +160,10 @@ export function resolvePublicUrlGone(pathname: string): boolean {
 
 export function getSitemapExcludedPublicPaths(): readonly string[] {
   return PUBLIC_URL_POLICY.filter(
-    entry => entry.action === 'redirect' || entry.action === 'gone'
+    entry =>
+      entry.action === 'redirect' ||
+      entry.action === 'gone' ||
+      entry.action === 'hold'
   ).map(entry => entry.path);
 }
 

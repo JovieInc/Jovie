@@ -76,8 +76,8 @@ export const RESERVED_USERNAMES = [
   // and shipping.
   'music',
   'shows',
-  // Temporary claim aliases (JOV-17949). Nobody can sign up as these while
-  // /you and /u hop to /claim. `u` is also shorter than USERNAME_MIN_LENGTH.
+  // Claim page routes (JOV-18097). Nobody can sign up as these handles.
+  // `u` is also shorter than USERNAME_MIN_LENGTH.
   'you',
   'u',
 

@@ -195,8 +195,8 @@ describe('artist-offer funnel contract', () => {
     expect(isOfferLanding('/u')).toBe(true);
     expect(isOfferLanding('/YOU?utm_source=ig')).toBe(true);
     expect(isOfferLanding('/U')).toBe(true);
-    expect(canonicalOfferLandingPath('/you')).toBe('/claim');
-    expect(canonicalOfferLandingPath('/U')).toBe('/claim');
+    expect(canonicalOfferLandingPath('/you')).toBe('/you');
+    expect(canonicalOfferLandingPath('/U')).toBe('/u');
     expect(canonicalOfferLandingPath('/claim')).toBe('/claim');
     expect(isOfferLanding('https://jov.ie/some-artist')).toBe(false);
     expect(isOfferLanding('/pricing-old')).toBe(false);

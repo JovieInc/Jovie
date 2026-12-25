@@ -32,7 +32,6 @@ export function createNextConfigTestRequire(input: {
       case './lib/sentry/build-config.cjs':
       case './lib/routing/legacy-profile-alias-redirects':
       case './lib/routing/legacy-release-redirects':
-      case './lib/routing/claim-alias-redirects':
       case './lib/routing/cache-header-policy':
         return repoRequire(resolve(configDirectory, specifier));
       case './scripts/write-build-deployed-at.cjs':

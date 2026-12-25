@@ -96,13 +96,11 @@ function mockDb(rows: Array<Record<string, unknown>> = []): YouProofDb {
 describe('you-proof', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('reserves /you as a claim alias and mirrors homepage thesis', () => {
+  it('reserves /you for the parked claim page and mirrors homepage thesis', () => {
     expect(isReservedUsername(YOU_PROOF_HANDLE)).toBe(true);
     expect(isReservedPublicProfileIdentity(YOU_PROOF_HANDLE)).toBe(false);
     expect(getPublicUrlPolicyEntry('/you')).toMatchObject({
-      action: 'redirect',
-      destination: '/claim',
-      status: 307,
+      action: 'hold',
     });
     expect(YOU_PROOF_FIXTURE).toMatchObject({
       handle: 'you',
