@@ -143,6 +143,7 @@
 /* One footer button shows the brand mark: hover puts a circle over the mark
    only, never a box around the row (Tim, Dec 24, JOV-16959). */
 [data-sidebar-footer-trigger][data-sidebar-footer-logo] {
+  border-width: 0;
   outline: none;
 }
 
@@ -184,6 +185,56 @@
   .sidebar-footer-mark-slot::before {
   opacity: 1;
   box-shadow: 0 0 0 2px var(--color-sidebar-ring);
+}
+
+/* The open rail names Jovie: the wordmark starts on the icon column and the
+   hover circle stretches into a pill around it. Folded, the name does not fit,
+   so the mark stands alone; OV keeps its own mark (JOV-17949). */
+[data-sidebar-footer-logo] .sidebar-footer-mark:has(.sidebar-footer-wordmark) {
+  align-items: center;
+}
+
+[data-sidebar-footer-logo]:has(.sidebar-footer-wordmark)
+  .sidebar-footer-mark-slot {
+  grid-column: 1 / -1;
+  justify-self: start;
+  width: auto;
+}
+
+[data-sidebar-footer-logo]:has(.sidebar-footer-wordmark) .sidebar-o-glyph {
+  display: none;
+}
+
+[data-sidebar-footer-logo]:has(.sidebar-footer-wordmark)
+  .sidebar-footer-mark-slot::before {
+  width: calc(100% + 2 * var(--space-2));
+}
+
+.group[data-collapsible="icon"] [data-sidebar-footer-logo] {
+  grid-template-columns: var(--app-shell-sidebar-icon-size);
+  justify-content: center;
+}
+
+.group[data-collapsible="icon"]
+  [data-sidebar-footer-logo]
+  .sidebar-footer-mark-slot {
+  grid-column: 1;
+  justify-self: center;
+  width: var(--app-shell-sidebar-icon-size);
+}
+
+.group[data-collapsible="icon"] [data-sidebar-footer-logo] .sidebar-o-glyph {
+  display: flex;
+}
+
+.group[data-collapsible="icon"] .sidebar-footer-wordmark {
+  display: none;
+}
+
+.group[data-collapsible="icon"]
+  [data-sidebar-footer-logo]
+  .sidebar-footer-mark-slot::before {
+  width: var(--app-shell-sidebar-row-height);
 }
 
 .sidebar-footer-play-mark {
