@@ -222,7 +222,7 @@ export const MARKETING_PAGE_CONTRACTS = {
     url: APP_ROUTES.PRODUCT_DSP_LINKS,
     job: 'find streaming links for a release and keep the ones that belong',
     proof:
-      'captured Spotify, Apple Music and Deezer rows, the Apple Music suggestion, and the paste form',
+      'captured Spotify, Apple and Deezer rows, the Apple suggestion, and the paste form',
     successEvent: 'visitor opens a found streaming link',
     primaryCta: START_CTA,
   },

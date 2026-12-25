@@ -29,7 +29,7 @@ vi.mock('next/image', () => ({
 }));
 
 describe('DspLinksLanding', () => {
-  it('opens on the found Spotify, Apple Music and Deezer rows', () => {
+  it('opens on the found Spotify, Apple and Deezer rows', () => {
     render(<DspLinksLanding />);
 
     const hero = screen.getByTestId('marketing-section-hero');
@@ -64,7 +64,7 @@ describe('DspLinksLanding', () => {
     ).toHaveAttribute('href', DSP_LINKS_COPY.quietLink.href);
   });
 
-  it('shows the Apple Music suggestion and the paste form', () => {
+  it('shows the Apple suggestion and the paste form', () => {
     render(<DspLinksLanding />);
 
     expect(
@@ -82,15 +82,15 @@ describe('DspLinksLanding', () => {
     ).toHaveAttribute('src', DSP_LINKS_COPY.shots.paste.src);
   });
 
-  it('shows the fan release page and Apple Music in each store', () => {
+  it('shows the listener release page and Apple in each store', () => {
     render(<DspLinksLanding />);
 
     expect(
-      screen.getByRole('heading', { name: DSP_LINKS_COPY.fans.title })
+      screen.getByRole('heading', { name: DSP_LINKS_COPY.listeners.title })
     ).toBeVisible();
     expect(
-      screen.getByRole('img', { name: DSP_LINKS_COPY.shots.fans.alt })
-    ).toHaveAttribute('src', DSP_LINKS_COPY.shots.fans.src);
+      screen.getByRole('img', { name: DSP_LINKS_COPY.shots.listeners.alt })
+    ).toHaveAttribute('src', DSP_LINKS_COPY.shots.listeners.src);
 
     expect(
       screen.getByRole('heading', { name: DSP_LINKS_COPY.country.title })

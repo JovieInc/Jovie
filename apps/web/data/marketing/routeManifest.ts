@@ -843,7 +843,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'Release DSP rows ship on /product/dsp-links',
       notes:
-        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, a capture of the real product on the right: Night Ferry and Slow Weather with the Spotify, Apple Music and Deezer rows Jovie finds. Below: the Apple Music suggestion, the paste form, the fan release page, and Apple Music in the fan’s store. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, a capture of the real product on the right: Night Ferry and Slow Weather with the Spotify, Apple and Deezer rows Jovie finds. Below: the Apple suggestion, the paste form, the listener release page, and Apple in the listener’s store. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.5.0',

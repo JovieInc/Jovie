@@ -89,12 +89,12 @@ export function DspLinksLanding() {
       </MarketingFeatureBeside>
 
       <MarketingFeatureWide
-        headingId='dsp-links-fans-title'
+        headingId='dsp-links-listeners-title'
         owner={OWNER}
-        title={DSP_LINKS_COPY.fans.title}
-        support={DSP_LINKS_COPY.fans.support}
+        title={DSP_LINKS_COPY.listeners.title}
+        support={DSP_LINKS_COPY.listeners.support}
       >
-        <DspLinksShot shot={DSP_LINKS_COPY.shots.fans} />
+        <DspLinksShot shot={DSP_LINKS_COPY.shots.listeners} />
       </MarketingFeatureWide>
 
       <MarketingFeatureWide

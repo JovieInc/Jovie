@@ -61,7 +61,7 @@
   },
   "product-dsp-links": {
     "title": "Streaming links",
-    "description": "Connect Spotify, and Jovie looks for your releases on Apple Music and Deezer.",
+    "description": "Connect Spotify, and Jovie looks for your releases on Apple and Deezer.",
     "metadataBase": {
       "$url": "https://jov.ie/"
     },
@@ -72,7 +72,7 @@
       "type": "website",
       "url": "https://jov.ie/product/dsp-links",
       "title": "Streaming links | Jovie",
-      "description": "Connect Spotify, and Jovie looks for your releases on Apple Music and Deezer.",
+      "description": "Connect Spotify, and Jovie looks for your releases on Apple and Deezer.",
       "siteName": "Jovie",
       "images": [
         {
@@ -85,7 +85,7 @@
     "twitter": {
       "card": "summary_large_image",
       "title": "Streaming links | Jovie",
-      "description": "Connect Spotify, and Jovie looks for your releases on Apple Music and Deezer.",
+      "description": "Connect Spotify, and Jovie looks for your releases on Apple and Deezer.",
       "images": ["https://jov.ie/og/default.png"]
     }
   },
