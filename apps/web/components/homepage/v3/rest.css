@@ -16,3 +16,185 @@
     margin-top: 0;
   }
 }
+
+.home-features {
+  overflow: clip;
+  background: var(--color-bg-base);
+}
+.home-features .marketing-feature-beside {
+  align-items: center;
+}
+.home-features .marketing-feature-section[data-flip] {
+  padding-block: 5rem;
+}
+.home-features .marketing-feature-beside__copy {
+  max-width: 26rem;
+}
+.home-features .marketing-feature-beside__product {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.home-features .marketing-feature-beside__product::before,
+.home-features .marketing-feature-wide__product::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  opacity: 0.13;
+  background: radial-gradient(
+    ellipse,
+    var(--color-accent-blue),
+    transparent 68%
+  );
+  pointer-events: none;
+}
+.home-features [data-flip="false"] .marketing-feature-beside__product::before {
+  /* Shift only the release light toward the cover's teal. */
+  filter: hue-rotate(-32deg);
+}
+.home-phone,
+.home-chart {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid
+    color-mix(in srgb, var(--color-text-primary-token) 16%, transparent);
+}
+.home-phone {
+  width: min(100%, 22.5rem);
+  border-radius: calc(var(--radius-2xl) + var(--radius-3xl));
+}
+.home-phone__screen {
+  position: absolute;
+  inset: -1rem 0 0;
+}
+.home-phone .hv3-capture {
+  border-radius: 0;
+}
+.home-release {
+  height: 43.75rem;
+  background: var(--color-bg-base);
+}
+.home-profile {
+  height: 47.8125rem;
+  background: var(--color-bg-base);
+}
+.home-features .marketing-feature-wide__product {
+  position: relative;
+  container-type: inline-size;
+}
+.home-chart {
+  height: calc(100cqw * 780 / 2880);
+  border-radius: var(--radius-lg);
+}
+.home-chart .home-chart__mobile {
+  display: none;
+}
+.home-claim {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: start center;
+  min-height: 47.5rem;
+  background: var(--hv3-canvas);
+  text-align: center;
+}
+.home-claim .marketing-feature-hero__backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+
+  opacity: 0.54;
+  mask-image:
+    linear-gradient(180deg, transparent, var(--color-accent-blue) 68%),
+    linear-gradient(180deg, var(--color-accent-blue) 68%, transparent);
+  mask-composite: intersect;
+}
+.home-claim .marketing-feature-hero__backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 38%;
+}
+.home-claim__content {
+  margin-top: 10.5rem;
+  width: min(27.5rem, calc(100% - 2.5rem));
+}
+.home-features .marketing-feature-layout .marketing-feature-lede,
+.home-claim.marketing-feature-layout .marketing-feature-lede {
+  margin-block: 0.75rem 0;
+  text-wrap: balance;
+}
+.home-claim .hv3-form {
+  margin-top: 1.5rem;
+}
+.home-claim .hv3-form .hv3-claim {
+  width: 100%;
+  height: 3rem;
+  flex-wrap: nowrap;
+  padding: 0.5rem;
+  gap: 0;
+}
+.home-claim .hv3-form .hv3-claim button {
+  background: var(--hv3-t1);
+  color: var(--hv3-canvas);
+  width: 10rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+@media (max-width: 47.9375rem) {
+  .home-features .marketing-feature-section[data-flip] {
+    padding-block: 6rem 4rem;
+  }
+  .home-features .marketing-feature-grid {
+    row-gap: 2rem;
+    text-align: center;
+    justify-items: center;
+    padding-inline: calc(var(--space-5) - var(--marketing-chrome-margin));
+  }
+  .home-features .marketing-feature-beside__product,
+  .home-features .marketing-feature-wide__product {
+    width: 100%;
+  }
+  .home-phone {
+    width: min(100%, 19.875rem);
+  }
+  .home-release {
+    height: min(37.5rem, calc((100vw - 2.5rem) * 600 / 318));
+  }
+  .home-profile {
+    height: min(42.25rem, calc((100vw - 2.5rem) * 676 / 318));
+  }
+  .home-chart {
+    height: calc(100cqw * 295 / 350);
+  }
+  .home-chart [data-real-capture="audienceDesktop"] {
+    display: none;
+  }
+  .home-chart .home-chart__mobile {
+    display: block;
+    position: absolute;
+    inset: -18% 0 0;
+  }
+  .home-claim {
+    min-height: 35rem;
+  }
+  .home-claim__content {
+    margin-top: 6rem;
+  }
+  .home-claim h2 {
+    max-width: 9em;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 23rem) {
+  .home-claim .hv3-form .hv3-claim button {
+    width: 8rem;
+  }
+  .home-claim .hv3-form .hv3-claim__prefix {
+    padding-left: 0.25rem;
+  }
+}

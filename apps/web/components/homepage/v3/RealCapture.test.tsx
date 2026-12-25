@@ -35,19 +35,26 @@ describe('RealCapture', () => {
       expect(capture.src).toMatch(/\.png(?:\?.*)?$/);
       expect(capture.alt.length).toBeGreaterThan(0);
     }
-    expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
-    expect(HOMEPAGE_REAL_CAPTURES.profile.src).not.toMatch(/tim-white/);
+    expect(HOMEPAGE_REAL_CAPTURES.profileRelease.src).toContain(
+      'demo-artist-profile-release'
+    );
+    expect(HOMEPAGE_REAL_CAPTURES.profileRelease.src).not.toMatch(/tim-white/);
   });
 
   it('names the capture for assistive tech unless a parent already does', async () => {
-    const { container, rerender } = render(<RealCapture capture='profile' />);
+    const { container, rerender } = render(
+      <RealCapture capture='profileRelease' />
+    );
     const image = container.querySelector('img');
-    expect(image).toHaveAttribute('alt', HOMEPAGE_REAL_CAPTURES.profile.alt);
-    expect(image).toHaveAttribute('data-real-capture', 'profile');
+    expect(image).toHaveAttribute(
+      'alt',
+      HOMEPAGE_REAL_CAPTURES.profileRelease.alt
+    );
+    expect(image).toHaveAttribute('data-real-capture', 'profileRelease');
     expect(image).toHaveClass('hv3-capture');
     expect(image).not.toHaveAttribute('sizes');
     expect(image).toHaveAttribute('width', '400');
-    const { width, height } = HOMEPAGE_REAL_CAPTURES.profile;
+    const { width, height } = HOMEPAGE_REAL_CAPTURES.profileRelease;
     expect(image).toHaveAttribute(
       'height',
       String(Math.round((400 * height) / width))

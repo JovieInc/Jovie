@@ -6,55 +6,12 @@ import {
 } from './MarketingCenteredStageHero';
 import './MarketingFeatureLayout.css';
 
-export interface MarketingFeatureBesideProps {
-  readonly headingId: string;
-  readonly owner: string;
-  readonly title: string;
-  readonly support: string;
-  readonly children: ReactNode;
-  /** Product in columns 1 to 7, words in 8 to 12. */
-  readonly flip?: boolean;
-}
-
-/** Beside: words in columns 1 to 5, product in 6 to 12. Flip swaps them. */
-export function MarketingFeatureBeside({
-  headingId,
-  owner,
-  title,
-  support,
-  children,
-  flip = false,
-}: Readonly<MarketingFeatureBesideProps>) {
-  return (
-    <section
-      aria-labelledby={headingId}
-      className='marketing-feature-layout marketing-feature-section'
-      data-accent='ion'
-      data-flip={flip ? 'true' : 'false'}
-      data-marketing-owner={owner}
-      data-marketing-variant={flip ? 'beside-left' : 'beside-right'}
-      data-testid='marketing-section-feature-layout'
-    >
-      <div
-        className='public-container marketing-feature-grid marketing-feature-beside'
-        data-flip={flip ? 'true' : 'false'}
-      >
-        <div className='marketing-feature-beside__copy'>
-          <h2
-            id={headingId}
-            className='marketing-feature-section-title marketing-h1-max-two-lines text-balance text-primary-token'
-          >
-            {title}
-          </h2>
-          <p className='marketing-feature-lede mt-5 text-secondary-token'>
-            {support}
-          </p>
-        </div>
-        <div className='marketing-feature-beside__product'>{children}</div>
-      </div>
-    </section>
-  );
-}
+export {
+  MarketingFeatureBeside,
+  type MarketingFeatureBesideProps,
+  MarketingFeatureWide,
+  type MarketingFeatureWideProps,
+} from './MarketingFeatureLayouts';
 
 export interface MarketingFeatureOverTimeState {
   readonly id: string;
@@ -128,49 +85,6 @@ export function MarketingFeatureOverTime({
             </div>
           ))}
         </div>
-      </div>
-    </section>
-  );
-}
-
-export interface MarketingFeatureWideProps {
-  readonly headingId: string;
-  readonly owner: string;
-  readonly title: string;
-  readonly support: string;
-  readonly children: ReactNode;
-}
-
-/** Wide: words centred, one product under them. */
-export function MarketingFeatureWide({
-  headingId,
-  owner,
-  title,
-  support,
-  children,
-}: Readonly<MarketingFeatureWideProps>) {
-  return (
-    <section
-      aria-labelledby={headingId}
-      className='marketing-feature-layout marketing-feature-section'
-      data-accent='ion'
-      data-marketing-owner={owner}
-      data-marketing-variant='wide-under'
-      data-testid='marketing-section-feature-layout'
-    >
-      <div className='public-container marketing-feature-grid'>
-        <div className='marketing-feature-wide__copy'>
-          <h2
-            id={headingId}
-            className='marketing-feature-section-title marketing-h1-max-two-lines text-balance text-primary-token'
-          >
-            {title}
-          </h2>
-          <p className='marketing-feature-lede mt-5 text-secondary-token'>
-            {support}
-          </p>
-        </div>
-        <div className='marketing-feature-wide__product'>{children}</div>
       </div>
     </section>
   );

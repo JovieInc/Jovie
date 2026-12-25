@@ -164,18 +164,27 @@ export interface MarketingRecipe {
 export const MARKETING_RECIPES: readonly MarketingRecipe[] = [
   // ── homepage (proven — reference: /) ─────────────────────────────────────
   // Tim 2026-11-29: "Make your work easy to find." ICP agnostic (MKT-D16).
-  // Invite-only: the story ends in the role waitlist form, never signup.
+  // The native claim form closes the page while signup is open.
   {
     id: 'homepage',
     label: 'Homepage',
     status: 'proven',
     referenceRoute: '/', // /new is a retired redirect, not a rendered reference
     audience: 'general',
-    // Hero, the jov.ie/you profile, the releases workspace, then the
-    // invitation form. No prices on the page.
-    sectionOrder: ['hero', 'feature-split', 'product-gallery', 'cta'],
+    sectionOrder: [
+      'hero',
+      'feature-split',
+      'feature-split',
+      'product-gallery',
+      'cta',
+    ],
     arc: [
       { beat: 'promise', feeling: HOME.hero.headline, section: 'hero' },
+      {
+        beat: 'proof',
+        feeling: HOME.releases.headline,
+        section: 'feature-split',
+      },
       {
         beat: 'proof',
         feeling: HOME.profile.headline,
@@ -183,16 +192,16 @@ export const MARKETING_RECIPES: readonly MarketingRecipe[] = [
       },
       {
         beat: 'proof',
-        feeling: HOME.releases.headline,
+        feeling: HOME.audience.headline,
         section: 'product-gallery',
       },
-      { beat: 'action', feeling: HOME.invite.headline, section: 'cta' },
+      { beat: 'action', feeling: HOME.claim.headline, section: 'cta' },
     ],
     hierarchy: {
       oneBigIdea: HOME.hero.subhead,
       seeFirst: 'hero',
       second: 'feature-split',
-      third: 'product-gallery',
+      third: 'feature-split',
       emphasisBudget: {
         maxDisplayScaleMoments: 1,
         maxFullBleedBreaks: 1,

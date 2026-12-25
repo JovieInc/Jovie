@@ -164,6 +164,8 @@ export function productEvidenceDeclarationIssue(
  */
 const EDITORIAL_HOME = 'apps/web/components/homepage/HomepageEditorial.tsx';
 
+const HOME_FEATURES = 'apps/web/components/homepage/HomepageSpecSections.tsx';
+
 const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
   // ── Proven recipes ────────────────────────────────────────────────────────
   {
@@ -171,16 +173,32 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     recipeId: 'homepage',
     renderedSections: [
       approvedVariantBinding(EDITORIAL_HOME, 'hero', 'left-none'),
-      approvedVariantBinding(EDITORIAL_HOME, 'feature-split', 'phone-right'),
-      approvedVariantBinding(EDITORIAL_HOME, 'product-gallery', 'release-rail'),
-      approvedVariantBinding(EDITORIAL_HOME, 'cta', 'final-single-claim'),
+      // The wide Audience layout still awaits visual review.
+      approvedVariantBinding(
+        HOME_FEATURES,
+        'feature-split',
+        'phone-right',
+        'release'
+      ),
+      approvedVariantBinding(
+        HOME_FEATURES,
+        'feature-split',
+        'phone-left',
+        'profile'
+      ),
+      approvedVariantBinding(
+        HOME_FEATURES,
+        'product-gallery',
+        'single-stage',
+        'audience'
+      ),
+      approvedVariantBinding(HOME_FEATURES, 'cta', 'final-single-claim'),
     ],
     bindingEvidence: {
       status: 'verified',
-      source:
-        'Tim 2026-11-03 music-line homepage, invite-only close (HomepageEditorial.tsx); homepage-contract render test; marketing-route-health observer on the reviewed head',
+      source: 'JOV-17979 and homepage-contract render test',
       notes:
-        'One source owner for the hero, the profile and releases chapters, and the invitation close. Deployment, visual certification, and Tim Taste remain separate receipts.',
+        'Real product captures with the shared feature layouts. Visual approval remains separate.',
     },
     status: 'active',
     specVersion: '1.5.0',

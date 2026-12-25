@@ -1,5 +1,6 @@
 /** Server-safe canonical projection of marketing shells, sections, and recipes. */
 
+import { FEATURE_SPLIT_OCCURRENCES } from './featureSplitOccurrences';
 import {
   MARKETING_CONTAINER_PEN_CONTRACT_BY_WIDTH,
   MARKETING_PEN_CONTRACT_IDS,
@@ -368,31 +369,7 @@ const SECTION_RESOLUTIONS = {
         },
       ]
     ),
-    occurrenceProofs: [
-      {
-        variantId: 'phone-right',
-        componentPath:
-          'apps/web/components/marketing/artist-profile/ArtistProfileOpinionatedSection.tsx',
-        rootBinding: "sectionVariant='phone-right'",
-      },
-      {
-        variantId: 'phone-right',
-        componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-        rootBinding: "data-marketing-variant='phone-right'",
-      },
-      {
-        variantId: 'phone-left',
-        componentPath:
-          'apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.tsx',
-        rootBinding: "sectionVariant='phone-left'",
-      },
-      {
-        variantId: 'editorial',
-        componentPath:
-          'apps/web/components/homepage/HomepageCertifiedSections.tsx',
-        rootBinding: "data-testid='marketing-section-feature-split'",
-      },
-    ],
+    occurrenceProofs: FEATURE_SPLIT_OCCURRENCES,
   },
   'how-it-works': {
     ...sourceRoot(
@@ -509,6 +486,11 @@ const SECTION_RESOLUTIONS = {
     ],
     occurrenceProofs: [
       {
+        variantId: 'final-single-claim',
+        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
+        rootBinding: "data-marketing-variant='final-single-claim'",
+      },
+      {
         variantId: 'plan-actions',
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
         rootBinding: "data-testid='marketing-section-cta'",
@@ -557,6 +539,11 @@ const SECTION_RESOLUTIONS = {
         MARKETING_PEN_CONTRACT_IDS.section.productGalleryReleaseRail,
     },
     occurrenceProofs: [
+      {
+        variantId: 'single-stage',
+        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
+        rootBinding: "headingId='home-audience'",
+      },
       {
         variantId: 'profile-grid',
         componentPath:

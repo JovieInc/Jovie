@@ -29,3 +29,23 @@ export const HeroAndClose: Story = {
     ),
   },
 };
+
+const longSections = structuredClone(DEFAULT_HOME_SPEC.sections);
+for (const section of longSections) {
+  if (section.section === 'hero') {
+    section.copy.subhead = [section.copy.subhead, section.copy.subhead].join(
+      ' '
+    );
+  }
+}
+
+export const LongContent: Story = { args: { sections: longSections } };
+export const Rtl: Story = {
+  decorators: [
+    Story => (
+      <div dir='rtl'>
+        <Story />
+      </div>
+    ),
+  ],
+};

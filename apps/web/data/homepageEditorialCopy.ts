@@ -36,7 +36,7 @@ export { HOMEPAGE_INVITE_ANCHOR };
  * headline. A published headline that differs wraps naturally.
  */
 /** The release on the real release-page capture (`release-deep-end-phone`). */
-const HOMEPAGE_CAPTURED_RELEASE = 'The Deep End';
+const HOMEPAGE_CAPTURED_RELEASE = 'Night Ferry';
 
 export const HOMEPAGE_EDITORIAL_COPY = {
   seo: {
@@ -64,7 +64,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
   chaptersLabel: 'On this page',
   profile: {
     headline: 'One name. Found everywhere.',
-    body: 'Your profile at jov.ie leads with what matters now: your latest release, your links, and a way for listeners to get updates.',
+    body: 'Your latest release, your shows and your links, at one address.',
     rows: [
       { label: 'Leads with now', value: 'Your newest release, first' },
       { label: 'Every service', value: 'One link to wherever they listen' },
@@ -73,7 +73,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
   },
   releases: {
     headline: 'Every release, ready on day one.',
-    body: 'Your catalog comes in once. Each release gets its own page with listen links for every service, and your profile always leads with the newest one.',
+    body: 'Your catalog comes in once. Each release gets one link, with every service Jovie finds it on.',
     catalogLabel: `${featuredArtistPossessiveTitle(HOMEPAGE_FEATURED_ARTIST)} release catalog in Jovie`,
     releasePageLabel: `The release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
     captions: {
@@ -97,6 +97,10 @@ export const HOMEPAGE_EDITORIAL_COPY = {
    * invitation form, so they apply only to `invite` below. The action label
    * and destination come from the shared claim-profile CTA intent.
    */
+  audience: {
+    headline: 'Watch your audience grow.',
+    body: 'See how many people you have, and how many are new.',
+  },
   claim: {
     chapter: 'claim',
     handleLabel: 'Your handle',
@@ -104,8 +108,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     headline: 'Claim your Jovie profile.',
     // The field is a handle, so the copy asks for one first; matching the
     // right person comes next, inside /start (audit F10, 2026-11-29).
-    subhead:
-      'Start with the handle people type to find you. Your profile is ready when you finish.',
+    subhead: 'Start with the handle people type to find you.',
     steps: [
       {
         title: 'Claim your name',

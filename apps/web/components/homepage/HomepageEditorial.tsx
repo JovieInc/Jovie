@@ -224,7 +224,7 @@ export function HomepageProfileChapter({
           <div className='hv3-bounce' />
           <div className='hv3-rig hv3-rig--profile'>
             <div className='hv3-phone hv3-edge'>
-              <RealCapture capture='profile' />
+              <RealCapture capture='profileRelease' />
             </div>
           </div>
         </div>
@@ -269,7 +269,7 @@ export function HomepageReleasesChapter({
             aria-label={media.catalogLabel}
           >
             <RealCapture
-              capture='releases'
+              capture='catalog'
               decorative
               sizes='(min-width: 1024px) 60vw, 100vw'
             />
@@ -307,60 +307,14 @@ export function HomepageReleasesChapter({
  */
 function ClaimCloseBody({ number }: Readonly<{ number: string }>) {
   const claim = COPY.claim;
-  const intent = getClaimProfileIntent();
+
   return (
     <>
       <ChapterRule index={number} label={claim.chapter} />
       <div className='hv3-invite__inner'>
         <h2 className='hv3-statement text-balance'>{lines(claim.headline)}</h2>
         <p className='hv3-lede hv3-lede--center'>{claim.subhead}</p>
-        <div className='hv3-form'>
-          {/*
-            Native GET: valid handles keep handle=. Display names fail the
-            pattern (reject) so handle=Taylor+Swift never lands. /start also
-            rewrites any poisoned claim+display-name URL to a Spotify search
-            prior (JOV-10127 entry hygiene).
-          */}
-          <form
-            method='get'
-            action={intent.href}
-            data-testid='homepage-claim-entry'
-            className='hv3-claim'
-          >
-            <Input
-              type='hidden'
-              name='starter_prompt'
-              value={CLAIM_PROFILE_STARTER_PROMPT}
-            />
-            <label
-              className='hv3-claim__label'
-              htmlFor='homepage-claim-entry-handle'
-            >
-              {claim.handleLabel}
-            </label>
-            <span className='hv3-claim__prefix' aria-hidden>
-              jov.ie/
-            </span>
-            <Input
-              id='homepage-claim-entry-handle'
-              name='handle'
-              type='text'
-              autoComplete='off'
-              spellCheck={false}
-              maxLength={30}
-              placeholder={claim.handlePlaceholder}
-              aria-label={claim.handleLabel}
-              // Escape hyphen for HTML pattern unicodeSets(v) mode — unescaped
-              // `-` fails compilation and browsers drop the constraint (Seer).
-              // Use a JS expression: JSX string attributes keep `\\` as two
-              // literal backslashes, which then fails under `v` as well.
-              pattern={'[A-Za-z0-9._\\-]{3,30}'}
-            />
-            <Button type='submit' data-testid='homepage-close-cta'>
-              {intent.label}
-            </Button>
-          </form>
-        </div>
+        <HomepageClaimForm />
         <Steps steps={claim.steps} />
       </div>
     </>
@@ -418,20 +372,80 @@ export function HomepageInviteClose({
               {lines(copy.headline)}
             </h2>
             <p className='hv3-lede hv3-lede--center'>{copy.subhead}</p>
-            <div className='hv3-form'>
-              <WaitlistRoleForm
-                presentation='chips'
-                align='center'
-                headingLevel={2}
-                title={copy.headline}
-                roleLabel={invite.roleLabel}
-                submitLabel={invite.action}
-              />
-            </div>
+            <HomepageWaitlistForm title={copy.headline} />
             <Steps steps={invite.steps} />
           </div>
         </>
       )}
     </section>
+  );
+}
+
+export function HomepageWaitlistForm({ title }: Readonly<{ title: string }>) {
+  return (
+    <div className='hv3-form'>
+      <WaitlistRoleForm
+        presentation='chips'
+        align='center'
+        headingLevel={2}
+        title={title}
+        roleLabel={COPY.invite.roleLabel}
+        submitLabel={COPY.invite.action}
+      />
+    </div>
+  );
+}
+
+export function HomepageClaimForm() {
+  const claim = COPY.claim;
+  const intent = getClaimProfileIntent();
+  return (
+    <div className='hv3-form'>
+      {/*
+            Native GET: valid handles keep handle=. Display names fail the
+            pattern (reject) so handle=Taylor+Swift never lands. /start also
+            rewrites any poisoned claim+display-name URL to a Spotify search
+            prior (JOV-10127 entry hygiene).
+          */}
+      <form
+        method='get'
+        action={intent.href}
+        data-testid='homepage-claim-entry'
+        className='hv3-claim'
+      >
+        <Input
+          type='hidden'
+          name='starter_prompt'
+          value={CLAIM_PROFILE_STARTER_PROMPT}
+        />
+        <label
+          className='hv3-claim__label'
+          htmlFor='homepage-claim-entry-handle'
+        >
+          {claim.handleLabel}
+        </label>
+        <span className='hv3-claim__prefix' aria-hidden>
+          jov.ie/
+        </span>
+        <Input
+          id='homepage-claim-entry-handle'
+          name='handle'
+          type='text'
+          autoComplete='off'
+          spellCheck={false}
+          maxLength={30}
+          placeholder={claim.handlePlaceholder}
+          aria-label={claim.handleLabel}
+          // Escape hyphen for HTML pattern unicodeSets(v) mode — unescaped
+          // `-` fails compilation and browsers drop the constraint (Seer).
+          // Use a JS expression: JSX string attributes keep `\\` as two
+          // literal backslashes, which then fails under `v` as well.
+          pattern={'[A-Za-z0-9._\\-]{3,30}'}
+        />
+        <Button type='submit' data-testid='homepage-close-cta'>
+          {intent.label}
+        </Button>
+      </form>
+    </div>
   );
 }

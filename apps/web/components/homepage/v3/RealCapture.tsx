@@ -2,19 +2,7 @@ import { ImageryStage } from '@/components/marketing/ImageryStage';
 import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { cn } from '@/lib/utils';
 
-/**
- * Real captures of the app for the homepage (Tim, 2026-11-29: "lets make sure
- * the maketing pages has truthful screenshots please. the one yo showed me has
- * a mde up interface"). Each image resolves from the screenshot catalog
- * (`lib/screenshots/registry.ts`, `getMarketingExportImage`): the real app, captured by the
- * screenshot workflow on main, on Tim's own account and releases. No drawn
- * replica of the product appears on `/`.
- *
- * The hero uses the release catalog and the shared demo creator's profile,
- * both captured from the real app on main (JOV-17979). Later chapters keep
- * Tim's catalog, his release page, and the template profile (jov.ie/you),
- * which keeps every face off those frames.
- */
+// The homepage uses only the shared demo artist's screenshot catalog.
 const capture = (scenario: string, alt: string) => {
   const image = getMarketingExportImage(scenario);
   return {
@@ -35,17 +23,17 @@ export const HOMEPAGE_REAL_CAPTURES = {
     'demo-artist-profile-release-mobile',
     'Jovie on a phone: the demo creator’s profile, with a release out now.'
   ),
-  releases: capture(
-    'dashboard-releases-desktop',
-    'Jovie on desktop: Tim White’s releases, each live everywhere it streams.'
-  ),
   releasePage: capture(
-    'release-presave-mobile',
-    'The release page for The Deep End on a phone, with every place to listen.'
+    'release-landing-mobile',
+    'Night Ferry and its listening services.'
   ),
-  profile: capture(
-    'template-profile-live-mobile',
-    'A Jovie profile on a phone: your name at jov.ie/you, Get Updates, and your latest release.'
+  audienceDesktop: capture(
+    'audience-overview-desktop',
+    'Audience growth in Jovie on a computer.'
+  ),
+  audienceMobile: capture(
+    'audience-overview-mobile',
+    'Audience growth in Jovie on a phone.'
   ),
 } as const;
 

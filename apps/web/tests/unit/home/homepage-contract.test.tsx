@@ -102,7 +102,13 @@ describe('homepage contract', { timeout: 60_000 }, () => {
       owner: section.getAttribute('data-marketing-owner'),
     }));
 
-    expect(mounted.map(section => section.sectionId)).toEqual(['hero']);
+    expect(mounted.map(section => section.sectionId)).toEqual([
+      'hero',
+      'feature-split',
+      'feature-split',
+      'product-gallery',
+      'cta',
+    ]);
     expect(recipe?.sectionOrder).toContain('hero');
     const bindings = (entry?.renderedSections ?? []).filter(
       (
@@ -110,12 +116,12 @@ describe('homepage contract', { timeout: 60_000 }, () => {
       ): binding is Extract<
         RenderedSectionBinding,
         { kind: 'approved-section' }
-      > => binding.kind === 'approved-section' && binding.sectionId === 'hero'
+      > => binding.kind === 'approved-section'
     );
     expect(mounted).toEqual(
       bindings.map(binding => ({
         sectionId: binding.sectionId,
-        variantId: binding.variantId ?? null,
+        variantId: binding.variantId,
         owner: binding.componentPath,
       }))
     );
@@ -129,7 +135,14 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(h1s).toHaveLength(1);
     expect(h1s[0]).toHaveTextContent('Make your work easy to find.');
     expect(copy.hero.headline).toBe('Make your work easy to find.');
-    expect(screen.queryAllByRole('heading', { level: 2 })).toEqual([]);
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map(node => node.textContent)
+    ).toEqual([
+      copy.releases.headline,
+      copy.profile.headline,
+      copy.audience.headline,
+      copy.claim.headline,
+    ]);
     expect(copy.profile.headline).toBeTruthy();
   });
 
@@ -156,10 +169,11 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     const claim = getClaimProfileIntent();
     const { container } = await renderHomePage();
 
-    // The close form is sections 2-6. This screen's one primary action is
-    // the hero claim.
-    expect(container.querySelectorAll('form')).toHaveLength(0);
-    expect(screen.queryByTestId('homepage-claim-entry')).toBeNull();
+    expect(container.querySelectorAll('form')).toHaveLength(1);
+    expect(screen.getByTestId('homepage-claim-entry')).toHaveAttribute(
+      'action',
+      claim.href
+    );
     const primary = screen.getByTestId('homepage-primary-cta');
     expect(primary).toHaveAttribute('href', claim.href);
     expect(primary).toHaveTextContent(claim.label);
@@ -239,8 +253,21 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(container.textContent).not.toContain('Example creator');
     expect(container.textContent).not.toContain('Slow Weather');
     expect(container.textContent).not.toContain('Tim White');
-    // The profile capture is the template identity: no face on `/`.
-    expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
+    expect(
+      Object.values(HOMEPAGE_REAL_CAPTURES).map(image => image.scenario)
+    ).toEqual([
+      'release-catalog-desktop',
+      'demo-artist-profile-release-mobile',
+      'release-landing-mobile',
+      'audience-overview-desktop',
+      'audience-overview-mobile',
+    ]);
+    expect(
+      sources.some(
+        src =>
+          src.includes('template-profile') || src.includes('release-presave')
+      )
+    ).toBe(false);
   });
 
   it('keeps copy in data and free of em dashes and stock promotion', async () => {

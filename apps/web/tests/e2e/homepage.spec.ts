@@ -121,7 +121,7 @@ test.describe('Homepage', () => {
     );
   });
 
-  test('mounts hero, profile, releases, and the claim close in order', async ({
+  test('mounts hero, releases, profile, audience and the claim close in order', async ({
     page,
   }) => {
     const headings = await page
@@ -129,12 +129,13 @@ test.describe('Homepage', () => {
       .evaluateAll(nodes => nodes.map(node => node.textContent?.trim()));
     expect(headings.filter(Boolean)).toEqual([
       COPY.hero.headline,
-      COPY.profile.headline,
       COPY.releases.headline,
+      COPY.profile.headline,
+      COPY.audience.headline,
       COPY.claim.headline,
     ]);
     await expect(
-      page.getByRole('img', { name: COPY.profile.alt })
+      page.locator('.home-profile [data-real-capture="profileRelease"]')
     ).toBeVisible();
   });
 

@@ -102,8 +102,9 @@ describe('homepage claim actions', { timeout: 60_000 }, () => {
       'Claim your profile'
     );
 
-    // The claim close is sections 2-6, on the stacked child, not this screen.
-    expect(container.querySelector(`#${anchor}`)).toBeNull();
+    expect(container.querySelector(`#${anchor}`)).toContainElement(
+      screen.getByTestId('homepage-claim-entry')
+    );
     expect(container.innerHTML).not.toContain(copy.invite.headline);
   });
 
@@ -116,6 +117,8 @@ describe('homepage claim actions', { timeout: 60_000 }, () => {
     expect(primary).toHaveAttribute('href', `#${anchor}`);
     expect(primary).toHaveTextContent(copy.hero.primaryAction);
     expect(signupEntries(container.innerHTML)).toEqual([]);
-    expect(container.querySelector(`#${anchor}`)).toBeNull();
+    expect(container.querySelector(`#${anchor}`)).toHaveTextContent(
+      copy.invite.headline
+    );
   });
 });
