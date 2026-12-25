@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "ovie-ops-shell",
   "sources": ["apps/web/app/app/(shell)/admin/hud/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

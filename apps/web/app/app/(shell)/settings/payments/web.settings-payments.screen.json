@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "screen.settings.payments",
   "sources": ["apps/web/app/app/(shell)/settings/payments/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

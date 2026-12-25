@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "legal-terms",
   "sources": ["apps/web/app/(dynamic)/legal/terms/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

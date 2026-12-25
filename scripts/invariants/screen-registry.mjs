@@ -29,7 +29,12 @@ const REQUIRED_KEYS = Object.freeze([
   'sources',
   'viewports',
 ]);
-const OPTIONAL_KEYS = Object.freeze(['excluded', 'reason', 'yieldsTo']);
+const OPTIONAL_KEYS = Object.freeze([
+  'excluded',
+  'reason',
+  'yieldsTo',
+  'design',
+]);
 // Only dependency trees and dot-directories (.next, .turbo) are skipped: a
 // declaration anywhere else under apps/ is part of the registry.
 const SKIPPED_DIRS = new Set(['node_modules']);
@@ -142,6 +147,31 @@ function parseScreenDeclaration(path, text) {
     (typeof raw.yieldsTo !== 'string' || raw.yieldsTo === '')
   )
     issues.push(`${path}: yieldsTo must be a screen id`);
+  if (
+    'design' in raw &&
+    !(typeof raw.design === 'string' && raw.design.trim()) &&
+    !(
+      raw.design &&
+      typeof raw.design === 'object' &&
+      !Array.isArray(raw.design) &&
+      Object.keys(raw.design).length > 0 &&
+      Object.entries(raw.design).every(
+        ([file, layout]) =>
+          isStringList(raw.sources) &&
+          raw.sources.some(
+            source =>
+              file === source ||
+              (source.endsWith('/') && file.startsWith(source))
+          ) &&
+          typeof layout === 'string' &&
+          layout.trim()
+      )
+    )
+  ) {
+    issues.push(
+      `${path}: design must name a layout or map source files to layouts`
+    );
+  }
   if (issues.length > 0) return { entry: null, yieldsTo: null, issues };
   const entry = Object.freeze({
     id: raw.id,
@@ -149,6 +179,7 @@ function parseScreenDeclaration(path, text) {
     owner: raw.owner,
     sources: raw.sources,
     viewports: raw.viewports,
+    ...('design' in raw ? { design: raw.design } : {}),
     ...(raw.excluded ? { excluded: true, reason: raw.reason } : {}),
   });
   return { entry, yieldsTo: raw.yieldsTo ?? null, issues };

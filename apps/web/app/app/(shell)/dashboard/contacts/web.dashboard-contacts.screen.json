@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "dashboard-contacts",
   "sources": ["apps/web/app/app/(shell)/dashboard/contacts/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

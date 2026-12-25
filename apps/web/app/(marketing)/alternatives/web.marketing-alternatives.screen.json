@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-alternatives",
   "sources": ["apps/web/app/(marketing)/alternatives/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

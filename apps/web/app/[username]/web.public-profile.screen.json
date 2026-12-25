@@ -8,5 +8,6 @@
     "apps/web/components/features/profile/artist-notifications-cta/",
     "apps/web/components/features/profile/subscribe/"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }
