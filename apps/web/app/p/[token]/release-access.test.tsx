@@ -148,9 +148,12 @@ it('keeps plain requests cached and keyed responses private and script-free', ()
 it('binds a merch preview to the exact card and artist and discards a reset key', async () => {
   mocks.merch = true;
   const id = '11111111-1111-4111-8111-111111111111';
-  await expect(old('first')).rejects.toThrow(
-    '307 /finch/merch/' + id + '?key=first'
-  );
+  await expect(
+    Legacy({
+      params: Promise.resolve({ token: 'first' }),
+      searchParams: Promise.resolve({ utm_source: 'poster', key: 'wrong' }),
+    })
+  ).rejects.toThrow('307 /finch/merch/' + id + '?utm_source=poster&key=first');
   expect(
     JSON.stringify(
       await generateMetadata({ params: Promise.resolve({ token: 'first' }) })

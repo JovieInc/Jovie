@@ -11,3 +11,15 @@ export function releaseRedirect(
   if (key) query.set('key', key);
   return query.size ? path + '?' + query.toString() : path;
 }
+
+export type AliasParams = Record<string, string | string[] | undefined>;
+
+export function aliasAttribution(params?: AliasParams) {
+  const result = new URLSearchParams();
+  for (const [name, value] of Object.entries(params ?? {})) {
+    if (!name.startsWith('utm_') && name !== 'dsp') continue;
+    if (typeof value === 'string') result.append(name, value);
+    else for (const entry of value ?? []) result.append(name, entry);
+  }
+  return result.toString();
+}

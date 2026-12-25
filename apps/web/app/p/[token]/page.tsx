@@ -6,7 +6,11 @@ import { PublicPageShell } from '@/components/site/PublicPageShell';
 import { merchItemPath } from '@/lib/library/item-link';
 import { merchIsOpen } from '@/lib/library/merch-access.server';
 import { releaseIsOpen } from '@/lib/library/release-access.server';
-import { releaseRedirect } from '@/lib/library/release-redirect';
+import {
+  type AliasParams,
+  aliasAttribution,
+  releaseRedirect,
+} from '@/lib/library/release-redirect';
 import { getPrivateAssetSharePageData } from './private-asset-share-page-data';
 import ReleaseAccess, { metadata as accessMetadata } from './release-access';
 
@@ -14,6 +18,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 interface PrivateAssetPageProps {
+  readonly searchParams?: Promise<AliasParams>;
   readonly params: Promise<{ token: string }>;
 }
 
@@ -60,6 +65,7 @@ export async function generateMetadata({
 
 export default async function LibraryAssetPrivateSharePage({
   params,
+  searchParams,
 }: PrivateAssetPageProps) {
   const { token } = await params;
   if (token === 'release-access') {
@@ -82,7 +88,7 @@ export default async function LibraryAssetPrivateSharePage({
       redirect(
         releaseRedirect(
           path,
-          new URLSearchParams(),
+          new URLSearchParams(aliasAttribution(await searchParams)),
           (await merchIsOpen(view.artistHandle, view.assetId))
             ? undefined
             : token
@@ -94,7 +100,7 @@ export default async function LibraryAssetPrivateSharePage({
     redirect(
       releaseRedirect(
         view.smartLinkPath,
-        new URLSearchParams(),
+        new URLSearchParams(aliasAttribution(await searchParams)),
         (await releaseIsOpen(view)) ? undefined : token
       )
     );

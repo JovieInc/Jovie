@@ -103,8 +103,18 @@ it.each([
     });
     try {
       await expect(
-        Page({ params: Promise.resolve({ handle: 'finch', slug: 'old' }) })
-      ).rejects.toThrow(new Error('307 /finch/merch/' + id + suffix));
+        Page({
+          params: Promise.resolve({ handle: 'finch', slug: 'old' }),
+          searchParams: Promise.resolve({ utm_source: 'poster', key: 'wrong' }),
+        })
+      ).rejects.toThrow(
+        new Error(
+          '307 /finch/merch/' +
+            id +
+            '?utm_source=poster' +
+            suffix.replace('?', '&')
+        )
+      );
     } finally {
       state.merch = false;
       state.assetId = 'id';
