@@ -115,6 +115,15 @@ describe('ProfileTabPanes (JOV-17936)', () => {
     expect(lit()).toEqual(['Home']);
   });
 
+  it('lights About when that is the only remaining pane', () => {
+    render(<Harness initialTab='about' tabs={['about']} />);
+    expect(lit()).toEqual(['About']);
+    expect(screen.getByTestId('profile-tab-panes')).toHaveAttribute(
+      'data-pane',
+      'about'
+    );
+  });
+
   it('opens a tab link on that tab, with only it reachable', async () => {
     const { container } = render(<Harness initialTab='about' />);
     await expectNoA11yViolations(container);

@@ -72,9 +72,14 @@ describe('BottomTabBar — tab rendering', () => {
   });
 
   it('hides Music when the profile has no music (JOV-17936)', () => {
-    render(<BottomTabBar {...makeProps({ hasMusic: false })} />);
+    const view = render(<BottomTabBar {...makeProps({ hasMusic: false })} />);
     expect(screen.queryByRole('button', { name: 'Music' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
+    view.unmount();
+    render(
+      <BottomTabBar {...makeProps({ hasMusic: false, hasHome: false })} />
+    );
+    expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
   });
 
   it.each([
