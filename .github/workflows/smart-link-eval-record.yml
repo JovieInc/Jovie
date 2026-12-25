@@ -13,6 +13,7 @@ on:
   pull_request:
     paths:
       - scripts/smart-link-eval/build-corpus.mjs
+      - scripts/smart-link-eval/provider-fetch.mjs
       - scripts/smart-link-eval/provider-retry.mjs
       - .github/workflows/smart-link-eval-record.yml
   workflow_dispatch:
