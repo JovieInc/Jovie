@@ -945,6 +945,7 @@
   "scripts/migration-ledger.test.ts",
   "scripts/mobile-overflow-guard.test.ts",
   "scripts/owned-output-path.test.ts",
+  "scripts/pending-dashboard.test.ts",
   "scripts/performance-auth.test.ts",
   "scripts/performance-batch-queue.test.ts",
   "scripts/performance-budgets-guard.regression-1.test.ts",
