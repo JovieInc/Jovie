@@ -12,10 +12,6 @@ const state = vi.hoisted(() => ({
   capture: vi.fn(),
   work: [] as Promise<unknown>[],
 }));
-vi.mock('server-only', () => ({}));
-vi.mock('@/lib/observability/build-info', () => ({
-  resolveCommitSha: () => 'a'.repeat(40),
-}));
 vi.mock('@/lib/env-server', () => ({
   env: { VERCEL_ENV: 'production', LINEAR_API_KEY: 'fixture' },
 }));

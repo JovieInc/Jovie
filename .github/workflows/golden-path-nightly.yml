@@ -92,22 +92,21 @@ jobs:
           MAIN_SHA: ${{ steps.skip.outputs.main_sha }}
         run: |
           set -euo pipefail
-          source scripts/lib/gh-retry.sh
           live="$(curl -fsS --max-time 12 --retry 2 https://jov.ie/api/health/build-info |
             jq -er '.commitSha | select(type=="string" and test("^[0-9a-f]{40}$"))')"
           [[ "$live" != "$MAIN_SHA" ]] || exit 0
-          run="$(gh_retry api "repos/$REPO/actions/workflows/golden-path.yml/runs?branch=main&head_sha=$live&per_page=10" |
+          run="$(bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api "repos/$REPO/actions/workflows/golden-path.yml/runs?branch=main&head_sha=$live&per_page=10" |
             jq -cer --arg live "$live" 'first(.workflow_runs[] | select(.head_sha==$live and (.event=="push" or .event=="workflow_dispatch")))')"
           [[ "$(jq -r .status <<<"$run")" == completed ]] || exit 0
           run_id="$(jq -er '.id | numbers' <<<"$run")"
-          job="$(gh_retry api "repos/$REPO/actions/runs/$run_id/jobs?filter=latest&per_page=100" |
+          job="$(bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api "repos/$REPO/actions/runs/$run_id/jobs?filter=latest&per_page=100" |
             jq -cer 'first(.jobs[] | select(.name=="Golden Path (manual)"))')"
           fresh_after="$(date -u -d '18 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
           if jq -e --arg cutoff "$fresh_after" '.conclusion=="success" and .completed_at > $cutoff' <<<"$job"; then
             exit 0
           fi
           job_id="$(jq -er '.id | numbers' <<<"$job")"
-          gh_retry api --method POST "repos/$REPO/actions/jobs/$job_id/rerun"
+          bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api --method POST "repos/$REPO/actions/jobs/$job_id/rerun"
 
       - name: File Linear issue when the dispatch fails
         if: ${{ failure() }}

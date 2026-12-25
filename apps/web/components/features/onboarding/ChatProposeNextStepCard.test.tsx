@@ -58,6 +58,21 @@ describe('ChatProposeNextStepCard states', () => {
     resetOnboardingEnrichmentCtaListenersForTests();
   });
 
+  it('offers sign-in without a waitlist or admission promise while checks are undecided', () => {
+    const value = payload('waitlist');
+    const { container } = render(
+      <ChatProposeNextStepCard
+        payload={{
+          ...value,
+          decision: { ...value.decision, rationale: 'signup_undecided' },
+        }}
+        claimHandle='artist'
+      />
+    );
+    expect(container.querySelector('form')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/list|spot|reserve|you.re in/i);
+    expect(trackMock).not.toHaveBeenCalled();
+  });
   it('renders nothing while the model gathers more information', async () => {
     const { container } = render(
       <ChatProposeNextStepCard payload={payload('needs_more_info')} />

@@ -1,9 +1,6 @@
 import 'server-only';
-import { env } from '@/lib/env-server';
-import { resolveHudGithubToken } from '@/lib/github/hud-token.server';
-import { serverFetch } from '@/lib/http/server-fetch';
 import { resolveCommitSha } from '@/lib/observability/build-info';
-import { validateEvidence } from '../../../../scripts/lib/promotion-journey-evidence.mjs';
+import { validateEvidence } from '../../../../scripts/lib/validate-journey-evidence.mjs';
 import { CONE_WORKFLOWS } from './eligibility';
 import type { WorkflowRunRead, WorkflowRunReceipt } from './eligibility.server';
 
@@ -24,29 +21,12 @@ type Row = Record<string, unknown>;
 const missing = { status: 'observed', run: null } as const;
 
 export async function readConeWorkflow(
-  workflowSpec: string
+  workflowSpec: string,
+  request: RequestAction
 ): Promise<WorkflowRunRead> {
-  const owner = env.HUD_GITHUB_OWNER;
-  const repo = env.HUD_GITHUB_REPO;
-  const token = await resolveHudGithubToken();
-  if (!token || !owner || !repo) {
-    return { status: 'unavailable', reason: 'GitHub read is not configured.' };
-  }
-  const repoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
   const [file, jobName] = workflowSpec.split('#', 2);
   const sha = jobName ? resolveCommitSha() : undefined;
   if (jobName && !sha) return missing;
-  const request = (path: string) =>
-    serverFetch(repoUrl + '/actions/' + path, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        Authorization: `Bearer ${token}`,
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-      cache: 'no-store',
-      context: 'Acquisition eligibility workflow run',
-      timeoutMs: 8000,
-    });
   const m2 = workflowSpec === CONE_WORKFLOWS.revenuePath;
   const query =
     'branch=main&' +

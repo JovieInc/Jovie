@@ -14,7 +14,10 @@ import {
   runM2RevenuePathCanary,
 } from '@/lib/canaries/m2-revenue-path';
 import type { CanaryReport } from '@/lib/canaries/public-profile';
+import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
+import { resolveHudGithubToken } from '@/lib/github/hud-token.server';
+import { serverFetch } from '@/lib/http/server-fetch';
 import { resolveCommitSha } from '@/lib/observability/build-info';
 import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
@@ -97,12 +100,34 @@ export const defaultAcquisitionEligibilityDeps: AcquisitionEligibilityDeps = {
     runM2RevenuePathCanary({ baseUrl: PRODUCTION_BASE_URL }),
   readAuthSignupCanary: getAuthSignupOnboardingCanaryStatus,
   readPublicProfileCanary: getPublicProfileCanaryStatus,
-  readWorkflowRun: readConeWorkflow,
+  readWorkflowRun,
   readFunnel: () => getFounderFunnelData('30d'),
   // JOV-8214/JOV-8215 own the upstream receipt. Until it exists, expose the
   // known offer/candidate rail but keep every commerce gate UNKNOWN.
   readCommerceDecision: async () => null,
 };
+
+async function readWorkflowRun(workflowSpec: string): Promise<WorkflowRunRead> {
+  const owner = env.HUD_GITHUB_OWNER;
+  const repo = env.HUD_GITHUB_REPO;
+  const token = await resolveHudGithubToken();
+  if (!token || !owner || !repo) {
+    return { status: 'unavailable', reason: 'GitHub read is not configured.' };
+  }
+  const repoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  const request = (path: string) =>
+    serverFetch(repoUrl + '/actions/' + path, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      cache: 'no-store',
+      context: 'Acquisition eligibility workflow run',
+      timeoutMs: 8000,
+    });
+  return readConeWorkflow(workflowSpec, request);
+}
 
 function errorDetail(_error: unknown): string {
   // Upstream exceptions can embed bearer tokens, provider/customer ids,

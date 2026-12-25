@@ -343,6 +343,8 @@ it('refreshes the deployed job when main differs, never treats dispatch as proof
       *) return 1 ;;
     esac
   }
+  export -f gh
+  export GITHUB_WORKSPACE="$PWD"
   ${step.run}
   `,
     ],
