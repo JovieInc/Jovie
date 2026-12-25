@@ -57,7 +57,7 @@ async function recordedUrlIsrc(direct: CatalogTrack): Promise<string | null> {
     const single = [...codes][0];
     if (singles.length === 1 && codes.size === 1 && single) return single;
     const row = named.length === 1 ? named[0] : undefined;
-    if (!row || row.isrcs.length < 2 || !isAdoptedCatalogTrackUrl(direct.url))
+    if (!row || row.isrcs.length < 2 || !isSpotifyTrackUrl(direct.url))
       return null;
     return confirmedRecordingIsrc(row, musicBrainzBudget());
   } catch {
@@ -111,14 +111,9 @@ export async function confirmedRecordingIsrc(
   return matches.length === 1 ? (matches[0] ?? null) : null;
 }
 
-function isAdoptedCatalogTrackUrl(href: string): boolean {
+function isSpotifyTrackUrl(href: string): boolean {
   const target = catalogUrlTarget(href);
-  return (
-    target?.kind === 'track' &&
-    (target.provider === 'spotify' ||
-      target.provider === 'youtube' ||
-      target.provider === 'tidal')
-  );
+  return target?.provider === 'spotify' && target.kind === 'track';
 }
 
 async function isrcFromCatalogSearch(
