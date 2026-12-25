@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
+import { Logo } from '@/components/atoms/Logo';
 import {
   claimGesture,
   isEditableFocused,
@@ -253,7 +254,21 @@ export function SidebarOPresence({
       >
         <SidebarOPresencePenAccount
           footerRef={footerRef}
-          glyph={glyph}
+          glyph={
+            variant === 'jovie' ? (
+              <>
+                <Logo
+                  variant='word'
+                  size='xs'
+                  className='sidebar-footer-wordmark'
+                  aria-hidden
+                />
+                {glyph}
+              </>
+            ) : (
+              glyph
+            )
+          }
           visiblePlayer={visiblePlayer}
           collapsed={collapsed}
           inert={inert}

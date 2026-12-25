@@ -74,3 +74,49 @@ test('global rail icons never move between screens or modes', async ({
   for (const icons of jovie.slice(1)) expect(icons).toEqual(jovie[0]);
   expect(new Set(firstRows).size).toBe(1);
 });
+
+async function readFooterLogo(page: Page, story: string) {
+  await page.goto(
+    `/iframe.html?id=organisms-unifiedsidebar--${story}&viewMode=story`,
+    { waitUntil: 'domcontentloaded' }
+  );
+  const trigger = page.locator('[data-sidebar-footer-logo]');
+  await expect(trigger).toBeVisible({ timeout: 60_000 });
+  return trigger.evaluate(el => {
+    const root = el.closest('[data-shell-rail-motion="left"]')!;
+    const origin = root.getBoundingClientRect().left;
+    const shown = (node: Element | null) => {
+      const box = node?.getBoundingClientRect();
+      return box?.width ? box : null;
+    };
+    const word = shown(el.querySelector('.sidebar-footer-wordmark'));
+    const mark = shown(el.querySelector('.sidebar-o-glyph'));
+    return {
+      column:
+        Number.parseFloat(
+          getComputedStyle(root).getPropertyValue('--sidebar-width-icon')
+        ) / 2,
+      wordLeft: word ? word.left - origin : null,
+      markCenter: mark ? mark.left + mark.width / 2 - origin : null,
+      brands: el.querySelectorAll('[data-brand-variant]').length,
+    };
+  });
+}
+
+test('footer logo names Jovie open, folds to the mark on the icon column', async ({
+  page,
+}) => {
+  const open = await readFooterLogo(page, 'dashboard');
+  expect(open.markCenter, 'open hides the mark').toBeNull();
+  expect(open.wordLeft, 'open wordmark').not.toBeNull();
+  expect(Math.round(open.wordLeft!)).toBe(Math.round(open.column) - 8);
+
+  const folded = await readFooterLogo(page, 'folded');
+  expect(folded.wordLeft, 'folded hides the wordmark').toBeNull();
+  expect(Math.round(folded.markCenter!)).toBe(Math.round(folded.column));
+
+  const ovie = await readFooterLogo(page, 'operator');
+  expect(ovie.wordLeft, 'Ovie keeps its own mark').toBeNull();
+  expect(ovie.brands).toBe(1);
+  expect(Math.round(ovie.markCenter!)).toBe(Math.round(ovie.column));
+});
