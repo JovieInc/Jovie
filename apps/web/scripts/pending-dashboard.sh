@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Run from apps/web with only the local synthetic auth environment.
+# Use the repository’s loopback-only synthetic auth environment.
 set -euo pipefail
+cd "$(dirname "$0")/.."
 export PORT=3157 DATABASE_URL=postgresql://127.0.0.1:1/noop VERCEL_ENV=development
 export NEXT_PUBLIC_APP_URL="http://127.0.0.1:$PORT"
 export BETTER_AUTH_URL="$NEXT_PUBLIC_APP_URL" NEXT_PUBLIC_BETTER_AUTH_URL="$NEXT_PUBLIC_APP_URL"

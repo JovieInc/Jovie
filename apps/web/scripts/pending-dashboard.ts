@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 import {
   TEST_AUTH_BYPASS_MODE,
@@ -9,7 +10,7 @@ import {
 import { PENDING_ARTIST_ID } from '@/lib/e2e/test-artist-visibility';
 import { expectPendingDashboard } from '../tests/e2e/helpers/golden-path-pending-dashboard';
 
-async function run() {
+export async function runPendingDashboard() {
   const origin = 'http://127.0.0.1:3157';
   const browser = await chromium.launch();
   try {
@@ -35,14 +36,22 @@ async function run() {
     assert.equal(session.persona, 'creator-ready');
     assert.equal(session.userId, PENDING_ARTIST_ID);
     await expectPendingDashboard(context, origin);
-    console.log(
-      'PASS Chromium: signed-in creator-ready artist stayed on /app for five seconds'
-    );
   } finally {
     await browser.close();
   }
 }
-run().catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  runPendingDashboard()
+    .then(() => {
+      console.log(
+        'PASS Chromium: signed-in creator-ready artist stayed on /app for five seconds'
+      );
+    })
+    .catch(error => {
+      console.error(error);
+      process.exitCode = 1;
+    });
+}

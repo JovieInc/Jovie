@@ -33,23 +33,25 @@ export interface GoldenPathBillingContext {
   readonly spotifyArtistId: string;
 }
 
+export interface PaidJourneyContext extends GoldenPathBillingContext {
+  readonly afterPayment: () => Promise<void>;
+}
+
 /** Continue the claimed-profile journey through Stripe and revoked-session return. */
-export async function completeGoldenPathBillingJourney(
-  {
-    appUserId,
-    betterAuthUserId,
-    browser,
-    claimId,
-    conversationId,
-    databaseUrl,
-    email,
-    handle,
-    page,
-    profileId,
-    spotifyArtistId,
-  }: GoldenPathBillingContext,
-  afterPayment: () => Promise<void>
-): Promise<void> {
+export async function completeGoldenPathBillingJourney({
+  afterPayment,
+  appUserId,
+  betterAuthUserId,
+  browser,
+  claimId,
+  conversationId,
+  databaseUrl,
+  email,
+  handle,
+  page,
+  profileId,
+  spotifyArtistId,
+}: PaidJourneyContext): Promise<void> {
   const sql = neon(databaseUrl);
   const runId = [
     process.env.GITHUB_RUN_ID ?? 'local',

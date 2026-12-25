@@ -483,8 +483,7 @@ jobs:
           set -euo pipefail
           changed_files="$(git diff --no-renames --name-only "origin/$BASE_BRANCH...HEAD")"
           if grep -qE '^apps/web/(lib/auth/|app/app/\(shell\)/|lib/onboarding/|scripts/pending-dashboard\.|tests/e2e/helpers/golden-path-pending-dashboard\.|lib/e2e/test-artist-visibility\.)' <<< "$changed_files"; then
-            cd apps/web
-            env -i HOME="$HOME" PATH="$PATH" CI=true PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-}" bash scripts/pending-dashboard.sh
+            env -i HOME="$HOME" PATH="$PATH" CI=true PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-}" bash apps/web/scripts/pending-dashboard.sh
           fi
       - name: Verify onboarding recovery browser behavior
         if: (matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')

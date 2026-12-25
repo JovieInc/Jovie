@@ -486,8 +486,11 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
       initialEmail: email.replace('gp-', 'gp-abandoned-'),
       resendCode: true,
     },
-    // Admit the account through /start, leaving ownership proof outstanding.
-    beforeResponseFulfill: ensureDbUser,
+    // Admit the account without racing the start-route auth gate.
+    // Ownership proof stays outstanding through sign-up and payment.
+    beforeResponseFulfill: async betterAuthUserId => {
+      await ensureDbUser(betterAuthUserId);
+    },
   });
 
   try {
@@ -1223,28 +1226,26 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       ? previewJourneys[track]
       : completeGoldenPathBillingJourney;
     let checkedPayment = false;
-    await completeBilling(
-      {
-        appUserId,
-        betterAuthUserId,
-        browser,
-        claimId,
-        conversationId: String(conversationId),
-        databaseUrl: process.env.DATABASE_URL!,
-        email,
-        handle: uniqueHandle,
-        page,
-        profileId,
-        spotifyArtistId: TEST_SPOTIFY_ARTIST.id,
-      },
-      async () => {
+    await completeBilling({
+      appUserId,
+      betterAuthUserId,
+      browser,
+      claimId,
+      conversationId: String(conversationId),
+      databaseUrl: process.env.DATABASE_URL!,
+      email,
+      handle: uniqueHandle,
+      page,
+      profileId,
+      spotifyArtistId: TEST_SPOTIFY_ARTIST.id,
+      afterPayment: async () => {
         await test.step(
           'Paid artist stays on /app before approval',
           checkPendingArtist
         );
         checkedPayment = true;
-      }
-    );
+      },
+    });
     expect(checkedPayment).toBe(track !== 'controls');
 
     // Publish only after the operator verifies ownership.
