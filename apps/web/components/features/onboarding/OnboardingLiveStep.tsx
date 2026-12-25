@@ -105,7 +105,9 @@ export function OnboardingLiveStep({
                 {copied ? 'Link Copied' : 'Share It'}
               </Button>
               <Button asChild variant='ghost'>
-                <NextLink href={`/${username}`}>Open Page</NextLink>
+                <NextLink href={`/${username}`} prefetch={false}>
+                  Open Page
+                </NextLink>
               </Button>
             </>
           ) : (
