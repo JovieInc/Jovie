@@ -243,7 +243,15 @@ function isUsableResult(
     case 'needs_choice':
       return (
         Array.isArray(body.candidates) &&
-        body.candidates.length > 0 &&
+        body.candidates.some(
+          candidate =>
+            isObject(candidate) &&
+            typeof candidate.name === 'string' &&
+            candidate.name.trim() &&
+            typeof candidate.url === 'string' &&
+            URL.canParse(candidate.url) &&
+            new URL(candidate.url).protocol === 'https:'
+        ) &&
         body.candidates.every(
           candidate => isObject(candidate) && typeof candidate.name === 'string'
         )
