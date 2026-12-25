@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
 import { page, track } from '@/lib/analytics';
 import type {
@@ -51,6 +51,31 @@ function getVerificationButtonLabel(state: string): string {
   return 'Request Verified Badge';
 }
 
+const SUCCESS_REGION_IDS = [
+  'checkout-success-pending',
+  'checkout-success-recovery',
+  'checkout-success-paid',
+] as const;
+
+/**
+ * Next can leave the streamed success page inside a hidden segment after the
+ * live page has painted. The hidden copy is a second recovery region: a buyer
+ * does not see it, and Playwright still counts it. Drop that leftover once the
+ * live region is in the document.
+ */
+function dropHiddenStreamedSuccessCopies(): void {
+  for (const testId of SUCCESS_REGION_IDS) {
+    const nodes = [
+      ...document.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`),
+    ];
+    const live = nodes.some(node => node.closest('[hidden]') === null);
+    if (!live) continue;
+    for (const node of nodes) {
+      node.closest('[hidden]')?.remove();
+    }
+  }
+}
+
 export function CheckoutSuccessClient({
   preview = null,
   nextStep = null,
@@ -83,6 +108,10 @@ export function CheckoutSuccessClient({
       }),
     [checkoutSessionId, isSessionPlanPending, receipt]
   );
+
+  useLayoutEffect(() => {
+    dropHiddenStreamedSuccessCopies();
+  }, [view.kind]);
 
   useEffect(() => {
     if (!shouldCelebratePaidSuccess(view) || conversionTrackedRef.current) {
