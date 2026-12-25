@@ -16,7 +16,7 @@ export interface RuntimeUpdatePillProps {
  * Quiet bottom-corner pill for an available app update. It sits outside the
  * page content so a pending or in-progress update never displaces a route's
  * own loading, empty or populated state. Applying still needs the explicit
- * press (reload on web, restart on desktop).
+ * press. Keep the web action opposite the trailing inspector footer.
  */
 export function RuntimeUpdatePill({
   title,
@@ -29,7 +29,7 @@ export function RuntimeUpdatePill({
     <section
       aria-label='App Updates'
       data-testid='runtime-update-pill'
-      className='pointer-events-none fixed end-4 bottom-4 z-banner'
+      className='pointer-events-none fixed start-4 bottom-4 z-banner lg:start-[calc(var(--app-shell-sidebar-width)+var(--space-4))]'
     >
       <Button
         type='button'

@@ -30,7 +30,7 @@ export function SidebarContextualIndex({
       <SidebarSearchRow search={search} />
       <div className='flex min-h-0 flex-1'>
         <div
-          className='group w-(--sidebar-width-icon) shrink-0'
+          className='group w-(--sidebar-nav-column) shrink-0'
           data-collapsible='icon'
           data-sidebar-contextual-rail='true'
         >

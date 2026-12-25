@@ -10,12 +10,30 @@ interface DesktopUpdateFixtureWindow {
   downloaded?: () => void;
   installs: number;
   electronAPI: unknown;
+  listeners: Set<(state: unknown) => void>;
+  jovieDesktop: unknown;
 }
 
 export async function installDesktopUpdateFixture(page: Page) {
   await page.addInitScript(() => {
     const fixture = window as unknown as DesktopUpdateFixtureWindow;
     fixture.installs = 0;
+    fixture.listeners = new Set();
+    fixture.jovieDesktop = {
+      updates: {
+        getState: async () => ({ state: 'idle' }),
+        onState: (cb: (state: unknown) => void) => {
+          fixture.listeners.add(cb);
+          return () => fixture.listeners.delete(cb);
+        },
+        download: async () => ({ ok: true }),
+        check: async () => ({ ok: true }),
+        install: async () => {
+          fixture.installs++;
+          return { ok: true };
+        },
+      },
+    };
     fixture.electronAPI = {
       platform: 'darwin',
       electronVersion: 'fixture',
@@ -54,6 +72,14 @@ export async function fireDesktopUpdate(
     if (typeof listener !== 'function')
       throw new Error(`the shell never subscribed to update ${name}`);
     listener();
+    for (const send of (window as unknown as DesktopUpdateFixtureWindow)
+      .listeners) {
+      send(
+        name === 'available'
+          ? { state: 'downloading', percent: 50 }
+          : { state: 'ready', version: '1.0.0' }
+      );
+    }
   }, event);
 }
 

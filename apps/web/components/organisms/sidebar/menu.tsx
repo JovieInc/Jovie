@@ -54,9 +54,9 @@ const sidebarMenuButtonVariants = cva(
     'disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50',
     // Menu action spacing
     'group-has-[[data-sidebar=menu-action]]/menu-item:pr-8 group-has-[[data-sidebar=menu-actions]]/menu-item:pr-14',
-    // Collapsed icon mode — gap-0 keeps the icon centered while the label
+    // The open contextual index places icons beside its list. The label
     // collapses underneath it.
-    'group-data-[collapsible=icon]:!w-(--sidebar-width-icon) group-data-[collapsible=icon]:!h-7 group-data-[collapsible=icon]:!px-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0',
+    'group-data-[collapsible=icon]:!h-7 group-data-[collapsible=icon]:!px-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0',
     // Rail-motion staged label exit (JOV-4522): the label stays mounted and
     // collapses on max-width + opacity + 6px drift in lockstep with the rail
     // allocation, so text never pops to display:none at frame one. Non-label
@@ -252,7 +252,7 @@ export const SidebarMenuSkeleton = React.forwardRef<
       data-sidebar='menu-skeleton'
       className={cn(
         'rounded-md h-7 flex gap-2 px-2 items-center transition-[padding,width] duration-normal ease-interactive',
-        'group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:justify-center',
+        'group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:justify-center',
         className
       )}
       {...props}

@@ -4,12 +4,12 @@ import { configureShellNavigation } from './utils/shell-navigation';
 configureShellNavigation();
 
 /**
- * JOV-16959: the global rail icons sit at one x/y on every screen and in both
- * modes. Open, folded and contextual (Tasks) Jovie sidebars must draw each
+ * JOV-16959: the global rail icons sit at one x/y on every screen when visible.
+ * Open and contextual (Tasks) Jovie sidebars must draw each
  * icon at the same point, and every workspace (Jovie and Ovie) shares the same
  * icon column and first row. A layout that moves any icon fails here.
  */
-const JOVIE_SCREENS = ['dashboard', 'folded', 'contextual-index'] as const;
+const JOVIE_SCREENS = ['dashboard', 'contextual-index'] as const;
 const OVIE_SCREENS = ['operator'] as const;
 
 type IconPoints = Record<string, readonly [number, number]>;
@@ -38,15 +38,12 @@ async function readIcons(page: Page, story: string) {
         Math.round(box.top + box.height / 2 - origin.top),
       ];
     }
-    const width = Number.parseFloat(
-      getComputedStyle(root).getPropertyValue('--sidebar-width-icon')
-    );
     const magnifier = root
       .querySelector('[data-sidebar-search-row] svg')
       ?.getBoundingClientRect();
     return {
       icons,
-      column: width / 2,
+      column: 26,
       magnifierX: magnifier
         ? Math.round(magnifier.left + magnifier.width / 2 - origin.left)
         : Number.NaN,
@@ -92,10 +89,7 @@ async function readFooterLogo(page: Page, story: string) {
     const word = shown(el.querySelector('.sidebar-footer-wordmark'));
     const mark = shown(el.querySelector('.sidebar-o-glyph'));
     return {
-      column:
-        Number.parseFloat(
-          getComputedStyle(root).getPropertyValue('--sidebar-width-icon')
-        ) / 2,
+      column: 26,
       wordLeft: word ? word.left - origin : null,
       markCenter: mark ? mark.left + mark.width / 2 - origin : null,
       brands: el.querySelectorAll('[data-brand-variant]').length,
@@ -103,7 +97,7 @@ async function readFooterLogo(page: Page, story: string) {
   });
 }
 
-test('footer logo names Jovie open, folds to the mark on the icon column', async ({
+test('footer logo names Jovie open, leaves no mark when hidden', async ({
   page,
 }) => {
   const open = await readFooterLogo(page, 'dashboard');
@@ -111,9 +105,16 @@ test('footer logo names Jovie open, folds to the mark on the icon column', async
   expect(open.wordLeft, 'open wordmark').not.toBeNull();
   expect(Math.round(open.wordLeft!)).toBe(Math.round(open.column) - 8);
 
-  const folded = await readFooterLogo(page, 'folded');
-  expect(folded.wordLeft, 'folded hides the wordmark').toBeNull();
-  expect(Math.round(folded.markCenter!)).toBe(Math.round(folded.column));
+  await page.goto(
+    '/iframe.html?id=organisms-unifiedsidebar--folded&viewMode=story'
+  );
+  const folded = page.locator('#shell-left-rail');
+  await expect(folded).toHaveAttribute('inert', '');
+  await expect(folded).toBeHidden();
+  await expect(folded.locator('[data-sidebar-footer-logo]')).toBeHidden();
+  await expect(folded.locator('[data-navigation-item-id]:visible')).toHaveCount(
+    0
+  );
 
   const ovie = await readFooterLogo(page, 'operator');
   expect(ovie.wordLeft, 'Ovie keeps its own mark').toBeNull();

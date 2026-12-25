@@ -142,7 +142,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Dashboard: Story = {};
 
-/** Folded: the global icons stay exactly where the open sidebar draws them. */
+/** Folded: no sidebar content or allocation remains. */
 export const Folded: Story = {
   parameters: { sidebarOpen: false },
 };
@@ -231,7 +231,7 @@ function HeaderOwnedCollapsedToggle() {
   return open ? null : (
     <div
       className='absolute z-20 px-2'
-      style={{ left: 'var(--sidebar-width-icon)', top: 'var(--space-2)' }}
+      style={{ left: 'var(--space-2)', top: 'var(--space-2)' }}
     >
       <SidebarCollapseButton />
     </div>
