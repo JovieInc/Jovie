@@ -1,12 +1,10 @@
 import { renderAudienceEventSentence } from '@/lib/audience/activity-grammar';
+import type { AudienceView } from '@/lib/nuqs';
 import { getFallbackName } from '@/lib/utils/audience';
 import { safeDecodeURIComponent } from '@/lib/utils/string-utils';
 import type { AudienceAction, AudienceMember } from '@/types';
 
 export const AUDIENCE_GROWTH_DAYS = 90;
-export const AUDIENCE_RECENT_DAYS = 30;
-export const AUDIENCE_OVERVIEW_PEOPLE_LIMIT = 20;
-
 const MS_PER_DAY = 86_400_000;
 
 export interface AudienceGrowthDay {
@@ -17,14 +15,36 @@ export interface AudienceGrowthDay {
 }
 
 export interface AudienceOverviewSummary {
-  /** Everyone who has left a name or contact (type is not anonymous). */
   readonly peopleCount: number;
-  /** Named people first seen in the last AUDIENCE_RECENT_DAYS days. */
-  readonly recentPeopleCount: number;
-  /** Visitors who have not left a name. */
-  readonly anonymousCount: number;
-  /** Cumulative named people per day, oldest first, ending at peopleCount. */
+  readonly baseline: number;
   readonly growth: readonly number[];
+  readonly nowMs: number;
+  readonly counts: Record<AudienceView, number>;
+}
+
+export function summarizeAudience(
+  buckets: readonly { type: string; day: string | null; count: number }[],
+  view: AudienceView,
+  nowMs: number
+): AudienceOverviewSummary {
+  const counts = { identified: 0, all: 0, anonymous: 0, contacts: 0 };
+  const daily: AudienceGrowthDay[] = [];
+  let baseline = 0;
+  for (const { type, day, count } of buckets) {
+    const identified = type !== 'anonymous';
+    const contact = type === 'email' || type === 'sms';
+    counts.all += count;
+    counts[identified ? 'identified' : 'anonymous'] += count;
+    if (contact) counts.contacts += count;
+    if (view === 'contacts' && !contact) continue;
+    if (view === 'identified' && !identified) continue;
+    if (view === 'anonymous' && identified) continue;
+    if (day) daily.push({ day, count });
+    else baseline += count;
+  }
+  const peopleCount = counts[view];
+  const growth = buildCumulativeGrowth(daily, peopleCount, nowMs);
+  return { counts, peopleCount, baseline, nowMs, growth };
 }
 
 function utcDayKey(ms: number): string {
@@ -49,7 +69,7 @@ export function buildCumulativeGrowth(
   const counts = new Map<string, number>();
   let inWindow = 0;
   for (const { day, count } of daily) {
-    if (day < firstKey || count <= 0) continue;
+    if (day < firstKey || day > utcDayKey(nowMs) || count <= 0) continue;
     counts.set(day, (counts.get(day) ?? 0) + count);
     inWindow += count;
   }
@@ -71,12 +91,12 @@ export function audiencePeopleNoun(count: number): string {
 /** One sentence that explains the headline number. */
 export function describeAudienceGrowth(recentPeopleCount: number): string {
   if (recentPeopleCount <= 0) {
-    return `Nobody new in the last ${AUDIENCE_RECENT_DAYS} days.`;
+    return `Nobody new in the last ${AUDIENCE_GROWTH_DAYS} days.`;
   }
   if (recentPeopleCount === 1) {
-    return `1 person joined in the last ${AUDIENCE_RECENT_DAYS} days.`;
+    return `1 person first visited in the last ${AUDIENCE_GROWTH_DAYS} days.`;
   }
-  return `${formatAudienceCount(recentPeopleCount)} joined in the last ${AUDIENCE_RECENT_DAYS} days.`;
+  return `${formatAudienceCount(recentPeopleCount)} first visited in the last ${AUDIENCE_GROWTH_DAYS} days.`;
 }
 
 /** The quiet closing line for visitors without a name. */
@@ -104,12 +124,35 @@ export function describeAudienceLastAction(
   action: AudienceAction | undefined
 ): string | null {
   if (!action) return null;
+  if (action.eventType === 'subscription_created') return 'Joined your list';
+  if (action.eventType === 'tour_date_checked_out' && action.objectLabel) {
+    const title = action.objectLabel.replace(
+      /, (\d{1,2}) ([A-Za-z]{3})$/,
+      ', $2 $1'
+    );
+    return `Opened tickets for ${title}`;
+  }
   const rendered = renderAudienceEventSentence(action);
   if (rendered.kind !== 'sentence') return null;
   if (action.eventType === 'profile_visited') return 'Visited your profile';
   const isLegacy = rendered.icon === 'Sparkles';
+  if (
+    !isLegacy &&
+    (action.eventType === 'link_clicked' ||
+      action.eventType === 'content_checked_out')
+  ) {
+    const platform =
+      rendered.tokens.find(part => part.kind === 'platform')?.label ??
+      action.platform?.trim();
+    const title = action.objectLabel?.trim();
+    const object =
+      title && !/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(title) ? title : 'a link';
+    if (platform)
+      return `Tapped ${object} on ${platform.toLowerCase() === 'spotify' ? 'Spotify' : platform}`;
+    return `Tapped ${object}`;
+  }
   const text = isLegacy
-    ? (action.label?.trim() ?? '')
+    ? ''
     : rendered.tokens
         .filter(part => part.kind !== 'actor')
         .map(part =>
