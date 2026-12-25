@@ -46,7 +46,14 @@ test('Profile leaves room for Beatport and aligns its heading on phones', async 
   const workspace = page.getByTestId('presence-connections-render-fixture');
   const table = workspace.getByRole('table');
   const platform = table.getByText('Beatport', { exact: true }).first();
+  const heading = table.getByText('Profile', { exact: true });
+  await expect(heading).toBeVisible();
   await expect(platform).toBeVisible();
+  const identity = table
+    .locator('[data-table-cell-content="stable"]')
+    .filter({ has: page.getByText('Beatport', { exact: true }) })
+    .first();
+  await expect(identity).toHaveCSS('display', 'flex');
   await page.evaluate(() => document.fonts.ready);
   const { fits, edge } = await platform.evaluate(node => {
     const label = node.closest('[data-testid="presence-page-identity"]');
@@ -60,7 +67,6 @@ test('Profile leaves room for Beatport and aligns its heading on phones', async 
     };
   });
   expect(fits).toBe(true);
-  const heading = table.getByText('Profile', { exact: true });
   const left = await heading.evaluate(
     node => node.getBoundingClientRect().left
   );

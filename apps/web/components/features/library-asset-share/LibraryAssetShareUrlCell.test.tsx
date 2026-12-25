@@ -9,6 +9,8 @@ import { LibraryAssetShareUrlCell } from './LibraryAssetShareUrlCell';
 const asset = {
   id: 'release-1',
   title: 'Take Me Over',
+  smartLinkPath: '/tim/take-me-over',
+  profileVisibility: 'hidden',
 } as LibraryReleaseAsset;
 
 const share = {
@@ -43,7 +45,9 @@ describe('LibraryAssetShareUrlCell', () => {
     ).toHaveFocus();
     await user.keyboard('{Enter}');
     document.body.removeEventListener('click', onRowClick);
-    expect(write).toHaveBeenCalledWith(share.shareUrl);
+    expect(write).toHaveBeenCalledWith(
+      'https://jov.ie/tim/take-me-over?key=token-1'
+    );
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
@@ -72,12 +76,14 @@ describe('LibraryAssetShareUrlCell', () => {
       <LibraryAssetShareUrlCell asset={asset} share={share} />
     );
 
-    expect(screen.getByText('jov.ie/p/token-1')).toBeInTheDocument();
+    expect(screen.getByText('jov.ie/tim/take-me-over')).toBeInTheDocument();
     await user.click(
       screen.getByRole('button', { name: 'Copy share URL for Take Me Over' })
     );
 
-    expect(writeText).toHaveBeenCalledWith('https://jov.ie/p/token-1');
+    expect(writeText).toHaveBeenCalledWith(
+      'https://jov.ie/tim/take-me-over?key=token-1'
+    );
     expect(onRowClick).not.toHaveBeenCalled();
     document.body.removeEventListener('click', onRowClick);
     const copied = screen.getByRole('button', { name: 'Copied share URL' });
@@ -105,6 +111,11 @@ describe('LibraryAssetShareUrlCell', () => {
         asset={{
           ...asset,
           status: 'released',
+          approvalStatus: 'approved',
+          profileVisibility: 'visible',
+          releaseDate: '2001-01-01',
+          artworkUrl: 'https://example.org/cover',
+          providerCount: 1,
           smartLinkPath: '/tim/take-me-over',
         }}
         share={share}
@@ -146,7 +157,10 @@ describe('LibraryAssetShareUrlCell', () => {
       .spyOn(navigator.clipboard, 'writeText')
       .mockResolvedValue(undefined);
     const { container } = render(
-      <LibraryAssetShareUrlCell asset={asset} share={null} />
+      <LibraryAssetShareUrlCell
+        asset={{ ...asset, smartLinkPath: '' }}
+        share={null}
+      />
     );
 
     expect(screen.getByText('—')).toBeInTheDocument();
@@ -161,11 +175,15 @@ describe('LibraryAssetShareUrlCell', () => {
   });
 
   it('truncates a long URL and stays axe-clean right to left', async () => {
-    const longUrl = `https://jov.ie/p/${'midnight-drive-extended-'.repeat(6)}token`;
+    const longUrl = `https://jov.ie/tim/${'midnight-drive-extended-'.repeat(6)}token`;
     const { container } = render(
       <div dir='rtl' lang='ar' className='w-48'>
         <LibraryAssetShareUrlCell
-          asset={{ ...asset, title: 'منتصف الليل' }}
+          asset={{
+            ...asset,
+            smartLinkPath: new URL(longUrl).pathname,
+            title: 'منتصف الليل',
+          }}
           share={{ ...share, shareUrl: longUrl }}
         />
       </div>

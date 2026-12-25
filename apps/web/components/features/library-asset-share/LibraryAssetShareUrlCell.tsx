@@ -2,12 +2,20 @@
 
 import { Button, IconButton } from '@jovie/ui';
 import { Check, Copy } from 'lucide-react';
-import { type MouseEvent, useCallback, useState } from 'react';
+import {
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
+import { artistCopyUrl } from '@/lib/library/artist-copy';
 import {
   formatLibraryAssetShareDisplayUrl,
   type LibraryAssetShareViewModel,
 } from '@/lib/library/asset-share';
+import { releaseItemLink } from '@/lib/library/item-link';
 import { resolvePrimaryShareTarget } from '@/lib/library/share-targets';
 import { cn } from '@/lib/utils';
 
@@ -21,28 +29,35 @@ export function LibraryAssetShareUrlCell({
   readonly share?: LibraryAssetShareViewModel | null;
 }) {
   const [copied, setCopied] = useState(false);
-  // The work's live address: its smart link when released, else its share page.
-  const shareUrl =
-    resolvePrimaryShareTarget({ ...asset, share: share ?? null })?.url ??
-    (iconOnly ? '' : (share?.shareUrl ?? ''));
-  const displayUrl = shareUrl
-    ? formatLibraryAssetShareDisplayUrl(shareUrl)
-    : '—';
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const item = useMemo(
+    () => ({ ...asset, share: share ?? asset.share }),
+    [asset, share]
+  );
+  const shareUrl = resolvePrimaryShareTarget(item)?.url;
+  const display = releaseItemLink(item)?.plain ?? shareUrl;
+  const canCopy = Boolean(shareUrl || (display && asset.profileId));
+  const displayUrl = display ? formatLibraryAssetShareDisplayUrl(display) : '—';
 
   const handleCopy = useCallback(
     async (event: MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
-      if (!shareUrl) return;
+      if (!canCopy) return;
 
       try {
-        await navigator.clipboard.writeText(shareUrl);
+        await navigator.clipboard.writeText(
+          shareUrl ?? (await artistCopyUrl(item))
+        );
         setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
       } catch {
         setCopied(false);
       }
     },
-    [shareUrl]
+    [shareUrl, canCopy, item]
   );
 
   const label = copied
@@ -56,7 +71,7 @@ export function LibraryAssetShareUrlCell({
   if (iconOnly) {
     return (
       <div data-testid={`library-share-url-cell-${asset.id}`}>
-        {shareUrl ? (
+        {canCopy ? (
           <IconButton
             type='button'
             size='xs'
@@ -87,7 +102,7 @@ export function LibraryAssetShareUrlCell({
         onClick={event => {
           handleCopy(event).catch(() => {});
         }}
-        disabled={!shareUrl}
+        disabled={!canCopy}
         aria-label={label}
         data-testid={`library-share-url-copy-${asset.id}`}
         className={cn(

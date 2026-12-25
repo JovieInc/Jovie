@@ -1001,11 +1001,7 @@ describe('LibrarySurface', () => {
 
   it('copies the canonical share URL from the drawer overflow menu', async () => {
     const user = userEvent.setup();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
 
     renderLibrary([
       buildAsset({
@@ -1034,7 +1030,9 @@ describe('LibrarySurface', () => {
       screen.getByRole('menuitem', { name: 'Copy › Share Link' })
     );
 
-    expect(writeText).toHaveBeenCalledWith('https://jov.ie/p/token-1');
+    expect(writeText).toHaveBeenCalledWith(
+      'https://jov.ie/tim/take-me-over?key=token-1'
+    );
   });
 
   it.each([false, true, 'ovie'] as const)(
@@ -1476,7 +1474,9 @@ describe('LibrarySurface', () => {
     expect(
       drawer.queryByText('Public Page', { exact: true })
     ).not.toBeInTheDocument();
-    expect(presentation.getByText('Hidden from profile')).toBeInTheDocument();
+    expect(
+      presentation.getByText('Only people with the key can open it')
+    ).toBeInTheDocument();
     expect(presentation.getByText('Listen')).toBeInTheDocument();
     // Destinations render once, as their own section, not also as a row.
     expect(presentation.queryByText('Destinations')).not.toBeInTheDocument();
@@ -1655,7 +1655,7 @@ describe('LibrarySurface', () => {
     drawer.getByRole('tabpanel').scrollTop = 500;
     expect(
       drawer.getByTestId('library-asset-share-url-release-a')
-    ).toHaveTextContent('jov.ie/p/private-a');
+    ).toHaveTextContent('jov.ie/tim/take-me-over');
     await user.click(
       drawer.getByRole('button', { name: 'Share link actions for Release A' })
     );

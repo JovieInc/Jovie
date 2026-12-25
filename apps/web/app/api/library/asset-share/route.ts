@@ -16,6 +16,7 @@ import {
   getLibraryAssetShareForAsset,
   updateLibraryAssetShareVisibility,
 } from '@/lib/library/asset-share.server';
+import { releaseIsOpen } from '@/lib/library/release-access.server';
 
 export const runtime = 'nodejs';
 
@@ -26,7 +27,10 @@ export async function PATCH(request: NextRequest) {
   return runLibraryAssetShareMutation({
     request,
     clerkUserId,
-    schema: libraryAssetShareVisibilitySchema,
+    schema: libraryAssetShareVisibilitySchema.refine(
+      data => data.itemKind !== 'release',
+      'Use profile visibility for releases'
+    ),
     route: '/api/library/asset-share',
     captureMessage: 'Library asset share visibility update failed',
     errorMessage: 'Failed to update asset share settings',
@@ -61,7 +65,7 @@ export async function POST(request: NextRequest) {
     mutate: async (data, artistHandle) => {
       const { profileId, assetId, itemKind, title, smartLinkPath } = data;
 
-      return ensureLibraryAssetShareSettings({
+      const share = await ensureLibraryAssetShareSettings({
         creatorProfileId: profileId,
         assetId,
         itemKind,
@@ -69,6 +73,11 @@ export async function POST(request: NextRequest) {
         artistHandle,
         smartLinkPath,
       });
+      if (itemKind !== 'release') return share;
+      return {
+        ...share,
+        openToEveryone: await releaseIsOpen({ assetId, artistHandle }),
+      };
     },
   });
 }

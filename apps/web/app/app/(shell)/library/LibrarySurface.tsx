@@ -157,6 +157,7 @@ import {
 } from '@/lib/library/approval-status';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import type { LibraryMerchProductOption } from '@/lib/library/graph-types';
+import { releaseLinkBlocker } from '@/lib/library/item-link';
 import {
   LIBRARY_LIFECYCLE_STAGES,
   LIBRARY_STAGE_LABELS,
@@ -168,7 +169,6 @@ import {
   type LibraryPostReleaseBundle,
   type LibraryPresenceFindingView,
 } from '@/lib/library/post-release-types';
-import { updateLibraryProfileVisibility } from '@/lib/library/profile-visibility/client-mutations';
 import { releaseStatusDotClasses } from '@/lib/library/release-status';
 import type { LibraryRelationshipView } from '@/lib/library/track-drawer-types';
 import type { WorkLaunchSummary } from '@/lib/library/work-actions';
@@ -253,6 +253,7 @@ import {
 } from './library-text-search';
 import { RightsholdersList } from './PostReleasePanel';
 import { useLibraryReviewGestures } from './use-library-review-gestures';
+import { useLibraryVisibility } from './useLibraryVisibility';
 import { WorkInspectorDocumentsAndActivity } from './WorkInspectorDocumentsAndActivity';
 import {
   YouTubeMerchRelationshipEditor,
@@ -2160,6 +2161,8 @@ function AssetDrawer({
   postReleaseBundle,
   onApprovalStatusChange,
   onShareChange,
+  onVisibilityChange,
+  savingVisibility,
 }: {
   readonly asset: LibraryReleaseAsset | null;
   readonly open: boolean;
@@ -2185,6 +2188,10 @@ function AssetDrawer({
     asset: LibraryReleaseAsset,
     approvalStatus: LibraryApprovalStatus
   ) => Promise<void>;
+  readonly savingVisibility: ReadonlySet<string>;
+  readonly onVisibilityChange: ReturnType<
+    typeof useLibraryVisibility
+  >['changeVisibility'];
   readonly onShareChange: (
     assetId: string,
     share: LibraryAssetShareViewModel
@@ -2619,24 +2626,58 @@ function AssetDrawer({
                   </dl>
                   {presentation && !isDocument ? (
                     <dl data-testid='work-inspector-presentation'>
-                      {!isMerch ? (
+                      {workKind === 'release' ? (
                         <MetadataRow
                           label='Link Access'
                           value={
-                            current.share
-                              ? capitalizeFirst(current.share.visibility)
-                              : 'Unknown'
+                            <div>
+                              <select
+                                aria-label='Link Access'
+                                disabled={
+                                  !profileId || savingVisibility.has(current.id)
+                                }
+                                value={current.profileVisibility}
+                                onChange={event => {
+                                  void onVisibilityChange(
+                                    current,
+                                    event.target.value === 'visible'
+                                      ? 'visible'
+                                      : 'hidden'
+                                  );
+                                }}
+                              >
+                                <option value='hidden'>Private</option>
+                                <option value='visible'>Public</option>
+                              </select>
+                              <p className='system-b-library-meta-text text-secondary-token'>
+                                {releaseLinkBlocker(current) ??
+                                  'Anyone can open it'}
+                              </p>
+                            </div>
                           }
                         />
-                      ) : null}
-                      <MetadataRow
-                        label='Profile'
-                        value={
-                          presentation.profileVisibility === 'visible'
-                            ? 'Shown on profile'
-                            : 'Hidden from profile'
-                        }
-                      />
+                      ) : (
+                        <>
+                          {!isMerch ? (
+                            <MetadataRow
+                              label='Link Access'
+                              value={
+                                current.share
+                                  ? capitalizeFirst(current.share.visibility)
+                                  : 'Unknown'
+                              }
+                            />
+                          ) : null}
+                          <MetadataRow
+                            label='Profile'
+                            value={
+                              presentation.profileVisibility === 'visible'
+                                ? 'Shown on profile'
+                                : 'Hidden from profile'
+                            }
+                          />
+                        </>
+                      )}
                       <MetadataRow
                         label='Page Action'
                         value={presentation.primaryVisitorAction}
@@ -2862,12 +2903,8 @@ export function LibrarySurface({
   const [approvalSavingIds, setApprovalSavingIds] = useState<
     ReadonlySet<string>
   >(() => new Set());
-  const [profileVisibilityOverrides, setProfileVisibilityOverrides] = useState<
-    Record<string, LibraryReleaseAsset['profileVisibility']>
-  >({});
-  const [profileVisibilitySavingIds, setProfileVisibilitySavingIds] = useState<
-    ReadonlySet<string>
-  >(() => new Set());
+  const { visibilityOverrides, savingVisibilityIds, changeVisibility } =
+    useLibraryVisibility(profileId);
   const [lifecycleStatusOverrides, setLifecycleStatusOverrides] = useState<
     Record<string, NonNullable<LibraryReleaseAsset['lifecycleStatus']>>
   >({});
@@ -2962,7 +2999,7 @@ export function LibrarySurface({
         const approvalStatus =
           approvalStatusOverrides[asset.id] ?? asset.approvalStatus;
         const profileVisibility =
-          profileVisibilityOverrides[asset.id] ?? asset.profileVisibility;
+          visibilityOverrides[asset.id] ?? asset.profileVisibility;
         const lifecycleStatus =
           lifecycleStatusOverrides[asset.id] ??
           asset.lifecycleStatus ??
@@ -3002,7 +3039,7 @@ export function LibrarySurface({
       lifecycleStatusOverrides,
       merchProducts,
       postReleaseBundle,
-      profileVisibilityOverrides,
+      visibilityOverrides,
       relationships,
       shareOverrides,
     ]
@@ -3346,47 +3383,6 @@ export function LibrarySurface({
     return () => globalThis.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const handleProfileVisibilityChange = useCallback(
-    async (
-      asset: LibraryReleaseAsset,
-      profileVisibility: LibraryReleaseAsset['profileVisibility']
-    ) => {
-      if (!profileId || profileVisibility === asset.profileVisibility) {
-        return;
-      }
-
-      setProfileVisibilitySavingIds(previous =>
-        new Set(previous).add(asset.id)
-      );
-      setProfileVisibilityOverrides(previous => ({
-        ...previous,
-        [asset.id]: profileVisibility,
-      }));
-
-      try {
-        await updateLibraryProfileVisibility({
-          profileId,
-          assetId: asset.id,
-          itemKind: getLibraryItemKind(asset),
-          profileVisibility,
-        });
-      } catch {
-        toast.error('Unable to update profile visibility right now');
-        setProfileVisibilityOverrides(previous => ({
-          ...previous,
-          [asset.id]: asset.profileVisibility,
-        }));
-      } finally {
-        setProfileVisibilitySavingIds(previous => {
-          const next = new Set(previous);
-          next.delete(asset.id);
-          return next;
-        });
-      }
-    },
-    [profileId]
-  );
-
   const handleLifecycleChange = useCallback(
     async (
       asset: LibraryReleaseAsset,
@@ -3465,8 +3461,8 @@ export function LibrarySurface({
           isApprovalSaving: approvalSavingIds.has(asset.id),
           profileVisibility: {
             value: asset.profileVisibility,
-            isSaving: profileVisibilitySavingIds.has(asset.id),
-            onChange: handleProfileVisibilityChange,
+            isSaving: savingVisibilityIds.has(asset.id),
+            onChange: changeVisibility,
           },
           lifecycle: {
             value: asset.lifecycleStatus ?? 'active',
@@ -3483,12 +3479,12 @@ export function LibrarySurface({
       handleAskJovie,
       handleApprovalStatusChange,
       handleLifecycleChange,
-      handleProfileVisibilityChange,
+      changeVisibility,
       handleTogglePreview,
       lifecycleSavingIds,
       playingPreviewId,
       profileId,
-      profileVisibilitySavingIds,
+      savingVisibilityIds,
     ]
   );
 
@@ -3687,6 +3683,8 @@ export function LibrarySurface({
           relationships={relationships}
           postReleaseBundle={postReleaseBundle}
           onApprovalStatusChange={handleApprovalStatusChange}
+          onVisibilityChange={changeVisibility}
+          savingVisibility={savingVisibilityIds}
           onShareChange={handleShareChange}
         />
       </MediaViewer.LibraryMediaViewerScope>
@@ -3703,6 +3701,8 @@ export function LibrarySurface({
       handleArtworkUploaded,
       handleAudioUploaded,
       handleShareChange,
+      changeVisibility,
+      savingVisibilityIds,
       handleTogglePreview,
       mediaViewer.open,
       playingPreviewId,

@@ -1,19 +1,7 @@
-/**
- * Share targets: the things a creator can share from one library row.
- *
- * A row shares what the read model actually carries for it, never an invented
- * slot: the release's smart link, its share page (public or private), its
- * artwork and its video. Jovie-hosted pages are `trackable`, so share menus can
- * offer the channel → placement UTM picker for them; a raw file URL is copied
- * as is, since UTM params on a CDN file attribute nothing.
- *
- * Every URL is the live address of the work, so a copied link always opens its
- * latest form.
- */
-
+/** Campaign destinations are always plain. Only artist Copy can include a key. */
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { isLibraryTakeAsset } from '@/app/app/(shell)/library/library-take-assets';
-import { BASE_URL } from '@/constants/app';
+import { releaseItemLink } from './item-link';
 
 export type ShareTargetKind = 'smart_link' | 'share_page' | 'artwork' | 'video';
 
@@ -53,17 +41,8 @@ function isReleaseLike(asset: ShareTargetAsset): boolean {
   return asset.itemKind === undefined || asset.itemKind === 'release';
 }
 
-/**
- * Public smart link for a released release; null otherwise. A release hidden
- * from the profile offers none. The share drop's own private setting governs
- * its token page, not the smart link, so that page is offered beside it.
- */
 export function resolveSmartLinkUrl(asset: ShareTargetAsset): string | null {
-  if (!isReleaseLike(asset) || asset.status !== 'released') return null;
-  if (asset.profileVisibility === 'hidden') return null;
-  const path = asset.smartLinkPath;
-  if (!path?.startsWith('/') || path.startsWith('/app')) return null;
-  return new URL(path, BASE_URL).toString();
+  return releaseItemLink(asset)?.plain ?? null;
 }
 
 /**
@@ -88,7 +67,7 @@ export function resolveShareTargets(
 
   const share = asset.share;
   const shareUrl = share?.tokenRevokedAt ? null : share?.shareUrl;
-  if (share && shareUrl && shareUrl !== smartLinkUrl) {
+  if (!isReleaseLike(asset) && share && shareUrl && shareUrl !== smartLinkUrl) {
     const isPublic = share.visibility === 'public';
     targets.push({
       kind: 'share_page',
@@ -125,6 +104,12 @@ export function resolveShareTargets(
 export function resolvePrimaryShareTarget(
   asset: ShareTargetAsset
 ): ShareTarget | null {
+  if (isReleaseLike(asset)) {
+    const url = releaseItemLink(asset)?.copy;
+    return url
+      ? { kind: 'smart_link', label: 'Smart Link', url, trackable: false }
+      : null;
+  }
   return (
     resolveShareTargets(asset).find(
       target => target.kind === 'smart_link' || target.kind === 'share_page'

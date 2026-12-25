@@ -32,7 +32,7 @@ function buildAsset(
     id: 'release-1',
     title: 'Take Me Over',
     artist: 'Tim White',
-    artworkUrl: null,
+    artworkUrl: 'https://example.org/cover',
     previewUrl: null,
     videoUrl: null,
     waveformSeed: 17,
@@ -40,7 +40,7 @@ function buildAsset(
     releaseDate: '2026-04-28T00:00:00.000Z',
     releaseType: 'single',
     status: 'released',
-    approvalStatus: 'draft',
+    approvalStatus: 'approved',
     profileVisibility: 'visible',
     trackCount: 1,
     providerCount: 1,
@@ -146,7 +146,7 @@ describe('WorkInspectorActions', () => {
     expect(screen.getByTestId('work-action-share-page')).toBeInTheDocument();
     expect(screen.getByTestId('work-action-preview-page')).toHaveAttribute(
       'href',
-      'http://localhost:3000/tim/take-me-over'
+      'https://jov.ie/tim/take-me-over'
     );
     expect(screen.queryByTestId('work-action-review-publish')).toBeNull();
   });
@@ -235,7 +235,7 @@ describe('WorkInspectorActions', () => {
     });
     expect(screen.queryByTestId('work-action-review-publish')).toBeNull();
     const sharePrivately = screen.getByTestId('work-action-share-privately');
-    expect(sharePrivately).toHaveTextContent('Share Privately');
+    expect(sharePrivately).toHaveTextContent('Share Files');
     fireEvent.click(sharePrivately);
     expect(onSharePrivately).toHaveBeenCalledOnce();
   });
