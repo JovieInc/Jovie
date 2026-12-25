@@ -6,7 +6,7 @@
  * A 200 on /app/settings/connectors proved nothing: the page renders with
  * every Connect button disabled when a provider's OAuth setup is missing.
  * This probe judges outcomes instead, per connector:
- *   1. advertised on public /integrations (setup present in this build);
+ *   1. advertised by an enabled action on the signed-in Settings card;
  *   2. signed in, its Settings card is connectable (no unavailable copy);
  *   3. signed in, its authorize route redirects to the provider with a
  *      client_id, the expected callback and the registry scopes;
@@ -20,6 +20,7 @@
  */
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { Window } from 'happy-dom';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   type ConnectorOAuthBundle,
@@ -27,6 +28,7 @@ import {
   getConnectorDefinitions,
   getOAuthScopesForBundle,
 } from '@/lib/connectors/registry';
+import { inlineStreamedSegments } from '@/lib/seo/geo-certification';
 
 export interface ProbeResult {
   readonly provider: ConnectorProviderId | 'settings';
@@ -59,6 +61,12 @@ export function advertisedConnectorFailures(
   html: string,
   definitions = getConnectorDefinitions()
 ): ProbeResult[] {
+  // The public directory retired to /developers (JOV-17954). Settings
+  // is where the app offers connections. Unconfigured cards still have
+  // a name and description, so require the actual action for this provider.
+  const template = new Window().document.createElement('template');
+  template.innerHTML = inlineStreamedSegments(html);
+  const settings = template.content;
   return definitions
     .filter(
       definition =>
@@ -66,14 +74,31 @@ export function advertisedConnectorFailures(
         definition.capabilities.some(c => c.availability === 'available')
     )
     .map(definition => {
-      const ok = html.includes(`id="integration-${definition.id}"`);
+      const card = settings
+        .querySelector(`[data-testid="connector-detail-${definition.id}"]`)
+        ?.closest('[data-status]');
+      const status = card?.getAttribute('data-status');
+      const action =
+        status === 'connected' || status === 'syncing'
+          ? 'Disconnect'
+          : status === 'not_connected'
+            ? 'Connect'
+            : 'Reconnect';
+      const ok = Array.from(card?.querySelectorAll('button') ?? []).some(
+        button =>
+          !button.closest(
+            '[disabled], [hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]'
+          ) &&
+          button.textContent?.replace(/\s+/g, ' ').trim() ===
+            `${action} ${definition.label}`
+      );
       return {
         provider: definition.id,
         check: 'advertised',
         ok,
         detail: ok
-          ? 'listed on /integrations'
-          : 'missing from /integrations: this build has no OAuth setup for it',
+          ? `${action} available on ${APP_ROUTES.SETTINGS_CONNECTORS}`
+          : `no enabled ${action} action on ${APP_ROUTES.SETTINGS_CONNECTORS}`,
       };
     });
 }
@@ -276,23 +301,6 @@ export async function runProbe(options: {
   const { origin, canonicalOrigin, cookies } = options;
   const definitions = getConnectorDefinitions();
   const results: ProbeResult[] = [];
-  const integrations = await get(
-    new URL(APP_ROUTES.INTEGRATIONS, origin),
-    cookies ?? []
-  );
-  if (integrations.status === 200) {
-    results.push(
-      ...advertisedConnectorFailures(integrations.body, definitions)
-    );
-  } else {
-    results.push({
-      provider: 'settings',
-      check: 'advertised',
-      ok: false,
-      detail: `/integrations returned HTTP ${integrations.status}`,
-    });
-  }
-
   if (!cookies) {
     results.push({
       provider: 'settings',
@@ -315,6 +323,7 @@ export async function runProbe(options: {
     });
     return results;
   }
+  results.push(...advertisedConnectorFailures(settings.body, definitions));
   results.push(...settingsCardFailures(settings.body, definitions));
   const profileId = creatorProfileIdFrom(settings.body);
 
