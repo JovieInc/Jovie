@@ -47,6 +47,8 @@ vi.mock('@/app/app/(shell)/app-shell-route-context', () => ({
   requireAppShellDashboardUserId: dashboardUserIdMock,
 }));
 
+import * as growth from '@/app/app/(shell)/dashboard/audience/audience-overview-data';
+
 vi.mock('@/app/app/(shell)/dashboard/audience/audience-data', () => ({
   getAudienceServerData: audienceServerDataMock,
 }));
@@ -100,6 +102,13 @@ describe('canonical contacts page', () => {
     loadRouteContextMock.mockReset();
     contactsPageClientMock.mockReset();
     audienceServerDataMock.mockReset();
+    vi.spyOn(growth, 'getAudienceOverviewData').mockResolvedValue({
+      counts: { identified: 0, all: 0, anonymous: 0, contacts: 0 },
+      peopleCount: 0,
+      baseline: 0,
+      nowMs: 0,
+      growth: [],
+    });
     tourDatesMock.mockReset();
     lazyAudienceMock.mockReset();
     audienceInsightsMock.mockReset();

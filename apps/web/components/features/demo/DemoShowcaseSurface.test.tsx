@@ -1,9 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { DemoShowcaseSurface } from './DemoShowcaseSurface';
+
+vi.mock('@/components/providers/NuqsProvider', async () => ({
+  NuqsProvider: (await import('nuqs/adapters/testing')).NuqsTestingAdapter,
+}));
 
 const query = vi.hoisted(() => ({ params: '' }));
 
@@ -12,6 +16,13 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams(query.params),
 }));
+
+async function renderAudience() {
+  render(<DemoShowcaseSurface surface='audience' />);
+  await act(async () => {
+    await import('@/features/dashboard/organisms/DashboardAudienceClient');
+  });
+}
 
 describe('DemoShowcaseSurface', () => {
   beforeEach(() => {
@@ -35,13 +46,15 @@ describe('DemoShowcaseSurface', () => {
     }
   });
 
-  it('renders the current Audience screen with people and growth', () => {
-    render(<DemoShowcaseSurface surface='audience' />);
+  it('renders the current Audience screen with people and growth', async () => {
+    await renderAudience();
     const audience = screen.getByTestId('demo-showcase-audience');
     expect(audience).toHaveTextContent('1,204');
-    expect(audience).toHaveTextContent('86 joined in the last 30 days.');
+    expect(audience).toHaveTextContent('86 first visited in the last 90 days.');
     expect(screen.getByTestId('audience-overview-growth')).toBeInTheDocument();
-    expect(screen.getAllByTestId('audience-overview-person')).toHaveLength(20);
+    expect(audience.querySelectorAll('[data-table-person-cell]')).toHaveLength(
+      20
+    );
   });
 
   it('renders the released catalog without scheduled or draft releases', () => {
@@ -66,9 +79,11 @@ describe('DemoShowcaseSurface', () => {
     }
   });
 
-  it('shows the Audience count and growth chart', () => {
-    render(<DemoShowcaseSurface surface='audience' />);
-    expect(screen.getByText('1,204')).toBeVisible();
+  it('shows the Audience count and growth chart', async () => {
+    await renderAudience();
+    const totals = screen.getAllByText('1,204');
+    expect(totals).toHaveLength(3);
+    for (const total of totals) expect(total).toBeVisible();
     expect(screen.getByTestId('audience-overview-growth')).toBeInTheDocument();
   });
 
@@ -82,8 +97,8 @@ describe('DemoShowcaseSurface', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders the audience overview with its count and growth chart', () => {
-    render(<DemoShowcaseSurface surface='audience' />);
+  it('renders the audience overview with its count and growth chart', async () => {
+    await renderAudience();
     expect(screen.getByTestId('demo-showcase-audience')).toHaveTextContent(
       '1,204'
     );

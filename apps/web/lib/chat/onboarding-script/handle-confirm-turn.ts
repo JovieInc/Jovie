@@ -4,6 +4,7 @@ import {
   type AccessDecision,
   decideOnboardingAccess,
   MAX_INTERVIEW_TURNS_BEFORE_FORCE,
+  nextStepSummary,
 } from '@/lib/chat/tools/onboarding-access-eval';
 import type { OnboardingTurnState } from '@/lib/chat/tools/onboarding-tool-impls';
 import { renderLine, type ScriptLine, type ScriptStepId } from './script';
@@ -28,17 +29,30 @@ interface HandleConfirmTurn {
   readonly guardedStep: OnboardingGuardedStep;
 }
 
-function proposeNextStepEvent(decision: AccessDecision, claimHandle: string) {
+export function proposeNextStepEvent(
+  decision: AccessDecision,
+  claimHandle?: string
+) {
   return {
     toolName: 'proposeNextStep',
     input: {},
     output: {
       action: 'propose_next_step',
       decision,
-      claimHandle,
-      summary: `Next step: ${decision.kind.replaceAll('_', ' ')}.`,
+      ...(claimHandle ? { claimHandle } : {}),
+      summary: nextStepSummary(decision),
     },
   };
+}
+
+export function handoffStep(
+  decision: AccessDecision,
+  signedIn?: boolean
+): ScriptStepId {
+  if (signedIn) return 'waitlist_signed_in';
+  return decision.rationale === 'signup_undecided'
+    ? 'signup_undecided'
+    : 'waitlist';
 }
 
 function terminalDecision(
@@ -119,7 +133,7 @@ export function keepAuthTurnAfterHandleConfirmed(
     };
   }
 
-  const line = pick(state.signedIn ? 'waitlist_signed_in' : 'waitlist');
+  const line = pick(handoffStep(decision, state.signedIn));
   return {
     line,
     text: renderLine(line, { handle }),

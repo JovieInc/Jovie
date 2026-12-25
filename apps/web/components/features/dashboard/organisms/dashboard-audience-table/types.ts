@@ -5,7 +5,7 @@ import type { DashboardAnalyticsResponse } from '@/types/analytics';
 
 export type { AudienceMode };
 
-export type AudienceView = 'all' | 'identified' | 'anonymous';
+export type AudienceView = 'all' | 'identified' | 'anonymous' | 'contacts';
 
 export type AudienceRow = AudienceMember;
 
@@ -30,6 +30,7 @@ export const DEFAULT_AUDIENCE_FILTERS: AudienceFilters = {
 
 export interface DashboardAudienceTableProps {
   readonly mode: AudienceMode;
+  readonly overview?: import('@/lib/audience/overview').AudienceOverviewSummary;
   readonly view: AudienceView;
   readonly rows: AudienceRow[];
   /** Null when the per-page COUNT query was skipped for performance (JOV-1262, JOV-1264). */
