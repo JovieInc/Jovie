@@ -132,6 +132,7 @@ describe('Storybook next-themes resolution', () => {
         'WheelNineServices',
         'WheelPandoraToYouTubeMusic',
         'LinkWithoutProfile',
+        'FanClaimMenu',
         'ClaimedTrackOnAlbum',
       ],
     };
