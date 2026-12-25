@@ -1,4 +1,5 @@
 'use client';
+import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
 
 /**
  * BookLandingPage — the smart link page for a book. Same shell as a
@@ -24,7 +25,6 @@ import { SmartLinkPoweredByFooter } from '@/features/release/SmartLinkPagePrimit
 import {
   SMART_LINK_HERO_TITLE_CLASS,
   SMART_LINK_MENU_ICON_CLASS,
-  SMART_LINK_MENU_ITEM_CLASS,
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
 import type { BookFormat, BookStoreKey } from '@/lib/book-discovery/types';
@@ -309,10 +309,10 @@ export function BookLandingPage({
           title='Menu'
           dataTestId='book-landing-menu-drawer'
         >
-          <div className='flex flex-col gap-0.5'>
+          <div className='flex flex-col'>
             <button
               type='button'
-              className={cn(SMART_LINK_MENU_ITEM_CLASS, 'press')}
+              className={cn(PROFILE_DRAWER_MENU_ITEM_CLASS, 'press')}
               onClick={() => {
                 setMenuOpen(false);
                 setShareRequested(true);

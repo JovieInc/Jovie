@@ -31,8 +31,17 @@
   background: linear-gradient(to bottom, rgb(255 255 255 / 0.04), transparent);
 }
 
-.profile-drawer-shell-hairline {
-  background-color: rgb(255 255 255 / 0.1);
+.profile-drawer-control {
+  display: grid;
+  place-items: center;
+  width: var(--space-10);
+  height: var(--space-10);
+  border-radius: 50%;
+  background-color: rgb(255 255 255 / 0.075);
+}
+
+.profile-drawer-heading {
+  font-size: 1.0625rem;
 }
 
 .profile-drawer-shell-handle {
@@ -45,4 +54,20 @@
 
 .profile-drawer-shell-scrim-heavy {
   background-color: rgb(0 0 0 / 0.6);
+}
+
+.profile-drawer-meta {
+  font-size: 0.8125rem;
+}
+
+.profile-drawer-docked-body {
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.profile-drawer-row {
+  min-height: calc(var(--space-12) + var(--space-1));
+}
+
+.profile-drawer-contact {
+  min-height: calc(var(--space-16) - var(--space-1));
 }

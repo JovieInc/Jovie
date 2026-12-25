@@ -76,7 +76,10 @@ describe('BookLandingPage', () => {
 
     await user.click(screen.getByRole('button', { name: /menu/i }));
     const menu = await screen.findByRole('dialog', { name: 'Menu' });
-    within(menu).getByRole('button', { name: 'Share' }).focus();
+    const row = within(menu).getByRole('button', { name: 'Share' });
+    expect(row).toHaveClass('profile-drawer-row', 'gap-4', 'text-base');
+    expect(within(menu).getByRole('button', { name: 'Close' })).toBeVisible();
+    row.focus();
     await user.keyboard('{Enter}');
     const share = await screen.findByRole('dialog', { name: 'Share' });
     expect(

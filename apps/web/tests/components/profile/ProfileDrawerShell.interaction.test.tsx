@@ -177,6 +177,10 @@ function resetScrollLock() {
   document.documentElement.style.removeProperty('overscroll-behavior');
 }
 
+function button(name: string) {
+  return screen.getByRole('button', { name });
+}
+
 describe('ProfileDrawerShell keyboard modal contract', () => {
   afterEach(resetScrollLock);
 
@@ -213,7 +217,7 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
       render(
         <OpenShell presentation={presentation} onOpenChange={onOpenChange} />
       );
-      const opener = screen.getByRole('button', { name: 'Open menu' });
+      const opener = button('Open menu');
       opener.focus();
       await user.click(opener);
 
@@ -221,9 +225,11 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
       expect(dialog).toHaveAttribute('aria-modal', 'true');
       expect(screen.getByRole('dialog')).toBe(dialog);
 
-      const first = screen.getByRole('button', { name: 'Share Profile' });
-      const last = screen.getByRole('button', { name: 'Pay' });
+      const first = button('Close');
+      const last = button('Pay');
       expect(first).toHaveFocus();
+      await user.tab();
+      expect(button('Share Profile')).toHaveFocus();
       await user.tab();
       expect(last).toHaveFocus();
       fireEvent.keyDown(document, { key: 'Tab' });
@@ -315,11 +321,9 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
         <MenuShell presentation={presentation} onOpenChange={onOpenChange} />
       );
     }
-    expect(screen.getByTestId('profile-menu-drawer')).toHaveAttribute(
-      'aria-modal',
-      'true'
-    );
-    expect(screen.getByRole('button', { name: 'Share Profile' })).toHaveFocus();
+    const sheet = screen.getByTestId('profile-menu-drawer');
+    expect(sheet).toHaveAttribute('aria-modal', 'true');
+    expect(button('Close')).toHaveFocus();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -346,8 +350,8 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
         </div>
       </MenuShell>
     );
-    screen.getByRole('button', { name: 'Confirm' }).focus();
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Confirm' }), {
+    button('Confirm').focus();
+    fireEvent.keyDown(button('Confirm'), {
       key: 'Escape',
     });
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -357,9 +361,7 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
   it('closes from the supported backdrop control', () => {
     const onOpenChange = vi.fn();
     renderOpenShell('modal', onOpenChange);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Close Modal Overlay' })
-    );
+    fireEvent.click(button('Close Modal Overlay'));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
@@ -385,7 +387,7 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
       );
     }
     render(<LeavingShell />);
-    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    fireEvent.click(button('Leave'));
     expect(screen.getByTestId('destination')).toBeInTheDocument();
     expect(screen.queryByTestId('profile-menu-drawer')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open menu' })).toBeNull();
@@ -395,7 +397,7 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
 describe('ProfileUnifiedDrawer public menu interactions', () => {
   afterEach(resetScrollLock);
 
-  it('uses the shared Pay dial for the selected artist profile', async () => {
+  it('offers the only available payment method directly', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ available: false }),
@@ -416,9 +418,7 @@ describe('ProfileUnifiedDrawer public menu interactions', () => {
       />
     );
 
-    expect(
-      screen.getByRole('group', { name: 'Choose a payment method' })
-    ).toBeInTheDocument();
+    expect(button('Pay $10 with Venmo')).toBeInTheDocument();
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/tips/create-checkout?profileId=artist-1',
@@ -492,7 +492,7 @@ describe('ProfileUnifiedDrawer public menu interactions', () => {
       );
     }
     render(<Harness />);
-    screen.getByRole('button', { name: 'Share Profile' }).focus();
+    button('Share Profile').focus();
     await user.keyboard('{Enter}');
     expect(onViewChange).toHaveBeenCalledWith('share');
     expect(screen.getByTestId('profile-menu-drawer')).toBeInTheDocument();

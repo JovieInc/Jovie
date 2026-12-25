@@ -12,6 +12,11 @@ import { formatPublicContactChannelAriaLabel } from '@/features/profile/artist-c
 import { useArtistContacts } from '@/features/profile/artist-contacts-button/useArtistContacts';
 import { formatPublicContactSubtitle } from '@/lib/contacts/format-public-contact';
 import type { PublicContact, PublicContactChannel } from '@/types/contacts';
+import {
+  PROFILE_DRAWER_CONTACT_CLASS,
+  PROFILE_DRAWER_META_CLASS,
+  PROFILE_DRAWER_TITLE_CLASS,
+} from './profile-drawer-classes';
 
 interface ProfileContactDrawerContentProps {
   readonly artistHandle: string;
@@ -83,33 +88,28 @@ export function ProfileContactDrawerContent({
   });
 
   return (
-    <div
-      className='flex flex-col gap-0.5'
-      data-testid='profile-contact-drawer-content'
-    >
+    <div className='flex flex-col' data-testid='profile-contact-drawer-content'>
       {contacts.map(contact => {
         const metadata = formatPublicContactSubtitle(contact);
 
         return (
           <div
             key={contact.id}
-            className='flex items-start justify-between gap-3 rounded-xl px-4 py-3.5'
+            className={PROFILE_DRAWER_CONTACT_CLASS}
             data-testid='contact-drawer-item'
           >
-            <div className='flex min-w-0 flex-1 flex-col items-start gap-1.5 text-left'>
+            <div className='flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left'>
               <div className='flex flex-wrap items-center gap-2'>
-                <span className='text-sm font-medium text-on-media/90'>
+                <span className={PROFILE_DRAWER_TITLE_CLASS}>
                   {contact.roleLabel}
                 </span>
                 <TerritoryPills contact={contact} />
               </div>
               {metadata ? (
-                <span className='truncate text-2xs font-book leading-[1.2] text-on-media/50'>
-                  {metadata}
-                </span>
+                <span className={PROFILE_DRAWER_META_CLASS}>{metadata}</span>
               ) : null}
             </div>
-            <div className='mt-0.5 flex shrink-0 items-center gap-1'>
+            <div className='-mr-2 flex shrink-0 items-center gap-1 [&_svg]:size-5'>
               {contact.channels.map(channel => {
                 const channelHref = getActionHref(channel);
                 if (!channelHref) return null;

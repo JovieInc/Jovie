@@ -5,7 +5,7 @@ import { ListMusic } from 'lucide-react';
 import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '../profile-drawer-classes';
 import { PROFILE_VIEW_REGISTRY, type ProfileViewKey } from './registry';
 
-const ICON_CLASS = 'size-4 text-quaternary-token';
+const ICON_CLASS = 'size-5 text-secondary-token';
 const MENU_ENTRIES = [
   {
     key: 'share',
@@ -68,10 +68,7 @@ export function MenuView({
   ).map(entry => PROFILE_VIEW_REGISTRY[entry.key]);
 
   return (
-    <fieldset
-      className='flex min-w-0 flex-col gap-0.5'
-      aria-label='Profile Actions'
-    >
+    <fieldset className='flex min-w-0 flex-col' aria-label='Profile Actions'>
       {visibleEntries.map(entry => {
         const Icon = entry.icon;
         return (
@@ -93,7 +90,7 @@ export function MenuView({
           onClick={onOpenReleaseCredits}
         >
           <ListMusic className={ICON_CLASS} />
-          Release credits
+          Release Credits
         </PlainButton>
       ) : null}
     </fieldset>

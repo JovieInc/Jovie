@@ -121,7 +121,9 @@ describe('PayDrawer', () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(screen.queryByText('Apple Pay / Card')).toBeNull();
-    expect(screen.getAllByText('Venmo').length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('button', { name: 'Pay $10 with Venmo' })
+    ).toBeEnabled();
     await expectNoA11yViolations(container);
   });
 

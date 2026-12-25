@@ -1,9 +1,8 @@
 'use client';
 // @coverage-via apps/web/tests/unit/organisms/TipSection.test.tsx
 
-import { Button, CompositeField, HostDrawnInput } from '@jovie/ui';
+import { Input, PlainButton } from '@jovie/ui';
 import { useEffect, useRef, useState } from 'react';
-import { AmountSelector } from '@/components/atoms/AmountSelector';
 import { toast } from '@/components/feedback';
 import {
   buildVenmoPaymentUrl,
@@ -15,8 +14,8 @@ import { captureError } from '@/lib/error-tracking';
 import { cn } from '@/lib/utils';
 import { formatDollarAmount } from '@/lib/utils/format-number';
 
-const CARD_CLASSES =
-  'rounded-2xl border border-subtle bg-surface-1 p-6 shadow-sm';
+const amountClass =
+  'flex h-11 min-w-0 items-center justify-center rounded-full bg-on-media/[0.075] text-base font-semibold text-secondary-token aria-pressed:bg-on-media/[0.22] aria-pressed:text-primary-token';
 const PAY_METHOD_PREFERENCE = 'jovie:pay:method';
 
 function ApplePayLogo({ className }: { readonly className?: string }) {
@@ -211,104 +210,91 @@ export function PaySection({
         ? 'stripe'
         : 'venmo';
 
-  if (methods.length > 0) {
-    return (
-      <div className={cn('w-full max-w-sm', className)}>
-        <div className={CARD_CLASSES}>
-          {/* Hosts (drawer title, intent page) already name the recipient. */}
-          <p className='text-center text-xs text-secondary-token mb-5'>
-            Choose an amount and a payment method
-          </p>
-          {customMode ? (
-            <CompositeField
-              shape='pill'
-              size='md'
-              surface='field'
-              className='w-full'
-            >
-              <HostDrawnInput
-                ref={customInputRef}
-                type='text'
-                inputMode='decimal'
-                aria-label='Custom Amount'
-                value={customAmount}
-                onChange={event => setCustomAmount(event.currentTarget.value)}
-                className='min-w-0 w-full appearance-none text-center'
-                placeholder='Amount in dollars'
-              />
-            </CompositeField>
-          ) : (
-            <fieldset
-              className='m-0 grid grid-cols-3 gap-2 border-0 p-0'
-              aria-label='Amount Options'
-            >
-              {amounts.map((amount, index) => (
-                <AmountSelector
-                  key={amount}
-                  amount={amount}
-                  index={index}
-                  isSelected={index === selectedAmountIndex}
-                  onClick={setSelectedAmountIndex}
-                  ariaLabel={`Select ${formatDollarAmount(amount)} payment amount`}
-                />
-              ))}
-            </fieldset>
-          )}
-          <Button
+  const disabled = selectedAmount <= 0 || loading !== null;
+  const actionLabel =
+    selectedAmount <= 0
+      ? 'Enter an amount'
+      : `Pay ${formatDollarAmount(selectedAmount)}${effectiveMethod === 'venmo' ? ' with Venmo' : ''}`;
+  const activate = (id: string) => {
+    if (disabled) return;
+    if (id === 'venmo') handleVenmoPayment(selectedAmount);
+    else void handleStripePayment(selectedAmount);
+  };
+
+  return (
+    <div className={cn('w-full', className)}>
+      <fieldset
+        className={cn(
+          'm-0 grid min-w-0 gap-2 border-0 p-0',
+          amounts.length > 3 ? 'grid-cols-4' : 'auto-cols-fr grid-flow-col'
+        )}
+        aria-label='Amount Options'
+      >
+        {amounts.map((amount, index) => (
+          <PlainButton
+            key={amount}
+            className={amountClass}
             type='button'
-            variant='ghost'
-            size='sm'
-            className='mt-2 w-full'
-            aria-pressed={customMode}
+            aria-pressed={!customMode && index === selectedAmountIndex}
+            aria-label={`Select ${formatDollarAmount(amount)} payment amount`}
             onClick={() => {
-              if (!customMode && customAmount === '') {
-                setCustomAmount(String(selectedAmount));
-              }
-              setCustomMode(value => !value);
+              setCustomMode(false);
+              setSelectedAmountIndex(index);
             }}
           >
-            Custom Amount
-          </Button>
-          {customMode && !validCustomAmount ? (
-            <p className='mt-1 text-center text-xs text-secondary-token'>
-              Enter an amount from $1 to $500.
-            </p>
-          ) : null}
-          <div className='mt-4'>
-            <p className='mb-1 text-center text-xs font-medium text-secondary-token'>
-              {effectiveMethod === 'venmo' ? 'Venmo' : 'Apple Pay / Card'}
-            </p>
-            <ActionDial
-              options={methods}
-              selectedId={effectiveMethod}
-              onSelect={chooseMethod}
-              onActivate={id => {
-                if (selectedAmount <= 0 || loading !== null) return;
-                if (id === 'venmo') handleVenmoPayment(selectedAmount);
-                else void handleStripePayment(selectedAmount);
-              }}
-              actionLabel={
-                selectedAmount <= 0
-                  ? 'Enter an amount'
-                  : effectiveMethod === 'venmo'
-                    ? 'Continue'
-                    : `Pay ${formatDollarAmount(selectedAmount)}`
-              }
-              groupLabel='Choose a payment method'
-              hint={
-                effectiveMethod === 'venmo'
-                  ? `Send ${formatDollarAmount(selectedAmount)} in Venmo.`
-                  : methods.length > 1
-                    ? 'Swipe to switch methods. Payment starts only when you press Pay.'
-                    : 'Payment starts only when you press Pay.'
-              }
-              disabled={loading !== null || selectedAmount <= 0}
-            />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return null;
+            {formatDollarAmount(amount)}
+          </PlainButton>
+        ))}
+        {customMode ? (
+          <Input
+            inputSize='lg'
+            ref={customInputRef}
+            type='text'
+            inputMode='decimal'
+            aria-label='Custom Amount'
+            value={customAmount}
+            onChange={event => setCustomAmount(event.currentTarget.value)}
+            className='min-w-0 text-center'
+            placeholder='$'
+          />
+        ) : (
+          <PlainButton
+            type='button'
+            className={amountClass}
+            aria-label='Other'
+            onClick={() => setCustomMode(true)}
+          >
+            Other
+          </PlainButton>
+        )}
+      </fieldset>
+      {customMode && !validCustomAmount ? (
+        <p className='mt-1 text-center text-xs text-secondary-token'>
+          Enter an amount from $1 to $500.
+        </p>
+      ) : null}
+      {methods.length > 1 ? (
+        <ActionDial
+          options={methods}
+          layout='picker'
+          className='mt-4 [&_[data-dsp-provider]]:min-h-12'
+          selectedId={effectiveMethod}
+          onSelect={chooseMethod}
+          onActivate={activate}
+          actionLabel={actionLabel}
+          groupLabel='Choose a payment method'
+          disabled={disabled}
+        />
+      ) : (
+        <PlainButton
+          type='button'
+          className='mt-4 flex h-12 w-full items-center justify-center rounded-full disabled:opacity-50 bg-(--profile-pearl-primary-bg) text-base font-semibold text-(--profile-pearl-primary-fg)'
+          disabled={disabled}
+          onClick={() => activate(effectiveMethod)}
+        >
+          {actionLabel}
+        </PlainButton>
+      )}
+    </div>
+  );
 }

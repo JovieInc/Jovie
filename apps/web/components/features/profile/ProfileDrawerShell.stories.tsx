@@ -18,7 +18,6 @@ const meta = {
         'contentClassName',
         'bodyClassName',
         'dataTestId',
-        'centerTitle',
         'floating',
         'anchorRef',
       ],

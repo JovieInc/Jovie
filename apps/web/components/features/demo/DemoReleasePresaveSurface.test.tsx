@@ -17,7 +17,13 @@ vi.mock('./DemoClientProviders', () => ({
 }));
 
 vi.mock('@/features/profile/ProfileDrawerShell', () => ({
-  ProfileDrawerShell: () => null,
+  ProfileDrawerShell: ({
+    children,
+    open,
+  }: {
+    children: ReactNode;
+    open: boolean;
+  }) => <div hidden={!open}>{children}</div>,
 }));
 
 vi.mock('@/features/share/PublicShareMenu', () => ({
@@ -55,6 +61,13 @@ describe('DemoReleasePresaveSurface', () => {
       'href',
       `${getClaimProfileIntent().href}&utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer`
     );
+  });
+
+  it('uses the shared row for Share in the closed menu', () => {
+    render(<DemoReleasePresaveSurface />);
+    const row = screen.getByText('Share');
+    expect(row).not.toBeVisible();
+    expect(row).toHaveClass('profile-drawer-row', 'text-base', 'gap-4');
   });
 
   it('opens the listen link and stays axe-clean', async () => {

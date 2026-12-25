@@ -46,6 +46,26 @@ describe('ActionDial semantics', () => {
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+  it('announces the payment provider only once when the amount includes it', () => {
+    render(
+      <ActionDial
+        options={[
+          { id: 'card', label: 'Card' },
+          { id: 'venmo', label: 'Venmo' },
+        ]}
+        selectedId='venmo'
+        layout='picker'
+        onSelect={vi.fn()}
+        onActivate={vi.fn()}
+        actionLabel='Pay $10 with Venmo'
+        groupLabel='Choose a payment method'
+      />
+    );
+    expect(
+      screen.getByRole('button', { name: 'Pay $10 with Venmo' })
+    ).toBeEnabled();
+  });
+
   it('windows 100 options to a handful of rows', () => {
     render(<Fixture options={MANY} />);
     const rows = screen.getAllByRole('option');

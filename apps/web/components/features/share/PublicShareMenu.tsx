@@ -20,16 +20,14 @@ import {
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { toast } from '@/components/feedback';
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
+import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import {
   launchPublicShareDestination,
   PUBLIC_SHARE_DESTINATIONS,
 } from '@/lib/share/destinations';
 import type { PublicShareDestination, ShareContext } from '@/lib/share/types';
-
-export const PUBLIC_SHARE_MENU_ITEM_CLASS =
-  'flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-[470] text-on-media/88 transition-colors duration-subtle active:bg-on-media/6';
-export const PUBLIC_SHARE_MENU_ICON_CLASS = 'h-4 w-4 text-on-media/40';
+export const PUBLIC_SHARE_MENU_ICON_CLASS = 'size-5 text-secondary-token';
 
 function renderDestinationIcon(icon: string) {
   switch (icon) {
@@ -60,35 +58,14 @@ function renderDestinationIcon(icon: string) {
   }
 }
 
-/**
- * Rows on the profile drawer header grid. secondary: icons centred under the
- * 44px back button (x=42 from the body edge), labels on the title edge
- * (x=74). direct (no back button): icons start on the title edge (x=20).
- */
-export const PUBLIC_SHARE_DRAWER_ITEM_CLASS =
-  PUBLIC_SHARE_MENU_ITEM_CLASS.replace('gap-3', 'gap-6').replace(
-    'px-4',
-    'px-3.5'
-  );
-export const PUBLIC_SHARE_DIRECT_ITEM_CLASS =
-  PUBLIC_SHARE_MENU_ITEM_CLASS.replace('px-4', '-mx-3 px-3');
-
-const DRAWER_ITEM_CLASS = {
-  secondary: PUBLIC_SHARE_DRAWER_ITEM_CLASS,
-  direct: PUBLIC_SHARE_DIRECT_ITEM_CLASS,
-} as const;
-
 interface PublicShareActionListProps {
   readonly context: ShareContext;
   readonly onActionComplete?: () => void;
-  /** Align rows to the ProfileDrawerShell header they sit under. */
-  readonly drawerHeader?: keyof typeof DRAWER_ITEM_CLASS;
 }
 
 export function PublicShareActionList({
   context,
   onActionComplete,
-  drawerHeader,
 }: PublicShareActionListProps) {
   const [helperText, setHelperText] = useState<string | null>(null);
 
@@ -130,16 +107,12 @@ export function PublicShareActionList({
 
   return (
     <div className='space-y-3'>
-      <div className='flex flex-col gap-0.5'>
+      <div className='flex flex-col'>
         {PUBLIC_SHARE_DESTINATIONS.map(destination => (
           <PlainButton
             key={destination.id}
             type='button'
-            className={
-              drawerHeader
-                ? DRAWER_ITEM_CLASS[drawerHeader]
-                : PUBLIC_SHARE_MENU_ITEM_CLASS
-            }
+            className={PROFILE_DRAWER_MENU_ITEM_CLASS}
             onClick={() => {
               handleAction(destination);
             }}
@@ -151,9 +124,7 @@ export function PublicShareActionList({
       </div>
 
       {helperText ? (
-        <p className='px-4 text-xs leading-[1.45] text-on-media/45'>
-          {helperText}
-        </p>
+        <p className='text-xs leading-[1.45] text-on-media/45'>{helperText}</p>
       ) : null}
     </div>
   );

@@ -77,6 +77,8 @@ export function actionDialAriaLabel(
   label: string,
   releaseReel: boolean
 ): string {
+  if (!releaseReel && actionLabel.endsWith(` with ${label}`))
+    return actionLabel;
   return `${actionLabel} ${releaseReel ? 'on' : 'with'} ${label}`;
 }
 

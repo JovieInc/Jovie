@@ -32,6 +32,10 @@ describe('ProfileContactDrawerContent territory overflow', () => {
     const trigger = screen.getByRole('button', {
       name: '+1 more territories for Booking',
     });
+    expect(trigger.closest('.profile-drawer-contact')).toHaveClass(
+      'profile-drawer-row',
+      'justify-between'
+    );
     expect(trigger).toHaveTextContent('+1');
   });
 });

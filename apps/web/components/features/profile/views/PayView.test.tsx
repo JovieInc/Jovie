@@ -28,16 +28,16 @@ describe('PayView', () => {
     });
     const { container } = render(<PayView {...props} />);
     expect(
-      await screen.findByRole('button', { name: 'Continue with Venmo' })
+      await screen.findByRole('button', { name: 'Pay $10 with Venmo' })
     ).toBeInTheDocument();
     // Plain, specific hint: the amount to send, not an instruction to retype.
-    expect(screen.getByText(/^Send \$\d+ in Venmo\.$/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Send \$\d+ in Venmo\.$/)).toBeNull();
     expect(
       screen.queryByText(/Enter the amount in Venmo/)
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('group', { name: 'Choose a payment method' })
-    ).toBeInTheDocument();
+      screen.queryByRole('group', { name: 'Choose a payment method' })
+    ).not.toBeInTheDocument();
     expect(screen.queryByText('Apple Pay / Card')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -49,7 +49,7 @@ describe('PayView', () => {
     });
     const { container } = render(<PayView {...props} />);
     expect(
-      await screen.findByRole('button', { name: 'Continue with Venmo' })
+      await screen.findByRole('button', { name: 'Pay $10 with Venmo' })
     ).toBeInTheDocument();
     expect(screen.queryByText('Apple Pay / Card')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);

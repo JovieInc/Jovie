@@ -34,7 +34,7 @@ function ShareSheetRows({
 }) {
   return (
     <div className='w-80 rounded-2xl bg-surface-1 py-2'>
-      <PublicShareActionList context={shareContext} drawerHeader='secondary' />
+      <PublicShareActionList context={shareContext} />
     </div>
   );
 }

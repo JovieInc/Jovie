@@ -1,4 +1,5 @@
 'use client';
+import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
 
 /**
  * SoundsLandingPage Component
@@ -18,7 +19,6 @@ import {
   SMART_LINK_HERO_ARTIST_CLASS,
   SMART_LINK_HERO_TITLE_CLASS,
   SMART_LINK_MENU_ICON_CLASS,
-  SMART_LINK_MENU_ITEM_CLASS,
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
 import { PublicShareActionList } from '@/features/share/PublicShareMenu';
@@ -210,10 +210,10 @@ export function SoundsLandingPage({
         onOpenChange={setMenuOpen}
         title='Menu'
       >
-        <div className='flex flex-col gap-0.5'>
+        <div className='flex flex-col'>
           <button
             type='button'
-            className={SMART_LINK_MENU_ITEM_CLASS}
+            className={PROFILE_DRAWER_MENU_ITEM_CLASS}
             onClick={() => {
               setMenuOpen(false);
               setShareOpen(true);
@@ -224,7 +224,7 @@ export function SoundsLandingPage({
           </button>
           <Link
             href={appendUTMParamsToUrl(smartLinkPath, resolvedUtmParams)}
-            className={SMART_LINK_MENU_ITEM_CLASS}
+            className={PROFILE_DRAWER_MENU_ITEM_CLASS}
             onClick={() => setMenuOpen(false)}
           >
             <Headphones className={SMART_LINK_MENU_ICON_CLASS} />
