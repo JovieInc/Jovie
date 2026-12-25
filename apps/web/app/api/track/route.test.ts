@@ -135,6 +135,13 @@ describe('POST /api/track synthetic passage tagging (JOV-9625)', () => {
     }
   );
 
+  it('keeps profile tracking when a redirect has a stale view', async () => {
+    hoisted.linkRows.mockResolvedValueOnce([]);
+    await POST(trackRequest({ ...tap, handle: 'tim' }));
+    expect(hoisted.insertedValues).toHaveLength(1);
+    expect(hoisted.track).not.toHaveBeenCalled();
+  });
+
   it('drops unknown views, unlisted services, crawlers and throttled taps', async () => {
     hoisted.linkRows.mockResolvedValueOnce([]).mockResolvedValue([link]);
     await POST(trackRequest(tap));

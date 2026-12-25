@@ -5,12 +5,9 @@ import {
   type LinkCandidate,
   type LinkResult,
 } from './contract';
+import { identityOf } from './identity';
 import { queryNamesRecording } from './match';
-import {
-  parseLinkQuery,
-  providerKeyForUrl,
-  providerKeysForLink,
-} from './parse-input';
+import { parseLinkQuery, providerKeyForUrl } from './parse-input';
 import type {
   CanonicalRelease,
   CreateLinkInput,
@@ -112,19 +109,6 @@ async function findExisting(
   }
   if (input.upc) return store.findByUpc(input.upc);
   return null;
-}
-
-/** A UPC names a whole album, so only album links answer to it. */
-function isAlbumKey(providerKey: string | null): boolean {
-  return providerKey?.startsWith('album:') ?? false;
-}
-
-function identityOf(link: StoredLink | ResolvedRelease): LinkIdentity {
-  return {
-    isrc: link.isrc,
-    upc: isAlbumKey(link.providerKey) ? link.upc : null,
-    providerKeys: providerKeysForLink(link),
-  };
 }
 
 /**

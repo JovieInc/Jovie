@@ -25,7 +25,14 @@ export function trackSmartLinkTap(
     '/api/track',
     {
       handle,
-      smartLinkViewId: tracking.smartLinkViewId,
+      // The fragment stays out of HTTP logs and outbound DSP query strings.
+      smartLinkViewId:
+        tracking.smartLinkViewId ??
+        (source === 'link'
+          ? /^#link-view=([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.exec(
+              globalThis.location.hash
+            )?.[1]
+          : undefined),
       linkType: 'listen',
       target: provider,
       source,

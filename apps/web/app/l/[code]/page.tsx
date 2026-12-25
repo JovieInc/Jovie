@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { NextRequest } from 'next/server';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
 import { BASE_URL } from '@/constants/app';
@@ -23,6 +23,7 @@ import {
   loadCreditProfiles,
   scheduleSmartLinkArtistCredits,
 } from '@/lib/smart-link-mvp/artist-credits.server';
+import { claimedReleasePath } from '@/lib/smart-link-mvp/claimed-release';
 import { jovieLinkMetadata } from '@/lib/smart-link-mvp/page-metadata';
 import {
   findSmartLinkByCode,
@@ -37,6 +38,9 @@ export const dynamic = 'force-dynamic';
 const CODE_PATTERN = /^[a-z2-9]{8}$/;
 
 interface PageProps {
+  readonly searchParams?: Promise<
+    Record<string, string | string[] | undefined>
+  >;
   readonly params: Promise<{ code: string }>;
 }
 
@@ -80,7 +84,10 @@ function orderedProviders(
     });
 }
 
-export default async function JovieLinkPage({ params }: PageProps) {
+export default async function JovieLinkPage({
+  params,
+  searchParams,
+}: PageProps) {
   const { code } = await params;
   if (!CODE_PATTERN.test(code)) notFound();
   const link = await findSmartLinkPageByCode(code);
@@ -111,6 +118,22 @@ export default async function JovieLinkPage({ params }: PageProps) {
   ).catch(() => new Map());
   if (shouldRefreshArtistCredits(link, profiles.size, Date.now())) {
     scheduleSmartLinkArtistCredits(code);
+  }
+  const destination = await claimedReleasePath(link, profiles).catch(
+    () => null
+  );
+  if (destination) {
+    const tags = new URLSearchParams();
+    for (const [key, value] of Object.entries((await searchParams) ?? {})) {
+      if (
+        /^utm_(source|medium|campaign|term|content|id)$/.test(key) &&
+        typeof value === 'string'
+      )
+        tags.set(key, value);
+    }
+    const query = tags.size ? '?' + tags.toString() : '';
+    const fragment = smartLinkViewId ? '#link-view=' + smartLinkViewId : '';
+    redirect(destination + query + fragment);
   }
   const handles = new Map(
     [...profiles].map(([spotifyId, profile]) => [spotifyId, profile.handle])
