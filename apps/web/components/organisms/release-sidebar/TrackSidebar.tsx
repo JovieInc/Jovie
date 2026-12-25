@@ -365,7 +365,7 @@ export function TrackSidebar({
               }
               footer={
                 futureAccessBlocked ? (
-                  <p className='text-xs text-secondary-token'>
+                  <p className='text-pretty text-xs text-secondary-token'>
                     {smartLinkUrl}
                     <br />
                     Your plan keeps this track closed until release day, even

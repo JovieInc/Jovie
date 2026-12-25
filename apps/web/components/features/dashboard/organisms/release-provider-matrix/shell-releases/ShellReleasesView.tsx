@@ -484,17 +484,12 @@ export function ShellReleasesView({
   );
 
   const isSmartLinkLocked = useCallback(
-    (releaseId: string) => {
-      if (!unlockedIds) return false;
-      return !unlockedIds.has(releaseId);
-    },
+    (id: string) => unlockedIds !== null && !unlockedIds.has(id),
     [unlockedIds]
   );
 
   const getSmartLinkLockReason = useCallback(
-    (releaseId: string): SmartLinkLockReason | null => {
-      return lockReasons.get(releaseId) ?? null;
-    },
+    (id: string) => lockReasons.get(id) ?? null,
     [lockReasons]
   );
 

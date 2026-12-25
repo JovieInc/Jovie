@@ -909,6 +909,7 @@ describe('ShellReleasesView', () => {
       expect(
         screen.getByLabelText('Scheduled smart link (Pro) for Upcoming Drop')
       ).toBeInTheDocument();
+      expect(screen.queryByText('Anyone can open it')).not.toBeInTheDocument();
       expect(
         screen.queryByLabelText('Open smart link for Upcoming Drop')
       ).not.toBeInTheDocument();

@@ -202,11 +202,13 @@ vi.mock(
   '@/features/dashboard/organisms/release-provider-matrix/ReleaseTable',
   () => ({
     ReleaseTable: ({
+      onTrackClick,
       releases,
       onEdit,
       canGenerateAlbumArt,
       onGenerateAlbumArt,
     }: {
+      onTrackClick?: (track: { id: string; releaseId: string }) => void;
       releases: Array<{ id: string; title?: string }>;
       onEdit?: (release: { id: string; title?: string }) => void;
       canGenerateAlbumArt?: boolean;
@@ -216,6 +218,14 @@ vi.mock(
         ids:{releases.map(release => release.id).join(',')}
         {releases.map(release => (
           <React.Fragment key={release.id}>
+            <button
+              type='button'
+              onClick={() =>
+                onTrackClick?.({ id: 'one', releaseId: release.id })
+              }
+            >
+              track-{release.id}
+            </button>
             <button
               type='button'
               data-testid={`edit-release-${release.id}`}
@@ -384,7 +394,9 @@ vi.mock('@/components/organisms/release-sidebar', () => ({
         </button>
       </div>
     ) : null,
-  TrackSidebar: () => null,
+  TrackSidebar: ({ futureAccessBlocked }: { futureAccessBlocked: boolean }) => (
+    <div>{futureAccessBlocked ? 'Track closed' : 'Track available'}</div>
+  ),
 }));
 
 interface QueryErrorBoundaryProps {
@@ -923,6 +935,26 @@ describe('ReleaseProviderMatrix', () => {
       );
     });
 
+    it('passes the parent scheduled restriction to the track drawer', async () => {
+      mockUsePlanGate.mockReturnValue({
+        ...mockUsePlanGate(),
+        canAccessFutureReleases: false,
+      });
+      const release = {
+        ...makeRelease('future'),
+        releaseDate: new Date(Date.now() + 86400000).toISOString(),
+      };
+      renderWithProviders(
+        <ReleaseProviderMatrix
+          releases={[release]}
+          providerConfig={providerConfig}
+          primaryProviders={primaryProviders}
+          spotifyConnected
+        />
+      );
+      fireEvent.click(screen.getByText('track-future'));
+      expect(await screen.findByText('Track closed')).toBeVisible();
+    });
     it('shows the upgrade prompt for free users after creating a release', async () => {
       mockUsePlanGate.mockReturnValue({
         isLoading: false,
