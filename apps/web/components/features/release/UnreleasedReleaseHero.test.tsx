@@ -135,6 +135,7 @@ describe('UnreleasedReleaseHero', () => {
     expect(shareRow).toHaveAttribute('data-slot', 'plain-button');
     await expectNoA11yViolations(baseElement);
 
+    expect(shareRow).toHaveClass('profile-drawer-row', 'gap-4', 'text-base');
     await user.click(shareRow);
     expect(
       (await screen.findAllByText('Share this release')).length

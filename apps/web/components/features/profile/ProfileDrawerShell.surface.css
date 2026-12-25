@@ -1,3 +1,11 @@
+.profile-drawer-shell-surface,
+.profile-drawer-shell-surface-card,
+.profile-drawer-popover {
+  --profile-drawer-bg: #141519;
+  --profile-amount-fg: #c4c6cc;
+  background-color: var(--profile-drawer-bg);
+}
+
 /* Scenic drawer chrome (white hairlines, black scrims, soft shadows).
    Colour lives here so ProfileDrawerShell.tsx stays on semantic tokens. */
 
@@ -6,33 +14,22 @@
   box-shadow: 0 -8px 40px rgb(0 0 0 / 0.4);
 }
 
-.profile-drawer-shell-surface::before {
-  pointer-events: none;
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 6rem;
-  background: linear-gradient(to bottom, rgb(255 255 255 / 0.04), transparent);
-}
-
 .profile-drawer-shell-surface-card {
   border-color: rgb(255 255 255 / 0.08);
   box-shadow: 0 34px 96px rgb(0 0 0 / 0.48);
 }
 
-.profile-drawer-shell-surface-card::before {
-  pointer-events: none;
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 6rem;
-  background: linear-gradient(to bottom, rgb(255 255 255 / 0.04), transparent);
+.profile-drawer-control {
+  display: grid;
+  place-items: center;
+  width: var(--space-10);
+  height: var(--space-10);
+  border-radius: 50%;
+  background-color: rgb(255 255 255 / 0.075);
 }
 
-.profile-drawer-shell-hairline {
-  background-color: rgb(255 255 255 / 0.1);
+.profile-drawer-heading {
+  font-size: 1.0625rem;
 }
 
 .profile-drawer-shell-handle {
@@ -45,4 +42,20 @@
 
 .profile-drawer-shell-scrim-heavy {
   background-color: rgb(0 0 0 / 0.6);
+}
+
+.profile-drawer-meta {
+  font-size: 0.8125rem;
+}
+
+.profile-drawer-docked-body {
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.profile-drawer-row {
+  min-height: calc(var(--space-12) + var(--space-1));
+}
+
+.profile-drawer-contact {
+  min-height: calc(var(--space-16) - var(--space-1));
 }

@@ -67,14 +67,17 @@ describe('PublicShareMenu certificate', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'releasePointerCapture');
   });
 
-  it('renders the share rows as design-system buttons with on-media tokens', async () => {
+  it('renders the share rows as design-system buttons with shared drawer tokens', async () => {
     const { container } = render(<PublicShareActionList context={context} />);
 
     const rows = screen.getAllByRole('button');
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       expect(row).toHaveAttribute('data-slot', 'plain-button');
-      expect(row).toHaveClass('text-on-media/88', 'active:bg-on-media/6');
+      expect(row).toHaveClass(
+        'text-primary-token',
+        'active:bg-interactive-active'
+      );
     }
     await expectNoA11yViolations(container);
   });

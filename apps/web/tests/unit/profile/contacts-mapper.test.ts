@@ -363,6 +363,8 @@ describe('placeholder values never render publicly', () => {
     expect(contact.companyLabel).toBeUndefined();
     expect(contact.contactName).toBeUndefined();
     expect(formatPublicContactSubtitle(contact)).toBe('');
+    const row = { ...contact, contactName: 'Lina', companyLabel: 'Nightshift' };
+    expect(formatPublicContactSubtitle(row, ', ')).toBe('Lina, Nightshift');
   });
 
   it.each(placeholders)(

@@ -1,3 +1,4 @@
+import { Mail } from 'lucide-react';
 import type { PublicContactChannel } from '@/types/contacts';
 
 export function ContactGlyph() {
@@ -55,19 +56,5 @@ export function ChannelIcon({
     );
   }
 
-  return (
-    <svg
-      aria-hidden='true'
-      viewBox='0 0 24 24'
-      className='h-4 w-4'
-      stroke='currentColor'
-      fill='none'
-      strokeWidth={1.5}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-    >
-      <path d='M4.5 6.75A2.25 2.25 0 0 1 6.75 4.5h10.5A2.25 2.25 0 0 1 19.5 6.75v10.5A2.25 2.25 0 0 1 17.25 19.5H6.75A2.25 2.25 0 0 1 4.5 17.25V6.75Z' />
-      <path d='M4.5 7.5 12 12.75 19.5 7.5' />
-    </svg>
-  );
+  return <Mail className='size-5' strokeWidth={1.5} aria-hidden='true' />;
 }

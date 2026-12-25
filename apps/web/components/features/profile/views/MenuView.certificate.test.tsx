@@ -28,7 +28,7 @@ describe('MenuView certificate', () => {
     await user.keyboard('{Enter}');
     expect(onNavigate).toHaveBeenLastCalledWith('contact');
 
-    await user.click(screen.getByRole('button', { name: 'Release credits' }));
+    await user.click(screen.getByRole('button', { name: 'Release Credits' }));
     expect(onOpenReleaseCredits).toHaveBeenCalledTimes(1);
     for (const item of screen.getAllByRole('button')) {
       expect(item).toHaveAttribute('type', 'button');

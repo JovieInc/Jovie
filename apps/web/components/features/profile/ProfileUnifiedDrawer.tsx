@@ -1,11 +1,12 @@
 'use client';
+import { cn } from '@/lib/utils';
 
 // @coverage-via apps/web/tests/components/profile/ProfileDrawerShell.interaction.test.tsx
 
 import { PlainButton, Switch } from '@jovie/ui';
 import { BellOff } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChannelIcon } from '@/features/profile/artist-contacts-button/ContactIcons';
 import { formatPublicContactChannelAriaLabel } from '@/features/profile/artist-contacts-button/contact-channel-label';
 import { useArtistContacts } from '@/features/profile/artist-contacts-button/useArtistContacts';
@@ -32,10 +33,11 @@ import type { PressPhoto } from '@/types/press-photos';
 import { AboutSection } from './AboutSection';
 import { ProfileDrawerShell } from './ProfileDrawerShell';
 import {
+  PROFILE_DRAWER_CONTACT_CLASS,
   PROFILE_DRAWER_DANGER_ITEM_CLASS,
+  PROFILE_DRAWER_MENU_ITEM_CLASS,
   PROFILE_DRAWER_META_CLASS,
   PROFILE_DRAWER_TITLE_CLASS,
-  PROFILE_DRAWER_TOGGLE_ROW_CLASS,
 } from './profile-drawer-classes';
 import type { PublicRelease } from './releases/types';
 import { StaticListenInterface } from './StaticListenInterface';
@@ -157,17 +159,14 @@ function ContactList({
   });
 
   return (
-    <div
-      className='flex flex-col gap-0.5'
-      data-testid='profile-mode-drawer-contact'
-    >
+    <div className='flex flex-col' data-testid='profile-mode-drawer-contact'>
       {contacts.map(contact => {
         const primary = primaryChannel(contact);
         const primaryHref = getActionHref(primary);
-        const subtitle = formatPublicContactSubtitle(contact);
+        const subtitle = formatPublicContactSubtitle(contact, ', ');
 
         return (
-          <div key={contact.id} className={PROFILE_DRAWER_TOGGLE_ROW_CLASS}>
+          <div key={contact.id} className={PROFILE_DRAWER_CONTACT_CLASS}>
             {primaryHref ? (
               <a
                 href={primaryHref}
@@ -187,7 +186,7 @@ function ContactList({
                 ) : null}
               </a>
             ) : null}
-            <div className='flex shrink-0 items-center gap-2'>
+            <div className='-mr-2 flex shrink-0 items-center gap-1 [&_svg]:size-5'>
               {contact.channels.map(channel => {
                 const channelHref = getActionHref(channel);
                 if (!channelHref) return null;
@@ -195,7 +194,7 @@ function ContactList({
                   <a
                     key={`${contact.id}-${channel.type}`}
                     href={channelHref}
-                    className='flex h-8 w-8 items-center justify-center rounded-full text-tertiary-token transition-colors duration-subtle ease-subtle hover:bg-interactive-active hover:text-primary-token'
+                    className='flex h-9 w-9 items-center justify-center rounded-full text-tertiary-token transition-colors duration-subtle ease-subtle hover:bg-interactive-active hover:text-primary-token'
                     aria-label={formatPublicContactChannelAriaLabel(
                       channel.type,
                       contact
@@ -266,20 +265,6 @@ export function ProfileUnifiedDrawer({
     canOpenReleasesDrawer,
     canOpenTourDrawer,
   });
-
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      onOpenChange(next);
-    },
-    [onOpenChange]
-  );
-
-  const navigateTo = useCallback(
-    (next: DrawerView) => {
-      onViewChange(next);
-    },
-    [onViewChange]
-  );
 
   // Track mode views
   useEffect(() => {
@@ -357,21 +342,44 @@ export function ProfileUnifiedDrawer({
       ? 'secondary'
       : 'root';
 
+  // The notification flow already owns a ProfileDrawerShell for its steps.
+  // Nesting its overlay here hides the outer header and Close button.
+  if (renderedView === 'subscribe') {
+    if (!open) return null;
+    const closeFlow = () => onOpenChange(false);
+    return subscribeTwoStep ? (
+      <TwoStepNotificationsCTA
+        artist={artist}
+        startExpanded
+        presentation='drawer'
+        onFlowClosed={closeFlow}
+      />
+    ) : (
+      <ArtistNotificationsCTA
+        artist={artist}
+        variant='button'
+        presentation='drawer'
+        autoOpen
+        hideTrigger
+        onFlowClosed={closeFlow}
+      />
+    );
+  }
+
   return (
     <ProfileDrawerShell
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={onOpenChange}
       title={renderedView === 'pay' ? `Pay ${artist.name}` : meta.title}
       subtitle={'subtitle' in meta ? meta.subtitle : undefined}
       onBack={
-        navigationLevel === 'secondary' ? () => navigateTo('menu') : undefined
+        navigationLevel === 'secondary' ? () => onViewChange('menu') : undefined
       }
       navigationLevel={navigationLevel}
       floating={isDirectShare}
       dataTestId='profile-menu-drawer'
       presentation={presentation}
       anchorRef={anchorRef}
-      centerTitle={renderedView === 'pay'}
     >
       <AnimatePresence mode='wait' initial={false}>
         <motion.div
@@ -383,7 +391,7 @@ export function ProfileUnifiedDrawer({
         >
           {renderedView === 'menu' && (
             <MenuView
-              onNavigate={next => navigateTo(next as DrawerView)}
+              onNavigate={next => onViewChange(next as DrawerView)}
               hasReleases={canOpenReleasesDrawer}
               hasTourDates={canOpenTourDrawer}
               hasTip={hasTip}
@@ -391,7 +399,7 @@ export function ProfileUnifiedDrawer({
               onOpenReleaseCredits={
                 onOpenReleaseCredits
                   ? () => {
-                      handleOpenChange(false);
+                      onOpenChange(false);
                       onOpenReleaseCredits();
                     }
                   : undefined
@@ -403,15 +411,20 @@ export function ProfileUnifiedDrawer({
           {renderedView === 'share' && (
             <PublicShareActionList
               context={shareContext}
-              drawerHeader={isDirectShare ? 'direct' : 'secondary'}
-              onActionComplete={() => handleOpenChange(false)}
+              onActionComplete={() => onOpenChange(false)}
             />
           )}
 
           {renderedView === 'notifications' && (
             <div className='flex flex-col gap-1'>
               {NOTIFICATION_CONTENT_TYPES.map(pref => (
-                <div key={pref.key} className={PROFILE_DRAWER_TOGGLE_ROW_CLASS}>
+                <div
+                  key={pref.key}
+                  className={cn(
+                    PROFILE_DRAWER_MENU_ITEM_CLASS,
+                    'justify-between focus-within:ring-2 focus-within:ring-focus'
+                  )}
+                >
                   <div className='flex flex-col gap-0.5'>
                     <span className={PROFILE_DRAWER_TITLE_CLASS}>
                       {pref.label}
@@ -439,7 +452,7 @@ export function ProfileUnifiedDrawer({
                 onClick={onUnsubscribe}
                 disabled={isUnsubscribing}
               >
-                <BellOff className='size-4 text-error/60' />
+                <BellOff className='size-5 text-error/60' />
                 {isUnsubscribing
                   ? 'Turning off\u2026'
                   : 'Turn off notifications'}
@@ -458,27 +471,6 @@ export function ProfileUnifiedDrawer({
                 dspsOverride={dsps}
                 enableDynamicEngagement={enableDynamicEngagement}
               />
-            </div>
-          )}
-
-          {renderedView === 'subscribe' && (
-            <div data-testid='profile-mode-drawer-subscribe'>
-              {subscribeTwoStep ? (
-                <TwoStepNotificationsCTA
-                  artist={artist}
-                  startExpanded
-                  presentation='overlay'
-                />
-              ) : (
-                <ArtistNotificationsCTA
-                  artist={artist}
-                  presentation='overlay'
-                  variant='button'
-                  autoOpen
-                  forceExpanded
-                  hideListenFallback
-                />
-              )}
             </div>
           )}
 

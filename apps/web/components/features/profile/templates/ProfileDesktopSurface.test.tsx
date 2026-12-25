@@ -295,11 +295,16 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.queryByRole('button', { name: 'Discord' })).toBeNull();
   });
 
-  it.each(['profile', 'listen', 'tour', 'about'] as const)(
-    'hides the desktop back control on the %s tab for logged-out visitors',
+  it.each(['profile', 'listen', 'tour', 'about', 'pay'] as const)(
+    'hides the loose Back control on %s for logged-out visitors',
     activeMode => {
-      mockUseIsAuthenticated.mockReturnValue(false);
-      renderDesktopSurface({ activeMode, onBack: vi.fn() });
+      const pay = activeMode === 'pay';
+      renderDesktopSurface({
+        activeMode,
+        onBack: vi.fn(),
+        drawerOpen: pay,
+        drawerView: pay ? 'pay' : 'menu',
+      });
       expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     }
   );

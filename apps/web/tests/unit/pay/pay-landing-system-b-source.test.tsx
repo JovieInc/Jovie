@@ -72,7 +72,7 @@ describe('pay landing System B source contract', () => {
     expect(hero).toContainElement(preview);
     expect(preview).toHaveAccessibleName(/^The pay screen/);
     expect(preview).toHaveTextContent('Pay Ivo Lindqvist');
-    expect(preview).toHaveTextContent('Send $10 in Venmo.');
+    expect(preview).toHaveTextContent('Pay $10 with Venmo');
     expect(preview).not.toHaveTextContent('Tim White');
     for (const control of preview.querySelectorAll('button, a, input')) {
       expect(control.closest('[inert]')).not.toBeNull();

@@ -169,6 +169,22 @@ describe('TwoStepNotificationsCTA', () => {
     await expectNoA11yViolations(dialog);
   });
 
+  it('opens a single drawer with an email field and no duplicate trigger', async () => {
+    render(
+      <TwoStepNotificationsCTA
+        artist={ARTIST}
+        startExpanded
+        presentation='drawer'
+      />
+    );
+    expect(await screen.findByTestId('mobile-email-input')).toBeVisible();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Close' })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Get alerts' })
+    ).not.toBeInTheDocument();
+  });
+
   it('starts expanded as an inline flow with no axe violations', async () => {
     const { container } = render(
       <TwoStepNotificationsCTA artist={ARTIST} startExpanded />

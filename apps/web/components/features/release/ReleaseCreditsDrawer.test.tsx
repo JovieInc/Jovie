@@ -66,7 +66,12 @@ describe('ReleaseCreditsDrawer', () => {
       'href',
       '/ada'
     );
-    expect(screen.getByText('Grace Hopper')).toBeInTheDocument();
+    for (const name of ['Ada Lovelace', 'Grace Hopper']) {
+      expect(screen.getByText(name)).toHaveClass(
+        'profile-drawer-row',
+        'text-base'
+      );
+    }
   });
 
   it('renders nothing when every credit group is empty', () => {

@@ -58,6 +58,50 @@ vi.mock('vaul', () => ({
 }));
 
 describe('ProfileDrawerShell', () => {
+  it.each([false, true])(
+    'respects reduced motion (%s) on content resize',
+    reduced => {
+      let notify = () => {};
+      const disconnect = vi.fn();
+      vi.stubGlobal('matchMedia', () => ({ matches: reduced }));
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: () => void) {
+            notify = callback;
+          }
+          observe() {}
+          disconnect = disconnect;
+        }
+      );
+      try {
+        const { unmount } = render(
+          <ProfileDrawerShell open onOpenChange={vi.fn()} title='Menu'>
+            <div>Menu content</div>
+          </ProfileDrawerShell>
+        );
+        const body = screen.getByTestId('profile-drawer-body');
+        const cancel = vi.fn();
+        body.animate = vi.fn().mockReturnValue({ cancel });
+        Object.defineProperty(body, 'offsetHeight', { value: 132 });
+        notify();
+        if (reduced) expect(body.animate).not.toHaveBeenCalled();
+        else
+          expect(body.animate).toHaveBeenCalledWith(
+            [{ height: '0px' }, { height: '132px' }],
+            expect.objectContaining({ duration: 200 })
+          );
+        unmount();
+        if (!reduced) {
+          expect(cancel).toHaveBeenCalled();
+          expect(disconnect).toHaveBeenCalled();
+        }
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+  );
+
   it('exposes a labeled dialog contract with optional description', () => {
     render(
       <ProfileDrawerShell
@@ -74,9 +118,9 @@ describe('ProfileDrawerShell', () => {
 
     expect(dialog).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Tour Dates' })).toBeVisible();
-    expect(
-      screen.getByText('Upcoming shows and ticket links.', { selector: 'p' })
-    ).toBeVisible();
+    expect(screen.getByText('Upcoming shows and ticket links.')).toHaveClass(
+      'sr-only'
+    );
     expect(screen.getByText('Drawer body')).toBeInTheDocument();
   });
 
@@ -136,7 +180,6 @@ describe('ProfileDrawerShell', () => {
         title='Pay'
         onBack={vi.fn()}
         navigationLevel='secondary'
-        centerTitle
       >
         <div>Drawer body</div>
       </ProfileDrawerShell>
@@ -147,7 +190,7 @@ describe('ProfileDrawerShell', () => {
     );
   });
 
-  it('uses the simplified root header without nav chrome', () => {
+  it('keeps Close at the root without a Back placeholder', () => {
     render(
       <ProfileDrawerShell open onOpenChange={vi.fn()} title='Menu'>
         <div>Drawer body</div>
@@ -155,13 +198,43 @@ describe('ProfileDrawerShell', () => {
     );
 
     expect(screen.queryByTestId('profile-drawer-back-placeholder')).toBeNull();
-    expect(screen.queryByTestId('profile-drawer-close-button')).toBeNull();
+    expect(screen.getByTestId('profile-drawer-close-button')).toBeVisible();
     expect(screen.getByTestId('profile-drawer-root-header')).toBeVisible();
     expect(screen.getByTestId('profile-drawer-title-slot')).toBeInTheDocument();
     expect(
       screen.queryByTestId('profile-drawer-subtitle-placeholder')
     ).toBeNull();
   });
+
+  it.each(['root', 'secondary', 'direct'] as const)(
+    'shares a centered, content-sized %s sheet with Close',
+    navigationLevel => {
+      render(
+        <ProfileDrawerShell
+          open
+          title='Menu'
+          subtitle='Artist actions'
+          navigationLevel={navigationLevel}
+          onBack={vi.fn()}
+          onOpenChange={vi.fn()}
+        >
+          <div>Body</div>
+        </ProfileDrawerShell>
+      );
+      expect(screen.getByRole('heading', { name: 'Menu' })).toHaveClass(
+        'text-center'
+      );
+      expect(screen.getByRole('button', { name: 'Close' })).toBeVisible();
+      expect(Boolean(screen.queryByRole('button', { name: 'Back' }))).toBe(
+        navigationLevel === 'secondary'
+      );
+      expect(screen.getByText('Artist actions')).toHaveClass('sr-only');
+      const body = screen.getByTestId('profile-drawer-body');
+      expect(body).toHaveClass('min-h-0', 'overflow-y-auto');
+      expect(body.className).not.toMatch(/(?:^|\s)h-/);
+      expect(body.style.height).toBe('');
+    }
+  );
 
   it('renders the back button only for secondary navigation levels', () => {
     const onBack = vi.fn();
@@ -187,10 +260,8 @@ describe('ProfileDrawerShell', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  // Regression: body must use definite height (not min-h) so overflow-y-auto
-  // activates when content exceeds the drawer envelope. min-h alone lets the
-  // body grow past the parent's max-h and get clipped (JOV-1993).
-  it('gives the drawer body a definite height plus overflow-y-auto for scroll', () => {
+  // JOV-1993: flex children must shrink so tall content scrolls within the cap.
+  it('lets short content fit and tall content scroll inside the capped sheet', () => {
     render(
       <ProfileDrawerShell
         open
@@ -205,8 +276,10 @@ describe('ProfileDrawerShell', () => {
     const body = screen.getByTestId('drawer-body-content').parentElement;
     expect(body).not.toBeNull();
     expect(body?.className).toMatch(/\boverflow-y-auto\b/);
-    expect(body?.className).toMatch(
-      /\bh-\[calc\(var\(--profile-drawer-height-max\)/
+    expect(body).toHaveClass('min-h-0');
+    expect(body?.className).not.toMatch(/(?:^|\s)h-/);
+    expect(screen.getByTestId('scroll-drawer').className).toContain(
+      'max-h-(--profile-drawer-height-max)'
     );
     expect(body?.className).not.toMatch(
       /\bmin-h-\[calc\(var\(--profile-drawer-height-max\)/

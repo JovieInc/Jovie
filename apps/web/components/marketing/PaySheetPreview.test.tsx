@@ -10,7 +10,7 @@ describe('PaySheetPreview', () => {
 
     const picture = screen.getByRole('img', { name: meta.args.label });
     expect(picture).toHaveTextContent('Pay Ivo Lindqvist');
-    expect(picture).toHaveTextContent('Send $10 in Venmo.');
+    expect(picture).toHaveTextContent('Pay $10 with Venmo');
     expect(picture.querySelector('.sized')).not.toBeNull();
     const controls = picture.querySelectorAll('button, a, input');
     expect(controls.length).toBeGreaterThan(0);

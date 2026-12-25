@@ -5,6 +5,14 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AmountSelector } from './AmountSelector';
 
 describe('AmountSelector', () => {
+  it('renders a compact Other choice without a currency prefix', () => {
+    const props = { index: 3, isSelected: false, onClick: vi.fn() };
+    render(<AmountSelector compact amount='Other' {...props} />);
+    const other = screen.getByRole('button', { name: 'Other' });
+    expect(other).toHaveClass('h-11');
+    expect(other).toHaveTextContent(/^Other$/);
+  });
+
   it('reports its own index when pressed and exposes the pressed state', async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();

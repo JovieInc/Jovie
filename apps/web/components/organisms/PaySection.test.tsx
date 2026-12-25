@@ -35,16 +35,18 @@ describe('PaySection', () => {
       <PaySection handle='artist' onStripePayment={onStripePayment} />
     );
 
-    await user.click(screen.getByRole('button', { name: 'Custom Amount' }));
+    await user.click(screen.getByRole('button', { name: 'Other' }));
     const input = screen.getByRole('textbox', { name: 'Custom Amount' });
     expect(input).toHaveFocus();
-    // HostDrawnInput marks the field so app chrome can style host-drawn padding.
-    expect(input).toHaveAttribute('data-host-drawn', '');
-    // The rounded container draws the focus ring, never the bare input.
-    expect(input.closest('[data-component="composite-field"]')).toHaveAttribute(
-      'data-shape',
-      'pill'
+    expect(input).toHaveAttribute('inputmode', 'decimal');
+    expect(input).toHaveClass('rounded-full', 'h-11', 'focus-visible:ring-2');
+    expect(input.closest('fieldset')).toBe(
+      screen.getByRole('group', { name: 'Amount Options' })
     );
+    expect(
+      screen.getByRole('button', { name: 'Enter an amount' })
+    ).toBeDisabled();
+    await expectNoA11yViolations(container);
     await user.clear(input);
     await user.type(input, '25');
     rerender(<PaySection handle='artist' onStripePayment={onStripePayment} />);
@@ -52,6 +54,12 @@ describe('PaySection', () => {
     expect(input).toHaveFocus();
     await user.tab();
     expect(input).toHaveValue('25');
+    expect(screen.getByRole('button', { name: 'Pay $25' })).toBeEnabled();
+    await user.click(
+      screen.getByRole('button', { name: 'Select $5 payment amount' })
+    );
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pay $5' })).toBeEnabled();
     await expectNoA11yViolations(container);
   });
 
@@ -75,15 +83,13 @@ describe('PaySection', () => {
             screen.getByRole('button', { name: 'Select $20 payment amount' })
           );
         } else {
-          await user.click(
-            screen.getByRole('button', { name: 'Custom Amount' })
-          );
+          await user.click(screen.getByRole('button', { name: 'Other' }));
           const input = screen.getByRole('textbox', { name: 'Custom Amount' });
           await user.clear(input);
           await user.type(input, amount);
         }
         await user.click(
-          screen.getByRole('button', { name: 'Continue with Venmo' })
+          screen.getByRole('button', { name: `Pay $${amount} with Venmo` })
         );
         const url = new URL(String(open.mock.calls[0]?.[0]));
         expect(url.searchParams.get('amount')).toBe(amount);
@@ -107,7 +113,7 @@ describe('PaySection', () => {
       />
     );
 
-    await user.click(screen.getByRole('button', { name: 'Custom Amount' }));
+    await user.click(screen.getByRole('button', { name: 'Other' }));
     const input = screen.getByRole('textbox', { name: 'Custom Amount' });
     await user.clear(input);
     await user.type(input, '900');

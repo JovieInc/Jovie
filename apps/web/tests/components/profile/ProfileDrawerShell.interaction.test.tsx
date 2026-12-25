@@ -221,14 +221,16 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
       expect(dialog).toHaveAttribute('aria-modal', 'true');
       expect(screen.getByRole('dialog')).toBe(dialog);
 
-      const first = screen.getByRole('button', { name: 'Share Profile' });
+      const first = screen.getByRole('button', { name: 'Close' });
       const last = screen.getByRole('button', { name: 'Pay' });
       expect(first).toHaveFocus();
+      await user.tab();
+      const share = screen.getByRole('button', { name: 'Share Profile' });
+      expect(share).toHaveFocus();
       await user.tab();
       expect(last).toHaveFocus();
       fireEvent.keyDown(document, { key: 'Tab' });
       expect(first).toHaveFocus();
-      first.focus();
       fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
       expect(last).toHaveFocus();
       opener.focus();
@@ -315,11 +317,9 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
         <MenuShell presentation={presentation} onOpenChange={onOpenChange} />
       );
     }
-    expect(screen.getByTestId('profile-menu-drawer')).toHaveAttribute(
-      'aria-modal',
-      'true'
-    );
-    expect(screen.getByRole('button', { name: 'Share Profile' })).toHaveFocus();
+    const sheet = screen.getByTestId('profile-menu-drawer');
+    expect(sheet).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -395,7 +395,7 @@ describe('ProfileDrawerShell keyboard modal contract', () => {
 describe('ProfileUnifiedDrawer public menu interactions', () => {
   afterEach(resetScrollLock);
 
-  it('uses the shared Pay dial for the selected artist profile', async () => {
+  it('offers the only available payment method directly', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ available: false }),
@@ -417,7 +417,7 @@ describe('ProfileUnifiedDrawer public menu interactions', () => {
     );
 
     expect(
-      screen.getByRole('group', { name: 'Choose a payment method' })
+      screen.getByRole('button', { name: 'Pay $10 with Venmo' })
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
