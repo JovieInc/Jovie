@@ -869,13 +869,13 @@ export const DashboardAudienceTableUnified = memo(
         <div
           data-shell-surface-mode='table'
           data-testid={testId}
-          className='px-5 py-4 md:px-7'
+          className='audience-workspace px-5 py-4 md:px-7'
         >
           <p className='mb-3 text-pretty text-secondary-token'>
             Share your profile link to start growing your audience.
           </p>
           <Button onClick={handleCopyProfileLink}>
-            {copiedProfileLink ? 'Link copied' : 'Copy profile link'}
+            {copiedProfileLink ? 'Link Copied' : 'Copy Profile Link'}
           </Button>
         </div>
       );

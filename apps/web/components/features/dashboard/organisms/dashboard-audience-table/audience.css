@@ -38,6 +38,13 @@
 [data-testid="audience-member-sidebar"][data-rail-presentation="push"] > div {
   max-width: 100% !important;
 }
-.audience-workspace :is(th, thead) {
+.audience-workspace :is(th, thead, tr:not(:focus-visible)) {
   box-shadow: none;
+}
+[data-app-shell-frame]:has(.audience-workspace)
+  [data-testid="dashboard-header-row"] {
+  padding-inline-start: 1.25rem;
+  @media (min-width: 48rem) {
+    padding-inline-start: 1.75rem;
+  }
 }

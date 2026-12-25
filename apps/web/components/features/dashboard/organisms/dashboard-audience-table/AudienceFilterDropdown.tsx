@@ -108,7 +108,14 @@ export function AudienceFilterDropdown({
   return mobile ? (
     <Sheet>
       <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <SheetContent side='bottom' aria-describedby={undefined}>
+      <SheetContent
+        side='bottom'
+        aria-describedby={undefined}
+        onOpenAutoFocus={event => {
+          event.preventDefault();
+          if (event.target instanceof HTMLElement) event.target.focus();
+        }}
+      >
         <SheetTitle>Filter Audience</SheetTitle>
         <div role='menu' aria-label='Segments'>
           {options}
@@ -118,9 +125,11 @@ export function AudienceFilterDropdown({
             Clear All Filters
           </Button>
         )}
-        {leading}
-        {mobileActions}
-        {children}
+        <div className='grid [&_button]:border-0 [&_button]:h-8 [&_button]:w-full [&_button]:justify-start [&_button]:pl-9 [&_button]:text-app [&_button]:font-normal [&_button]:text-secondary-token [&_button_svg]:absolute [&_button_svg]:left-3 [&_button_span]:not-sr-only'>
+          {leading}
+          {mobileActions}
+          {children}
+        </div>
       </SheetContent>
     </Sheet>
   ) : (

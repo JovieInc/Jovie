@@ -140,10 +140,11 @@ export function describeAudienceLastAction(
   const rendered = renderAudienceEventSentence(action);
   if (rendered.kind !== 'sentence') return null;
   if (action.eventType === 'profile_visited') return 'Visited your profile';
-  if (rendered.icon === 'Sparkles') return null;
+  const isLegacy = rendered.icon === 'Sparkles';
   if (
-    action.eventType === 'link_clicked' ||
-    action.eventType === 'content_checked_out'
+    !isLegacy &&
+    (action.eventType === 'link_clicked' ||
+      action.eventType === 'content_checked_out')
   ) {
     const platform =
       rendered.tokens.find(part => part.kind === 'platform')?.label ??
@@ -155,11 +156,15 @@ export function describeAudienceLastAction(
       return `Tapped ${object} on ${platform.toLowerCase() === 'spotify' ? 'Spotify' : platform}`;
     return `Tapped ${object}`;
   }
-  const text = rendered.tokens
-    .filter(part => part.kind !== 'actor')
-    .map(part => (part.kind === 'verb' ? part.label.toLowerCase() : part.label))
-    .join(' ')
-    .trim();
+  const text = isLegacy
+    ? ''
+    : rendered.tokens
+        .filter(part => part.kind !== 'actor')
+        .map(part =>
+          part.kind === 'verb' ? part.label.toLowerCase() : part.label
+        )
+        .join(' ')
+        .trim();
   if (!text) return null;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

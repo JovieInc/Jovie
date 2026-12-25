@@ -91,7 +91,7 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
         <div className='flex items-center justify-between gap-2 min-w-0'>
           <TruncatedText
             lines={1}
-            className='text-mid font-semibold leading-tight text-primary-token min-w-0'
+            className='text-mid font-medium leading-tight text-primary-token min-w-0'
           >
             {displayName}
           </TruncatedText>

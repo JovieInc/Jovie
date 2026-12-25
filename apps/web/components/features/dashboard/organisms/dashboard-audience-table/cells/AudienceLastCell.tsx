@@ -26,10 +26,11 @@ export const AudienceLastCell = memo(function AudienceLastCell({
   member,
   lastSeenAt = member?.lastSeenAt,
 }: AudienceLastCellProps) {
-  const now = useNowMs();
+  const nowMs = useNowMs();
+  // SSR has no stable clock: a dash avoids a "now -> 5d" flicker on hydration.
   const seen = new Date(lastSeenAt ?? '');
-  const valid = !isSsrNowMs(now) && Number.isFinite(seen.getTime());
-  const [number, unit] = valid ? tile(seen, now) : ['—', ''];
+  const valid = !isSsrNowMs(nowMs) && Number.isFinite(seen.getTime());
+  const [number, unit] = valid ? tile(seen, nowMs) : ['—', ''];
   // Bounded history can lose the first referrer. Never substitute a later one.
   const first = member?.referrerHistory.find(
     r => r.timestamp === member.createdAt
@@ -56,7 +57,7 @@ export const AudienceLastCell = memo(function AudienceLastCell({
       <time
         dateTime={valid ? (lastSeenAt ?? undefined) : undefined}
         title={valid ? seen.toLocaleString() : undefined}
-        className='size-(--audience-tile) flex flex-col items-center justify-center rounded-lg bg-surface-2 text-sm leading-none tabular-nums text-primary-token'
+        className='size-(--audience-tile) flex flex-col items-center justify-center rounded-lg bg-surface-3 text-sm leading-none tabular-nums text-primary-token'
       >
         {number}
         <span className='text-(length:--audience-unit) leading-tight text-secondary-token'>
