@@ -132,6 +132,30 @@ describe('In-app checkout return routing', () => {
       })
     );
   });
+  it('binds the default cancel return to the checkout created for that browser', async () => {
+    mockCreateCheckoutSession.mockResolvedValue({
+      id: 'cs_test_fixture',
+      url: 'https://checkout.stripe.com/c/pay/cs_test_fixture',
+    });
+    const response = await POST(
+      new NextRequest('http://localhost/api/stripe/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ priceId: 'price_123', humanConfirmed: true }),
+      })
+    );
+    expect(response.status).toBe(200);
+    const args = mockCreateCheckoutSession.mock.calls.at(-1)?.[0];
+    const url = new URL(args.cancelUrl);
+    expect(url.pathname).toBe('/billing/cancel');
+    const attempt = url.searchParams.get('attempt');
+    expect(attempt).toMatch(/^[a-f0-9]{24}$/u);
+    expect(response.headers.get('Set-Cookie')).toContain(
+      `jovie_checkout_cancel_${attempt}=cs_test_fixture`
+    );
+    expect(response.headers.get('Set-Cookie')).toContain('HttpOnly');
+  });
+
   it('returns in-app upgrades to their screen without claiming entitlement', async () => {
     mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
     mockCreateCheckoutSession.mockResolvedValue({

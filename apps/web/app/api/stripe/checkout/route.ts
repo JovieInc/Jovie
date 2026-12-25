@@ -37,6 +37,10 @@ import {
 } from '@/lib/referrals/config';
 import { trackServerEvent } from '@/lib/server-analytics';
 import {
+  checkoutCancelAttempt,
+  setCheckoutCancelCookie,
+} from '@/lib/stripe/checkout-cancel-status.server';
+import {
   CheckoutCorrelationValidationError,
   hasCheckoutCorrelation,
   mergeCheckoutCorrelation,
@@ -393,6 +397,7 @@ export async function POST(request: NextRequest) {
     const billingReceiptUrl = `${baseUrl}${APP_ROUTES.BILLING_SUCCESS}?session_id={CHECKOUT_SESSION_ID}${planIdSuffix}`;
     let successUrl: string;
     let cancelUrl: string;
+    let cancelAttempt: string | null = null;
     if (isClaimFlow) {
       successUrl = billingReceiptUrl;
       cancelUrl = `${baseUrl}${claimStateHref('checkout_canceled')}`;
@@ -415,7 +420,8 @@ export async function POST(request: NextRequest) {
       cancelUrl = `${baseUrl}/billing/youtube-thumbnails?checkout=cancel`;
     } else {
       successUrl = billingReceiptUrl;
-      cancelUrl = `${baseUrl}/billing/cancel`;
+      cancelAttempt = checkoutCancelAttempt(idempotencyKey);
+      cancelUrl = `${baseUrl}${APP_ROUTES.BILLING_CANCEL}?attempt=${cancelAttempt}`;
     }
 
     const session = await withStripeRetry('createCheckoutSession', () =>
@@ -458,10 +464,13 @@ export async function POST(request: NextRequest) {
     );
     await recordArtistOfferStage(correlation.acquisitionId, 'checkout');
 
-    return NextResponse.json(
+    const response = NextResponse.json(
       { sessionId: session.id, url: session.url },
       { headers: NO_STORE_HEADERS }
     );
+    if (cancelAttempt)
+      setCheckoutCancelCookie(response, cancelAttempt, session.id, baseUrl);
+    return response;
   } catch (error) {
     captureRevenueSpineFailure({
       stage: 'checkout',
