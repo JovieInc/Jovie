@@ -61,12 +61,6 @@ export const TOOL_UI_REGISTRY = {
     successTitle: 'Request filed',
     errorTitle: "Couldn't file the request",
   },
-  summarizeAudience: {
-    label: 'Audience',
-    uiHint: 'status',
-    renderer: 'status',
-    successTitle: 'Audience summary ready',
-  },
   showTopInsights: {
     label: 'Insights',
     uiHint: 'artifact',
@@ -334,49 +328,6 @@ export const TOOL_UI_REGISTRY = {
     renderer: 'artifact',
     hidden: true,
   },
-  // Only these tools may supply the structured operator card.
-  get_company_metric_chart: {
-    label: 'Metrics',
-    uiHint: 'status',
-    renderer: 'status',
-    opsCard: true,
-  },
-  get_org_state: {
-    label: 'Organization',
-    uiHint: 'status',
-    renderer: 'status',
-    opsCard: true,
-  },
-  inspect_kanban: {
-    label: 'Work',
-    uiHint: 'status',
-    renderer: 'status',
-    opsCard: true,
-  },
-  get_proof_brief: {
-    label: 'Brief',
-    uiHint: 'status',
-    renderer: 'status',
-    opsCard: true,
-  },
-  summer_ops_snapshot: {
-    label: 'Shipping',
-    uiHint: 'status',
-    renderer: 'status',
-    opsCard: true,
-  },
-  showFunnel: {
-    label: 'Funnel',
-    uiHint: 'status',
-    renderer: 'status',
-    opsCard: true,
-  },
-  summerMetrics: {
-    label: 'Metrics',
-    uiHint: 'status',
-    renderer: 'status',
-    opsCard: true,
-  },
   proposeCheckout: {
     label: 'Checkout',
     uiHint: 'artifact',
@@ -444,9 +395,66 @@ export const TOOL_UI_REGISTRY = {
   },
 } as const satisfies Record<string, ToolUiConfig>;
 
+// Saved events and operator cards also have display names, but are not
+// callable chat or onboarding tools. Keep the model inventory exact.
+export const CHAT_EVENT_UI_REGISTRY = {
+  ...TOOL_UI_REGISTRY,
+  summarizeAudience: {
+    label: 'Audience',
+    uiHint: 'status',
+    renderer: 'status',
+    successTitle: 'Audience summary ready',
+  },
+  // Only these tools may supply the structured operator card.
+  get_company_metric_chart: {
+    label: 'Metrics',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  get_org_state: {
+    label: 'Organization',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  inspect_kanban: {
+    label: 'Work',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  get_proof_brief: {
+    label: 'Brief',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  summer_ops_snapshot: {
+    label: 'Shipping',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  showFunnel: {
+    label: 'Funnel',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  summerMetrics: {
+    label: 'Metrics',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+} as const satisfies Record<string, ToolUiConfig>;
+
 export function getToolUiConfig(toolName: string): ToolUiConfig {
-  if (Object.hasOwn(TOOL_UI_REGISTRY, toolName)) {
-    return TOOL_UI_REGISTRY[toolName as keyof typeof TOOL_UI_REGISTRY];
+  if (Object.hasOwn(CHAT_EVENT_UI_REGISTRY, toolName)) {
+    return CHAT_EVENT_UI_REGISTRY[
+      toolName as keyof typeof CHAT_EVENT_UI_REGISTRY
+    ];
   }
   return {
     label: 'Action',

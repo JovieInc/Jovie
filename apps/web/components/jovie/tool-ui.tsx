@@ -307,15 +307,14 @@ function ToolActivityRow({
         >
           {title}
         </div>
-        {body || nextStep ? (
-          <div
-            className='system-b-chat-activity-body h-4 truncate'
-            title={[body, nextStep].filter(Boolean).join(' ')}
-          >
-            {body}
-            {nextStep ? ` ${nextStep}` : null}
-          </div>
-        ) : null}
+        {/* Reserve the detail line across status changes, even for silent results. */}
+        <div
+          className='system-b-chat-activity-body h-4 truncate'
+          title={[body, nextStep].filter(Boolean).join(' ') || undefined}
+        >
+          {body}
+          {nextStep ? ` ${nextStep}` : null}
+        </div>
       </div>
       <ToolEventFeedback
         event={event}

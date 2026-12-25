@@ -4,7 +4,7 @@ import {
   type PersistedToolEvent,
   toolEventToMessagePart,
 } from '@/lib/chat/tool-events';
-import { TOOL_UI_REGISTRY } from '@/lib/chat/tool-ui-registry';
+import { CHAT_EVENT_UI_REGISTRY } from '@/lib/chat/tool-ui-registry';
 import { hydratePersistedMessageParts } from './message-parts';
 import { ToolPartsRenderer } from './tool-ui';
 
@@ -20,7 +20,7 @@ const internal =
   /interview draft|untrusted evidence|waitlist|context noted|handle checked|privateModelTool/i;
 
 it('keeps model notes out of every live and saved tool surface, including tooltips', () => {
-  const names = [...Object.keys(TOOL_UI_REGISTRY), 'privateModelTool'];
+  const names = [...Object.keys(CHAT_EVENT_UI_REGISTRY), 'privateModelTool'];
   const events = names.map(
     (toolName, index) =>
       ({
