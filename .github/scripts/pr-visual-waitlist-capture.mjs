@@ -16,5 +16,5 @@ export async function assertWaitlistCapture(page, route, baseUrl, assertion) {
 
   await page.getByTestId('onboarding-chat').waitFor({ state: 'visible' });
   assertion.expectedOutcome =
-    'The public waitlist URL redirects to Pro signup and renders the claim page.';
+    'The public waitlist URL redirects to Pro signup and renders the onboarding chat.';
 }

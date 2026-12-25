@@ -94,10 +94,10 @@ export default async function ClaimPage({
   // Explicit artist search and claim status/checkout callbacks still own
   // this route. Generic entry and saved pricing links use normal signup.
   if (!state && query.claim !== '1') {
-    const destination =
-      query.plan === 'pro' || query.plan === 'free'
-        ? getPublicPriceClaim(query.plan).ctaHref
-        : APP_ROUTES.START;
+    const offer = [FREE_CLAIM, PRO_CLAIM].find(
+      candidate => candidate.selfService && candidate.plan === query.plan
+    );
+    const destination = offer?.ctaHref ?? APP_ROUTES.START;
     const [path, search] = destination.split('?');
     const params = new URLSearchParams(search);
     for (const [name, value] of Object.entries(query)) {

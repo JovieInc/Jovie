@@ -10,6 +10,7 @@ import ClaimPage, { metadata } from './page';
 describe('/claim canonical', () => {
   it.each([
     [{}, '/start'],
+    [{ plan: 'enterprise' }, '/start'],
     [{ plan: 'pro' }, '/start?plan=pro&interval=month'],
     [
       { plan: 'free' },
