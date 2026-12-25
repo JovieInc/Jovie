@@ -6,7 +6,10 @@ import { ADMITTED_CANARY_FIXTURE as artist } from '@/lib/synthetic/admitted-cana
 import { assertStagingReleaseFixtureDatabase } from '@/lib/synthetic/staging-release-fixture';
 import { isSyntheticCanaryRecipient } from '@/lib/utils/email';
 import { recordPlaywrightSensitiveValues } from '../helpers/vercel-preview';
-import { prepareProductionAuthEmailForm } from './utils/production-auth-interaction';
+import {
+  prepareProductionAuthEmailForm,
+  waitForProductionDashboardContent,
+} from './utils/production-auth-interaction';
 import {
   isProductionCanaryOtpEmail,
   waitForProductionAuthOtp,
@@ -81,6 +84,7 @@ async function signIn(page: Page, owner: string) {
   await page.waitForURL(
     url => url.origin === origin && url.pathname.startsWith('/app')
   );
+  await waitForProductionDashboardContent(page);
   const response = await page.request.get('/api/dashboard/profile', {
     maxRedirects: 0,
   });
@@ -103,14 +107,25 @@ async function picture(page: Page, name: string) {
     throw new Error('Unexpected picture location');
   // Protect visible text, form values and truncated share fields, including
   // content mounted in portals after the menu opens.
-  const sensitive =
-    /\S+@\S+|https?:\/\/|jov\.ie\/|[?&](key|token)=|\b[\w-]{28,}\b/i;
+  const sensitive = /\S+@\S+|https?:\/\/|jov\.ie\/|[?&](key|token)=/i;
+  // Playwright concatenates adjacent labels. Check rendered line breaks
+  // before treating a whole group of short fields as a single long token.
+  await page.getByText(/\b[\w-]{28,}\b/).evaluateAll(matches => {
+    for (const element of matches) {
+      if (
+        !(element instanceof HTMLElement) ||
+        /\b[\w-]{28,}\b/.test(element.innerText)
+      )
+        element.setAttribute('data-mask-token', '');
+    }
+  });
   const mask = [
     page.locator('input, textarea, iframe, [contenteditable=true]'),
     page.locator(
       '[data-testid^="library-share-url-cell-"], [data-testid="work-inspector-share"]'
     ),
     page.getByText(sensitive),
+    page.locator('[data-mask-token]'),
   ];
   await page.screenshot({
     path: `test-results/release-pictures/${name}-${page.viewportSize()?.width}.png`,
@@ -121,20 +136,42 @@ async function picture(page: Page, name: string) {
   });
 }
 
-async function releasePanel(page: Page, song: Song) {
+async function releasePanel(page: Page, songs: Song[]) {
   await page.setViewportSize(desktop);
-  await page.goto(`${APP_ROUTES.LIBRARY}?view=releases`);
-  const row = page.locator(`[data-release-id="${song.id}"]`);
+  // Use the same navigation and accessible list as the signed-in journeys.
+  // The cached, bounded catalog need not contain the newest database row.
+  await page.goto(APP_ROUTES.RELEASES, { waitUntil: 'domcontentloaded' });
+  await page.waitForURL(
+    url =>
+      url.origin === origin &&
+      url.pathname === APP_ROUTES.LIBRARY &&
+      url.searchParams.get('view') === 'releases'
+  );
+  const list = page.getByRole('list', { name: 'Releases', exact: true });
+  const rows = list.getByRole('listitem');
+  await rows.first().waitFor({ state: 'visible' });
+  const displayed = await rows.evaluateAll(items =>
+    items.map(item => ({
+      id: item.getAttribute('data-release-id'),
+      title: item.getAttribute('aria-label'),
+    }))
+  );
+  const song = songs.find(
+    item =>
+      item.full &&
+      displayed.some(row => row.id === item.id && row.title === item.title)
+  );
+  if (!song)
+    throw new Error('No approved test release matched the signed-in list');
+  const row = list.locator(`[data-release-id="${song.id}"]`);
   await row.hover();
-  await row
-    .getByTestId('shell-release-row-actions')
-    .getByRole('button')
-    .click();
+  await row.getByRole('button', { name: /^Release actions for / }).click();
   await expect(page.getByRole('menuitem').first()).toBeVisible();
   await picture(page, 'row-menu');
   await page.keyboard.press('Escape');
-  await row.getByText(song.title, { exact: true }).first().click();
+  await row.click();
   const panel = page.getByTestId('release-sidebar');
+  await panel.waitFor({ state: 'visible' });
   await expect(panel.getByTestId('release-live-card')).toBeVisible();
   const details = panel
     .getByTestId('release-properties-card')
@@ -143,13 +180,15 @@ async function releasePanel(page: Page, song: Song) {
   if ((await details.getAttribute('aria-expanded')) !== 'true')
     await details.click();
   await expect(details).toHaveAttribute('aria-expanded', 'true');
-  await picture(page, 'release-details');
   await panel
-    .getByTestId('release-header-card')
-    .getByRole('button', { name: 'More actions' })
-    .click();
+    .locator('[data-testid="release-smart-link-analytics"][aria-busy="true"]')
+    .waitFor({ state: 'hidden' });
+  await panel.getByText('Loading results…').waitFor({ state: 'hidden' });
+  await picture(page, 'release-details');
+  await panel.getByTestId('drawer-card-overflow-trigger').click();
   await expect(page.getByRole('menuitem').first()).toBeVisible();
   await picture(page, 'panel-menu');
+  return song;
 }
 
 async function upcomingPanel(page: Page, song: Song) {
@@ -255,17 +294,17 @@ test.afterEach(async ({ page, browser }) => {
 
 test('manual test artist release review', async ({ page, browser }) => {
   const songs = await ownedSongs();
-  const song = songs.find(item => item.full);
-  if (
-    !song ||
-    !/^[a-z0-9_.-]+$/i.test(song.slug) ||
-    /^\.{1,2}$/.test(song.slug)
-  )
+  const owner = songs.find(item => item.full)?.owner;
+  if (!owner) throw new Error('No approved test song');
+  await signIn(page, owner);
+  const song = await releasePanel(
+    page,
+    songs.filter(item => item.owner === owner)
+  );
+  if (!/^[a-z0-9_.-]+$/i.test(song.slug) || /^\.{1,2}$/.test(song.slug))
     throw new Error(
       'No complete approved public song on the existing staging test artist'
     );
-  await signIn(page, song.owner);
-  await releasePanel(page, song);
   const upcoming = songs.find(item => item.upcoming);
   if (upcoming) await upcomingPanel(page, upcoming);
   else
