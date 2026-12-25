@@ -82,6 +82,14 @@ export function useProfileVisitTracking(
   const trackVisit = useTrackingMutation({
     endpoint: '/api/audience/visit',
   });
+  // Profile history drops campaign fields while the consent banner is open.
+  // Keep only the allowed fields in memory for this artist, never the URL.
+  const entry = useRef<ReturnType<typeof extractUtmParams>>(undefined);
+  useEffect(() => {
+    entry.current =
+      analyticsEnabled && artistId ? extractUtmParams() : undefined;
+  }, [analyticsEnabled, artistId]);
+
   const trackVisitRef = useRef(trackVisit);
   useEffect(() => {
     trackVisitRef.current = trackVisit;
@@ -97,7 +105,7 @@ export function useProfileVisitTracking(
     if (artistId === DEMO_PROFILE_ID) return;
     if (process.env.NEXT_PUBLIC_TEST_BUILD === 'true') return;
     if (process.env.NEXT_PUBLIC_DEMO_RECORDING === '1') return;
-    const utmParams = extractUtmParams();
+    const utmParams = entry.current;
     // The server render provides a token when enabled. A second token
     // request after dispatch cannot authenticate a beacon already sent.
     trackVisitRef.current.mutate({

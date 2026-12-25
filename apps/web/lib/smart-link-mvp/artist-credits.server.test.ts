@@ -20,6 +20,7 @@ vi.mock('next/server', () => ({ after: mocks.after }));
 vi.mock('@/lib/db', () => {
   const select = () => ({
     from: () => ({
+      innerJoin: () => ({ where: async () => [] }),
       where: () => ({
         limit: async () => (mocks.row ? [mocks.row] : []),
       }),
@@ -176,3 +177,33 @@ describe('scheduleSmartLinkArtistCredits', () => {
     await expect(mocks.after.mock.calls[0]?.[0]?.()).resolves.toBeUndefined();
   });
 });
+
+it.each([
+  ['verified', A, true],
+  ['verified', B, false],
+  ['pending', A, false],
+  ['disputed', A, false],
+  ['taken_down', A, false],
+] as const)(
+  'checks %s identity %s against the exact Spotify credit',
+  async (status, spotifyArtistId, expected) => {
+    const { loadCreditProfiles } = await import('./artist-credits.server');
+    mocks.row = {
+      profileId: 'p1',
+      handle: 'artist',
+      spotifyId: A,
+      isClaimed: true,
+      settings: {
+        claimVerification: {
+          schema: 'jovie-claim-verification/v1',
+          status,
+          spotifyArtistId,
+          requestedAt: '2026-01-01',
+          reach: {},
+          proofMethod: 'operator',
+        },
+      },
+    };
+    expect((await loadCreditProfiles([A])).get(A)?.verified).toBe(expected);
+  }
+);

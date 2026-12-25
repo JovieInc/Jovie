@@ -1,0 +1,219 @@
+{
+  "apps/docs/components/HelpCenterSearch.tsx": {
+    "role": 1
+  },
+  "apps/web/app/(marketing)/product/utm-links/ShareMenuShowcase.css": {
+    "css": 15,
+    "declarations": 30
+  },
+  "apps/web/app/app/(shell)/admin/ops/HudDashboardClient.tsx": {
+    "select": 2
+  },
+  "apps/web/app/app/(shell)/admin/platform-connections/PlatformConnectionsClient.tsx": {
+    "select": 1
+  },
+  "apps/web/app/app/(shell)/calendar/CalendarPageClient.tsx": {
+    "paint": 4
+  },
+  "apps/web/app/app/(shell)/calendar/CalendarRouteSkeleton.tsx": {
+    "paint": 4
+  },
+  "apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx": {
+    "select": 3
+  },
+  "apps/web/app/app/(shell)/library/CreatorPlacementsPanel.tsx": {
+    "select": 1
+  },
+  "apps/web/app/app/(shell)/library/DocumentReleasePicker.tsx": {
+    "select": 1
+  },
+  "apps/web/app/app/(shell)/library/LibrarySurface.tsx": {
+    "paint": 2
+  },
+  "apps/web/app/app/(shell)/library/YouTubeAssetDrawerPanels.tsx": {
+    "select": 1
+  },
+  "apps/web/app/app/(shell)/library/kit-artboard/KitArtboard.tsx": {
+    "select": 1
+  },
+  "apps/web/app/app/(shell)/profiles/AddConnectionRail.tsx": {
+    "role": 1
+  },
+  "apps/web/app/app/(shell)/releases/[releaseId]/tasks/ArtworkFaceReviewPanel.tsx": {
+    "select": 1
+  },
+  "apps/web/app/demo/dropdowns/DropdownShowcase.tsx": {
+    "role": 9
+  },
+  "apps/web/app/exp/component-checker/ComponentCheckerClient.tsx": {
+    "select": 2
+  },
+  "apps/web/app/globals.css": {
+    "css": 7,
+    "declarations": 6
+  },
+  "apps/web/app/ui/dropdowns/DropdownShowcase.tsx": {
+    "role": 8
+  },
+  "apps/web/components/features/admin/agent-os/AgentOsRunsPanel.tsx": {
+    "paint": 6
+  },
+  "apps/web/components/features/admin/certifications/CertificationWalkthrough.tsx": {
+    "paint": 4
+  },
+  "apps/web/components/features/admin/ingest-profile-dropdown/IngestProfileDropdown.tsx": {
+    "paint": 1
+  },
+  "apps/web/components/features/dashboard/atoms/link-actions/LinkActions.tsx": {
+    "role": 1
+  },
+  "apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx": {
+    "paint": 5
+  },
+  "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/SuggestedDspMatches.tsx": {
+    "paint": 4
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/FilterSubmenu.tsx": {
+    "paint": 1,
+    "role": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.tsx": {
+    "paint": 3
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/SpotifyConnectDialog.tsx": {
+    "role": 1
+  },
+  "apps/web/components/features/dashboard/organisms/releases/cells/AvailabilityCell.tsx": {
+    "paint": 6
+  },
+  "apps/web/components/features/dashboard/organisms/releases/components/AddProviderUrlPopover.tsx": {
+    "paint": 6
+  },
+  "apps/web/components/features/demo/DemoReleasesPanel.tsx": {
+    "role": 1
+  },
+  "apps/web/components/features/demo/DemoShell.tsx": {
+    "paint": 2
+  },
+  "apps/web/components/features/library-share/LibraryShareDropCreator.tsx": {
+    "select": 2
+  },
+  "apps/web/components/features/onboarding/OnboardingSecurityCheckRecovery.stories.tsx": {
+    "select": 1
+  },
+  "apps/web/components/features/onboarding/OnboardingWhoStep.tsx": {
+    "role": 1
+  },
+  "apps/web/components/features/release/ActionDial.tsx": {
+    "role": 1
+  },
+  "apps/web/components/jovie/components/ChatEmptyStateComposerRegion.stories.tsx": {
+    "role": 1
+  },
+  "apps/web/components/jovie/components/picker-rows.states.stories.tsx": {
+    "role": 1
+  },
+  "apps/web/components/jovie/components/picker-rows.stories.tsx": {
+    "role": 1
+  },
+  "apps/web/components/marketing/artist-profile/ArtistProfileModeSwitcher.tsx": {
+    "paint": 3
+  },
+  "apps/web/components/molecules/drawer/DrawerSection.tsx": {
+    "paint": 3
+  },
+  "apps/web/components/molecules/filters/FilterCheckboxItem.states.stories.tsx": {
+    "role": 1
+  },
+  "apps/web/components/molecules/filters/FilterCheckboxItem.stories.tsx": {
+    "role": 1
+  },
+  "apps/web/components/molecules/filters/TableFilterDropdown.tsx": {
+    "paint": 1
+  },
+  "apps/web/components/organisms/CmdKMainPlaneSearchInput.stories.tsx": {
+    "role": 1
+  },
+  "apps/web/components/organisms/CmdKPalette.tsx": {
+    "role": 1
+  },
+  "apps/web/components/organisms/CookieModal.tsx": {
+    "paint": 3
+  },
+  "apps/web/components/organisms/Dialog.tsx": {
+    "paint": 3
+  },
+  "apps/web/components/organisms/RichTextEditor.tsx": {
+    "role": 1
+  },
+  "apps/web/components/organisms/SharedCommandPalette.tsx": {
+    "role": 1
+  },
+  "apps/web/components/organisms/UnifiedSidebar.css": {
+    "css": 1,
+    "declarations": 1
+  },
+  "apps/web/components/organisms/UnifiedSidebar.tsx": {
+    "paint": 5
+  },
+  "apps/web/components/organisms/artist-search-palette/ArtistSearchCommandPalette.tsx": {
+    "paint": 15
+  },
+  "apps/web/components/organisms/combobox/Combobox.tsx": {
+    "import": 1
+  },
+  "apps/web/components/organisms/combobox/ComboboxDropdown.states.stories.tsx": {
+    "import": 1
+  },
+  "apps/web/components/organisms/combobox/ComboboxDropdown.stories.tsx": {
+    "import": 1
+  },
+  "apps/web/components/organisms/combobox/ComboboxDropdown.tsx": {
+    "import": 1
+  },
+  "apps/web/components/organisms/combobox/ComboboxOptionItem.states.stories.tsx": {
+    "import": 1
+  },
+  "apps/web/components/organisms/combobox/ComboboxOptionItem.stories.tsx": {
+    "import": 1
+  },
+  "apps/web/components/organisms/combobox/ComboboxOptionItem.tsx": {
+    "import": 1
+  },
+  "apps/web/components/organisms/keyboard-shortcuts-sheet/KeyboardShortcutsSheet.tsx": {
+    "paint": 5
+  },
+  "apps/web/components/organisms/profile-notifications-menu/ProfileNotificationsMenu.tsx": {
+    "role": 2
+  },
+  "apps/web/components/organisms/sidebar/sidebar.tsx": {
+    "paint": 3
+  },
+  "apps/web/components/organisms/table/atoms/DateCell.tsx": {
+    "paint": 1
+  },
+  "apps/web/components/organisms/user-button/HideEarningsMenuRow.stories.tsx": {
+    "role": 1
+  },
+  "apps/web/components/shell/ContextMenuOverlay.tsx": {
+    "role": 1
+  },
+  "apps/web/components/shell/PillSearch.tsx": {
+    "role": 1
+  },
+  "apps/web/components/shell/ShellDropdown.tsx": {
+    "import": 1,
+    "role": 2
+  },
+  "apps/web/lib/marketing/CommandPaletteSurface.tsx": {
+    "role": 1
+  },
+  "apps/web/styles/design-system.css": {
+    "css": 1,
+    "declarations": 1
+  },
+  "apps/web/styles/system-b-app.css": {
+    "css": 46,
+    "declarations": 201
+  }
+}

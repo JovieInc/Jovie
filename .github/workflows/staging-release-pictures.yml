@@ -1,0 +1,76 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Summer
+# necessary-trust-boundary: Manual main-only staging proof using the existing isolated canary and guarded public image upload. No caller-supplied target, identity or command.
+# removal-trigger: Remove when the signed-in release design review is complete.
+name: Staging release pictures
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-release-pictures
+  cancel-in-progress: false
+
+jobs:
+  pictures:
+    if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' }}
+    environment: Preview – jovie
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BASE_URL: https://staging.jov.ie
+      PLAYWRIGHT_TEST_BASE_URL: https://staging.jov.ie
+      EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: https://staging.jov.ie
+      EXPECTED_VERCEL_ENVIRONMENT: preview
+      PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+      PLAYWRIGHT_ARTIFACT_PATHS: apps/web/test-results/release-pictures/{panel-menu-1470,release-details-1470,row-menu-1470,unreleased-access-1470,unreleased-access-390,visitor-private-390,visitor-public-390}.png
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-doppler
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: ./.github/actions/setup-playwright
+      - name: Bind staging to a build with both release changes
+        run: |
+          set -euo pipefail
+          build=$(curl -fsS --max-time 20 "$BASE_URL/api/health/build-info")
+          sha=$(jq -er 'select(.environment=="preview") | .commitSha' <<<"$build")
+          deployment=$(jq -er '.deploymentId' <<<"$build")
+          [[ "$sha" =~ ^[a-f0-9]{40}$ && "$deployment" =~ ^dpl_[A-Za-z0-9]+$ ]]
+          git merge-base --is-ancestor 289588cdc12ad5c1c01e2928f35de00cc289fa12 "$sha"
+          git merge-base --is-ancestor 367a9a63de274a41e371cac86130b28bb6cd2ef9 "$sha"
+          echo "EXPECTED_COMMIT_SHA=$sha" >> "$GITHUB_ENV"
+          echo "PROD_CERT_DEPLOYMENT_ID=$deployment" >> "$GITHUB_ENV"
+          echo "Staging build $sha ($deployment)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Capture the test artist and verify restoration
+        working-directory: apps/web
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          STAGING_DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
+          PLAYWRIGHT_DYNAMIC_SECRETS_FILE: ${{ runner.temp }}/playwright-dynamic-cookie-values
+        run: |
+          set -euo pipefail
+          doppler run --project jovie-web --config prd \
+            --only-secrets=CRON_SECRET,DATABASE_URL --no-fallback -- env -u DOPPLER_TOKEN \
+            node --import tsx scripts/run-staging-canary.ts -- \
+              node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+                pnpm exec playwright test --config=playwright.release-pictures.config.ts
+      - name: Reject a moved staging alias
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 20 "$BASE_URL/api/health/build-info" |
+            jq -e '.environment=="preview" and .commitSha==env.EXPECTED_COMMIT_SHA and .deploymentId==env.PROD_CERT_DEPLOYMENT_ID'
+      - uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: release-pictures-${{ env.EXPECTED_COMMIT_SHA }}
+          path: ${{ env.PLAYWRIGHT_ARTIFACT_PATHS }}
+          allow-images: 'true'
+          public-images: 'true'
+          if-no-files-found: error

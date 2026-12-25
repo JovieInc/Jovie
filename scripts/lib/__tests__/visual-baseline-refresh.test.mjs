@@ -392,6 +392,7 @@ describe('visual baseline refresh (JOV-12638)', () => {
       'desktop-app-heavy-catalog-screens.spec.ts',
       'storybook-elevation.spec.ts',
       'storybook-chat-history-switcher.spec.ts',
+      'storybook-menu-family.spec.ts',
       'storybook-audience-table.spec.ts',
     ]);
     for (const entry of entries) {

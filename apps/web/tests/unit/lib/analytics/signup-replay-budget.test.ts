@@ -80,7 +80,7 @@ describe('signup replay decisions', () => {
     [false, new Date(Date.now()), 'signup'],
     [false, new Date(0), null],
   ])(
-    'selects the server trigger for claimed=%s and created=%s',
+    'selects the server trigger for claimed=%s (case %#)',
     async (claimed, createdAt, expected) => {
       mocks.select.mockReturnValue(query([{ claimed, createdAt }]));
       const replay = { userId: 'user-1', flushedAt: null } as SignupReplayRow;

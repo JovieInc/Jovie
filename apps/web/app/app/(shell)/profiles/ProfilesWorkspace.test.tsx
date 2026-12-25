@@ -409,7 +409,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     });
     expect(review).toBeVisible();
     expect(
-      await screen.findByRole('button', { name: 'Review Suggestions (0)' })
+      await screen.findByRole('button', { name: 'Review Suggestions' })
     ).toBeVisible();
     // Keyboard activation opens the existing inspector, never an approval.
     review.focus();

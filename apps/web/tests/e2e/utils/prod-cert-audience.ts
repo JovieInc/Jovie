@@ -53,6 +53,7 @@ async function visitAsGuest(
     });
     // The only countable traffic is this guest's visit to the owned fixture.
     // Keep other product telemetry marked synthetic, including acquisition.
+    let blockedVisit = '';
     await page.route('**/*', async route => {
       const request = route.request();
       const url = new URL(request.url());
@@ -64,11 +65,14 @@ async function visitAsGuest(
       if (url.origin !== origin) return route.continue();
       if (url.pathname === visitPath && request.method() === 'POST') {
         const body = request.postDataJSON();
-        if (
-          body?.profileId !== profileId ||
-          body?.utmParams?.campaign !== campaign
-        )
+        if (body?.profileId !== profileId) {
+          blockedVisit = 'Blocked a visit for an unexpected profile';
           return route.abort();
+        }
+        if (body?.utmParams?.campaign !== campaign) {
+          blockedVisit = 'Blocked a visit missing the entry campaign';
+          return route.abort();
+        }
         return route.continue();
       }
       return route.continue({
@@ -95,6 +99,7 @@ async function visitAsGuest(
         )
         .catch(error => {
           if (error.name !== 'TimeoutError') throw error;
+          if (blockedVisit) throw new Error(blockedVisit);
           if (accept)
             throw new Error(
               'Accept all did not produce a profile visit within 15 seconds'

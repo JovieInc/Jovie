@@ -77,6 +77,7 @@ import {
 import { APP_ROUTES } from '@/constants/routes';
 import { useFounderDoor } from '@/contexts/FounderDoorContext';
 import { SettingsProfileSection } from '@/features/dashboard/organisms/settings-profile-section';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithDraft } from '@/lib/chat/open-chat-with-prompt';
 import { fixForRow } from '@/lib/presence-loop/adapter';
@@ -336,7 +337,7 @@ function RankCell({ row }: Readonly<{ row: ProfileWorkspaceRow }>) {
     );
   }
   if (row.monitoringState === 'locked') {
-    return <PresenceLockAffordance />;
+    return <PresenceLockAffordance className='sm:-ml-2.5' />;
   }
   if (row.rank === null) {
     return <EmptyCell tooltip='No rank has been measured yet.' />;
@@ -1100,6 +1101,7 @@ function ProfilesWorkspaceContent({
   );
   const [isAddConnectionOpen, setIsAddConnectionOpen] = useState(false);
   const [photoSyncRowId, setPhotoSyncRowId] = useState<string | null>(null);
+  const isPhone = useMediaQuery('(max-width: 639px)');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [pendingCandidate, setPendingCandidate] =
     useState<ConnectionIntakeCandidate | null>(null);
@@ -1864,7 +1866,7 @@ function ProfilesWorkspaceContent({
                 label={
                   showSuggestions
                     ? 'Close Suggestions'
-                    : suggestedCount === null
+                    : !suggestedCount
                       ? 'Review Suggestions'
                       : `Review Suggestions (${suggestedCount})`
                 }
@@ -1881,7 +1883,7 @@ function ProfilesWorkspaceContent({
                 label='Add Profile'
                 icon={<Plus className='h-3.5 w-3.5' />}
                 onClick={handleAddConnection}
-                className='[&>span]:max-sm:sr-only'
+                iconOnly={isPhone}
               />
             </div>
           }

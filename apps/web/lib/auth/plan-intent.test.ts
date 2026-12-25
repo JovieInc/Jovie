@@ -79,7 +79,7 @@ describe('normalized plan intent persistence', () => {
     });
   });
   it.each([undefined, -1, Date.now() + 3600000, 'invalid'])(
-    'rejects missing, expired, future and invalid timestamp %s',
+    'rejects missing, expired, future and invalid timestamps (case %#)',
     ts => {
       sessionStorage.setItem(
         'jovie_plan_intent',

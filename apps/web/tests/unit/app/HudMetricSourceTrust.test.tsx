@@ -84,7 +84,7 @@ describe('HudMetricSourceTrust', () => {
   });
 
   it.each(['invalid', new Date(Date.now() + 60_000).toISOString()])(
-    'renders invalid or future timestamps as unknown with retry: %s',
+    'renders invalid or future timestamps as unknown with retry (case %#)',
     fetchedAtIso => {
       const onRetry = vi.fn();
       render(
