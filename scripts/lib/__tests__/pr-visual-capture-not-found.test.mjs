@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 import {
@@ -10,7 +11,9 @@ import {
 import {
   assertCaptureResponse,
   assertCaptureSurface,
+  hiddenRegisteredDoorRoutes,
   isExpectedNotFoundConsoleError,
+  isNotFoundCaptureRoute,
   NOT_FOUND_CAPTURE_ROUTE,
   PROFILE_NOT_FOUND_CAPTURE_ROUTE,
   RETIRED_EDITOR_CAPTURE_ROUTE,
@@ -107,6 +110,26 @@ test('a not-found route accepts exactly HTTP 404', () => {
         new RegExp(`^Error: HTTP ${status}; expected HTTP 404$`)
       );
     assert.throws(() => assertCaptureResponse(route, null), /HTTP unknown/);
+  }
+});
+
+test('a checkout without availability data registers no hidden door', () => {
+  const empty = mkdtempSync(join(tmpdir(), 'jovie-hidden-door-'));
+  assert.equal(hiddenRegisteredDoorRoutes(empty).size, 0);
+});
+
+test('a registered door still hidden by the ledger expects the not-found boundary', () => {
+  const hidden = hiddenRegisteredDoorRoutes(repoRoot);
+  assert.ok(hidden.has('/you'));
+  assert.ok(hidden.has('/u'));
+  assert.equal(hidden.has('/claim'), false);
+  for (const route of ['/you', '/u']) {
+    assert.equal(isNotFoundCaptureRoute(route), true);
+    assert.doesNotThrow(() => assertCaptureResponse(route, response(404)));
+    assert.throws(
+      () => assertCaptureResponse(route, response(200)),
+      /^Error: HTTP 200; expected HTTP 404$/
+    );
   }
 });
 

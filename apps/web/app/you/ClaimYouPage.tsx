@@ -145,14 +145,14 @@ export function ClaimYouPage() {
             <p className='claim-you-copyright'>
               © {new Date().getFullYear()} {LEGAL_ENTITY_NAME}
             </p>
-            <nav aria-label='Legal'>
+            <div className='claim-you-legal-links'>
               <Link href={APP_ROUTES.LEGAL_PRIVACY} className='press'>
                 {CLAIM_YOU_COPY.privacy}
               </Link>
               <Link href={APP_ROUTES.LEGAL_TERMS} className='press'>
                 {CLAIM_YOU_COPY.terms}
               </Link>
-            </nav>
+            </div>
           </footer>
         </section>
       </div>
