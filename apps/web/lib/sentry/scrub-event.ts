@@ -24,6 +24,8 @@ export const SENSITIVE_HEADERS = [
   'cookie',
   'set-cookie',
   'proxy-authorization',
+  'x-release-key',
+  'x-middleware-request-x-release-key',
   'x-api-key',
   'x-auth-token',
   'x-csrf-token',

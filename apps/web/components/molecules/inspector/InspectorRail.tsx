@@ -153,7 +153,7 @@ export function InspectorShell<T extends string>({
             data-scroll-mode='internal'
             aria-busy={isLoading}
             ref={setPanelKeyboardFocusable}
-            className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain -mx-3 px-3 py-3'
+            className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain -mx-3 lg:-mx-4 lg:px-4 px-3 py-3'
           >
             {/* Keep content mounted so a refresh retains edits and scroll height.
                 Inert content cannot expose stale actions while facts are loading. */}

@@ -41,13 +41,9 @@ vi.mock('@/components/molecules/drawer', async () => ({
       {children}
     </div>
   ),
-  DrawerSurfaceCard: ({
-    children,
-    variant,
-  }: {
-    children?: ReactNode;
-    variant?: 'card' | 'flat';
-  }) => <div data-surface-variant={variant}>{children}</div>,
+  DrawerSurfaceCard: (
+    await import('@/components/molecules/drawer/DrawerSurfaceCard')
+  ).DrawerSurfaceCard,
   EntityTabbedRail: ({
     children,
     entityHeader,
@@ -154,6 +150,11 @@ describe('AnalyticsSidebar', () => {
     );
     expect(screen.getByText('Audience funnel')).toBeInTheDocument();
     expect(screen.getByText('Audience funnel').closest('.px-1')).toBeNull();
+    expect(
+      container.querySelector(
+        '[data-right-rail-section="status"][data-surface-variant="card"]'
+      )
+    ).toHaveClass('-mx-3', 'p-3', 'lg:-mx-4', 'lg:px-4');
     expect(screen.getByText('Unique Visitors')).toBeInTheDocument();
     expect(screen.getByText('Subscribers')).toBeInTheDocument();
     expect(screen.queryByText('Fans')).not.toBeInTheDocument();

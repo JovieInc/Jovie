@@ -909,6 +909,7 @@ describe('ShellReleasesView', () => {
       expect(
         screen.getByLabelText('Scheduled smart link (Pro) for Upcoming Drop')
       ).toBeInTheDocument();
+      expect(screen.queryByText('Anyone can open it')).not.toBeInTheDocument();
       expect(
         screen.queryByLabelText('Open smart link for Upcoming Drop')
       ).not.toBeInTheDocument();
@@ -1162,7 +1163,7 @@ describe('ShellReleasesView seam', () => {
       'utf8'
     );
 
-    expect(source).toContain("className='divide-y divide-subtle'");
+    expect(source).not.toMatch(/\bdivide-y\b/);
     // The list scroller is the container the row meta columns key off, so
     // an open right rail narrows the columns instead of the title.
     expect(source).toContain("'@container flex-1 min-h-0 overflow-y-auto'");

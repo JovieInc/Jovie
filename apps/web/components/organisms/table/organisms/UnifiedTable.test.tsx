@@ -53,6 +53,23 @@ describe('UnifiedTable states', () => {
     ).toBe('32px');
   });
 
+  it('shows the sort order without a divider when columns have no header', () => {
+    render(
+      <UnifiedTable
+        data={RELEASES}
+        columns={columns}
+        hideHeader
+        sorting={[{ id: 'title', desc: false }]}
+        onSortingChange={vi.fn()}
+      />
+    );
+    const status = screen
+      .getByText('Sorted by Title, ascending')
+      .closest('[role="status"]');
+    expect(status).toHaveClass('sticky', 'mb-px');
+    expect(status).not.toHaveClass('border-b');
+  });
+
   it('keeps the pinned row first through both sort directions', async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();

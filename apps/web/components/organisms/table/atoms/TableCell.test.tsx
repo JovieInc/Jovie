@@ -37,6 +37,7 @@ describe('TableCell', () => {
 
     const cell = screen.getByRole('cell');
     expect(cell).toHaveClass('px-3');
+    expect(cell).not.toHaveClass('border-b');
     expect(cell).not.toHaveClass('py-1');
     expect(cell).toHaveClass('text-app');
     expect(cell).toHaveClass('text-primary-token');

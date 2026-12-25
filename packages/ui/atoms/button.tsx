@@ -69,7 +69,7 @@ const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
 };
 
 const buttonVariants = cva(
-  'relative inline-flex items-center justify-center rounded-full text-app [font-weight:var(--font-weight-medium)] tracking-normal press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page aria-disabled:pointer-events-none aria-disabled:opacity-[var(--state-disabled-opacity)] aria-disabled:text-(--color-text-disabled-token)',
+  'relative inline-flex items-center justify-center gap-1.5 rounded-full text-app [font-weight:var(--font-weight-medium)] tracking-normal press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page aria-disabled:pointer-events-none aria-disabled:opacity-[var(--state-disabled-opacity)] aria-disabled:text-(--color-text-disabled-token)',
   {
     variants: {
       variant: {
@@ -196,8 +196,9 @@ function ButtonContent({
 }) {
   return (
     <span
+      style={{ gap: 'inherit' }}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5',
+        'inline-flex items-center justify-center',
         loading ? 'opacity-0' : 'opacity-100'
       )}
     >
@@ -604,15 +605,16 @@ const ButtonMorph = React.forwardRef<HTMLButtonElement, ButtonMorphProps>(
             className='pointer-events-none absolute inset-0 flex min-w-0 items-center justify-center transition-opacity duration-fast ease-subtle motion-reduce:transition-none'
             style={{
               paddingInline: 'inherit',
+              gap: 'inherit',
               opacity: compact ? 0 : 1,
               ...noTravel,
             }}
           >
-            <span className='grid w-full min-w-0'>
+            <span className='grid w-full min-w-0' style={{ gap: 'inherit' }}>
               <span
-                className='col-start-1 row-start-1 inline-flex min-w-0 items-center justify-center gap-1.5 truncate'
+                className='col-start-1 row-start-1 inline-flex min-w-0 items-center justify-center truncate'
                 title={typeof children === 'string' ? children : undefined}
-                style={{ opacity: state === 'error' ? 0 : 1 }}
+                style={{ gap: 'inherit', opacity: state === 'error' ? 0 : 1 }}
               >
                 {children}
               </span>

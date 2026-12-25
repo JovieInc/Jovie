@@ -226,8 +226,8 @@
     {
       "field": "discogReleases.status",
       "status": "used",
-      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
-      "proof": "discogReleases.status"
+      "use": "apps/web/lib/profile/public-release-eligibility.ts",
+      "proof": "ne(discogReleases.status, 'draft')"
     },
     {
       "field": "discogReleases.targetPlaylists",

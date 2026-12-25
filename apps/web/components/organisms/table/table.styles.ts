@@ -110,15 +110,6 @@ export const tableAlignment = {
   },
 } as const;
 
-// Border Styles
-export const borders = {
-  cell: 'border-b border-subtle',
-  // eslint-disable-next-line @jovie/canonical-ui-label-casing -- Tailwind class map, not UI copy.
-  header: 'border-b border-subtle',
-  groupHeader: 'border-b-2 border-subtle',
-  subtle: 'border-subtle',
-} as const;
-
 // Loading Skeleton Styles
 export const skeleton = {
   base: 'skeleton motion-reduce:animate-none rounded',
@@ -169,8 +160,7 @@ export const presets = {
     'system-b-table-row-shell',
     rowState.base,
     rowState.hover,
-    rowState.focusWithin,
-    'last:border-b-0'
+    rowState.focusWithin
   ),
   tableHeaderRow: 'h-8',
   tableCell: cn(alignment.cellPadding, typography.cellPrimary, 'align-middle'),
