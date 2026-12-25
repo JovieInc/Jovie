@@ -1,6 +1,6 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui/atoms/plain-button';
+import { Button } from '@jovie/ui/atoms/button';
 import {
   SELECT_TRIGGER_CLASSES,
   SELECT_TRIGGER_ICON,
@@ -57,7 +57,8 @@ export function LibraryLinkAccess(field: Props) {
   const isPublic = field.value === 'visible';
   return (
     <>
-      <PlainButton
+      <Button
+        variant='secondary'
         className={SELECT_TRIGGER_CLASSES}
         role='combobox'
         aria-label='Link Access'
@@ -88,9 +89,11 @@ export function LibraryLinkAccess(field: Props) {
           }
         }}
       >
-        <span>{isPublic ? 'Public' : 'Private'}</span>
-        <ChevronDown strokeWidth={1.5} className={SELECT_TRIGGER_ICON} />
-      </PlainButton>
+        <span className='flex items-center justify-between gap-1.5'>
+          <span>{isPublic ? 'Public' : 'Private'}</span>
+          <ChevronDown strokeWidth={1.5} className={SELECT_TRIGGER_ICON} />
+        </span>
+      </Button>
       {failed && <span role='alert'>Couldn’t load options. Try again.</span>}
     </>
   );
