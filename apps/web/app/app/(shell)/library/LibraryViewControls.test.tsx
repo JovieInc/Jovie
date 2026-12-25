@@ -2,15 +2,16 @@ import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import { SortDropdown } from './LibraryViewControls';
+import { DisplayDropdown } from './LibraryViewControls';
 
 it('offers sorting and view selection from the same compact trigger', async () => {
   const user = userEvent.setup();
   const onSort = vi.fn();
   const onView = vi.fn();
+  const onColumns = vi.fn();
   render(
     <TooltipProvider>
-      <SortDropdown
+      <DisplayDropdown
         sortLabels={{
           releaseDate: 'Date',
           title: 'Title',
@@ -19,12 +20,14 @@ it('offers sorting and view selection from the same compact trigger', async () =
         }}
         sort='releaseDate'
         onSort={onSort}
+        columns={{ expanded: false, onChange: onColumns }}
         compactView={{ view: 'table', onView }}
       />
     </TooltipProvider>
   );
-  const trigger = screen.getByRole('button', { name: 'Sort and View' });
+  const trigger = screen.getByRole('button', { name: 'Display' });
   await user.click(trigger);
+  expect(await screen.findByText('Sort By')).toBeVisible();
   await user.click(await screen.findByRole('menuitem', { name: 'Title' }));
   expect(onSort).toHaveBeenCalledWith('title');
   expect(onView).not.toHaveBeenCalled();
@@ -35,6 +38,7 @@ it('offers sorting and view selection from the same compact trigger', async () =
 
   trigger.focus();
   await user.keyboard('{Enter}');
+  expect(await screen.findByText('View')).toBeVisible();
   const views = await screen.findAllByRole('menuitem', { name: / View$/ });
   expect(views.map(item => item.textContent)).toEqual([
     'Grid View',
@@ -48,5 +52,12 @@ it('offers sorting and view selection from the same compact trigger', async () =
   expect(views[1]).toHaveFocus();
   await user.keyboard('{Enter}');
   expect(onView).toHaveBeenLastCalledWith('list');
+  await user.click(trigger);
+  const columns = await screen.findByRole('menuitem', {
+    name: 'More Columns',
+  });
+  expect(columns).not.toHaveAttribute('data-selected', 'true');
+  await user.click(columns);
+  expect(onColumns).toHaveBeenCalledWith(true);
   expect(onSort).toHaveBeenCalledTimes(1);
 });

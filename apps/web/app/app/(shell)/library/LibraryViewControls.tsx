@@ -1,6 +1,6 @@
 'use client';
 import { CommonDropdown, type CommonDropdownItem } from '@jovie/ui';
-import { ArrowUpDown, Grid3x3, LayoutList, Table2 } from 'lucide-react';
+import { Grid3x3, LayoutList, SlidersHorizontal, Table2 } from 'lucide-react';
 import {
   PAGE_TOOLBAR_ICON_CLASS,
   PageToolbarActionButton,
@@ -10,8 +10,9 @@ import {
 import type { LibraryViewMode } from './library-data';
 import type { LibrarySortKey } from './library-sort-helpers';
 
-export function SortDropdown({
+export function DisplayDropdown({
   compactView,
+  columns,
   sortLabels,
   className,
   sort,
@@ -19,6 +20,10 @@ export function SortDropdown({
 }: {
   readonly sortLabels: Record<LibrarySortKey, string>;
   readonly className?: string;
+  readonly columns?: {
+    expanded: boolean;
+    onChange: (expanded: boolean) => void;
+  };
   readonly compactView?: {
     view: LibraryViewMode;
     onView: (view: LibraryViewMode) => void;
@@ -26,7 +31,7 @@ export function SortDropdown({
   readonly sort: LibrarySortKey;
   readonly onSort: (sort: LibrarySortKey) => void;
 }) {
-  const label = compactView ? 'Sort and View' : `Sort by ${sortLabels[sort]}`;
+  const label = 'Display';
   const items: CommonDropdownItem[] = (
     Object.keys(sortLabels) as LibrarySortKey[]
   ).map(key => ({
@@ -36,8 +41,25 @@ export function SortDropdown({
     selected: sort === key,
     onClick: () => onSort(key),
   }));
+  items.unshift({ id: 'sort-order', type: 'label', label: 'Sort By' });
+  if (columns) {
+    items.push(
+      { id: 'columns-divider', type: 'separator' },
+      {
+        id: 'columns',
+        type: 'action',
+        label: 'More Columns',
+        selected: columns.expanded,
+        closeOnSelect: false,
+        onClick: () => columns.onChange(!columns.expanded),
+      }
+    );
+  }
   if (compactView) {
-    items.push({ id: 'view', type: 'separator' });
+    items.push(
+      { id: 'view-divider', type: 'separator' },
+      { id: 'view', type: 'label', label: 'View' }
+    );
     for (const option of LIBRARY_VIEW_MODE_OPTIONS) {
       items.push({
         id: option.value,
@@ -57,7 +79,7 @@ export function SortDropdown({
         <PageToolbarActionButton
           label={label}
           icon={
-            <ArrowUpDown
+            <SlidersHorizontal
               className={PAGE_TOOLBAR_ICON_CLASS}
               strokeWidth={2.25}
             />
