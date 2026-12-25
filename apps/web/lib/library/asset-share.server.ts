@@ -82,14 +82,28 @@ export async function getLibraryAssetShareMapForProfile(
   const rows = await selectShareRows().where(
     eq(libraryAssetShareSettings.creatorProfileId, creatorProfileId)
   );
+  const merch = rows
+    .filter(({ row }) => row.itemKind === 'merch')
+    .map(({ row }) => row.assetId);
+  const open = merch.length
+    ? await (await import('./merch-access.server')).openMerchIds(
+        artistHandle,
+        merch
+      )
+    : new Set<string>();
   return new Map(
     rows.map(({ row, slug }) => [
       row.assetId,
-      rowToViewModel(
-        row,
-        artistHandle,
-        slug ? '/' + artistHandle + '/' + slug : undefined
-      ),
+      {
+        ...rowToViewModel(
+          row,
+          artistHandle,
+          slug ? '/' + artistHandle + '/' + slug : undefined
+        ),
+        ...(row.itemKind === 'merch'
+          ? { openToEveryone: open.has(row.assetId) }
+          : {}),
+      },
     ])
   );
 }
@@ -228,7 +242,7 @@ export async function revokeLibraryAssetShareToken(input: {
       accessToken: generateLibraryAssetShareToken(),
       // Rotate and revoke the legacy /a/ grant in the same write. A new
       // token must never revive an address the artist just reset.
-      ...(input.itemKind === 'release'
+      ...(input.itemKind === 'release' || input.itemKind === 'merch'
         ? { visibility: 'private' as const }
         : {}),
       tokenRevokedAt: null,

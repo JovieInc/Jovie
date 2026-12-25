@@ -2061,6 +2061,10 @@ jobs:
       - name: Check desktop bundle budget before merge
         if: ${{ github.event_name == 'merge_group' && matrix.shard == 2 && needs.ci-path-changes.outputs.run_desktop_bundle_budget == 'true' }}
         run: pnpm --filter @jovie/desktop run test:bundle-size
+
+      - name: Check desktop System B tokens before merge
+        if: ${{ github.event_name == 'merge_group' && matrix.shard == 2 && needs.ci-path-changes.outputs.run_desktop_bundle_budget == 'true' }}
+        run: pnpm --filter @jovie/desktop run test:system-b-tokens
       - name: Verify Jovie iOS App Store submission guards
         if: ${{ matrix.shard == 2 }}
         run: |
