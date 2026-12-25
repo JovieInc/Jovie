@@ -12,6 +12,7 @@ import {
   MOBILE_PROFILE_VIEWPORTS,
   type MobileProfileViewport,
 } from './utils/mobile-profile-viewports';
+import { collectMockHomeReleaseCardLayout } from './utils/profile-home-shelf-layout.test';
 import {
   SMOKE_TIMEOUTS,
   smokeNavigate,
@@ -609,108 +610,6 @@ const MOCK_HOME_RELEASE_CARD_VIEWPORTS = [
   },
 ] as const satisfies readonly MobileProfileViewport[];
 
-type ReleaseCardLayout = {
-  readonly pac: {
-    readonly top: number;
-    readonly bottom: number;
-    readonly left: number;
-    readonly right: number;
-    readonly width: number;
-    readonly height: number;
-  };
-  readonly pacBox: {
-    readonly width: number;
-    readonly height: number;
-  };
-  readonly pacIsFeatured: boolean;
-  readonly carouselPresent: boolean;
-  readonly rail: {
-    readonly left: number;
-    readonly right: number;
-  };
-  readonly pacCopyFits: boolean;
-  readonly tabBar: {
-    readonly top: number;
-  } | null;
-  readonly hero: {
-    readonly top: number;
-    readonly bottom: number;
-  } | null;
-  readonly portrait: {
-    readonly width: number;
-    readonly height: number;
-  } | null;
-};
-
-async function collectMockHomeReleaseCardLayout(
-  page: Page
-): Promise<ReleaseCardLayout> {
-  return page.evaluate(() => {
-    const rail = document.querySelector<HTMLElement>(
-      '[data-testid="profile-home-rail"]'
-    );
-    const carousel = document.querySelector<HTMLElement>(
-      '[data-testid="profile-home-carousel"]'
-    );
-    const pac = document.querySelector<HTMLElement>(
-      '[data-testid="profile-pac"]'
-    );
-    const hero = document.querySelector<HTMLElement>(
-      '[data-testid="profile-identity-header"]'
-    );
-    const portrait = document.querySelector<HTMLElement>(
-      '[data-testid="profile-identity-portrait"]'
-    );
-    const tabBar = document.querySelector<HTMLElement>(
-      '[data-testid="profile-tab-bar"]'
-    );
-
-    if (!rail || !pac) {
-      throw new Error('Mock-home featured release (PAC) card target missing');
-    }
-
-    const rect = (element: Element) => {
-      const box = element.getBoundingClientRect();
-      return {
-        top: box.top,
-        bottom: box.bottom,
-        left: box.left,
-        right: box.right,
-        width: box.width,
-        height: box.height,
-      };
-    };
-
-    const railRect = rail.getBoundingClientRect();
-    const modeCard = pac.querySelector<HTMLElement>('.profile-mode-card');
-
-    return {
-      pac: rect(pac),
-      pacBox: { width: pac.offsetWidth, height: pac.offsetHeight },
-      // JOV-7123: the editorial card IS the home surface — featured, inside
-      // the rail, with no carousel stacked underneath it.
-      pacIsFeatured:
-        pac.dataset.presentation === 'featured' && rail.contains(pac),
-      carouselPresent: carousel !== null,
-      rail: {
-        left: railRect.left,
-        right: railRect.right,
-      },
-      pacCopyFits: modeCard
-        ? modeCard.scrollHeight <= modeCard.clientHeight + 1
-        : false,
-      tabBar: tabBar ? { top: tabBar.getBoundingClientRect().top } : null,
-      hero: hero ? rect(hero) : null,
-      portrait: portrait
-        ? {
-            width: portrait.getBoundingClientRect().width,
-            height: portrait.getBoundingClientRect().height,
-          }
-        : null,
-    };
-  });
-}
-
 test.describe('Public Profile Mock Home Release Card Layout @smoke @critical', () => {
   for (const viewport of MOCK_HOME_RELEASE_CARD_VIEWPORTS) {
     test(`${viewport.label} renders a stable featured release card`, async ({
@@ -733,7 +632,7 @@ test.describe('Public Profile Mock Home Release Card Layout @smoke @critical', (
       // budget as navigation so a slow cold compile reads as slow, not failed.
       await waitForAnyVisible(
         page,
-        ['[data-testid="profile-pac"]'],
+        ['[data-testid="profile-featured-shelf"]'],
         SMOKE_TIMEOUTS.NAVIGATION
       );
       await settleLayout(page);
@@ -863,7 +762,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
       await waitForHydration(page);
       await waitForAnyVisible(
         page,
-        ['[data-testid="profile-pac"]'],
+        ['[data-testid="profile-featured-shelf"]'],
         SMOKE_TIMEOUTS.NAVIGATION
       );
       await settleLayout(page);
@@ -871,18 +770,20 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
       await expect(
         page.locator('[data-visitor-assignment-resolved]').first()
       ).toHaveAttribute('data-visitor-assignment-resolved', 'true');
-      await expect(page.getByTestId('profile-pac')).toBeVisible();
+      await expect(page.getByTestId('profile-featured-shelf')).toBeVisible();
 
       // JOV-7123: the editorial card replaces the highlights carousel — the
       // home surface must not mount a second card track at all.
       const geometry = await page.evaluate(() => {
         const pac = document.querySelector<HTMLElement>(
-          '[data-testid="profile-pac"]'
+          '[data-testid="profile-featured-shelf"]'
         );
         const rail = document.querySelector<HTMLElement>(
           '[data-testid="profile-home-rail"]'
         );
-        const modeCard = pac?.querySelector<HTMLElement>('.profile-mode-card');
+        const title = pac?.querySelector<HTMLElement>(
+          '[data-testid="profile-featured-shelf-title"]'
+        );
         const dockHost = document.querySelector<HTMLElement>(
           '[data-testid="profile-tab-bar"]'
         );
@@ -894,9 +795,17 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
             ? [...root.querySelectorAll<HTMLElement>('a, button')].map(
                 target => {
                   const targetRect = target.getBoundingClientRect();
+                  // JOV-17949: Listen stays 40px tall; the 44px floor is the
+                  // hit container (::before), not a larger visible control.
+                  const before = getComputedStyle(target, '::before');
+                  const beforeHeight = Number.parseFloat(before.height);
+                  const hitHeight =
+                    before.content !== 'none' && Number.isFinite(beforeHeight)
+                      ? Math.max(targetRect.height, beforeHeight)
+                      : targetRect.height;
                   return {
                     width: targetRect.width,
-                    height: targetRect.height,
+                    height: hitHeight,
                   };
                 }
               )
@@ -907,7 +816,11 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
           ).length,
           pac: pac
             ? {
-                featured: pac.dataset.presentation === 'featured',
+                featured: Boolean(
+                  pac.querySelector(
+                    '[data-testid="profile-featured-shelf-title"]'
+                  )
+                ),
                 insideRail: Boolean(rail?.contains(pac)),
                 width: pac.offsetWidth,
                 railWidth: railRect ? railRect.right - railRect.left : null,
@@ -925,8 +838,9 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
                 targets: targetsOf(pac),
               }
             : null,
-          pacCopyFits: modeCard
-            ? modeCard.scrollHeight <= modeCard.clientHeight + 1
+          pacCopyFits: title
+            ? title.scrollWidth <= title.clientWidth + 1 ||
+              getComputedStyle(title).overflowWrap === 'anywhere'
             : false,
           tabStrip: tabStyle
             ? {
@@ -1081,7 +995,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
       await waitForHydration(page);
       await waitForAnyVisible(
         page,
-        ['[data-testid="profile-pac"]'],
+        ['[data-testid="profile-featured-shelf"]'],
         SMOKE_TIMEOUTS.NAVIGATION
       );
       await expect(page.getByTestId('profile-compact-shell')).toHaveAttribute(
@@ -1124,7 +1038,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
             ),
             primaryAction: rect(
               document.querySelector(
-                '[data-testid="profile-pac"] a, [data-testid="profile-pac"] button'
+                '[data-testid="profile-featured-shelf-listen"]'
               )
             ),
             topChromeButtons: Array.from(
@@ -1473,19 +1387,23 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
     // lives on the Music destination, not a second track on Home.
     await waitForAnyVisible(
       page,
-      ['[data-testid="profile-pac"] a'],
+      ['[data-testid="profile-featured-shelf-listen"]'],
       SMOKE_TIMEOUTS.NAVIGATION
     );
 
-    const pac = page.getByTestId('profile-pac');
+    const pac = page.getByTestId('profile-featured-shelf');
     await expect(pac).toBeVisible();
     await expect(page.getByTestId('profile-home-carousel')).toHaveCount(0);
     const metrics = await pac.evaluate(el => ({
-      linkCount: el.querySelectorAll('a').length,
-      featured: el.dataset.presentation === 'featured',
+      listenCount: el.querySelectorAll(
+        '[data-testid="profile-featured-shelf-listen"]'
+      ).length,
+      featured: Boolean(
+        el.querySelector('[data-testid="profile-featured-shelf-title"]')
+      ),
     }));
     expect(metrics.featured).toBe(true);
-    expect(metrics.linkCount).toBeGreaterThanOrEqual(1);
+    expect(metrics.listenCount).toBeGreaterThanOrEqual(1);
   });
 
   // JOV-5845 / JOV-7123: the keyboard smoke point now lives on the featured
@@ -1502,7 +1420,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
     await waitForHydration(page);
     await waitForAnyVisible(
       page,
-      ['[data-testid="profile-pac"]'],
+      ['[data-testid="profile-featured-shelf"]'],
       SMOKE_TIMEOUTS.NAVIGATION
     );
 
@@ -1520,7 +1438,11 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
       );
     const activeInCard = () =>
       page.evaluate(() =>
-        Boolean(document.activeElement?.closest('[data-testid="profile-pac"]'))
+        Boolean(
+          document.activeElement?.closest(
+            '[data-testid="profile-featured-shelf"]'
+          )
+        )
       );
     // JOV-17936: tabs sit between the identity and the card in focus order.
     let focusedEvents = false;
@@ -1552,18 +1474,22 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
         focusVisible: active?.matches(':focus-visible') ?? false,
       };
     });
-    expect(cardFocus.label).toBe('Listen now');
-    expect(cardFocus.height).toBeGreaterThanOrEqual(44);
+    expect(cardFocus.label).toBe('Listen');
+    expect(cardFocus.height).toBeGreaterThanOrEqual(40);
     expect(cardFocus.focusVisible).toBe(true);
 
     await page.getByRole('button', { name: 'Events', exact: true }).focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/artist\?mode=tour$/);
+    // Compact preview keeps the showcase path; mode changes stay in the shell.
+    await expect(page).toHaveURL(/\/demo\/showcase\/public-profile$/);
+    await expect(
+      page.getByRole('button', { name: 'Events', exact: true })
+    ).toHaveAttribute('aria-current', 'page');
     await expect(
       page.getByRole('region', { name: 'Events', exact: true })
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'No upcoming events', exact: true })
+      page.getByText('Södra Teatern', { exact: true })
     ).toBeVisible();
   });
 });

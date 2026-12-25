@@ -103,6 +103,17 @@ describe('isPublicReleaseEligible', () => {
       )
     ).toBe(false);
   });
+
+  it('lets the phone shelf keep a release that has no picture (JOV-17949)', () => {
+    expect(
+      isPublicReleaseEligible(eligibleRelease({ artworkUrl: null }), now)
+    ).toBe(false);
+    expect(
+      isPublicReleaseEligible(eligibleRelease({ artworkUrl: null }), now, {
+        requireArtwork: false,
+      })
+    ).toBe(true);
+  });
 });
 
 describe('publicReleaseEligibilitySqlPredicate', () => {
