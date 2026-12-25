@@ -8,7 +8,10 @@ import {
   readVisitorCountryCookie,
 } from '@/lib/discography/storefront';
 import type { ProviderKey } from '@/lib/discography/types';
-import { postJsonBeacon } from '@/lib/tracking/json-beacon';
+import {
+  type SmartLinkTracking,
+  trackSmartLinkTap,
+} from '@/lib/tracking/smart-link-tap';
 import {
   appendUTMParamsToUrl,
   resolveSmartLinkOutboundUtmParams,
@@ -20,11 +23,7 @@ interface PreferredDspRedirectProps {
   /** Artist handle for analytics tracking */
   readonly artistHandle: string | null;
   /** Tracking context for analytics */
-  readonly tracking?: {
-    readonly contentType: 'release' | 'track';
-    readonly contentId: string;
-    readonly smartLinkSlug?: string | null;
-  };
+  readonly tracking?: SmartLinkTracking;
 }
 
 /**
@@ -130,24 +129,13 @@ export function PreferredDspRedirect({
     }
 
     // Beacon first (survives unload), then hop — never await the collector.
-    if (artistHandle && tracking?.contentId && tracking?.contentType) {
-      postJsonBeacon(
-        '/api/track',
-        {
-          handle: artistHandle,
-          linkType: 'listen',
-          target: providerKey,
-          source: explicitProvider ? 'redirect' : 'preferred_dsp',
-          context: {
-            contentType: tracking.contentType,
-            contentId: tracking.contentId,
-            provider: providerKey,
-            smartLinkSlug: tracking.smartLinkSlug ?? undefined,
-          },
-        },
-        () => {}
-      );
-    }
+    trackSmartLinkTap(
+      artistHandle,
+      tracking,
+      providerKey,
+      explicitProvider ? 'redirect' : 'preferred_dsp',
+      searchParams
+    );
 
     // Same attribution as an explicit provider tap on the rendered page.
     globalThis.location.replace(

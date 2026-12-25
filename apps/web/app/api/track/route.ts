@@ -77,21 +77,17 @@ export const dynamic = 'force-dynamic';
 
 export const runtime = 'nodejs';
 
-/**
- * Check if a referrer URL is from the same origin as the request.
- * Used to filter out the HTTP Referer header on same-origin fetch() calls,
- * which would incorrectly record the app's own URL as the traffic source.
- */
-function isSameOriginReferrer(
-  referrerUrl: string,
-  requestUrl: string
-): boolean {
+function externalReferrer(request: NextRequest): string | undefined {
+  const raw = request.headers.get('referer');
+  if (!raw) return undefined;
   try {
-    const referrerHost = new URL(referrerUrl).hostname;
-    const requestHost = new URL(requestUrl).hostname;
-    return referrerHost === requestHost;
+    const url = new URL(raw);
+    if (url.hostname === new URL(request.url).hostname) return undefined;
+    url.searchParams.delete('key');
+    url.hash = '';
+    return url.href;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -267,6 +263,7 @@ function buildClickMetadata(
     ...(context?.contentType ? { contentType: context.contentType } : {}),
     ...(context?.contentId ? { contentId: context.contentId } : {}),
     ...(context?.provider ? { provider: context.provider } : {}),
+    ...(context?.smartLinkPath ? { smartLinkPath: context.smartLinkPath } : {}),
     ...(context?.smartLinkSlug ? { smartLinkSlug: context.smartLinkSlug } : {}),
   };
   if (utmParams) {
@@ -375,11 +372,7 @@ export async function POST(request: NextRequest) {
     const botDetection = detectBot(request, '/api/track');
     // Filter out self-referrals: the HTTP Referer header on same-origin fetch()
     // is the current page URL, not the external traffic source.
-    const httpReferer = request.headers.get('referer') ?? undefined;
-    const referrer =
-      httpReferer && isSameOriginReferrer(httpReferer, request.url)
-        ? undefined
-        : httpReferer;
+    const referrer = externalReferrer(request);
     const rawGeoCity = request.headers.get('x-vercel-ip-city') ?? undefined;
     const geoCity = rawGeoCity ? decodeURIComponent(rawGeoCity) : undefined;
     const geoCountry =
@@ -456,6 +449,14 @@ export async function POST(request: NextRequest) {
       botDetection,
       syntheticPassage
     );
+
+    if (
+      linkType === 'listen' &&
+      clickClassification.isBot &&
+      !clickClassification.synthetic
+    ) {
+      return new NextResponse(null, { status: 204, headers: NO_STORE_HEADERS });
+    }
 
     // Audience member enrichment is valuable, but it cannot be allowed to make
     // a public click-tracking request fail. Keep it outside the click insert
