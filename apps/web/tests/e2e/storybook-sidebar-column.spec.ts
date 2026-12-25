@@ -31,18 +31,24 @@ for (const story of ['dashboard', 'admin-dashboard', 'composed-history']) {
       const account = document.querySelector<HTMLElement>(
         '[data-sidebar-footer-trigger]'
       )!;
-      const mark = account.querySelector('.sidebar-footer-mark');
+      const word = account
+        .querySelector('.sidebar-footer-wordmark')
+        ?.getBoundingClientRect();
       const rows = document.querySelectorAll(
         'nav[aria-label="Dashboard Navigation"] a[data-navigation-item-id]'
       );
       return {
-        mark: center(mark) - left - account.clientLeft,
+        wordLeft: word?.width ? Math.round(word.left - left) : Number.NaN,
         icons: Array.from(rows, row => center(row.querySelector('svg')) - left),
       };
     });
     expect(column.icons.length).toBeGreaterThan(1);
-    for (const icon of column.icons) expect(icon).toBe(20);
-    expect(column.mark).toBe(column.icons[0]);
+    // Centred on the folded rail's 52px column so open, folded and contextual
+    // sidebars share one icon anchor (JOV-16959).
+    for (const icon of column.icons) expect(icon).toBe(26);
+    // The open rail names Jovie: the wordmark starts on the icon column's
+    // left edge (16px icon centred on 26), JOV-17949.
+    expect(column.wordLeft).toBe(column.icons[0] - 8);
   });
 }
 
@@ -68,7 +74,13 @@ for (const [story, selectedWorkspace] of [
 
     await expect(account).toHaveAccessibleName(/Open user menu/);
     await expect(account.locator('[class*="chevron"]')).toHaveCount(0);
-    await expect(avatar).toHaveCSS('width', '16px');
+    const logo = account.locator(
+      selectedWorkspace === 'OV'
+        ? '.sidebar-o-glyph'
+        : '.sidebar-footer-wordmark'
+    );
+    await expect(logo).toBeVisible();
+    await expect(account.locator('[data-brand-variant]')).toHaveCount(1);
     await expect(avatar).toHaveCSS('opacity', '0.38');
     const rest = await account.boundingBox();
     await snapshot('rest');

@@ -1,0 +1,76 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { PlaywrightTestConfig } from '@playwright/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const webRoot = resolve(import.meta.dirname, '../../..');
+const HEADER = 'x-synthetic-monitoring';
+const files = readdirSync(webRoot);
+const playwrightConfigs = files.filter(name =>
+  /^playwright\..*config.*\.ts$/.test(name)
+);
+const lighthouseConfigs = files.filter(
+  name => /^\.lighthouserc.*\.json$/.test(name) && !name.includes('.build.')
+);
+
+const load = async (name: string): Promise<PlaywrightTestConfig> => {
+  vi.resetModules();
+  const loaded = await import(pathToFileURL(resolve(webRoot, name)).href);
+  return loaded.default;
+};
+
+const headerNames = (config: PlaywrightTestConfig) =>
+  Object.keys(config.use?.extraHTTPHeaders ?? {}).map(name =>
+    name.toLowerCase()
+  );
+
+const isLocal = (baseURL: string | undefined) =>
+  !baseURL || /^(localhost|127\.0\.0\.1)$/.test(new URL(baseURL).hostname);
+
+describe('test runs against a deployed site mark themselves (JOV-16049)', () => {
+  beforeEach(() => {
+    vi.stubEnv('BASE_URL', 'https://jov.ie');
+    vi.stubEnv('VERCEL_AUTOMATION_BYPASS_SECRET', undefined);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(playwrightConfigs)('%s', async name => {
+    const config = await load(name);
+    if (isLocal(config.use?.baseURL)) return;
+    expect(headerNames(config)).toContain(HEADER);
+    for (const project of config.projects ?? []) {
+      if (project.use?.extraHTTPHeaders) {
+        expect(headerNames(project)).toContain(HEADER);
+      }
+    }
+  });
+
+  it('covers the configs that CI points at a deployed site', async () => {
+    for (const name of [
+      'playwright.config.ts',
+      'playwright.config.smoke.ts',
+      'playwright.config.nightly.ts',
+      'playwright.config.noauth.ts',
+      'playwright.admin-page-shots.config.ts',
+      'playwright.synthetic.config.ts',
+    ]) {
+      const config = await load(name);
+      expect(config.use?.baseURL, name).toBe('https://jov.ie');
+    }
+  });
+
+  it('leaves local runs unmarked so they exercise counting', async () => {
+    vi.stubEnv('BASE_URL', 'http://localhost:3100');
+    expect(headerNames(await load('playwright.config.ts'))).not.toContain(
+      HEADER
+    );
+  });
+
+  it.each(lighthouseConfigs)('%s', name => {
+    const config = JSON.parse(readFileSync(resolve(webRoot, name), 'utf8'));
+    expect(config.ci.collect.settings?.extraHeaders).toEqual({
+      [HEADER]: 'lighthouse',
+    });
+  });
+});

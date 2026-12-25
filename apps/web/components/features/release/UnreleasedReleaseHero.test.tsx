@@ -116,8 +116,9 @@ describe('UnreleasedReleaseHero', () => {
     );
     expect(screen.getByTestId('pre-save-actions')).toBeInTheDocument();
     expect(container).toHaveTextContent(
-      'Future Release by Test Artist is not out yet. Get notified when it launches.'
+      'Future Release by Test Artist is not out yet.'
     );
+    expect(container).not.toHaveTextContent(/notified|launches/i);
     // Title/artist remain mounted for route ViewTransition morph (JOV-14244).
     expect(
       screen.getByRole('heading', { name: 'Future Release' })

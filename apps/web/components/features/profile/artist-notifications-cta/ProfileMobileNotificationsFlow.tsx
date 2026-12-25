@@ -1,18 +1,15 @@
 'use client';
 
 import { CompositeField, HostDrawnInput, Switch } from '@jovie/ui';
+import { Check, ChevronLeft, Mail, MessageCircle, Send, X } from 'lucide-react';
 import {
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  Mail,
-  MessageCircle,
-  Music2,
-  Send,
-  Shirt,
-  X,
-} from 'lucide-react';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+  type CSSProperties,
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { APP_ROUTES } from '@/constants/routes';
 import { OtpInput } from '@/features/auth/atoms/otp-input';
@@ -20,6 +17,7 @@ import {
   type CountryOption,
   CountrySelector,
 } from '@/features/profile/notifications';
+import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
 import { useModalFocusBoundary } from '@/lib/a11y/modal-focus-boundary';
 import { PROFILE_Z } from '@/lib/profile/z-index-constants';
 import { cn } from '@/lib/utils';
@@ -27,19 +25,27 @@ import type { NotificationContentType } from '@/types/notifications';
 import { BirthdayInput } from './BirthdayInput';
 import { useConsentCardYield } from './consent-card-yield';
 import { INLINE_FLOW } from './inline-flow-layout';
+import {
+  CAPTURE_CONSENT_COPY,
+  describeStepHeading,
+  formatCountdown,
+  PREFERENCE_META,
+  type ProfileMobileNotificationsFlowStep,
+  type PromisedContent,
+} from './notifications-flow-copy';
 
-export type ProfileMobileNotificationsFlowStep =
-  | 'email'
-  | 'capture_success'
-  | 'otp'
-  | 'name'
-  | 'birthday'
-  | 'preferences'
-  | 'done';
+export {
+  CAPTURE_CONSENT_COPY,
+  describeJoinList,
+  describeUpdatePromise,
+  type ProfileMobileNotificationsFlowStep,
+} from './notifications-flow-copy';
 
 interface ProfileMobileNotificationsFlowProps {
   readonly open: boolean;
-  readonly presentation?: 'inline' | 'overlay' | 'modal';
+  readonly presentation?: 'inline' | 'overlay' | 'modal' | 'drawer';
+  /** `join-list` says only that the fan joins the list (no later email). */
+  readonly copy?: 'updates' | 'join-list';
   readonly portalContainer?: HTMLElement | null;
   readonly artistName: string;
   readonly channel?: 'email' | 'sms';
@@ -92,80 +98,17 @@ interface ProfileMobileNotificationsFlowProps {
   readonly onPreferencesSubmit: () => void;
 }
 
-/**
- * Consent wording (audience permission model). Jovie is the sender and sends
- * only verified events. Sharing with the artist is a separate, optional
- * choice made after subscribing, never implied here.
- */
-export const CAPTURE_CONSENT_COPY: Record<'email' | 'sms', string> = {
-  email:
-    'By continuing, you agree to get emails from Jovie about this artist. Unsubscribe anytime.',
-  sms: 'By continuing, you agree to get recurring automated texts from Jovie about this artist at this number. Consent is not a condition of purchase. Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to cancel.',
-};
-
-type PromisedContent = Extract<
-  NotificationContentType,
-  'newMusic' | 'tourDates' | 'merch'
->;
-
-const PROMISE_LABEL: Record<PromisedContent, string> = {
-  newMusic: 'new music',
-  tourDates: 'shows',
-  merch: 'merch',
-};
-
-/** Heading matches the Get updates action; body promises only what exists. */
-export function describeUpdatePromise(
-  artistName: string,
-  available: readonly PromisedContent[]
-): { readonly title: string; readonly body: string } {
-  const types = available.length > 0 ? available : (['newMusic'] as const);
-  if (types.length === 1 && types[0] === 'newMusic') {
-    return { title: 'Get updates', body: `New music from ${artistName}.` };
-  }
-  const labels = types.map(type => PROMISE_LABEL[type]);
-  const list =
-    labels.length > 1
-      ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`
-      : labels[0];
-  return { title: 'Get updates', body: `${artistName}: ${list}.` };
-}
-
-const PREFERENCE_META: Record<
-  PromisedContent,
-  {
-    readonly label: string;
-    readonly icon: typeof Music2;
-  }
-> = {
-  newMusic: { label: 'New Music', icon: Music2 },
-  tourDates: { label: 'Events', icon: CalendarDays },
-  merch: { label: 'Merch', icon: Shirt },
-};
-
 const DEFAULT_AVAILABLE_CONTENT = ['newMusic'] as const;
 
-function formatCountdown(endTime: number) {
-  const remainingMs = endTime - Date.now();
-  if (remainingMs <= 0) {
-    return 'Resend code';
-  }
-
-  const remainingSeconds = Math.ceil(remainingMs / 1000);
-  return `Resend in ${remainingSeconds}s`;
-}
+/** True when a surrounding drawer header already shows the step heading. */
+const HeadingInShellContext = createContext(false);
 
 export function ScreenShell({
   title,
   body,
   children,
   footer,
-  /**
-   * `compact` vertically centers the title + field + CTA as one balanced group
-   * instead of stretching the field region and pinning the footer to the bottom.
-   * Used for short single-field steps so the field and CTA
-   * read as one unit with no dead vertical space (JOV-3555).
-   */
+  /** Centres title, field and CTA as one group on short steps (JOV-3555). */
   compact = false,
 }: Readonly<{
   title: string;
@@ -174,6 +117,18 @@ export function ScreenShell({
   footer: React.ReactNode;
   compact?: boolean;
 }>) {
+  const headingInShell = useContext(HeadingInShellContext);
+  if (headingInShell) {
+    return (
+      <div className='flex flex-1 flex-col'>
+        <div className='space-y-5'>
+          <div>{children}</div>
+          <div>{footer}</div>
+        </div>
+      </div>
+    );
+  }
+
   if (compact) {
     return (
       <div className='flex flex-1 flex-col justify-center'>
@@ -388,6 +343,7 @@ function InlineCaptureField({
 export function ProfileMobileNotificationsFlow({
   open,
   presentation = 'overlay',
+  copy = 'updates',
   portalContainer,
   artistName,
   channel = 'email',
@@ -440,7 +396,11 @@ export function ProfileMobileNotificationsFlow({
   const [mounted, setMounted] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const isResendCooldownActive = resendCooldownEnd > Date.now();
-  useModalFocusBoundary(dialogRef, open && presentation !== 'inline');
+  const isDrawer = presentation === 'drawer';
+  useModalFocusBoundary(
+    dialogRef,
+    open && presentation !== 'inline' && !isDrawer
+  );
 
   useEffect(() => setMounted(true), []);
 
@@ -451,8 +411,9 @@ export function ProfileMobileNotificationsFlow({
       return;
     }
 
-    // Inline flows live in-layout; they must not hijack body scroll.
-    if (presentation === 'inline') {
+    // Inline flows live in-layout; they must not hijack body scroll. The
+    // drawer's own sheet locks scroll while it is open.
+    if (presentation === 'inline' || presentation === 'drawer') {
       return;
     }
 
@@ -506,7 +467,8 @@ export function ProfileMobileNotificationsFlow({
   }, [open, presentation]);
 
   useEffect(() => {
-    if (!open) {
+    // The drawer's focus boundary owns Escape and closes through onClose.
+    if (!open || presentation === 'drawer') {
       return;
     }
 
@@ -520,12 +482,22 @@ export function ProfileMobileNotificationsFlow({
     return () => {
       window.removeEventListener('keydown', handleEscape);
     };
-  }, [onClose, open]);
+  }, [onClose, open, presentation]);
 
   // Inline needs no mount gate (no portal); an empty frame shifts the page.
-  if (!open || (!mounted && presentation !== 'inline')) return null;
+  // The drawer stays mounted while closed so its sheet can animate out.
+  if (!isDrawer && (!open || (!mounted && presentation !== 'inline'))) {
+    return null;
+  }
 
-  const updatePromise = describeUpdatePromise(artistName, availableContent);
+  const stepHeading = describeStepHeading({
+    step,
+    copy,
+    artistName,
+    availableContent,
+    channel,
+    successContactEcho,
+  });
 
   const screen = (() => {
     if (step === 'email') {
@@ -534,8 +506,8 @@ export function ProfileMobileNotificationsFlow({
       return (
         <ScreenShell
           compact
-          title={updatePromise.title}
-          body={updatePromise.body}
+          title={stepHeading.title}
+          body={stepHeading.body}
           footer={
             <div className='space-y-2'>
               {error ? (
@@ -609,12 +581,8 @@ export function ProfileMobileNotificationsFlow({
       return (
         <ScreenShell
           compact
-          title='You’re on the list'
-          body={
-            successContactEcho
-              ? `Updates are on for ${successContactEcho}.`
-              : `${artistName} updates are on.`
-          }
+          title={stepHeading.title}
+          body={stepHeading.body}
           footer={
             <p className='min-h-10 text-sm text-white/60'>
               Setting up your preferences...
@@ -640,8 +608,8 @@ export function ProfileMobileNotificationsFlow({
     if (step === 'otp') {
       return (
         <ScreenShell
-          title='Enter the code'
-          body={`Confirm your ${channel === 'sms' ? 'phone' : 'email'}.`}
+          title={stepHeading.title}
+          body={stepHeading.body}
           footer={
             <div className='space-y-3'>
               {error ? (
@@ -686,8 +654,8 @@ export function ProfileMobileNotificationsFlow({
     if (step === 'name') {
       return (
         <ScreenShell
-          title='First Name'
-          body='Optional. Personalizes updates.'
+          title={stepHeading.title}
+          body={stepHeading.body}
           footer={
             <PrimaryButton onClick={onNameSubmit} disabled={isNameSaving}>
               Continue
@@ -716,8 +684,8 @@ export function ProfileMobileNotificationsFlow({
     if (step === 'birthday') {
       return (
         <ScreenShell
-          title='Birthday'
-          body='Optional. It stays private.'
+          title={stepHeading.title}
+          body={stepHeading.body}
           footer={
             <div className='space-y-3'>
               {birthdayHintShown ? (
@@ -754,7 +722,7 @@ export function ProfileMobileNotificationsFlow({
     if (step === 'preferences') {
       return (
         <ScreenShell
-          title='Alerts'
+          title={stepHeading.title}
           footer={
             canEditPreferences ? (
               <div className='space-y-3'>
@@ -855,8 +823,8 @@ export function ProfileMobileNotificationsFlow({
 
     return (
       <ScreenShell
-        title='Alerts On'
-        body={`${artistName} alerts are on.`}
+        title={stepHeading.title}
+        body={stepHeading.body}
         footer={
           <PrimaryButton onClick={onClose}>Back to Profile</PrimaryButton>
         }
@@ -940,13 +908,50 @@ export function ProfileMobileNotificationsFlow({
     </>
   );
 
+  const contentStyle = {
+    '--mobile-flow-accent': accentHex,
+  } as CSSProperties;
+
+  if (isDrawer) {
+    return (
+      <ProfileDrawerShell
+        open={open}
+        onOpenChange={nextOpen => {
+          if (!nextOpen) onClose();
+        }}
+        title={stepHeading.title}
+        subtitle={stepHeading.body}
+        navigationLevel={
+          showBackButton && !isRootPreferencesStep ? 'secondary' : 'root'
+        }
+        onBack={onBack}
+        floating
+        dataTestId='profile-mobile-notifications-drawer'
+      >
+        <HeadingInShellContext.Provider value>
+          <div
+            className='dark:text-white'
+            data-testid='profile-mobile-notifications-flow'
+            data-shell-variant='floating-drawer'
+            style={contentStyle}
+          >
+            <div
+              key={step}
+              className={INLINE_FLOW.step}
+              data-testid={`profile-mobile-notifications-step-${step}`}
+            >
+              {screen}
+            </div>
+          </div>
+        </HeadingInShellContext.Provider>
+      </ProfileDrawerShell>
+    );
+  }
+
   const overlayRootClassName =
     portalContainer === undefined
       ? `pointer-events-auto fixed inset-0 ${PROFILE_Z.FULLSCREEN_FLOW}`
       : `pointer-events-auto absolute inset-0 ${PROFILE_Z.FULLSCREEN_FLOW}`;
-  const contentStyle = {
-    '--mobile-flow-accent': accentHex,
-  } as CSSProperties;
 
   const content =
     presentation === 'overlay' ? (

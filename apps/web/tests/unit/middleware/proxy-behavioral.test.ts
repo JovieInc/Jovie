@@ -44,9 +44,8 @@ const mocks = vi.hoisted(() => ({
   getAudienceBlockIpFromHeaders: vi.fn().mockReturnValue('masked-ip'),
   createBotResponse: vi.fn(),
   clerkMiddleware: vi.fn(),
-  // Better Auth cookie helper. `getSessionCookie` backs the proxy's
-  // top-level signed-in marker (apps/web/proxy.ts). Public `/` navigation
-  // deliberately does not consult a cookie cache.
+  // Backs the proxy's top-level signed-in marker (apps/web/proxy.ts). Public
+  // `/` navigation deliberately does not consult a cookie cache.
   getSessionCookie: vi.fn().mockReturnValue(null),
   buildProtectedAuthRedirectUrl: vi.fn(
     (authPage: string, pathname: string, search: string) =>
@@ -102,7 +101,8 @@ vi.mock('@/lib/audience/public-profile-block', () => ({
   checkProfileVisitorBlocked: mocks.checkProfileVisitorBlocked,
   getAudienceBlockIpFromHeaders: mocks.getAudienceBlockIpFromHeaders,
 }));
-vi.mock('@/lib/utils/bot-detection', () => ({
+vi.mock('@/lib/utils/bot-detection', async importOriginal => ({
+  ...(await importOriginal<object>()),
   createBotResponse: mocks.createBotResponse,
 }));
 vi.mock('@/lib/auth/build-auth-route-url', () => ({
@@ -431,14 +431,12 @@ describe('proxy.ts middleware', () => {
       }
     });
 
-    it('leaves /product and /you claimable so Drive can ship the marketing route', async () => {
-      for (const pathname of ['/product', '/you']) {
-        const req = createUnauthenticatedRequest({ pathname });
-        const res = await callMiddleware(req);
+    it('leaves /product claimable so Drive can ship the marketing route', async () => {
+      const req = createUnauthenticatedRequest({ pathname: '/product' });
+      const res = await callMiddleware(req);
 
-        expect(res.status, pathname).not.toBe(410);
-        expect(res.status, pathname).not.toBe(308);
-      }
+      expect(res.status).not.toBe(410);
+      expect(res.status).not.toBe(308);
     });
   });
 

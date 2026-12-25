@@ -15,6 +15,8 @@
 import type { AccountMetricCohort } from '@/lib/utils/email';
 
 export const SIGNUP_FUNNEL_CONTRACT_VERSION = 'signup-funnel/v2';
+export const FAN_OPEN_KINDS = ['sheet', 'automatic', 'inline'] as const;
+export type FanOpenKind = (typeof FAN_OPEN_KINDS)[number];
 
 export const SIGNUP_FUNNEL_STEPS = {
   /** Fan lands on a public profile and asks for updates from the artist. */

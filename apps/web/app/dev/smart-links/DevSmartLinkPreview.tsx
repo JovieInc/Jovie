@@ -5,6 +5,13 @@ import { useState } from 'react';
 import { SoundsLandingPage } from '@/app/[username]/[slug]/sounds/SoundsLandingPage';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
 import { UnreleasedReleaseHero } from '@/features/release/UnreleasedReleaseHero';
+import {
+  DEMO_ARTIST_COVERS,
+  DEMO_ARTIST_PUBLIC_HANDLE,
+  DEMO_ARTIST_RELEASES,
+  demoReleaseDateFromToday,
+  IVO_NAME,
+} from '@/lib/demo-artist-releases';
 
 const MOCK_ARTWORK =
   'https://i.scdn.co/image/ab67616d0000b273d9985092cd88bffd97653b58';
@@ -94,20 +101,23 @@ const RELEASED_PROPS = {
   soundsUrl: '/lunavega/midnight-drive/sounds',
 };
 
-const futureDate = new Date();
-futureDate.setDate(futureDate.getDate() + 14);
+const PAPER_SATELLITES = DEMO_ARTIST_RELEASES.find(
+  release => release.slug === 'paper-satellites'
+);
 
 const PRESAVE_PROPS = {
   release: {
-    slug: 'midnight-drive',
-    title: 'Midnight Drive (Deluxe Anniversary Remastered Edition)',
-    artworkUrl: MOCK_ARTWORK,
-    releaseDate: futureDate,
+    slug: 'paper-satellites',
+    title: 'Paper Satellites',
+    artworkUrl: DEMO_ARTIST_COVERS.paperSatellites,
+    releaseDate: new Date(
+      `${PAPER_SATELLITES?.releaseDate ?? demoReleaseDateFromToday(18)}T00:00:00.000Z`
+    ),
   },
   artist: {
-    id: 'mock-artist-id',
-    name: 'Luna Vega feat. Kai Rivers',
-    handle: 'lunavega',
+    id: 'demo-artist-id',
+    name: IVO_NAME,
+    handle: DEMO_ARTIST_PUBLIC_HANDLE,
     avatarUrl: null,
   },
 };

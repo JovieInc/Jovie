@@ -48,3 +48,9 @@ export const LongContentNarrowRail: Story = {
 
 /** Rtl: the trigger mirrors in a right-to-left sidebar. */
 export const RtlTrigger: Story = { decorators: [withRtlFrame] };
+
+/** Empty: the sidebar's first-row field at rest, before any query. */
+export const EmptySidebarField: Story = {
+  args: { field: true },
+  decorators: [withSidebarFrame],
+};

@@ -20,6 +20,13 @@ const placeholderErrors = body =>
     files: [{ filename: 'scripts/x.mjs' }],
   }).errors.filter(error => error.startsWith('placeholder:'));
 
+// Ordinary <picture> tags pass on their own (JOV-18086), so an unfilled field
+// inside the footer shows whether the scan still reads it.
+const UNFILLED_FOOTER = CODESMITH_FOOTER.replace(
+  'Open in',
+  '<your summary here>'
+);
+
 test('a trailing codesmith footer is not fill-in text', () => {
   assert.deepEqual(
     placeholderErrors(`Ships the snapshot.\n\n${CODESMITH_FOOTER}`),
@@ -32,13 +39,13 @@ test('a trailing codesmith footer is not fill-in text', () => {
   );
   assert.ok(
     placeholderErrors(
-      `Ships the snapshot.\n\n${CODESMITH_FOOTER.replace('<!-- /codesmith:footer -->', '')}`
-    ).some(error => error.includes('<picture>'))
+      `Ships the snapshot.\n\n${UNFILLED_FOOTER.replace('<!-- /codesmith:footer -->', '')}`
+    ).some(error => error.includes('<your summary here>'))
   );
   assert.ok(
     placeholderErrors(
-      `Ships the snapshot.\n\n${CODESMITH_FOOTER}\n${CODESMITH_FOOTER}`
-    ).some(error => error.includes('<picture>'))
+      `Ships the snapshot.\n\n${UNFILLED_FOOTER}\n${UNFILLED_FOOTER}`
+    ).some(error => error.includes('<your summary here>'))
   );
   assert.ok(
     placeholderErrors(

@@ -136,6 +136,8 @@ async function crawlViewport(browser, label, viewport, authBootstrap) {
   const context = await browser.newContext({
     ...viewport,
     reducedMotion: 'reduce',
+    // The iPhone preset sends a real phone's user agent (JOV-16049).
+    extraHTTPHeaders: { 'x-synthetic-monitoring': 'dsc-shell-crawl' },
   });
   if (authBootstrap?.ok) {
     await bootstrapAuth(context);

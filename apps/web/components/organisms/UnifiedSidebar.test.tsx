@@ -212,6 +212,35 @@ describe('UnifiedSidebar one Home and one footer button (JOV-16959)', () => {
   );
 });
 
+describe('UnifiedSidebar one search row (JOV-16959)', () => {
+  afterEach(() => {
+    resetUnifiedSidebarTestState();
+  });
+
+  it.each([
+    ['dashboard', APP_ROUTES.DASHBOARD],
+    ['ov', APP_ROUTES.ADMIN_CHAT],
+  ] as const)(
+    'puts global search first in the %s sidebar',
+    (section, pathname) => {
+      electronRuntimeMock.isElectronRuntime = false;
+      renderUnifiedSidebar({ pathname, section });
+      const row = document.querySelector('[data-sidebar-search-row]');
+      expect(row).toHaveAttribute('data-sidebar-search-row', 'global');
+      const content = document.querySelector('[data-sidebar="group-content"]');
+      expect(content?.firstElementChild).toBe(row);
+    }
+  );
+
+  it('keeps Settings on its own navigation with no sidebar search row', () => {
+    renderUnifiedSidebar({
+      pathname: APP_ROUTES.SETTINGS,
+      section: 'settings',
+    });
+    expect(document.querySelector('[data-sidebar-search-row]')).toBeNull();
+  });
+});
+
 describe('UnifiedSidebar contextual index', () => {
   afterEach(() => {
     resetUnifiedSidebarTestState();

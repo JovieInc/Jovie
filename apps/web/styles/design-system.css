@@ -155,6 +155,12 @@
     var(--app-shell-sidebar-icon-size) +
     var(--app-shell-sidebar-icon-gap)
   );
+  /* Text that starts on the icon column's centre line (the shell seam). */
+  --app-shell-sidebar-seam-inset: calc(
+    var(--app-shell-sidebar-inset) +
+    var(--app-shell-sidebar-icon-size) /
+    2
+  );
   --app-shell-sidebar-nav-grid: var(--app-shell-sidebar-icon-size)
     minmax(0, 1fr) minmax(0, auto);
   --app-shell-sidebar-history-grid: var(--app-shell-sidebar-nav-grid);

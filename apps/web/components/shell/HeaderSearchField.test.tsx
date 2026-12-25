@@ -32,4 +32,11 @@ describe('HeaderSearchField', () => {
     expect(screen.queryByRole('button', { name: 'Search Jovie' })).toBeNull();
     header.isCommandPaletteOpen = false;
   });
+
+  it('carries the hook the sidebar search row uses to hide this copy (JOV-16959)', () => {
+    render(<HeaderSearchField />);
+    expect(screen.getByTestId('header-search-field')).toBe(
+      screen.getByRole('button', { name: 'Search Jovie' })
+    );
+  });
 });

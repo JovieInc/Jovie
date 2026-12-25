@@ -49,11 +49,22 @@ for (const story of ['dashboard', 'admin-operator']) {
         const seams = Array.from(rail?.querySelectorAll('[data-seam]') ?? [])
           .filter(element => element.getBoundingClientRect().width > 0)
           .map(element => {
+            const footerMark = element.classList.contains(
+              'sidebar-footer-mark'
+            );
+            if (footerMark) {
+              const word = element
+                .querySelector('.sidebar-footer-wordmark')
+                ?.getBoundingClientRect();
+              // The open wordmark starts at the 16px icon's left edge.
+              if (word?.width)
+                return { x: word.left + 8, tag: element.tagName };
+            }
             const box = element.getBoundingClientRect();
             const centered =
               element instanceof SVGElement ||
               element.hasAttribute('data-o-glyph') ||
-              element.classList.contains('sidebar-footer-mark');
+              footerMark;
             const x = centered
               ? box.x + box.width / 2
               : box.x +
@@ -75,9 +86,10 @@ for (const story of ['dashboard', 'admin-operator']) {
       if (width >= 1024) {
         expect(geometry.flat).toBe(true);
         expect(geometry.seams.length).toBeGreaterThan(3);
+        // One seam on the folded rail's icon column (JOV-16959).
         for (const { tag, x } of geometry.seams) {
           expect(
-            Math.abs(x - 20),
+            Math.abs(x - 26),
             `${tag} sidebar seam at x=${x}`
           ).toBeLessThanOrEqual(1);
         }

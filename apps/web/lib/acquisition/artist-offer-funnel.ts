@@ -144,6 +144,8 @@ export const OFFER_LANDING_PATHS = [
   '/pricing',
   '/claim',
   '/claim/start',
+  '/you',
+  '/u',
   '/signup',
   '/signin',
   '/start',
@@ -154,12 +156,24 @@ export function landingPathname(landing: string | null | undefined): string {
   if (!landing) return '/';
   const withoutOrigin = landing.replace(/^https?:\/\/[^/]+/i, '');
   const path = withoutOrigin.split(/[?#]/)[0].replace(/\/+$/, '');
-  return path.startsWith('/') ? path : path ? `/${path}` : '/';
+  const normalized = path.startsWith('/') ? path : path ? `/${path}` : '/';
+  return normalized.toLowerCase();
+}
+
+/**
+ * Temporary claim aliases count as the live /claim landing so a visit that
+ * arrives through /you or /u is one offer visit, including after the hop.
+ */
+export function canonicalOfferLandingPath(
+  landing: string | null | undefined
+): string {
+  const path = landingPathname(landing);
+  return path === '/you' || path === '/u' ? '/claim' : path;
 }
 
 export function isOfferLanding(landing: string | null | undefined): boolean {
   return (OFFER_LANDING_PATHS as readonly string[]).includes(
-    landingPathname(landing)
+    canonicalOfferLandingPath(landing)
   );
 }
 
