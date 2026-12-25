@@ -1,4 +1,5 @@
 [
+  "app/(dynamic)/start/page.finished.test.ts",
   "app/(dynamic)/start/page.test.ts",
   "app/(marketing)/",
   "app/.well-known/oauth-metadata.test.ts",

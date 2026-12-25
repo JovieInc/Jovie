@@ -7,6 +7,7 @@ export const branches = [
   ['provider-error', '/signup', 'recovery'],
   ['free-signup', '/signup', 'auth'],
   ['first-offer', '/onboarding/checkout', 'offer'],
+  ['page-live', '/start', 'live'],
   ['free-library', '/app/library', 'releases'],
   ['explicit-upgrade', '/onboarding/checkout', 'offer'],
   ['fan-release', '/:artist/:release', 'listen'],

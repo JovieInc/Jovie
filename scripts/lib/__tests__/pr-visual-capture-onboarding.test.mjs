@@ -10,6 +10,7 @@ import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-revi
 
 const reviewRoutes = [
   'address',
+  'live',
   'music',
   'picker',
   'recovery',
@@ -220,7 +221,7 @@ test('the combined onboarding diff fits sixteen captures and preserves existing 
       },
     }))
   );
-  assert.equal(captures.length, 16);
+  assert.equal(captures.length, 18);
   assert.deepEqual(
     validateCaptureManifest({ routes: result.routes, captures }),
     { ok: true, failures: [] }

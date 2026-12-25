@@ -96,7 +96,7 @@ import { OnboardingCheckoutClient } from '@/app/onboarding/checkout/OnboardingCh
 const appRoot = resolve(__dirname, '../../..');
 const checkoutClientSourcePath =
   'app/onboarding/checkout/OnboardingCheckoutClient.tsx';
-const RETURN_TO = '/app/chat?from=onboarding&panel=profile';
+const RETURN_TO = '/start?resume=profile-ready';
 const PROFILE_ID = '11111111-1111-4111-8111-111111111111';
 
 const PREVIEW = {
