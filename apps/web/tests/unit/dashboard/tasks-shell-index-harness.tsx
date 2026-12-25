@@ -104,8 +104,10 @@ export function openTask(task: TaskView = mockTaskTwo) {
   revealTaskRow(task);
   const row = queryTaskRow(task.id);
   if (!row) throw new Error(`Task row ${task.id} is not rendered`);
+  const [button] = within(row).getAllByRole('button');
+  if (!button) throw new Error(`Task row ${task.id} has no button`);
   act(() => {
-    fireEvent.click(within(row).getAllByRole('button')[0]!);
+    fireEvent.click(button);
   });
 }
 
