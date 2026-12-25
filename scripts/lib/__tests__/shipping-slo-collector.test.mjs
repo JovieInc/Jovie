@@ -225,6 +225,88 @@ describe('canonical CI gate timing', () => {
     ).toEqual(['unknown', 'unknown']);
   });
 
+  it('repairs both 16-success samples from run 51797279823 without dropping red or unfinished gates', async () => {
+    const inventory = (event, start) =>
+      Array.from({ length: 50 }, (_, i) => gateRun(start - i, event));
+    const evidence = await collectCiGateEvidence(
+      {
+        pull_request: inventory('pull_request', 100),
+        merge_group: inventory('merge_group', 200),
+      },
+      path => {
+        const id = Number(path.match(/\/runs\/(\d+)\/attempts\/1\//)[1]);
+        const index = (id > 100 ? 200 : 100) - id;
+        const job = gateJob(id, index < 14 ? 'failure' : 'success');
+        if (index < (id > 100 ? 4 : 10)) job.status = 'in_progress';
+        return { total_count: 1, jobs: [job] };
+      },
+      { now }
+    );
+    const summary = summarizeCiGateEvidence(evidence, now);
+    expect(summary.pull_request).toMatchObject({
+      coverage: 'ready',
+      p95: 420,
+      sampled: 34,
+      outcomes: { success: 20, unfinished: 10, failure: 4 },
+    });
+    expect(summary.merge_group).toMatchObject({
+      coverage: 'ready',
+      p95: 420,
+      sampled: 34,
+      outcomes: { success: 20, unfinished: 4, failure: 10 },
+    });
+  });
+
+  it('records a pre-start cancellation only for a confirmed empty first attempt', async () => {
+    const cancelled = {
+      ...gateRun(1, 'pull_request'),
+      run_attempt: 1,
+      conclusion: 'cancelled',
+    };
+    const evidence = await collectCiGateEvidence(
+      {
+        pull_request: [
+          cancelled,
+          { ...cancelled, id: 2, run_attempt: 2 },
+          { ...cancelled, id: 3 },
+          { ...cancelled, id: 4, conclusion: 'success' },
+        ],
+      },
+      path =>
+        path.includes('/runs/3/')
+          ? { total_count: 1, jobs: [{ name: 'Other' }] }
+          : { total_count: 0, jobs: [] },
+      { now }
+    );
+    expect(summarizeCiGateEvidence(evidence, now).pull_request).toMatchObject({
+      outcomes: { cancelled: 1, missing: 3 },
+      n: 0,
+      coverage: 'incomplete',
+      p95: null,
+    });
+  });
+
+  it('recovers a transient read once and keeps persistent errors visible', async () => {
+    const runs = Array.from({ length: 30 }, (_, i) =>
+      gateRun(1 + i, 'pull_request')
+    );
+    let reads = 0;
+    const evidence = await collectCiGateEvidence(
+      { pull_request: runs },
+      path => {
+        const id = Number(path.match(/\/runs\/(\d+)\//)[1]);
+        if (id === 1 && ++reads === 1) throw new Error('transient');
+        return { total_count: 1, jobs: [gateJob(id)] };
+      },
+      { now }
+    );
+    expect(reads).toBe(2);
+    expect(summarizeCiGateEvidence(evidence, now).pull_request).toMatchObject({
+      coverage: 'ready',
+      n: 30,
+    });
+  });
+
   it('caps the job budget at two pages for thirty runs per cohort', async () => {
     const runs = {
       pull_request: Array.from({ length: 100 }, (_, index) =>
