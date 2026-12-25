@@ -213,7 +213,9 @@ export function registerProfileFeaturedShelfCaseTests() {
       '&releases=none&events=empty'
     );
     await expect(page.getByTestId('profile-bottom-nav')).toHaveCount(0);
-    const about = page.getByTestId('profile-primary-tab-about');
+    const about = page
+      .getByTestId('profile-content-scroll')
+      .locator('div[data-testid=profile-primary-tab-about]');
     await expect(about).toBeVisible();
     await expect(about.getByText('About', { exact: true })).toBeHidden();
     await expect(about).toHaveCSS('border-top-width', '0px');
@@ -227,10 +229,11 @@ export function registerProfileFeaturedShelfCaseTests() {
     expect((await booking.boundingBox())?.x).toBe(20);
     await expect(booking.getByText('Booking')).toHaveCSS('font-size', '16px');
     await expect(booking.locator('span').nth(1)).toHaveCSS('font-size', '13px');
-    await expect(page.getByTestId('profile-jovie-branding')).toHaveCSS(
-      'padding-top',
-      '32px'
-    );
+    await expect(
+      page
+        .getByTestId('profile-content-scroll')
+        .getByTestId('profile-jovie-branding')
+    ).toHaveCSS('padding-top', '32px');
   });
 
   test('200% text still shows the full shelf title', async ({ page }) => {

@@ -4683,7 +4683,7 @@ html:not(.dark) .smart-link-powered-by {
 
 @media (max-width: 767px) {
   [data-public-phone] {
-    & [data-testid="profile-primary-tab-about"] {
+    & div[data-testid="profile-primary-tab-about"] {
       border: 0;
       border-radius: 0;
       background: transparent;
