@@ -81,7 +81,7 @@ export function ProfileFeaturedShelf({
           <Image
             ref={artRef}
             src={artworkUrl ?? ''}
-            alt=''
+            alt={`${release.title} artwork`}
             width={PROFILE_SHELF_COVER_PX}
             height={PROFILE_SHELF_COVER_PX}
             unoptimized
