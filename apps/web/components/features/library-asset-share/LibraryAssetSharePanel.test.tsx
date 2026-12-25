@@ -6,6 +6,12 @@ import { toast } from '@/components/feedback';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import { LibraryAssetSharePanel } from './LibraryAssetSharePanel';
 
+vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
+  useOptionalDashboardData: () => ({
+    selectedProfile: { id: 'profile-1', isPublic: true },
+  }),
+}));
+
 vi.mock('@/components/feedback', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
@@ -278,6 +284,11 @@ describe('LibraryAssetSharePanel', () => {
         })
       );
       await user.click(await screen.findByRole('menuitem', { name: action }));
+      if (action === 'Reset Access') {
+        expect(await screen.findByText('Reset Access?')).toBeVisible();
+        expect(fetchMock).not.toHaveBeenCalled();
+        await user.click(screen.getByRole('button', { name: 'Reset Access' }));
+      }
 
       await waitFor(() => {
         expect(
@@ -346,10 +357,18 @@ describe('LibraryAssetSharePanel', () => {
 
 it.each([
   [{}, 'Anyone can open it.'],
+  [{ profileId: 'profile-1' }, "Anyone can open it. It's on your profile."],
+  [{ profileId: 'other' }, 'Anyone can open it.'],
   [
-    { profileVisibility: 'hidden' },
-    'Only people with the private link can open it.',
+    {
+      profileId: 'profile-1',
+      status: 'scheduled',
+      releaseDate: '2999-01-22',
+      revealDate: '2000-01-22',
+    },
+    'Anyone can open it.',
   ],
+  [{ profileVisibility: 'hidden' }, 'Only people you send it to can open it.'],
   [
     { status: 'scheduled', releaseDate: '2999-01-22' },
     'Opens to everyone on January 22.',
@@ -406,7 +425,9 @@ it.each([
     const url = new URL(await navigator.clipboard.readText());
     expect(url.pathname).toBe(asset.smartLinkPath);
     expect(url.searchParams.get('key')).toBe(
-      description === 'Anyone can open it.' ? null : privateShare.accessToken
+      description.startsWith('Anyone can open it.')
+        ? null
+        : privateShare.accessToken
     );
   }
 );

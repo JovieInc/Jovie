@@ -41,3 +41,33 @@ it('keeps the Link Access options ordered and preserves the choice on Escape', a
   await user.click(screen.getByTestId('library-release-row-release-1'));
   expect(screen.getByRole('radio', { name: 'Private' })).toBeChecked();
 });
+
+it('keeps an actionable approval editor when a released song is still a draft', async ({
+  onTestFinished,
+}) => {
+  const user = userEvent.setup();
+  window.localStorage.setItem(LIBRARY_VIEW_MODE_STORAGE_KEY, 'list');
+  onTestFinished(() =>
+    window.localStorage.removeItem(LIBRARY_VIEW_MODE_STORAGE_KEY)
+  );
+  renderLibrary(
+    [
+      buildAsset({
+        status: 'released',
+        approvalStatus: 'draft',
+        profileVisibility: 'visible',
+      }),
+    ],
+    { profileId: 'profile-1' }
+  );
+  await user.click(screen.getByTestId('library-release-row-release-1'));
+  const panel = within(screen.getByTestId('library-asset-drawer'));
+  expect(panel.getByText('Private link only. Needs approval.')).toBeVisible();
+  expect(panel.queryByText(/^Anyone can open/)).toBeNull();
+  const approval = panel.getByRole('button', {
+    name: 'Approval Status: Draft',
+  });
+  expect(approval).toBeEnabled();
+  await user.click(approval);
+  expect(await screen.findByText('Approved', { exact: true })).toBeVisible();
+});

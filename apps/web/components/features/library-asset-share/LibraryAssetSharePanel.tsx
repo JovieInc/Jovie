@@ -1,8 +1,18 @@
 'use client';
 
-import { IconButton } from '@jovie/ui';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  IconButton,
+} from '@jovie/ui';
 import { RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useOptionalDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { LibraryLinkAccess } from '@/components/features/library/LibraryLinkAccess';
 import { toast } from '@/components/feedback';
@@ -22,9 +32,13 @@ import {
   requestLibraryAssetShareMutation,
 } from '@/lib/library/asset-share/client-mutations';
 import { releaseItemLink } from '@/lib/library/item-link';
+import { isReadablePublicProfile } from '@/lib/synthetic/private-launch-fixture';
 
-function accessDescription(blocker: string | null) {
-  if (!blocker) return 'Anyone can open it.';
+function accessDescription(blocker: string | null, onProfile: boolean) {
+  if (!blocker)
+    return onProfile
+      ? "Anyone can open it. It's on your profile."
+      : 'Anyone can open it.';
   if (blocker.startsWith('Opens ')) {
     const date = new Date(blocker.slice(6)).toLocaleDateString('en-US', {
       month: 'long',
@@ -34,7 +48,7 @@ function accessDescription(blocker: string | null) {
     return `Opens to everyone on ${date}.`;
   }
   if (blocker === 'Only people with the key can open it') {
-    return 'Only people with the private link can open it.';
+    return 'Only people you send it to can open it.';
   }
   return `Private link only. ${blocker}.`;
 }
@@ -54,6 +68,10 @@ export function LibraryAssetSharePanel({
   readonly artistHandle: string | null;
   readonly disabled: boolean;
   readonly access?: {
+    readonly reset?: {
+      readonly open: boolean;
+      readonly onOpenChange: (open: boolean) => void;
+    };
     readonly disabled: boolean;
     readonly onValueChange: (
       value: LibraryReleaseAsset['profileVisibility']
@@ -70,6 +88,8 @@ export function LibraryAssetSharePanel({
   const [share, setShare] = useState<LibraryAssetShareViewModel | null>(
     initialShare ?? null
   );
+  const profile = useOptionalDashboardData()?.selectedProfile;
+  const [resetOpen, setResetOpen] = useState(false);
   const release = (asset.itemKind ?? 'release') === 'release';
   const link = releaseItemLink({ ...asset, share });
   const needsShare = release
@@ -242,7 +262,8 @@ export function LibraryAssetSharePanel({
         separatorBefore: true,
         disabled: overflowBusy,
         onSelect: () => {
-          handleRevoke().catch(() => {});
+          if (release) setResetOpen(true);
+          else handleRevoke().catch(() => {});
         },
       });
     }
@@ -311,7 +332,34 @@ export function LibraryAssetSharePanel({
           ) : null}
         </div>
       )}
-      {overflowItems.length > 0 ? (
+      {release &&
+      (access?.reset?.open ?? resetOpen) &&
+      link?.copy &&
+      link.blocker ? (
+        <AlertDialog
+          open
+          onOpenChange={access?.reset?.onOpenChange ?? setResetOpen}
+        >
+          <AlertDialogContent aria-modal='true'>
+            <AlertDialogTitle>Reset Access?</AlertDialogTitle>
+            <AlertDialogDescription>
+              People with the previous private link will lose access. Send them
+              the new link to restore it.
+            </AlertDialogDescription>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                destructive
+                disabled={isRevoking}
+                onClick={() => void handleRevoke()}
+              >
+                Reset Access
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : null}
+      {!(release && access?.reset) && overflowItems.length > 0 ? (
         <OverflowMenu
           label={`Share link actions for ${asset.title}`}
           items={overflowItems}
@@ -322,6 +370,16 @@ export function LibraryAssetSharePanel({
   );
 
   if (!release || !access) return row;
+  const onProfile = Boolean(
+    profile &&
+      profile.id === profileId &&
+      profile.id === asset.profileId &&
+      isReadablePublicProfile(artistHandle, profile) &&
+      asset.status === 'released' &&
+      asset.approvalStatus === 'approved' &&
+      asset.profileVisibility === 'visible' &&
+      !access.disabled
+  );
   const archived = asset.lifecycleStatus === 'archived';
   return (
     <div className='space-y-1.5'>
@@ -335,7 +393,7 @@ export function LibraryAssetSharePanel({
         <p className='system-b-library-meta-text text-secondary-token'>
           {archived
             ? 'Restore the release to allow public access.'
-            : accessDescription(link.blocker)}
+            : accessDescription(link.blocker, onProfile)}
         </p>
       )}
     </div>
