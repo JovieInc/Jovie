@@ -417,16 +417,13 @@ export async function reserveChatTurn(input: {
     });
   }
 
-  // JOV-4514: durable work record for the conversation. Idempotent —
-  // attaches to the existing record on retries and covers both the
-  // newly-created and pre-existing conversation paths. Non-fatal by design.
   try {
     await ensureChatWorkRecord({
       conversationId,
       creatorProfileId: input.creatorProfileId,
     });
   } catch (error) {
-    // Drizzle errors include SQL parameters such as the chat title.
+    // Keep the turn usable and omit SQL parameters such as the chat title.
     const { code, constraint } = unwrapPgError(error);
     logger.error(
       'Failed to ensure chat work record',

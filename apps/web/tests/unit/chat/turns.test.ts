@@ -145,6 +145,18 @@ describe('chat turn service', () => {
     hoisted.updateReturningMock.mockResolvedValue([{ id: 'turn-1' }]);
   });
 
+  const turnInput = {
+    conversationId: 'conv-1',
+    clientTurnId: 'client-turn-1',
+    clientMessageId: 'client-message-1',
+    source: 'typed',
+    toolIntent: null,
+    userMessage: 'Generate album art',
+    userId: 'user-1',
+    creatorProfileId: 'profile-1',
+    audience: 'customer',
+  } as const;
+
   it('returns TURN_IN_PROGRESS semantics for duplicate in-flight turns', async () => {
     hoisted.selectLimitMock
       .mockResolvedValueOnce([{ id: 'conv-1' }])
@@ -160,17 +172,7 @@ describe('chat turn service', () => {
     hoisted.insertReturningMock.mockResolvedValueOnce([]);
 
     const { reserveChatTurn } = await import('@/lib/chat/turns');
-    const result = await reserveChatTurn({
-      conversationId: 'conv-1',
-      clientTurnId: 'client-turn-1',
-      clientMessageId: 'client-message-1',
-      source: 'typed',
-      toolIntent: null,
-      userMessage: 'Generate album art',
-      userId: 'user-1',
-      creatorProfileId: 'profile-1',
-      audience: 'customer',
-    });
+    const result = await reserveChatTurn(turnInput);
 
     expect(result.outcome).toBe('duplicate_in_progress');
     expect(result.conversationId).toBe('conv-1');
@@ -190,15 +192,8 @@ describe('chat turn service', () => {
 
     const { reserveChatTurn } = await import('@/lib/chat/turns');
     const result = await reserveChatTurn({
+      ...turnInput,
       conversationId: null,
-      clientTurnId: 'client-turn-1',
-      clientMessageId: 'client-message-1',
-      source: 'typed',
-      toolIntent: null,
-      userMessage: 'Generate album art',
-      userId: 'user-1',
-      creatorProfileId: 'profile-1',
-      audience: 'customer',
     });
 
     expect(result.outcome).toBe('duplicate_in_progress');
@@ -360,36 +355,27 @@ describe('chat turn service', () => {
     };
     hoisted.selectLimitMock.mockResolvedValueOnce([{ id: 'conv-8' }]);
     hoisted.insertReturningMock.mockResolvedValueOnce([insertedTurn]);
+    const cause = { code: '23503', constraint: 'tasks_profile_fk' };
     hoisted.ensureChatWorkRecordMock.mockRejectedValueOnce(
-      new Error('Failed query with private chat parameters', {
-        cause: { code: '23503', constraint: 'tasks_profile_fk' },
-      })
+      new Error('Failed query with private chat parameters', { cause })
     );
 
     const { reserveChatTurn } = await import('@/lib/chat/turns');
     const result = await reserveChatTurn({
-      conversationId: 'conv-8',
-      clientTurnId: 'client-turn-8',
-      clientMessageId: 'client-message-8',
-      source: 'typed',
-      toolIntent: null,
-      userMessage: 'Hi',
-      userId: 'user-8',
-      creatorProfileId: 'profile-8',
-      audience: 'customer',
+      ...turnInput,
+      conversationId: insertedTurn.conversationId,
+      clientTurnId: insertedTurn.clientTurnId,
     });
 
-    expect(result.outcome).toBe('reserved');
-    expect(result.conversationId).toBe('conv-8');
-    expect(result).toMatchObject({ turn: insertedTurn });
+    expect(result).toEqual({
+      outcome: 'reserved',
+      conversationId: 'conv-8',
+      turn: { ...insertedTurn, model: null },
+    });
     const { logger } = await import('@/lib/utils/logger');
     expect(logger.error).toHaveBeenCalledWith(
       'Failed to ensure chat work record',
-      {
-        conversationId: 'conv-8',
-        code: '23503',
-        constraint: 'tasks_profile_fk',
-      },
+      { conversationId: 'conv-8', ...cause },
       'chat/turns'
     );
   });
