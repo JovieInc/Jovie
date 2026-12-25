@@ -102,6 +102,7 @@ describe('Vercel source contract', () => {
     );
 
     assert.equal(ignored.trim(), '');
+    assert.deepEqual(ignoredFiles(['apps/docs/scripts/vercel-ignore.sh']), []);
   });
 
   it('uploads every module and proof asset the docs build reads', () => {
@@ -178,6 +179,11 @@ describe('Vercel source contract', () => {
   it('builds the docs package instead of inheriting the web project config', () => {
     const config = JSON.parse(readFileSync('apps/docs/vercel.json', 'utf8'));
 
+    assert.ok(
+      config.ignoreCommand.length <= 256,
+      'Vercel rejects ignoreCommand values over 256 characters'
+    );
+
     assert.equal(config.framework, 'nextjs');
     assert.equal(
       config.installCommand,
@@ -222,6 +228,10 @@ describe('Vercel source contract', () => {
         'apps/web/app/page.tsx',
       ])
         write(path, 'base\n');
+      write(
+        'apps/docs/scripts/vercel-ignore.sh',
+        readFileSync('apps/docs/scripts/vercel-ignore.sh', 'utf8')
+      );
       git('add', '-A');
       git('commit', '-q', '-m', 'base');
 
@@ -262,6 +272,19 @@ describe('Vercel source contract', () => {
         'gh-readonly-queue/main/pr-1',
       ])
         assert.equal(run(ref).status, 0, `${ref} must skip the docs build`);
+
+      // A missing comparison base must build, never suppress a docs deploy.
+      assert.notEqual(
+        spawnSync('bash', ['-c', config.ignoreCommand], {
+          cwd: join(root, 'apps/docs'),
+          env: {
+            ...process.env,
+            VERCEL_GIT_COMMIT_REF: 'main',
+            VERCEL_GIT_PREVIOUS_SHA: 'missing-commit',
+          },
+        }).status,
+        0
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
