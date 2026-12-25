@@ -142,7 +142,7 @@ export function blockingJourneyEvidenceRequired(range, commissioning) {
   );
 }
 
-function validateEvidence(ev, journey, range, nowMs) {
+export function validateEvidence(ev, journey, range, nowMs) {
   const r = [];
   if (!ev || typeof ev !== 'object') return ['evidence missing'];
   if (ev.schema !== EVIDENCE_SCHEMA) r.push('wrong evidence schema');

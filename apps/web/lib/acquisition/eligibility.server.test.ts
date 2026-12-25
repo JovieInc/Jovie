@@ -7,6 +7,9 @@ const hoisted = vi.hoisted(() => ({
   },
 }));
 
+vi.mock('@/lib/observability/build-info', () => ({
+  resolveCommitSha: () => 'a'.repeat(40),
+}));
 vi.mock('@/lib/redis', () => ({ getRedis: () => hoisted.redis }));
 vi.mock('@/lib/admin/founder-funnel', () => ({
   getFounderFunnelData: vi.fn(),
@@ -489,7 +492,7 @@ describe('getAcquisitionEligibility', () => {
     );
     expect(result.firstBlocker?.id).toBe('claim');
     expect(hoisted.redis?.set).toHaveBeenCalledWith(
-      'acquisition:eligibility:v1',
+      `acquisition:eligibility:v2:${'a'.repeat(40)}`,
       expect.any(String),
       { ex: 600 }
     );
@@ -522,52 +525,13 @@ describe('Golden Path workflow evidence', () => {
     vi.mocked(resolveHudGithubToken).mockResolvedValue('token');
   });
 
-  it('reads the Golden Path job, not the dispatching run', async () => {
-    fetchMock
-      .mockResolvedValueOnce(
-        json({
-          workflow_runs: [
-            {
-              conclusion: 'failure',
-              created_at: RECENT,
-              head_sha: 'a'.repeat(40),
-              html_url: 'https://github.com/run/9',
-              id: 9,
-            },
-          ],
-        })
-      )
-      .mockResolvedValueOnce(
-        json({
-          jobs: [
-            { conclusion: 'failure', name: 'Unit Tests' },
-            { conclusion: 'success', name: 'Golden Path (manual)' },
-          ],
-        })
-      );
-    const read = await defaultAcquisitionEligibilityDeps.readWorkflowRun(
-      CONE_WORKFLOWS.goldenPath
-    );
-    expect(read).toEqual({
-      run: {
-        conclusion: 'success',
-        createdAt: RECENT,
-        headSha: 'a'.repeat(40),
-        url: 'https://github.com/run/9',
-      },
-      status: 'observed',
-    });
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
-      '/actions/workflows/golden-path.yml/runs?branch=main&status=completed&per_page=10'
-    );
-    expect(String(fetchMock.mock.calls[1]?.[0])).toContain(
-      '/actions/runs/9/jobs?filter=latest&per_page=100'
-    );
-  });
-
-  it('keeps whole-run evidence for plain workflow files', async () => {
+  it('keeps whole-run evidence for the scheduled production probe', async () => {
     fetchMock.mockResolvedValueOnce(
-      json({ workflow_runs: [{ conclusion: 'success', created_at: RECENT }] })
+      json({
+        workflow_runs: [
+          { conclusion: 'success', event: 'schedule', created_at: RECENT },
+        ],
+      })
     );
     const read = await defaultAcquisitionEligibilityDeps.readWorkflowRun(
       CONE_WORKFLOWS.revenuePath
@@ -587,7 +551,17 @@ describe('Golden Path workflow evidence', () => {
 
     fetchMock
       .mockResolvedValueOnce(
-        json({ workflow_runs: [{ created_at: RECENT, id: 3 }] })
+        json({
+          workflow_runs: [
+            {
+              created_at: RECENT,
+              id: 3,
+              head_sha: 'a'.repeat(40),
+              event: 'push',
+              run_attempt: 1,
+            },
+          ],
+        })
       )
       .mockResolvedValueOnce(json({}, 403));
     expect(

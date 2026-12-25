@@ -56,8 +56,8 @@ jobs:
           main_sha="$(bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api "repos/$REPO/commits/main" --jq .sha)"
           echo "main_sha=$main_sha" >> "$GITHUB_OUTPUT"
           # Acquisition eligibility needs Golden Path proof under 48 h old, so
-          # a green run on an unchanged head counts only while under 24 h old.
-          fresh_after="$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          # a green run on an unchanged head counts only while under 18 h old.
+          fresh_after="$(date -u -d '18 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
           last_green="$(bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api "repos/$REPO/actions/workflows/golden-path.yml/runs?branch=main&status=completed&created=>=$fresh_after&per_page=20" \
             --jq '.workflow_runs[].id' | while read -r run; do
               conclusion="$(bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api "repos/$REPO/actions/runs/$run/jobs?per_page=100" \
@@ -69,7 +69,7 @@ jobs:
               break
             done)"
           if [ "${{ github.event_name }}" = "schedule" ] && [ "$last_green" = "$main_sha" ]; then
-            echo "Golden Path already green on $main_sha within 24 h; skipping."
+            echo "Golden Path already green on $main_sha within 18 h; skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -84,8 +84,33 @@ jobs:
           # the run finishes; nothing here waits on it.
           gh_retry workflow run golden-path.yml --repo "$REPO" --ref main
 
+      # A dispatch always builds main. A rerun retains the original SHA and
+      # replaces its journey artifact. GitHub rejects reruns after 30 days.
+      - name: Renew the live Golden Path attempt
+        if: ${{ !cancelled() && steps.skip.outputs.main_sha != '' }}
+        env:
+          MAIN_SHA: ${{ steps.skip.outputs.main_sha }}
+        run: |
+          set -euo pipefail
+          source scripts/lib/gh-retry.sh
+          live="$(curl -fsS --max-time 12 --retry 2 https://jov.ie/api/health/build-info |
+            jq -er '.commitSha | select(type=="string" and test("^[0-9a-f]{40}$"))')"
+          [[ "$live" != "$MAIN_SHA" ]] || exit 0
+          run="$(gh_retry api "repos/$REPO/actions/workflows/golden-path.yml/runs?branch=main&head_sha=$live&per_page=10" |
+            jq -cer --arg live "$live" 'first(.workflow_runs[] | select(.head_sha==$live and (.event=="push" or .event=="workflow_dispatch")))')"
+          [[ "$(jq -r .status <<<"$run")" == completed ]] || exit 0
+          run_id="$(jq -er '.id | numbers' <<<"$run")"
+          job="$(gh_retry api "repos/$REPO/actions/runs/$run_id/jobs?filter=latest&per_page=100" |
+            jq -cer 'first(.jobs[] | select(.name=="Golden Path (manual)"))')"
+          fresh_after="$(date -u -d '18 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          if jq -e --arg cutoff "$fresh_after" '.conclusion=="success" and .completed_at > $cutoff' <<<"$job"; then
+            exit 0
+          fi
+          job_id="$(jq -er '.id | numbers' <<<"$job")"
+          gh_retry api --method POST "repos/$REPO/actions/jobs/$job_id/rerun"
+
       - name: File Linear issue when the dispatch fails
-        if: ${{ failure() && steps.skip.outputs.skip != 'true' }}
+        if: ${{ failure() }}
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}

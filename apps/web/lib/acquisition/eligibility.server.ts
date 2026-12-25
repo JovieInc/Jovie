@@ -14,12 +14,11 @@ import {
   runM2RevenuePathCanary,
 } from '@/lib/canaries/m2-revenue-path';
 import type { CanaryReport } from '@/lib/canaries/public-profile';
-import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
-import { resolveHudGithubToken } from '@/lib/github/hud-token.server';
-import { serverFetch } from '@/lib/http/server-fetch';
+import { resolveCommitSha } from '@/lib/observability/build-info';
 import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
+import { reportSignupChecks } from './admission-repair.server';
 import {
   type CommerceDecisionProjection,
   type CommerceEvidenceKind,
@@ -39,14 +38,16 @@ import {
   LIVE_MAX_AGE_MS,
   revalidateAcquisitionEligibilityReport,
 } from './eligibility-cache';
+import { readConeWorkflow } from './live-journey.server';
 import { revenuePathEvidence } from './revenue-path-evidence';
 
+export { jobConclusion } from './live-journey.server';
 export { CONE_WORKFLOWS };
 
 const PRODUCTION_BASE_URL = 'https://jov.ie';
-const CACHE_KEY = 'acquisition:eligibility:v1';
+const cacheKey = () =>
+  `acquisition:eligibility:v2:${resolveCommitSha() ?? 'unknown'}`;
 const CACHE_TTL_SECONDS = 10 * 60;
-const GOLDEN_PATH_MAIN_EVENTS = new Set(['push', 'workflow_dispatch']);
 
 export interface WorkflowRunReceipt {
   readonly conclusion: string | null;
@@ -90,103 +91,13 @@ export interface AcquisitionEligibilityDeps {
   readonly readCommerceDecision: () => Promise<unknown>;
 }
 
-/** Skipped or missing named job counts as failure unless the run cancelled. */
-export function jobConclusion(
-  jobs: ReadonlyArray<Record<string, unknown>>,
-  jobName: string,
-  runConclusion: string | null
-): string | null {
-  const job = jobs.find(item => item.name === jobName);
-  const conclusion =
-    typeof job?.conclusion === 'string' ? job.conclusion : null;
-  if (conclusion && conclusion !== 'skipped') return conclusion;
-  return runConclusion === 'cancelled' ? 'cancelled' : 'failure';
-}
-
-async function readLatestMainWorkflowRun(
-  workflowSpec: string
-): Promise<WorkflowRunRead> {
-  const owner = env.HUD_GITHUB_OWNER;
-  const repo = env.HUD_GITHUB_REPO;
-  const token = await resolveHudGithubToken();
-  if (!token || !owner || !repo) {
-    return { status: 'unavailable', reason: 'GitHub read is not configured.' };
-  }
-  // `file#Job name` inspects the newest completed main push or dispatch run.
-  const [workflowFile, jobName] = workflowSpec.split('#', 2);
-  const repoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-  const perPage = jobName ? 10 : 1;
-  const readJson = async (url: string) => {
-    const response = await serverFetch(url, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        Authorization: `Bearer ${token}`,
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-      cache: 'no-store',
-      context: 'Acquisition eligibility workflow run',
-      timeoutMs: 8000,
-    });
-    return response.ok
-      ? { ok: true as const, payload: await response.json() }
-      : { ok: false as const, status: response.status };
-  };
-  const runs = await readJson(
-    `${repoUrl}/actions/workflows/${encodeURIComponent(workflowFile)}/runs?branch=main&status=completed&per_page=${perPage}`
-  );
-  if (!runs.ok) {
-    return {
-      status: 'unavailable',
-      reason: `GitHub API error (${runs.status}).`,
-    };
-  }
-  const list =
-    (runs.payload as { workflow_runs?: Array<Record<string, unknown>> })
-      .workflow_runs ?? [];
-  const run = jobName
-    ? list.find(
-        item =>
-          item.event === undefined ||
-          (typeof item.event === 'string' &&
-            GOLDEN_PATH_MAIN_EVENTS.has(item.event))
-      )
-    : list[0];
-  if (!run || typeof run.created_at !== 'string') {
-    return { status: 'observed', run: null };
-  }
-  let conclusion = typeof run.conclusion === 'string' ? run.conclusion : null;
-  if (jobName) {
-    const jobs = await readJson(
-      `${repoUrl}/actions/runs/${encodeURIComponent(String(run.id))}/jobs?filter=latest&per_page=100`
-    );
-    if (!jobs.ok) {
-      return {
-        status: 'unavailable',
-        reason: `GitHub API error (${jobs.status}).`,
-      };
-    }
-    const jobList = (jobs.payload as { jobs?: Array<Record<string, unknown>> })
-      .jobs;
-    conclusion = jobConclusion(jobList ?? [], jobName, conclusion);
-  }
-  return {
-    status: 'observed',
-    run: {
-      conclusion,
-      createdAt: run.created_at,
-      headSha: typeof run.head_sha === 'string' ? run.head_sha : null,
-      url: typeof run.html_url === 'string' ? run.html_url : null,
-    },
-  };
-}
-
 export const defaultAcquisitionEligibilityDeps: AcquisitionEligibilityDeps = {
   now: () => new Date(),
   runRevenuePathCanary: () =>
     runM2RevenuePathCanary({ baseUrl: PRODUCTION_BASE_URL }),
   readAuthSignupCanary: getAuthSignupOnboardingCanaryStatus,
   readPublicProfileCanary: getPublicProfileCanaryStatus,
-  readWorkflowRun: readLatestMainWorkflowRun,
+  readWorkflowRun: readConeWorkflow,
   readFunnel: () => getFounderFunnelData('30d'),
   // JOV-8214/JOV-8215 own the upstream receipt. Until it exists, expose the
   // known offer/candidate rail but keep every commerce gate UNKNOWN.
@@ -257,7 +168,7 @@ async function workflowEvidence(
   const base = {
     maxAgeMs: DAILY_WORKFLOW_MAX_AGE_MS,
     requirement,
-    source: `github:${workflowFile}@main`,
+    source: `github:${workflowFile}@${requirement === 'payment_entitlement' ? 'live' : 'main'}`,
   };
   try {
     const read = await deps.readWorkflowRun(workflowFile);
@@ -273,7 +184,7 @@ async function workflowEvidence(
     if (!read.run) {
       return {
         ...base,
-        detail: 'No completed main run exists.',
+        detail: 'No completed qualifying run exists.',
         observedAt: null,
         ref: null,
         status: 'unknown',
@@ -287,7 +198,7 @@ async function workflowEvidence(
     }
     return {
       ...base,
-      detail: `Latest completed main run concluded ${conclusion ?? 'without a conclusion'}.`,
+      detail: `Latest qualifying run concluded ${conclusion ?? 'without a conclusion'}.`,
       observedAt: read.run.createdAt,
       ref: null,
       status,
@@ -501,7 +412,7 @@ export async function readCachedAcquisitionEligibility(): Promise<AcquisitionEli
   const redis = getRedis();
   if (!redis) return null;
   try {
-    const cached = await redis.get<unknown>(CACHE_KEY);
+    const cached = await redis.get<unknown>(cacheKey());
     const parsed = typeof cached === 'string' ? JSON.parse(cached) : cached;
     return revalidateAcquisitionEligibilityReport(parsed, new Date());
   } catch (error) {
@@ -522,7 +433,7 @@ export async function getAcquisitionEligibility(
   const redis = getRedis();
   if (redis && !options.fresh) {
     try {
-      const cached = await redis.get<unknown>(CACHE_KEY);
+      const cached = await redis.get<unknown>(cacheKey());
       const parsed = typeof cached === 'string' ? JSON.parse(cached) : cached;
       const report = revalidateAcquisitionEligibilityReport(parsed, deps.now());
       if (report) return report;
@@ -532,9 +443,10 @@ export async function getAcquisitionEligibility(
   }
 
   const report = await computeAcquisitionEligibility(deps);
+  reportSignupChecks(report);
   if (redis) {
     try {
-      await redis.set(CACHE_KEY, JSON.stringify(report), {
+      await redis.set(cacheKey(), JSON.stringify(report), {
         ex: CACHE_TTL_SECONDS,
       });
     } catch (error) {
