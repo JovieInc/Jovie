@@ -1,13 +1,13 @@
 'use client';
 
+import { PlainButton } from '@jovie/ui/atoms/plain-button';
 import {
   DROPDOWN_CONTENT_BASE,
   MENU_ITEM_BASE,
   MENU_ITEM_DESTRUCTIVE,
   MENU_SEPARATOR_BASE,
   MENU_SHORTCUT_BASE,
-  PlainButton,
-} from '@jovie/ui';
+} from '@jovie/ui/lib/dropdown-styles';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { SHORTCUTS } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
