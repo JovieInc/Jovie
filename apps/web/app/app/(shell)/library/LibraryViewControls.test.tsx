@@ -11,6 +11,12 @@ it('offers sorting and view selection from the same compact trigger', async () =
   render(
     <TooltipProvider>
       <SortDropdown
+        sortLabels={{
+          releaseDate: 'Date',
+          title: 'Title',
+          status: 'Status',
+          providers: 'Providers',
+        }}
         sort='releaseDate'
         onSort={onSort}
         compactView={{ view: 'table', onView }}

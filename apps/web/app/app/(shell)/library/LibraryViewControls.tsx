@@ -1,19 +1,6 @@
 'use client';
-
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@jovie/ui';
+import { CommonDropdown, type CommonDropdownItem } from '@jovie/ui';
 import { ArrowUpDown, Grid3x3, LayoutList, Table2 } from 'lucide-react';
-import {
-  TOOLBAR_MENU_CONTENT_CLASS,
-  ToolbarMenuChoiceItem,
-} from '@/components/molecules/menus/ToolbarMenuPrimitives';
 import {
   PAGE_TOOLBAR_ICON_CLASS,
   PageToolbarActionButton,
@@ -23,19 +10,14 @@ import {
 import type { LibraryViewMode } from './library-data';
 import type { LibrarySortKey } from './library-sort-helpers';
 
-const SORT_LABELS: Record<LibrarySortKey, string> = {
-  releaseDate: 'Release Date',
-  title: 'Title',
-  status: 'Status',
-  providers: 'Providers',
-};
-
 export function SortDropdown({
   compactView,
+  sortLabels,
   className,
   sort,
   onSort,
 }: {
+  readonly sortLabels: Record<LibrarySortKey, string>;
   readonly className?: string;
   readonly compactView?: {
     view: LibraryViewMode;
@@ -44,58 +26,49 @@ export function SortDropdown({
   readonly sort: LibrarySortKey;
   readonly onSort: (sort: LibrarySortKey) => void;
 }) {
-  const label = compactView ? 'Sort and View' : `Sort by ${SORT_LABELS[sort]}`;
+  const label = compactView ? 'Sort and View' : `Sort by ${sortLabels[sort]}`;
+  const items: CommonDropdownItem[] = (
+    Object.keys(sortLabels) as LibrarySortKey[]
+  ).map(key => ({
+    id: key,
+    type: 'action',
+    label: sortLabels[key],
+    selected: sort === key,
+    onClick: () => onSort(key),
+  }));
+  if (compactView) {
+    items.push({ id: 'view', type: 'separator' });
+    for (const option of LIBRARY_VIEW_MODE_OPTIONS) {
+      items.push({
+        id: option.value,
+        type: 'action',
+        label: option.label,
+        icon: option.icon,
+        selected: compactView.view === option.value,
+        onClick: () => compactView.onView(option.value),
+      });
+    }
+  }
   return (
-    <Tooltip>
-      <DropdownMenu>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <PageToolbarActionButton
-              label={label}
-              icon={
-                <ArrowUpDown
-                  className={PAGE_TOOLBAR_ICON_CLASS}
-                  strokeWidth={2.25}
-                />
-              }
-              ariaLabel={label}
-              iconOnly
-              className={className}
+    <CommonDropdown
+      size='compact'
+      items={items}
+      trigger={
+        <PageToolbarActionButton
+          label={label}
+          icon={
+            <ArrowUpDown
+              className={PAGE_TOOLBAR_ICON_CLASS}
+              strokeWidth={2.25}
             />
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <DropdownMenuContent
-          align='end'
-          side='bottom'
-          sideOffset={6}
-          aria-label={compactView ? label : 'Sort Work'}
-          className={TOOLBAR_MENU_CONTENT_CLASS}
-        >
-          {(Object.keys(SORT_LABELS) as LibrarySortKey[]).map(key => (
-            <ToolbarMenuChoiceItem
-              key={key}
-              active={sort === key}
-              label={SORT_LABELS[key]}
-              onSelect={() => onSort(key)}
-            />
-          ))}
-          {compactView ? (
-            <>
-              <DropdownMenuSeparator />
-              {LIBRARY_VIEW_MODE_OPTIONS.map(option => (
-                <ToolbarMenuChoiceItem
-                  key={option.value}
-                  active={compactView.view === option.value}
-                  label={option.label}
-                  onSelect={() => compactView.onView(option.value)}
-                />
-              ))}
-            </>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <TooltipContent side='bottom'>{label}</TooltipContent>
-    </Tooltip>
+          }
+          ariaLabel={label}
+          title={label}
+          iconOnly
+          className={className}
+        />
+      }
+    />
   );
 }
 
