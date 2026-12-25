@@ -18,9 +18,28 @@ const baseDashboardResponse = {
   },
 };
 
-const withDbSessionTxMock = vi.fn(async () => ({
-  ...baseDashboardResponse,
-}));
+type DashboardArtist = {
+  id: string;
+  username: string | null;
+  displayName: string;
+  isPublic: boolean;
+  onboardingCompletedAt: Date;
+};
+
+type DashboardFixture = Omit<
+  typeof baseDashboardResponse,
+  'user' | 'selectedProfile' | 'creatorProfiles'
+> & {
+  user: { id: string } | null;
+  selectedProfile: DashboardArtist | null;
+  creatorProfiles: DashboardArtist[];
+};
+
+const withDbSessionTxMock = vi.fn(
+  async (): Promise<DashboardFixture> => ({
+    ...baseDashboardResponse,
+  })
+);
 
 const withDbSessionMock = vi.fn(
   async (handler: (userId: string) => Promise<unknown>) => handler('user_123')
