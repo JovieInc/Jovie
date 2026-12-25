@@ -1858,6 +1858,7 @@
   "tests/unit/lib/referrals/commission-reversals.test.ts",
   "tests/unit/lib/referrals/refund-ordering.test.ts",
   "tests/unit/lib/referrals/service.critical.test.ts",
+  "tests/unit/lib/releases/release-calendar.test.ts",
   "tests/unit/lib/releases/release-matrix-loader.test.ts",
   "tests/unit/lib/retargeting/claim-creatives.test.ts",
   "tests/unit/lib/routing/not-found-context.test.ts",

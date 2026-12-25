@@ -80,6 +80,13 @@ describe('OnboardingV2DiscoveryStep', () => {
     );
 
     expect(screen.getByText('First Light')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        new Date('2024-01-01').toLocaleDateString(undefined, {
+          timeZone: 'UTC',
+        })
+      )
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Continue/ }));
     expect(advanceFromStep).toHaveBeenCalledTimes(1);
   });

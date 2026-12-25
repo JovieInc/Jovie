@@ -18,6 +18,7 @@ import {
 } from '@/components/molecules/drawer';
 import { TypeBadge } from '@/components/shell/TypeBadge';
 import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
+import { formatReleaseDateShort } from '@/lib/discography/formatting';
 import { getReleaseTypeStyle } from '@/lib/discography/release-type-styles';
 import type { CanvasStatus } from '@/lib/services/canvas/types';
 import { cn } from '@/lib/utils';
@@ -126,10 +127,6 @@ function CopyrightLabel({
       </SimpleTooltip>
     </span>
   );
-}
-
-function MetadataFallbackValue({ children }: { readonly children: string }) {
-  return <span className={METADATA_MUTED_TEXT_CLASSNAME}>{children}</span>;
 }
 
 export function ReleaseMetadata({
@@ -437,19 +434,13 @@ export function ReleaseMetadata({
               className={METADATA_ROW_CLASSNAME}
               labelClassName={METADATA_LABEL_CLASSNAME}
               valueClassName={METADATA_VALUE_CLASSNAME}
-              label='Released'
+              label={
+                release.status === 'released' ? 'Released' : 'Release date'
+              }
               value={
-                release.releaseDate ? (
-                  <span className={METADATA_TEXT_CLASSNAME}>
-                    {new Date(release.releaseDate).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                  </span>
-                ) : (
-                  <MetadataFallbackValue>Unknown</MetadataFallbackValue>
-                )
+                <span className={METADATA_TEXT_CLASSNAME}>
+                  {formatReleaseDateShort(release.releaseDate)}
+                </span>
               }
             />
           ) : null}
