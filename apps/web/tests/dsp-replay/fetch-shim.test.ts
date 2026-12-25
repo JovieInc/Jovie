@@ -10,6 +10,7 @@ import {
   installDspReplay,
   probeNetworkGuard,
 } from './fetch-shim';
+import { DspNetworkBlockedError, installNetworkGuard } from './network-guard';
 import { ReplayTracker } from './tracker';
 
 // Fixture identity, never dialed: installDspReplay owns globalThis.fetch and a
@@ -89,6 +90,21 @@ describe('replay fetch shim', () => {
       replay.restore();
       clock.restore();
     }
+  });
+
+  it('blocks and restores lookup on a previously imported DNS namespace', async () => {
+    const dns = await import('node:dns');
+    const original = dns.lookup;
+    const guard = installNetworkGuard();
+    try {
+      expect(() => dns.lookup('127.0.0.1', () => {})).toThrow(
+        DspNetworkBlockedError
+      );
+      expect(guard.blocked).toBe(1);
+    } finally {
+      guard.restore();
+    }
+    expect(dns.lookup).toBe(original);
   });
 
   it('passes the zero-network probe', async () => {
