@@ -14,7 +14,7 @@
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, expect, vi } from 'vitest';
+import { afterAll, afterEach, expect, vi } from 'vitest';
 import { releaseIdleAuthClient } from './auth-client-test-hooks';
 
 const appRoot = path.resolve(
@@ -88,7 +88,26 @@ export function runUnwindSteps(steps: Array<() => void>): void {
   if (errors.length > 0) throw errors[0];
 }
 
-if (isolationOff) {
+if (isolationOff && typeof window === 'undefined') {
+  // A cached application module can keep the previous file's mocked imports.
+  // Reset before collection and preserve file-scoped spies until the suite ends.
+  vi.resetModules();
+  const env = { ...process.env };
+  afterAll(() => {
+    runUnwindSteps([
+      () => vi.restoreAllMocks(),
+      () => vi.unstubAllEnvs(),
+      () => vi.unstubAllGlobals(),
+      () => vi.useRealTimers(),
+      () => {
+        for (const key of Object.keys(process.env)) {
+          if (!(key in env)) delete process.env[key];
+        }
+        Object.assign(process.env, env);
+      },
+    ]);
+  });
+} else if (isolationOff) {
   afterEach(() => {
     runUnwindSteps([
       // 1-2. Testing Library unmounts, then the auth client is disposed while

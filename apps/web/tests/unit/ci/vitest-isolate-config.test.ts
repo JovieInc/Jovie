@@ -19,6 +19,9 @@ const configHref = pathToFileURL(
 type LoadedFastConfig = {
   default: {
     test: {
+      projects: Array<{
+        test: { name: string; isolate?: boolean; env?: Record<string, string> };
+      }>;
       isolate: boolean;
       env: Record<string, string | undefined>;
     };
@@ -61,6 +64,21 @@ it('VITEST_ISOLATE=false resolves isolation off and injects the cleanup flag', a
   const config = await loadFastConfig([], 'false');
   expect(config.default.test.isolate).toBe(false);
   expect(config.default.test.env.VITEST_ISOLATION_OFF).toBe('true');
+  const sharded = (await loadFastConfig(['--shard=3/14'], 'false')).default
+    .test;
+  expect(sharded.isolate).toBe(true);
+  expect(sharded.env.VITEST_ISOLATION_OFF).toBeUndefined();
+  expect(
+    sharded.projects.map(({ test }) => [
+      test.name,
+      test.isolate ?? sharded.isolate,
+      test.env?.VITEST_ISOLATION_OFF,
+    ])
+  ).toEqual([
+    ['node', false, 'true'],
+    ['happy-dom', true, undefined],
+    ['jsdom', true, undefined],
+  ]);
 });
 
 it('VITEST_ISOLATE=true keeps isolation on with no cleanup flag', async () => {
