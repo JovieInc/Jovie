@@ -385,7 +385,7 @@ function OutboundRailContent({
                 target='_blank'
                 rel='noreferrer'
               >
-                <span className='min-w-0 break-all'>
+                <span className='min-w-0 wrap-anywhere'>
                   jov.ie{row.profilePath}
                 </span>
                 <ExternalLink className='h-3 w-3 shrink-0' aria-hidden='true' />
@@ -422,7 +422,7 @@ function OutboundRailContent({
                     . Certification waits for the resolver to find it.
                   </p>
                 ) : null}
-                <p className='break-all text-2xs text-tertiary-token'>
+                <p className='wrap-anywhere text-2xs text-tertiary-token'>
                   Evidence revision: {certification.evidenceRevision}
                 </p>
               </div>

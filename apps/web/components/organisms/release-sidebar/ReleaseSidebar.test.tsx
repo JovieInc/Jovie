@@ -107,6 +107,12 @@ describe('ReleaseSidebar', () => {
     });
     expect(audioUpload).toBeVisible();
     expect(artworkDownloads).toBeVisible();
+    expect(screen.getAllByText('Artwork')).toHaveLength(1);
+    expect(screen.getByText('Allow Downloads').parentElement).toHaveClass(
+      'border-0',
+      'px-0',
+      'bg-transparent'
+    );
 
     const lyricsToggle = screen.getByRole('button', { name: 'Lyrics' });
     const tracksToggle = screen.getByRole('button', { name: 'Tracks' });
