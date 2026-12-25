@@ -1,13 +1,21 @@
 import type { Metadata } from 'next';
+import dynamicImport from 'next/dynamic';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { OnboardingSessionBoundary } from '@/components/features/onboarding/OnboardingSessionBoundary';
+import { APP_ROUTES } from '@/constants/routes';
 import { getStartRouteRedirect } from '@/lib/auth/access-route-redirect';
 import { CanonicalUserState } from '@/lib/auth/canonical-user-state';
 import { resolveUserState } from '@/lib/auth/gate';
 import { getRequestSession } from '@/lib/auth/request-session';
 import { env } from '@/lib/env-server';
 import { captureWarning } from '@/lib/error-tracking';
+import { loadFinishedPage } from '@/lib/onboarding/finished-page.server';
+import {
+  DEFAULT_ONBOARDING_RETURN_TO,
+  FINISHED_PAGE_RESUME,
+  ONBOARDING_WELCOME_CHAT_HREF,
+} from '@/lib/onboarding/return-to';
 import { getCurrentOnboardingSessionId } from '@/lib/onboarding/session';
 import { resolveStartEntryHandoff } from '@/lib/onboarding/start-entry-handoff';
 import { resolveStartEntryProfile } from '@/lib/onboarding/start-entry-profile.server';
@@ -47,6 +55,13 @@ export const metadata: Metadata = {
   description: 'Claim your name and start your Jovie profile.',
   robots: { index: false, follow: false },
 };
+
+// Only the last step needs it, so step 1 does not download it.
+const OnboardingLiveStep = dynamicImport(() =>
+  import('@/components/features/onboarding/OnboardingLiveStep').then(
+    module => module.OnboardingLiveStep
+  )
+);
 
 /**
  * Approved synthetic principals (JOV-7697) get Cloudflare's test sitekey so
@@ -122,6 +137,26 @@ export default async function StartPage(
     starterHandoff && resolvedEntryProfile?.status !== 'claimed'
       ? null
       : resolvedEntryProfile;
+  // Step 4 (JOV-17962): setup is done, so this comes before the redirect that
+  // sends finished accounts into the app.
+  if (params.resume === FINISHED_PAGE_RESUME) {
+    if (authResult.state === CanonicalUserState.UNAUTHENTICATED) {
+      redirect(
+        `${APP_ROUTES.SIGNIN}?redirect_url=${encodeURIComponent(DEFAULT_ONBOARDING_RETURN_TO)}`
+      );
+    }
+    const finished = authResult.dbUserId
+      ? await loadFinishedPage(authResult.dbUserId)
+      : null;
+    if (finished) {
+      return (
+        <OnboardingLiveStep
+          {...finished}
+          doneHref={ONBOARDING_WELCOME_CHAT_HREF}
+        />
+      );
+    }
+  }
   const startRedirect = getStartRouteRedirect(authResult.state);
   if (startRedirect) {
     redirect(startRedirect);

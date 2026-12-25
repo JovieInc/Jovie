@@ -23,6 +23,7 @@ const landmarks = {
   code: '[data-auth-email-code-step="code"]',
   auth: '[data-auth-shell-hydrated="true"]',
   offer: '[data-testid="onboarding-checkout-skip"]',
+  live: '[data-live-state="live"]',
   releases:
     '[data-testid^="release-open-"], [data-testid="new-release-header-trigger"]',
   listen: 'a[href^="https://open.spotify.com/"]',
