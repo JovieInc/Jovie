@@ -118,7 +118,6 @@ const PENDING_FOLLOW_UP: readonly string[] = [
   'apps/web/components/organisms/CmdKPalette.tsx',
   'apps/web/components/organisms/release-sidebar/ReleaseSidebarSections.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxSocialReplyCard.tsx',
-  'apps/web/components/shell/HeaderSearchSurface.tsx',
   'apps/web/components/shell/SidebarThreadsSection.tsx',
   'apps/web/components/jovie/components/ChatInput.tsx',
   // FS-006 (hover-only affordance) fires on the touched lines of this exp page.

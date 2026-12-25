@@ -30,13 +30,14 @@ describe('EntitySidebarShell', () => {
           entityHeader={<span>Name</span>}
           footer={<span>Save</span>}
         >
+          <h3>Details</h3>
           <span>Email</span>
         </EntitySidebarShell>
       );
       const workspace = container.querySelector('[data-right-rail-workspace]');
-      expect(workspace).toHaveClass('px-3');
+      expect(workspace).toHaveClass('px-3', 'lg:px-4');
       expect(workspace).not.toHaveClass('lg:px-0');
-      for (const text of ['Name', 'Email', 'Save']) {
+      for (const text of ['Name', 'Details', 'Email', 'Save']) {
         const item = screen.getByText(text);
         expect(workspace).toContainElement(item);
         for (
@@ -48,7 +49,12 @@ describe('EntitySidebarShell', () => {
             node.hasAttribute('data-scroll-strategy') &&
             scrollStrategy === 'shell'
           ) {
-            expect(node).toHaveClass('-mx-3', 'px-3');
+            expect(node).toHaveClass(
+              'max-lg:-mx-3',
+              'max-lg:px-3',
+              'lg:-mx-4',
+              'lg:px-4'
+            );
           } else {
             expect(node).not.toHaveClass('px-3');
           }

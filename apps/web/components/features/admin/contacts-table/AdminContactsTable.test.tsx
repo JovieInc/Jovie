@@ -311,6 +311,7 @@ describe('AdminContactsTable', () => {
     renderTable();
     fireEvent.click(screen.getByTestId('admin-contact-row'));
     expect(await screen.findByText('Display name')).toBeVisible();
+    expect(screen.getByText('Display name').closest('article')).toHaveClass('-mx-3', 'px-3', 'lg:-mx-4', 'lg:px-4');
 
     fireEvent.click(screen.getByRole('button', { name: 'No' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));

@@ -74,7 +74,6 @@ vi.mock('@/contexts/HeaderActionsContext', () => ({
 }));
 
 vi.mock('@/components/shell/HeaderSearchSurfaceFromContext', () => ({
-  HeaderSearchSurface: () => null,
   HeaderSearchSurfaceFromContext: () => null,
 }));
 
