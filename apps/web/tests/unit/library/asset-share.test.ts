@@ -46,17 +46,24 @@ describe('library asset share helpers', () => {
     ).toMatch(/\/tim\/take-me-over$/);
   });
 
-  it('builds public merch URLs on /a routes', () => {
-    expect(
-      buildLibraryAssetShareUrl({
-        visibility: 'public',
-        accessToken: 'private-token-123',
-        shareSlug: 'merch-abc12345',
-        artistHandle: 'tim',
-        itemKind: 'merch',
-      })
-    ).toMatch(/\/a\/tim\/merch-abc12345$/);
-  });
+  it.each(['public', 'private'] as const)(
+    'uses the entire merch id for %s without changing its address',
+    visibility => {
+      const input = {
+        artistHandle: 'finch',
+        assetId: 'merch-11111111-1111-4111-8111-111111111111',
+        shareSlug: 'merch-11111111',
+        itemKind: 'merch' as const,
+        visibility,
+        accessToken: 'fixture',
+      };
+      const page = '/finch/merch/11111111-1111-4111-8111-111111111111';
+      expect(new URL(buildLibraryAssetShareUrl(input)).pathname).toEqual(page);
+      const share = toLibraryAssetShareViewModel(input);
+      expect(new URL(share.shareUrl).pathname).toBe(page);
+      expect(new URL(share.shareUrl).search).toBe('');
+    }
+  );
 
   it('formats display URLs without protocol', () => {
     expect(formatLibraryAssetShareDisplayUrl('https://jov.ie/p/token123')).toBe(

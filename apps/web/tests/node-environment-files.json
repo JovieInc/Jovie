@@ -522,6 +522,7 @@
   "lib/library/asset-share/route-helpers.server.test.ts",
   "lib/library/creator-placements/",
   "lib/library/item-link.test.ts",
+  "lib/library/merch-access.server.test.ts",
   "lib/library/profile-visibility.server.test.ts",
   "lib/library/profile-visibility.test.ts",
   "lib/library/profile-visibility/client-mutations.test.ts",
