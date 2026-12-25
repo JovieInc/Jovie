@@ -190,18 +190,16 @@ describe('MarketingFeatureHero', () => {
     const narrowCss = desktopAt === -1 ? '' : css.slice(0, desktopAt);
     const desktop = desktopAt === -1 ? '' : css.slice(desktopAt);
     for (const [id, narrow, wide] of panels) {
-      const narrowRule = narrowCss.match(
+      const reserved = (cssText: string, size: string) =>
         new RegExp(
-          `data-hero-media="${id}"\\]\\s*\\{\\s*min-height:\\s*([^;]+);`
-        )
+          `data-hero-media="${id}"\\]\\s*\\{\\s*height:\\s*${size};\\s*min-height:\\s*${size};\\s*max-height:\\s*${size};`
+        ).test(cssText);
+      expect(reserved(narrowCss, narrow), `${id} narrow reserved height`).toBe(
+        true
       );
-      const wideRule = desktop.match(
-        new RegExp(
-          `data-hero-media="${id}"\\]\\s*\\{\\s*min-height:\\s*([^;]+);`
-        )
+      expect(reserved(desktop, wide), `${id} desktop reserved height`).toBe(
+        true
       );
-      expect(narrowRule?.[1], `${id} narrow reserved height`).toBe(narrow);
-      expect(wideRule?.[1], `${id} desktop reserved height`).toBe(wide);
     }
     expect(css).toMatch(/--feature-hero-phone-show: 30rem;/);
     expect(css).toMatch(/--feature-hero-phone-show: 45rem;/);
