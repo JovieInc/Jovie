@@ -4607,3 +4607,70 @@ html:not(.dark) .smart-link-powered-by {
   flex-shrink: 0;
   margin-inline-start: auto;
 }
+
+/* The public phone header scrolls away with the portrait. */
+@media (max-width: 767px) {
+  .profile-viewport:not(.profile-viewport--embedded)
+    .profile-cover-accent-line {
+    display: none;
+  }
+
+  .profile-phone-identity {
+    position: relative;
+    isolation: isolate;
+    padding-top: max(env(safe-area-inset-top), 56px);
+
+    & [data-testid="profile-identity-link"] {
+      color: var(--color-on-media);
+    }
+
+    & [data-testid="profile-identity-handle"] {
+      color: color-mix(in srgb, var(--color-on-media) 85%, transparent);
+    }
+
+    & [data-testid="profile-identity-actions"] {
+      gap: var(--space-3);
+    }
+
+    & [data-testid="profile-identity-social-row"] {
+      flex: none;
+      gap: var(--space-2);
+    }
+
+    /* Preserve 44px targets. The inset faces leave 12px between circles. */
+    & .profile-glass-pill,
+    & [data-testid="profile-identity-social-row"] a {
+      color: var(--color-on-media);
+      border-radius: 9999px;
+      background: color-mix(in srgb, var(--color-on-media) 12%, transparent);
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    & .profile-glass-pill {
+      height: 40px;
+    }
+
+    & [data-testid="profile-identity-social-row"] a {
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+  }
+
+  /* Cap even a pure white image, then fade it out completely above the tabs. */
+  .profile-phone-backdrop {
+    pointer-events: none;
+    position: absolute;
+    inset: 0 calc(-1 * var(--page-pad));
+    z-index: -1;
+    overflow: hidden;
+    background: var(--profile-stage-bg);
+    mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+
+    & > div {
+      filter: blur(32px);
+      transform: scale(1.4);
+      opacity: 0.32;
+    }
+  }
+}

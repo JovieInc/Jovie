@@ -380,6 +380,9 @@ describe('ProfileCompactSurface', () => {
 
     const surface = screen.getByTestId('profile-compact-surface');
     expect(surface).toHaveAttribute('data-presentation', 'embedded');
+    expect(screen.getByTestId('profile-identity-header')).not.toHaveClass(
+      'profile-phone-identity'
+    );
     expect(surface).toHaveAttribute('data-render-mode', 'interactive');
     expect(screen.getByTestId('profile-bottom-nav')).toBeTruthy();
   });

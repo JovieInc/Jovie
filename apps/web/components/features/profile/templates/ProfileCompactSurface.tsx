@@ -373,7 +373,10 @@ export function ProfileCompactSurface({
     (activePrimaryTab === 'tour' && !hasTourDates)
       ? 'profile'
       : activePrimaryTab;
-  const isPhone = useBreakpointDown('md');
+  const publicPhone =
+    useBreakpointDown('md') &&
+    presentation === 'standalone' &&
+    renderMode === 'interactive';
   const hasCatalogReleases = releases.length > 0 || Boolean(latestRelease);
   const activeVisiblePrimaryTab =
     !hasCatalogReleases &&
@@ -665,14 +668,7 @@ export function ProfileCompactSurface({
     mode: Exclude<typeof activeVisiblePrimaryTab, 'profile'>,
     featuredSlug?: string | null
   ) => {
-    if (
-      mode === 'tour' &&
-      isPhone &&
-      presentation === 'standalone' &&
-      renderMode === 'interactive' &&
-      !hasCatalogReleases &&
-      !catalogLoadFailed
-    ) {
+    if (mode === 'tour' && publicPhone && !hasMusicDestination) {
       return <ProfileEventRows artist={artist} tourDates={tourDates} />;
     }
     const listed = featuredSlug
@@ -873,6 +869,7 @@ export function ProfileCompactSurface({
             tabIndex={isHomeMode ? undefined : 0}
           >
             <ProfileIdentityHeader
+              publicPhone={publicPhone}
               name={artist.name}
               handle={artist.handle}
               imageUrl={resolvedHeroImageUrl}

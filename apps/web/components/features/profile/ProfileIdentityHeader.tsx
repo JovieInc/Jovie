@@ -3,6 +3,7 @@ import { Bell, Check } from 'lucide-react';
 import Link from 'next/link';
 import { type MouseEvent, ViewTransition } from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { DrawerMediaThumb } from '@/components/molecules/drawer/DrawerMediaThumb';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
 import { HOSTNAME } from '@/constants/domains';
 import {
@@ -21,7 +22,7 @@ import type { LegacySocialLink } from '@/types/db';
  * Jovie profile identity header (Pen y1PaMa / VpRf5 / MvmY2 / p0Jia): an
  * 80px portrait with a small verified check glyph, the name, the jov.ie
  * handle, then one row with the flat frosted primary action and the social
- * icons. Every control keeps a 44px hit area; the pill face is 28px.
+ * icons. Every control keeps a 44px hit area; the pill face is 40px on public phones.
  *
  * Primary action (Tim, 2026-09-26): "Get Updates" opens the fan subscribe
  * flow whenever the profile accepts fans. There is no secondary Listen
@@ -51,6 +52,7 @@ export interface ProfileIdentityHeaderProps {
   /** Priority-load the portrait when it is the page's first image. */
   readonly imagePriority?: boolean;
   readonly className?: string;
+  readonly publicPhone?: boolean;
 }
 
 const PILL_FACE_CLASS_NAME =
@@ -87,6 +89,7 @@ export function ProfileIdentityHeader({
   headingAs: Heading = 'h1',
   headingTestId,
   imagePriority = false,
+  publicPhone = false,
   className,
 }: Readonly<ProfileIdentityHeaderProps>) {
   const renderedSocialLinks = socialLinks.flatMap(link => {
@@ -97,7 +100,11 @@ export function ProfileIdentityHeader({
 
   return (
     <div
-      className={cn('flex flex-col items-center text-center', className)}
+      className={cn(
+        'flex flex-col items-center text-center',
+        publicPhone && 'profile-phone-identity',
+        className
+      )}
       data-testid='profile-identity-header'
     >
       <ViewTransition
@@ -121,6 +128,18 @@ export function ProfileIdentityHeader({
         />
       </ViewTransition>
 
+      {publicPhone && imageUrl ? (
+        <div className='profile-phone-backdrop' aria-hidden='true'>
+          <DrawerMediaThumb
+            src={imageUrl}
+            alt=''
+            dimension={80}
+            sizes='80px'
+            sizeClassName='h-full w-full'
+            fallback={null}
+          />
+        </div>
+      ) : null}
       <ViewTransition
         name={artistTitleTransitionName(handle)}
         share='jovie-morph'

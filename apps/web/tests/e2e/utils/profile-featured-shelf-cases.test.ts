@@ -2,6 +2,58 @@ import { expect, test } from '@playwright/test';
 import { openFeaturedProfile } from './profile-featured-art-admission';
 
 export function registerProfileFeaturedShelfCaseTests() {
+  test('phone identity has filled controls and a dimmed portrait behind the name', async ({
+    page,
+  }) => {
+    await openFeaturedProfile(page, { width: 390, height: 844 });
+    const header = page.getByTestId('profile-identity-header');
+    await expect
+      .poll(
+        async () =>
+          (await header.getByTestId('profile-identity-portrait').boundingBox())
+            ?.y
+      )
+      .toBe(56);
+    await expect(page.getByTestId('profile-cover-accent-line')).toBeHidden();
+    await expect(header.locator('.profile-glass-pill')).toHaveCSS(
+      'height',
+      '40px'
+    );
+    await expect(header.getByRole('button', { name: 'Get Updates' })).toHaveCSS(
+      'height',
+      '44px'
+    );
+    const social = header
+      .getByTestId('profile-identity-social-row')
+      .getByRole('link');
+    await expect(social).toHaveCount(2);
+    const faces = await social.evaluateAll(links =>
+      links.map(link => {
+        const box = link.getBoundingClientRect();
+        const inset = Number.parseFloat(getComputedStyle(link).borderLeftWidth);
+        return {
+          left: box.left + inset,
+          right: box.right - inset,
+          size: box.width - 2 * inset,
+          y: box.y,
+        };
+      })
+    );
+    expect(faces.map(face => face.size)).toEqual([40, 40]);
+    expect(faces[1].left - faces[0].right).toBe(12);
+    expect(faces[0].y).toBe(faces[1].y);
+    const photo = header.locator('.profile-phone-backdrop > div');
+    await expect(photo).toHaveCSS('filter', 'blur(32px)');
+    await expect(photo).toHaveCSS('opacity', '0.32');
+    await expect(header.getByTestId('profile-identity-link')).toHaveCSS(
+      'color',
+      'rgb(255, 255, 255)'
+    );
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await expect(page.locator('.profile-phone-backdrop')).toHaveCount(0);
+    await expect(page.getByTestId('profile-cover-accent-line')).toBeVisible();
+  });
+
   test('bright cover keeps words off the picture', async ({ page }) => {
     await openFeaturedProfile(
       page,
