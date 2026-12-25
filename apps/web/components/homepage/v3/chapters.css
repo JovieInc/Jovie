@@ -172,10 +172,9 @@
     /* container-width-allow: let the glow reach transparent inside the shot */
     width: min(78rem, 100%);
     background: radial-gradient(
-      ellipse 73.85% 43.2% at 50% 50%,
+      ellipse 73.5% 43% at 50% 50%,
       var(--color-accent-blue),
-      color-mix(in srgb, var(--color-accent-blue) 25%, transparent) 54%,
-      transparent 66.6667%
+      transparent 67%
     );
   }
 }

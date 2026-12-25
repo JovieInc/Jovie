@@ -372,21 +372,27 @@ export function HomepageInviteClose({
               {lines(copy.headline)}
             </h2>
             <p className='hv3-lede hv3-lede--center'>{copy.subhead}</p>
-            <div className='hv3-form'>
-              <WaitlistRoleForm
-                presentation='chips'
-                align='center'
-                headingLevel={2}
-                title={copy.headline}
-                roleLabel={invite.roleLabel}
-                submitLabel={invite.action}
-              />
-            </div>
+            <HomepageWaitlistForm title={copy.headline} />
             <Steps steps={invite.steps} />
           </div>
         </>
       )}
     </section>
+  );
+}
+
+export function HomepageWaitlistForm({ title }: Readonly<{ title: string }>) {
+  return (
+    <div className='hv3-form'>
+      <WaitlistRoleForm
+        presentation='chips'
+        align='center'
+        headingLevel={2}
+        title={title}
+        roleLabel={COPY.invite.roleLabel}
+        submitLabel={COPY.invite.action}
+      />
+    </div>
   );
 }
 

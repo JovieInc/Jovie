@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
-import { WaitlistRoleForm } from '@/components/features/waitlist/WaitlistRoleForm';
 import {
   HomepageClaimForm,
   HomepageStoryHero,
+  HomepageWaitlistForm,
 } from '@/components/homepage/HomepageEditorial';
 import { StageMotion } from '@/components/homepage/v3/StageMotion';
 import { MarketingFeatureHeroBackdrop } from '@/components/marketing/MarketingFeatureHeroBackdrop';
 import {
   MarketingFeatureBeside,
   MarketingFeatureWide,
-} from '@/components/marketing/MarketingFeatureSections';
+} from '@/components/marketing/MarketingFeatureLayouts';
 import {
   HOMEPAGE_EDITORIAL_COPY,
   HOMEPAGE_INVITE_ANCHOR,
@@ -103,16 +103,7 @@ function Claim() {
         {open ? (
           <HomepageClaimForm />
         ) : (
-          <div className='hv3-form'>
-            <WaitlistRoleForm
-              presentation='chips'
-              align='center'
-              headingLevel={2}
-              title={COPY.invite.headline}
-              roleLabel={COPY.invite.roleLabel}
-              submitLabel={COPY.invite.action}
-            />
-          </div>
+          <HomepageWaitlistForm title={COPY.invite.headline} />
         )}
       </div>
     </section>
