@@ -54,6 +54,12 @@ export async function prepareContactsCapture(page, { timeout = 30_000 } = {}) {
     throw new Error(
       'Contacts coverage unavailable: populated contact identity missing'
     );
+  // Rows can paint before ContactsTable's effect registers the panel.
+  // Wait for that client mount so selection survives the first render.
+  await page
+    .locator('[aria-label="Contact details"][data-rail-phase="closed"]')
+    .first()
+    .waitFor({ state: 'attached', timeout });
   await row.click({ timeout });
   const header = visible(page.getByTestId('contact-detail-entity-header'));
   await header.waitFor({ state: 'visible', timeout });

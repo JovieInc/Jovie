@@ -14,6 +14,13 @@ const hoisted = vi.hoisted(() => ({
   actionStatus: 'approved',
 }));
 
+vi.mock('@/lib/blob/private-store', () => ({
+  privateBlobOptions: vi.fn(async () => ({
+    access: 'private',
+    token: 'dedicated',
+  })),
+}));
+
 vi.mock('@/lib/db/queries/shared', () => ({
   getUserByIdentity: hoisted.getUserByIdentity,
 }));
@@ -175,6 +182,7 @@ describe('founder review private media', () => {
     expect(result.stream).toBe(stream);
     expect(hoisted.get).toHaveBeenCalledWith(MEDIA_PATH, {
       access: 'private',
+      token: 'dedicated',
       useCache: false,
     });
   });
@@ -208,7 +216,10 @@ describe('founder review private media', () => {
       userIdentity: 'auth-user',
     });
 
-    expect(hoisted.del).toHaveBeenCalledWith(MEDIA_URL);
+    expect(hoisted.del).toHaveBeenCalledWith(MEDIA_URL, {
+      access: 'private',
+      token: 'dedicated',
+    });
     expect(hoisted.update).toHaveBeenCalledOnce();
     expect(receipt.recording.mediaAvailable).toBe(false);
     expect(receipt.recording.mediaPath).toBeNull();

@@ -29,7 +29,7 @@ export const DOWNLOAD_COPY = {
   installFacts: [
     { label: 'Architecture', value: 'Apple Silicon or Intel Mac' },
     { label: 'Memory', value: '4 GB RAM minimum, 8 GB recommended' },
-    { label: 'Disk Space', value: '500 MB free disk space' },
+    { label: 'Disk Space', value: '600 MB free disk space' },
     { label: 'Network', value: 'Internet connection required' },
     { label: 'Security', value: 'Developer ID signed and Apple notarized' },
   ],

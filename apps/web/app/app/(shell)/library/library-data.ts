@@ -72,6 +72,7 @@ export interface LibraryAssetSource {
 }
 
 export interface LibraryReleaseAsset {
+  readonly profileId?: string;
   readonly itemKind?: LibraryItemKind;
   readonly id: string;
   readonly title: string;
@@ -86,6 +87,7 @@ export interface LibraryReleaseAsset {
   readonly videoUrl: string | null;
   readonly waveformSeed: number;
   readonly smartLinkPath: string;
+  readonly revealDate?: string | null;
   readonly releaseDate: string | null;
   readonly releaseType: ReleaseViewModel['releaseType'];
   readonly status: ReleaseViewModel['status'];
@@ -249,6 +251,7 @@ export function buildLibraryReleaseAssets(
 
     return {
       id: release.id,
+      profileId: release.profileId,
       title: release.title,
       artist: release.artistNames?.[0]?.trim() || ownerArtist,
       artworkUrl,
@@ -257,6 +260,7 @@ export function buildLibraryReleaseAssets(
       videoUrl,
       waveformSeed: hashLibraryWaveformSeed(release.id),
       smartLinkPath: release.smartLinkPath,
+      revealDate: release.revealDate ?? null,
       releaseDate: release.releaseDate ?? null,
       releaseType: release.releaseType,
       status: release.status,

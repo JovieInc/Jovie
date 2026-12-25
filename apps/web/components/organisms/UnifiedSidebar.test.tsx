@@ -237,6 +237,9 @@ describe('UnifiedSidebar one search row (JOV-16959)', () => {
       pathname: APP_ROUTES.SETTINGS,
       section: 'settings',
     });
+    const back = screen.getByRole('link', { name: 'Back to App' });
+    expect(back.closest('[data-sidebar-brand-row]')).toBeNull();
+    expect(back).toHaveAttribute('href', APP_ROUTES.DASHBOARD);
     expect(document.querySelector('[data-sidebar-search-row]')).toBeNull();
   });
 });
@@ -262,14 +265,15 @@ describe('UnifiedSidebar contextual index', () => {
       index.querySelector('input')
     );
     const rail = index.querySelector('[data-sidebar-contextual-rail]');
-    expect(rail).toHaveAttribute('data-collapsible', 'icon');
+    expect(rail).toHaveAttribute('data-sidebar-contextual-rail', 'true');
+    expect(rail).not.toHaveAttribute('data-collapsible');
     expect(rail?.querySelector('[data-testid="dashboard-nav"]')).not.toBeNull();
     expect(
       index.querySelector('[data-sidebar-contextual-list]')
     ).toHaveTextContent('First Frost pitch');
   });
 
-  it('keeps the ordinary folded rail when the sidebar is closed', () => {
+  it('unmounts the contextual column when the sidebar is closed', () => {
     renderUnifiedSidebar({
       pathname: APP_ROUTES.DASHBOARD,
       section: 'dashboard',

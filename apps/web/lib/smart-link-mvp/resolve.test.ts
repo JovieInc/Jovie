@@ -18,6 +18,36 @@ describe('createSmartLinkResolver', () => {
     vi.clearAllMocks();
   });
 
+  it('shares the link deadline across search and URL resolution and cancels late reads', async () => {
+    vi.useFakeTimers();
+    try {
+      const resolver = createSmartLinkResolver();
+      resolveCreation.mockImplementationOnce(async () => {
+        await new Promise(resolve => setTimeout(resolve, 12_000));
+        return {
+          status: 'choices',
+          candidates: [{ url: TRACK, title: 'Creep', artist: 'Radiohead' }],
+        };
+      });
+      const search = resolver.searchTracks('Radiohead - Creep');
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(await search).toMatchObject({ ok: true, value: [{ url: TRACK }] });
+      resolveCreation.mockImplementationOnce(async () => {
+        await new Promise(resolve => setTimeout(resolve, 19_000));
+        return { status: 'not_found' };
+      });
+      const result = resolver.resolveTrackUrl(TRACK);
+      await vi.advanceTimersByTimeAsync(8_000);
+      expect(resolveCreation.mock.calls[1][2]?.aborted).toBe(true);
+      const failure = { ok: false, code: 'UPSTREAM_FAILURE', retryable: true };
+      await expect(result).resolves.toEqual(failure);
+      await expect(resolver.resolveTrackUrl(TRACK)).resolves.toEqual(failure);
+      expect(resolveCreation).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('maps a resolved track URL and ISRC', async () => {
     resolveCreation.mockResolvedValue({
       status: 'resolved',
@@ -95,10 +125,14 @@ describe('createSmartLinkResolver', () => {
         { name: 'Never Gonna Give You Up', artist: 'Rick Astley', url: TRACK },
       ],
     });
-    expect(resolveCreation).toHaveBeenLastCalledWith({
-      source: 'track_text',
-      text: 'never gonna give you up rick astley',
-    });
+    expect(resolveCreation).toHaveBeenLastCalledWith(
+      {
+        source: 'track_text',
+        text: 'never gonna give you up rick astley',
+      },
+      undefined,
+      expect.any(AbortSignal)
+    );
 
     resolveCreation.mockResolvedValueOnce({
       status: 'choices',

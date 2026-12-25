@@ -1,11 +1,20 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { privateBlobOptions } from '@/lib/blob/private-store';
+import { PrivateStorageUnavailable } from '@/lib/blob/private-upload';
 
 const hoisted = vi.hoisted(() => ({
   requireAuth: vi.fn(),
   handleUploadPresigned: vi.fn(),
   issueSignedToken: vi.fn(),
   loadCapture: vi.fn(),
+}));
+
+vi.mock('@/lib/blob/private-store', () => ({
+  privateBlobOptions: vi.fn(async () => ({
+    access: 'private',
+    token: 'dedicated',
+  })),
 }));
 
 vi.mock('@/lib/auth/require-auth', () => ({
@@ -67,6 +76,27 @@ describe('POST /api/workflow-captures/[id]/upload-token', () => {
     });
   });
 
+  it('refuses before issuing credentials or writing when storage is unavailable', async () => {
+    vi.mocked(privateBlobOptions).mockRejectedValueOnce(
+      new PrivateStorageUnavailable()
+    );
+    const response = await POST(
+      new NextRequest(
+        'https://jov.ie/api/workflow-captures/capture-1/upload-token',
+        {
+          method: 'POST',
+          body: JSON.stringify({ type: 'blob.generate-presigned-url' }),
+        }
+      ),
+      routeParams
+    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: 'Private uploads are unavailable. Please try again later.',
+    });
+    expect(hoisted.issueSignedToken).not.toHaveBeenCalled();
+  });
+
   it('issues a private upload token only within the owner-scoped prefix', async () => {
     const response = await POST(
       new NextRequest(
@@ -80,6 +110,9 @@ describe('POST /api/workflow-captures/[id]/upload-token', () => {
     );
 
     expect(response.status).toBe(200);
+    expect(hoisted.issueSignedToken).toHaveBeenCalledWith(
+      expect.objectContaining({ token: 'dedicated' })
+    );
     expect(hoisted.loadCapture).toHaveBeenCalledWith('capture-1', 'user-1');
     expect(await response.json()).toMatchObject({
       presignedUrlPayload: {

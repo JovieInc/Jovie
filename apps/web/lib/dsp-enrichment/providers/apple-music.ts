@@ -149,6 +149,8 @@ function isNonRetryableError(error: unknown): boolean {
   if (error instanceof AppleMusicError) {
     return (
       error.errorCode === 'CANCELLED' ||
+      error.statusCode === 400 ||
+      error.statusCode === 422 ||
       error.statusCode === 401 ||
       error.statusCode === 404
     );
@@ -343,9 +345,10 @@ export async function bulkLookupByIsrc(
   const trackMap = new Map<string, AppleMusicTrack>();
   const uncachedIsrcs: string[] = [];
 
-  // Check cache first for each ISRC
+  const storefront = options.storefront ?? DEFAULT_STOREFRONT;
+  const cacheKey = (id: string) => `${storefront}:${id}`;
   for (const isrc of isrcs) {
-    const cached = getCachedIsrcTrack<AppleMusicTrack>(isrc);
+    const cached = getCachedIsrcTrack<AppleMusicTrack>(cacheKey(isrc));
     if (cached) {
       trackMap.set(isrc.toUpperCase(), cached);
     } else {
@@ -353,19 +356,15 @@ export async function bulkLookupByIsrc(
     }
   }
 
-  // If all ISRCs were cached, return early
   if (uncachedIsrcs.length === 0) {
     return trackMap;
   }
-
-  const storefront = options.storefront ?? DEFAULT_STOREFRONT;
 
   // Apple Music accepts comma-separated ISRCs
   const isrcParam = uncachedIsrcs.map(i => encodeURIComponent(i)).join(',');
 
   const result = await executeWithCircuitBreaker(async () => {
-    // Include albums relationship so release enrichment can derive album URLs
-    // even when the song URL uses the /song/ format instead of /album/
+    // Album relationships also resolve /song/ URLs.
     const response = await musicKitRequest<AppleMusicTrack>(
       `/catalog/${storefront}/songs?filter[isrc]=${isrcParam}&include=albums`,
       options
@@ -374,12 +373,13 @@ export async function bulkLookupByIsrc(
   }, options.signal);
 
   if (result.data) {
+    const requested = new Set(uncachedIsrcs.map(id => id.toUpperCase()));
     for (const track of result.data) {
       // Provider-payload boundary: normalize + validate ISRCs; malformed values skipped.
-      const trackIsrc = safeParseIsrc(track.attributes?.isrc);
-      if (trackIsrc) {
+      const trackIsrc = safeParseIsrc(track?.attributes?.isrc);
+      if (trackIsrc && requested.has(trackIsrc) && !trackMap.has(trackIsrc)) {
         trackMap.set(trackIsrc, track);
-        setCachedIsrcTrack(trackIsrc, track); // Cache for future lookups
+        setCachedIsrcTrack(cacheKey(trackIsrc), track);
       }
     }
   }

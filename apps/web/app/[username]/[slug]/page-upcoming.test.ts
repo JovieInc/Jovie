@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import Page from './page';
 
 const hoisted = vi.hoisted(() => ({
   getCreatorByUsername: vi.fn(),
@@ -71,7 +72,6 @@ describe('Coming soon placeholder only for upcoming releases', () => {
   });
 
   async function loadPage(slug: string) {
-    const { default: Page } = await import('./page');
     return Page({ params: Promise.resolve({ username: 'tim', slug }) });
   }
 
@@ -86,6 +86,22 @@ describe('Coming soon placeholder only for upcoming releases', () => {
     hoisted.getUnpublishedReleasePresence.mockResolvedValue({
       title: 'Next Single',
     });
-    await expect(loadPage('next-single')).resolves.toBeTruthy();
+    const page = await loadPage('next-single');
+    expect(page).toBeTruthy();
+    expect(JSON.stringify(page)).not.toContain('Next Single');
+  });
+
+  it('does not serialize a hidden release into the page or metadata', async () => {
+    hoisted.getUnpublishedReleasePresence.mockResolvedValue(null);
+    const { generateMetadata } = await import('./page');
+    const params = Promise.resolve({ username: 'tim', slug: 'hidden' });
+    const rendered = await loadPage('hidden');
+    const meta = await generateMetadata({ params });
+    expect(meta).toEqual(
+      (await import('@/lib/seo/not-found-metadata')).NOT_FOUND_METADATA
+    );
+    expect(JSON.stringify([rendered, meta])).not.toMatch(
+      /entityTitle|artworkUrl|previewUrl|Next Single|cover.jpg|preview.mp3/
+    );
   });
 });

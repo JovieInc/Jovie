@@ -17,6 +17,9 @@ const serviceMocks = vi.hoisted(() => ({
 
 const captureErrorMock = vi.hoisted(() => vi.fn());
 
+vi.mock('@/lib/library/release-access.server', () => ({
+  releaseIsOpen: async () => false,
+}));
 vi.mock('@/lib/auth/require-auth', () => ({
   requireAuth: authMocks.requireAuth,
 }));
@@ -107,7 +110,10 @@ describe('/api/library/asset-share', () => {
       );
 
       expect(response.status).toBe(200);
-      await expect(response.json()).resolves.toEqual({ ok: true, share });
+      await expect(response.json()).resolves.toEqual({
+        ok: true,
+        share: { ...share, openToEveryone: false },
+      });
       expect(serviceMocks.ownsLibraryShareRelease).toHaveBeenCalledWith(
         OWNED_PROFILE_ID,
         OWNED_RELEASE_ID
@@ -126,8 +132,25 @@ describe('/api/library/asset-share', () => {
   });
 
   describe('PATCH (update visibility)', () => {
-    const patchBody = { ...mutationBody, visibility: 'public' as const };
+    const patchBody = {
+      ...mutationBody,
+      itemKind: 'merch',
+      visibility: 'public' as const,
+    };
 
+    it('does not let the old PATCH enable a release alias', async () => {
+      const { PATCH } = await import('@/app/api/library/asset-share/route');
+      const response = await PATCH(
+        new NextRequest('http://localhost/api/library/asset-share', {
+          method: 'PATCH',
+          body: JSON.stringify({ ...patchBody, itemKind: 'release' }),
+        })
+      );
+      expect(response.status).toBe(400);
+      expect(
+        serviceMocks.updateLibraryAssetShareVisibility
+      ).not.toHaveBeenCalled();
+    });
     it('returns 403 and never calls updateLibraryAssetShareVisibility for a profile the caller does not own', async () => {
       authMocks.getSessionContext.mockResolvedValue({
         profile: { id: 'someone-elses-profile-id' },
@@ -172,7 +195,7 @@ describe('/api/library/asset-share', () => {
       ).toHaveBeenCalledWith({
         creatorProfileId: OWNED_PROFILE_ID,
         assetId: OWNED_RELEASE_ID,
-        itemKind: 'release',
+        itemKind: 'merch',
         title: 'Midnight City',
         smartLinkPath: '/tim/midnight-city',
         visibility: 'public',

@@ -12,6 +12,8 @@ vi.mock('@/components/feedback', () => ({
 
 const asset = {
   id: 'release-1',
+  smartLinkPath: '/tim/take-me-over',
+  profileVisibility: 'hidden',
   title: 'Take Me Over',
 } as LibraryReleaseAsset;
 
@@ -75,15 +77,15 @@ describe('LibraryAssetSharePanel', () => {
 
     expect(
       screen.getByTestId('library-asset-share-url-release-1')
-    ).toHaveTextContent('jov.ie/p/token-1');
+    ).toHaveTextContent('jov.ie/tim/take-me-over');
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeVisible();
     expect(screen.queryByText('Public Link')).not.toBeInTheDocument();
     // Canonical copyable-link row: proportional type, not a monospace field.
-    expect(screen.getByText('jov.ie/p/token-1').className).not.toContain(
+    expect(screen.getByText('jov.ie/tim/take-me-over').className).not.toContain(
       'font-mono'
     );
     expect(
-      screen.queryByRole('button', { name: 'Disable Current Share Link' })
+      screen.queryByRole('button', { name: 'Reset Access' })
     ).not.toBeInTheDocument();
 
     await user.click(
@@ -93,13 +95,13 @@ describe('LibraryAssetSharePanel', () => {
     );
 
     expect(
-      screen.getByRole('menuitem', { name: 'Switch to Public Link' })
-    ).toBeInTheDocument();
+      screen.queryByRole('menuitem', { name: 'Switch to Public Link' })
+    ).toBeNull();
     // The header already opens the page; the link row carries no second Open.
     expect(screen.queryByRole('menuitem', { name: 'Open' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open link' })).toBeNull();
     expect(
-      screen.getByRole('menuitem', { name: 'Disable Current Share Link' })
+      screen.getByRole('menuitem', { name: 'Reset Access' })
     ).toBeInTheDocument();
   });
 
@@ -157,7 +159,7 @@ describe('LibraryAssetSharePanel', () => {
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeEnabled();
     expect(
       screen.getByTestId('library-asset-share-url-release-1')
-    ).toHaveTextContent('jov.ie/p/token-1');
+    ).toHaveTextContent('jov.ie/tim/take-me-over');
   });
 
   it('keeps file sharing reachable while link creation is pending', async () => {
@@ -189,9 +191,7 @@ describe('LibraryAssetSharePanel', () => {
     expect(
       screen.queryByRole('menuitem', { name: 'Switch to Public Link' })
     ).toBeNull();
-    expect(
-      screen.queryByRole('menuitem', { name: 'Disable Current Share Link' })
-    ).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Reset Access' })).toBeNull();
     await user.click(screen.getByRole('menuitem', { name: 'Share Files' }));
     expect(onSharePrivately).toHaveBeenCalledOnce();
   });
@@ -217,7 +217,7 @@ describe('LibraryAssetSharePanel', () => {
     await waitFor(() => {
       expect(
         screen.getByTestId('library-asset-share-url-release-1')
-      ).toHaveTextContent('jov.ie/p/token-1');
+      ).toHaveTextContent('jov.ie/tim/take-me-over');
     });
     expect(onShareChange).toHaveBeenCalledWith(asset.id, privateShare);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
@@ -242,7 +242,7 @@ describe('LibraryAssetSharePanel', () => {
       } satisfies LibraryAssetShareViewModel,
     },
     {
-      action: 'Disable Current Share Link',
+      action: 'Reset Access',
       endpoint: '/api/library/asset-share/revoke',
       method: 'POST',
       nextShare: {
@@ -263,7 +263,7 @@ describe('LibraryAssetSharePanel', () => {
 
       render(
         <LibraryAssetSharePanel
-          asset={asset}
+          asset={method === 'PATCH' ? { ...asset, itemKind: 'merch' } : asset}
           profileId='profile-1'
           artistHandle='tim'
           disabled={false}
@@ -282,7 +282,11 @@ describe('LibraryAssetSharePanel', () => {
       await waitFor(() => {
         expect(
           screen.getByTestId('library-asset-share-url-release-1')
-        ).toHaveTextContent(nextShare.shareUrl.replace('https://', ''));
+        ).toHaveTextContent(
+          method === 'PATCH'
+            ? nextShare.shareUrl.replace('https://', '')
+            : 'jov.ie/tim/take-me-over'
+        );
       });
       expect(onShareChange).toHaveBeenCalledExactlyOnceWith(
         asset.id,
@@ -310,7 +314,7 @@ describe('LibraryAssetSharePanel', () => {
 
     render(
       <LibraryAssetSharePanel
-        asset={asset}
+        asset={{ ...asset, itemKind: 'merch' }}
         profileId='profile-1'
         artistHandle='tim'
         disabled={false}

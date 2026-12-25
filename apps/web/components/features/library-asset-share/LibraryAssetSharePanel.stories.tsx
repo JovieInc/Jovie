@@ -116,7 +116,7 @@ export const ShareLinkRow: Story = {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByTestId('library-asset-share-url-r1')
-    ).toHaveTextContent('jov.ie/p/story-private');
+    ).toHaveTextContent('jov.ie/example/drive');
     await expect(
       canvas.getByRole('button', { name: 'Copy link' })
     ).toBeVisible();
@@ -134,30 +134,42 @@ export const PrivateActions: Story = {
       canvas.getByRole('button', { name: 'Share link actions for Drive' })
     );
     await expect(
-      await body.findByRole('menuitem', { name: 'Switch to Public Link' })
-    ).toBeVisible();
+      body.queryByRole('menuitem', { name: 'Switch to Public Link' })
+    ).not.toBeInTheDocument();
     await expect(
-      body.getByRole('menuitem', { name: 'Disable Current Share Link' })
+      await body.findByRole('menuitem', { name: 'Reset Access' })
     ).toBeVisible();
   },
 };
 
 export const PublicActions: Story = {
-  args: { initialShare: publicShare },
+  args: {
+    initialShare: publicShare,
+    onSharePrivately: fn(),
+    asset: {
+      ...asset,
+      status: 'released',
+      approvalStatus: 'approved',
+      profileVisibility: 'visible',
+      artworkUrl: 'https://example.org/cover',
+      releaseDate: '2001-01-01',
+      providerCount: 1,
+    },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     await expect(
       canvas.getByTestId('library-asset-share-url-r1')
-    ).toHaveTextContent('jov.ie/a/example/drive');
+    ).toHaveTextContent('jov.ie/example/drive');
     await userEvent.click(
       canvas.getByRole('button', { name: 'Share link actions for Drive' })
     );
     await expect(
-      await body.findByRole('menuitem', { name: 'Switch to Link-Only Sharing' })
+      await body.findByRole('menuitem', { name: 'Share Files' })
     ).toBeVisible();
     await expect(
-      body.queryByRole('menuitem', { name: 'Disable Current Share Link' })
+      body.queryByRole('menuitem', { name: 'Reset Access' })
     ).not.toBeInTheDocument();
   },
 };
@@ -195,7 +207,7 @@ export const GenerateLink: Story = {
     await waitFor(async () => {
       await expect(
         within(canvasElement).getByTestId('library-asset-share-url-r1')
-      ).toHaveTextContent('jov.ie/p/story-private');
+      ).toHaveTextContent('jov.ie/example/drive');
     });
     await expect(args.onShareChange).toHaveBeenCalledWith(
       asset.id,
@@ -205,6 +217,7 @@ export const GenerateLink: Story = {
 };
 
 export const VisibilityToggle: Story = {
+  args: { asset: { ...asset, itemKind: 'merch' } },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
@@ -232,11 +245,11 @@ export const RevokePrivateLink: Story = {
       canvas.getByRole('button', { name: 'Share link actions for Drive' })
     );
     await userEvent.click(
-      await body.findByRole('menuitem', { name: 'Disable Current Share Link' })
+      await body.findByRole('menuitem', { name: 'Reset Access' })
     );
     await expect(
       canvas.getByTestId('library-asset-share-url-r1')
-    ).toHaveTextContent('jov.ie/p/story-rotated');
+    ).toHaveTextContent('jov.ie/example/drive');
     await expect(args.onShareChange).toHaveBeenCalledWith(
       asset.id,
       expect.objectContaining({ accessToken: 'story-rotated' })

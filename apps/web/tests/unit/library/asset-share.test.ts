@@ -33,7 +33,7 @@ describe('library asset share helpers', () => {
     ).toMatch(/\/tim\/take-me-over$/);
   });
 
-  it('builds private token URLs', () => {
+  it('keeps private addresses canonical', () => {
     expect(
       buildLibraryAssetShareUrl({
         visibility: 'private',
@@ -43,7 +43,7 @@ describe('library asset share helpers', () => {
         itemKind: 'release',
         smartLinkPath: '/tim/take-me-over',
       })
-    ).toMatch(/\/p\/private-token-123$/);
+    ).toMatch(/\/tim\/take-me-over$/);
   });
 
   it('builds public merch URLs on /a routes', () => {
@@ -90,6 +90,6 @@ describe('library asset share helpers', () => {
     });
 
     expect(view.assetId).toBe('release-1');
-    expect(view.shareUrl).toMatch(/\/p\/token-1$/);
+    expect(view.shareUrl).toMatch(/\/tim\/take-me-over$/);
   });
 });

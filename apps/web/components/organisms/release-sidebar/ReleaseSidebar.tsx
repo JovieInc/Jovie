@@ -570,10 +570,7 @@ export function ReleaseSidebar({
         >
           <div data-testid='release-tasks-card'>
             {isTasksWorkspaceGateLoading ? (
-              <div
-                className='px-1 py-1.5'
-                data-testid='release-tasks-loading-state'
-              >
+              <div className='py-1.5' data-testid='release-tasks-loading-state'>
                 <div
                   className='h-3 w-24 rounded skeleton motion-reduce:animate-none'
                   aria-hidden='true'
@@ -606,7 +603,6 @@ export function ReleaseSidebar({
       isOpen={isOpen}
       width={width ?? SIDEBAR_WIDTH}
       ariaLabel='Release details'
-      desktopInset='catalog'
       scrollStrategy='shell'
       onKeyDown={handleKeyDown}
       contextMenuItems={contextMenuItems}

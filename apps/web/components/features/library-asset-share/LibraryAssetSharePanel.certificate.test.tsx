@@ -11,7 +11,12 @@ vi.mock('@/components/feedback', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
-const asset = { id: 'release-1', title: 'Take Me Over' } as LibraryReleaseAsset;
+const asset = {
+  id: 'release-1',
+  smartLinkPath: '/tim/take-me-over',
+  profileVisibility: 'hidden',
+  title: 'Take Me Over',
+} as LibraryReleaseAsset;
 
 const privateShare = {
   assetId: asset.id,
@@ -134,7 +139,7 @@ describe('LibraryAssetSharePanel certificate', () => {
     await waitFor(() => {
       expect(
         screen.getByTestId('library-asset-share-url-release-1')
-      ).toHaveTextContent('jov.ie/p/token-1');
+      ).toHaveTextContent('jov.ie/tim/take-me-over');
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(onShareChange).toHaveBeenCalledExactlyOnceWith(
@@ -172,12 +177,14 @@ describe('LibraryAssetSharePanel certificate', () => {
     ).toBeNull();
     expect(
       screen.getByTestId('library-asset-share-url-release-1')
-    ).toHaveTextContent('jov.ie/p/token-1');
+    ).toHaveTextContent('jov.ie/tim/take-me-over');
     await user.click(screen.getByRole('button', { name: 'Copy link' }));
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Copied' })).toBeVisible()
     );
-    expect(await navigator.clipboard.readText()).toBe(privateShare.shareUrl);
+    expect(await navigator.clipboard.readText()).toBe(
+      'https://jov.ie/tim/take-me-over?key=token-1'
+    );
     expect(fetchMock).not.toHaveBeenCalled();
     expect(onShareChange).not.toHaveBeenCalled();
     expect(onSharePrivately).not.toHaveBeenCalled();
@@ -193,7 +200,7 @@ describe('LibraryAssetSharePanel certificate', () => {
     const onShareChange = vi.fn();
     render(
       <LibraryAssetSharePanel
-        asset={asset}
+        asset={{ ...asset, itemKind: 'merch' }}
         profileId='profile-1'
         artistHandle='tim'
         disabled={false}
@@ -224,7 +231,11 @@ describe('LibraryAssetSharePanel certificate', () => {
       'Take Me Over (Extended Sunrise Mix featuring the Whole Band, Live from the Rooftop)';
     const { container, rerender } = render(
       <LibraryAssetSharePanel
-        asset={{ ...asset, title: longTitle }}
+        asset={{
+          ...asset,
+          smartLinkPath: '/tim/extended-sunrise-mix',
+          title: longTitle,
+        }}
         profileId='profile-1'
         artistHandle='tim'
         disabled={false}
@@ -242,7 +253,7 @@ describe('LibraryAssetSharePanel certificate', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByTestId('library-asset-share-url-release-1')
-    ).toHaveTextContent('jov.ie/p/token-1-for-the-extended-sunrise-mix');
+    ).toHaveTextContent('jov.ie/tim/extended-sunrise-mix');
     await expectNoA11yViolations(container);
 
     rerender(
