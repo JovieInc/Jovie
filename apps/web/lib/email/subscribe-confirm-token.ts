@@ -14,9 +14,10 @@ export function generateSubscribeConfirmToken(
   id: string,
   artist: string,
   key: string,
-  action: Action
+  action: Action,
+  issuedAt = Date.now()
 ) {
-  const expires = Date.now() + CONFIRM_HOURS * 3600000;
+  const expires = issuedAt + CONFIRM_HOURS * 3600000;
   const signature = signPayload(
     `fan-v2:${artist}:${id}:${action}:${expires}`,
     key

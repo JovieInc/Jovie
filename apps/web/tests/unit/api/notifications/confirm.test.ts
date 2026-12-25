@@ -88,9 +88,13 @@ it('leaves scanner GETs and status receipts read only', async () => {
   expect(store.step).not.toHaveBeenCalled();
 });
 it('rejects expired, altered and wrong-artist links without a write', async () => {
-  const past = vi.spyOn(Date, 'now').mockReturnValue(Date.now() - 25 * 3600000);
-  const expired = link();
-  past.mockRestore();
+  const expired = generateSubscribeConfirmToken(
+    id,
+    artist,
+    key,
+    'confirm',
+    Date.now() - 25 * 3600000
+  );
   for (const token of [
     expired,
     link() + '0',
