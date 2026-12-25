@@ -24,7 +24,7 @@ import type {
   ProfileSurfacePresentation,
 } from '@/features/profile/contracts';
 import { BottomTabBar } from '@/features/profile/nav/BottomTabBar';
-import { getProfileContentTabs } from '@/features/profile/nav/visible-profile-tabs';
+import { compactCatalogContentTabs } from '@/features/profile/nav/visible-profile-tabs';
 import { ProfileCompactCredit } from '@/features/profile/ProfileCompactCredit';
 import { ProfileHomeRail } from '@/features/profile/ProfileHomeRail';
 import { ProfileIdentityHeader } from '@/features/profile/ProfileIdentityHeader';
@@ -32,6 +32,7 @@ import type { ProfilePrimaryActionCardRelease } from '@/features/profile/Profile
 import { ProfilePrimaryTabPanel } from '@/features/profile/ProfilePrimaryTabPanel';
 import { ProfileTabPanes } from '@/features/profile/ProfileTabPanes';
 import type { DrawerView } from '@/features/profile/ProfileUnifiedDrawer';
+import { newestReleaseFirst } from '@/features/profile/profile-featured-shelf-copy';
 import {
   getPublicProfileHistoryServerSnapshot,
   getPublicProfileHistorySnapshot,
@@ -42,6 +43,8 @@ import { getProfileModeDefinition } from '@/features/profile/registry';
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { shouldShowTabBackChevron } from '@/features/profile/sibling-tabs';
+import { ProfileEventRows } from '@/features/profile/TourModePanel';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import type { UserLocation } from '@/hooks/useUserLocation';
 import { track } from '@/lib/analytics';
@@ -144,23 +147,6 @@ function toHomeLatestRelease(
       publicReleaseId: release.id,
     },
   };
-}
-
-function getNewestPublicRelease(
-  releases: readonly PublicRelease[]
-): PublicRelease | null {
-  return (
-    [...releases].sort((left, right) => {
-      const leftTime = left.releaseDate
-        ? new Date(left.releaseDate).getTime()
-        : Number.NEGATIVE_INFINITY;
-      const rightTime = right.releaseDate
-        ? new Date(right.releaseDate).getTime()
-        : Number.NEGATIVE_INFINITY;
-
-      return rightTime - leftTime;
-    })[0] ?? null
-  );
 }
 
 interface ProfileCompactSurfaceProps {
@@ -377,17 +363,24 @@ export function ProfileCompactSurface({
     drawerOpen: isDrawerOverlayActive,
     drawerView,
   });
-  const activePrimaryTab =
-    !allowFanCapture && requestedPrimaryTab === 'subscribe'
+  const hasTourDates = tourDates.length > 0;
+  const offeredPrimaryTab =
+    (!allowFanCapture && requestedPrimaryTab === 'subscribe') ||
+    (requestedPrimaryTab === 'tour' && !hasTourDates)
       ? 'profile'
       : requestedPrimaryTab;
-  const hasTourDates = tourDates.length > 0;
-  // JOV-14241: useCanonicalProfileMode owns the URL rewrite; render Home.
+  const isPhone = useBreakpointDown('md');
+  const hasCatalogReleases = releases.length > 0 || Boolean(latestRelease);
   const activeVisiblePrimaryTab =
-    (!allowFanCapture && activePrimaryTab === 'subscribe') ||
-    (activePrimaryTab === 'tour' && !hasTourDates)
-      ? 'profile'
-      : activePrimaryTab;
+    !hasCatalogReleases &&
+    (offeredPrimaryTab === 'profile' ||
+      (offeredPrimaryTab === 'listen' && !catalogLoadFailed))
+      ? catalogLoadFailed
+        ? 'listen'
+        : hasTourDates
+          ? 'tour'
+          : 'about'
+      : offeredPrimaryTab;
   const currentAnalyticsTab = mapPrimaryTabToAnalyticsTab(
     activeVisiblePrimaryTab
   );
@@ -487,17 +480,10 @@ export function ProfileCompactSurface({
   );
   const hasTip = surfaceState.hasTip;
   const hasReleases = surfaceState.hasReleases;
-  const hasMusicDestination =
-    mergedDSPs.length > 0 ||
-    releases.length > 0 ||
-    Boolean(latestRelease) ||
-    Boolean(featuredPlaylistFallback) ||
-    catalogLoadFailed;
-  // JOV-17936: Home and the first tab are one scroll; tabs swipe sideways.
-  const contentTabs = getProfileContentTabs({
-    hasTourDates,
-    hasMusic: hasMusicDestination,
-  });
+  const catalogTabs = { hasTourDates, hasCatalogReleases, catalogLoadFailed };
+  const hasHome = hasCatalogReleases;
+  const hasMusicDestination = hasCatalogReleases || catalogLoadFailed;
+  const contentTabs = compactCatalogContentTabs(catalogTabs);
   const usesPanes =
     showTabStrip &&
     renderMode === 'interactive' &&
@@ -635,7 +621,8 @@ export function ProfileCompactSurface({
   const shouldRenderInteractiveOverlays =
     renderMode === 'interactive' && renderInteractiveOverlays && canGetUpdates;
   const homeLatestRelease =
-    latestRelease ?? toHomeLatestRelease(getNewestPublicRelease(releases));
+    latestRelease ??
+    toHomeLatestRelease([...releases].sort(newestReleaseFirst)[0]);
   const hasListenDestination =
     mergedDSPs.length > 0 || Boolean(homeLatestRelease) || releases.length > 0;
   // Founder accent rotation across the mode cards. The featured Listen card
@@ -656,7 +643,6 @@ export function ProfileCompactSurface({
   const homeProfileSettings = homeLatestRelease
     ? { ...profileSettings, showOldReleases: true }
     : profileSettings;
-
   const renderTabBar = (
     activeTab: ProfilePrimaryTab,
     onTabSelect: (tab: ProfilePrimaryTab) => void
@@ -665,6 +651,7 @@ export function ProfileCompactSurface({
       activeTab={activeTab}
       hasTourDates={hasTourDates}
       hasMusic={hasMusicDestination}
+      hasHome={hasHome}
       showAlerts={allowFanCapture}
       isMenuOpen={isMenuActive}
       onTabSelect={onTabSelect}
@@ -674,6 +661,16 @@ export function ProfileCompactSurface({
     mode: Exclude<typeof activeVisiblePrimaryTab, 'profile'>,
     featuredSlug?: string | null
   ) => {
+    if (
+      mode === 'tour' &&
+      isPhone &&
+      presentation === 'standalone' &&
+      renderMode === 'interactive' &&
+      !hasCatalogReleases &&
+      !catalogLoadFailed
+    ) {
+      return <ProfileEventRows artist={artist} tourDates={tourDates} />;
+    }
     const listed = featuredSlug
       ? releases.filter(release => release.slug !== featuredSlug)
       : releases;
@@ -712,6 +709,15 @@ export function ProfileCompactSurface({
       />
     );
   };
+  const creditInPane = usesPanes && !proofClaimCta;
+  const credit =
+    renderMode === 'preview' ? null : (
+      <ProfileCompactCredit
+        artistHandle={artist.handle}
+        proofClaimCta={proofClaimCta}
+        hideJovieBranding={hideJovieBranding}
+      />
+    );
   const homeRail = (
     <ProfileHomeRail
       artist={artist}
@@ -735,7 +741,6 @@ export function ProfileCompactSurface({
       }
     />
   );
-
   return (
     <div
       className='relative h-full w-full'
@@ -761,7 +766,6 @@ export function ProfileCompactSurface({
         }
       >
         <div className='pointer-events-none absolute inset-0 bg-(image:--profile-compact-sheen)' />
-
         {/* Top chrome floats over the identity header (Pen y1PaMa): back or
             spacer on the left, the overflow menu on the right. */}
         <header
@@ -791,7 +795,6 @@ export function ProfileCompactSurface({
             ) : (
               <div className='h-11 w-11 shrink-0' aria-hidden='true' />
             )}
-
             {hideMoreMenu ? (
               <div className='h-11 w-11 shrink-0' aria-hidden='true' />
             ) : (
@@ -828,7 +831,6 @@ export function ProfileCompactSurface({
             )}
           </div>
         </header>
-
         <div
           className={cn(
             'profile-content-column relative z-10 flex min-h-0 flex-1 flex-col px-(--page-pad)',
@@ -854,11 +856,9 @@ export function ProfileCompactSurface({
               onSubscriptionActivated={handleSubscriptionActivated}
             />
           ) : null}
-
           {allowFanCapture && showSubscriptionConfirmedBanner ? (
             <SubscriptionConfirmedBanner />
           ) : null}
-
           <div
             className={cn(
               // md+ chains overscroll to the page (JOV-7412).
@@ -908,11 +908,13 @@ export function ProfileCompactSurface({
             {usesPanes ? (
               <ProfileTabPanes
                 tabs={contentTabs}
+                hasHome={hasHome}
                 activeTab={activeVisiblePrimaryTab}
                 onTabChange={handleTabSelect}
                 renderTabBar={renderTabBar}
+                footer={creditInPane && credit}
                 renderPane={(tab, index) =>
-                  index === 0 ? homeRail : renderTabPanel(tab)
+                  hasHome && index === 0 ? homeRail : renderTabPanel(tab)
                 }
               />
             ) : (
@@ -920,22 +922,19 @@ export function ProfileCompactSurface({
                 {showTabStrip
                   ? renderTabBar(visibleNavTab, handleTabSelect)
                   : null}
-                {isHomeMode
+                {isHomeMode && hasHome
                   ? homeRail
-                  : renderTabPanel(activeVisiblePrimaryTab)}
+                  : renderTabPanel(
+                      activeVisiblePrimaryTab === 'profile'
+                        ? 'about'
+                        : activeVisiblePrimaryTab
+                    )}
               </>
             )}
-            {renderMode === 'preview' ? null : (
-              <ProfileCompactCredit
-                artistHandle={artist.handle}
-                proofClaimCta={proofClaimCta}
-                hideJovieBranding={hideJovieBranding}
-              />
-            )}
+            {!creditInPane && credit}
           </div>
         </div>
       </div>
-
       {renderMode !== 'preview' && renderInteractiveOverlays ? (
         <ProfileUnifiedDrawerSlot
           open={drawerOpen}

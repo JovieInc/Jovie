@@ -330,7 +330,10 @@ export function ChatProposeNextStepCard({
   const canRenderClerkUi = useCanRenderClerkUi();
   const claimHandoffStatus = useOnboardingClaimHandoffStatus();
   const handoffIsTerminal = isTerminalClaimHandoff(claimHandoffStatus);
-  const kind = payload.decision.kind;
+  const kind =
+    payload.decision.rationale === 'signup_undecided'
+      ? 'undecided'
+      : payload.decision.kind;
   const decisionTrackedRef = useRef(false);
   const saveStartedTrackedRef = useRef(false);
 
@@ -366,16 +369,12 @@ export function ChatProposeNextStepCard({
     }
   }, [claimHandoffStatus, isSignedIn, kind, payload.decision.score]);
 
-  // Memoise the auth surface so the inline form looks at home on the
-  // dark onboarding canvas. AuthShell's `compact` mode renders the
-  // provider grid + email OTP form without the full-page chrome.
-
   if (kind === 'needs_more_info') {
     // No visible card — the LLM keeps the conversation going.
     return null;
   }
 
-  if (kind === 'waitlist') {
+  if (kind === 'waitlist' || kind === 'undecided') {
     if (isSignedIn) {
       return (
         <div className='min-h-72 px-1 py-1'>
@@ -399,24 +398,16 @@ export function ChatProposeNextStepCard({
       );
     }
 
-    if (!canRenderClerkUi) {
-      return (
-        <div className='min-h-72 px-1 py-1'>
-          <p className='text-mid leading-7 text-primary-token'>
-            Save your spot. Add a verified email to save this request and
-            reserve your name and profile. You are not on the list until the
-            confirmation appears.
-          </p>
-        </div>
-      );
-    }
-
+    const copy =
+      kind === 'undecided'
+        ? 'Create your account to keep this conversation and finish your profile.'
+        : 'Save your spot. Add a verified email to save this request and reserve your name and profile. You are not on the list until the confirmation appears.';
+    if (!canRenderClerkUi)
+      return <p className='text-mid leading-7 text-primary-token'>{copy}</p>;
     return (
       <div className='min-h-72 space-y-3 px-1 py-1' data-onboarding-auth-anchor>
         <p className='text-pretty text-sm leading-6 text-secondary-token'>
-          Save your spot. Add a verified email to save this request and reserve
-          your name and profile. You are not on the list until the confirmation
-          appears.
+          {copy}
         </p>
         {/*
          * ONB-30: chips above AuthShell so the default Keep pin viewport
@@ -429,7 +420,7 @@ export function ChatProposeNextStepCard({
           mode='sign-up'
           compact
           claimHandle={claimHandle ?? undefined}
-          accessKind='waitlist'
+          accessKind={kind === 'undecided' ? 'claim' : 'waitlist'}
           fallbackRedirectUrl={APP_ROUTES.START}
         />
       </div>

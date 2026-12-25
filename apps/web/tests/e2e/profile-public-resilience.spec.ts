@@ -35,7 +35,7 @@ async function readPublicContract(page: Page) {
       .getByTestId('profile-compact-surface')
       .getAttribute('data-mode'),
     homeRailCount: await page.getByTestId('profile-home-rail').count(),
-    pacCount: await page.getByTestId('profile-pac').count(),
+    pacCount: await page.getByTestId('profile-featured-shelf').count(),
     profileLink: await page
       .getByTestId('profile-identity-link')
       .getAttribute('href'),

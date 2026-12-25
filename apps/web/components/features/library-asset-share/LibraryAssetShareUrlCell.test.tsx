@@ -63,6 +63,38 @@ describe('LibraryAssetShareUrlCell', () => {
     expect(container).toHaveTextContent(/^$/);
   });
 
+  it.each([true, false])(
+    'shows one plain merch address and copies by storefront access (%s)',
+    async openToEveryone => {
+      const user = userEvent.setup();
+      const write = vi
+        .spyOn(navigator.clipboard, 'writeText')
+        .mockResolvedValue(undefined);
+      const id = '11111111-1111-4111-8111-111111111111';
+      const assetId = 'merch-' + id;
+      const shareUrl = 'https://jov.ie/finch/merch/' + id;
+      render(
+        <LibraryAssetShareUrlCell
+          asset={{ ...asset, id: assetId, itemKind: 'merch' }}
+          share={{
+            ...share,
+            assetId,
+            shareUrl,
+            openToEveryone,
+            visibility: 'public',
+          }}
+        />
+      );
+      expect(screen.getByText('jov.ie/finch/merch/' + id)).toBeInTheDocument();
+      await user.click(
+        screen.getByRole('button', { name: 'Copy share URL for Take Me Over' })
+      );
+      expect(write).toHaveBeenCalledWith(
+        shareUrl + (openToEveryone ? '' : '?key=token-1')
+      );
+    }
+  );
+
   it('shows the share URL without its scheme and copies the full URL', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

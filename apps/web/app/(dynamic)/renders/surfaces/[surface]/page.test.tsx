@@ -106,7 +106,7 @@ describe('render surface shell composition', () => {
     const inspector = screen.getByTestId('library-work-render-inspector');
     fireEvent.click(within(inspector).getByRole('tab', { name: 'Files' }));
     expect(
-      within(inspector).getByTestId('library-files-panel')
+      await within(inspector).findByTestId('library-files-panel')
     ).toBeInTheDocument();
     expect(screen.queryByTestId('header-nav')).not.toBeInTheDocument();
     expect(screen.queryByTestId('marketing-footer')).not.toBeInTheDocument();
