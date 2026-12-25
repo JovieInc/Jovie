@@ -364,7 +364,10 @@ it.each([
   ],
   [{ approvalStatus: 'draft' }, 'Private link only. Needs approval.'],
   [{ providerCount: 0 }, 'Private link only. Add a streaming link.'],
-  [{ lifecycleStatus: 'archived' }, 'This release is unavailable.'],
+  [
+    { lifecycleStatus: 'archived' },
+    'Restore the release to allow public access.',
+  ],
 ] satisfies [Partial<LibraryReleaseAsset>, string][])(
   'keeps one visible address for %o and explains access',
   async (overrides, description) => {
@@ -390,6 +393,9 @@ it.each([
       />
     );
     expect(screen.getByText(description)).toBeVisible();
+    if (overrides.lifecycleStatus === 'archived') {
+      expect(screen.getByRole('radio', { name: 'Public' })).toBeDisabled();
+    }
     const field = screen.getByTestId('library-asset-share-url-release-1');
     expect(field).toHaveTextContent('jov.ie/tim/take-me-over');
     expect(field).not.toHaveTextContent('token-1');

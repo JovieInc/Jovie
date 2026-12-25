@@ -36,7 +36,6 @@ function accessDescription(blocker: string | null) {
   if (blocker === 'Only people with the key can open it') {
     return 'Only people with the private link can open it.';
   }
-  if (blocker === 'Release unavailable') return 'This release is unavailable.';
   return `Private link only. ${blocker}.`;
 }
 
@@ -323,13 +322,20 @@ export function LibraryAssetSharePanel({
   );
 
   if (!release || !access) return row;
+  const archived = asset.lifecycleStatus === 'archived';
   return (
     <div className='space-y-1.5'>
-      <LibraryLinkAccess value={asset.profileVisibility} {...access} />
+      <LibraryLinkAccess
+        value={asset.profileVisibility}
+        onValueChange={access.onValueChange}
+        disabled={archived || access.disabled}
+      />
       {row}
       {link && (
         <p className='system-b-library-meta-text text-secondary-token'>
-          {accessDescription(link.blocker)}
+          {archived
+            ? 'Restore the release to allow public access.'
+            : accessDescription(link.blocker)}
         </p>
       )}
     </div>
