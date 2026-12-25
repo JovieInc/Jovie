@@ -1595,6 +1595,7 @@
   "tests/unit/e2e/mobile-overflow-navigation.test.ts",
   "tests/unit/e2e/noauth-playwright-config.test.ts",
   "tests/unit/e2e/onboarding-demo-recording.test.ts",
+  "tests/unit/e2e/onboarding-first-reply.test.ts",
   "tests/unit/e2e/onboarding-robot.test.ts",
   "tests/unit/e2e/playwright-config-discovery.test.ts",
   "tests/unit/e2e/playwright-config-theme-switching.test.ts",

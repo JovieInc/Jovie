@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { readOnboardingSuggestion } from '../../e2e/utils/onboarding-first-reply';
 
