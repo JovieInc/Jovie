@@ -225,12 +225,12 @@ function AuthShellInner({
   const sidebar = useMemo(
     () => (
       <UnifiedSidebar
-        headerOwnsCollapsedToggle={!hideTopHeader}
+        headerOwnsCollapsedToggle
         section={section}
         variant={section === 'ov' ? 'ov' : 'jovie'}
       />
     ),
-    [section, hideTopHeader]
+    [section]
   );
 
   // Memoize mobile bottom nav — stable across route changes
@@ -253,7 +253,11 @@ function AuthShellInner({
     : previewPanelState.toggle;
   const header = useMemo(
     () =>
-      hideTopHeader ? null : (
+      hideTopHeader ? (
+        sidebarTrigger ? (
+          <SidebarCollapseButton previewTrigger={false} />
+        ) : null
+      ) : (
         <DashboardHeader
           breadcrumbs={breadcrumbs}
           sidebarTrigger={

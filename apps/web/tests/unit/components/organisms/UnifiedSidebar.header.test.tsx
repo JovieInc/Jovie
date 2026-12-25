@@ -266,7 +266,7 @@ describe('UnifiedSidebar header', () => {
     },
     { section: 'ov' as const, variant: 'ov' as const, pathname: APP_ROUTES.OV },
   ])(
-    'keeps the canonical $variant logo exposed when restored collapsed',
+    'keeps the $variant logo inside the inert sidebar on hidden launch',
     ({ section, variant, pathname }) => {
       electronRuntimeMock.isElectronRuntime = false;
       const { container } = renderUnifiedSidebar({
@@ -280,15 +280,16 @@ describe('UnifiedSidebar header', () => {
         `[data-sidebar-o-presence] [data-brand-variant="${variant}"]`
       );
       expect(logos).toHaveLength(1);
-      expect(
-        logos[0].parentElement?.closest('[inert], [aria-hidden="true"]')
-      ).toBeNull();
+      const rail = logos[0].closest('#shell-left-rail');
+      expect(rail).toHaveAttribute('inert');
+      expect(rail).toHaveAttribute('aria-hidden', 'true');
+      expect(rail).toHaveStyle({ width: '0px' });
       expect(
         screen.queryByRole('button', { name: /Switch Workspace:/ })
       ).not.toBeInTheDocument();
-      expect(
-        screen.getAllByRole('button', { name: 'Expand sidebar' })
-      ).toHaveLength(1);
+      const openers = screen.getAllByRole('button', { name: 'Expand sidebar' });
+      expect(openers).toHaveLength(1);
+      expect(rail).not.toContainElement(openers[0]);
     }
   );
 

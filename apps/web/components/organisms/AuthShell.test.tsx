@@ -282,6 +282,11 @@ describe('AuthShell', () => {
     ).toHaveLength(1);
   });
 
+  it('can reopen hidden navigation in Settings without a dashboard header', () => {
+    render(<Shell section='settings' sidebarDefaultOpen={false} />);
+    expect(screen.getByRole('button', { expanded: false })).toBeVisible();
+  });
+
   it('pins a collapsed sidebar from the header toggle and reports the change', async () => {
     const user = userEvent.setup();
     const onSidebarOpenChange = vi.fn();

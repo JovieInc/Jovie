@@ -30,7 +30,8 @@ function DefaultSidebarSkeleton({
   return (
     <div
       // Match Sidebar's desktop allocation without requiring its provider.
-      style={{ width: collapsed ? 52 : 'var(--app-shell-sidebar-width)' }}
+      data-rail-pinned={!collapsed}
+      style={{ width: collapsed ? 0 : 'var(--app-shell-sidebar-width)' }}
       className={cn(
         'max-lg:hidden bg-sidebar lg:flex overflow-hidden lg:shrink-0 lg:flex-col',
         brandVariant === 'ov' && 'ov-mode'
