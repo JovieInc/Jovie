@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "72c488a06a882004d2e63e56f2005793f6619f5bd6be75ea3ae1e3babc5aa22f",
-  "at": "2026-12-12T05:07:53.927Z",
-  "ref": "JOV-16765: removed the dead about-footer-refresh flag branch from MarketingFooter; the flag was false on main, so the rendered footer keeps the same columns. Verified MarketingFooter vitest; no browser capture."
+  "sha256": "6351e2a12c9f468712a7d34e9676b6761786453270f5430dcd347fe0fce273c6",
+  "at": "2026-12-25T14:58:31.773Z",
+  "ref": "JOV-9832 shared footer spacing. Verified rendered /pricing in Chromium at 390 and 1440. All three legal links share one row with 44px phone targets and 8px phone gaps. Desktop retains 24px gaps."
 }

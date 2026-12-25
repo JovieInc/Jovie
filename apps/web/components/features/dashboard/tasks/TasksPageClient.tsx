@@ -1138,7 +1138,9 @@ export function TasksPageClient() {
     return () => globalThis.clearTimeout(timer);
   }, []);
 
-  const createTaskMutation = useCreateTaskMutation();
+  const createTaskMutation = useCreateTaskMutation(() => {
+    toast.error("Couldn't create task");
+  });
   const deleteTaskMutation = useDeleteTaskMutation();
   const updateTaskMutation = useUpdateTaskMutation();
   const moveTaskMutation = useMoveTaskMutation();
@@ -2001,7 +2003,7 @@ export function TasksPageClient() {
     };
   });
 
-  const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
+  const handleCreateTask = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const title = draftTitle.trim();
@@ -2013,12 +2015,12 @@ export function TasksPageClient() {
       toast.error('Wait for this task to save before opening another task.');
       return;
     }
-    try {
-      const task = await createTaskMutation.mutateAsync({ title });
-      revealCreatedTask.current(task);
-    } catch {
-      toast.error("Couldn't create task");
-    }
+    createTaskMutation.mutate(
+      { title },
+      {
+        onSuccess: task => revealCreatedTask.current(task),
+      }
+    );
   };
 
   const taskEmptyState = (

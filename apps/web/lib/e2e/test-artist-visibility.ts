@@ -1,26 +1,30 @@
+import { PENDING_ARTIST_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import {
   buildClaimVerificationRequest,
   withClaimVerification,
 } from '@/lib/claim/claim-verification';
+import { profilePublication } from '@/lib/profile/publication';
 
-// Reserved for the loopback test-auth session used by the dashboard walk.
-export const PENDING_ARTIST_ID = '00000000-0000-4000-8000-000000017827';
-
-export function testArtistVisibility(userId: string, now: Date) {
-  if (userId !== PENDING_ARTIST_ID) return { isPublic: true, settings: {} };
+export async function testArtistVisibility(userId: string, now: Date) {
+  const settings =
+    userId === PENDING_ARTIST_ID
+      ? withClaimVerification(
+          {},
+          buildClaimVerificationRequest({
+            spotifyArtistId: 'e2e',
+            artistName: 'Ivo Lindqvist',
+            reach: 900,
+            paid: false,
+            proofOnly: true,
+            proofCode: 'fixture',
+            now,
+          })
+        )
+      : {};
+  // Synthetic profiles have no persisted row. Use the same insert decision
+  // as a fresh claim, with the proof record as the source of visibility.
   return {
-    isPublic: false,
-    settings: withClaimVerification(
-      {},
-      buildClaimVerificationRequest({
-        spotifyArtistId: 'e2e',
-        artistName: 'Ivo Lindqvist',
-        reach: 900,
-        paid: false,
-        proofOnly: true,
-        proofCode: 'fixture',
-        now,
-      })
-    ),
+    settings,
+    ...(await profilePublication({ current: null, settings })),
   };
 }

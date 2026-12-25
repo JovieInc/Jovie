@@ -1,13 +1,13 @@
 import { strict as assert } from 'node:assert';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
+import { PENDING_ARTIST_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import {
   TEST_AUTH_BYPASS_MODE,
   TEST_MODE_COOKIE,
   TEST_PERSONA_COOKIE,
   TEST_USER_ID_COOKIE,
 } from '@/lib/auth/test-mode-constants';
-import { PENDING_ARTIST_ID } from '@/lib/e2e/test-artist-visibility';
 import { expectPendingDashboard } from '../tests/e2e/helpers/golden-path-pending-dashboard';
 
 export async function runPendingDashboard() {

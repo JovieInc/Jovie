@@ -1,10 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PENDING_ARTIST_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
-import {
-  PENDING_ARTIST_ID,
-  testArtistVisibility,
-} from '@/lib/e2e/test-artist-visibility';
+import { testArtistVisibility } from '@/lib/e2e/test-artist-visibility';
 import { runPendingDashboard } from './pending-dashboard';
 
 const probe = vi.hoisted(() => ({
@@ -39,12 +37,12 @@ describe('pending dashboard browser probe', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
-  it('gives only the walk artist a private proof-blocked page', () => {
+  it('gives only the walk artist a private proof-blocked page', async () => {
     const now = new Date();
-    const pending = testArtistVisibility(artist.userId, now);
+    const pending = await testArtistVisibility(artist.userId, now);
     expect(pending.isPublic).toBe(false);
     expect(isProofBlockingPublication(pending.settings)).toBe(true);
-    expect(testArtistVisibility('other', now)).toEqual({
+    expect(await testArtistVisibility('other', now)).toEqual({
       isPublic: true,
       settings: {},
     });

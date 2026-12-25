@@ -2,6 +2,9 @@
 
 | Metric | Table | Write module | Authorized route |
 | --- | --- | --- | --- |
+| Link arrivals (legacy `smart_links.click_count`) | `smart_links` | `apps/web/lib/smart-link-mvp/store.ts` | `GET /l/[code]` |
+| Link views (`smart_link_viewed`) | `server_analytics_events` | `apps/web/lib/server-analytics.ts` | `GET /l/[code]` |
+| Service taps (`smart_link_destination_clicked`) | `server_analytics_events` | `apps/web/lib/server-analytics.ts` | `POST /api/track` |
 | Daily profile views | `daily_profile_views` | `apps/web/lib/analytics/daily-profile-views.ts` | `POST /api/audience/visit` |
 | `traffic.write_claim` (Sentry counter) | none (telemetry) | `apps/web/lib/traffic/write-dedupe.ts` | `POST /api/px`, `POST /api/acquisition` |
 
@@ -14,3 +17,8 @@ carries `surface` (`px` or `acquisition`) and `claim` (`claimed`, `duplicate`
 or `unavailable`). It measures whether the current window avoids enough
 database work to justify the Redis and metrics costs. An `unavailable` claim
 means dedupe failed open and did not suppress a write.
+
+For a link code, divide views with a service tap by all admitted views.
+Join the tap’s `properties.eventId` to the view’s `id`. Each service counts
+once per view. Count distinct views across services for the overall rate.
+The legacy arrival counter includes historical views and cannot measure taps.

@@ -592,7 +592,9 @@ function shouldUseVisualCaptureSyntheticDashboard(
   );
 }
 
-function createE2EDashboardCoreData(clerkUserId: string): CoreData {
+async function createE2EDashboardCoreData(
+  clerkUserId: string
+): Promise<CoreData> {
   const now = new Date();
   const userId = '00000000-0000-4000-8000-000000000101';
   const profile = {
@@ -619,7 +621,7 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
     musicbrainzId: null,
     bandsintownArtistName: null,
     bandsintownApiKey: null,
-    ...testArtistVisibility(clerkUserId, now),
+    ...(await testArtistVisibility(clerkUserId, now)),
     isVerified: false,
     isFeatured: false,
     marketingOptOut: false,

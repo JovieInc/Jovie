@@ -14,6 +14,7 @@ import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
 import { canSetUpPublicProfile } from '@/lib/profile/profile-setup-eligibility';
 import { isReservedPublicProfileIdentity } from '@/lib/profile/public-profile-identity-policy';
+import { profilePublication } from '@/lib/profile/publication';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -202,7 +203,7 @@ export async function createAdditionalProfile(input: {
           username: normalizedUsername,
           usernameNormalized: normalizedUsername,
           displayName: trimmedDisplayName,
-          isPublic: true,
+          ...(await profilePublication({ current: null })),
           isClaimed: true,
           claimedAt: new Date(),
           onboardingCompletedAt: new Date(),

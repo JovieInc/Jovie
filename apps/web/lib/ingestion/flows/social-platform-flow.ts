@@ -18,6 +18,7 @@ import { captureWarning } from '@/lib/error-tracking';
 import { calculateAndStoreFitScore } from '@/lib/fit-scoring';
 import type { SpotifyArtistData } from '@/lib/ingestion/flows/spotify-integration';
 import { buildThemeWithProfileAccent } from '@/lib/profile/profile-theme.server';
+import { profilePublication } from '@/lib/profile/publication';
 import { generateClaimTokenPair } from '@/lib/security/claim-token';
 import { logger } from '@/lib/utils/logger';
 import { evaluateProfileQuality } from './profile-quality-gate';
@@ -281,7 +282,10 @@ export async function createNewSocialProfile(
       genres: spotifyData?.genres ?? null,
       spotifyFollowers: spotifyData?.followerCount ?? null,
       spotifyPopularity: spotifyData?.popularity ?? null,
-      isPublic: qualityResult.isPublic,
+      ...(await profilePublication({
+        current: null,
+        eligible: qualityResult.isPublic,
+      })),
       isVerified: false,
       isFeatured: false,
       marketingOptOut: false,
