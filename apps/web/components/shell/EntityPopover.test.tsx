@@ -49,9 +49,7 @@ afterEach(() => {
 });
 
 function advanceTimers(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
+  act(() => void vi.advanceTimersByTime(ms));
 }
 
 describe('EntityHoverLink', () => {
