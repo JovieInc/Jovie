@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { track } from '@/lib/analytics';
+import { buildSmartLinkPath } from '@/lib/discography/utils';
 import {
   formatShelfReleaseType,
   formatSongReleaseYear,
@@ -46,7 +47,7 @@ export function ProfileSongRows({
         return (
           <a
             key={release.id}
-            href={`/${artistHandle}/${release.slug}`}
+            href={buildSmartLinkPath(artistHandle, release.slug)}
             className='profile-song-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
             onClick={() =>
               track('release_click', {
