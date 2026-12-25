@@ -182,7 +182,14 @@ interface StreamResult {
   readonly stream: ReadableStream<StreamPart>;
 }
 
-const STREAM_METADATA_PARTS = new Set(['stream-start', 'response-metadata']);
+// Opening a text or reasoning block emits no content. Keep it in the
+// bounded prefix so a following provider refusal can still be replayed.
+const STREAM_METADATA_PARTS = new Set([
+  'stream-start',
+  'response-metadata',
+  'text-start',
+  'reasoning-start',
+]);
 // Bound lookahead memory even when a provider floods metadata without content.
 const MAX_LEADING_STREAM_METADATA_PARTS = 16;
 
@@ -244,7 +251,7 @@ async function prepareStreamResult(
         throw new Error('Model stream exceeded its pre-output metadata limit');
       }
       buffered.push(next.value);
-      // Text, reasoning and tool parts commit this provider. Never replay them.
+      // Deltas and tool parts commit this provider. Never replay them.
       if (!metadata) break;
     }
   } catch (error) {
