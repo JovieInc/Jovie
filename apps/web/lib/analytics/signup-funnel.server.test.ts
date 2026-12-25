@@ -51,6 +51,24 @@ describe('recordFunnelStep', () => {
     });
   });
 
+  it('records only coarse browser context alongside the confirmed step', async () => {
+    await recordFunnelStep({
+      funnel: 'fan_subscribe',
+      step: 'confirmed',
+      device: 'Android',
+      inAppBrowser: true,
+    });
+    expect(mocks.trackServerEvent).toHaveBeenCalledWith('funnel_step', {
+      funnel_id: 'fan_subscribe',
+      step: 'confirmed',
+      device: 'Android',
+      in_app_browser: true,
+      cohort: 'unattributed',
+      outcome: 'reached',
+      surface: 'server',
+    });
+  });
+
   it('records sane step timings and drops hostile ones', async () => {
     await recordFunnelStep({
       funnel: 'artist_signup',

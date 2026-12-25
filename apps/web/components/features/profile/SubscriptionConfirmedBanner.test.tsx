@@ -58,6 +58,27 @@ describe('SubscriptionConfirmedBanner', () => {
     expect(sessionStorage.getItem('fan-confirmation:one')).toBe('status');
   });
 
+  it('explains how to replace an expired link without showing success', async () => {
+    const post = vi.fn(async () =>
+      Response.json({ state: 'invalid' }, { status: 400 })
+    );
+    vi.stubGlobal('fetch', post);
+    window.history.replaceState({}, '', '/tim#confirm-updates=expired');
+    render(<SubscriptionConfirmedBanner artistId='expired' />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'One tap to join the list.'
+    );
+    expect(post).not.toHaveBeenCalled();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Sign up again for a new link.'
+    );
+    expect(screen.queryByText('Notifications on!')).toBeNull();
+    expect(sessionStorage.getItem('fan-confirmation:expired')).toBeNull();
+  });
+
   it('handles a link opened in the current tab without requesting confirmation', () => {
     const post = vi.fn();
     vi.stubGlobal('fetch', post);
@@ -116,7 +137,7 @@ describe('SubscriptionConfirmedBanner', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('overlays the confirmation out of flow through auto-dismissal', async () => {
+  it('overlays the confirmation out of flow until manual dismissal', async () => {
     // Regression (JOV-6454): the banner used to render an in-flow spacing
     // wrapper after first paint, pushing the profile down and pulling it
     // back up on dismissal — two layout shifts on the post-subscribe visit.
