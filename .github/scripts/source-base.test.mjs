@@ -472,7 +472,10 @@ test('failed, skipped or missing resolver evidence blocks PR Ready', t => {
   assert.ok(ready.needs.includes('source-base'));
   assert.equal(gate.env.SOURCE_BASE_SHA, sourceBase);
   assert.equal(resolver.outputs.sha, '${{ steps.resolve.outputs.sha }}');
-  assert.equal(resolver.if, undefined);
+  assert.equal(
+    resolver.if,
+    "${{ github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}"
+  );
   assert.equal(resolver.needs, undefined);
   assert.equal(resolver['continue-on-error'], undefined);
   assert.equal(resolveStep['continue-on-error'], undefined);
