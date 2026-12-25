@@ -189,12 +189,13 @@
   transform: translateX(-50%);
 }
 
-/* The fall-off is inside the last visible row, not a long empty panel.
+/* The frame is 322px tall. Fading the last 15% (48px) lands inside the
+   last visible row. A calc() stop is not a legal accent gradient.
    The phone keeps its border all the way round, so it is not masked. */
 .hv3-shot__mac {
   mask-image: linear-gradient(
     180deg,
-    var(--color-accent-blue) calc(100% - 3rem),
+    var(--color-accent-blue) 85%,
     transparent 100%
   );
 }

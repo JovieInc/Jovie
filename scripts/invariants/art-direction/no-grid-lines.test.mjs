@@ -122,11 +122,16 @@ describe('homepage separators fade to black', () => {
     );
   });
 
-  it('lets the hero screens fall off into black at the stage foot', () => {
-    // JOV-16563: the Mac screen and the phone both fade out, no hard edge.
+  it('lets the computer fall off inside the last visible row', () => {
+    // JOV-17979: only the catalog window fades. The phone keeps a hairline
+    // all the way round, so it is not masked.
     assert.match(
       read('chapters.css'),
-      /\.hv3-shot__mac,\s*\.hv3-shot__phone\s*\{\s*mask-image:\s*linear-gradient\(\s*180deg,\s*(?:black|var\(--color-accent-\w+\))\s+\d+%,\s*transparent\s+\d+%\s*\)/
+      /\.hv3-shot__mac\s*\{\s*mask-image:\s*linear-gradient\(\s*180deg,\s*var\(--color-accent-blue\)\s+85%,\s*transparent\s+100%\s*\)/
+    );
+    assert.doesNotMatch(
+      read('chapters.css'),
+      /\.hv3-shot__phone\s*\{[^}]*mask-image/
     );
   });
 
