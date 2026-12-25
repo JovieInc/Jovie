@@ -36,6 +36,41 @@
   justify-content: center;
 }
 
+/* The panel streams in after the media shell. An empty media box leaves
+   the light only as tall as its insets, and the light then grows to its
+   settled size (CLS 0.067 on /product/utm-links at 1440). These are the
+   settled media heights, so the light keeps that size from the first
+   paint. The phone kind already holds its height on the phone window. */
+.marketing-feature-hero[data-hero-kind="panel"]
+  .marketing-feature-hero__media[data-hero-media="utm-links-panel"] {
+  min-height: 556px;
+}
+
+.marketing-feature-hero[data-hero-kind="panel"]
+  .marketing-feature-hero__media[data-hero-media="dsp-links-panel"] {
+  min-height: 244px;
+}
+
+.marketing-feature-hero[data-hero-kind="panel"]
+  .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+  min-height: 210px;
+}
+
+.marketing-feature-hero[data-hero-kind="panel"]
+  .marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
+  min-height: 262px;
+}
+
+.marketing-feature-hero[data-hero-kind="panel"]
+  .marketing-feature-hero__media[data-hero-media="release-scheduling-panel"] {
+  min-height: 280px;
+}
+
+.marketing-feature-hero[data-hero-kind="panel"]
+  .marketing-feature-hero__media[data-hero-media="command-palette-panel"] {
+  min-height: 426px;
+}
+
 .marketing-feature-hero__light {
   position: absolute;
   z-index: -1;
@@ -158,6 +193,36 @@
 
   .marketing-feature-hero__media {
     justify-content: flex-end;
+  }
+
+  .marketing-feature-hero[data-hero-kind="panel"]
+    .marketing-feature-hero__media[data-hero-media="utm-links-panel"] {
+    min-height: 490px;
+  }
+
+  .marketing-feature-hero[data-hero-kind="panel"]
+    .marketing-feature-hero__media[data-hero-media="dsp-links-panel"] {
+    min-height: 365px;
+  }
+
+  .marketing-feature-hero[data-hero-kind="panel"]
+    .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+    min-height: 314px;
+  }
+
+  .marketing-feature-hero[data-hero-kind="panel"]
+    .marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
+    min-height: 392px;
+  }
+
+  .marketing-feature-hero[data-hero-kind="panel"]
+    .marketing-feature-hero__media[data-hero-media="release-scheduling-panel"] {
+    min-height: 392px;
+  }
+
+  .marketing-feature-hero[data-hero-kind="panel"]
+    .marketing-feature-hero__media[data-hero-media="command-palette-panel"] {
+    min-height: 638px;
   }
 
   /* The phone sits on the bottom edge of the first screen. */

@@ -69,7 +69,10 @@ function HeroMedia({
   children: ReactNode;
 }>) {
   return (
-    <div className='marketing-feature-hero__media'>
+    <div
+      className='marketing-feature-hero__media'
+      data-hero-media={mediaTestId}
+    >
       {backdrop ?? (
         <div aria-hidden='true' className='marketing-feature-hero__light' />
       )}
