@@ -141,10 +141,11 @@ test('desktop bundle budgets block Mac-selected merge groups on Linux', () => {
   );
 });
 
-test('either web token source alone gates merge on desktop System B parity', () => {
+test('each web token source alone gates merge on desktop System B parity', () => {
   for (const path of [
     'apps/web/styles/design-system.css',
     'apps/web/styles/system-b-app.css',
+    'apps/web/lib/brand/tokens.ts',
   ]) {
     assert.ok(classifyProductLanes([path]).selectedLanes.includes('mac'), path);
   }
