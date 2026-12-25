@@ -21,6 +21,10 @@ import {
 import {
   created,
   existingTasks,
+  getRenderedTaskIds,
+  getRowMenuItems,
+  openTask,
+  queryTaskRow,
   ShellIndexHarness,
   submitDraft,
 } from './tasks-shell-index-harness';
@@ -220,48 +224,6 @@ function createMockTaskBoardResult(
     }),
     totalCount: tasks.length,
   };
-}
-
-function queryTaskRow(taskId: string) {
-  return screen.queryByTestId(`task-line-row-${taskId}`);
-}
-
-function revealTaskRow(task: TaskView) {
-  if (queryTaskRow(task.id)) return;
-  const doneToggle = screen.queryByRole('button', { name: /^\d+ Done$/ });
-  if (doneToggle && doneToggle.getAttribute('aria-expanded') !== 'true') {
-    fireEvent.click(doneToggle);
-  }
-}
-
-function openTask(task: TaskView = mockTaskTwo) {
-  revealTaskRow(task);
-  const row = queryTaskRow(task.id);
-  if (!row) throw new Error(`Task row ${task.id} is not rendered`);
-  act(() => {
-    fireEvent.click(within(row).getAllByRole('button')[0]!);
-  });
-}
-
-function getRenderedTaskIds() {
-  return screen
-    .queryAllByTestId(/^task-line-row-/)
-    .map(row => row.dataset.testid?.replace('task-line-row-', ''));
-}
-
-function getRowMenuItems(task: TaskView) {
-  revealTaskRow(task);
-  const row = queryTaskRow(task.id);
-  if (!row) return [];
-  return within(row)
-    .queryAllByRole('button')
-    .filter(button => button.dataset.menuItemId)
-    .map(button => ({
-      id: button.dataset.menuItemId,
-      label: button.textContent ?? '',
-      destructive: button.dataset.destructive === 'true',
-      onClick: () => fireEvent.click(button),
-    }));
 }
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
