@@ -2,6 +2,7 @@ import { and, asc, sql as drizzleSql, eq, inArray } from 'drizzle-orm';
 import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import { isFeedbackTurn } from '@/lib/customer-voice/classify';
 import { db } from '@/lib/db';
+import { unwrapPgError } from '@/lib/db/errors';
 import {
   type ChatMessage,
   type ChatTurn,
@@ -425,9 +426,11 @@ export async function reserveChatTurn(input: {
       creatorProfileId: input.creatorProfileId,
     });
   } catch (error) {
+    // Drizzle errors include SQL parameters such as the chat title.
+    const { code, constraint } = unwrapPgError(error);
     logger.error(
       'Failed to ensure chat work record',
-      { conversationId, error },
+      { conversationId, code, constraint },
       'chat/turns'
     );
   }

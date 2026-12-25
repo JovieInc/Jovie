@@ -25,22 +25,7 @@ export async function reserveTaskNumber(
   profileId: string,
   client: DbOrTransaction = db
 ): Promise<number> {
-  const [row] = await client
-    .update(creatorProfiles)
-    .set({
-      nextTaskNumber: drizzleSql`${creatorProfiles.nextTaskNumber} + 1`,
-      updatedAt: new Date(),
-    })
-    .where(eq(creatorProfiles.id, profileId))
-    .returning({
-      taskNumber: drizzleSql<number>`${creatorProfiles.nextTaskNumber} - 1`,
-    });
-
-  if (!row) {
-    throw new Error('Profile not found');
-  }
-
-  return row.taskNumber;
+  return reserveTaskNumbers(profileId, 1, client);
 }
 
 /** Reserves `count` consecutive task numbers and returns the first one. */
@@ -52,7 +37,13 @@ export async function reserveTaskNumbers(
   const [row] = await client
     .update(creatorProfiles)
     .set({
-      nextTaskNumber: drizzleSql`${creatorProfiles.nextTaskNumber} + ${count}`,
+      // The unique index includes deleted tasks. Repair stale counters without
+      // rewinding reservations whose inserts are still in flight.
+      nextTaskNumber: drizzleSql`greatest(
+        ${creatorProfiles.nextTaskNumber},
+        (select max(${tasks.taskNumber}) + 1 from ${tasks}
+          where ${tasks.creatorProfileId} = ${profileId})
+      ) + ${count}`,
       updatedAt: new Date(),
     })
     .where(eq(creatorProfiles.id, profileId))

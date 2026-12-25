@@ -361,7 +361,9 @@ describe('chat turn service', () => {
     hoisted.selectLimitMock.mockResolvedValueOnce([{ id: 'conv-8' }]);
     hoisted.insertReturningMock.mockResolvedValueOnce([insertedTurn]);
     hoisted.ensureChatWorkRecordMock.mockRejectedValueOnce(
-      new Error('tasks table unavailable')
+      new Error('Failed query with private chat parameters', {
+        cause: { code: '23503', constraint: 'tasks_profile_fk' },
+      })
     );
 
     const { reserveChatTurn } = await import('@/lib/chat/turns');
@@ -379,6 +381,17 @@ describe('chat turn service', () => {
 
     expect(result.outcome).toBe('reserved');
     expect(result.conversationId).toBe('conv-8');
+    expect(result).toMatchObject({ turn: insertedTurn });
+    const { logger } = await import('@/lib/utils/logger');
+    expect(logger.error).toHaveBeenCalledWith(
+      'Failed to ensure chat work record',
+      {
+        conversationId: 'conv-8',
+        code: '23503',
+        constraint: 'tasks_profile_fk',
+      },
+      'chat/turns'
+    );
   });
 
   it('falls back to clientTurnId when no clientMessageId is provided', async () => {
