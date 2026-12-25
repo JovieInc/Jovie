@@ -1,0 +1,141 @@
+// @vitest-environment node
+import { PGlite } from '@electric-sql/pglite';
+import { drizzle } from 'drizzle-orm/pglite';
+import { NextRequest } from 'next/server';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { GET, POST } from '@/app/api/notifications/confirm/route';
+import {
+  generateSubscribeConfirmToken,
+  newConfirmationKey,
+} from '@/lib/email/subscribe-confirm-token';
+
+const store = vi.hoisted(() => ({
+  db: null as unknown,
+  step: vi.fn(),
+  sync: vi.fn(),
+}));
+vi.mock('@/lib/db', () => ({
+  get db() {
+    return store.db;
+  },
+}));
+vi.mock('@/lib/analytics/signup-funnel.server', () => ({
+  recordFunnelStep: store.step,
+}));
+vi.mock('@/lib/notifications/domain', () => ({ refreshAudience: vi.fn() }));
+vi.mock('@/lib/notifications/audience-alert-state', () => ({
+  syncAudienceAlertState: store.sync,
+}));
+vi.mock('@/lib/rate-limit', () => ({
+  getClientIP: () => '127.0.0.1',
+  generalLimiter: { limit: async () => ({ success: true }) },
+  createRateLimiter: () => ({ limit: async () => ({ success: true }) }),
+}));
+
+const id = crypto.randomUUID();
+const artist = crypto.randomUUID();
+const key = newConfirmationKey();
+const link = () => generateSubscribeConfirmToken(id, artist, key, 'confirm');
+let client: PGlite;
+beforeAll(async () => {
+  client = new PGlite();
+  await client.exec(`CREATE TABLE notification_subscriptions (
+    id uuid primary key, creator_profile_id uuid, channel text, email text,
+    confirmed_at timestamptz, unsubscribed_at timestamptz, confirmation_token text
+  )`);
+  store.db = drizzle(client);
+}, 30000);
+afterAll(async () => client.close());
+beforeEach(async () => {
+  vi.clearAllMocks();
+  await client.exec('TRUNCATE notification_subscriptions');
+  await client.query(
+    "INSERT INTO notification_subscriptions VALUES ($1,$2,'email','fan@example.invalid',NULL,NULL,$3)",
+    [id, artist, key]
+  );
+});
+async function post(
+  token: string,
+  action = 'confirm',
+  ua = 'Android Instagram'
+) {
+  return POST(
+    new NextRequest('https://example.invalid/api/notifications/confirm', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': ua },
+      body: JSON.stringify({ artist, action, token }),
+    })
+  );
+}
+async function confirmed() {
+  return (
+    await client.query('SELECT confirmed_at FROM notification_subscriptions')
+  ).rows[0];
+}
+it('leaves scanner GETs and status receipts read only', async () => {
+  const request = new NextRequest(
+    'https://example.invalid/api/notifications/confirm?token=' + link()
+  );
+  const response = await GET(request);
+  expect(response.status).toBe(410);
+  expect(await response.text()).toMatch(/sign up again/i);
+  const receipt = generateSubscribeConfirmToken(id, artist, key, 'status');
+  expect(await (await post(receipt, 'status')).json()).toEqual({
+    state: 'pending',
+  });
+  expect((await post(receipt)).status).toBe(400);
+  expect(await confirmed()).toEqual({ confirmed_at: null });
+  expect(store.step).not.toHaveBeenCalled();
+});
+it('rejects expired, altered and wrong-artist links without a write', async () => {
+  const expired = generateSubscribeConfirmToken(
+    id,
+    artist,
+    key,
+    'confirm',
+    Date.now() - 25 * 3600000
+  );
+  for (const token of [
+    expired,
+    link() + '0',
+    generateSubscribeConfirmToken(id, crypto.randomUUID(), key, 'confirm'),
+  ]) {
+    const response = await post(token);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ state: 'invalid' });
+  }
+  expect(await confirmed()).toEqual({ confirmed_at: null });
+});
+it.each([
+  ['Android Instagram', 'Android', true],
+  ['iPhone', 'iPhone', false],
+  ['Mozilla', 'other', false],
+] as const)(
+  'confirms once across browsers and racing taps on %s',
+  async (ua, device, inAppBrowser) => {
+    const token = link();
+    const requests = await Promise.all([
+      post(token, 'confirm', ua),
+      post(token, 'confirm', ua),
+    ]);
+    const first = await requests[0].json();
+    expect(first.state).toBe('confirmed');
+    expect((await requests[1].json()).state).toBe('confirmed');
+    const stamp = await confirmed();
+    expect(stamp).toEqual({ confirmed_at: expect.any(Date) });
+    expect((await post(token)).status).toBe(200);
+    expect(await confirmed()).toEqual(stamp);
+    expect(await (await post(first.receipt, 'status')).json()).toEqual({
+      state: 'confirmed',
+    });
+    expect(store.step).toHaveBeenCalledTimes(1);
+    expect(store.step).toHaveBeenCalledWith({
+      funnel: 'fan_subscribe',
+      step: 'confirmed',
+      cohort: expect.any(String),
+      device,
+      inAppBrowser,
+    });
+    expect(store.sync).toHaveBeenCalledTimes(1);
+  }
+);

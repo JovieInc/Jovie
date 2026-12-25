@@ -75,3 +75,23 @@ export const PhoneWithBackdrop: Story = {
 export const Wide: Story = {
   args: { ...Panel.args, kind: 'wide', title: 'Make your work easy to find.' },
 };
+
+/** Words centred, then the link, the phone, and the places. Live pages do not use this. */
+export const Route: Story = {
+  args: {
+    ...Phone.args,
+    kind: 'route',
+    title: 'Send one link. Fans pick where to listen.',
+    support: 'One address for the release, wherever listeners stream.',
+    routeLink: (
+      <p className='text-sm text-secondary-token'>jov.ie/l/slow-weather</p>
+    ),
+    routePlaces: (
+      <ul className='list-none p-0 text-sm text-secondary-token'>
+        <li>Spotify</li>
+        <li>Apple Music</li>
+        <li>Deezer</li>
+      </ul>
+    ),
+  },
+};

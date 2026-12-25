@@ -12,7 +12,7 @@ const line = (file, body) =>
 describe('parseUnitShardLog', () => {
   it('reads per-file test ms, unmasks values and paths, and stops at the quarantine step', () => {
     const log = [
-      line('t/a.test.ts', '(64 tests) 59ms'),
+      line('t/a.test.ts', '(64 tests) 59ms').replace('jsdom', 'happy-dom'),
       line('t/b.test.tsx', `(66 tests)${E}[33m 3755${E}[2mms`),
       `2026-09-26T07:19:26.95Z    ${E}[32m✓${E}[39m nested test name (20)`,
       line('components/***/Card.test.tsx', '(2 tests) 367***ms'),

@@ -20,11 +20,10 @@ export const LongContentHeadline: Story = {
   args: {
     hero: {
       ...HERO,
-      headline:
-        'Reach every listener who ever opened your profile, on autopilot',
+      headline: 'Turn every visit to your profile into a sign-up you can see',
       subhead:
-        'Jovie notices new music and nearby shows and tells the fans who asked to hear about them, without a campaign to write or a list to export.',
-      primaryCtaLabel: 'Claim Your Profile and turn on notifications',
+        'Listeners enter an email address on your Jovie profile and confirm it with a six-digit code, and you see how many people join.',
+      primaryCtaLabel: 'Claim Your Profile and share the link',
     },
   },
 };

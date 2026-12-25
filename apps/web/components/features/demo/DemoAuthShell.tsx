@@ -81,6 +81,7 @@ function createDemoQueryClient(
     inProgress: 0,
     done: 0,
     cancelled: 0,
+    waitingTaskCount: 0,
     activeTodoCount: 0,
     newActiveTodoCount: 0,
   });

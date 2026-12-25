@@ -62,7 +62,8 @@ export const buildSubscribeSuccessResponse = (
   audienceIdentified: boolean,
   emailDispatched: boolean,
   durationMs: number,
-  pendingConfirmation = false
+  pendingConfirmation = false,
+  confirmationReceipt?: string
 ): NotificationSubscribeDomainResponse => ({
   status: 200,
   audienceIdentified,
@@ -74,7 +75,8 @@ export const buildSubscribeSuccessResponse = (
     emailDispatched,
     durationMs,
     pendingConfirmation,
-    requiresOtp: pendingConfirmation,
+    requiresOtp: false,
+    confirmationReceipt,
   },
 });
 

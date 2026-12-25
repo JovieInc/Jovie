@@ -51,8 +51,9 @@ type Story = StoryObj<typeof meta>;
 export const PartialNoHeader: Story = {
   args: { objectHeader: undefined },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole('tabpanel')).toHaveTextContent(
+    // On mobile the modal portals outside the inert story root.
+    const canvas = within(canvasElement.ownerDocument.body);
+    await expect(await canvas.findByRole('tabpanel')).toHaveTextContent(
       'Details body'
     );
     await expect(canvas.queryByText('Take Me Over')).not.toBeInTheDocument();
@@ -80,7 +81,8 @@ export const LongContentScrollingFacts: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('tabpanel')).toHaveAttribute(
+    const canvas = within(canvasElement.ownerDocument.body);
+    await expect(await canvas.findByRole('tabpanel')).toHaveAttribute(
       'data-scroll-mode',
       'internal'
     );
