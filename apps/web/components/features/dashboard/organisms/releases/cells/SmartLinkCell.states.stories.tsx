@@ -1,6 +1,6 @@
 import { TooltipProvider } from '@jovie/ui';
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import { SmartLinkCell } from './SmartLinkCell';
 
@@ -90,5 +90,24 @@ export const RtlUnlocked: Story = {
     await expect(
       within(canvasElement).getByText('/smart/release-1')
     ).toBeInTheDocument();
+  },
+};
+
+/** A demo release missing its artist segment cannot resolve a copy address. */
+export const CopyError: Story = {
+  args: {
+    release: {
+      ...release,
+      profileId: 'demo-profile',
+      smartLinkPath: '/incomplete',
+    },
+  },
+  decorators: [withCell],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole('button', { name: /Copy smart link/i })
+    );
+    await expect(canvas.getByText('/incomplete')).toBeInTheDocument();
   },
 };
