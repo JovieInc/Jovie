@@ -56,9 +56,9 @@
     "notifications-profile-home": {
       "width": 776,
       "height": 1580,
-      "sourceHash": "67cc2a86fccd8cada593ae77baf548069711af2dfa7503ae89f64bcafd9ac2bd",
+      "sourceHash": "c0afad11117eaa4a813d7e79313a1ad620a44c41746255fb435ea2498be0d22e",
       "specHash": "76915c9932c8f148f29bf74749bfa860bb60f1cf4a49472b1f4d8897bfc0a979",
-      "renderedAt": "2026-12-24T23:46:45.246Z",
+      "renderedAt": "2026-12-25T00:46:33.500Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -83,9 +83,9 @@
     "notifications-release-page": {
       "width": 1108,
       "height": 612,
-      "sourceHash": "77d77a85e0ab24f6029fd8cbc1b715a74aca15b6cb06b3cd5404f5c18bfa195c",
+      "sourceHash": "1b170cb1ef40f90efd8142ae3a16d885673bc28f7db6771c9565db6b0dbaa0a6",
       "specHash": "3e36f717c2c3359666df22201339b9ae79c680db37f26036857d31b21a7d606f",
-      "renderedAt": "2026-12-24T23:46:31.551Z",
+      "renderedAt": "2026-12-25T00:46:19.733Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -110,9 +110,9 @@
     "notifications-signup": {
       "width": 856,
       "height": 1474,
-      "sourceHash": "c11e4caf0395ef1b3a581861bd5c744a82ccea54adfd502e2fbbb8dc5de084e3",
+      "sourceHash": "f17cf7e042f5e07ef99bb6207472c09ad777fd5d0f82bc947457e666b2a4d873",
       "specHash": "bde47adcd76c5d6c08e3c974ad614b5f32d13521580651e77793e7a6e9ddffae",
-      "renderedAt": "2026-12-24T23:46:27.146Z",
+      "renderedAt": "2026-12-25T00:46:15.445Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -187,9 +187,9 @@
     "pay-profile-phone": {
       "width": 776,
       "height": 1580,
-      "sourceHash": "67cc2a86fccd8cada593ae77baf548069711af2dfa7503ae89f64bcafd9ac2bd",
+      "sourceHash": "c0afad11117eaa4a813d7e79313a1ad620a44c41746255fb435ea2498be0d22e",
       "specHash": "76915c9932c8f148f29bf74749bfa860bb60f1cf4a49472b1f4d8897bfc0a979",
-      "renderedAt": "2026-12-24T23:46:58.634Z",
+      "renderedAt": "2026-12-25T00:46:46.931Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
