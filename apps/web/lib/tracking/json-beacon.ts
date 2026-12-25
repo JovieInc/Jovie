@@ -20,7 +20,12 @@ export function postJsonBeacon(
   onError?: () => void
 ): boolean {
   const body = JSON.stringify(payload);
+  // sendBeacon cannot suppress the same-origin Referer on private links.
+  const omitReferrer = new URLSearchParams(globalThis.location?.search).has(
+    'key'
+  );
   const canSendBeacon =
+    !omitReferrer &&
     typeof navigator !== 'undefined' &&
     typeof navigator.sendBeacon === 'function';
 
@@ -46,6 +51,7 @@ export function postJsonBeacon(
         headers: { 'Content-Type': 'application/json' },
         body,
         keepalive: true,
+        ...(omitReferrer ? { referrerPolicy: 'no-referrer' as const } : {}),
       })
     )
     .catch((reason: unknown) => {

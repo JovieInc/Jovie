@@ -55,6 +55,9 @@ describe('smart-link creator schema compatibility', () => {
 
   it('does not select is_claimed when the column is absent', async () => {
     doesColumnExistMock.mockResolvedValue(false);
+    limitMock.mockRejectedValueOnce({
+      cause: { code: '42703', message: 'column "is_claimed" does not exist' },
+    });
     limitMock.mockResolvedValue([
       {
         id: 'creator-1',
@@ -73,7 +76,7 @@ describe('smart-link creator schema compatibility', () => {
       isClaimed: true,
     });
 
-    const selection = selectMock.mock.calls[0]?.[0] as Record<string, unknown>;
+    const selection = selectMock.mock.calls[1]?.[0] as Record<string, unknown>;
     expect(Object.keys(selection)).not.toContain('isClaimed');
     expect(doesColumnExistMock).toHaveBeenCalledWith(
       'creator_profiles',
@@ -103,6 +106,7 @@ describe('smart-link creator schema compatibility', () => {
     });
 
     const selection = selectMock.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(doesColumnExistMock).not.toHaveBeenCalled();
     expect(Object.keys(selection)).toContain('isClaimed');
   });
 
@@ -111,6 +115,12 @@ describe('smart-link creator schema compatibility', () => {
       async (_table: string, column: string) =>
         !['musicbrainz_id', 'youtube_url'].includes(column)
     );
+    limitMock.mockRejectedValueOnce({
+      cause: {
+        code: '42703',
+        message: 'column "musicbrainz_id" does not exist',
+      },
+    });
     limitMock.mockResolvedValue([
       {
         id: 'creator-1',
@@ -132,7 +142,7 @@ describe('smart-link creator schema compatibility', () => {
       musicbrainzId: null,
     });
 
-    const selection = selectMock.mock.calls[0]?.[0] as Record<string, unknown>;
+    const selection = selectMock.mock.calls[1]?.[0] as Record<string, unknown>;
     expect(Object.keys(selection)).not.toContain('musicbrainzId');
     expect(Object.keys(selection)).not.toContain('youtubeUrl');
     expect(Object.keys(selection)).toContain('spotifyUrl');
@@ -140,5 +150,20 @@ describe('smart-link creator schema compatibility', () => {
       'creator_profiles',
       'musicbrainz_id'
     );
+  });
+
+  it.each([
+    ['42703', 'column other_table.settings does not exist'],
+    ['42703', 'column "settings_extra" does not exist'],
+    ['42501', 'column "settings" does not exist'],
+  ])('keeps the original error path for %s %s', async (code, message) => {
+    limitMock.mockRejectedValueOnce({
+      message:
+        'Failed query: select "settings", "is_claimed" from "creator_profiles"',
+      cause: { code, message },
+    });
+    await expect(getCreatorByUsername('dualipa')).resolves.toBeNull();
+    expect(limitMock).toHaveBeenCalledTimes(1);
+    expect(doesColumnExistMock).not.toHaveBeenCalled();
   });
 });

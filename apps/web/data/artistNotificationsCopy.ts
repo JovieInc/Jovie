@@ -26,7 +26,6 @@ export interface ArtistNotificationsLandingCopy {
     }[];
   };
   readonly capture: ArtistProfileCaptureVisualCopy;
-  readonly reactivation: ArtistProfileLandingCopy['reactivation'];
   readonly benefits: {
     readonly headline: string;
     readonly body: string;
@@ -40,13 +39,14 @@ export interface ArtistNotificationsLandingCopy {
 
 export const ARTIST_NOTIFICATIONS_COPY = {
   seo: {
-    title: 'Automatic artist notifications',
+    title: 'Listener email sign-up for artists',
     description:
-      'Turn new music and nearby shows into repeat visits without writing campaigns.',
+      'Let listeners sign up by email on your Jovie profile, and see how many people join.',
   },
   hero: {
-    headline: 'Reach listeners. On autopilot.',
-    subhead: 'Turn new music and nearby shows into repeat visits.',
+    headline: 'Turn profile visits into sign-ups.',
+    subhead:
+      'Listeners leave an email on your Jovie profile. You see how many people join.',
     quietLinkLabel: 'See how it works',
     primaryCtaLabel: 'Claim Your Profile',
     primaryCtaHref: CLAIM_HREF,
@@ -54,47 +54,47 @@ export const ARTIST_NOTIFICATIONS_COPY = {
       {
         id: 'capture',
         kind: 'capture',
-        title: 'Alex visited your profile and opted in for notifications.',
+        title: 'Alex signed up on your profile.',
       },
       {
         id: 'subscribe',
         kind: 'subscribe',
-        title: 'Enable notifications',
+        title: 'Submit',
         detail: 'you@email.com',
       },
       {
         id: 'email',
         kind: 'email',
-        title: 'Alex was emailed: "Quiet Year is out now."',
+        title: 'Alex got a sign-up code by email.',
       },
       {
         id: 'click',
         kind: 'click',
-        title: 'Alex streamed the release on Spotify.',
+        title: 'Alex opened the release on Spotify.',
       },
       {
         id: 'outcome',
         kind: 'outcome',
-        title: 'Alex bought two tickets to your Brooklyn show.',
+        title: 'Alex opened tickets for your Brooklyn show.',
       },
     ],
   },
   capture: {
-    headline: 'Capture every listener.',
+    headline: 'Your audience, counted.',
     subhead:
-      'Turn streams, show traffic, QR scans, and support moments into an audience list Jovie can bring back.',
-    body: 'Notifications only work because capture happens first. Every visit, scan, and support moment can become a reachable audience instead of a dead-end click.',
+      'The Audience screen shows how many people you have and how many joined in the last 30 days.',
+    body: 'Listeners sign up on your profile. You see your audience in Jovie.',
     action: {
       title: 'Get updates',
-      detail: 'New music and nearby shows.',
-      ctaLabel: 'Subscribe',
-      confirmedLabel: 'Notifications Enabled',
+      detail: 'Sign up with your email.',
+      ctaLabel: 'Submit',
+      confirmedLabel: 'You’re on the list',
     },
     notification: {
       appName: 'Jovie',
       timeLabel: 'now',
-      title: 'Automatic artist notifications',
-      detail: 'New music and nearby shows go out without manual blasts.',
+      title: 'Email confirmed',
+      detail: 'The code matched, so the sign-up is complete.',
     },
     audienceRails: [
       [
@@ -133,7 +133,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
         {
           id: 'subscribe-maya-notifications',
           icon: 'subscribe',
-          sentence: 'Maya turned on artist notifications.',
+          sentence: 'Maya signed up on the profile.',
         },
         {
           id: 'spotify-amelia-london',
@@ -165,74 +165,47 @@ export const ARTIST_NOTIFICATIONS_COPY = {
       ],
     ],
   },
-  reactivation: {
-    headline: 'Notify listeners for you.',
-    subhead:
-      'When new music launches or a nearby show is coming up, Jovie brings the right listeners back.',
-    workflow: {
-      columns: ['Trigger', 'Audience', 'Message', 'Destination'],
-      rows: [
-        {
-          id: 'release',
-          trigger: 'New release',
-          audience: 'Listeners who asked for music',
-          message: 'New release alert',
-          destination: 'Latest release page',
-        },
-        {
-          id: 'tour',
-          trigger: 'Nearby show',
-          audience: 'Listeners near the venue',
-          message: 'Nearby show alert',
-          destination: 'Ticket page',
-        },
-      ],
-    },
-    outputs: [],
-  },
   benefits: {
-    headline: 'Bring listeners back when it matters.',
-    body: 'Notifications work when they create a second chance to stream or buy tickets without turning you into a campaign manager.',
+    headline: 'Sign-up sits beside your music.',
+    body: 'Your profile shows your latest release with a Get Updates button. Put its link anywhere you share your music.',
   },
   specWall: {
-    headline: 'The details that make notifications convert.',
+    headline: 'Listeners pick their music service.',
     subhead:
-      'Capture, timing, and routing all matter if you want alerts to bring listeners back.',
+      'Each release that is out gets its own page, with a link to every service Jovie has matched.',
   },
   faq: {
     headline: 'Frequently Asked Questions',
     items: [
       {
-        question: 'How does Jovie bring listeners back?',
+        question: 'How do listeners sign up?',
         answer:
-          'Jovie turns captured audience into repeat visits. When new music launches or a nearby show matters, subscribers get a clean notification that sends them back to the right release or ticket page.',
+          'They tap Get Updates on your profile, enter an email address, and confirm it with a six-digit code.',
       },
       {
-        question: 'What kinds of moments can Jovie turn into notifications?',
+        question: 'Does Jovie send my listeners release or show alerts?',
         answer:
-          'Jovie focuses on the two artist moments most likely to drive action: new music and nearby shows. That keeps the product tuned to the moments listeners are most likely to tap.',
+          'No. Jovie collects sign-ups and shows you your audience. It does not send your listeners release or show alerts.',
       },
       {
-        question: 'Why use Jovie instead of writing newsletters?',
+        question: 'What can I see about my audience?',
         answer:
-          'Because most artists do not want to become campaign operators. Jovie handles the send automatically so you can keep building the audience without writing blasts, formatting newsletters, or timing manual sends.',
+          'You see how many people you have, how many joined in the last 30 days, and how many visitors stayed anonymous.',
       },
       {
-        question: 'Where do listeners land after they click?',
+        question: 'Can I see a listener’s email address?',
         answer:
-          'Clicks go to the destination that fits the moment: the latest release when new music is live, or the relevant ticket page when a nearby show is worth acting on.',
+          'Only if they choose to share it with you. Sharing is off when they sign up, and they can turn it off again later.',
       },
       {
-        question: 'When does it make sense to turn on Artist Presence?',
-        answer:
-          'Use free to capture demand first. Turn on Artist Presence when you want Jovie to start bringing those listeners back automatically when music or show moments happen.',
+        question: 'Do I need a paid plan?',
+        answer: 'No. Email sign-up and the Audience screen are both on Free.',
       },
     ],
   },
   finalCta: {
-    headline: 'Ready to reach your audience?',
-    subhead:
-      'Capture demand on free. Turn on automatic artist notifications with Artist Presence.',
+    headline: 'Give listeners a place to sign up.',
+    subhead: 'Claim your profile and share the link. Email sign-up is on Free.',
     ctaLabel: 'Claim Your Profile',
     signature: 'jov.ie/you',
     ctaHref: CLAIM_HREF,

@@ -128,6 +128,47 @@ describe('MarketingFeatureHero', () => {
     expect(screen.getByTestId('media')).toHaveTextContent('Live rows');
   });
 
+  it('opens the route kind with centred words, then the link, phone and places', () => {
+    render(
+      <MarketingFeatureHero
+        kind='route'
+        headingId='t'
+        owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+        title='Send one link. Fans pick where to listen.'
+        support='One address for the release.'
+        primaryCta={{ href: '/start', label: 'Create a Smart Link' }}
+        mediaTestId='media'
+        routeLink={<p>jov.ie/l/slow-weather</p>}
+        routePlaces={<p>Spotify, Apple Music, Deezer</p>}
+      >
+        <p>Phone</p>
+      </MarketingFeatureHero>
+    );
+    const hero = screen.getByTestId('marketing-section-hero');
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-route');
+    expect(hero.closest('[data-hero-kind]')).toHaveAttribute(
+      'data-hero-kind',
+      'route'
+    );
+    expect(hero.closest('.marketing-feature-layout')).not.toBeNull();
+    const title = within(hero).getByRole('heading', { level: 1 });
+    const link = screen.getByText('jov.ie/l/slow-weather');
+    const phone = screen.getByTestId('media');
+    const places = screen.getByText('Spotify, Apple Music, Deezer');
+    expect(
+      screen.queryByRole('link', { name: 'Create a Smart Link' })
+    ).toBeNull();
+    expect(
+      title.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      link.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      phone.compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('keeps the light origin fixed while the media grows, so it never counts as layout shift', () => {
     const css = readFileSync(
       join(__dirname, 'MarketingFeatureHero.css'),
