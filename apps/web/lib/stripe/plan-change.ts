@@ -681,9 +681,10 @@ export async function getAvailablePlanChanges(customerId: string): Promise<{
       return null;
     }
 
-    // Get all available plans except current (legacy prices excluded)
+    // Never the current plan at another price (legacy prices excluded)
+    const { plan, interval } = currentPriceDetails;
     const availableChanges = Object.values(ACTIVE_PRICE_MAPPINGS)
-      .filter(mapping => mapping.priceId !== currentPriceId)
+      .filter(m => m.plan !== plan || m.interval !== interval)
       .map(mapping => ({
         priceId: mapping.priceId,
         plan: mapping.plan,
@@ -691,10 +692,7 @@ export async function getAvailablePlanChanges(customerId: string): Promise<{
         amount: mapping.amount,
         description: mapping.description,
         isUpgrade: isPlanUpgrade(currentPriceDetails.plan, mapping.plan),
-        isIntervalChange: isIntervalChange(
-          currentPriceDetails.interval,
-          mapping.interval
-        ),
+        isIntervalChange: isIntervalChange(interval, mapping.interval),
       }));
 
     const sortedAvailableChanges = [...availableChanges].sort((a, b) => {

@@ -511,7 +511,10 @@
         "apps/docs/content"
       ],
       "exts": [".ts", ".tsx", ".md", ".mdx"],
-      "allow": []
+      "allow": [
+        "apps/web/data/artistProfileCopy.ts",
+        "apps/web/data/marketing/payPageCopy.ts"
+      ]
     },
     {
       "id": "plan-names",

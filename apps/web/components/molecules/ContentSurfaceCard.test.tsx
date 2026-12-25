@@ -126,7 +126,7 @@ describe('ContentSurfaceCard', () => {
   it('has no axe violations as a plain, labelled section or nested surface', async () => {
     const { container } = render(
       <ContentSurfaceCard as='section' aria-label='Plan summary'>
-        <p>Artist Presence</p>
+        <p>Jovie Pro</p>
         <ContentSurfaceCard surface='nested'>Nested content</ContentSurfaceCard>
       </ContentSurfaceCard>
     );

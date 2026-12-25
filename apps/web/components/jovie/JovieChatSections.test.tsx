@@ -166,7 +166,7 @@ describe('ChatInlineError', () => {
         chatError={{
           type: 'rate_limit',
           message:
-            'You have reached your weekly AI message limit. Upgrade to Artist Presence for 70 messages per week.',
+            'You have reached your weekly AI message limit. Upgrade to Jovie Pro for 70 messages per week.',
         }}
         onRetry={vi.fn()}
         isLoading={false}

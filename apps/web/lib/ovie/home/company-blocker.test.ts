@@ -190,10 +190,9 @@ describe('companyBlocker', () => {
           },
           {
             id: 'offer_checkout',
-            label:
-              'The $12 Pro offer is current and checkout is gated correctly',
+            label: 'The Pro offer is current and checkout is gated correctly',
             owner: 'billing (M2 revenue-path canary, JOV-6439)',
-            nextAction: 'Repair the $12 price option.',
+            nextAction: 'Repair the Pro price option.',
             status: 'green',
           },
         ],

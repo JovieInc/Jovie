@@ -15,7 +15,7 @@ import {
 import { measureWebVitals } from './utils/performance-test-utils';
 
 /**
- * Layout-shift budget for the $12 claim screens (perf class).
+ * Layout-shift budget for the Pro claim screens (perf class).
  *
  * One spec asserts one class (docs/ON_CALL_PROCESS.md): the functional
  * journey lives in claim-checkout.spec.ts and this file holds only the

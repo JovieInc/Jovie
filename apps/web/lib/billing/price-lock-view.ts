@@ -1,5 +1,6 @@
 /** Client-safe price lock view and helpers for client price surfaces. */
 
+import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import type { PricingOption } from '@/lib/queries/usePricingOptionsQuery';
 import type { LockedCheckoutExpectation } from './price-lock-checkout';
 import {
@@ -69,7 +70,7 @@ export function applyPriceLockToOptions<T extends PricingOption>(
     if (!options.some(o => o.plan === 'pro')) continue;
     out.push({
       ...toOption(locked),
-      description: 'Artist Presence',
+      description: PRO_PLAN_DISPLAY_NAME,
       plan: 'pro',
     } as unknown as T);
   }

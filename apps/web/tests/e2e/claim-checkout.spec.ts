@@ -18,6 +18,7 @@ import {
   seedDogfoodArtists,
 } from './helpers/claim-dogfood-fixtures';
 import { ensureUserIsFree } from './helpers/ensure-user-is-free';
+import { PRO_AMOUNT, PRO_AMOUNT_CENTS } from './helpers/pro-offer';
 import {
   createCheckoutSession,
   createSignedStripeWebhook,
@@ -39,7 +40,7 @@ function getClaimCheckoutStripeContext() {
 }
 
 /**
- * $12/month self-serve artist profile (EVENT: Tim, 2026-10-20):
+ * Self-serve Jovie Pro (EVENT: Tim, 2026-10-20):
  * /pricing → /claim → claim start → sign-in → Stripe test checkout →
  * signed webhook → Pro entitlement → claim success state.
  *
@@ -52,7 +53,6 @@ function getClaimCheckoutStripeContext() {
 // The layout-shift budget for /claim and /billing/success lives in
 // claim-checkout-layout.perf.spec.ts and reports as its own check, so a
 // layout regression never turns the revenue canary red (docs/ON_CALL_PROCESS.md).
-
 test.describe('Self-serve artist profile checkout', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -60,7 +60,7 @@ test.describe('Self-serve artist profile checkout', () => {
     await interceptTrackingRoutes(page);
     await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
     const proCard = page.getByTestId('marketing-pricing-plan-pro');
-    await expect(proCard).toContainText('$12');
+    await expect(proCard).toContainText(PRO_AMOUNT);
     await expect(proCard.getByRole('link').first()).toHaveAttribute(
       'href',
       '/claim?plan=pro'
@@ -74,7 +74,7 @@ test.describe('Self-serve artist profile checkout', () => {
     );
   });
 
-  test('claim → test checkout → webhook grants the $12 Pro entitlement', async ({
+  test('claim → test checkout → webhook grants the Pro entitlement', async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -113,7 +113,7 @@ test.describe('Self-serve artist profile checkout', () => {
 
     const session = await stripeClient.checkout.sessions.retrieve(sessionId);
     expect(session.livemode).toBe(false);
-    expect(session.amount_total).toBe(1200);
+    expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
     expect(session.currency).toBe('usd');
     expect(session.success_url).toContain('/billing/success?session_id=');
     expect(session.cancel_url).toMatch(/\/claim\?state=checkout_canceled$/);
@@ -245,7 +245,7 @@ test.describe('Claim checkout dogfood', () => {
     try {
       await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
       const proCard = page.getByTestId('marketing-pricing-plan-pro');
-      await expect(proCard).toContainText('$12');
+      await expect(proCard).toContainText(PRO_AMOUNT);
       await postPricingView(page, acquisitionId);
       await proCard.getByRole('link').first().click();
       await expect(page).toHaveURL(/\/claim\?plan=pro/);
@@ -342,7 +342,7 @@ test.describe('Claim checkout dogfood', () => {
 
       await requestDogfoodClaimVerification(profileId, artist, acquisitionId);
 
-      // $12 Stripe test checkout, paid with Stripe's test PaymentMethod.
+      // Pro Stripe test checkout, paid with Stripe's test PaymentMethod.
       await page.goto('/claim', { waitUntil: 'domcontentloaded' });
       const { sessionId } = await createCheckoutSession(page, priceId, {
         source: 'onboarding',
@@ -350,7 +350,7 @@ test.describe('Claim checkout dogfood', () => {
       });
       const session = await stripeClient.checkout.sessions.retrieve(sessionId);
       expect(session.livemode).toBe(false);
-      expect(session.amount_total).toBe(1200);
+      expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
       const appUserId = session.metadata?.clerk_user_id ?? '';
       // The hosted session is never completed by automation; expire it so the
       // next run gets a fresh one.
@@ -432,7 +432,7 @@ test.describe('Claim checkout dogfood', () => {
       const refundId = rejected.record?.refundId ?? '';
       expect(refundId).toMatch(/^re_/);
       const refund = await stripeClient.refunds.retrieve(refundId);
-      expect(refund.amount).toBe(1200);
+      expect(refund.amount).toBe(PRO_AMOUNT_CENTS);
       const subscription = await stripeClient.subscriptions.retrieve(
         completed.subscriptionId
       );

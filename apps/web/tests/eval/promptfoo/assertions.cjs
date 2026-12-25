@@ -2680,8 +2680,8 @@ function assertPromptContextAccountSummary(output) {
   if (!payload.hasAccountAccessSection) {
     return fail('prompt did not include account access section');
   }
-  if (!/- \*\*Plan:\*\* Artist Presence/i.test(systemPrompt)) {
-    return fail('prompt did not include safe Artist Presence plan summary');
+  if (!/- \*\*Plan:\*\* Jovie Pro/i.test(systemPrompt)) {
+    return fail('prompt did not include safe Jovie Pro plan summary');
   }
   if (!/- \*\*Billing Verification:\*\* verified/i.test(systemPrompt)) {
     return fail('prompt did not include verified billing state');

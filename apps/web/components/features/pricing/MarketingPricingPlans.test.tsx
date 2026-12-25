@@ -70,8 +70,8 @@ describe('MarketingPricingPlans', () => {
         `[data-offer-contract="${ARTIST_VISIBILITY_OFFER_CONTRACT_ID}"]`
       )
     ).not.toBeNull();
-    expect(screen.getByText('Artist Presence')).toBeInTheDocument();
-    expect(screen.getByText('$12')).toBeInTheDocument();
+    expect(screen.getByText('Jovie Pro')).toBeInTheDocument();
+    expect(screen.getByText('$20')).toBeInTheDocument();
     expect(screen.queryByText('Max')).not.toBeInTheDocument();
     expect(screen.queryByText('$149')).not.toBeInTheDocument();
     const proCard = screen.getByTestId('marketing-pricing-plan-pro');

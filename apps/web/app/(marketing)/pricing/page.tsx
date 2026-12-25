@@ -106,7 +106,9 @@ const PRICING_SCHEMA = {
         position: index + 1,
         item: {
           '@type': 'Product',
-          name: `${APP_NAME} ${plan.name}`,
+          name: plan.name.startsWith(APP_NAME)
+            ? plan.name
+            : `${APP_NAME} ${plan.name}`,
           description: plan.body,
           offers: getPublicOfferSchema(plan),
         },

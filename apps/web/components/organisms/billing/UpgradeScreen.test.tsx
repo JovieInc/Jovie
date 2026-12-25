@@ -10,14 +10,14 @@ describe('UpgradeScreen', () => {
         back={<button type='button'>Not Now</button>}
         preview={<figure data-testid='preview'>Page</figure>}
       >
-        <h1>Artist Presence</h1>
+        <h1>Jovie Pro</h1>
       </UpgradeScreen>
     );
 
     const main = screen.getByRole('main');
     expect(main).toHaveAttribute('id', 'main-content');
     expect(main).toHaveClass('min-h-svh');
-    const heading = screen.getByRole('heading', { name: 'Artist Presence' });
+    const heading = screen.getByRole('heading', { name: 'Jovie Pro' });
     const preview = screen.getByTestId('preview');
     expect(
       heading.compareDocumentPosition(preview) &

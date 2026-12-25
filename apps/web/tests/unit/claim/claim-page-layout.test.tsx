@@ -26,7 +26,7 @@ describe('claim page layout', () => {
     expect(String(metadata.title)).not.toContain(APP_NAME);
   });
 
-  it('shows the free profile alongside the Artist Presence price', async () => {
+  it('shows the free profile alongside the Jovie Pro price', async () => {
     await renderClaimPage();
     const free = getPublicPriceClaim('free');
     const pro = getPublicPriceClaim('pro');

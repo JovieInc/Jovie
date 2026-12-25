@@ -288,7 +288,7 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
     render(<CheckoutSuccessPage />);
     expect(
       await screen.findByRole('heading', {
-        name: /you're on artist presence/i,
+        name: /you're on jovie pro/i,
       })
     ).toBeInTheDocument();
   });

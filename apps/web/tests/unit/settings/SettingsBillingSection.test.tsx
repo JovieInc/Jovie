@@ -78,11 +78,11 @@ describe('SettingsBillingSection', () => {
 
     expect(screen.getByText('Free plan')).toBeInTheDocument();
     expect(screen.getByText('Free', { selector: 'span' })).toBeInTheDocument();
-    expect(screen.queryByText(/Artist Presence/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Jovie Pro/)).not.toBeInTheDocument();
   });
 
   it('labels an active trial as a trial with its end date, never Free', () => {
-    // Golden-path cert 2026-10-31 pm: "Artist Presence Trial plan" carried a
+    // Golden-path cert 2026-10-31 pm: "Jovie Pro Trial plan" carried a
     // "Free" badge and no end date.
     billingQueryState.data = {
       isPro: false,
@@ -187,7 +187,7 @@ describe('SettingsBillingSection', () => {
     const manage = screen.getByRole('button', { name: /manage in stripe/i });
     expect(manage).toBe(retry);
     expect(manage).toHaveFocus();
-    expect(screen.getByText('Artist Presence plan')).toBeInTheDocument();
+    expect(screen.getByText('Jovie Pro plan')).toBeInTheDocument();
     expect(screen.getByText('Active')).toBeInTheDocument();
     expect(mutateMock).not.toHaveBeenCalled();
   });
@@ -204,7 +204,7 @@ describe('SettingsBillingSection', () => {
 
     render(<SettingsBillingSection />);
 
-    expect(screen.getByText('Artist Presence plan')).toBeInTheDocument();
+    expect(screen.getByText('Jovie Pro plan')).toBeInTheDocument();
     const activeBadge = screen.getByText('Active');
     // Canonical Badge owns status color: no call-site palette restyle.
     expect(activeBadge).toHaveAttribute('data-variant', 'success');

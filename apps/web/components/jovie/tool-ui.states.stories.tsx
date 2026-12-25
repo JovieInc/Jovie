@@ -56,7 +56,7 @@ const seededPricingOptions: NonNullable<Story['decorators']> = [
           amount: toCents(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd),
           currency: ARTIST_VISIBILITY_OFFER.pro.currency,
           interval: ARTIST_VISIBILITY_OFFER.pro.interval,
-          description: 'Storybook artist presence monthly offer',
+          description: 'Storybook Jovie Pro monthly offer',
         },
       ],
     });

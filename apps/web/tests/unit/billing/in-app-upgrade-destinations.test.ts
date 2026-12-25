@@ -8,7 +8,7 @@ const webRoot = resolve(import.meta.dirname, '../../..');
 // Free-tier upgrade actions must use UpgradeButton instead of this destination.
 const comparisons = new Map([
   ['components/molecules/UpgradeButton.tsx', 1],
-  // Max-only settings must not purchase the lower Artist Presence plan.
+  // Max-only settings must not purchase the lower Jovie Pro plan.
   ['components/molecules/settings/SettingsPlanGateLabel.tsx', 1],
   // Existing billing-portal failure recovery, not a free-plan upgrade CTA.
   ['components/organisms/useUserMenuActions.ts', 1],

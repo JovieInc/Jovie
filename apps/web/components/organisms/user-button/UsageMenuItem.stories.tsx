@@ -239,7 +239,7 @@ export const LongContentUpgradeLabel: Story = {
   args: {
     onUpgrade: fn(),
     upgradeLabel:
-      'Upgrade to Artist Presence for more weekly messages and release drafts',
+      'Upgrade to Jovie Pro for more weekly messages and release drafts',
   },
   decorators: [withUsage({ seed: NEAR_LIMIT_FREE, reply: 'pending' })],
   play: async ({ canvasElement }) => {
@@ -264,7 +264,7 @@ export const LockedFreePlanExhausted: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await expandUsage(canvasElement);
     await expect(
-      canvas.getByRole('button', { name: /upgrade to artist presence/i })
+      canvas.getByRole('button', { name: /upgrade to jovie pro/i })
     ).toBeEnabled();
   },
 };

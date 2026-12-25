@@ -211,7 +211,7 @@ describe('commerce decision projection', () => {
       ...canonicalPrice,
       priceId: 'price_different_fixture',
     };
-    expect(canonicalPrice.amountCents).toBe(1200);
+    expect(canonicalPrice.amountCents).toBe(2000);
     expect(wrongPrice.amountCents).toBe(canonicalPrice.amountCents);
     const snapshot = {
       matrixDigest: hash('matrix-r7'),

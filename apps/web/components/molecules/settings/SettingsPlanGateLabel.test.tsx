@@ -35,14 +35,14 @@ function renderLabel(ui: ReactNode) {
 }
 
 describe('SettingsPlanGateLabel', () => {
-  it('defaults the gated plan label to the canonical Artist Presence name', () => {
+  it('defaults the gated plan label to the canonical Jovie Pro name', () => {
     renderLabel(<SettingsPlanGateLabel />);
 
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     ).toBeEnabled();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     );
     expect(checkout.mutate).toHaveBeenCalledWith(
       { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },
@@ -52,10 +52,10 @@ describe('SettingsPlanGateLabel', () => {
   });
 
   it('respects an explicit plan name override', () => {
-    renderLabel(<SettingsPlanGateLabel planName='Artist Presence Max' />);
+    renderLabel(<SettingsPlanGateLabel planName='Jovie Pro Max' />);
 
     expect(
-      screen.getByRole('link', { name: 'Upgrade to Artist Presence Max' })
+      screen.getByRole('link', { name: 'Upgrade to Jovie Pro Max' })
     ).toBeInTheDocument();
   });
   it('starts checkout from keyboard with settings context and keeps the nudge signal', async () => {
@@ -71,7 +71,7 @@ describe('SettingsPlanGateLabel', () => {
       );
       await user.tab();
       expect(
-        screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+        screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
       ).toHaveFocus();
       await user.keyboard('{Enter}');
       expect(checkout.mutate).toHaveBeenCalledWith(
@@ -84,7 +84,7 @@ describe('SettingsPlanGateLabel', () => {
       );
       expect(checkout.track).toHaveBeenCalledWith('upgrade_nudge_clicked', {
         feature: 'Advanced analytics',
-        plan_required: 'Artist Presence',
+        plan_required: 'Jovie Pro',
       });
     } finally {
       globalThis.history.replaceState({}, '', '/');

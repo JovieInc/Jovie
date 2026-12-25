@@ -23,7 +23,7 @@ export type VisibilityAuditOffer =
 
 /**
  * The audit is a separate one-off Stripe Payment Link at $199. It used to
- * equal the Pro monthly price; since Pro became $12/month (EVENT: Tim,
+ * equal the Pro monthly price; since Pro became a low monthly price (EVENT: Tim,
  * 2026-10-20) it must not follow the subscription price or promise a credit
  * larger than the first month.
  */

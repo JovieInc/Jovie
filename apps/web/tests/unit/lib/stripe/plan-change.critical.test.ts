@@ -692,6 +692,34 @@ describe('@critical plan-change.ts', () => {
       }
     });
 
+    it('never offers the same plan again to someone on an earlier price of it', async () => {
+      const sub = makeSubscription({
+        items: {
+          data: [{ id: 'si_item_1', price: { id: 'price_pro_earlier' } }],
+        },
+      });
+      mockStripeSubscriptions.list.mockResolvedValue({ data: [sub] });
+      mockGetPriceMappingDetails.mockReturnValue({
+        priceId: 'price_pro_earlier',
+        plan: 'pro',
+        interval: 'month',
+        amount: 1200,
+        currency: 'usd',
+        description: 'Jovie Pro',
+        legacy: true,
+      });
+
+      const result = await getAvailablePlanChanges('cus_pro');
+
+      expect(result!.currentPriceId).toBe('price_pro_earlier');
+      expect(result!.availableChanges.length).toBeGreaterThan(0);
+      expect(
+        result!.availableChanges.find(
+          c => c.plan === 'pro' && c.interval === 'month'
+        )
+      ).toBeUndefined();
+    });
+
     it('returns null when subscription has no price ID', async () => {
       const sub = makeSubscription({
         items: { data: [{ id: 'si_item_1', price: {} }] },

@@ -158,7 +158,7 @@ describe('OnboardingCheckoutClient', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Artist Presence' })
+      screen.getByRole('heading', { level: 1, name: 'Jovie Pro' })
     ).toBeInTheDocument();
     expect(screen.getByText('$12')).toBeInTheDocument();
     expect(screen.getByText('a month')).toBeInTheDocument();
@@ -420,7 +420,7 @@ describe('OnboardingCheckoutClient', () => {
   it('says the artist is already on the plan instead of selling it', () => {
     render(<OnboardingCheckoutClient {...defaultProps} alreadyOnPlan />);
     expect(
-      screen.getByRole('heading', { name: "You're on Artist Presence" })
+      screen.getByRole('heading', { name: "You're on Jovie Pro" })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute(
       'href',

@@ -156,7 +156,7 @@ describe('tasks entitlement gate', () => {
     await expect(requireTasksWorkspaceAccess()).rejects.toMatchObject({
       name: 'TasksUpgradeRequiredError',
       code: 'TASKS_WORKSPACE_LOCKED',
-      message: 'Tasks requires an Artist Presence plan.',
+      message: 'Tasks requires a Jovie Pro plan.',
     });
     await expect(requireReleasePlanGenerationAccess()).rejects.toMatchObject({
       name: 'TasksUpgradeRequiredError',

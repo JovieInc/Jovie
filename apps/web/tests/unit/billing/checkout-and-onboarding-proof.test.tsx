@@ -180,7 +180,7 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
 
     expect(await screen.findByText(PROOF_PENDING_TERMS)).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: "You're on Artist Presence" })
+      screen.getByRole('heading', { name: "You're on Jovie Pro" })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: /live/i })

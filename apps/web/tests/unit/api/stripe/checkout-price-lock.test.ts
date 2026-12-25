@@ -101,7 +101,7 @@ describe('POST /api/stripe/checkout price lock', () => {
             amount: 1200,
             currency: 'usd',
             interval: 'month',
-            description: 'Artist Presence',
+            description: 'Jovie Pro',
           }
         : null
     );

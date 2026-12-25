@@ -220,18 +220,18 @@ describe('ChatUploadManifest', () => {
     expect(screen.queryByText('-25%')).not.toBeInTheDocument();
   });
 
-  it('names the canonical Artist Presence plan on the locked-files pay gate', () => {
+  it('names the canonical Jovie Pro plan on the locked-files pay gate', () => {
     renderManifest({ lockedCount: 2, isPro: false });
 
     expect(screen.getByText('2 files locked')).toBeInTheDocument();
     expect(
-      screen.getByText('Upgrade to Artist Presence for unlimited file uploads')
+      screen.getByText('Upgrade to Jovie Pro for unlimited file uploads')
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     ).toBeEnabled();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     );
     expect(checkout.mutate).toHaveBeenCalledWith(
       { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },
@@ -370,7 +370,7 @@ describe('ChatUploadManifest', () => {
   it('does not offer another subscription for paid users with locked files', () => {
     renderManifest({ lockedCount: 2, isPro: true });
     expect(
-      screen.queryByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.queryByRole('button', { name: 'Upgrade to Jovie Pro' })
     ).not.toBeInTheDocument();
     expect(checkout.mutate).not.toHaveBeenCalled();
   });

@@ -299,7 +299,7 @@ describe('price lock guard: every person-facing path answers the locked price', 
       amount: 1900,
       currency: 'usd',
       interval: 'month',
-      description: 'Artist Presence',
+      description: 'Jovie Pro',
       plan: 'pro',
     },
   ];

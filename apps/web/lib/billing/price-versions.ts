@@ -17,8 +17,16 @@ export const PRICE_VERSIONS: readonly PriceVersion[] = [
     currency: 'usd',
     introducedOn: '2026-10-20',
   },
+  {
+    id: 'pro-2026-12-25-m20',
+    plan: 'pro',
+    monthlyUsd: 20,
+    yearlyUsd: null,
+    currency: 'usd',
+    introducedOn: '2026-12-25',
+  },
 ];
-export const CURRENT_PRICE_VERSION_ID = 'pro-2026-10-20-m12';
+export const CURRENT_PRICE_VERSION_ID = 'pro-2026-12-25-m20';
 export type PriceLockSource =
   | 'signup'
   | 'waitlist'

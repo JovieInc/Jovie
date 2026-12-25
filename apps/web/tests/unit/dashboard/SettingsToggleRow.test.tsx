@@ -93,7 +93,7 @@ describe('SettingsToggleRow', () => {
     ).toBeDisabled();
   });
 
-  it('names the canonical Artist Presence plan on a gated row', () => {
+  it('names the canonical Jovie Pro plan on a gated row', () => {
     render(
       <TooltipProvider>
         <SettingsToggleRow
@@ -105,10 +105,10 @@ describe('SettingsToggleRow', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     ).toBeEnabled();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     );
     expect(checkout.mutate).toHaveBeenCalledWith(
       { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },

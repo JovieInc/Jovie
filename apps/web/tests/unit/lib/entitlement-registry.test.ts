@@ -231,7 +231,7 @@ describe('Entitlement Registry Consistency', () => {
 
   it('plans with yearly pricing offer a discount', () => {
     expect(ENTITLEMENT_REGISTRY.pro.marketing.price).toEqual({
-      monthly: 12,
+      monthly: 20,
       yearly: null,
     });
 
@@ -261,7 +261,7 @@ describe('Entitlement Registry Consistency', () => {
     expect(getLimit('max', 'aiRetouchDailyLimit')).toBe(50);
     expect(getLimit('unknown', 'aiRetouchDailyLimit')).toBeNull();
 
-    expect(getPlanDisplayName('founding')).toBe('Artist Presence');
+    expect(getPlanDisplayName('founding')).toBe('Jovie Pro');
     expect(getPlanDisplayName('growth')).toBe('Max');
     expect(getPlanDisplayName(null)).toBe('Free');
   });

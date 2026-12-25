@@ -262,7 +262,7 @@ describe('ToolPartsRenderer locked tool output', () => {
     ).toBeInTheDocument();
   });
 
-  it('falls back to the canonical Artist Presence plan when plan_required is absent', () => {
+  it('falls back to the canonical Jovie Pro plan when plan_required is absent', () => {
     render(
       <ToolPartsRenderer
         variant='chat'
@@ -284,7 +284,7 @@ describe('ToolPartsRenderer locked tool output', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     ).toBeInTheDocument();
   });
 });

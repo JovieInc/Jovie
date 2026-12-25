@@ -113,12 +113,8 @@ describe('PricingComparisonChart', () => {
     );
 
     expect(within(desktopTable).getByText('Free')).toBeInTheDocument();
-    expect(
-      within(desktopTable).getByText('Artist Presence')
-    ).toBeInTheDocument();
-    expect(
-      within(mobileTable).getByText('Artist Presence')
-    ).toBeInTheDocument();
+    expect(within(desktopTable).getByText('Jovie Pro')).toBeInTheDocument();
+    expect(within(mobileTable).getByText('Jovie Pro')).toBeInTheDocument();
     const included = (plan: 'free' | 'pro') =>
       PUBLIC_ROWS.filter(feature => feature[plan] === true).length;
     expect(within(desktopTable).getAllByText('Included')).toHaveLength(
@@ -137,7 +133,7 @@ describe('PricingComparisonChart', () => {
       screen.queryByRole('switch', { name: 'Toggle Annual Billing' })
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Save ~20%')).not.toBeInTheDocument();
-    expect(within(desktopTable).getByText('$12')).toBeInTheDocument();
+    expect(within(desktopTable).getByText('$20')).toBeInTheDocument();
     expect(within(desktopTable).getByText('/mo')).toBeInTheDocument();
     expect(screen.queryByText('Max')).not.toBeInTheDocument();
     expect(screen.queryByText('$149')).not.toBeInTheDocument();
@@ -167,7 +163,7 @@ describe('PricingComparisonChart', () => {
     );
     expect(options.map(option => option.textContent)).toEqual([
       'Free - $0',
-      'Artist Presence - $12/mo',
+      'Jovie Pro - $20/mo',
     ]);
     await user.keyboard('{Escape}');
     expect(selector).toHaveFocus();
@@ -177,18 +173,14 @@ describe('PricingComparisonChart', () => {
     await waitFor(() =>
       expect(screen.getByRole('option', { name: /Free/ })).toHaveFocus()
     );
-    await user.keyboard('a');
+    await user.keyboard('j');
     await waitFor(() =>
-      expect(
-        screen.getByRole('option', { name: /Artist Presence/ })
-      ).toHaveFocus()
+      expect(screen.getByRole('option', { name: /Jovie Pro/ })).toHaveFocus()
     );
     await user.keyboard('{Enter}');
-    expect(selector).toHaveTextContent('Artist Presence');
-    expect(
-      within(mobileTable).getByText('Artist Presence')
-    ).toBeInTheDocument();
-    expect(within(mobileTable).getByText('$12')).toBeInTheDocument();
+    expect(selector).toHaveTextContent('Jovie Pro');
+    expect(within(mobileTable).getByText('Jovie Pro')).toBeInTheDocument();
+    expect(within(mobileTable).getByText('$20')).toBeInTheDocument();
     expect(within(mobileTable).getByText('/mo')).toBeInTheDocument();
     expect(
       within(mobileTable).getAllByText('Unlimited').length

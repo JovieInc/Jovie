@@ -145,10 +145,10 @@ export function fakeProdCertFetch(): typeof fetch {
         JSON.stringify({
           pricingOptions: [
             {
-              description: 'Artist Presence',
+              description: 'Jovie Pro',
               interval: 'month',
               priceId: 'price_live_12',
-              amount: 1200,
+              amount: 2000,
               currency: 'usd',
             },
           ],

@@ -65,9 +65,9 @@ describe('buildLockedToolResult', () => {
       ENTITLEMENT_REGISTRY.pro.marketing.displayName
     );
     expect(result.reason).toContain('canGenerateAlbumArt');
-    expect(result.reason).toContain('Artist Presence');
-    expect(result.upgrade_cta).toContain('Artist Presence');
-    expect(result.summary).toContain('Artist Presence');
+    expect(result.reason).toContain('Jovie Pro');
+    expect(result.upgrade_cta).toContain('Jovie Pro');
+    expect(result.summary).toContain('Jovie Pro');
   });
 });
 

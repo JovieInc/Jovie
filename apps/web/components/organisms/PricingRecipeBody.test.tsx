@@ -63,10 +63,10 @@ describe('PricingRecipeBody', () => {
     expect(screen.queryByText('Max')).toBeNull();
     expect(screen.queryByText('$149')).toBeNull();
     expect(screen.getByTestId('marketing-pricing-plan-pro')).toHaveTextContent(
-      '$12'
+      '$20'
     );
     expect(
-      screen.getAllByRole('link', { name: 'Start Artist Presence, $12/mo' })[0]
+      screen.getAllByRole('link', { name: 'Start Jovie Pro, $20/mo' })[0]
     ).toHaveAttribute('href', '/claim?plan=pro');
     expect(
       container.querySelector(
@@ -94,7 +94,7 @@ describe('PricingRecipeBody', () => {
     const items = schema.mainEntity?.itemListElement ?? [];
     expect(items.map(item => item.item?.name)).toEqual([
       'Jovie Free',
-      'Jovie Artist Presence',
+      'Jovie Pro',
       'Jovie Enterprise',
     ]);
     expect(items[1]?.item?.offers?.availability).toBe(
@@ -205,7 +205,7 @@ describe('PricingRecipeBody', () => {
     expect(within(finalSection).getAllByRole('link')).toHaveLength(1);
     expect(
       within(finalSection).getByRole('link', {
-        name: 'Start Artist Presence, $12/mo',
+        name: 'Start Jovie Pro, $20/mo',
       })
     ).toHaveAttribute('href', '/claim?plan=pro');
     expect(screen.queryByRole('link', { name: 'Contact sales' })).toBeNull();
@@ -292,7 +292,7 @@ describe('PricingRecipeBody', () => {
 
     expect(proPlan).toBeDefined();
     expect(proCard).not.toBeNull();
-    expect(proCard?.textContent).toContain('Artist Presence');
+    expect(proCard?.textContent).toContain('Jovie Pro');
     expect(proPlan?.price).toBeDefined();
     expect(proCard?.textContent).toContain(proPlan?.price ?? '');
     expect(proCard?.textContent).toContain('/mo');

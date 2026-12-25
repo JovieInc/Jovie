@@ -22,7 +22,7 @@ describe('UpgradeConfirmation', () => {
     const { container } = render(
       <UpgradeConfirmation
         kind='success'
-        title="You're on Artist Presence"
+        title="You're on Jovie Pro"
         subtitle='Countdown pages and full numbers are on.'
         primary={{ label: 'Open Countdown Page', href: '/ivo/next' }}
         secondary={{ label: 'Open Page', href: '/ivo' }}
@@ -38,7 +38,7 @@ describe('UpgradeConfirmation', () => {
 
     expect(screen.getByTestId('checkout-success-paid')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: "You're on Artist Presence" })
+      screen.getByRole('heading', { name: "You're on Jovie Pro" })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Open Countdown Page' })

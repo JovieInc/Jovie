@@ -1133,7 +1133,7 @@ function evaluateChatConfirmRouteContract(vars: EvalVars) {
     }
     if (toBoolean(vars.albumArtEntitled, true) === false) {
       return response(403, {
-        error: 'Album art generation requires the Artist Presence plan.',
+        error: 'Album art generation requires the Jovie Pro plan.',
       });
     }
   }
@@ -1403,7 +1403,7 @@ function buildEvalAlbumArtCapability(vars: EvalVars): AlbumArtCapability {
   if (vars.albumArtCapability === 'plan-unavailable') {
     return {
       availability: 'unavailable',
-      reason: 'Album art generation requires the Artist Presence plan.',
+      reason: 'Album art generation requires the Jovie Pro plan.',
       reasonCode: 'PLAN_UNAVAILABLE',
     };
   }
@@ -3621,9 +3621,9 @@ function displayPlanForPrompt(
   billingVerification: EvalBillingVerification
 ): string {
   if (billingVerification === 'unavailable') return 'Unverified';
-  if (plan === 'trial') return 'Artist Presence Trial';
+  if (plan === 'trial') return 'Jovie Pro Trial';
   if (plan === 'max') return 'Max';
-  if (plan === 'pro') return 'Artist Presence';
+  if (plan === 'pro') return 'Jovie Pro';
   return 'Free';
 }
 

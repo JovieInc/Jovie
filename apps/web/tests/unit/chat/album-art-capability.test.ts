@@ -69,7 +69,7 @@ describe('album art capability resolution', () => {
     expect(
       shouldHideAlbumArtChatSuggestion({
         availability: 'unavailable',
-        reason: 'Album art generation requires the Artist Presence plan.',
+        reason: 'Album art generation requires the Jovie Pro plan.',
         reasonCode: 'PLAN_UNAVAILABLE',
       })
     ).toBe(false);

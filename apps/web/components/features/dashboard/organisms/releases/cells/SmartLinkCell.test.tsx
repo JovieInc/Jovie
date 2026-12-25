@@ -28,16 +28,16 @@ const baseRelease: ReleaseViewModel = {
 };
 
 describe('SmartLinkCell', () => {
-  it('names the canonical Artist Presence plan on the locked upsell', () => {
+  it('names the canonical Jovie Pro plan on the locked upsell', () => {
     render(<SmartLinkCell release={baseRelease} locked />);
 
     expect(screen.getByTestId('smart-link-locked-release-1')).toHaveAttribute(
       'title',
-      'Upgrade to Artist Presence to unlock this smart link'
+      'Upgrade to Jovie Pro to unlock this smart link'
     );
   });
 
-  it('names the canonical Artist Presence plan on the scheduled upsell', () => {
+  it('names the canonical Jovie Pro plan on the scheduled upsell', () => {
     render(
       <SmartLinkCell
         release={{ ...baseRelease, status: 'scheduled' }}
@@ -48,7 +48,7 @@ describe('SmartLinkCell', () => {
 
     expect(screen.getByTestId('smart-link-locked-release-1')).toHaveAttribute(
       'title',
-      'Smart link goes live on release day. Upgrade to Artist Presence for pre-release pages.'
+      'Smart link goes live on release day. Upgrade to Jovie Pro for pre-release pages.'
     );
   });
 

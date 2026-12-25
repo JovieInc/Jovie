@@ -1,6 +1,6 @@
 {
   "file": "apps/web/app/(marketing)/pricing/page.tsx",
-  "sha256": "a43655ec9d73eda1a8b460bd8993d43aa826f72288180aa6d3defe11fed3501b",
-  "at": "2026-12-23T04:14:11.370Z",
-  "ref": "JOV-17938: /pricing two cards (paid accented, roster line), no hero CTAs, no hard lines, sentence-case headings; verified local dark render at 390 and 1440 plus PricingRecipeBody/MarketingPricingPlans unit tests"
+  "sha256": "83bc8c73f50ef879bd577fb9aa15d10b3b8db96bcdb423c18604bdfa9ddc15f0",
+  "at": "2026-12-25T22:17:17.566Z",
+  "ref": "JOV-9709: plan name and price text only, no layout or style change; server-rendered /pricing read on a dev build (Jovie Pro, 20 USD, structured data name); browser captures follow in this PR's visual review"
 }

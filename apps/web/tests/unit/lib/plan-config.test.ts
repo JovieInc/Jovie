@@ -221,7 +221,7 @@ describe('Plan Configuration (Entitlement Registry)', () => {
 
     it('returns correct display names', () => {
       expect(getPlanDisplayName('free')).toBe('Free');
-      expect(getPlanDisplayName('pro')).toBe('Artist Presence');
+      expect(getPlanDisplayName('pro')).toBe('Jovie Pro');
       expect(getPlanDisplayName('max')).toBe('Max');
     });
 

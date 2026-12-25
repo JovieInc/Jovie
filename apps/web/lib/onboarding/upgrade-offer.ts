@@ -10,7 +10,7 @@ import {
 } from '@/lib/server-analytics';
 
 /**
- * Server-side state for the Artist Presence ($199/mo) upgrade offer shown once
+ * Server-side state for the Jovie Pro ($199/mo) upgrade offer shown once
  * per claimed artist after their first profile claim during onboarding
  * (JOV-6675). Receipts persist in the append-only server funnel ledger
  * (JOV-6459) keyed by creator_profile, so the seen/accepted/dismissed state

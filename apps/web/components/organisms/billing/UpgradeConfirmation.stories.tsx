@@ -20,7 +20,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     kind: 'success',
-    title: "You're on Artist Presence",
+    title: "You're on Jovie Pro",
     subtitle: 'Countdown pages and full numbers are on.',
     primary: {
       label: 'Open Countdown Page',

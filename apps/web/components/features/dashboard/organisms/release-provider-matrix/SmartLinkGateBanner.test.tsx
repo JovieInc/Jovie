@@ -70,19 +70,15 @@ describe('SmartLinkGateBanner certificate', () => {
     await expectNoA11yViolations(container);
 
     await user.click(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     );
     expect(mocks.onUpgrade).toHaveBeenCalledTimes(1);
   });
 
   it.each<[NudgeState, string, string]>([
-    [
-      'trial_late',
-      '1 upcoming release after your trial',
-      'Lock in Artist Presence',
-    ],
-    ['recently_lapsed', '1 upcoming release', 'Reclaim Artist Presence'],
-    ['stale_lapsed', '1 upcoming release', 'Get Artist Presence'],
+    ['trial_late', '1 upcoming release after your trial', 'Lock in Jovie Pro'],
+    ['recently_lapsed', '1 upcoming release', 'Reclaim Jovie Pro'],
+    ['stale_lapsed', '1 upcoming release', 'Get Jovie Pro'],
   ])('adapts the copy for %s', async (state, headline, cta) => {
     mocks.nudgeState = state;
     const { container } = render(

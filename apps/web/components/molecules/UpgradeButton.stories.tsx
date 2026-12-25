@@ -52,7 +52,7 @@ export const DefaultPriceCheckout: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const button = await canvas.findByRole('button', {
-      name: 'Upgrade to Artist Presence',
+      name: 'Upgrade to Jovie Pro',
     });
     await userEvent.click(button);
     await expect(
@@ -139,8 +139,7 @@ export const OfflineCheckout: Story = {
 
 export const LongContentLabel: Story = {
   args: {
-    children:
-      'Upgrade to Artist Presence and unlock every fan notification channel',
+    children: 'Upgrade to Jovie Pro and unlock every fan notification channel',
   },
   render: args => (
     <div className='w-64'>
@@ -165,7 +164,7 @@ export const ComposedButton: Story = {
     asChild: true,
     children: (
       <Button type='button' variant='secondary'>
-        Upgrade to Artist Presence
+        Upgrade to Jovie Pro
       </Button>
     ),
   },

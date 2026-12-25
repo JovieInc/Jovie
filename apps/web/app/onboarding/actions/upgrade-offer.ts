@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * Record the artist's decision on the one-time Artist Presence upgrade offer
+ * Record the artist's decision on the one-time Jovie Pro upgrade offer
  * (JOV-6675). Called from the onboarding checkout client when the artist
  * accepts (starts checkout) or dismisses (continues free). The receipt is the
  * server-side funnel step that makes the offer once-only.

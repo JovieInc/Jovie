@@ -16,7 +16,7 @@
         "status": "complete",
         "payment_status": "paid",
         "currency": "usd",
-        "amount_total": 1200,
+        "amount_total": 2000,
         "customer": "cus_test_artist_profile",
         "subscription": "sub_test_artist_profile_12",
         "livemode": false,
@@ -49,11 +49,11 @@
           "current_period_start": 1792540800,
           "current_period_end": 1795219200,
           "price": {
-            "id": "price_test_artist_profile_12",
+            "id": "price_test_jovie_pro",
             "object": "price",
             "active": true,
             "currency": "usd",
-            "unit_amount": 1200,
+            "unit_amount": 2000,
             "type": "recurring",
             "recurring": {
               "interval": "month",

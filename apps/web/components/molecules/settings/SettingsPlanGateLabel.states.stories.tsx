@@ -64,7 +64,7 @@ export const PartialNoFeatureContext: Story = {
 /** Long content: a long plan name and feature context. */
 export const LongContentPlanName: Story = {
   args: {
-    planName: 'Artist Presence Max with Label Services',
+    planName: 'Jovie Pro Max with Label Services',
     featureContext: 'Double opt-in confirmation for every fan email list',
   },
 };

@@ -30,14 +30,14 @@ describe('proof-to-claim funnel contract (JOV-6440)', () => {
     expect(isProofProfileHandle(null)).toBe(false);
   });
 
-  it('locks Artist Presence at $12/mo', () => {
+  it('locks Jovie Pro at $20/mo', () => {
     expect(getProofClaimOffer()).toEqual({
-      product: 'Artist Presence',
-      monthlyUsd: 12,
+      product: 'Jovie Pro',
+      monthlyUsd: 20,
       currency: 'usd',
       interval: 'month',
     });
-    expect(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd).toBe(12);
+    expect(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd).toBe(20);
   });
 
   it('routes the open door through the same qualify chat before Pro', () => {
@@ -53,7 +53,7 @@ describe('proof-to-claim funnel contract (JOV-6440)', () => {
     expect(href).not.toContain('/tim/claim');
     expect(resolveProofClaimCta().label).toBe('Get yours');
     expect(resolveProofClaimCta().limited).toBe(false);
-    expect(resolveProofClaimCta().note).toContain('$12/mo');
+    expect(resolveProofClaimCta().note).toContain('$20/mo');
   });
 
   it('keeps funnel event names stable and queryable', () => {

@@ -87,7 +87,7 @@ describe('ChatUsageAlert', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/14 of 15 weekly messages/)).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     ).toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ describe('ChatUsageAlert', () => {
     const { container } = render(<ChatUsageAlert />);
 
     await user.click(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     );
 
     expect(mockUpgrade).toHaveBeenCalledTimes(1);

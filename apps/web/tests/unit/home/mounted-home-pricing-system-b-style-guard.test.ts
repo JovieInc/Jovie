@@ -110,7 +110,7 @@ describe('mounted homepage pricing System B source contract', () => {
 
     // Canonical plan naming (JOV-7809): the mounted homepage names Artist
     // Presence, never the retired Artist Visibility Pro label.
-    expect(source).toContain('Artist Presence');
+    expect(source).toContain('Jovie Pro');
     expect(source).not.toContain('Artist Visibility Pro');
   });
 

@@ -52,7 +52,7 @@ export const LongContent: Story = {
       <>
         <h1 className='text-2xl font-medium tracking-tight text-primary-token'>
           {
-            "You're on Artist Presence, Ivo Lindqvist and the Midnight Harbour Lights Orchestra"
+            "You're on Jovie Pro, Ivo Lindqvist and the Midnight Harbour Lights Orchestra"
           }
         </h1>
         <p className='mt-2 text-sm text-secondary-token'>

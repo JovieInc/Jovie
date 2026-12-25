@@ -27,11 +27,15 @@ export function expectOk({ response, body }, what) {
   if (ERROR_TEXT.test(body.slice(0, 200_000)))
     throw new Error(`${what}: error text rendered`);
 }
-/** Canonical Pro offer truth (apps/web/lib/config/plan-prices.ts). */
-const PRO_OFFER = Object.freeze({
-  displayName: 'Artist Presence',
-  monthlyUsd: 12,
-  amountCents: 1200,
+/**
+ * Canonical Pro offer truth, mirrored from apps/web/lib/config/plan-prices.ts
+ * (sparse probe jobs do not check that file out; the unit test keeps the two in
+ * step).
+ */
+export const PRO_OFFER = Object.freeze({
+  displayName: 'Jovie Pro',
+  monthlyUsd: 20,
+  amountCents: 2000,
   interval: 'month',
 });
 /**

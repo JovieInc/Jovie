@@ -72,7 +72,7 @@ describe('TasksUpgradeInterstitial certificate', () => {
       screen.getByText(`Upgrade to track the tasks for ${title} in one place.`)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

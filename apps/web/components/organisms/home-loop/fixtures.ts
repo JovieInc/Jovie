@@ -127,7 +127,7 @@ export const HOME_LOOP_FIXTURE_DONE: readonly HomeLoopDoneItem[] = [
 ];
 
 const BUSY_TITLES = [
-  'Checkout for the $12 plan',
+  'Checkout for the Pro plan',
   'Claim guard for large artists',
   'Merge-queue startup guard',
   'Lanes pytest sharding',
