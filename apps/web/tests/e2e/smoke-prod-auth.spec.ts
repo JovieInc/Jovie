@@ -1,7 +1,5 @@
 import { Buffer } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import {
   type APIRequestContext,
   expect,
@@ -109,8 +107,6 @@ recordCertCapabilities({
   chat: ['composer-ready', 'first-reply'],
   checkout: ['checkout-entry-renders', 'fresh-user-checkout-entry'],
 });
-/** Saved signed-in session for the chat cert test (serial same-worker). */
-let signedInStatePath: string | null = null;
 
 /** Run tag shared by the fresh-user address and the edit-readback marker. */
 function runTag(): string {
@@ -632,10 +628,9 @@ async function logWarmFirstDashboardReady(page: Page, expectedOrigin: string) {
 }
 
 test.describe('Production Auth Smoke @production-smoke', () => {
-  // Keep sign-in and authenticated navigation in one browser session. Requesting
-  // another Better Auth OTP can invalidate the prior code, so future checks must
-  // extend this flow instead of creating a second authenticated test.
-  test.describe.configure({ mode: 'serial' });
+  // Each identity signs in independently. Keep them ordered, but never replay
+  // a passing dashboard walk on signup retries against the same IP quota.
+  test.describe.configure({ mode: 'default' });
   test.setTimeout(180_000);
 
   test.beforeEach(async ({ context }, testInfo) => {
@@ -1053,12 +1048,9 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     if (performanceAuthStatePath) {
       await page.context().storageState({ path: performanceAuthStatePath });
     }
-    // The returning-creator checks reuse this session without another OTP.
-    signedInStatePath = join(tmpdir(), `prodcert-signed-in-${runTag()}.json`);
-    await page.context().storageState({ path: signedInStatePath });
   });
 
-  // JOV-9625 outcome rework: the chat certification is its own serial test
+  // JOV-9625 outcome rework: the chat certification is its own test
   // so the exact-build perf lane can run the returning-creator sign-in
   // without waiting for a chat turn from the separate chat-health identity.
   test('chat cert: first reply is a real assistant reply', async ({
