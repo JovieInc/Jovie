@@ -745,6 +745,12 @@ const nextConfig = {
     NEXT_PUBLIC_SENTRY_RELEASE: sentryRelease || '',
     // Distinct from NODE_ENV. Release gates filter environment:vercel-production.
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: sentryEnvironment,
+    // Release builds also run on Actions. Keep browser reporting on its
+    // existing CI policy until JOV-8690 changes it independently.
+    NEXT_PUBLIC_TEST_BUILD:
+      process.env.CI === 'true' && process.env.VERCEL_ENV !== 'production'
+        ? 'true'
+        : 'false',
     NEXT_PUBLIC_CI: process.env.CI === 'true' ? 'true' : 'false',
   },
   // Keep @statsig/statsig-node-core external so Next.js does not webpack-bundle
