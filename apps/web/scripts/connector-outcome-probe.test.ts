@@ -77,6 +77,21 @@ describe('connector outcome probe', () => {
     }
   );
 
+  it('requires streamed cards to replace their fallback and rejects hidden actions', () => {
+    const cards = settingsHtml(() => true);
+    const segment =
+      '<!--$?--><template id="B:0"></template>Loading<!--/$-->' +
+      `<div hidden id="S:0">${cards}</div>`;
+    const resolved = segment + '<script>$RC("B:0","S:0")</script>';
+    expect(advertisedConnectorFailures(segment).every(r => !r.ok)).toBe(true);
+    expect(advertisedConnectorFailures(resolved).every(r => r.ok)).toBe(true);
+    expect(
+      advertisedConnectorFailures(
+        resolved.replaceAll('<button ', '<button hidden ')
+      ).every(r => !r.ok)
+    ).toBe(true);
+  });
+
   it('rejects missing and disabled actions even with healthy card copy', () => {
     const html = settingsHtml(() => true);
     for (const broken of [

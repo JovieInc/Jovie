@@ -28,6 +28,7 @@ import {
   getConnectorDefinitions,
   getOAuthScopesForBundle,
 } from '@/lib/connectors/registry';
+import { inlineStreamedSegments } from '@/lib/seo/geo-certification';
 
 export interface ProbeResult {
   readonly provider: ConnectorProviderId | 'settings';
@@ -63,7 +64,7 @@ export function advertisedConnectorFailures(
   // The public directory retired to /developers (JOV-17954). Settings
   // is where the app offers connections. Unconfigured cards still have
   // a name and description, so require the actual action for this provider.
-  const settings = JSDOM.fragment(html);
+  const settings = JSDOM.fragment(inlineStreamedSegments(html));
   return definitions
     .filter(
       definition =>
