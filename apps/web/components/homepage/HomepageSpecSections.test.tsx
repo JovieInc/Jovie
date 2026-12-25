@@ -43,7 +43,7 @@ describe('HomepageSpecSections', () => {
       })
     ).toBeTruthy();
     expect(screen.getByText('Spec subhead.')).toBeTruthy();
-    // This pull request is the first screen. Later chapters stay off the page.
+    // The release, profile and audience copy is locked to the homepage.
     expect(screen.queryByText('Spec profile headline.')).toBeNull();
     expect(screen.queryByText('Spec gallery headline.')).toBeNull();
     const claim = getClaimProfileIntent();
@@ -52,7 +52,17 @@ describe('HomepageSpecSections', () => {
       screen.getAllByRole('link', { name: claim.label }).length
     ).toBeGreaterThan(0);
     expect(screen.queryByText('Spec close headline.')).toBeNull();
-    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map(node => node.textContent)
+    ).toEqual([
+      'Every release, ready on day one.',
+      'One name. Found everywhere.',
+      'Your audience, counted.',
+      'Claim your Jovie profile.',
+    ]);
+    expect(
+      screen.getByText('Start with the handle people type to find you.')
+    ).toBeInTheDocument();
   });
 
   it('fills the invitation slots while public signup is closed', () => {
@@ -75,8 +85,10 @@ describe('HomepageSpecSections', () => {
     const headings = [...container.querySelectorAll('h1, h2')].map(
       node => node.tagName
     );
-    expect(headings).toEqual(['H1']);
-    expect(container.querySelector('#request-invite')).toBeNull();
+    expect(headings).toEqual(['H1', 'H2', 'H2', 'H2', 'H2']);
+    expect(container.querySelector('#request-invite')).toContainElement(
+      screen.getByTestId('homepage-claim-entry')
+    );
     await expectNoA11yViolations(container);
   });
 

@@ -1451,25 +1451,35 @@ describe('marketing adversarial-review invariants', () => {
 
 // Source inventory checks only. Mounted identity remains the route-health gate.
 describe('current acquisition source inventory (JOV-4065)', () => {
-  it('binds the homepage beats to the recipe and one source owner', () => {
+  it('binds the homepage beats to the recipe and its source owners', () => {
     const entry = MARKETING_ROUTE_MANIFEST.find(route => route.url === '/')!;
     const bindings = entry.renderedSections.filter(
       binding => binding.kind === 'approved-section'
     );
     expect(entry.specVersion).toBe(MARKETING_SPEC_VERSION);
-    // EVENT 2026-11-03 invite-only homepage; rendered contract: homepage-contract.test.
     expect(bindings.map(binding => binding.sectionId)).toEqual(
       MARKETING_RECIPES.find(recipe => recipe.id === 'homepage')?.sectionOrder
     );
     expect(new Set(bindings.map(binding => binding.componentPath))).toEqual(
-      new Set(['apps/web/components/homepage/HomepageEditorial.tsx'])
+      new Set([
+        'apps/web/components/homepage/HomepageEditorial.tsx',
+        'apps/web/components/homepage/HomepageSpecSections.tsx',
+      ])
     );
     // Source inventory is separate from deployed mounted and visual certification.
     expect(entry.bindingEvidence.status).toBe('verified');
+    expect(bindings.map(binding => binding.occurrenceId)).toEqual([
+      undefined,
+      'release',
+      'profile',
+      'audience',
+      undefined,
+    ]);
     expect(bindings.map(binding => binding.variantId)).toEqual([
       'left-none',
       'phone-right',
-      'release-rail',
+      'phone-left',
+      undefined,
       'final-single-claim',
     ]);
   });

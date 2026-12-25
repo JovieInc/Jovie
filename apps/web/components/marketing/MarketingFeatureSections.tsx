@@ -14,6 +14,8 @@ export interface MarketingFeatureBesideProps {
   readonly children: ReactNode;
   /** Product in columns 1 to 7, words in 8 to 12. */
   readonly flip?: boolean;
+  /** The homepage binds the existing split-phone variants to this layout. */
+  readonly section?: 'feature-layout' | 'feature-split';
 }
 
 /** Beside: words in columns 1 to 5, product in 6 to 12. Flip swaps them. */
@@ -24,7 +26,12 @@ export function MarketingFeatureBeside({
   support,
   children,
   flip = false,
+  section = 'feature-layout',
 }: Readonly<MarketingFeatureBesideProps>) {
+  const [left, right] =
+    section === 'feature-split'
+      ? ['phone-left', 'phone-right']
+      : ['beside-left', 'beside-right'];
   return (
     <section
       aria-labelledby={headingId}
@@ -32,8 +39,8 @@ export function MarketingFeatureBeside({
       data-accent='ion'
       data-flip={flip ? 'true' : 'false'}
       data-marketing-owner={owner}
-      data-marketing-variant={flip ? 'beside-left' : 'beside-right'}
-      data-testid='marketing-section-feature-layout'
+      data-marketing-variant={flip ? left : right}
+      data-testid={`marketing-section-${section}`}
     >
       <div
         className='public-container marketing-feature-grid marketing-feature-beside'

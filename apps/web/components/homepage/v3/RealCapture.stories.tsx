@@ -27,7 +27,7 @@ const meta = {
   title: 'Marketing/Homepage v3/RealCapture',
   component: RealCapture,
   parameters: { layout: 'centered', backgrounds: { default: 'dark' } },
-  args: { capture: 'releases', sizes: '720px' },
+  args: { capture: 'catalog', sizes: '720px' },
   render: args => (
     <Frame width={720} height={450}>
       <RealCapture {...args} />
@@ -41,9 +41,9 @@ type Story = StoryObj<typeof meta>;
 /** The releases list in the desktop window. */
 export const Releases: Story = {};
 
-/** The template profile in a phone frame: no face, centered identity. */
-export const TemplateProfile: Story = {
-  args: { capture: 'profile', sizes: '310px' },
+/** The demo artist’s profile in a phone frame. */
+export const DemoProfile: Story = {
+  args: { capture: 'profileRelease', sizes: '310px' },
   render: args => (
     <Frame width={310} height={541} phone>
       <RealCapture {...args} />
