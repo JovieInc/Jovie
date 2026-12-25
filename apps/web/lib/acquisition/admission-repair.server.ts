@@ -34,20 +34,32 @@ export function reportAdmissionState(scope: Scope, causes: readonly string[]) {
   });
 }
 
+const local = new Map<Scope, string[]>();
+
 // State is shared across releases so a succeeding deployment can resolve a
 // previous failure. The Linear fingerprint also survives retries and eviction.
 async function sync(scope: Scope, causes: readonly string[]) {
   const key = 'signup-admission:repairs:v1:' + scope;
-  const redis = getRedis();
-  const previous = (await redis?.get<string[]>(key)) ?? [];
+  let redis = getRedis();
+  let previous = local.get(scope) ?? [];
   const current = causes.map(
     cause => 'signup-admission-' + cause.replaceAll('_', '-')
   );
-  if (current.join() === previous.join()) return;
+
   const lock = key + ':lock';
-  if (redis && (await redis.set(lock, 1, { nx: true, ex: 120 })) !== 'OK')
-    return;
+  if (redis) {
+    try {
+      previous = (await redis.get<string[]>(key)) ?? previous;
+      if (current.join() === previous.join()) return;
+      if ((await redis.set(lock, 1, { nx: true, ex: 120 })) !== 'OK') return;
+      previous = (await redis.get<string[]>(key)) ?? previous;
+    } catch {
+      // An outage of the canary store can itself be the cause of a hold.
+      redis = null;
+    }
+  }
   try {
+    if (current.join() === previous.join()) return;
     const {
       closeLinearIssueByFingerprint,
       upsertLinearIssueByTitleFingerprint,
@@ -72,6 +84,7 @@ async function sync(scope: Scope, causes: readonly string[]) {
       });
       if (!result.ok) throw new Error('Admission intake failed');
       active.add(fingerprint);
+      local.set(scope, [...active]);
       await redis?.set(key, [...active]);
     }
     for (const fingerprint of previous) {
@@ -86,6 +99,7 @@ async function sync(scope: Scope, causes: readonly string[]) {
       });
       if (!result.ok) throw new Error('Admission resolution failed');
       active.delete(fingerprint);
+      local.set(scope, [...active]);
       await redis?.set(key, [...active]);
     }
   } finally {

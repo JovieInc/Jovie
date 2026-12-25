@@ -43,13 +43,19 @@ beforeEach(() => {
   mock.fetch.mockReset();
   mock.get.mockReset();
 });
-async function fixture(sha: string, failed = false, proof = sha) {
+async function fixture(
+  sha: string,
+  failed = false,
+  proof = sha,
+  renewing = false
+) {
   const run = {
     id: 9,
     head_sha: sha,
     event: 'push',
     created_at: '2026-09-20T00:00:00Z',
-    run_attempt: 2,
+    status: renewing ? 'in_progress' : 'completed',
+    run_attempt: renewing ? 3 : 2,
     conclusion: failed ? 'failure' : 'success',
   };
   const zip = new JSZip();
@@ -176,4 +182,19 @@ it('does not replace production M2 with a successful staging-only dispatch', asy
       CONE_WORKFLOWS.revenuePath
     )
   ).toMatchObject({ run: { conclusion: 'failure' } });
+});
+
+it('keeps the last completed attempt during renewal and rejects missing artifacts', async () => {
+  await fixture(a, false, a, true);
+  expect(await read()).toMatchObject({
+    run: { conclusion: 'success', createdAt: at },
+  });
+  expect(mock.fetch.mock.calls[1][0]).toContain('/attempts/2/');
+  const original = mock.fetch.getMockImplementation()!;
+  mock.fetch.mockImplementation((url: string) =>
+    url.includes('/artifacts?')
+      ? Response.json({ artifacts: [] })
+      : original(url)
+  );
+  expect(await read()).toEqual({ status: 'observed', run: null });
 });

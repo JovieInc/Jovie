@@ -558,6 +558,7 @@ describe('Golden Path workflow evidence', () => {
               id: 3,
               head_sha: 'a'.repeat(40),
               event: 'push',
+              status: 'completed',
               run_attempt: 1,
             },
           ],

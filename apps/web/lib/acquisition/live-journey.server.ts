@@ -5,7 +5,7 @@ import { serverFetch } from '@/lib/http/server-fetch';
 import { resolveCommitSha } from '@/lib/observability/build-info';
 import { validateEvidence } from '../../../../scripts/lib/promotion-journey-evidence.mjs';
 import { CONE_WORKFLOWS } from './eligibility';
-import type { WorkflowRunRead } from './eligibility.server';
+import type { WorkflowRunRead, WorkflowRunReceipt } from './eligibility.server';
 
 /** Skipped or missing named job counts as failure unless the run cancelled. */
 export function jobConclusion(
@@ -47,13 +47,11 @@ export async function readConeWorkflow(
       context: 'Acquisition eligibility workflow run',
       timeoutMs: 8000,
     });
-  const unavailable = (response: Response) => ({
-    status: 'unavailable' as const,
-    reason: `GitHub API error (${response.status}).`,
-  });
   const m2 = workflowSpec === CONE_WORKFLOWS.revenuePath;
   const query =
-    'branch=main&status=completed&per_page=' +
+    'branch=main&' +
+    (sha ? '' : 'status=completed&') +
+    'per_page=' +
     (jobName || m2 ? 10 : 1) +
     (sha ? '&head_sha=' + sha : '');
   const runs = await request(
@@ -80,74 +78,17 @@ export async function readConeWorkflow(
     if (sha && jobName) {
       if (
         !Number.isSafeInteger(row.id) ||
-        !Number.isSafeInteger(row.run_attempt)
+        typeof row.run_attempt !== 'number' ||
+        !Number.isSafeInteger(row.run_attempt) ||
+        row.run_attempt < 1
       )
         return missing;
-      const jobs = await request(
-        `runs/${row.id}/attempts/${row.run_attempt}/jobs?per_page=100`
-      );
-      if (!jobs.ok) return unavailable(jobs);
-      const { jobs: items } = (await jobs.json()) as { jobs: Row[] };
-      const conclusion = jobConclusion(items, jobName, run.conclusion);
-      if (conclusion !== 'success')
-        return { status: 'observed', run: { ...run, conclusion } };
-      const matches = items.filter(job => job.name === jobName);
-      const job = matches[0];
-      if (
-        matches.length !== 1 ||
-        job.run_id !== row.id ||
-        job.run_attempt !== row.run_attempt
-      )
-        return missing;
-      const name = 'journey-evidence-' + sha;
-      const artifacts = await request(
-        `runs/${row.id}/artifacts?name=${name}&per_page=100`
-      );
-      if (!artifacts.ok) return unavailable(artifacts);
-      const payload = (await artifacts.json()) as {
-        artifacts: Array<{
-          id: number;
-          name: string;
-          expired: boolean;
-          workflow_run?: { id: number; head_sha: string };
-        }>;
-      };
-      const found = payload.artifacts.filter(
-        item =>
-          item.name === name &&
-          item.expired === false &&
-          item.workflow_run?.head_sha === sha &&
-          item.workflow_run.id === row.id
-      );
-      if (found.length !== 1 || !Number.isSafeInteger(found[0].id))
-        return missing;
-      const download = await request('artifacts/' + found[0].id + '/zip');
-      if (!download.ok) return unavailable(download);
-      const { default: JSZip } = await import('jszip');
-      const zip = await JSZip.loadAsync(await download.arrayBuffer());
-      const start = Date.parse(String(job.started_at)),
-        end = Date.parse(String(job.completed_at));
-      if (!Number.isFinite(start) || !Number.isFinite(end)) return missing;
-      let observedAt = '';
-      for (const journey of ['auth', 'billing']) {
-        const doc = zip.file('journey-evidence-' + journey + '.json');
-        if (!doc) return missing;
-        const proof = JSON.parse(await doc.async('string'));
-        if (
-          proof.runId !== String(row.id) ||
-          validateEvidence(proof, journey, { candidateSha: sha }, Date.now())
-            .length
-        )
-          return missing;
-        const completed = Date.parse(proof.completedAt);
-        if (completed < start || completed > end) return missing;
-        if (!observedAt || completed < Date.parse(observedAt))
-          observedAt = proof.completedAt;
-      }
-      return {
-        status: 'observed',
-        run: { ...run, conclusion, createdAt: observedAt },
-      };
+      // A GitHub rerun temporarily removes the entire run from the completed
+      // filter. Only the previous completed attempt can count in that window.
+      const attempt =
+        row.status === 'completed' ? row.run_attempt : row.run_attempt - 1;
+      if (!attempt) continue;
+      return readAttempt(request, row, attempt, jobName, run, sha);
     }
     // The M2 workflow probes production rather than building main. Its manual
     // staging variant skips the production-only certificate step.
@@ -171,4 +112,104 @@ export async function readConeWorkflow(
     return { status: 'observed', run };
   }
   return missing;
+}
+
+const unavailable = (response: Response) => ({
+  status: 'unavailable' as const,
+  reason: `GitHub API error (${response.status}).`,
+});
+
+type RequestAction = (path: string) => Promise<Response>;
+async function readAttempt(
+  request: RequestAction,
+  row: Row,
+  attempt: number,
+  jobName: string,
+  run: WorkflowRunReceipt,
+  sha: string
+): Promise<WorkflowRunRead> {
+  const jobs = await request(
+    `runs/${row.id}/attempts/${attempt}/jobs?per_page=100`
+  );
+  if (!jobs.ok) return unavailable(jobs);
+  const { jobs: items } = (await jobs.json()) as { jobs: Row[] };
+  const conclusion = jobConclusion(items, jobName, run.conclusion);
+
+  const matches = items.filter(job => job.name === jobName);
+  const job = matches[0];
+  if (conclusion !== 'success')
+    return {
+      status: 'observed',
+      run: {
+        ...run,
+        conclusion,
+        createdAt:
+          typeof job?.completed_at === 'string'
+            ? job.completed_at
+            : run.createdAt,
+      },
+    };
+  if (
+    matches.length !== 1 ||
+    job.run_id !== row.id ||
+    job.run_attempt !== attempt
+  )
+    return missing;
+
+  return readArtifact(request, Number(row.id), job, run, sha);
+}
+async function readArtifact(
+  request: RequestAction,
+  runId: number,
+  job: Row,
+  run: WorkflowRunReceipt,
+  sha: string
+): Promise<WorkflowRunRead> {
+  const name = 'journey-evidence-' + sha;
+  const artifacts = await request(
+    `runs/${runId}/artifacts?name=${name}&per_page=100`
+  );
+  if (!artifacts.ok) return unavailable(artifacts);
+  const payload = (await artifacts.json()) as {
+    artifacts: Array<{
+      id: number;
+      name: string;
+      expired: boolean;
+      workflow_run?: { id: number; head_sha: string };
+    }>;
+  };
+  const found = payload.artifacts.filter(
+    item =>
+      item.name === name &&
+      item.expired === false &&
+      item.workflow_run?.head_sha === sha &&
+      item.workflow_run.id === runId
+  );
+  if (found.length !== 1 || !Number.isSafeInteger(found[0].id)) return missing;
+  const download = await request('artifacts/' + found[0].id + '/zip');
+  if (!download.ok) return unavailable(download);
+  const { default: JSZip } = await import('jszip');
+  const zip = await JSZip.loadAsync(await download.arrayBuffer());
+  const start = Date.parse(String(job.started_at)),
+    end = Date.parse(String(job.completed_at));
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return missing;
+  let observedAt = '';
+  for (const journey of ['auth', 'billing']) {
+    const doc = zip.file('journey-evidence-' + journey + '.json');
+    if (!doc) return missing;
+    const proof = JSON.parse(await doc.async('string'));
+    if (
+      proof.runId !== String(runId) ||
+      validateEvidence(proof, journey, { candidateSha: sha }, Date.now()).length
+    )
+      return missing;
+    const completed = Date.parse(proof.completedAt);
+    if (completed < start || completed > end) return missing;
+    if (!observedAt || completed < Date.parse(observedAt))
+      observedAt = proof.completedAt;
+  }
+  return {
+    status: 'observed',
+    run: { ...run, conclusion: 'success', createdAt: observedAt },
+  };
 }

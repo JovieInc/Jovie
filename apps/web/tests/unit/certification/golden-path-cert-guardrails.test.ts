@@ -324,6 +324,7 @@ describe('closed-loop Golden Path certification & eligibility guardrails', () =>
             },
             {
               id: 200,
+              status: 'completed',
               run_attempt: 1,
               event: 'push',
               conclusion: 'failure',
