@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ABOUT_FACTS } from '@/data/aboutCopy';
 import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing';
 import { getMarketingRecipe } from '@/data/marketing/recipes';
+import type { RenderedSectionBinding } from '@/data/marketing/routeManifestTypes';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { getEndUserPerfRouteById } from '@/scripts/performance-route-manifest';
 
@@ -104,8 +105,12 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(mounted.map(section => section.sectionId)).toEqual(['hero']);
     expect(recipe?.sectionOrder).toContain('hero');
     const bindings = (entry?.renderedSections ?? []).filter(
-      binding =>
-        binding.kind === 'approved-section' && binding.sectionId === 'hero'
+      (
+        binding
+      ): binding is Extract<
+        RenderedSectionBinding,
+        { kind: 'approved-section' }
+      > => binding.kind === 'approved-section' && binding.sectionId === 'hero'
     );
     expect(mounted).toEqual(
       bindings.map(binding => ({
