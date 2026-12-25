@@ -92,7 +92,10 @@ if (isolationOff && typeof window === 'undefined') {
   // A cached application module can keep the previous file's mocked imports.
   // Reset before collection and preserve file-scoped spies until the suite ends.
   vi.resetModules();
-  const env = { ...process.env };
+  // Vitest tracks stubbed values on the original object. Some suites replace
+  // process.env, so restoring its keys alone leaves later stubs disconnected.
+  const originalEnv = process.env;
+  const env = { ...originalEnv };
   afterAll(() => {
     runUnwindSteps([
       () => vi.restoreAllMocks(),
@@ -100,6 +103,7 @@ if (isolationOff && typeof window === 'undefined') {
       () => vi.unstubAllGlobals(),
       () => vi.useRealTimers(),
       () => {
+        if (process.env !== originalEnv) process.env = originalEnv;
         for (const key of Object.keys(process.env)) {
           if (!(key in env)) delete process.env[key];
         }
