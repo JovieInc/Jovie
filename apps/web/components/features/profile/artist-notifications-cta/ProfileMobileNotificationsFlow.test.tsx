@@ -69,6 +69,16 @@ function renderFlow(
 }
 
 describe('ProfileMobileNotificationsFlow', () => {
+  it('keeps number sharing out of email-only preferences', () => {
+    renderFlow({ showArtistEmailSection: true, artistEmailOptIn: true });
+    expect(
+      screen.getByRole('switch', { name: /share my email/i })
+    ).toBeChecked();
+    expect(
+      screen.queryByRole('switch', { name: /share my number/i })
+    ).toBeNull();
+  });
+
   it.each(['overlay', 'modal'] as const)(
     'names the %s dialog for the artist whose updates are being requested',
     presentation => {

@@ -75,6 +75,9 @@ describe('ProfileInlineNotificationsCTA accessibility', () => {
       name: `Get Updates from ${artist.name}`,
     });
     expect(dialog).not.toHaveTextContent(/Switch to SMS|automated texts/i);
+    expect(
+      screen.queryByRole('switch', { name: /share my number/i })
+    ).toBeNull();
     await expectNoA11yViolations(dialog);
     await user.keyboard('{Escape}');
     expect(dialog).not.toBeInTheDocument();

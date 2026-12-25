@@ -16,10 +16,7 @@ import {
   handleCaptureDismissalResponse,
 } from '@/lib/profile/capture-dismissal-client';
 import { readProfileAccentTheme } from '@/lib/profile/profile-theme';
-import {
-  useCreateSmsIntentMutation,
-  useSmsIntentStatusQuery,
-} from '@/lib/queries/useCreateSmsIntentMutation';
+
 import {
   useUpdateContentPreferencesMutation,
   useUpdateSubscriberBirthdayMutation,
@@ -242,13 +239,8 @@ export function ProfileInlineNotificationsCTA({
     isSubscribed ? (artistEmail?.optedIn ?? false) : false
   );
   const [phoneShare, setPhoneShare] = useState<boolean>();
-  const join = useCreateSmsIntentMutation();
-  const intentId = phoneShare ? join.data?.intent_id : undefined;
-  const verification = useSmsIntentStatusQuery({
-    intentId: intentId ?? null,
-    enabled: Boolean(intentId && isFlowOpen && step === 'preferences'),
-  });
-  const verifying = phoneShare && verification.data?.status !== 'confirmed';
+  const [intentId, setIntentId] = useState<string>();
+  const verifying = phoneShare === true && !intentId;
   const [canEditPreferences, setCanEditPreferences] = useState(isSubscribed);
   const subscribedEmailRef = useRef('');
   const hasAutoOpenedRef = useRef(false);
@@ -323,6 +315,7 @@ export function ProfileInlineNotificationsCTA({
 
   const syncPreferencesFromStatus = useCallback(() => {
     setPhoneShare(undefined);
+    setIntentId(undefined);
     if (isSubscribed) {
       setAlertPrefs({
         ...DEFAULT_ALERT_PREFS,
@@ -924,17 +917,13 @@ export function ProfileInlineNotificationsCTA({
           canEditPreferences && subscriptionDetails.sms
             ? {
                 checked: phoneShare ?? artistPhoneOptedIn ?? false,
+                artistId: artist.id,
                 toggle: checked => {
+                  setIntentId(undefined);
                   setPhoneShare(checked);
-                  if (checked) join.mutate({ artistId: artist.id });
                 },
-                pending: Boolean(verifying),
-                failed:
-                  join.isError ||
-                  verification.isError ||
-                  verification.data?.status === 'expired' ||
-                  Boolean(join.data && !join.data.sms_href),
-                href: join.data?.sms_href,
+                pending: verifying,
+                onVerified: setIntentId,
               }
             : undefined
         }

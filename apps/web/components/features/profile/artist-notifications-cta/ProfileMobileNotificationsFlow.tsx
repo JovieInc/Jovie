@@ -20,6 +20,10 @@ import {
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
 import { useModalFocusBoundary } from '@/lib/a11y/modal-focus-boundary';
 import { PROFILE_Z } from '@/lib/profile/z-index-constants';
+import {
+  useCreateSmsIntentMutation,
+  useSmsIntentStatusQuery,
+} from '@/lib/queries/useCreateSmsIntentMutation';
 import { cn } from '@/lib/utils';
 import type { NotificationContentType } from '@/types/notifications';
 import { BirthdayInput } from './BirthdayInput';
@@ -71,13 +75,7 @@ interface ProfileMobileNotificationsFlowProps {
   readonly contentPrefs: Record<NotificationContentType, boolean>;
   readonly canEditPreferences?: boolean;
   readonly canGoBackFromPreferences?: boolean;
-  readonly phoneSharing?: {
-    checked: boolean;
-    toggle: (value: boolean) => void;
-    pending: boolean;
-    failed: boolean;
-    href?: string | null;
-  };
+  readonly phoneSharing?: PhoneSharing;
   readonly artistEmailOptIn?: boolean;
   readonly artistEmailReady?: boolean;
   readonly showArtistEmailSection?: boolean;
@@ -790,37 +788,10 @@ export function ProfileMobileNotificationsFlow({
             </div>
 
             {phoneSharing && (
-              <div className='space-y-3'>
-                <div className='flex items-center justify-between gap-4 py-2'>
-                  <div>
-                    <p className='text-mid font-medium'>
-                      Share My Number With {artistName}
-                    </p>
-                    <p className='text-xs leading-4 text-secondary-token'>
-                      They can see it, text or call you directly.
-                    </p>
-                  </div>
-                  <Switch
-                    aria-label={`Share my number with ${artistName}`}
-                    checked={phoneSharing.checked}
-                    onCheckedChange={phoneSharing.toggle}
-                  />
-                </div>
-                {phoneSharing.pending && (
-                  <p role='status' className='text-sm'>
-                    {phoneSharing.failed ? (
-                      'Could not verify your number. Turn sharing off and try again.'
-                    ) : phoneSharing.href ? (
-                      <a className='underline' href={phoneSharing.href}>
-                        Send the JOIN text from your number to confirm it, then
-                        return here to save.
-                      </a>
-                    ) : (
-                      'Preparing verification…'
-                    )}
-                  </p>
-                )}
-              </div>
+              <PhoneShareSwitch
+                artistName={artistName}
+                phoneSharing={phoneSharing}
+              />
             )}
             {showArtistEmailSection ? (
               <>
@@ -1051,4 +1022,75 @@ export function ProfileMobileNotificationsFlow({
   }
 
   return createPortal(content, portalContainer ?? document.body);
+}
+
+interface PhoneSharing {
+  readonly checked: boolean;
+  readonly artistId: string;
+  readonly toggle: (value: boolean) => void;
+  readonly pending: boolean;
+  readonly onVerified: (intentId: string) => void;
+}
+
+function PhoneShareSwitch({
+  artistName,
+  phoneSharing,
+}: {
+  readonly artistName: string;
+  readonly phoneSharing: PhoneSharing;
+}) {
+  const join = useCreateSmsIntentMutation();
+  const intentId = join.data?.intent_id;
+  const verification = useSmsIntentStatusQuery({
+    intentId: intentId ?? null,
+    enabled: phoneSharing.pending && Boolean(join.data?.sms_href),
+  });
+  const { pending, onVerified } = phoneSharing;
+  const status = verification.data?.status;
+  useEffect(() => {
+    if (pending && intentId && status === 'confirmed') onVerified(intentId);
+  }, [pending, intentId, status, onVerified]);
+  const failed =
+    join.isError ||
+    verification.isError ||
+    status === 'expired' ||
+    status === 'blocked' ||
+    status === 'unknown' ||
+    Boolean(join.data && !join.data.sms_href);
+  return (
+    <div className='space-y-3'>
+      <div className='flex items-center justify-between gap-4 py-2'>
+        <div>
+          <p className='text-mid font-medium'>
+            Share My Number With {artistName}
+          </p>
+          <p className='text-xs leading-4 text-secondary-token'>
+            They can see it, text or call you directly.
+          </p>
+        </div>
+        <Switch
+          aria-label={`Share my number with ${artistName}`}
+          checked={phoneSharing.checked}
+          onCheckedChange={checked => {
+            phoneSharing.toggle(checked);
+            if (checked) join.mutate({ artistId: phoneSharing.artistId });
+          }}
+        />
+      </div>
+      {phoneSharing.pending && (
+        <p role='status' className='text-sm'>
+          {failed ? (
+            'Could not verify your number. Turn sharing off and try again.'
+          ) : join.data?.sms_href ? (
+            <a className='underline' href={join.data?.sms_href}>
+              Send the JOIN text from your number to confirm it, then return
+              here to save.
+            </a>
+          ) : (
+            'Preparing verification…'
+          )}
+        </p>
+      )}
+    </div>
+  );
 }

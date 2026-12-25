@@ -10,6 +10,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import './domain-fixtures';
+import { NextRequest } from 'next/server';
+import { PATCH } from '@/app/api/notifications/preferences/route';
+
+const readIntent = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/notifications/sms-intents', () => ({
+  getIntentById: readIntent,
+  computeIntentFingerprint: () => 'same-browser',
+  verifyIntentFingerprint: (expected: string, actual: string) =>
+    expected === actual,
+  hashIpAddress: vi.fn(),
+  hashUserAgent: vi.fn(),
+}));
+vi.mock('@/lib/rate-limit', () => ({
+  generalLimiter: { limit: async () => ({ success: true }) },
+  getClientIP: () => '127.0.0.1',
+  createRateLimitHeaders: () => ({}),
+}));
 
 // Import once after all mocks are set up
 import { db } from '@/lib/db';
@@ -23,6 +40,7 @@ import { generateSubscriptionManagementToken } from '@/lib/notifications/managem
 // `limit`/`execute` are terminal chain methods on the mocked fluent db object
 // above; they don't exist on DbType, so expose them through a typed handle.
 const mockedDb = db as unknown as {
+  set: ReturnType<typeof vi.fn>;
   limit: ReturnType<typeof vi.fn>;
   execute: ReturnType<typeof vi.fn>;
   insert: ReturnType<typeof vi.fn>;
@@ -441,6 +459,55 @@ describe('notifications/domain', () => {
       expect(result.status).toBe(200);
       expect(db.update).toHaveBeenCalled();
     });
+
+    it.each([
+      [{ status: 'created' }, 403],
+      [{ phone: '+12025550124' }, 403],
+      [{ creatorProfileId: 'other' }, 403],
+      [{ expiresAt: new Date(0) }, 403],
+      [{ fingerprintHash: 'other-browser' }, 403],
+      [{}, 200],
+    ] as const)(
+      'binds the phone switch to an unexpired confirmed JOIN %j',
+      async (override, status) => {
+        const phone = '+12025550123';
+        readIntent.mockResolvedValue({
+          status: 'confirmed',
+          creatorProfileId: artistId,
+          phone,
+          expiresAt: new Date(Date.now() + 10000),
+          fingerprintHash: 'same-browser',
+          ...override,
+        });
+        mockedDb.limit.mockResolvedValue([
+          {
+            ...baseRow,
+            channel: 'sms',
+            phone,
+            email: null,
+            confirmedAt: new Date(),
+            unsubscribedAt: null,
+          },
+        ]);
+        const response = await PATCH(
+          new NextRequest('https://example.com/api/notifications/preferences', {
+            method: 'PATCH',
+            body: JSON.stringify({
+              artist_id: artistId,
+              phone,
+              artist_phone_opt_in: true,
+              sms_intent_id: artistId,
+            }),
+          })
+        );
+        expect(response.status).toBe(status);
+        if (status === 200)
+          expect(mockedDb.set).toHaveBeenCalledWith({
+            artistPhoneOptInAt: expect.any(Date),
+          });
+        else expect(mockedDb.set).not.toHaveBeenCalled();
+      }
+    );
 
     it('requires matching phone proof for a new grant and allows revocation without it', async () => {
       const phone = '+12025550123';

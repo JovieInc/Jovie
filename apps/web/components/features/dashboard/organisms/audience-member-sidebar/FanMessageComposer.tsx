@@ -29,7 +29,7 @@ export function FanMessageComposer({
 }) {
   const member = redactUnsharedContact(rawMember);
   const [draft, setDraft] = useState(
-    'Hey, thanks for following along! How did you find me?'
+    'Hey, thanks for following along. How did you find me?'
   );
   const links = buildFanMessageLinks(member, draft, navigator.userAgent);
   const disabled = !draft.trim();
