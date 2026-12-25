@@ -32,4 +32,21 @@ it('offers sorting and view selection from the same compact trigger', async () =
   await user.click(await screen.findByRole('menuitem', { name: 'Grid View' }));
   expect(onView).toHaveBeenCalledWith('grid');
   expect(onSort).toHaveBeenCalledTimes(1);
+
+  trigger.focus();
+  await user.keyboard('{Enter}');
+  const views = await screen.findAllByRole('menuitem', { name: / View$/ });
+  expect(views.map(item => item.textContent)).toEqual([
+    'Grid View',
+    'List View',
+    'Table View',
+  ]);
+  expect(views.filter(item => item.dataset.selected === 'true')).toEqual([
+    views[2],
+  ]);
+  await user.keyboard('{End}{ArrowUp}');
+  expect(views[1]).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(onView).toHaveBeenLastCalledWith('list');
+  expect(onSort).toHaveBeenCalledTimes(1);
 });

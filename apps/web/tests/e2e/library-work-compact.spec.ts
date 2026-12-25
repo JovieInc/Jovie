@@ -70,9 +70,14 @@ test('Work keeps all stages and filters visible beside an open song at 1369px', 
   await expect(
     work.getByRole('button', { name: /show filters/i })
   ).toBeInViewport({ ratio: 1 });
-  await expect(
-    work.getByRole('link', { name: 'Approved Photos' })
-  ).toBeVisible();
+  const photos = work.getByRole('link', {
+    name: 'Approved Photos',
+    exact: true,
+  });
+  await expect(photos).toBeVisible();
+  await expect(photos).toHaveAccessibleName('Approved Photos');
+  await expect(photos).toHaveAttribute('title', 'Approved Photos');
+  await expect(photos.getByText('Approved Photos')).toHaveCSS('width', '1px');
   const menu = work.getByRole('button', { name: 'Sort and View' });
   const stageBox = await stages.boundingBox();
   const menuBox = await menu.boundingBox();
