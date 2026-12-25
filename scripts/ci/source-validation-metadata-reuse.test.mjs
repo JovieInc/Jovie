@@ -3,12 +3,18 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { load } from 'js-yaml';
 
-const workflow = load(
-  readFileSync(
-    new URL('../../.github/workflows/source-validation.yml', import.meta.url),
-    'utf8'
-  )
-);
+const workflow =
+  /** @type {{concurrency:unknown, jobs:Record<string,{if:string}>}} */ (
+    load(
+      readFileSync(
+        new URL(
+          '../../.github/workflows/source-validation.yml',
+          import.meta.url
+        ),
+        'utf8'
+      )
+    )
+  );
 const head = 'a'.repeat(40);
 const base = 'b'.repeat(40);
 const body = 'Part of JOV-17306';
@@ -34,6 +40,8 @@ async function decide({
   missing = false,
   unreadable = false,
   bot = true,
+  jobEvidence = {},
+  runEvidence = {},
   changes = {},
 } = {}) {
   const { metadataReuse, binding } = await import(
@@ -63,6 +71,7 @@ async function decide({
     status,
     conclusion,
     run_attempt: 1,
+    ...runEvidence,
   };
   const job = {
     name: 'PR Ready',
@@ -73,6 +82,7 @@ async function decide({
     steps: [
       { name: 'Source inputs ' + binding(prior, base), conclusion: 'success' },
     ],
+    ...jobEvidence,
   };
   const read = async path => {
     if (unreadable) throw Error('offline');
@@ -101,7 +111,8 @@ async function decide({
     read
   );
 }
-for (const [name, options, expected = 'full'] of [
+/** @type {Array<[string, Parameters<typeof decide>[0], string?]>} */
+const cases = [
   ['red stays red', { conclusion: 'failure' }, 'failure'],
   ['no earlier result', { missing: true }],
   ['unfinished result', { status: 'in_progress' }],
@@ -118,8 +129,21 @@ for (const [name, options, expected = 'full'] of [
   ['bot edit after green', {}, 'success'],
   ['bot refresh', { from: next.replace('abc123', 'abc124') }, 'success'],
   ['duplicate footer', { to: next + footer }],
+  [
+    'foreign workflow',
+    { runEvidence: { path: '.github/workflows/other.yml' } },
+  ],
+  ['different run', { jobEvidence: { run_id: 7 } }],
+  ['missing receipt', { jobEvidence: { steps: [] } }],
+  ['unreadable check', { jobEvidence: { conclusion: null } }],
+  ['skipped PR Ready', { jobEvidence: { conclusion: 'skipped' } }],
+  [
+    'red PR Ready under green summary',
+    { jobEvidence: { conclusion: 'failure' } },
+  ],
   ['retarget', { changes: { base: {} } }],
-]) {
+];
+for (const [name, options, expected = 'full'] of cases) {
   test(name, async () => assert.equal(await decide(options), expected));
 }
 test('markers added or removed inside footer force full validation', async () => {

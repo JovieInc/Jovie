@@ -228,9 +228,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/source-validation-metadata-reuse.mjs
   deterministic:
+    name: Source Validation (${{ matrix.lane }})
     needs: source-base
     if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
-    name: Source Validation (${{ matrix.lane }})
     strategy:
       fail-fast: true
       matrix:
@@ -987,9 +987,9 @@ jobs:
             pnpm --filter @jovie/cli run chaos:gate
           fi
   security:
+    name: Security Evidence
     needs: source-base
     if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
-    name: Security Evidence
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-latest"') }}
     timeout-minutes: 20
     permissions:
@@ -1147,9 +1147,9 @@ jobs:
           repo-token: ${{ steps.dependency-review-token.outputs.token }}
           config-file: ./.github/dependency-review-config.yml
   migration:
+    name: Migration Guard
     needs: source-base
     if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
-    name: Migration Guard
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-latest"') }}
     timeout-minutes: 10
     permissions:
@@ -1228,9 +1228,9 @@ jobs:
           set -euo pipefail
           node scripts/db/lint-changed-migrations.mjs --base "$BASE_SHA"
   coverage:
+    name: Exact-head Coverage (${{ matrix.proof }})
     needs: source-base
     if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
-    name: Exact-head Coverage (${{ matrix.proof }})
     strategy:
       fail-fast: true
       matrix:
@@ -1411,9 +1411,9 @@ jobs:
   # merge-group Unit Tests job stays: it validates the combined head, which
   # differed from the PR head for 92 of 103 sampled merges.
   unit:
+    name: ${{ matrix.role == 'source-contracts' && format('Affected Source Contracts ({0})', matrix.shard) || format('Affected Unit Tests ({0})', matrix.shard) }}
     needs: source-base
     if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
-    name: ${{ matrix.role == 'source-contracts' && format('Affected Source Contracts ({0})', matrix.shard) || format('Affected Unit Tests ({0})', matrix.shard) }}
     env:
       SOURCE_REUSE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
@@ -2118,9 +2118,9 @@ jobs:
           [[ "$TRUSTED_BASE" =~ ^[0-9a-f]{40}$ && "$TRUSTED_BASE" != 0000000000000000000000000000000000000000 ]] || exit 1
           echo "Successful exact-head signature for trusted base $TRUSTED_BASE."
   a11y:
+    name: A11y (UI paths)
     needs: source-base
     if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
-    name: A11y (UI paths)
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 20
     permissions:
@@ -2239,9 +2239,9 @@ jobs:
   # PR Ready: before 2026-11-29 it ran as its own optional workflow, and the
   # homepage claim bar merged without it. Unprivileged; passes no secrets.
   visual:
+    name: Rendered UI (phone + desktop)
     needs: source-base
     if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
-    name: Rendered UI (phone + desktop)
     permissions:
       actions: read
       contents: read
