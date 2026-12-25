@@ -402,14 +402,7 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     destination => {
       mockState.destination = destination;
       mockState.routerPush.mockClear();
-      const client = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      });
-      render(
-        <QueryClientProvider client={client}>
-          <ProfileContactSidebar />
-        </QueryClientProvider>
-      );
+      renderSidebar();
       fireEvent.click(screen.getByRole('button', { name: 'Manage identity' }));
       expect(mockState.routerPush).toHaveBeenCalledWith(destination);
     }
@@ -499,14 +492,7 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
   });
 
   it('keeps explicit mobile dismissal in the read-only profile preview', () => {
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={client}>
-        <ProfileContactSidebar />
-      </QueryClientProvider>
-    );
+    renderSidebar();
     expect(screen.getByTestId('profile-contact-sidebar')).toHaveAttribute(
       'data-mobile-dismissal',
       'true'
@@ -547,18 +533,7 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
   it('does not expose content readiness while the profile rail is a skeleton', () => {
     mockState.previewReady = false;
 
-    const queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ProfileContactSidebar />
-      </QueryClientProvider>
-    );
-
+    renderSidebar();
     const rail = screen.getByTestId('profile-contact-sidebar-skeleton');
     expect(rail).toHaveAttribute('id', 'shell-artist-profile-rail');
     expect(rail).toHaveAttribute('data-close-handler', 'present');

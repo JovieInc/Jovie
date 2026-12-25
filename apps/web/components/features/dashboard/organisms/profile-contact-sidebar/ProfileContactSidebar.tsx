@@ -61,6 +61,7 @@ import { type CategoryOption, ProfileLinkList } from './ProfileLinkList';
 import {
   ProfileBentoSkeleton,
   ProfileEditorSkeleton,
+  useProfileRailTimeout,
 } from './ProfileRailSkeleton';
 import { SidebarLinkInput } from './SidebarLinkInput';
 import { SuggestedDspMatches } from './SuggestedDspMatches';
@@ -283,16 +284,9 @@ export function ProfileContactSidebar({
   } as const;
   const { previewData, setPreviewData } = usePreviewPanelData();
   const { selectedProfile, dashboardLoadError } = useDashboardData();
-  const [previewTimedOut, setPreviewTimedOut] = useState(false);
-  const waitingForPreview = isOpen && !previewData && !dashboardLoadError;
-  useEffect(() => {
-    if (!waitingForPreview) {
-      setPreviewTimedOut(false);
-      return;
-    }
-    const timer = globalThis.setTimeout(() => setPreviewTimedOut(true), 10_000);
-    return () => globalThis.clearTimeout(timer);
-  }, [waitingForPreview]);
+  const previewTimedOut = useProfileRailTimeout(
+    isOpen && !previewData && !dashboardLoadError
+  );
 
   const router = useRouter();
   const pathname = usePathname();
