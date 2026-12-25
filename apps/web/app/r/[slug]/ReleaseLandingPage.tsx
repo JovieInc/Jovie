@@ -477,7 +477,7 @@ export function ReleaseLandingPage({
           {claimMenuHref ? (
             <Link
               href={claimMenuHref}
-              className={SMART_LINK_MENU_ITEM_CLASS}
+              className={PROFILE_DRAWER_MENU_ITEM_CLASS}
               onClick={() => setMenuOpen(false)}
             >
               <UserPlus className={SMART_LINK_MENU_ICON_CLASS} />
