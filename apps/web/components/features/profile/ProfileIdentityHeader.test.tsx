@@ -62,6 +62,10 @@ describe('ProfileIdentityHeader', () => {
     const backdrop = screen
       .getByTestId('profile-identity-header')
       .querySelector('.profile-phone-backdrop');
+    expect(screen.getByTestId('profile-identity-portrait')).toHaveStyle({
+      width: '96px',
+      height: '96px',
+    });
     expect(backdrop).toHaveAttribute('aria-hidden', 'true');
     expect(backdrop?.querySelector('img')).toHaveAttribute('alt', '');
     unmount();
@@ -73,7 +77,7 @@ describe('ProfileIdentityHeader', () => {
     ).toBeNull();
   });
 
-  it('asks for a 2x source for the 160px desktop portrait while phones keep 80px', () => {
+  it('asks for a 2x source for the 160px desktop portrait and keeps the default 80px thumbnail', () => {
     renderHeader();
     const portrait = screen
       .getByTestId('profile-identity-header')

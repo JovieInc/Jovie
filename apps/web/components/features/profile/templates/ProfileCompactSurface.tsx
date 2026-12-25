@@ -866,7 +866,8 @@ export function ProfileCompactSurface({
               (publicPhone || isHomeMode || isMusicMode || usesPanes) &&
                 '-mx-(--page-pad) min-w-0 overflow-x-clip px-(--page-pad) touch-pan-y',
               'min-h-0 flex-1',
-              isHomeMode && 'profile-home-content-scroll flex flex-col',
+              isHomeMode && 'profile-home-content-scroll',
+              (isHomeMode || (publicPhone && isMusicMode)) && 'flex flex-col',
               CONTENT_SAFE_AREA_BOTTOM_PADDING,
               !isHomeMode &&
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70'

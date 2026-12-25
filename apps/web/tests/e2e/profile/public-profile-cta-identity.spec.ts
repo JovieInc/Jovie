@@ -174,7 +174,7 @@ test.describe('Public profile CTA and identity evidence', () => {
 
         expect(metrics).not.toBeNull();
         const metricsReceipt = JSON.stringify(metrics);
-        expect(metrics?.portraitSize, metricsReceipt).toBe(80);
+        expect(metrics?.portraitSize, metricsReceipt).toBe(96);
         expect(metrics?.nameTargetHeight).toBeGreaterThanOrEqual(44);
         expect(metrics?.handleHeight).toBeLessThanOrEqual(20);
         expect(metrics?.primaryTargetHeight).toBeGreaterThanOrEqual(44);

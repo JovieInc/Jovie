@@ -42,6 +42,31 @@ export function registerProfileFeaturedShelfCaseTests() {
     expect(faces.map(face => face.size)).toEqual([40, 40]);
     expect(faces[1].left - faces[0].right).toBe(12);
     expect(faces[0].y).toBe(faces[1].y);
+    const pill = await header.locator('.profile-glass-pill').boundingBox();
+    expect(pill?.x).toBe(20);
+    expect(faces[1].right).toBe(370);
+    expect(faces[0].left - (pill?.x ?? 0) - (pill?.width ?? 0)).toBe(12);
+    await expect(social.first().locator('svg')).toHaveCSS('width', '16px');
+    await expect(header.getByTestId('profile-identity-link')).toHaveCSS(
+      'font-size',
+      '28px'
+    );
+    await expect(header.getByTestId('profile-identity-portrait')).toHaveCSS(
+      'width',
+      '96px'
+    );
+    const cover = page.getByTestId('profile-featured-shelf-cover');
+    expect((await cover.boundingBox())?.y).toBe(382);
+    const strip = page.getByTestId('profile-tab-bar');
+    await strip.getByRole('button', { name: 'Music', exact: true }).click();
+    await expect(strip).toHaveAttribute('data-stuck', 'true');
+    await expect
+      .poll(async () => {
+        const bar = await strip.boundingBox();
+        const box = await cover.boundingBox();
+        return bar && box ? box.y - bar.y - bar.height : null;
+      })
+      .toBe(16);
     const photo = header.locator('.profile-phone-backdrop > div');
     await expect(photo).toHaveCSS('filter', 'blur(32px)');
     await expect(photo).toHaveCSS('opacity', '0.32');

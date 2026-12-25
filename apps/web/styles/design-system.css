@@ -4624,10 +4624,17 @@ html:not(.dark) .smart-link-powered-by {
   .profile-phone-identity {
     position: relative;
     isolation: isolate;
+    padding-bottom: 36px;
+
+    &:not(:has(+ .profile-tab-strip)) {
+      padding-bottom: 26px;
+    }
+
     padding-top: max(env(safe-area-inset-top), 56px);
 
     & [data-testid="profile-identity-link"] {
       color: var(--color-on-media);
+      font-size: 1.75rem;
     }
 
     & [data-testid="profile-identity-handle"] {
@@ -4635,11 +4642,21 @@ html:not(.dark) .smart-link-powered-by {
     }
 
     & [data-testid="profile-identity-actions"] {
-      gap: var(--space-3);
+      margin-top: var(--space-5);
+      padding-inline: max(
+        0px,
+        calc(var(--profile-shelf-inset) - var(--page-pad))
+      );
+      gap: 10px;
     }
 
     & [data-testid="profile-identity-social-row"] {
       flex: none;
+      margin-inline-end: -2px;
+      & svg {
+        width: var(--space-4);
+        height: var(--space-4);
+      }
       gap: var(--space-2);
     }
 
@@ -4660,6 +4677,35 @@ html:not(.dark) .smart-link-powered-by {
     & [data-testid="profile-identity-social-row"] a {
       border: 2px solid transparent;
       background-clip: padding-box;
+    }
+  }
+
+  /* Keep the resting gap in the pane, so it survives folding the header. */
+  [data-public-phone] .profile-tab-strip {
+    padding-bottom: 0;
+
+    &[data-stuck="true"]::after {
+      position: absolute;
+      inset-inline: 0;
+      top: 100%;
+      height: var(--space-4);
+      content: "";
+      pointer-events: none;
+      background: linear-gradient(var(--profile-tab-strip-bg), transparent);
+    }
+  }
+
+  [data-public-phone] .profile-tab-strip + * {
+    padding-top: var(--space-4);
+  }
+
+  @media (max-height: 650px) {
+    .profile-phone-identity:has(+ .profile-tab-strip) {
+      padding-bottom: var(--space-2);
+
+      & [data-testid="profile-identity-actions"] {
+        margin-top: var(--space-2);
+      }
     }
   }
 

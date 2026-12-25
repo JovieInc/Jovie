@@ -19,8 +19,8 @@ import {
 import type { LegacySocialLink } from '@/types/db';
 
 /**
- * Jovie profile identity header (Pen y1PaMa / VpRf5 / MvmY2 / p0Jia): an
- * 80px portrait with a small verified check glyph, the name, the jov.ie
+ * Jovie profile identity header (Pen y1PaMa / VpRf5 / MvmY2 / p0Jia): a
+ * portrait with a small verified check glyph, the name, the jov.ie
  * handle, then one row with the flat frosted primary action and the social
  * icons. Every control keeps a 44px hit area; the pill face is 40px on public phones.
  *
@@ -117,13 +117,11 @@ export function ProfileIdentityHeader({
           name={name}
           alt=''
           src={imageUrl}
-          size={80}
+          size={publicPhone ? 96 : 80}
           priority={imagePriority}
-          // 80px on phones; the desktop composition shows it at 160px, so ask
-          // for a >= 320px source (2x) there. Phones keep the 80px request.
-          sizes='(min-width: 1024px) 320px, 80px'
+          sizes={publicPhone ? '96px' : '(min-width: 1024px) 320px, 80px'}
           verified={isVerified}
-          className='h-20 w-20'
+          className={publicPhone ? 'size-24' : 'h-20 w-20'}
           data-testid='profile-identity-portrait'
         />
       </ViewTransition>
@@ -133,8 +131,8 @@ export function ProfileIdentityHeader({
           <DrawerMediaThumb
             src={imageUrl}
             alt=''
-            dimension={80}
-            sizes='80px'
+            dimension={96}
+            sizes='96px'
             sizeClassName='h-full w-full'
             fallback={null}
           />
