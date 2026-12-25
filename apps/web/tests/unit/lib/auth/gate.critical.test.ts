@@ -149,6 +149,7 @@ vi.mock('react', async importOriginal => {
   };
 });
 
+import { getAuthenticatedAuthEntryRedirectFromParams } from '@/lib/auth/access-route-redirect';
 import { CanonicalUserState, resolveUserState } from '@/lib/auth/gate';
 
 function chainLimit(rows: unknown[]) {
@@ -220,6 +221,56 @@ describe('@critical gate.ts (Better Auth)', () => {
       blockedState: null,
       redirectTo: null,
     });
+  });
+
+  it('keeps /signin open after session revocation despite a cached identity', async () => {
+    mockGetSession.mockImplementation(async ({ query }) =>
+      query?.disableCookieCache
+        ? null
+        : { user: { id: 'ba_user_1', email: 'artist@example.com' } }
+    );
+    mockDbSelect.mockReturnValue(
+      chainLimit([activeDbUser({ profileIsPublic: false })])
+    );
+    const result = await resolveUserState({ createDbUserIfMissing: false });
+    expect(result.state).toBe(CanonicalUserState.UNAUTHENTICATED);
+    expect(mockDbSelect).not.toHaveBeenCalled();
+  });
+
+  it('sends a signed-in paid artist waiting on proof from /signin to /app', async () => {
+    mockGetSession.mockResolvedValue({
+      user: { id: 'ba_user_1', email: 'artist@example.com' },
+      session: { id: 'sess_1' },
+    });
+    mockDbSelect.mockReturnValue(
+      chainLimit([
+        activeDbUser({
+          isPro: true,
+          profileIsPublic: false,
+          profileSettings: {
+            claimVerification: {
+              schema: 'jovie-claim-verification/v1',
+              status: 'pending_verification',
+              spotifyArtistId: 'artist',
+              requestedAt: '2026-01-01T00:00:00Z',
+              reach: {},
+            },
+          },
+        }),
+      ])
+    );
+    const result = await resolveUserState({ createDbUserIfMissing: false });
+    expect(result.state).toBe(CanonicalUserState.ACTIVE);
+    expect(result.context.isPro).toBe(true);
+    expect(
+      getAuthenticatedAuthEntryRedirectFromParams(
+        result.state,
+        {},
+        {
+          isPaidSubscriber: result.context.isPro,
+        }
+      )
+    ).toBe('/app');
   });
 
   it('returns UNAUTHENTICATED without starting an unused waitlist lookup when Better Auth has no session', async () => {
