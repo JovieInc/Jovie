@@ -28,6 +28,7 @@ export interface EmailAttachmentInput {
 }
 
 export interface StreamEmailRequest {
+  readonly otpRequestId?: string;
   readonly stream: EmailStream;
   readonly fanArtistId?: string;
   /** Why this message exists (`auth-otp`, `dunning-payment-failed`). Tagged on provider events. */
@@ -305,6 +306,9 @@ export function prepareStreamEmail(
       tags: [
         { name: 'stream', value: stream },
         { name: 'purpose', value: purpose },
+        ...(purpose === 'auth-otp' && request.otpRequestId
+          ? [{ name: 'otp_request', value: request.otpRequestId }]
+          : []),
       ],
       attachments: request.attachments ?? [],
       idempotencyKey: request.idempotencyKey,
