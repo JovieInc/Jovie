@@ -210,7 +210,12 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          run_id="$(gh run list -R "$GITHUB_REPOSITORY" --workflow screenshots.yml --branch main --event push --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          # Superseded runs can finish without uploading anything. Keep failures
+          # eligible so a real red capture is never replaced by an older green one.
+          run_id="$(gh run list -R "$GITHUB_REPOSITORY" --workflow screenshots.yml \
+            --branch main --event push --status completed --limit 30 \
+            --json databaseId,conclusion \
+            --jq 'first(.[] | select(.conclusion == "success" or .conclusion == "failure" or .conclusion == "timed_out") | .databaseId) // empty')"
           if [ -z "$run_id" ]; then
             echo "::error::No completed Product Screenshots run on main; the screen audit has no evidence."
             exit 1

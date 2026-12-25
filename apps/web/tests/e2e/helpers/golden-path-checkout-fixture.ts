@@ -9,6 +9,7 @@ import {
   findRunOwnedStripeCustomerIds,
   getBillingStatus,
   getRequiredStripeTestContext,
+  showPendingArtistTerms,
 } from './stripe-helpers';
 
 /** Both tracks prove that their own claimed identity, back on Free, starts Checkout. */
@@ -74,7 +75,9 @@ export async function prepareCertifiedCheckout(
   async function create(suffix: 'paid' | 'cancel' | 'decline') {
     expect(new URL(page.url()).origin).toBe(origin);
     attemptedCheckout = true;
+    await showPendingArtistTerms(page);
     const checkout = await createCheckoutSession(page, priceId, {
+      proofTermsShown: true,
       claimId,
       candidateId: profileId,
       runId: `${conversationId}-${suffix}`,
