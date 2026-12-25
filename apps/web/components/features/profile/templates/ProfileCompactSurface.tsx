@@ -32,6 +32,7 @@ import type { ProfilePrimaryActionCardRelease } from '@/features/profile/Profile
 import { ProfilePrimaryTabPanel } from '@/features/profile/ProfilePrimaryTabPanel';
 import { ProfileTabPanes } from '@/features/profile/ProfileTabPanes';
 import type { DrawerView } from '@/features/profile/ProfileUnifiedDrawer';
+import { newestReleaseFirst } from '@/features/profile/profile-featured-shelf-copy';
 import {
   getPublicProfileHistoryServerSnapshot,
   getPublicProfileHistorySnapshot,
@@ -146,23 +147,6 @@ function toHomeLatestRelease(
       publicReleaseId: release.id,
     },
   };
-}
-
-function getNewestPublicRelease(
-  releases: readonly PublicRelease[]
-): PublicRelease | null {
-  return (
-    [...releases].sort((left, right) => {
-      const leftTime = left.releaseDate
-        ? new Date(left.releaseDate).getTime()
-        : Number.NEGATIVE_INFINITY;
-      const rightTime = right.releaseDate
-        ? new Date(right.releaseDate).getTime()
-        : Number.NEGATIVE_INFINITY;
-
-      return rightTime - leftTime;
-    })[0] ?? null
-  );
 }
 
 interface ProfileCompactSurfaceProps {
@@ -641,7 +625,8 @@ export function ProfileCompactSurface({
   const shouldRenderInteractiveOverlays =
     renderMode === 'interactive' && renderInteractiveOverlays && canGetUpdates;
   const homeLatestRelease =
-    latestRelease ?? toHomeLatestRelease(getNewestPublicRelease(releases));
+    latestRelease ??
+    toHomeLatestRelease([...releases].sort(newestReleaseFirst)[0]);
   const hasListenDestination =
     mergedDSPs.length > 0 || Boolean(homeLatestRelease) || releases.length > 0;
   // Founder accent rotation across the mode cards. The featured Listen card

@@ -1,3 +1,14 @@
+import type { PublicRelease } from './releases/types';
+
+function releaseTime({ releaseDate }: PublicRelease) {
+  const time = releaseDate ? Date.parse(releaseDate) : Number.NaN;
+  return Number.isFinite(time) ? time : Number.NEGATIVE_INFINITY;
+}
+
+export function newestReleaseFirst(left: PublicRelease, right: PublicRelease) {
+  return releaseTime(right) - releaseTime(left);
+}
+
 /** Copy helpers for the phone featured shelf (JOV-17949). */
 
 export function formatShelfReleaseType(

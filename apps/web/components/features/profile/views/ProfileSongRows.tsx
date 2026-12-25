@@ -5,6 +5,7 @@ import { track } from '@/lib/analytics';
 import {
   formatShelfReleaseType,
   formatSongReleaseYear,
+  newestReleaseFirst,
 } from '../profile-featured-shelf-copy';
 import type { PublicRelease } from '../releases/types';
 
@@ -14,12 +15,6 @@ export interface ProfileSongRowsProps {
   readonly artistHandle: string;
   readonly routeTab?: 'music' | 'home';
   readonly dataTestId?: string;
-}
-
-function getReleaseSortTime(release: PublicRelease): number {
-  if (!release.releaseDate) return 0;
-  const parsed = Date.parse(release.releaseDate);
-  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 /**
@@ -38,9 +33,7 @@ export function ProfileSongRows({
     () =>
       [...releases]
         .filter(release => Boolean(release.slug))
-        .sort(
-          (left, right) => getReleaseSortTime(right) - getReleaseSortTime(left)
-        ),
+        .sort(newestReleaseFirst),
     [releases]
   );
 
