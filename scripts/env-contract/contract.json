@@ -710,6 +710,10 @@
       "required": [],
       "optional": "CI-only switch that disables client tracking and Sentry; off when unset."
     },
+    "NEXT_PUBLIC_TEST_BUILD": {
+      "required": [],
+      "optional": "next.config.js computes this at build time from CI and VERCEL_ENV. It is never set in Vercel."
+    },
     "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": {
       "required": [],
       "optional": "Legacy Clerk key, only defaulted by the Playwright chat-production config; Better Auth replaced Clerk."

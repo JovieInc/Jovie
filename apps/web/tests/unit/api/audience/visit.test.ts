@@ -103,6 +103,17 @@ const { POST: trackClick } = await import('@/app/api/track/route');
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+function visitRequest() {
+  return new NextRequest('http://localhost/api/audience/visit', {
+    method: 'POST',
+    headers: {
+      'x-vercel-ip-country': 'US',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ profileId: '123e4567-e89b-12d3-a456-426614174000' }),
+  });
+}
+
 describe('POST /api/audience/visit', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -124,6 +135,35 @@ describe('POST /api/audience/visit', () => {
     mockShouldExcludeSelfByProfileId.mockResolvedValue(false);
   });
 
+  it.each([
+    ['rejected', 'jv_tracking_consent=rejected', 'US', '0'],
+    ['required and pending', 'jv_cc_required=0', 'DE', '0'],
+    ['GPC', '', 'US', '1'],
+    [
+      'marketing refused',
+      'jv_cc={"essential":true,"marketing":false,"analytics":true}',
+      'US',
+      '0',
+    ],
+  ])(
+    'does not fingerprint or persist visits when consent is %s',
+    async (_, cookie, country, gpc) => {
+      const response = await POST(
+        new NextRequest('http://localhost/api/audience/visit', {
+          method: 'POST',
+          headers: { cookie, 'x-vercel-ip-country': country, 'sec-gpc': gpc },
+          body: JSON.stringify({
+            profileId: '123e4567-e89b-12d3-a456-426614174000',
+          }),
+        })
+      );
+      expect(await response.json()).toEqual({ success: true, filtered: true });
+      expect(mockDbSelect).not.toHaveBeenCalled();
+      expect(mockWithSystemIngestionSession).not.toHaveBeenCalled();
+      expect(mockRecordAudienceEvent).not.toHaveBeenCalled();
+    }
+  );
+
   it('returns 429 when rate limited', async () => {
     mockPublicVisitLimiterLimit.mockResolvedValue({
       success: false,
@@ -132,13 +172,7 @@ describe('POST /api/audience/visit', () => {
       reset: new Date(Date.now() + 60_000),
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -158,13 +192,7 @@ describe('POST /api/audience/visit', () => {
       backend: 'unavailable',
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -190,13 +218,7 @@ describe('POST /api/audience/visit', () => {
       backend: 'unavailable',
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -209,7 +231,10 @@ describe('POST /api/audience/visit', () => {
   it('returns 400 when the request body is empty', async () => {
     const request = new NextRequest('http://localhost/api/audience/visit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'x-vercel-ip-country': 'US',
+        'Content-Type': 'application/json',
+      },
     });
 
     const response = await POST(request);
@@ -257,13 +282,7 @@ describe('POST /api/audience/visit', () => {
       });
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -295,13 +314,7 @@ describe('POST /api/audience/visit', () => {
       }),
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -345,6 +358,7 @@ describe('POST /api/audience/visit', () => {
     const request = new NextRequest('http://localhost/api/audience/visit', {
       method: 'POST',
       headers: {
+        'x-vercel-ip-country': 'US',
         'Content-Type': 'application/json',
         'user-agent': 'Header User Agent',
       },
@@ -366,7 +380,10 @@ describe('POST /api/audience/visit', () => {
   it('returns 400 for invalid payload', async () => {
     const request = new NextRequest('http://localhost/api/audience/visit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'x-vercel-ip-country': 'US',
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({ profileId: 'invalid-uuid' }),
     });
 
@@ -386,13 +403,7 @@ describe('POST /api/audience/visit', () => {
       }),
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -412,13 +423,7 @@ describe('POST /api/audience/visit', () => {
       }),
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -466,13 +471,7 @@ describe('POST /api/audience/visit', () => {
       });
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -551,13 +550,7 @@ describe('POST /api/audience/visit', () => {
       });
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -578,13 +571,7 @@ describe('POST /api/audience/visit', () => {
       }),
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -611,7 +598,10 @@ describe('POST /api/audience/visit', () => {
         const visit = await POST(
           new NextRequest('http://localhost/api/audience/visit', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'x-vercel-ip-country': 'US',
+              'Content-Type': 'application/json',
+            },
             body: JSON.stringify({ profileId }),
           })
         );
@@ -621,6 +611,7 @@ describe('POST /api/audience/visit', () => {
             new NextRequest('http://localhost/api/track', {
               method: 'POST',
               headers: {
+                'x-vercel-ip-country': 'US',
                 'Content-Type': 'application/json',
                 Cookie:
                   'jv_cc={"essential":true,"analytics":false,"marketing":false}',
@@ -684,13 +675,7 @@ describe('POST /api/audience/visit', () => {
       });
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
 
@@ -734,13 +719,7 @@ describe('POST /api/audience/visit', () => {
       });
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -805,7 +784,10 @@ describe('POST /api/audience/visit', () => {
 
     const request = new NextRequest('http://localhost/api/audience/visit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'x-vercel-ip-country': 'US',
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({
         profileId: '123e4567-e89b-12d3-a456-426614174000',
         referrer: 'https://example.com/profile',
@@ -901,7 +883,10 @@ describe('POST /api/audience/visit', () => {
 
     const request = new NextRequest('http://localhost/api/audience/visit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'x-vercel-ip-country': 'US',
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({
         profileId: '123e4567-e89b-12d3-a456-426614174000',
         referrer: 'https://example.com/profile',
@@ -945,13 +930,7 @@ describe('POST /api/audience/visit', () => {
       new Error('analytics persistence unavailable')
     );
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -1043,7 +1022,10 @@ describe('POST /api/audience/visit', () => {
 
     const request = new NextRequest('http://localhost/api/audience/visit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'x-vercel-ip-country': 'US',
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({
         profileId: '123e4567-e89b-12d3-a456-426614174000',
         referrer:
@@ -1137,7 +1119,10 @@ describe('POST /api/audience/visit', () => {
 
     const request = new NextRequest('http://localhost/api/audience/visit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'x-vercel-ip-country': 'US',
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({
         profileId: '123e4567-e89b-12d3-a456-426614174000',
         utmParams: {
@@ -1225,7 +1210,10 @@ describe('POST /api/audience/visit', () => {
 
     const request = new NextRequest('http://localhost/api/audience/visit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'x-vercel-ip-country': 'US',
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({
         profileId: '123e4567-e89b-12d3-a456-426614174000',
         referrer:
@@ -1317,13 +1305,7 @@ describe('POST /api/audience/visit', () => {
       });
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();
@@ -1373,13 +1355,7 @@ describe('POST /api/audience/visit', () => {
       });
     });
 
-    const request = new NextRequest('http://localhost/api/audience/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId: '123e4567-e89b-12d3-a456-426614174000',
-      }),
-    });
+    const request = visitRequest();
 
     const response = await POST(request);
     const data = await response.json();

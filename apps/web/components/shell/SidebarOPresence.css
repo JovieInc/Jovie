@@ -156,13 +156,15 @@
   background: transparent;
 }
 
-[data-sidebar-footer-logo] .sidebar-footer-mark-slot {
+[data-sidebar-footer-logo] .sidebar-footer-mark {
   position: relative;
+  isolation: isolate;
 }
 
-[data-sidebar-footer-logo] .sidebar-footer-mark-slot::before {
+[data-sidebar-footer-logo] .sidebar-footer-mark::before {
   content: "";
   position: absolute;
+  z-index: -1;
   inset: 50% auto auto 50%;
   width: var(--app-shell-sidebar-row-height);
   height: var(--app-shell-sidebar-row-height);
@@ -177,12 +179,12 @@
     :hover,
     [aria-expanded="true"]
   )
-  .sidebar-footer-mark-slot::before {
+  .sidebar-footer-mark::before {
   opacity: 1;
 }
 
 [data-sidebar-footer-trigger][data-sidebar-footer-logo]:focus-visible
-  .sidebar-footer-mark-slot::before {
+  .sidebar-footer-mark::before {
   opacity: 1;
   box-shadow: 0 0 0 2px var(--color-sidebar-ring);
 }
@@ -191,14 +193,12 @@
    hover circle stretches into a pill around it. Folded, the name does not fit,
    so the mark stands alone; OV keeps its own mark (JOV-17949). */
 [data-sidebar-footer-logo] .sidebar-footer-mark:has(.sidebar-footer-wordmark) {
+  /* Keep the anchor on the icon column. Only the artwork and its hover
+     background use the full width of the wordmark. */
+  display: grid;
+  width: var(--app-shell-sidebar-icon-size);
+  grid-template-columns: max-content;
   align-items: center;
-}
-
-[data-sidebar-footer-logo]:has(.sidebar-footer-wordmark)
-  .sidebar-footer-mark-slot {
-  grid-column: 1 / -1;
-  justify-self: start;
-  width: auto;
 }
 
 [data-sidebar-footer-logo]:has(.sidebar-footer-wordmark) .sidebar-o-glyph {
@@ -206,7 +206,8 @@
 }
 
 [data-sidebar-footer-logo]:has(.sidebar-footer-wordmark)
-  .sidebar-footer-mark-slot::before {
+  .sidebar-footer-mark::before {
+  grid-column: 1 / 2;
   width: calc(100% + 2 * var(--space-2));
 }
 
@@ -233,7 +234,7 @@
 
 .group[data-collapsible="icon"]
   [data-sidebar-footer-logo]
-  .sidebar-footer-mark-slot::before {
+  .sidebar-footer-mark::before {
   width: var(--app-shell-sidebar-row-height);
 }
 
@@ -326,7 +327,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sidebar-footer-mark,
-  [data-sidebar-footer-logo] .sidebar-footer-mark-slot::before {
+  [data-sidebar-footer-logo] .sidebar-footer-mark::before {
     transition: none;
   }
 

@@ -36,6 +36,7 @@ import { getBaseUrl } from '@/lib/utils/platform-detection';
 import { ReleaseDspLinks } from './ReleaseDspLinks';
 import { ReleaseLyricsSection } from './ReleaseLyricsSection';
 import { ReleasePropertiesPanel } from './ReleasePropertiesPanel';
+import { ReleaseResultsPanel } from './ReleaseResultsPanel';
 import {
   ReleaseActivitySection,
   ReleaseArtworkDownloadsSetting,
@@ -472,6 +473,9 @@ export function ReleaseSidebar({
             showHeading={false}
           />
         </DrawerSection>
+        {isOpen && release.releaseDate && !analyticsOverride ? (
+          <ReleaseResultsPanel release={release} />
+        ) : null}
         <ReleasePropertiesPanel
           title='Details'
           collapsible
