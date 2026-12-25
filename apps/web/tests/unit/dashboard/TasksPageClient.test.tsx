@@ -13,7 +13,12 @@ import {
   mockTask,
   mockTaskTwo,
 } from './tasks-page-client-fixtures';
-import { ShellIndexHarness } from './tasks-shell-index-harness';
+import {
+  created,
+  existingTasks,
+  ShellIndexHarness,
+  submitDraft,
+} from './tasks-shell-index-harness';
 
 const {
   mockRouterPush,
@@ -615,6 +620,7 @@ describe('TasksPageClient', () => {
   });
 
   afterEach(() => {
+    sessionStorage.removeItem('tasks:last-created:profile-1');
     vi.clearAllTimers();
     vi.useRealTimers();
   });
@@ -663,6 +669,86 @@ describe('TasksPageClient', () => {
       within(index())
         .queryAllByTestId(/^task-line-row-/)
         .map(row => row.dataset.testid?.replace('task-line-row-', ''));
+
+    it.each(['Enter', 'Create'] as const)(
+      'opens a new task via %s and keeps it in the compact list across reload',
+      async method => {
+        mockTasksData = [...existingTasks];
+        mockCreateTask.mockImplementation(async () => {
+          mockTasksData = [...mockTasksData, created];
+          return created;
+        });
+        const view = render(shellPage());
+        await submitDraft(method);
+        expect(mockCreateTask).toHaveBeenCalledExactlyOnceWith({
+          title: created.title,
+        });
+        expect(screen.getByLabelText('Task Title')).toHaveValue(created.title);
+        expect(indexRowIds()).toContain(created.id);
+        expect(indexRowIds()).toHaveLength(8);
+        expect(
+          screen.getByRole('button', { name: 'Show All 12' })
+        ).toBeVisible();
+        view.unmount();
+        render(shellPage());
+        expect(indexRowIds()).toContain(created.id);
+        expect(indexRowIds()).toHaveLength(8);
+      }
+    );
+
+    it.each(['DSP', 'tour'])(
+      'reveals the created row under filter %s while the list refreshes',
+      async query => {
+        mockCreateTask.mockResolvedValue(created);
+        render(shellPage());
+        const filter = within(index()).getByLabelText('Filter Tasks');
+        fireEvent.change(filter, { target: { value: query } });
+        await submitDraft('Create');
+        expect(filter).toHaveValue(query === 'tour' ? query : '');
+        expect(indexRowIds()).toContain(created.id);
+        expect(screen.getByLabelText('Task Title')).toHaveValue(created.title);
+      }
+    );
+
+    it('protects unsaved edits and retains the create draft', async () => {
+      render(shellPage());
+      fireEvent.change(screen.getByLabelText('Task Title'), {
+        target: { value: 'Still editing' },
+      });
+      await submitDraft('Enter');
+      expect(mockCreateTask).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Task Title')).toHaveValue('Still editing');
+      expect(screen.getByLabelText('New Task Name')).toHaveValue(created.title);
+      expect(mockToastError).toHaveBeenCalledWith(
+        'Wait for this task to save before opening another task.'
+      );
+    });
+
+    it('protects edits made while create is in flight', async () => {
+      const pending = Promise.withResolvers<TaskView>();
+      mockCreateTask.mockReturnValue(pending.promise);
+      render(shellPage());
+      await submitDraft('Create');
+      fireEvent.change(screen.getByLabelText('Task Title'), {
+        target: { value: 'Still editing' },
+      });
+      await act(async () => pending.resolve(created));
+      expect(screen.getByLabelText('Task Title')).toHaveValue('Still editing');
+      expect(indexRowIds()).toContain(created.id);
+    });
+
+    it('keeps the draft and previous selection without a fake row on failure', async () => {
+      mockCreateTask.mockRejectedValue(new Error('offline'));
+      render(shellPage());
+      const before = indexRowIds();
+      await submitDraft('Create');
+      expect(mockToastError).toHaveBeenCalledWith("Couldn't create task");
+      expect(indexRowIds()).toEqual(before);
+      expect(screen.getByLabelText('New Task Name')).toHaveValue(created.title);
+      expect(screen.getByLabelText('Task Title')).toHaveValue(
+        mockTaskTwo.title
+      );
+    });
 
     it('opens the first task as the document with the list in the sidebar and no Back', () => {
       mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
