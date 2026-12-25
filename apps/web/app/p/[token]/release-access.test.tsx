@@ -41,10 +41,6 @@ vi.mock('@/lib/library/release-access.server', () => ({
   releaseIsOpen: () => mocks.open,
   privateTrackView: mocks.track,
 }));
-vi.mock(
-  '@/components/features/library-asset-share/LibraryAssetShareSurface',
-  () => ({ LibraryAssetShareSurface: () => null })
-);
 vi.mock('@/components/site/PublicPageShell', () => ({
   PublicPageShell: () => null,
 }));
