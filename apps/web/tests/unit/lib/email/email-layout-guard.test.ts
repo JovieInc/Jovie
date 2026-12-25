@@ -297,7 +297,10 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
     file: 'lib/email/templates/fan-subscription.ts',
     fromArtist: true,
     build: () =>
-      getFanSubscriptionVerifyEmail({ artistName, otpCode: '428193' }),
+      getFanSubscriptionVerifyEmail({
+        artistName,
+        confirmUrl: profileUrl + '#confirm-updates=fixture',
+      }),
   },
   {
     id: 'verification-approved',

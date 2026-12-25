@@ -284,8 +284,6 @@ export const SERVER_ANALYTICS_EVENTS = {
     category: 'billing',
     properties: ['stripeEventId'],
   },
-  // signup-funnel/v2: no source entity, so a step can never be joined back
-  // to a profile, user, or visitor.
   first_dashboard_ready: {
     category: 'funnel',
     properties: [
@@ -299,6 +297,7 @@ export const SERVER_ANALYTICS_EVENTS = {
       'cohort',
     ],
   },
+  // Anonymous counts only. Never attach a source entity.
   funnel_step: {
     category: 'funnel',
     properties: [
@@ -310,9 +309,10 @@ export const SERVER_ANALYTICS_EVENTS = {
       'cohort',
       'step_ms',
       'entry_ms',
+      'device',
+      'in_app_browser',
     ],
   },
-  // JOV-17917: one row per email-code send, log-only bot check outcome.
   auth_otp_bot_check: {
     category: 'auth',
     properties: ['result', 'reason', 'client_status', 'ua_class', 'cohort'],
