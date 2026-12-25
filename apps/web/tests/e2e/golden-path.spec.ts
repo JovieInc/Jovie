@@ -920,6 +920,9 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
                cp.spotify_url AS "spotifyUrl",
                cp.display_name AS "displayName",
                cp.avatar_url AS "avatarUrl",
+               cp.settings #>> '{privateCatalog,artistId}' AS "privateArtistId",
+               (cp.avatar_url = (cp.settings #>> '{privateCatalog,fields,avatarUrl}')
+                AND cp.spotify_url = (cp.settings #>> '{privateCatalog,fields,spotifyUrl}')) AS "matchesPrivateFields",
                cp.is_public AS "isPublic",
                cp.settings AS settings,
                u.is_admin AS "isAdmin",
@@ -968,8 +971,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       id: claimPayload.profile?.profileId,
       isPublic: false,
       spotifyId: null,
-      spotifyUrl: null,
-      avatarUrl: null,
+      // The private catalog previews the match before identity binding.
+      privateArtistId: TEST_SPOTIFY_ARTIST.id,
+      spotifyUrl: TEST_SPOTIFY_ARTIST.url,
+      avatarUrl: expect.stringMatching(/^https:\/\/([a-z0-9-]+\.)+scdn\.co\//i),
+      matchesPrivateFields: true,
       ownerClaimId: expect.any(String),
     };
     await expect
