@@ -194,7 +194,7 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     displayName: artistName,
     handle,
     isClaimed: true,
-    isPublic: true,
+    isPublic: false,
     activeProfileId: profileId,
     conversationUserId: appUserId,
     conversationProfileId: profileId,
@@ -301,7 +301,7 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     // Step 4 (JOV-17962): their page, then Done opens the welcome chat.
     await expect(page).toHaveURL(`${origin}${DEFAULT_ONBOARDING_RETURN_TO}`);
     await expect(
-      page.getByRole('heading', { name: 'Your page is live' })
+      page.getByRole('heading', { name: 'Your page is ready' })
     ).toBeVisible();
     await expect(page.getByTestId('onboarding-live-page')).toContainText(
       artistName

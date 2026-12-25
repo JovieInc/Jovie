@@ -16,6 +16,7 @@ import {
   getRequiredStripeTestContext,
   materializeTestCheckoutCompletion,
   postStripeWebhook,
+  showPendingArtistTerms,
 } from './stripe-helpers';
 
 export interface GoldenPathBillingContext {
@@ -33,19 +34,22 @@ export interface GoldenPathBillingContext {
 }
 
 /** Continue the claimed-profile journey through Stripe and revoked-session return. */
-export async function completeGoldenPathBillingJourney({
-  appUserId,
-  betterAuthUserId,
-  browser,
-  claimId,
-  conversationId,
-  databaseUrl,
-  email,
-  handle,
-  page,
-  profileId,
-  spotifyArtistId,
-}: GoldenPathBillingContext): Promise<void> {
+export async function completeGoldenPathBillingJourney(
+  {
+    appUserId,
+    betterAuthUserId,
+    browser,
+    claimId,
+    conversationId,
+    databaseUrl,
+    email,
+    handle,
+    page,
+    profileId,
+    spotifyArtistId,
+  }: GoldenPathBillingContext,
+  afterPayment: () => Promise<void>
+): Promise<void> {
   const sql = neon(databaseUrl);
   const runId = [
     process.env.GITHUB_RUN_ID ?? 'local',
@@ -178,7 +182,9 @@ export async function completeGoldenPathBillingJourney({
       offer_version: 'golden-path-exact-build-v1',
       first_touch: 'anonymous-artist-claim',
     } as const;
+    await showPendingArtistTerms(page);
     const checkout = await createCheckoutSession(page, priceId, {
+      proofTermsShown: true,
       claimId,
       runId: conversationId,
       candidateId: profileId,
@@ -394,9 +400,7 @@ export async function completeGoldenPathBillingJourney({
       sessionIsTestMode: boolean;
     } | null = null;
     const portalEvidenceDeadline = Date.now() + 30_000;
-    // Portal sessions expose create only. Read the original session's documented
-    // creation event rather than inventing a retrieve API or creating a substitute.
-    // Keep bearer URLs and fixture identity out of poll/assertion diagnostics.
+    // Read the original portal creation event without logging bearer URLs.
     await expect
       .poll(
         async () => {
@@ -475,6 +479,7 @@ export async function completeGoldenPathBillingJourney({
     expect(paidInvoice.livemode).toBe(false);
     expect(paidInvoice.status).toBe('paid');
     expect(paidInvoice.amount_paid).toBeGreaterThan(0);
+    await afterPayment();
 
     const paymentWebhook = createSignedStripeWebhook(
       stripeClient,

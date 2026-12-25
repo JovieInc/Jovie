@@ -1,4 +1,5 @@
 import 'server-only';
+import { testArtistVisibility } from '@/lib/e2e/test-artist-visibility';
 
 /**
  * Core dashboard data fetching logic.
@@ -618,7 +619,7 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
     musicbrainzId: null,
     bandsintownArtistName: null,
     bandsintownApiKey: null,
-    isPublic: true,
+    ...testArtistVisibility(clerkUserId, now),
     isVerified: false,
     isFeatured: false,
     marketingOptOut: false,
@@ -635,7 +636,6 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
     lastIngestionError: null,
     profileViews: 0,
     onboardingCompletedAt: now,
-    settings: {},
     theme: {},
     notificationPreferences: {
       releasePreview: true,
