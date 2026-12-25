@@ -839,6 +839,7 @@
   "lib/smart-link-mvp/canonical-route.test.ts",
   "lib/smart-link-mvp/create-link-album.test.ts",
   "lib/smart-link-mvp/create-link-identity.test.ts",
+  "lib/smart-link-mvp/create-link-search.test.ts",
   "lib/smart-link-mvp/create-link.test.ts",
   "lib/smart-link-mvp/create-read-reuse.test.ts",
   "lib/smart-link-mvp/match.test.ts",

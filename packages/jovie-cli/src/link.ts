@@ -6,6 +6,7 @@ import {
   type ResourceOptions,
   requestJson,
 } from './client.js';
+import { lookupInput } from './lookup.js';
 
 /*
  * Mirrors apps/web/lib/smart-link-mvp/contract.ts (JOV-16518). The CLI ships
@@ -88,7 +89,7 @@ export const LINK_EXIT_CODES: Readonly<Record<LinkErrorCode, number>> = {
 export const LINK_HELP = `Link exit codes:
   3 Choose a candidate URL
   10 RATE_LIMITED, 11 UNSUPPORTED_INPUT, 12 NOT_FOUND, 13 FEATURE_DISABLED
-  14 BUDGET_EXHAUSTED, 15 LIMIT_REACHED, 16 UPSTREAM_FAILURE
+  14 BUDGET_EXHAUSTED, 15 LIMIT_REACHED, 16 UPSTREAM_FAILURE, 17 TIMEOUT
 
 Examples:
   jovie link https://open.spotify.com/track/<id>
@@ -272,7 +273,7 @@ export async function createLink(
   flags: { readonly kind?: string } = {},
   options: ResourceOptions = {}
 ): Promise<LinkResult> {
-  const value = query.trim();
+  const value = lookupInput(query);
   if (!value || value.length > LINK_QUERY_MAX) {
     throw new JovieInputError(
       `Provide an ISRC, a UPC, a music URL, or a song or artist name of 1-${LINK_QUERY_MAX} characters.`

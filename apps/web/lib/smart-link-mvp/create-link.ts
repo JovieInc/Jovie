@@ -16,8 +16,10 @@ import type {
   CreateLinkInput,
   LinkIdentity,
   ResolvedRelease,
+  ResolveResult,
   SmartLinkStore,
   StoredLink,
+  TrackSearchHit,
 } from './types';
 
 const CODE_ALPHABET = 'abcdefghijkmnopqrstuvwxyz23456789';
@@ -94,8 +96,18 @@ function fromCanonical(canonical: CanonicalRelease): LinkResult {
   };
 }
 
+/** Only wire fields go out; a search hit's resolved release stays server-side. */
 function choices(candidates: readonly LinkCandidate[]): LinkResult {
-  return { status: 'needs_choice', candidates: [...candidates] };
+  return {
+    status: 'needs_choice',
+    candidates: candidates.map(({ id, name, artist, url, artworkUrl }) => ({
+      id,
+      name,
+      artist,
+      url,
+      artworkUrl,
+    })),
+  };
 }
 
 async function findExisting(
@@ -282,17 +294,25 @@ export async function createSmartLink(
   }
 
   if (parsed.kind === 'artist') {
-    const resolved = await input.resolver.resolveArtist(
-      parsed.source === 'url' ? parsed.url : parsed.query
-    );
     // A bare name that is no artist is most often a song: "title artist".
+    // Search both at once so a slow artist lookup never delays the song.
+    const bareName =
+      parsed.source === 'text' && input.kind === undefined
+        ? parsed.query
+        : null;
+    const [resolved, songs] = await Promise.all([
+      input.resolver.resolveArtist(
+        parsed.source === 'url' ? parsed.url : parsed.query
+      ),
+      bareName === null ? null : input.resolver.searchTracks(bareName),
+    ]);
     if (
       !resolved.ok &&
-      resolved.code === 'NOT_FOUND' &&
-      parsed.source === 'text' &&
-      input.kind === undefined
+      bareName !== null &&
+      songs &&
+      ((songs.ok && songs.value.length > 0) || resolved.code === 'NOT_FOUND')
     )
-      return createFromTrackSearch(input, parsed.query);
+      return fromTrackSearch(input, bareName, songs);
     if (!resolved.ok) return failure(resolved.code, input.origin);
     if (resolved.value.status === 'choices')
       return choices(resolved.value.candidates);
@@ -346,7 +366,18 @@ async function createFromTrackSearch(
   input: CreateLinkInput,
   query: string
 ): Promise<LinkResult> {
-  const found = await input.resolver.searchTracks(query);
+  return fromTrackSearch(
+    input,
+    query,
+    await input.resolver.searchTracks(query)
+  );
+}
+
+async function fromTrackSearch(
+  input: CreateLinkInput,
+  query: string,
+  found: ResolveResult<readonly TrackSearchHit[]>
+): Promise<LinkResult> {
   if (!found.ok) return failure(found.code, input.origin);
   if (found.value.length === 0) return failure('NOT_FOUND', input.origin);
   const only = found.value[0];
@@ -357,10 +388,14 @@ async function createFromTrackSearch(
       artist: only?.artist ?? '',
       title: only?.name ?? '',
     });
-  if (!exactMatch || !only?.url) {
+  if ((!input.kind && !query.includes(' - ')) || !exactMatch || !only?.url) {
     return choices(found.value);
   }
-  const resolved = await input.resolver.resolveTrackUrl(only.url!);
+  // The search already resolved this recording: keep its ISRC and providers
+  // so it reuses the recording's link instead of making an Apple-only twin.
+  const resolved = only.release
+    ? { ok: true as const, value: only.release }
+    : await input.resolver.resolveTrackUrl(only.url);
   if (!resolved.ok) return failure(resolved.code, input.origin);
   return persist(
     input,
@@ -370,7 +405,7 @@ async function createFromTrackSearch(
       artist: resolved.value.artist ?? only.artist,
       providerKey: providerKeyFromRelease(
         resolved.value,
-        providerKeyForUrl(only.url!)
+        providerKeyForUrl(only.url)
       ),
     },
     input.query.trim(),
