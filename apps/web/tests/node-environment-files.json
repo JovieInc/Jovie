@@ -183,6 +183,7 @@
   "lib/analytics/navigation-telemetry.server.test.ts",
   "lib/analytics/pixel-ip-purge.test.ts",
   "lib/analytics/release-cycle-classification.test.ts",
+  "lib/analytics/release-results.test.ts",
   "lib/analytics/runtime-aware.test.ts",
   "lib/analytics/smart-link-admission.test.ts",
   "lib/api-client/ledger-bridge.test.ts",

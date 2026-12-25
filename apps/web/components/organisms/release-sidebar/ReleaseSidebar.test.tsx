@@ -90,6 +90,8 @@ describe('ReleaseSidebar', () => {
       tracksOverride: [{ ...track, releaseId: release.id }],
     });
 
+    expect(screen.getByText('Release results')).toBeVisible();
+    expect(screen.getByText(/See taps by music service/)).toBeVisible();
     expect(screen.getByTestId('release-sidebar')).toBeInTheDocument();
     expect(screen.getAllByText('Midnight Echo').length).toBeGreaterThan(0);
     for (const title of ['Audio', 'Artwork']) {

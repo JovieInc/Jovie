@@ -8,11 +8,16 @@ import {
   resolveTestBypassUserId,
 } from '@/lib/auth/test-mode';
 import { db } from '@/lib/db';
+import {
+  getReleaseResults,
+  releaseClickScope,
+} from '@/lib/db/queries/analytics';
 import { clickEvents } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { sqlTimestamp } from '@/lib/db/sql-helpers';
 import { getReleaseById } from '@/lib/discography/queries';
+import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { env } from '@/lib/env-server';
 
 export const runtime = 'nodejs';
@@ -110,6 +115,22 @@ export async function GET(
 
     const { releaseId } = await params;
 
+    if (new URL(req.url).searchParams.get('report') === 'launch') {
+      const access = await getCurrentUserEntitlements({ session: 'fresh' });
+      if (
+        !access.isAuthenticated ||
+        access.billingVerification !== 'verified' ||
+        !access.canAccessAdvancedAnalytics
+      ) {
+        return NextResponse.json(
+          { error: 'Release results unavailable' },
+          { status: 403, headers: NO_STORE_HEADERS }
+        );
+      }
+      const report = await getReleaseResults(profile.id, releaseId);
+      return NextResponse.json(report, { headers: NO_STORE_HEADERS });
+    }
+
     const release = await getReleaseById(releaseId);
     if (release?.creatorProfileId !== profile.id) {
       return NextResponse.json(
@@ -135,10 +156,8 @@ export async function GET(
           with release_clicks as (
             select created_at, metadata
             from ${clickEvents}
-            where ${clickEvents.creatorProfileId} = ${profile.id}
+            where ${releaseClickScope(profile.id, releaseId)}
               and ${clickEvents.isBot} = false
-              and ${clickEvents.metadata} ->> 'contentId' = ${releaseId}
-              and ${clickEvents.metadata} ->> 'contentType' = 'release'
           ),
           recent_clicks as (
             select 1
