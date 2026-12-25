@@ -6,17 +6,9 @@ import {
   resolveAudienceClickObjectType,
   resolveAudienceClickVerb,
 } from '@/lib/audience/click-event-helpers';
+import { anonymousVisitor, visitorKey } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
-import {
-  COOKIE_BANNER_REQUIRED_COOKIE,
-  isCookieBannerRequired,
-} from '@/lib/cookies/consent-regions';
-import {
-  CONSENT_COOKIE_NAME,
-  hasServerMarketingConsent,
-  parseConsentCookieValue,
-  TRACKING_CONSENT_COOKIE_NAME,
-} from '@/lib/cookies/consent-state';
+import { permitsAudienceTracking } from '@/lib/audience/visit-consent';
 import { db } from '@/lib/db';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { socialLinks } from '@/lib/db/schema/links';
@@ -77,21 +69,17 @@ export const dynamic = 'force-dynamic';
 
 export const runtime = 'nodejs';
 
-/**
- * Check if a referrer URL is from the same origin as the request.
- * Used to filter out the HTTP Referer header on same-origin fetch() calls,
- * which would incorrectly record the app's own URL as the traffic source.
- */
-function isSameOriginReferrer(
-  referrerUrl: string,
-  requestUrl: string
-): boolean {
+function externalReferrer(request: NextRequest): string | undefined {
+  const raw = request.headers.get('referer');
+  if (!raw) return undefined;
   try {
-    const referrerHost = new URL(referrerUrl).hostname;
-    const requestHost = new URL(requestUrl).hostname;
-    return referrerHost === requestHost;
+    const url = new URL(raw);
+    if (url.hostname === new URL(request.url).hostname) return undefined;
+    url.searchParams.delete('key');
+    url.hash = '';
+    return url.href;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -163,7 +151,7 @@ async function upsertAudienceMember(
     .insert(audienceMembers)
     .values({
       creatorProfileId: opts.profileId,
-      fingerprint: opts.fingerprint,
+      fingerprint: visitorKey(opts.profileId, opts.fingerprint),
       type: 'anonymous',
       displayName: 'Visitor',
       firstSeenAt: new Date(),
@@ -194,12 +182,7 @@ async function upsertAudienceMember(
       await tx
         .select(AUDIENCE_MEMBER_COLUMNS)
         .from(audienceMembers)
-        .where(
-          and(
-            eq(audienceMembers.creatorProfileId, opts.profileId),
-            eq(audienceMembers.fingerprint, opts.fingerprint)
-          )
-        )
+        .where(anonymousVisitor(opts.profileId, opts.fingerprint))
         .limit(1)
     )?.[0];
 
@@ -267,6 +250,7 @@ function buildClickMetadata(
     ...(context?.contentType ? { contentType: context.contentType } : {}),
     ...(context?.contentId ? { contentId: context.contentId } : {}),
     ...(context?.provider ? { provider: context.provider } : {}),
+    ...(context?.smartLinkPath ? { smartLinkPath: context.smartLinkPath } : {}),
     ...(context?.smartLinkSlug ? { smartLinkSlug: context.smartLinkSlug } : {}),
   };
   if (utmParams) {
@@ -375,34 +359,15 @@ export async function POST(request: NextRequest) {
     const botDetection = detectBot(request, '/api/track');
     // Filter out self-referrals: the HTTP Referer header on same-origin fetch()
     // is the current page URL, not the external traffic source.
-    const httpReferer = request.headers.get('referer') ?? undefined;
-    const referrer =
-      httpReferer && isSameOriginReferrer(httpReferer, request.url)
-        ? undefined
-        : httpReferer;
+    const referrer = externalReferrer(request);
     const rawGeoCity = request.headers.get('x-vercel-ip-city') ?? undefined;
     const geoCity = rawGeoCity ? decodeURIComponent(rawGeoCity) : undefined;
     const geoCountry =
       request.headers.get('x-vercel-ip-country') ??
       request.headers.get('cf-ipcountry') ??
       undefined;
-    const geoRegion =
-      request.headers.get('x-vercel-ip-country-region') ?? undefined;
     const audienceDeviceType = inferAudienceDeviceType(userAgent);
-
-    // Determine marketing consent from jv_cc cookie, region and Sec-GPC.
-    const requiresCookieConsent =
-      request.cookies?.get(COOKIE_BANNER_REQUIRED_COOKIE)?.value === '1' ||
-      isCookieBannerRequired(geoCountry ?? null, geoRegion ?? null);
-    const hasMarketingConsent = hasServerMarketingConsent({
-      consent: parseConsentCookieValue(
-        request.cookies?.get(CONSENT_COOKIE_NAME)?.value
-      ),
-      requiresCookieConsent,
-      secGpc: request.headers.get('sec-gpc'),
-      trackingConsent: request.cookies?.get(TRACKING_CONSENT_COOKIE_NAME)
-        ?.value,
-    });
+    const hasMarketingConsent = permitsAudienceTracking(request);
 
     // Without marketing consent: anonymize IP and use generic fingerprint.
     // With consent: full behavior (store real IP, create audience members).
@@ -456,6 +421,19 @@ export async function POST(request: NextRequest) {
       botDetection,
       syntheticPassage
     );
+
+    // Monitoring probes keep their existing isBot rows for certification.
+    if (
+      linkType === 'listen' &&
+      clickClassification.isBot &&
+      !clickClassification.synthetic &&
+      clickClassification.reason !== 'self_declared_synthetic'
+    ) {
+      return NextResponse.json(
+        { success: true, dropped: true },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
 
     // Audience member enrichment is valuable, but it cannot be allowed to make
     // a public click-tracking request fail. Keep it outside the click insert

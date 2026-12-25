@@ -5,7 +5,6 @@ import type { ProviderKey } from '@/lib/discography/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import { ReleaseSidebar } from './ReleaseSidebar';
-import { RELEASE_PANEL_INSET_X } from './ReleaseSidebarSections';
 import { track } from './releaseTrackList.test-fixtures';
 import type { Release } from './types';
 
@@ -90,6 +89,8 @@ describe('ReleaseSidebar', () => {
       tracksOverride: [{ ...track, releaseId: release.id }],
     });
 
+    expect(screen.getByText('Release results')).toBeVisible();
+    expect(screen.getByText(/See taps by music service/)).toBeVisible();
     expect(screen.getByTestId('release-sidebar')).toBeInTheDocument();
     expect(screen.getAllByText('Midnight Echo').length).toBeGreaterThan(0);
     for (const title of ['Audio', 'Artwork']) {
@@ -195,7 +196,17 @@ describe('ReleaseSidebar', () => {
     renderSidebar();
 
     const body = screen.getByTestId('release-live-card').parentElement;
-    expect(body).toHaveClass(RELEASE_PANEL_INSET_X);
+    expect(body?.closest('[data-right-rail-workspace]')).toHaveClass(
+      'px-3',
+      'lg:px-4'
+    );
+    expect(body?.closest('[data-scroll-strategy]')).toHaveClass(
+      'max-lg:-mx-3',
+      'max-lg:px-3',
+      'lg:-mx-4',
+      'lg:px-4'
+    );
+    expect(body?.className).not.toMatch(/\bpx-/);
     for (const testId of ['release-live-card', 'release-audio-card']) {
       expect(screen.getByTestId(testId)).toHaveClass('space-y-2');
       expect(body).toContainElement(screen.getByTestId(testId));

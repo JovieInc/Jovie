@@ -1,0 +1,108 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { STORY_PREVIEW } from '@/components/organisms/billing/upgrade-story-fixtures';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { renderWithQueryClient } from '@/tests/utils/test-utils';
+import {
+  OnboardingLiveStep,
+  type OnboardingLiveStepProps,
+} from './OnboardingLiveStep';
+
+const share = vi.hoisted(() => ({
+  copied: false,
+  run: vi.fn(async (_input: unknown) => 'clipboard'),
+}));
+const checkoutReturn = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/useShareLink', () => ({
+  useShareLink: () => ({ share: share.run, copied: share.copied }),
+}));
+vi.mock('@/lib/onboarding/use-onboarding-checkout-return', () => ({
+  useOnboardingCheckoutReturn: checkoutReturn,
+}));
+
+const renderStep = (props: Partial<OnboardingLiveStepProps> = {}) =>
+  renderWithQueryClient(
+    <OnboardingLiveStep
+      preview={STORY_PREVIEW}
+      live
+      doneHref='/app/chat?from=onboarding'
+      {...props}
+    />
+  );
+const { username, displayName } = STORY_PREVIEW.artist;
+
+describe('OnboardingLiveStep', () => {
+  // Loaded on demand in the step; its first cold import outlasts findBy's 1s.
+  beforeAll(async () => {
+    await import('@/features/profile/ProfileSurfacePreview');
+  }, 30_000);
+
+  beforeEach(() => {
+    share.copied = false;
+    share.run.mockClear();
+    checkoutReturn.mockClear();
+  });
+
+  it('shows the address, their page and the two things to do with it', async () => {
+    const { container } = renderStep();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your page is live' })
+    ).toBeInTheDocument();
+    expect(screen.getByText(`jov.ie/${username}`)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Page' })).toHaveAttribute(
+      'href',
+      `/${username}`
+    );
+    expect(screen.getByRole('link', { name: 'Done' })).toHaveAttribute(
+      'href',
+      '/app/chat?from=onboarding'
+    );
+    expect(await screen.findByTestId('onboarding-live-page')).toHaveTextContent(
+      displayName
+    );
+    await expectNoA11yViolations(container);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Share It' }));
+    expect(share.run).toHaveBeenCalledExactlyOnceWith({
+      title: displayName,
+      url: expect.stringMatching(new RegExp(`/${username}$`)),
+    });
+  });
+
+  it('says when the link was copied', () => {
+    share.copied = true;
+    renderStep();
+    expect(
+      screen.getByRole('button', { name: 'Link Copied' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Link copied');
+  });
+
+  it('never says live, or offers to share, while the page is private', () => {
+    renderStep({ live: false });
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your page is ready' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('It goes live once we confirm it’s you')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Confirm It’s You' })
+    ).toHaveAttribute('href', '/claim?state=status');
+    expect(screen.queryByRole('button', { name: 'Share It' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open Page' })).toBeNull();
+  });
+
+  it('keeps the picture of the page out of the way of keyboards', async () => {
+    renderStep();
+    const page = await screen.findByTestId('onboarding-live-page');
+    expect(page.closest('[inert]')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('acknowledges a return from Stripe', () => {
+    renderStep();
+    expect(checkoutReturn).toHaveBeenCalledWith('/start');
+  });
+});

@@ -17,7 +17,7 @@ export function fanNotice({
     case 'confirm':
       return {
         title: 'Confirm email updates',
-        description: 'Get new music and show announcements.',
+        description: 'One tap to join the list.',
         action: { label: 'Confirm', onClick: confirm },
       };
     case 'saving':
@@ -89,15 +89,17 @@ export function SubscriptionConfirmedBanner({
       style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' }}
       data-testid='subscription-confirmed-banner-viewport'
     >
-      <Banner
-        {...fanNotice(confirmation)}
-        onDismiss={() => {
-          setLegacy(false);
-          confirmation.dismiss();
-        }}
-        className='pointer-events-auto'
-        testId='subscription-confirmed-banner'
-      />
+      <div className='rounded-lg bg-surface-1'>
+        <Banner
+          {...fanNotice(confirmation)}
+          onDismiss={() => {
+            setLegacy(false);
+            confirmation.dismiss();
+          }}
+          className='pointer-events-auto'
+          testId='subscription-confirmed-banner'
+        />
+      </div>
     </div>
   );
 }

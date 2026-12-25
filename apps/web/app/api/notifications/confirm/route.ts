@@ -1,81 +1,148 @@
-import { eq } from 'drizzle-orm';
-import { NextRequest, NextResponse } from 'next/server';
-import { BASE_URL } from '@/constants/app';
+import { and, eq, isNull } from 'drizzle-orm';
+import { type NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { db } from '@/lib/db';
 import { notificationSubscriptions } from '@/lib/db/schema/analytics';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
-import { verifySubscribeConfirmToken } from '@/lib/email/subscribe-confirm-token';
+import {
+  generateSubscribeConfirmToken,
+  verifySubscribeConfirmToken,
+} from '@/lib/email/subscribe-confirm-token';
 import { captureError } from '@/lib/error-tracking';
-import { logger } from '@/lib/utils/logger';
+import { syncAudienceAlertState } from '@/lib/notifications/audience-alert-state';
+import { refreshAudience } from '@/lib/notifications/domain';
+import { emailOtpVerifyLimiter } from '@/lib/notifications/email-otp-limiters';
+import { detectInAppBrowser } from '@/lib/profile/one-right-thing/visitor-signals';
+import { generalLimiter, getClientIP } from '@/lib/rate-limit';
+import { getAccountMetricCohort } from '@/lib/utils/email';
+import { createRateLimitedResponse } from '../route-helpers';
 
 export const runtime = 'nodejs';
 
-/**
- * GET /api/notifications/confirm?token=<token>
- *
- * Confirms a pending email subscription via double opt-in.
- * Verifies the HMAC token, sets confirmedAt, and redirects to the artist profile.
- */
-export async function GET(request: NextRequest) {
-  const token = request.nextUrl.searchParams.get('token');
-  const baseUrl = BASE_URL.replace(/\/$/, '');
+// Mail scanners follow links. New links go directly to the artist profile.
+// Old, unbounded links cannot be safely upgraded into proof of consent.
+export function GET(_request: NextRequest) {
+  return new NextResponse(
+    'This link has expired. Sign up again on the artist’s page for a new link.',
+    {
+      status: 410,
+      headers: {
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+      },
+    }
+  );
+}
 
-  if (!token) {
-    return NextResponse.redirect(`${baseUrl}?error=invalid_token`);
-  }
+const input = z.object({
+  action: z.enum(['confirm', 'status']),
+  artist: z.string().uuid(),
+  token: z.string().max(512),
+});
 
-  const decoded = verifySubscribeConfirmToken(token);
-  if (!decoded) {
-    return NextResponse.redirect(`${baseUrl}?error=invalid_token`);
-  }
+function reply(
+  state: 'invalid' | 'pending' | 'confirmed' | 'retry',
+  receipt?: string
+) {
+  return NextResponse.json(
+    { state, receipt },
+    {
+      status: state === 'invalid' ? 400 : state === 'retry' ? 503 : 200,
+      headers: { 'Cache-Control': 'no-store' },
+    }
+  );
+}
 
+export async function POST(request: NextRequest) {
+  const ip = getClientIP(request);
+  const limit = await generalLimiter.limit(ip);
+  if (!limit.success) return createRateLimitedResponse(limit);
+  const parsed = input.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return reply('invalid');
+  const { artist, action, token } = parsed.data;
+  const id = token.split('.')[0];
+  if (!z.string().uuid().safeParse(id).success) return reply('invalid');
   try {
-    // Look up the subscription
-    const [subscription] = await db
+    const {
+      id: subscriptionId,
+      creatorProfileId,
+      channel,
+      unsubscribedAt,
+      confirmationToken,
+      confirmedAt,
+    } = notificationSubscriptions;
+    const match = and(
+      eq(subscriptionId, id),
+      eq(creatorProfileId, artist),
+      eq(channel, 'email'),
+      isNull(unsubscribedAt)
+    );
+    const [row] = await db
       .select({
-        id: notificationSubscriptions.id,
-        creatorProfileId: notificationSubscriptions.creatorProfileId,
-        confirmedAt: notificationSubscriptions.confirmedAt,
+        key: confirmationToken,
         email: notificationSubscriptions.email,
+        confirmedAt,
       })
       .from(notificationSubscriptions)
-      .where(eq(notificationSubscriptions.id, decoded.subscriptionId))
+      .where(match)
       .limit(1);
+    if (
+      !row?.key ||
+      !row.email ||
+      !verifySubscribeConfirmToken(token, artist, row.key, action)
+    )
+      return reply('invalid');
+    if (action === 'status')
+      return reply(row.confirmedAt ? 'confirmed' : 'pending');
 
-    if (!subscription) {
-      return NextResponse.redirect(`${baseUrl}?error=subscription_not_found`);
+    const receipt = generateSubscribeConfirmToken(
+      id,
+      artist,
+      row.key,
+      'status'
+    );
+    if (row.confirmedAt) return reply('confirmed', receipt);
+    const budget = await emailOtpVerifyLimiter.limit(`${row.email}:${ip}`);
+    if (!budget.success) return createRateLimitedResponse(budget);
+
+    const [updated] = await db
+      .update(notificationSubscriptions)
+      .set({ confirmedAt: new Date() })
+      .where(
+        and(
+          match,
+          eq(notificationSubscriptions.email, row.email),
+          eq(confirmationToken, row.key),
+          isNull(confirmedAt)
+        )
+      )
+      .returning({ id: subscriptionId });
+    if (updated) {
+      const ua = request.headers.get('user-agent') ?? '';
+      await recordFunnelStep({
+        funnel: 'fan_subscribe',
+        step: 'confirmed',
+        cohort: getAccountMetricCohort(row.email),
+        device: /iPhone/i.test(ua)
+          ? 'iPhone'
+          : /Android/i.test(ua)
+            ? 'Android'
+            : 'other',
+        inAppBrowser: Boolean(detectInAppBrowser(ua)),
+      });
+      await syncAudienceAlertState(artist, { email: row.email });
+      refreshAudience(artist);
+    } else {
+      const [current] = await db
+        .select({ confirmedAt })
+        .from(notificationSubscriptions)
+        .where(match)
+        .limit(1);
+      if (!current?.confirmedAt) return reply('invalid');
     }
-
-    // Verify email matches
-    if (subscription.email !== decoded.email) {
-      return NextResponse.redirect(`${baseUrl}?error=invalid_token`);
-    }
-
-    // Already confirmed — still redirect to success
-    if (!subscription.confirmedAt) {
-      await db
-        .update(notificationSubscriptions)
-        .set({
-          confirmedAt: new Date(),
-          confirmationToken: null, // Clear token after use
-        })
-        .where(eq(notificationSubscriptions.id, subscription.id));
-    }
-
-    // Look up the creator's username for the redirect
-    const [creator] = await db
-      .select({ username: creatorProfiles.username })
-      .from(creatorProfiles)
-      .where(eq(creatorProfiles.id, subscription.creatorProfileId))
-      .limit(1);
-
-    const username = creator?.username ?? '';
-    return NextResponse.redirect(`${baseUrl}/${username}?subscribed=confirmed`);
+    return reply('confirmed', receipt);
   } catch (error) {
-    logger.error('[Notifications Confirm] Error:', error);
-    captureError('Notification confirmation failed', error, {
-      route: '/api/notifications/confirm',
-    });
-    return NextResponse.redirect(`${baseUrl}?error=server_error`);
+    await captureError('Fan confirmation failed', error);
+    return reply('retry');
   }
 }

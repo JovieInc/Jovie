@@ -5,6 +5,7 @@ import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { sanitizeCacheTags } from '@/lib/cache/tags';
 import { db, doesColumnExist, withRetry } from '@/lib/db';
+import { readWithOptionalColumns } from '@/lib/db/optional-column-read';
 import { QUERY_TIMEOUTS } from '@/lib/db/query-timeout';
 import { users } from '@/lib/db/schema/auth';
 import {
@@ -442,55 +443,38 @@ export interface CachedContentData {
  */
 const fetchCreatorByUsername = async (usernameNormalized: string) => {
   return await withSmartLinkReadRetry(async () => {
-    // Columns added after the oldest supported creator_profiles schema.
-    // Gate each on information_schema so environments that predate their
-    // migration don't fail with 42703 ("Failed query: ... does not exist")
-    // (JOV-4394). doesColumnExist is TTL-cached, so the parallel checks are
-    // effectively free after first load.
     const optionalColumns = [
       {
         key: 'settings',
-        name: 'settings',
-        ref: creatorProfiles.settings,
+        name: creatorProfiles.settings.name,
         fallback: {},
       },
       {
         key: 'spotifyUrl',
-        name: 'spotify_url',
-        ref: creatorProfiles.spotifyUrl,
+        name: creatorProfiles.spotifyUrl.name,
         fallback: null,
       },
       {
         key: 'appleMusicUrl',
-        name: 'apple_music_url',
-        ref: creatorProfiles.appleMusicUrl,
+        name: creatorProfiles.appleMusicUrl.name,
         fallback: null,
       },
       {
         key: 'youtubeUrl',
-        name: 'youtube_url',
-        ref: creatorProfiles.youtubeUrl,
+        name: creatorProfiles.youtubeUrl.name,
         fallback: null,
       },
       {
         key: 'musicbrainzId',
-        name: 'musicbrainz_id',
-        ref: creatorProfiles.musicbrainzId,
+        name: creatorProfiles.musicbrainzId.name,
         fallback: null,
       },
       {
         key: 'isClaimed',
-        name: 'is_claimed',
-        ref: creatorProfiles.isClaimed,
+        name: creatorProfiles.isClaimed.name,
         fallback: true,
       },
     ] as const;
-
-    const availability = await Promise.all(
-      optionalColumns.map(column =>
-        doesColumnExist('creator_profiles', column.name)
-      )
-    );
 
     const smartLinkCreatorSelect = {
       id: creatorProfiles.id,
@@ -508,18 +492,36 @@ const fetchCreatorByUsername = async (usernameNormalized: string) => {
       isPublic: creatorProfiles.isPublic,
     };
     const fallbacks: Record<string, unknown> = {};
-    optionalColumns.forEach((column, index) => {
-      if (!availability[index]) {
-        delete (smartLinkCreatorSelect as Record<string, unknown>)[column.key];
-        fallbacks[column.key] = column.fallback;
-      }
-    });
+    const selectCreator = () =>
+      db
+        .select(smartLinkCreatorSelect)
+        .from(creatorProfiles)
+        .where(eq(creatorProfiles.usernameNormalized, usernameNormalized))
+        .limit(1);
 
-    const [creator] = await db
-      .select(smartLinkCreatorSelect)
-      .from(creatorProfiles)
-      .where(eq(creatorProfiles.usernameNormalized, usernameNormalized))
-      .limit(1);
+    const [creator] = await readWithOptionalColumns(
+      'creator_profiles',
+      optionalColumns.map(column => column.name),
+      selectCreator,
+      async () => {
+        const availability = await Promise.all(
+          optionalColumns.map(column =>
+            doesColumnExist('creator_profiles', column.name)
+          )
+        );
+
+        optionalColumns.forEach((column, index) => {
+          if (!availability[index]) {
+            delete (smartLinkCreatorSelect as Record<string, unknown>)[
+              column.key
+            ];
+            fallbacks[column.key] = column.fallback;
+          }
+        });
+
+        return selectCreator();
+      }
+    );
 
     if (!creator) return null;
 

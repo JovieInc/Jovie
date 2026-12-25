@@ -44,6 +44,9 @@ export async function recordFunnelStep<F extends SignupFunnelId>(
       cohort: input.cohort ?? 'unattributed',
       step_ms: normalizeFunnelTimingMs(input.stepMs),
       entry_ms: normalizeFunnelTimingMs(input.entryMs),
+      ...(input.funnel === 'fan_subscribe' && input.step === 'confirmed'
+        ? { device: input.device, in_app_browser: input.inAppBrowser }
+        : {}),
     });
   } catch {
     // trackServerEvent reports its own failures to Sentry.

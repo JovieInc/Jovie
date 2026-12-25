@@ -122,20 +122,23 @@ vi.mock('@/features/release/SmartLinkProviderButton', () => ({
     href,
     label,
     primary,
+    onClick,
   }: {
     href: string;
     label: string;
     onClick?: () => void;
     primary?: boolean;
   }) => (
-    <div
+    <button
+      type='button'
+      onClick={onClick}
       data-testid='provider-button'
       data-href={href}
       data-label={label}
       data-primary={primary ? 'true' : 'false'}
     >
       {label}
-    </div>
+    </button>
   ),
 }));
 

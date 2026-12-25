@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../notifications/domain-fixtures';
 
 import { db } from '@/lib/db';
+import { newConfirmationKey } from '@/lib/email/subscribe-confirm-token';
 import { subscribeToNotificationsDomain } from '@/lib/notifications/domain';
 
 const mockedDb = db as unknown as {
@@ -27,18 +28,23 @@ describe('pending email audience', () => {
         await client.exec(`CREATE TABLE audience_members (
           id serial primary key, creator_profile_id uuid, fingerprint text, type text,
           display_name text, email text, phone text, visits int,
+          attribution_source text, intent_level text, tags jsonb,
           last_seen_at timestamp, updated_at timestamp,
           unique (creator_profile_id, fingerprint)
         )`);
         const dialect = new PgDialect();
         const submit = async (name: string, browser: string) => {
           const id = '123e4567-e89b-12d3-a456-426614174000';
-          mockedDb.limit
-            .mockResolvedValueOnce([
-              { id, username: 'testartist', creatorIsPro: false },
-            ])
-            .mockResolvedValueOnce([]);
-          mockedDb.returning.mockResolvedValueOnce([{ id: name }]);
+          mockedDb.limit.mockResolvedValueOnce([
+            { id, username: 'testartist', creatorIsPro: false },
+          ]);
+          mockedDb.returning.mockResolvedValueOnce([
+            {
+              id: name,
+              confirmationKey: newConfirmationKey(),
+              confirmedAt: null,
+            },
+          ]);
           mockedDb.execute.mockImplementationOnce(async statement => {
             const query = dialect.sqlToQuery(statement);
             return client.query(query.sql, query.params);

@@ -39,7 +39,7 @@ test.describe('Artist Notifications Landing', () => {
     const hero = page.getByTestId('artist-notifications-section-hero');
     await expect(
       hero.getByRole('heading', {
-        name: /reach listeners\.\s*on autopilot\./i,
+        name: /turn profile visits into sign-ups\./i,
       })
     ).toBeVisible();
     await expect(
@@ -55,29 +55,27 @@ test.describe('Artist Notifications Landing', () => {
       page.getByText('Trusted by artists and teams releasing on')
     ).toHaveCount(0);
     await expect(
-      page.getByRole('heading', { name: /capture every listener\./i })
+      page.getByRole('heading', { name: /your audience, counted\./i })
     ).toBeVisible();
+    await expect(page.locator('.an-email')).toHaveCount(0);
     await expect(
       page.getByRole('heading', {
-        name: /notify listeners for you\./i,
+        name: /sign-up sits beside your music\./i,
       })
     ).toBeVisible();
     await expect(
       page.getByRole('heading', {
-        name: /bring listeners back when it matters\./i,
+        name: /listeners pick their music service\./i,
       })
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', {
-        name: /the details that make notifications convert\./i,
-      })
-    ).toBeVisible();
-    await expect(
-      page.getByText('How does Jovie bring listeners back?')
+      page.getByText('Does Jovie send my listeners release or show alerts?')
     ).toBeVisible();
     await expect(page.getByTestId('final-cta-headline')).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: /ready to reach your audience\?/i })
+      page.getByRole('heading', {
+        name: /give listeners a place to sign up\./i,
+      })
     ).toBeVisible();
     await expect(page.getByTestId('final-cta-action')).toHaveAttribute(
       'href',
@@ -108,47 +106,6 @@ test.describe('Artist Notifications Landing', () => {
       .toBe(true);
   });
 
-  for (const width of [1440, 390]) {
-    test(`shows the release email whole down to its opening line at ${width}px`, async ({
-      page,
-    }) => {
-      // The page crops the live email template, so a template change can cut
-      // its text or cover. The email itself owns the margins.
-      await page.setViewportSize({ width, height: 900 });
-      const card = page.locator('.an-email');
-      const cover = card.getByAltText('Night Ferry');
-      const opening = card.getByText('is out now.');
-      const button = card.getByText('View all platforms');
-      await expect
-        .poll(() =>
-          cover.evaluate(
-            image =>
-              image instanceof HTMLImageElement &&
-              image.complete &&
-              image.naturalWidth > 0
-          )
-        )
-        .toBe(true);
-
-      const [cardBox, coverBox, openingBox, buttonBox] = await Promise.all(
-        [card, cover, opening, button].map(async locator => {
-          const box = await locator.boundingBox();
-          if (!box) throw new Error('The release email is not laid out');
-          return box;
-        })
-      );
-      const margin = 16;
-      const cut = cardBox.y + cardBox.height;
-      expect(coverBox.x).toBeGreaterThanOrEqual(cardBox.x + margin);
-      expect(coverBox.y).toBeGreaterThanOrEqual(cardBox.y + margin);
-      expect(coverBox.x + coverBox.width).toBeLessThanOrEqual(
-        cardBox.x + cardBox.width - margin
-      );
-      expect(openingBox.y + openingBox.height).toBeLessThanOrEqual(cut);
-      expect(buttonBox.y).toBeGreaterThanOrEqual(cut);
-    });
-  }
-
   test('stays intact on mobile without horizontal overflow', async ({
     page,
   }) => {
@@ -156,7 +113,7 @@ test.describe('Artist Notifications Landing', () => {
 
     await expect(
       page.getByRole('heading', {
-        name: /reach listeners\.\s*on autopilot\./i,
+        name: /turn profile visits into sign-ups\./i,
       })
     ).toBeVisible({
       timeout: SMOKE_TIMEOUTS.VISIBILITY,

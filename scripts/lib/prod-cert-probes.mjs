@@ -222,7 +222,11 @@ export function checkoutConeChecks({ origin, fetchImpl = fetch, run }) {
 }
 /** The browser-owned checks every surface is expected to carry. */
 export const EXPECTED_BROWSER_CHECKS = Object.freeze({
-  'signup-signin': ['returning-user-email-otp', 'new-user-email-otp'],
+  'signup-signin': [
+    'signin-form-renders',
+    'returning-user-email-otp',
+    'new-user-email-otp',
+  ],
   claim: [
     'claimed-profile-owned',
     'start-chat-first-reply',

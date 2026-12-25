@@ -113,5 +113,6 @@ describe('TrackSidebar', () => {
     );
     await user.click(screen.getByRole('tab', { name: /assets/i }));
     expect(screen.getByText('Apple Music preview')).toBeInTheDocument();
+    expect(screen.getByTestId('track-entity-header')).not.toHaveClass('px-3');
   });
 });

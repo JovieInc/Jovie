@@ -3685,7 +3685,6 @@
     "apps/web/components/organisms/HowItWorksSection.tsx": 69,
     "apps/web/components/organisms/OperatorListsNav.stories.tsx": 25,
     "apps/web/components/organisms/ProfileSection.stories.tsx": 38,
-    "apps/web/components/organisms/ProfileSwitcher.stories.tsx": 22,
     "apps/web/components/organisms/UnifiedSidebar.stories.tsx": 31,
     "apps/web/components/organisms/billing/CurrentPlanCard.stories.tsx": 13,
     "apps/web/components/organisms/billing/GrowthAccessRequestModal.stories.tsx": 13,

@@ -23,6 +23,7 @@ const {
 const {
   legacyReleaseRedirects,
 } = require('./lib/routing/legacy-release-redirects');
+const { claimAliasRedirects } = require('./lib/routing/claim-alias-redirects');
 const retiredMarketingRedirects = require('./lib/routing/retired-marketing-redirects.json');
 const {
   writeBuildDeployedAt,
@@ -622,6 +623,7 @@ const nextConfig = {
       },
       // VIP username redirects
       ...vipUsernameRedirects,
+      ...claimAliasRedirects,
     ];
   },
   async rewrites() {
@@ -743,6 +745,11 @@ const nextConfig = {
     NEXT_PUBLIC_SENTRY_RELEASE: sentryRelease || '',
     // Distinct from NODE_ENV. Release gates filter environment:vercel-production.
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: sentryEnvironment,
+    // Actions builds production too. Keep browser reporting unchanged for JOV-8690.
+    NEXT_PUBLIC_TEST_BUILD:
+      process.env.CI === 'true' && process.env.VERCEL_ENV !== 'production'
+        ? 'true'
+        : 'false',
     NEXT_PUBLIC_CI: process.env.CI === 'true' ? 'true' : 'false',
   },
   // Keep @statsig/statsig-node-core external so Next.js does not webpack-bundle

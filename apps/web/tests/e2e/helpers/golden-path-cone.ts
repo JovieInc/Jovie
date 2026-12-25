@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { APP_ROUTES, buildLibraryViewRoute } from '@/constants/routes';
 import { requireClaim } from '@/lib/billing/offer/claims';
+import { DEFAULT_ONBOARDING_RETURN_TO } from '@/lib/onboarding/return-to';
 import {
   certStep,
   certStepBlocked,
@@ -297,6 +298,16 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       expect(await readOwnership()).toMatchObject(owned);
     });
     await page.getByTestId('onboarding-checkout-skip').click();
+    // Step 4 (JOV-17962): their page, then Done opens the welcome chat.
+    await expect(page).toHaveURL(`${origin}${DEFAULT_ONBOARDING_RETURN_TO}`);
+    await expect(
+      page.getByRole('heading', { name: 'Your page is live' })
+    ).toBeVisible();
+    await expect(page.getByTestId('onboarding-live-page')).toContainText(
+      artistName
+    );
+    await captureBranch(page, 'page-live');
+    await page.getByTestId('onboarding-live-done').click();
     await page.waitForURL(url =>
       isOwnedWelcomeChatLocation(url, origin, conversationId)
     );
@@ -387,9 +398,7 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
         { name: 'onboarding_upgrade_offer_dismissed' },
       ]);
     await page.goto(offerUrl);
-    await expect(page).toHaveURL(url =>
-      isOwnedWelcomeChatLocation(url, origin, conversationId)
-    );
+    await expect(page).toHaveURL(`${origin}${DEFAULT_ONBOARDING_RETURN_TO}`);
     expect(await readOwnership()).toMatchObject(owned);
     await expect(page.getByTestId('onboarding-checkout-skip')).toHaveCount(0);
     await page.reload();

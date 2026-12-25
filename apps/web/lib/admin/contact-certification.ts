@@ -11,7 +11,10 @@ import {
   evidenceDigest,
   evidenceFreshness,
 } from '@/lib/contacts/certification';
-import { REQUIRED_OUTREACH_EVIDENCE } from '@/lib/contacts/evidence-display';
+import {
+  humanize,
+  REQUIRED_OUTREACH_EVIDENCE,
+} from '@/lib/contacts/evidence-display';
 import { contactLifecycleStageRank } from '@/lib/contacts/lifecycle';
 import { db } from '@/lib/db';
 import { contactEvidenceReviews, contacts } from '@/lib/db/schema/contacts';
@@ -35,6 +38,7 @@ import {
   profileSurfaces,
 } from '@/lib/db/schema/profile-surfaces';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { platformDisplayName } from '@/lib/profile-surfaces/presence-labels';
 import { qualificationForIdentityDecision } from '@/lib/profile-surfaces/qualification';
 
 const REQUIRED_COVERAGE = REQUIRED_OUTREACH_EVIDENCE;
@@ -148,7 +152,7 @@ export async function getContactCertificationInspection(
       drafts.push({
         key: `dsp:${row.id}`,
         category: 'dsp',
-        label: row.providerId.replaceAll('_', ' '),
+        label: platformDisplayName(row.providerId),
         value: row.externalArtistName ?? row.externalArtistId ?? 'Artist match',
         url: row.externalArtistUrl,
         source: row.matchSource ?? 'DSP enrichment',
@@ -172,7 +176,7 @@ export async function getContactCertificationInspection(
       drafts.push({
         key: `surface:${row.id}`,
         category,
-        label: row.platform.replaceAll('_', ' '),
+        label: platformDisplayName(row.platform),
         value: row.displayName ?? row.handle ?? row.url,
         url: row.url,
         source: 'profile surface resolver',
@@ -265,7 +269,7 @@ export async function getContactCertificationInspection(
       drafts.push({
         key: `catalog-conflict:${row.id}`,
         category: 'conflicts',
-        label: row.mismatchType.replaceAll('_', ' '),
+        label: humanize(row.mismatchType),
         value: `${row.externalTrackName ?? row.isrc} · ${row.isrc}`,
         source: 'DSP catalog scan',
         observedAt: row.updatedAt,
@@ -280,7 +284,7 @@ export async function getContactCertificationInspection(
     drafts.push({
       key: `coverage:${sourceClass}`,
       category: 'coverage',
-      label: `${sourceClass} coverage`,
+      label: humanize(sourceClass),
       value: 'Not checked',
       source: 'coverage planner',
       observedAt: null,
