@@ -71,6 +71,7 @@ export async function POST(request: NextRequest) {
   try {
     const result = await subscribeToNotificationsDomain(body, {
       headers: request.headers,
+      cookies: request.cookies,
     });
 
     const response = createNotificationJsonResponse(

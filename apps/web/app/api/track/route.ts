@@ -1,23 +1,19 @@
 import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import type { AudienceSourceType } from '@/lib/audience/activity-types';
+import { browserKey, returningFan } from '@/lib/audience/browser-key';
 import {
   resolveAudienceClickEventType,
   resolveAudienceClickObjectType,
   resolveAudienceClickVerb,
 } from '@/lib/audience/click-event-helpers';
-import { anonymousVisitor, visitorKey } from '@/lib/audience/member-scope';
+import {
+  anonymousVisitor,
+  audienceMemberInProfile,
+  visitorKey,
+} from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
-import {
-  COOKIE_BANNER_REQUIRED_COOKIE,
-  isCookieBannerRequired,
-} from '@/lib/cookies/consent-regions';
-import {
-  CONSENT_COOKIE_NAME,
-  hasServerMarketingConsent,
-  parseConsentCookieValue,
-  TRACKING_CONSENT_COOKIE_NAME,
-} from '@/lib/cookies/consent-state';
+import { permitsAudienceTracking } from '@/lib/audience/visit-consent';
 import { db } from '@/lib/db';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { socialLinks } from '@/lib/db/schema/links';
@@ -133,7 +129,6 @@ const AUDIENCE_MEMBER_COLUMNS = {
   geoCity: audienceMembers.geoCity,
   geoCountry: audienceMembers.geoCountry,
   deviceType: audienceMembers.deviceType,
-  spotifyConnected: audienceMembers.spotifyConnected,
   attributionSource: audienceMembers.attributionSource,
   tags: audienceMembers.tags,
 } as const;
@@ -143,6 +138,7 @@ async function upsertAudienceMember(
   opts: {
     profileId: string;
     fingerprint: string;
+    browserHash: string | null;
     audienceDeviceType: 'mobile' | 'desktop' | 'tablet' | 'unknown';
     referrer: string | undefined;
     geoCity: string | undefined;
@@ -156,34 +152,45 @@ async function upsertAudienceMember(
   const attribution = deriveAttributionSource(opts.utmParams);
   const audienceTags = opts.isBot ? ['bot'] : [];
 
-  const [insertedMember] = await tx
-    .insert(audienceMembers)
-    .values({
-      creatorProfileId: opts.profileId,
-      fingerprint: visitorKey(opts.profileId, opts.fingerprint),
-      type: 'anonymous',
-      displayName: 'Visitor',
-      firstSeenAt: new Date(),
-      lastSeenAt: new Date(),
-      visits: 0,
-      engagementScore: 0,
-      intentLevel: 'low',
-      deviceType: opts.audienceDeviceType,
-      referrerHistory: opts.referrer
-        ? [{ url: opts.referrer.trim(), timestamp: new Date().toISOString() }]
-        : [],
-      latestActions: [],
-      geoCity: opts.geoCity ?? null,
-      geoCountry: opts.geoCountry ?? null,
-      tags: audienceTags,
-      ...(attribution ? { attributionSource: attribution } : {}),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .onConflictDoNothing({
-      target: [audienceMembers.creatorProfileId, audienceMembers.fingerprint],
-    })
-    .returning(AUDIENCE_MEMBER_COLUMNS);
+  const fan = await returningFan(tx, opts.profileId, opts.browserHash);
+  const [insertedMember] = fan
+    ? []
+    : await tx
+        .insert(audienceMembers)
+        .values({
+          creatorProfileId: opts.profileId,
+          fingerprint: visitorKey(opts.profileId, opts.fingerprint),
+          type: 'anonymous',
+          displayName: 'Visitor',
+          firstSeenAt: new Date(),
+          lastSeenAt: new Date(),
+          visits: 0,
+          engagementScore: 0,
+          intentLevel: 'low',
+          deviceType: opts.audienceDeviceType,
+          referrerHistory: opts.referrer
+            ? [
+                {
+                  url: opts.referrer.trim(),
+                  timestamp: new Date().toISOString(),
+                },
+              ]
+            : [],
+          latestActions: [],
+          geoCity: opts.geoCity ?? null,
+          geoCountry: opts.geoCountry ?? null,
+          tags: audienceTags,
+          ...(attribution ? { attributionSource: attribution } : {}),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .onConflictDoNothing({
+          target: [
+            audienceMembers.creatorProfileId,
+            audienceMembers.fingerprint,
+          ],
+        })
+        .returning(AUDIENCE_MEMBER_COLUMNS);
 
   const resolvedMember =
     insertedMember ??
@@ -191,7 +198,11 @@ async function upsertAudienceMember(
       await tx
         .select(AUDIENCE_MEMBER_COLUMNS)
         .from(audienceMembers)
-        .where(anonymousVisitor(opts.profileId, opts.fingerprint))
+        .where(
+          fan
+            ? audienceMemberInProfile(fan, opts.profileId)
+            : anonymousVisitor(opts.profileId, opts.fingerprint)
+        )
         .limit(1)
     )?.[0];
 
@@ -225,8 +236,6 @@ async function upsertAudienceMember(
       geoCity: opts.geoCity ?? resolvedMember.geoCity ?? null,
       geoCountry: opts.geoCountry ?? resolvedMember.geoCountry ?? null,
       tags,
-      spotifyConnected:
-        Boolean(resolvedMember.spotifyConnected) || opts.linkType === 'listen',
       ...(attribution && !resolvedMember.attributionSource
         ? { attributionSource: attribution }
         : {}),
@@ -375,23 +384,8 @@ export async function POST(request: NextRequest) {
       request.headers.get('x-vercel-ip-country') ??
       request.headers.get('cf-ipcountry') ??
       undefined;
-    const geoRegion =
-      request.headers.get('x-vercel-ip-country-region') ?? undefined;
     const audienceDeviceType = inferAudienceDeviceType(userAgent);
-
-    // Determine marketing consent from jv_cc cookie, region and Sec-GPC.
-    const requiresCookieConsent =
-      request.cookies?.get(COOKIE_BANNER_REQUIRED_COOKIE)?.value === '1' ||
-      isCookieBannerRequired(geoCountry ?? null, geoRegion ?? null);
-    const hasMarketingConsent = hasServerMarketingConsent({
-      consent: parseConsentCookieValue(
-        request.cookies?.get(CONSENT_COOKIE_NAME)?.value
-      ),
-      requiresCookieConsent,
-      secGpc: request.headers.get('sec-gpc'),
-      trackingConsent: request.cookies?.get(TRACKING_CONSENT_COOKIE_NAME)
-        ?.value,
-    });
+    const hasMarketingConsent = permitsAudienceTracking(request);
 
     // Without marketing consent: anonymize IP and use generic fingerprint.
     // With consent: full behavior (store real IP, create audience members).
@@ -467,6 +461,9 @@ export async function POST(request: NextRequest) {
           upsertAudienceMember(tx, {
             profileId: profile.id,
             fingerprint,
+            browserHash: clickClassification.isBot
+              ? null
+              : browserKey(request, profile.id),
             audienceDeviceType,
             referrer,
             geoCity,

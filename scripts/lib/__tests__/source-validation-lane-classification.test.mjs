@@ -154,7 +154,10 @@ function assertRequiredClassifier(source) {
   );
 
   const ready = source.jobs.ready;
-  assert.equal(ready.if, '${{ always() }}');
+  assert.equal(
+    ready.if,
+    "${{ always() && github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}"
+  );
   assert.ok(ready.needs.includes('deterministic'));
   const proof = ready.steps.find(
     (/** @type {any} */ candidate) =>
