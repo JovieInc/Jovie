@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { load } from 'js-yaml';
+
+const workflow =
+  /** @type {{concurrency:unknown, jobs:Record<string,{if:string,steps:{run:string}[]}>}} */ (
+    load(
+      readFileSync(
+        new URL(
+          '../../.github/workflows/source-validation.yml',
+          import.meta.url
+        ),
+        'utf8'
+      )
+    )
+  );
+const head = 'a'.repeat(40);
+const base = 'b'.repeat(40);
+const body = 'Part of JOV-17306';
+const footer = `<!-- codesmith:footer -->
+---
+<a href="https://dashboardbackend.blacksmith.sh/track/run-proof?expires=123&signature=abc123"><picture><source media="(prefers-color-scheme: dark)" srcset="https://pr-comments-assets.blacksmith.sh/codesmith/proof-show-it-working-v2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://pr-comments-assets.blacksmith.sh/codesmith/proof-show-it-working-v2-light.svg"><img alt="Show it working" src="https://pr-comments-assets.blacksmith.sh/codesmith/proof-show-it-working-v2-dark-3x.png" width="140" height="28"></picture></a>
+<sup><a href="https://app.blacksmith.sh/JovieInc/codesmith/Jovie/pr/42?autoLogin=true&ref=codesmith_pr_footer">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>
+
+<!-- codesmith:autofix:disabled -->
+<!-- /codesmith:footer -->`;
+const next = body + '\n\n' + footer;
+
+async function decide({
+  from = body,
+  to = next,
+  action = 'edited',
+  status = 'completed',
+  conclusion = 'success',
+  sha = head,
+  live = base,
+  ref = 'main',
+  title = 'Title',
+  missing = false,
+  unreadable = false,
+  bot = true,
+  jobEvidence = {},
+  runEvidence = {},
+  changes = {},
+} = {}) {
+  const { metadataReuse, binding } = await import(
+    './source-validation-metadata-reuse.mjs'
+  );
+  const pr = {
+    number: 42,
+    head: { sha: head, ref: 'feature' },
+    base: { ref: 'main', sha: base },
+    labels: [],
+    title: 'Title',
+    body: to,
+  };
+  const payload = {
+    action,
+    pull_request: pr,
+    changes: { body: { from }, ...changes },
+    sender: { type: 'Bot', login: bot ? 'blacksmith-sh[bot]' : 'other[bot]' },
+  };
+  const prior = { ...pr, title, base: { ...pr.base, ref }, body: from };
+  const run = {
+    id: 8,
+    head_sha: sha,
+    head_branch: 'feature',
+    event: 'pull_request',
+    path: '.github/workflows/source-validation.yml',
+    status,
+    conclusion,
+    run_attempt: 1,
+    ...runEvidence,
+  };
+  const job = {
+    name: 'PR Ready',
+    run_id: 8,
+    head_sha: sha,
+    status,
+    conclusion,
+    steps: [
+      { name: 'Source inputs ' + binding(prior, base), conclusion: 'success' },
+    ],
+    ...jobEvidence,
+  };
+  const read = async path => {
+    if (unreadable) throw Error('offline');
+    if (
+      path ===
+      `repos/JovieInc/Jovie/actions/workflows/source-validation.yml/runs?head_sha=${head}&event=pull_request&per_page=100`
+    ) {
+      return {
+        workflow_runs: missing
+          ? []
+          : [
+              run,
+              { ...run, id: 7, status: 'completed', conclusion: 'success' },
+            ],
+      };
+    }
+    assert.equal(
+      path,
+      'repos/JovieInc/Jovie/actions/runs/8/attempts/1/jobs?per_page=100'
+    );
+    return { total_count: 1, jobs: [job] };
+  };
+  return metadataReuse(
+    { payload, repo: 'JovieInc/Jovie', runId: 9 },
+    live,
+    read
+  );
+}
+/** @type {Array<[string, Parameters<typeof decide>[0], string?]>} */
+const cases = [
+  ['red stays red', { conclusion: 'failure' }, 'failure'],
+  ['no earlier result', { missing: true }],
+  ['unfinished result', { status: 'in_progress' }],
+  ['new commit', { sha: 'c'.repeat(40) }],
+  ['changed live base', { live: 'd'.repeat(40) }],
+  ['changed branch', { ref: 'integration/other' }],
+  ['changed title', { title: 'other' }],
+  ['body change outside footer', { to: '!' + next }],
+  ['label change', { action: 'labeled' }],
+  ['non-owner', { bot: false }],
+  ['unreadable', { unreadable: true }],
+  ['cancelled', { conclusion: 'cancelled' }],
+  ['skipped', { conclusion: 'skipped' }],
+  ['bot edit after green', {}, 'success'],
+  ['bot refresh', { from: next.replace('abc123', 'abc124') }, 'success'],
+  ['duplicate footer', { to: next + footer }],
+  [
+    'foreign workflow',
+    { runEvidence: { path: '.github/workflows/other.yml' } },
+  ],
+  ['different run', { jobEvidence: { run_id: 7 } }],
+  ['missing receipt', { jobEvidence: { steps: [] } }],
+  ['unreadable check', { jobEvidence: { conclusion: null } }],
+  ['skipped PR Ready', { jobEvidence: { conclusion: 'skipped' } }],
+  [
+    'red PR Ready under green summary',
+    { jobEvidence: { conclusion: 'failure' } },
+  ],
+  ['retarget', { changes: { base: {} } }],
+];
+for (const [name, options, expected = 'full'] of cases) {
+  test(name, async () => assert.equal(await decide(options), expected));
+}
+test('markers added or removed inside footer force full validation', async () => {
+  for (const marker of [
+    'jovie-auto-ready',
+    'linear-claim-key',
+    'customer-changelog',
+    'jovie-eyes',
+    'waiver',
+    'Output-check',
+    'gate-change',
+    'JOV-123',
+    '${{ secrets.TEST }}',
+  ]) {
+    const marked = next.replace('---', '---\n' + marker + ': on');
+    assert.equal(await decide({ to: marked }), 'full');
+    assert.equal(await decide({ from: marked }), 'full');
+  }
+});
+test('bot edit during a run leaves the first run alone', async () => {
+  assert.deepEqual(workflow.concurrency, {
+    group:
+      'source-validation-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}',
+    'cancel-in-progress': false,
+    queue: 'max',
+  });
+  assert.match(
+    workflow.jobs['cancel-superseded'].if,
+    /action == 'synchronize'/
+  );
+  assert.equal(await decide({ status: 'queued' }), 'full');
+});
+
+test('PR Ready replays only a green verdict with a successful resolver and seven skipped workers', () => {
+  const gate = workflow.jobs.ready.steps[0];
+  const replay = (VERDICT, RESOLVED = 'success', worker = 'skipped') =>
+    spawnSync('bash', ['-c', gate.run], {
+      env: {
+        VERDICT,
+        RESOLVED,
+        SOURCE_BASE_SHA: base,
+        RESULTS: [
+          'skipped',
+          RESOLVED,
+          worker,
+          ...Array(5).fill('skipped'),
+        ].join(','),
+      },
+    }).status;
+  assert.equal(replay('success'), 0);
+  for (const bad of ['failure', 'cancelled', 'full', ''])
+    assert.notEqual(replay(bad), 0);
+  assert.notEqual(replay('success', 'failure'), 0);
+  assert.notEqual(replay('success', 'success', 'failure'), 0);
+});

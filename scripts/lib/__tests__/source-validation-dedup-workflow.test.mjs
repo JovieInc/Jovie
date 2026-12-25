@@ -426,9 +426,9 @@ test('label triggers exist iff reachable policy reads labels', () => {
     );
 });
 
-test('metadata-only edits and label events still use the exact-head proof path in every source job', () => {
+test('only label events use the exact-head proof path in every source job', () => {
   const metadataIf =
-    "${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}";
+    "${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}";
   assert.ok(workflow.on.pull_request.types.includes('edited'));
   for (const id of [
     'deterministic',

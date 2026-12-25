@@ -384,6 +384,7 @@ describe('AdminContactsTable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
     expect(onDecision).toHaveBeenCalledWith(item, 'yes');
     expect(humanize('dsp')).toBe('DSP artist identities');
+    expect(humanize('catalog')).toBe('Releases, recordings & ISRCs');
   });
 
   it('keeps typed search and correction text and focus across rerenders', async () => {
