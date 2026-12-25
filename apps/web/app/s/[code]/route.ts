@@ -5,7 +5,12 @@ import {
   mergeAudienceTags,
 } from '@/app/api/audience/lib/audience-utils';
 import { isSmartLinkCrawler } from '@/lib/analytics/smart-link-admission';
-import { anonymousVisitor, visitorKey } from '@/lib/audience/member-scope';
+import { browserKey, returningFan } from '@/lib/audience/browser-key';
+import {
+  anonymousVisitor,
+  audienceMemberInProfile,
+  visitorKey,
+} from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import { appendSourceUtmParams } from '@/lib/audience/source-links';
 import {
@@ -91,6 +96,7 @@ async function resolveAudienceMemberId(
   input: {
     readonly creatorProfileId: string;
     readonly fingerprint: string;
+    readonly browserHash: string | null;
     readonly isBot: boolean;
     readonly userAgent: string | null;
     readonly geoCity: string | null;
@@ -99,36 +105,42 @@ async function resolveAudienceMemberId(
 ): Promise<string> {
   const now = new Date();
   const tags = input.isBot ? ['bot'] : [];
-  const [inserted] = await tx
-    .insert(audienceMembers)
-    .values({
-      creatorProfileId: input.creatorProfileId,
-      fingerprint: visitorKey(input.creatorProfileId, input.fingerprint),
-      type: 'anonymous',
-      displayName: 'Visitor',
-      firstSeenAt: now,
-      lastSeenAt: now,
-      visits: input.isBot ? 0 : 1,
-      engagementScore: input.isBot ? 0 : 1,
-      intentLevel: 'low',
-      geoCity: input.geoCity,
-      geoCountry: input.geoCountry,
-      deviceType: inferDeviceType(input.userAgent),
-      referrerHistory: [],
-      latestActions: [],
-      tags,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .onConflictDoNothing({
-      target: [audienceMembers.creatorProfileId, audienceMembers.fingerprint],
-    })
-    .returning({
-      id: audienceMembers.id,
-      tags: audienceMembers.tags,
-      visits: audienceMembers.visits,
-      engagementScore: audienceMembers.engagementScore,
-    });
+  const fan = await returningFan(tx, input.creatorProfileId, input.browserHash);
+  const [inserted] = fan
+    ? []
+    : await tx
+        .insert(audienceMembers)
+        .values({
+          creatorProfileId: input.creatorProfileId,
+          fingerprint: visitorKey(input.creatorProfileId, input.fingerprint),
+          type: 'anonymous',
+          displayName: 'Visitor',
+          firstSeenAt: now,
+          lastSeenAt: now,
+          visits: input.isBot ? 0 : 1,
+          engagementScore: input.isBot ? 0 : 1,
+          intentLevel: 'low',
+          geoCity: input.geoCity,
+          geoCountry: input.geoCountry,
+          deviceType: inferDeviceType(input.userAgent),
+          referrerHistory: [],
+          latestActions: [],
+          tags,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoNothing({
+          target: [
+            audienceMembers.creatorProfileId,
+            audienceMembers.fingerprint,
+          ],
+        })
+        .returning({
+          id: audienceMembers.id,
+          tags: audienceMembers.tags,
+          visits: audienceMembers.visits,
+          engagementScore: audienceMembers.engagementScore,
+        });
 
   if (inserted) return inserted.id;
 
@@ -140,7 +152,11 @@ async function resolveAudienceMemberId(
       engagementScore: audienceMembers.engagementScore,
     })
     .from(audienceMembers)
-    .where(anonymousVisitor(input.creatorProfileId, input.fingerprint))
+    .where(
+      fan
+        ? audienceMemberInProfile(fan, input.creatorProfileId)
+        : anonymousVisitor(input.creatorProfileId, input.fingerprint)
+    )
     .limit(1);
 
   if (!existing) {
@@ -244,6 +260,7 @@ export async function GET(
 
           const audienceMemberId = await resolveAudienceMemberId(tx, {
             creatorProfileId: sourceLink.creatorProfileId,
+            browserHash: browserKey(request, sourceLink.creatorProfileId),
             fingerprint: createFingerprint(clientIP, userAgent),
             isBot: isCrawler,
             userAgent,
