@@ -72,6 +72,7 @@
   --profile-shelf-meta-size: 0.875rem;
   --profile-shelf-listen-height: 40px;
   --profile-song-row-min-height: 58px;
+  --profile-row-fade-start: calc(100% - 56px);
   --profile-song-title-size: 1rem;
   --profile-song-type-size: 0.8125rem;
   --profile-shelf-cover-edge: color-mix(

@@ -860,7 +860,7 @@ export function ProfileCompactSurface({
           ) : null}
           <div
             className={cn(
-              publicPhone && 'mask-b-from-[calc(100%-56px)]',
+              publicPhone && 'mask-b-from-(--profile-row-fade-start)',
               'profile-content-scroll-region overflow-y-auto overscroll-contain md:overscroll-auto',
               (publicPhone || isHomeMode || isMusicMode || usesPanes) &&
                 '-mx-(--page-pad) min-w-0 overflow-x-clip px-(--page-pad) touch-pan-y',
