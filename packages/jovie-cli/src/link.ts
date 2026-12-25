@@ -243,6 +243,7 @@ function isUsableResult(
     case 'needs_choice':
       return (
         Array.isArray(body.candidates) &&
+        body.candidates.length > 0 &&
         body.candidates.every(
           candidate => isObject(candidate) && typeof candidate.name === 'string'
         )

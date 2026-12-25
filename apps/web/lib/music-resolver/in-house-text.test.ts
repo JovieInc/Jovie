@@ -50,7 +50,12 @@ describe('in-house free-text track search (JOV-17466)', () => {
       sources({
         searchTracks: async (artist, title) => {
           terms.push(`${artist}|${title}`);
-          return [apple, remaster, apple];
+          return [
+            apple,
+            remaster,
+            apple,
+            { ...apple, url: 'https://example.com/song' },
+          ];
         },
       })
     );
@@ -140,4 +145,16 @@ it('fills a missing Apple destination only for the same Spotify recording and du
     );
     expect(result.links.some(l => l.url === apple.url)).toBe(accepted);
   }
+});
+
+it('keeps even an exact title and artist selectable in a public plain-name read', async () => {
+  const result = await resolveInHouse(
+    { kind: 'track', text: 'signal fire the artist', choicesOnly: true },
+    sources({ searchTracks: async () => [apple] })
+  );
+  expect(result).toMatchObject({
+    status: 'ambiguous',
+    links: [],
+    candidates: [{ title: apple.title, artist: apple.artist, url: apple.url }],
+  });
 });

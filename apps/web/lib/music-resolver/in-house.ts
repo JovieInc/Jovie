@@ -8,6 +8,7 @@ import {
 } from './catalog-names';
 import {
   artistUrlIdentity,
+  catalogUrlTarget,
   UnsupportedCatalogSourceError,
 } from './catalog-url';
 import { recoverCatalogUrlIsrc } from './catalog-url-isrc';
@@ -56,9 +57,7 @@ export { PROVENANCE_CONFIDENCE } from './in-house-contracts';
  * then an exact artist-and-title match. A remix, live cut, or second MBID
  * stays ambiguous so a caller can ask for a choice instead of saving it.
  *
- * Sources are Spotify, Apple Music, Deezer, and MusicBrainz. A third-party
- * link aggregator is not called: its terms restrict use to build a competing
- * aggregation service.
+ * Only first-party catalogs and MusicBrainz are queried. Link aggregators prohibit competing aggregation.
  */
 
 async function fanOutIsrc(
@@ -163,7 +162,9 @@ async function resolveTrackText(
   sources: InHouseSources,
   territory: string
 ): Promise<InHouseResolution> {
-  const hits = await sources.searchTracks('', text, territory);
+  const hits = (await sources.searchTracks('', text, territory)).filter(
+    hit => catalogUrlTarget(hit.url)?.kind === 'track'
+  );
   if (hits.length === 0) return empty('track', 'no_match');
   const wanted = normalizeCatalogName(text);
   const spelled = new Map<string, { artist: string; title: string }>();
