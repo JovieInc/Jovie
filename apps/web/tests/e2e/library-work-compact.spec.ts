@@ -13,7 +13,7 @@ for (const width of [320, 390]) {
     expect(response?.status()).toBe(200);
 
     const work = page.getByTestId('library-work-render-fixture');
-    const title = work.getByText('Summer Lights', { exact: true });
+    const title = work.getByText('Paper Satellites', { exact: true });
     const search = work.getByRole('searchbox', { name: 'Search Work' });
     await expect(title).toBeVisible();
     await expect(search).toBeVisible();
@@ -38,3 +38,43 @@ for (const width of [320, 390]) {
     ).toBe(true);
   });
 }
+
+test('Work keeps all stages and filters visible beside an open song at 1369px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1369, height: 860 });
+  await page.goto('/renders/surfaces/library-work', {
+    waitUntil: 'domcontentloaded',
+  });
+  const work = page.getByTestId('library-work-render-fixture');
+  // This fixture mounts the inspector but omits the shell's left navigation.
+  await expect(
+    work.getByTestId('library-view-mode-slider-thumb')
+  ).toBeVisible();
+  await work.evaluate(node => {
+    node.style.marginInlineStart = 'var(--app-shell-sidebar-width)';
+  });
+  await expect(work.getByRole('radio', { name: 'Table View' })).toBeVisible();
+  await work.getByText('Night Ferry', { exact: true }).click();
+  await expect(
+    page
+      .getByTestId('library-work-render-inspector')
+      .getByText('Night Ferry', { exact: true })
+      .first()
+  ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const stages = work.getByTestId('library-stage-tabs');
+  for (const name of ['All', 'Ideas', 'In Progress', 'Out']) {
+    await expect(stages.getByRole('tab', { name, exact: true })).toBeInViewport(
+      { ratio: 1 }
+    );
+  }
+  await expect(
+    work.getByRole('button', { name: /show filters/i })
+  ).toBeInViewport({ ratio: 1 });
+  await expect(
+    work.getByRole('link', { name: 'Approved Photos' })
+  ).toBeVisible();
+  await work.getByRole('button', { name: 'Sort and View' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Grid View' })).toBeVisible();
+});

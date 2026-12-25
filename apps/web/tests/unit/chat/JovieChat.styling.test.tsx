@@ -953,3 +953,16 @@ it('keeps the existing composer dock mounted through document focus', async () =
     fetch.mockRestore();
   }
 });
+
+it('hides document focus until a conversation has written content', () => {
+  mockChatState.hasMessages = false;
+  mockChatState.messages = [];
+  mockChatState.isLoading = false;
+  mockChatState.status = 'ready';
+  const view = renderWithQueryClient(
+    <JovieChat conversationId='empty' enableDocumentFocus />
+  );
+  expect(
+    view.queryByRole('button', { name: /open document/i })
+  ).not.toBeInTheDocument();
+});

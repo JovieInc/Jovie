@@ -71,6 +71,11 @@
 .identityContainer {
   container-type: inline-size;
 }
+/* Match the badge's 14px icon and 6px gap, including the sort button border. */
+.identityContainer th.statusColumn button {
+  padding-inline-start: calc(1.25rem - 1px);
+}
+
 @container (max-width: 639px) {
   .identityContainer .table {
     /* Match the 44px person row and its two-line cell budget. */

@@ -69,7 +69,7 @@ const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
 };
 
 const buttonVariants = cva(
-  'relative inline-flex items-center justify-center rounded-full text-app [font-weight:var(--font-weight-medium)] tracking-normal press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page aria-disabled:pointer-events-none aria-disabled:opacity-[var(--state-disabled-opacity)] aria-disabled:text-(--color-text-disabled-token)',
+  'relative inline-flex items-center justify-center gap-1.5 rounded-full text-app [font-weight:var(--font-weight-medium)] tracking-normal press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page aria-disabled:pointer-events-none aria-disabled:opacity-[var(--state-disabled-opacity)] aria-disabled:text-(--color-text-disabled-token)',
   {
     variants: {
       variant: {
@@ -197,7 +197,7 @@ function ButtonContent({
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center gap-1.5',
+        'inline-flex items-center justify-center gap-[inherit]',
         loading ? 'opacity-0' : 'opacity-100'
       )}
     >

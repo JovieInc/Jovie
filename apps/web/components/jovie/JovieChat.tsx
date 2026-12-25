@@ -63,6 +63,7 @@ import {
 import type { JovieChatProps } from './types';
 import {
   findLastAssistantIndex,
+  getMessageText,
   isWeeklyPlanLimitError,
   quoteDocumentSelection,
 } from './utils';
@@ -991,7 +992,10 @@ export function JovieChat({
                     </Button>
                   </div>
                 ) : null}
-                {enableDocumentFocus ? (
+                {enableDocumentFocus &&
+                messages.some(message =>
+                  getMessageText(message.parts).trim()
+                ) ? (
                   <div
                     className={cn(
                       CHAT_CONTENT_SHELL_CLASSNAME,
