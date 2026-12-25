@@ -1,10 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
 /**
- * Phone Home order (JOV-17936): photo and name, one action row, the tab
- * strip, then the featured card. The card leads with its cover, shares the
- * cover's left edge with its title and action, and the next item starts right
- * under it. Exactly one Jovie credit renders.
+ * Phone Home order (JOV-17949): photo and name, one action row, the tab
+ * strip, then the featured shelf. The cover is 148px and sits 20px from the
+ * left; title and Listen sit beside it. Exactly one Jovie credit renders.
  */
 export interface ProfileHomeOrderViolation {
   readonly code: string;
@@ -62,12 +61,12 @@ export async function readProfileHomeGeometry(
       };
     };
     const card = document.querySelector(
-      '[data-testid="profile-home-rail"] > [data-presentation="featured"]'
+      '[data-testid="profile-featured-shelf"]'
     );
     const scope = card ?? document;
     const next = card?.nextElementSibling
       ? box(
-          '[data-testid="profile-home-more-releases"], [data-testid="profile-home-rail"] > [data-presentation="featured"] + *'
+          '[data-testid="profile-home-more-releases"], [data-testid="profile-featured-shelf"] + *, [data-testid="profile-primary-tab-releases"]'
         )
       : null;
     const creditSelectors = [
@@ -78,11 +77,15 @@ export async function readProfileHomeGeometry(
       viewportHeight: window.innerHeight,
       header: box('[data-testid="profile-identity-header"]'),
       tabs: box('[data-testid="profile-tab-bar"]'),
-      card: card ? box('.profile-mode-card', card) : null,
-      art: card ? box('[data-testid="profile-pac-featured-art"]', scope) : null,
-      title: card ? box('[data-slot="body"] h2', scope) : null,
+      card: card ? box('[data-testid="profile-featured-shelf"]') : null,
+      art: card
+        ? box('[data-testid="profile-featured-shelf-cover"]', scope)
+        : null,
+      title: card
+        ? box('[data-testid="profile-featured-shelf-title"]', scope)
+        : null,
       action: card
-        ? box('[data-slot="body"] a, [data-slot="body"] button', scope)
+        ? box('[data-testid="profile-featured-shelf-listen"]', scope)
         : null,
       next:
         next ??
@@ -118,14 +121,33 @@ export function auditProfileHomeOrder(
     add('tabs_below_card', 'the tabs must sit above the featured card');
   }
   if (card && art && title && action) {
-    if (art.top > title.top) {
-      add('card_not_cover_led', 'the featured card must lead with its cover');
+    const artWidth = art.right - art.left;
+    const artHeight = art.bottom - art.top;
+    if (Math.abs(artWidth - 148) > 1 || Math.abs(artHeight - 148) > 1) {
+      add('shelf_cover_size', 'the shelf cover must be 148 by 148');
     }
-    const edges = [art.left, title.left, action.left];
-    if (Math.max(...edges) - Math.min(...edges) > EDGE_TOLERANCE_PX) {
+    if (Math.abs(art.left - 20) > 2) {
+      add('shelf_cover_inset', 'the shelf cover must sit 20px from the left');
+    }
+    if (title.left < art.right - EDGE_TOLERANCE_PX) {
+      add('shelf_title_beside_cover', 'the title sits beside the cover');
+    }
+    if (Math.abs(action.bottom - art.bottom) > 2) {
       add(
-        'card_edges_misaligned',
-        'cover, title and action must share one left edge'
+        'shelf_listen_align',
+        'Listen must line up with the bottom of the cover'
+      );
+    }
+    const listenHeight = action.bottom - action.top;
+    if (Math.abs(listenHeight - 40) > 2) {
+      add('shelf_listen_height', 'Listen must be 40px tall');
+    }
+  }
+  if (card && !art && title && action) {
+    if (action.right - action.left < (card.right - card.left) * 0.9) {
+      add(
+        'shelf_listen_full_width',
+        'with no picture, Listen takes the full width'
       );
     }
   }
@@ -147,8 +169,8 @@ export function auditProfileHomeOrder(
 type VerticalBox = { readonly top: number; readonly bottom: number };
 
 /**
- * JOV-17936: identity, then the tab strip, then the featured card, each
- * following the last without a spacer.
+ * JOV-17936 / JOV-17949: identity, then the tab strip, then the featured
+ * shelf, each following the last without a spacer.
  */
 export function expectTabsBetweenIdentityAndRail(
   metrics: { readonly nav: VerticalBox | null },
@@ -169,10 +191,10 @@ export function expectTabsBetweenIdentityAndRail(
   ).toBeLessThanOrEqual(8);
   expect(
     homeRail.top - tabs.bottom,
-    `${label} featured card should follow the tabs without a spacer`
+    `${label} featured shelf should follow the tabs without a spacer`
   ).toBeGreaterThanOrEqual(-1);
   expect(
     homeRail.top - tabs.bottom,
-    `${label} featured card should stay close to the tabs`
+    `${label} featured shelf should stay close to the tabs`
   ).toBeLessThanOrEqual(8);
 }

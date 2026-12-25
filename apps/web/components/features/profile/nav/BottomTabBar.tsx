@@ -247,6 +247,11 @@ export interface BottomTabBarProps {
    */
   readonly hasMusic?: boolean;
 
+  /**
+   * When false, Home is omitted: no releases, so there is no shelf (JOV-17949).
+   */
+  readonly hasHome?: boolean;
+
   /** Retained for API compatibility. Fan-capture gates the action, not dests. */
   readonly showAlerts?: boolean;
 
@@ -296,13 +301,18 @@ export function BottomTabBar({
   activeTab,
   hasTourDates,
   hasMusic = true,
+  hasHome = true,
   showAlerts: _showAlerts = true,
   isMenuOpen = false,
   onTabSelect,
   showAlertsTab: _showAlertsTab = true,
   className,
 }: BottomTabBarProps) {
-  const visibleTabs = getVisibleProfileTabs({ hasTourDates, hasMusic });
+  const visibleTabs = getVisibleProfileTabs({
+    hasTourDates,
+    hasMusic,
+    hasHome,
+  });
   const columnCount = visibleTabs.length;
   const reducedMotion = useReducedMotion();
   const probeRef = useRef<HTMLSpanElement>(null);

@@ -1,3 +1,4 @@
+import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fn, within } from 'storybook/test';
 import { AudienceFilterDropdown } from './AudienceFilterDropdown';
@@ -17,6 +18,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const EmptySelection: Story = { args: { filters: { segments: [] } } };
+export const RestrictedExport: Story = {
+  args: { children: <Button disabled>Export</Button> },
+};
 
 /** Partial: some segments selected, so the trigger shows as active. */
 export const PartialSelection: Story = {

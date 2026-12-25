@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { makeAudiencePerson } from '@/features/dashboard/audience/AudienceOverview.fixtures';
 import { AudienceLastCell } from './AudienceLastCell';
 import { NowMsProvider } from './NowMsContext';
 
@@ -35,5 +36,14 @@ export const SeenDaysAgo: Story = {
 export const NeverSeen: Story = {
   args: {
     lastSeenAt: null,
+  },
+};
+export const Empty: Story = { args: { lastSeenAt: null } };
+export const PartialTimeOnly: Story = {
+  args: { lastSeenAt: new Date(Date.now() - 120000).toISOString() },
+};
+export const RestrictedVisit: Story = {
+  args: {
+    member: { ...makeAudiencePerson(1), referrerHistory: [], lastSeenAt: null },
   },
 };
