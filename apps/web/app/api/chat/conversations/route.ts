@@ -11,7 +11,6 @@ import { db } from '@/lib/db';
 import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
 import { captureError } from '@/lib/error-tracking';
 import { ensureChatWorkRecord } from '@/lib/tasks/chat-work-record';
-import { logger } from '@/lib/utils/logger';
 import { getSessionErrorResponse } from '../session-error-response';
 
 export const runtime = 'nodejs';
@@ -39,12 +38,13 @@ const createConversationSchema = chatToolSchema({
  */
 export async function GET(req: Request) {
   try {
-    const { user, profile } = await getSessionContext({ requireProfile: true });
+    const { user, profile } = await getSessionContext();
 
+    // The shell can load recent chats before signup sets an active profile.
     if (!profile) {
       return NextResponse.json(
-        { error: 'Profile not found' },
-        { status: 404, headers: NO_STORE_HEADERS }
+        { conversations: [] },
+        { headers: NO_STORE_HEADERS }
       );
     }
 
@@ -69,8 +69,6 @@ export async function GET(req: Request) {
       { status: 200, headers: NO_STORE_HEADERS }
     );
   } catch (error) {
-    logger.error('Error listing conversations:', error);
-
     const sessionErrorResponse = getSessionErrorResponse(
       error,
       NO_STORE_HEADERS
@@ -200,8 +198,6 @@ export async function POST(req: Request) {
       { status: 201, headers: NO_STORE_HEADERS }
     );
   } catch (error) {
-    logger.error('Error creating conversation:', error);
-
     const sessionErrorResponse = getSessionErrorResponse(
       error,
       NO_STORE_HEADERS

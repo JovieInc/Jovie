@@ -122,6 +122,20 @@ describe('GET /api/search/header', () => {
     hoisted.limit.mockResolvedValue([]);
   });
 
+  it('returns 404 before searching when the active profile is absent', async () => {
+    hoisted.getSessionContext.mockResolvedValueOnce({
+      user: { id: 'user-1' },
+      profile: null,
+    });
+    const response = await GET(
+      new Request('http://localhost/api/search/header?q=midnight')
+    );
+    expect(response.status).toBe(404);
+    expect(hoisted.getSessionContext).toHaveBeenCalledWith();
+    expect(hoisted.select).not.toHaveBeenCalled();
+    expect(hoisted.captureError).not.toHaveBeenCalled();
+  });
+
   it('rejects unauthenticated requests before querying', async () => {
     hoisted.getSessionContext.mockRejectedValue(new Error('Unauthorized'));
 
