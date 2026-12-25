@@ -11,6 +11,9 @@ import {
   formatAudienceCount,
 } from '@/lib/audience/overview';
 
+/** Below this many new people in the window, a chart only draws one step. */
+const MIN_CHART_GAIN = 2;
+
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
@@ -49,7 +52,7 @@ export function AudienceOverview({
         </p>
         <p className='mt-1'>{describeAudienceGrowth(gain)}</p>
       </div>
-      {gain >= 2 && (
+      {gain >= MIN_CHART_GAIN && (
         <>
           <div className='relative mt-6 h-28 md:h-40' dir='ltr'>
             <div className='absolute inset-x-0 top-6 bottom-0 overflow-hidden'>

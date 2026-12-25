@@ -71,6 +71,7 @@ vi.mock('@/lib/nuqs', () => {
   };
   return {
     audiencePanelParser: parser,
+    audienceViewParser: parser,
     audienceSortFields: ['lastSeen'],
     audienceViews: ['all'],
   };

@@ -1,4 +1,5 @@
 import { renderAudienceEventSentence } from '@/lib/audience/activity-grammar';
+import type { AudienceView } from '@/lib/nuqs';
 import { getFallbackName } from '@/lib/utils/audience';
 import { safeDecodeURIComponent } from '@/lib/utils/string-utils';
 import type { AudienceAction, AudienceMember } from '@/types';
@@ -18,15 +19,12 @@ export interface AudienceOverviewSummary {
   readonly baseline: number;
   readonly growth: readonly number[];
   readonly nowMs: number;
-  readonly counts: Record<
-    'identified' | 'all' | 'anonymous' | 'contacts',
-    number
-  >;
+  readonly counts: Record<AudienceView, number>;
 }
 
 export function summarizeAudience(
   buckets: readonly { type: string; day: string | null; count: number }[],
-  view: keyof AudienceOverviewSummary['counts'],
+  view: AudienceView,
   nowMs: number
 ): AudienceOverviewSummary {
   const counts = { identified: 0, all: 0, anonymous: 0, contacts: 0 };
@@ -38,12 +36,9 @@ export function summarizeAudience(
     counts.all += count;
     counts[identified ? 'identified' : 'anonymous'] += count;
     if (contact) counts.contacts += count;
-    if (
-      view === 'contacts'
-        ? !contact
-        : view !== 'all' && (view === 'identified') !== identified
-    )
-      continue;
+    if (view === 'contacts' && !contact) continue;
+    if (view === 'identified' && !identified) continue;
+    if (view === 'anonymous' && identified) continue;
     if (day) daily.push({ day, count });
     else baseline += count;
   }

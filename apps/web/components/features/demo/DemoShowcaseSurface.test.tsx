@@ -5,6 +5,10 @@ import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { DemoShowcaseSurface } from './DemoShowcaseSurface';
 
+vi.mock('@/components/providers/NuqsProvider', async () => ({
+  NuqsProvider: (await import('nuqs/adapters/testing')).NuqsTestingAdapter,
+}));
+
 const query = vi.hoisted(() => ({ params: '' }));
 
 vi.mock('next/navigation', () => ({
@@ -39,9 +43,11 @@ describe('DemoShowcaseSurface', () => {
     render(<DemoShowcaseSurface surface='audience' />);
     const audience = screen.getByTestId('demo-showcase-audience');
     expect(audience).toHaveTextContent('1,204');
-    expect(audience).toHaveTextContent('86 joined in the last 30 days.');
+    expect(audience).toHaveTextContent('86 first visited in the last 90 days.');
     expect(screen.getByTestId('audience-overview-growth')).toBeInTheDocument();
-    expect(screen.getAllByTestId('audience-overview-person')).toHaveLength(20);
+    expect(audience.querySelectorAll('[data-table-person-cell]')).toHaveLength(
+      20
+    );
   });
 
   it('renders the released catalog without scheduled or draft releases', () => {
@@ -68,7 +74,9 @@ describe('DemoShowcaseSurface', () => {
 
   it('shows the Audience count and growth chart', () => {
     render(<DemoShowcaseSurface surface='audience' />);
-    expect(screen.getByText('1,204')).toBeVisible();
+    const totals = screen.getAllByText('1,204');
+    expect(totals).toHaveLength(3);
+    for (const total of totals) expect(total).toBeVisible();
     expect(screen.getByTestId('audience-overview-growth')).toBeInTheDocument();
   });
 

@@ -13,6 +13,7 @@ import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import {
   audiencePanelParser,
   audienceSortFields,
+  audienceViewParser,
   audienceViews,
 } from '@/lib/nuqs';
 import { QueryErrorBoundary, useAudienceInfiniteQuery } from '@/lib/queries';
@@ -58,9 +59,7 @@ export interface DashboardAudienceClientProps {
  * Reuses audienceSortFields from the centralized lib/nuqs module to avoid drift.
  */
 const audienceUrlParsers = {
-  view: parseAsStringLiteral(audienceViews).withOptions({
-    clearOnDefault: false,
-  }),
+  view: audienceViewParser.withOptions({ clearOnDefault: false }),
   sort: parseAsStringLiteral(audienceSortFields).withDefault('lastSeen'),
   direction: parseAsStringLiteral(['asc', 'desc'] as const).withDefault('desc'),
 };
@@ -165,9 +164,11 @@ function DashboardAudienceClientInner({
 
   const [, setView] = useQueryState(
     'view',
-    parseAsStringLiteral(audienceViews)
-      .withDefault('all')
-      .withOptions({ clearOnDefault: false, shallow: false, history: 'push' })
+    parseAsStringLiteral(audienceViews).withDefault('all').withOptions({
+      clearOnDefault: false,
+      shallow: false,
+      history: 'push',
+    })
   );
 
   const [, setSegments] = useQueryState(

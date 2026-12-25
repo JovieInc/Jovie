@@ -35,11 +35,8 @@ function hasAudienceAlerts(member: AudienceMember): boolean {
 
 const memberColumnHelper = createColumnHelper<AudienceMember>();
 
-export const AUDIENCE_TABLE_CLASS = [
-  'text-app table-fixed [&_tr:not(:focus-visible)]:shadow-none',
-  '[&_tr]:border-0 [&_th]:border-0 [&_td]:border-0 [&_tr>:first-child]:px-0 [&_tr>:nth-child(2)]:ps-2',
-  '[&_tr>:last-child]:pe-7 [&_th:last-child_button]:justify-end',
-].join(' ');
+export const AUDIENCE_TABLE_CLASS =
+  'text-app table-fixed [&_tr:not(:focus-visible)]:shadow-none [&_tr]:border-0 [&_th]:border-0 [&_td]:border-0 [&_tr>:first-child]:px-0 [&_tr>:nth-child(2)]:ps-2 [&_tr>:last-child]:pe-7 [&_th:last-child_button]:justify-end';
 export const AUDIENCE_TABLE_CONTAINER_CLASS = 'h-full';
 
 export const AUDIENCE_TABLE_SKELETON_COLUMN_CONFIG: Array<{
