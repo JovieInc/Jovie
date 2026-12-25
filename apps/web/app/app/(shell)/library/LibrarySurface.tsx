@@ -1326,7 +1326,7 @@ function LibraryToolbar({
       // In narrow containers the stages take the full width and actions wrap beneath
       // it, so tabs scroll instead of clipping beside the action group.
       className='@container/work flex-wrap'
-      startClassName='basis-full @2xl/work:basis-auto'
+      startClassName='basis-full @2xl/work:basis-0'
       endClassName='@max-2xl/work:w-full @max-2xl/work:flex-wrap @max-2xl/work:justify-start'
       tabs={<LibraryStageTabs stage={stage} onStage={onStage} />}
       filters={

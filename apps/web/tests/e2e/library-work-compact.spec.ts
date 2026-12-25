@@ -43,9 +43,7 @@ test('Work keeps all stages and filters visible beside an open song at 1369px', 
   page,
 }) => {
   await page.setViewportSize({ width: 1369, height: 860 });
-  await page.goto('/renders/surfaces/library-work', {
-    waitUntil: 'domcontentloaded',
-  });
+  await page.goto('/renders/surfaces/library-work');
   const work = page.getByTestId('library-work-render-fixture');
   // This fixture mounts the inspector but omits the shell's left navigation.
   await expect(
@@ -75,6 +73,11 @@ test('Work keeps all stages and filters visible beside an open song at 1369px', 
   await expect(
     work.getByRole('link', { name: 'Approved Photos' })
   ).toBeVisible();
-  await work.getByRole('button', { name: 'Sort and View' }).click();
+  const menu = work.getByRole('button', { name: 'Sort and View' });
+  const stageBox = await stages.boundingBox();
+  const menuBox = await menu.boundingBox();
+  if (!stageBox || !menuBox) throw new Error('Missing toolbar controls');
+  expect(menuBox.y).toBeLessThan(stageBox.y + stageBox.height);
+  await menu.click();
   await expect(page.getByRole('menuitem', { name: 'Grid View' })).toBeVisible();
 });

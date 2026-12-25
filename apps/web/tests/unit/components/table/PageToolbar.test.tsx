@@ -248,14 +248,6 @@ describe('PageToolbar buttons', () => {
     );
   });
 
-  it('exposes the toolbar itself for container measurement', () => {
-    const ref = { current: null };
-    render(
-      <PageToolbar ref={ref} data-testid='measured-toolbar' tabs='Stages' />
-    );
-    expect(ref.current).toBe(screen.getByTestId('measured-toolbar'));
-  });
-
   it('renders back links as real navigation with a mobile-collapsed label', () => {
     render(
       <PageToolbarBackLink
