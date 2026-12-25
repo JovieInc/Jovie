@@ -264,6 +264,10 @@
   font-weight: 500;
 }
 @media (max-width: 30rem) {
+  .hv3-footer.marketing-footer-premium .mf-legal-link {
+    font-size: var(--text-xs);
+  }
+
   .hv3-form .hv3-claim {
     flex-wrap: wrap;
   }

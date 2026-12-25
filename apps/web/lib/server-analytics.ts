@@ -143,6 +143,11 @@ export const SERVER_ANALYTICS_EVENTS = {
     properties: ['profileId', 'releaseId'],
     source: { property: 'releaseId', type: 'release' },
   },
+  smart_link_viewed: { category: 'release', properties: ['code'] },
+  smart_link_destination_clicked: {
+    category: 'release',
+    properties: ['code', 'eventId', 'provider'],
+  },
   smart_link_clicked: {
     category: 'release',
     properties: [

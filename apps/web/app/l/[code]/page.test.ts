@@ -32,7 +32,7 @@ vi.mock('next/headers', () => ({ headers: mocks.headers }));
 vi.mock('@/lib/smart-link-mvp/store', () => ({
   findSmartLinkByCode: mocks.find,
   findSmartLinkPageByCode: mocks.find,
-  recordSmartLinkClick: mocks.click,
+  recordSmartLinkArrival: mocks.click,
 }));
 vi.mock('@/lib/utils/bot-detection', () => ({ detectBot: mocks.detectBot }));
 vi.mock('@/lib/rate-limit', () => ({
@@ -113,22 +113,23 @@ describe('/l/[code] reader', () => {
     expect(mocks.track).not.toHaveBeenCalled();
   });
 
-  it('renders the release landing and records a human click', async () => {
+  it('renders the release landing and records only a human view', async () => {
     const page = await import('./page');
+    mocks.track.mockResolvedValue({ ok: true, eventId: 'view-1' });
     const rendered = await page.default({
       params: Promise.resolve({ code: 'abcd2345' }),
     });
     expect(mocks.click).toHaveBeenCalledWith('abcd2345');
-    expect(mocks.track).toHaveBeenCalledWith(
-      'smart_link_clicked',
-      expect.objectContaining({ smartLinkCode: 'abcd2345', unclaimed: true })
-    );
+    expect(mocks.track).toHaveBeenCalledExactlyOnceWith('smart_link_viewed', {
+      code: 'abcd2345',
+    });
     const element = rendered as {
       props?: { release?: { title?: string }; artist?: { name?: string } };
     };
     expect(element.props).toMatchObject({
       release: { title: 'Creep' },
       artist: { name: 'Radiohead' },
+      tracking: { smartLinkViewId: 'view-1' },
     });
   });
 

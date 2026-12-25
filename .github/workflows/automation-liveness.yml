@@ -44,8 +44,8 @@ jobs:
   # runs and jobs with github.token (two API calls and an unprimed setup-node per guard run) and put this file
   # over its workflow-token-budget, which turned PR Fleet Rules red for every PR.
   gate:
-    # Release-event drift observations carry no scheduler heartbeat.
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event != 'push' && github.event.workflow_run.event != 'workflow_run' && github.event.workflow_run.event != 'deployment_status') }}
+    # Only heartbeat events run under the subscribed name. Reusable calls
+    # are part of Production Continuity Release, never a second workflow run.
     name: Liveness check due
     runs-on: ubuntu-latest
     timeout-minutes: 3

@@ -26,6 +26,11 @@ export interface ExistingProfileCheck {
     avatarLockedByUser: boolean;
     displayNameLocked: boolean;
     isPublic: boolean | null;
+    settings?: unknown;
+    ownerPublicationChoice?: boolean | null;
+    userId?: string | null;
+    spotifyId?: string | null;
+    spotifyFollowers?: number | null;
     claimToken: string | null;
     claimTokenExpiresAt: Date | null;
   } | null;
@@ -116,6 +121,11 @@ export async function checkExistingProfile(
         avatarLockedByUser: creatorProfiles.avatarLockedByUser,
         displayNameLocked: creatorProfiles.displayNameLocked,
         isPublic: creatorProfiles.isPublic,
+        settings: creatorProfiles.settings,
+        ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
+        userId: creatorProfiles.userId,
+        spotifyId: creatorProfiles.spotifyId,
+        spotifyFollowers: creatorProfiles.spotifyFollowers,
         claimToken: creatorProfiles.claimToken,
         claimTokenExpiresAt: creatorProfiles.claimTokenExpiresAt,
       })

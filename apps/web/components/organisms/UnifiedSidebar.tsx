@@ -184,12 +184,11 @@ export function UnifiedSidebar({
   const isLegacyAdminSection = section === 'admin';
   const isOperatorSection = isLegacyAdminSection || section === 'ov';
   const isRouteSidebar = isInSettings || sidebarOverride !== null;
-  const penRail =
-    !isMobile && !isLegacyAdminSection && !isDemoRoute && !sidebarOverride;
+  const penRail = !isMobile && !isLegacyAdminSection && !sidebarOverride;
   const backInContent = penRail && isInSettings;
   // One owner per surface: the nav suppresses its bell only where the brand
   // row actually renders the inbox link (see `showActions` below).
-  const headerOwnsInbox = !isDemoRoute && !isLegacyAdminSection;
+  const headerOwnsInbox = !isLegacyAdminSection;
   const isDesktop = useIsElectronRuntime();
   const hidePenSidebarHeader = usesElectronPenTitlebarHeader({
     isDesktop,
@@ -321,7 +320,7 @@ export function UnifiedSidebar({
                   penRail={penRail}
                   headerOwnsInbox={headerOwnsInbox}
                 >
-                  {isDemoRoute ? (
+                  {isDemoRoute && !penRail ? (
                     <HeaderSearchSurfaceFromContext className='w-full max-w-none sm:w-full lg:w-full' />
                   ) : null}
                 </DashboardNav>

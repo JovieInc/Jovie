@@ -10,12 +10,101 @@ from __future__ import annotations
 import io
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_pr_wip import HEALTHY, POLICY, pr, pr_wip  # noqa: E402  (helpers only, no TestCase)
+from test_pr_wip import HEALTHY, NOW, POLICY, iso, pr, pr_wip  # noqa: E402  (helpers only, no TestCase)
+
+
+class CloudRunnerAdmission(unittest.TestCase):
+    def setUp(self):
+        from apiclient.policy import empty_credential
+        from apiclient.store import MemoryLedgerStore
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        store = MemoryLedgerStore()
+        state = empty_credential(int(NOW * 1000))
+        state["buckets"] = {key: {"remaining": 4000, "limit": 5000, "resetAt": (NOW + 3600) * 1000,
+                                  "observedAt": NOW * 1000} for key in ("core", "graphql")}
+        store.transact("github", lambda ledger: ledger["credentials"].update({"fixture": state}))
+        self.enterContext(patch("apiclient.store.default_store", return_value=store))
+        self.enterContext(patch("apiclient.store.default_state_root", return_value=self.root))
+        self.enterContext(patch("apiclient.gh.gh_credential", return_value="fixture"))
+        self.enterContext(patch("pr_wip.time.time", return_value=NOW))
+        self.enterContext(patch.object(pr_wip, "fetch_open_prs", return_value=[]))
+        self.gh = self.enterContext(patch("apiclient.run_gh"))
+
+    def admit(self, queued=0, age=0, running=1, bad=None):
+        def reply(args, **options):
+            self.assertEqual((options["max_attempts"], options["max_wait_ms"]), (1, 0))
+            self.assertEqual(args[0], "api")
+            url = args[1]
+            self.assertIn("repos/JovieInc/Jovie/actions/runs?", url)
+            self.assertIn("per_page=1", url)
+            busy = "status=in_progress" in url
+            if busy and bad is not None:
+                return bad
+            if not busy:
+                self.assertIn("status=queued", url)
+                self.assertIn("created=%3E%3D" + iso(NOW - 7200), url)
+            count = running if busy else queued
+            wait = age if queued == 1 or f"&page={queued}&" in url else 0
+            row = {"status": "in_progress" if busy else "queued", "created_at": iso(NOW - wait)}
+            return {"code": 0, "stdout": json.dumps({"total_count": count, "workflow_runs": [row] if count else []})}
+
+        self.gh.side_effect = reply
+        with patch("sys.stdout", new_callable=io.StringIO) as output:
+            code = pr_wip.main(["admit", "--branch", "codex/new", "--session", ""])
+        return code, json.loads(output.getvalue())
+
+    def test_missing_file_brakes_on_depth_or_oldest_wait(self):
+        for count, age in ((400, 0), (2, 900)):
+            with self.subTest(count=count):
+                code, decision = self.admit(count, age)
+                self.assertEqual((code, decision["reason"]), (75, "ci-runner-backlog"))
+                self.assertTrue(decision["ci"]["known"])
+
+    def test_depth_alone_needs_no_tail_beyond_github_search_limit(self):
+        code, decision = self.admit(1500)
+        self.assertEqual((code, decision["reason"]), (75, "ci-runner-backlog"))
+        self.assertIsNone(decision["ci"]["oldestMin"])
+        self.assertEqual(self.gh.call_count, 2)
+
+    def test_running_does_not_count_as_queued(self):
+        for count in (0, 399):
+            code, decision = self.admit(count, 840, running=500)
+            self.assertEqual((code, decision["reason"]), (0, "within-capacity"))
+            self.assertEqual(decision["ci"]["queuedRuns"], count)
+            self.assertEqual(decision["ci"]["runningRuns"], 500)
+
+    def test_unreadable_or_partial_result_is_unknown_even_with_a_deep_queue(self):
+        for bad in ({"code": 0, "stdout": '{"incomplete_results":true,"total_count":0,"workflow_runs":[]}'},
+                    {"code": 75}, {"code": 0, "stdout": "broken"},
+                    {"code": 0, "stdout": '{"total_count":1,"workflow_runs":[]}'}):
+            code, decision = self.admit(400, bad=bad)
+            self.assertEqual((code, decision["reason"]), (0, "capacity-unknown"))
+            self.assertFalse(decision["ci"]["known"])
+            self.assertIn("ci", decision["unknown"])
+
+    def test_timeout_does_not_retry_or_report_free(self):
+        with patch("runner_backlog.default_run", side_effect=TimeoutError) as run:
+            self.gh.side_effect = lambda args, **options: options["run"](args, {})
+            decision = pr_wip.observe_capacity(new_pr=True)
+        self.assertEqual(decision["reason"], "capacity-unknown")
+        run.assert_called_once()
+        self.assertTrue(0 < run.call_args.kwargs["timeout"] <= 3)
+
+    def test_existing_file_and_background_observation_do_not_probe(self):
+        self.assertIn("ci", pr_wip.observe_capacity(refresh=True)["unknown"])
+        (self.root / "release-flow.json").write_text(json.dumps({
+            "schema": "symphony-release-flow/v1", "observedAt": NOW, "queuedRuns": 0}))
+        self.assertEqual(self.admit(400)[1]["reason"], "within-capacity")
+        self.gh.assert_not_called()
 
 
 class WipCapAdmission(unittest.TestCase):

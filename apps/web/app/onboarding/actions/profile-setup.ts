@@ -9,6 +9,7 @@ import type { withDbSessionTx } from '@/lib/auth/session';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
+import { profilePublication } from '@/lib/profile/publication';
 import type { CompletionResult, CreatorProfile } from './types';
 
 type DbTransaction = Parameters<Parameters<typeof withDbSessionTx>[0]>[0];
@@ -24,6 +25,10 @@ export async function createUserAndProfile(
   trimmedDisplayName: string
 ): Promise<CompletionResult> {
   try {
+    // The stored function only creates a new, artistless page and publishes it.
+    if (!(await profilePublication({ current: null })).isPublic) {
+      throw new Error('Profile publication unavailable');
+    }
     const result = await tx.execute(
       drizzleSql<{ profile_id: string }>`
         SELECT create_profile_with_user(
@@ -70,7 +75,7 @@ export async function createProfileForExistingUser(
         username: normalizedUsername,
         usernameNormalized: normalizedUsername,
         displayName: trimmedDisplayName,
-        isPublic: true,
+        ...(await profilePublication({ current: null })),
         isClaimed: true,
         claimedAt: new Date(),
         onboardingCompletedAt: new Date(),
@@ -135,8 +140,7 @@ export async function updateExistingProfile(
         usernameNormalized: normalizedUsername,
         displayName: nextDisplayName,
         onboardingCompletedAt: profile.onboardingCompletedAt ?? new Date(),
-        isPublic: drizzleSql`CASE ${creatorProfiles.ownerPublicationChoice}
-          WHEN false THEN false WHEN true THEN ${creatorProfiles.isPublic} ELSE true END`,
+        ...(await profilePublication({ current: profile, tx })),
         isClaimed: true,
         claimedAt: profile.claimedAt ?? new Date(),
         updatedAt: new Date(),
