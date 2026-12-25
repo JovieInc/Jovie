@@ -1,3 +1,16 @@
+:root {
+  --audience-face-0: #3a4a5c;
+  --audience-face-1: #54405c;
+  --audience-face-2: #3b4f4a;
+  --audience-face-3: #5a4650;
+  --audience-face-4: #444a66;
+  --audience-face-5: #4e4a42;
+  --audience-line: #6cc0ee;
+  --audience-fill: #2f9bd6;
+  --audience-tile: 2.125rem;
+  --audience-row: 3.25rem;
+  --audience-unit: 0.5625rem;
+}
 .audience-workspace table {
   table-layout: fixed;
   border-collapse: separate;
@@ -29,12 +42,13 @@
 }
 .audience-workspace .audience-current {
   background: rgb(255 255 255 / 5.5%);
-  border-radius: 0.625rem;
+  clip-path: inset(0 round 0.625rem);
 }
 [data-testid="audience-member-sidebar"][data-rail-presentation="push"] {
   position: fixed;
   inset: 1rem 1rem 1rem auto;
-  max-inline-size: 20rem;
+  max-width: 20rem !important;
+  z-index: var(--z-index-sheet);
   height: auto;
 }
 .audience-workspace [data-slot="app-avatar-frame"],
@@ -48,5 +62,5 @@
   color: var(--color-white);
 }
 [data-testid="audience-member-sidebar"][data-rail-presentation="push"] > div {
-  max-inline-size: 100%;
+  max-width: 100% !important;
 }

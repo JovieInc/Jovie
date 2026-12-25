@@ -1,5 +1,6 @@
 'use client';
 
+import '../organisms/dashboard-audience-table/audience.css';
 import { HostDrawnInput } from '@jovie/ui';
 import { LineChart } from '@jovie/ui/charts/line-chart';
 import { useState } from 'react';
@@ -56,8 +57,8 @@ export function AudienceOverview({
                 series={[{ id: 'people', metric: 'other', values: gained }]}
                 form='area'
                 fullBleed={{
-                  line: '#6cc0ee',
-                  fill: '#2f9bd6',
+                  line: 'var(--audience-line)',
+                  fill: 'var(--audience-fill)',
                 }}
                 label={`People over the last ${end} days, from ${formatAudienceCount(baseline)} to ${formatAudienceCount(peopleCount)}`}
                 testId='audience-overview-growth'

@@ -9,10 +9,7 @@ import { isSsrNowMs, useNowMs } from './NowMsContext';
 
 export interface AudienceLastCellProps {
   readonly lastSeenAt?: string | null;
-  readonly member?: Pick<
-    AudienceMember,
-    'createdAt' | 'referrerHistory' | 'visits' | 'lastSeenAt'
-  >;
+  readonly member?: AudienceMember;
 }
 
 const month = new Intl.DateTimeFormat('en', { month: 'short' });
@@ -59,10 +56,10 @@ export const AudienceLastCell = memo(function AudienceLastCell({
       <time
         dateTime={valid ? (lastSeenAt ?? undefined) : undefined}
         title={valid ? seen.toLocaleString() : undefined}
-        className='size-8.5 flex flex-col items-center justify-center rounded-lg bg-surface-2 text-sm leading-none tabular-nums text-primary-token'
+        className='size-(--audience-tile) flex flex-col items-center justify-center rounded-lg bg-surface-2 text-sm leading-none tabular-nums text-primary-token'
       >
         {number}
-        <span className='text-[9px] leading-tight text-secondary-token'>
+        <span className='text-(length:--audience-unit) leading-tight text-secondary-token'>
           {unit}
         </span>
       </time>

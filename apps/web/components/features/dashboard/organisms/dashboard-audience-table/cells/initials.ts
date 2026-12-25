@@ -11,12 +11,12 @@ export function getMonogramInitials(name: string | null | undefined): string {
  * with state pills).
  */
 const MONOGRAM_PALETTE = [
-  '[--face:#3a4a5c]',
-  '[--face:#54405c]',
-  '[--face:#3b4f4a]',
-  '[--face:#5a4650]',
-  '[--face:#444a66]',
-  '[--face:#4e4a42]',
+  '[--face:var(--audience-face-0)]',
+  '[--face:var(--audience-face-1)]',
+  '[--face:var(--audience-face-2)]',
+  '[--face:var(--audience-face-3)]',
+  '[--face:var(--audience-face-4)]',
+  '[--face:var(--audience-face-5)]',
 ] as const;
 
 export function getMonogramTone(name: string | null | undefined): string {

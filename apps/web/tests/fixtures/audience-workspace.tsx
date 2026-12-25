@@ -32,16 +32,16 @@ export function Workspace({
 }: ReturnType<typeof makeAudienceOverview>) {
   const [view, setView] = useState<AudienceView>('identified');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
-  const panel = useRightPanel();
+
   const [filters, onFiltersChange] = useState<
     import('@/features/dashboard/organisms/dashboard-audience-table/types').AudienceFilters
   >({ segments: [] });
   const total = counts[view];
+  const [nowMs] = useState(Date.now);
+  const offset = nowMs - AUDIENCE_OVERVIEW_NOW_MS;
   const rows = Array.from({ length: Math.min(total, 50) }, (_, i) => {
     const person = people[i] ?? makeAudiencePerson(i);
-    const createdAt = new Date(
-      AUDIENCE_OVERVIEW_NOW_MS - 100 * 86400000
-    ).toISOString();
+    const createdAt = new Date(nowMs - 100 * 86400000).toISOString();
     const source = [
       'instagram.com',
       'open.spotify.com',
@@ -59,7 +59,9 @@ export function Workspace({
         ? [{ url: 'https://' + source, timestamp: createdAt }]
         : [],
       lastSeenAt: new Date(
-        Date.parse(person.lastSeenAt ?? '') - Math.floor(i / 20) * 30 * 86400000
+        Date.parse(person.lastSeenAt ?? '') +
+          offset -
+          Math.floor(i / 20) * 30 * 86400000
       ).toISOString(),
     };
 
@@ -74,28 +76,38 @@ export function Workspace({
     Math.min(total, counts.identified - baseline)
   );
   return (
-    <>
-      <DashboardAudienceWorkspace
-        profileUrl='https://jov.ie/ivo-demo'
-        mode='members'
-        overview={{ ...overview, counts }}
-        view={view}
-        rows={rows}
-        total={total}
-        sort='lastSeen'
-        direction={direction}
-        onSortChange={() => setDirection(direction === 'asc' ? 'desc' : 'asc')}
-        onViewChange={setView}
-        onFiltersChange={onFiltersChange}
-        subscriberCount={counts.identified}
-        filters={filters}
-        analyticsMode='static'
-      />
-      {panel}
-    </>
+    <DashboardAudienceWorkspace
+      profileUrl='https://jov.ie/ivo-demo'
+      mode='members'
+      overview={{ ...overview, counts, nowMs }}
+      view={view}
+      rows={rows}
+      total={total}
+      sort='lastSeen'
+      direction={direction}
+      onSortChange={() => setDirection(direction === 'asc' ? 'desc' : 'asc')}
+      onViewChange={setView}
+      onFiltersChange={onFiltersChange}
+      subscriberCount={counts.identified}
+      filters={filters}
+      analyticsMode='static'
+    />
   );
 }
 
+function Shell({ children }: { readonly children: React.ReactNode }) {
+  const panel = useRightPanel();
+  return (
+    <AppShellFrame
+      rightPanel={panel}
+      sidebar={<UnifiedSidebar section='dashboard' variant='jovie' />}
+      header={<DashboardHeader breadcrumbs={[{ label: 'Audience' }]} />}
+      main={
+        <div className='relative flex min-h-0 min-w-0 flex-1'>{children}</div>
+      }
+    />
+  );
+}
 export const withAudienceShell: Decorator = Story => {
   const client = createDashboardQueryClient();
   client.setQueryData(queryKeys.chat.conversations(), []);
@@ -107,19 +119,9 @@ export const withAudienceShell: Decorator = Story => {
             <JovieAuthValuesProvider>
               <ShellSidebarOverrideProvider>
                 <div className='h-screen w-screen'>
-                  <AppShellFrame
-                    sidebar={
-                      <UnifiedSidebar section='dashboard' variant='jovie' />
-                    }
-                    header={
-                      <DashboardHeader breadcrumbs={[{ label: 'Audience' }]} />
-                    }
-                    main={
-                      <div className='relative flex min-h-0 min-w-0 flex-1'>
-                        <Story />
-                      </div>
-                    }
-                  />
+                  <Shell>
+                    <Story />
+                  </Shell>
                 </div>
               </ShellSidebarOverrideProvider>
             </JovieAuthValuesProvider>

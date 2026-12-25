@@ -63,7 +63,7 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
   return (
     <div
       className={cn(
-        'relative flex h-13 w-full items-center gap-3 px-5 transition-[background-color,color] duration-subtle',
+        'relative flex h-(--audience-row) w-full items-center gap-3 px-5 transition-[background-color,color] duration-subtle',
         isSelected ? 'audience-current' : 'active:bg-surface-0'
       )}
     >
@@ -78,7 +78,7 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
 
       <div
         className={cn(
-          'pointer-events-none relative z-0 flex audience-phone-face size-8.5 shrink-0 items-center justify-center text-xs font-semibold tabular-nums self-center',
+          'pointer-events-none relative z-0 flex audience-phone-face size-(--audience-tile) shrink-0 items-center justify-center text-xs font-semibold tabular-nums self-center',
           AVATAR_PERSON_RADIUS_CLASSNAME,
           tone
         )}
@@ -100,22 +100,21 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
           <span className='truncate text-app text-secondary-token'>
             {describeAudienceLastAction(member.latestActions[0])}
           </span>
+          {canCopyContact ? (
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon-sm'
+              onClick={handleActionClick}
+              aria-label={`Copy contact for ${displayName}`}
+              className='relative z-10 pointer-events-auto'
+            >
+              <Copy aria-hidden='true' />
+            </Button>
+          ) : null}
         </div>
       </div>
-      {canCopyContact ? (
-        <Button
-          type='button'
-          variant='ghost'
-          size='icon-sm'
-          onClick={handleActionClick}
-          aria-label={`Copy contact for ${displayName}`}
-          className='relative z-10'
-        >
-          <Copy aria-hidden='true' />
-        </Button>
-      ) : null}
-
-      <AudienceLastCell member={member} lastSeenAt={member.lastSeenAt} />
+      <AudienceLastCell member={member} />
     </div>
   );
 });

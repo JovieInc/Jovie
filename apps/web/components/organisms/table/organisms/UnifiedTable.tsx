@@ -430,9 +430,16 @@ function HiddenHeaderSortStatus({
  * - Perfect vertical alignment
  * - Linear.app-inspired design
  *
- * The optional content above the table belongs
- * inside the scroll root, so just the original column headings stick. Its
- * measured height also offsets keyboard navigation and virtual row padding.
+ * Example:
+ * ```tsx
+ * <UnifiedTable
+ *   data={users}
+ *   columns={columns}
+ *   isLoading={isLoading}
+ *   rowSelection={rowSelection}
+ *   onRowSelectionChange={setRowSelection}
+ * />
+ * ```
  */
 function UnifiedTableContent<TData extends RowData>({
   data,
@@ -496,19 +503,15 @@ function UnifiedTableContent<TData extends RowData>({
   // animation for reduced motion without remounting cells after hydration.
   const snapColumns = columnSnap;
   const resolvedRowHeight = resolveTableRowHeightPx(rowMode, rowHeight);
-  const [preamble, setPreamble] = useState<HTMLDivElement | null>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
-  useEffect(() => {
-    if (!preamble) {
-      setScrollMargin(0);
-      return;
-    }
-    const measure = () => setScrollMargin(preamble.offsetHeight);
+  const setPreamble = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const measure = () => setScrollMargin(node.offsetHeight);
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(preamble);
+    observer.observe(node);
     return () => observer.disconnect();
-  }, [preamble]);
+  }, []);
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const [rowRefs] = useState(() => new Map<number, HTMLTableRowElement>());
   const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
@@ -687,7 +690,7 @@ function UnifiedTableContent<TData extends RowData>({
     paddingBottom,
   } = useTableVirtualization({
     rowCount: rows.length,
-    scrollMargin,
+    scrollMargin: beforeTable ? scrollMargin : 0,
     scrollElementRef: tableContainerRef,
     estimatedRowHeight: resolvedRowHeight,
     overscan,

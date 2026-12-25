@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { makeAudiencePerson } from '@/features/dashboard/audience/AudienceOverview.fixtures';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AudienceLastCell } from './AudienceLastCell';
 import { NowMsProvider } from './NowMsContext';
@@ -52,6 +53,7 @@ describe('AudienceLastCell certificate', () => {
   it('uses exact visit counts and only the original referrer', () => {
     const createdAt = ago(300000);
     const member = {
+      ...makeAudiencePerson(0),
       createdAt,
       lastSeenAt: createdAt,
       visits: 17,

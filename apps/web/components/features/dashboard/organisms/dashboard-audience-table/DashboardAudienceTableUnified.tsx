@@ -1,11 +1,11 @@
 'use client';
 
-import './audience.css';
 import { Button, CommonDropdown, type CommonDropdownItem } from '@jovie/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Download, ExternalLink, Users } from 'lucide-react';
 import * as React from 'react';
 import { memo, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '@/components/atoms/Icon';
 import { toast } from '@/components/feedback';
 import type { EmptyStateProps } from '@/components/molecules/EmptyState';
@@ -714,8 +714,8 @@ export const DashboardAudienceTableUnified = memo(
 
     // Register unified right panel — shows contact or analytics based on mode
     const sidebarPanel = useMemo(() => {
-      if (panelMode === 'contact') {
-        return (
+      if (panelMode === 'contact' && typeof document !== 'undefined') {
+        const panel = (
           <AudienceMemberSidebar
             member={selectedMember}
             isOpen
@@ -729,6 +729,7 @@ export const DashboardAudienceTableUnified = memo(
             }
           />
         );
+        return createPortal(panel, document.body);
       }
       if (panelMode === 'analytics') {
         if (analyticsMode === 'static') {
