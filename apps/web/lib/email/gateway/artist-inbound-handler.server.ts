@@ -41,7 +41,7 @@ import { findThread } from '@/lib/inbox/threading';
 import { decodeBase64WebhookSecret } from '@/lib/security/webhook-secret-encoding';
 import { logger } from '@/lib/utils/logger';
 
-export const runtime = 'nodejs';
+import { receivingUrl } from './resend-receiving';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
@@ -359,20 +359,17 @@ async function fetchFullEmail(
   }
 
   try {
-    const response = await serverFetch(
-      `https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-        },
-        timeoutMs: 10_000,
-        context: 'Resend received email fetch',
-        retry: {
-          maxRetries: 1,
-          baseDelayMs: 300,
-        },
-      }
-    );
+    const response = await serverFetch(receivingUrl(emailId), {
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+      timeoutMs: 10_000,
+      context: 'Resend received email fetch',
+      retry: {
+        maxRetries: 1,
+        baseDelayMs: 300,
+      },
+    });
 
     if (!response.ok) {
       logger.warn('Failed to fetch full email from Resend', {

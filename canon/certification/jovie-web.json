@@ -83,7 +83,7 @@
       {
         "id": "support-email",
         "kind": "email",
-        "route": "Inactive artist inbound adapter in lib/inbox/artist-inbound-handler.server.ts. No public receiver.",
+        "route": "Inactive artist inbound adapter in lib/email/gateway/artist-inbound-handler.server.ts. No public receiver.",
         "status": "pending"
       },
       {

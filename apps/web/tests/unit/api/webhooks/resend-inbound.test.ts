@@ -135,7 +135,9 @@ describe('POST /api/webhooks/resend-inbound', () => {
     });
     const timestamp = Math.floor(Date.now() / 1000).toString();
 
-    const { POST } = await import('@/lib/inbox/artist-inbound-handler.server');
+    const { POST } = await import(
+      '@/lib/email/gateway/artist-inbound-handler.server'
+    );
     const response = await POST(
       new NextRequest('http://localhost/api/webhooks/resend-inbound', {
         method: 'POST',
@@ -205,7 +207,9 @@ describe('POST /api/webhooks/resend-inbound plus-addressing', () => {
       },
     });
     const timestamp = Math.floor(Date.now() / 1000).toString();
-    const { POST } = await import('@/lib/inbox/artist-inbound-handler.server');
+    const { POST } = await import(
+      '@/lib/email/gateway/artist-inbound-handler.server'
+    );
     await POST(
       new NextRequest('http://localhost/api/webhooks/resend-inbound', {
         method: 'POST',

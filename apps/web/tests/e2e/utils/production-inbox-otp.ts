@@ -1,3 +1,4 @@
+import { receivingUrl } from '@/lib/email/gateway/resend-receiving';
 // Read actual inbound MIME content through Resend. The browser never
 // receives the API key and there is no verification-table fallback.
 export interface InboxOtpConfig {
@@ -109,18 +110,15 @@ export async function waitForInboxOtp({
   readonly sleep?: (ms: number) => Promise<void>;
 }): Promise<InboxOtp> {
   const deadline = requestedAtMs + timeoutMs;
-  const read = async (path: string) => {
+  const read = async (id?: string) => {
     const remaining = deadline - now();
     if (remaining <= 0) throw new Error('Delivery timed out');
-    const response = await fetchImpl(
-      'https://api.resend.com/emails/receiving' + path,
-      {
-        headers: { Authorization: `Bearer ${config.token}` },
-        redirect: 'error',
-        cache: 'no-store',
-        signal: AbortSignal.timeout(Math.min(remaining, 15000)),
-      }
-    );
+    const response = await fetchImpl(receivingUrl(id), {
+      headers: { Authorization: `Bearer ${config.token}` },
+      redirect: 'error',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(Math.min(remaining, 15000)),
+    });
     if (response.status !== 200) throw new Error('Receiving API failed');
     const result = await response.json();
     if (now() >= deadline) throw new Error('Delivery timed out');
@@ -128,13 +126,13 @@ export async function waitForInboxOtp({
   };
   while (now() < deadline) {
     // Never put a recipient in a URL. Only fetch a body for this exact fresh lease.
-    const list: { data: Received[] } = await read('?limit=100');
+    const list: { data: Received[] } = await read();
     const candidates = list.data.filter(row => row.to?.includes(email));
     if (candidates.length) {
       const [row] = candidates;
       if (candidates.length !== 1 || !/^[-a-zA-Z0-9]+$/.test(row.id))
         throw new Error('Ambiguous delivery');
-      const mail: Received = await read('/' + row.id);
+      const mail: Received = await read(row.id);
       if (mail.id !== row.id) throw new Error('Mismatched receipt');
       return readBody(mail, email, requestedAtMs, now());
     }

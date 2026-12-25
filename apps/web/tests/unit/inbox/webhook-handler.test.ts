@@ -142,7 +142,7 @@ vi.mock('@/lib/inbox/constants', async () => {
 const mockFetch = vi.hoisted(() => vi.fn());
 vi.stubGlobal('fetch', mockFetch);
 
-import { POST } from '@/lib/inbox/artist-inbound-handler.server';
+import { POST } from '@/lib/email/gateway/artist-inbound-handler.server';
 
 // ---------------------------------------------------------------------------
 // Helpers
