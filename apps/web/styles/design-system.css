@@ -4607,3 +4607,16 @@ html:not(.dark) .smart-link-powered-by {
   flex-shrink: 0;
   margin-inline-start: auto;
 }
+
+/* Public phone Events uses the rows' own padding. Keep drawer and preview rules. */
+@media (max-width: 767px) {
+  .profile-viewport:not(.profile-viewport--embedded)
+    .profile-events-dates
+    .tour-date-group {
+    border-block-width: 0;
+
+    & > div {
+      border-top-width: 0;
+    }
+  }
+}

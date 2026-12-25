@@ -35,39 +35,24 @@ export const Default: Story = {};
 
 /** Partial: no picture, so the square drops and Listen goes full width. */
 export const PartialNoArtwork: Story = {
-  args: {
-    release: {
-      title: 'Night Ferry',
-      slug: 'night-ferry',
-      artworkUrl: null,
-      releaseType: 'single',
-      releaseDate: '2026-12-12T00:00:00.000Z',
-    },
-  },
+  args: { release: { ...meta.args.release, artworkUrl: null } },
 };
 
-/** Error: a broken cover file drops the square the same way. */
 export const ErrorBrokenCover: Story = {
   args: {
     release: {
-      title: 'Night Ferry',
-      slug: 'night-ferry',
+      ...meta.args.release,
       artworkUrl: '/renders/missing-featured-shelf-cover.png',
-      releaseType: 'single',
-      releaseDate: '2026-12-12T00:00:00.000Z',
     },
   },
 };
 
-/** Long content: a long title wraps beside the cover at 19px. */
 export const LongReleaseTitle: Story = {
   args: {
     release: {
+      ...meta.args.release,
       title: 'Glass Coast (Harbour Lights Remix)',
       slug: 'glass-coast',
-      artworkUrl: '/images/avatars/tim-white.jpg',
-      releaseType: 'single',
-      releaseDate: '2026-12-12T00:00:00.000Z',
     },
   },
 };

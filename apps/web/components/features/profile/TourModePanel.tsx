@@ -300,7 +300,7 @@ function TourDatesContent({
           <div className='px-4 pb-2 pt-3 text-2xs font-semibold text-secondary-token'>
             {group.label}
           </div>
-          <div className='border-y border-on-media/[0.075]'>
+          <div className='tour-date-group border-y border-on-media/[0.075]'>
             {group.items.map(item => (
               <TourDateRow
                 key={item.date.id}

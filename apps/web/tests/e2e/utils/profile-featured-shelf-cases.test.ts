@@ -124,6 +124,16 @@ export function registerProfileFeaturedShelfCaseTests() {
       '&releases=none'
     );
     await expect(page.getByTestId('profile-featured-shelf')).toHaveCount(0);
+    const dates = page
+      .getByTestId('profile-events-card')
+      .getByTestId('tour-drawer-list')
+      .locator('section > div:last-child');
+    const group = dates.first();
+    await expect(group).toHaveCSS('border-top-width', '0px');
+    await expect(group).toHaveCSS('border-bottom-width', '0px');
+    const second = group.locator(':scope > div').nth(1);
+    await expect(second).toHaveCSS('border-top-width', '0px');
+    await expect(second).toHaveCSS('padding-top', '12px');
     const nav = page.getByTestId('profile-bottom-nav');
     await expect(
       nav.getByRole('button', { name: 'Home', exact: true })
