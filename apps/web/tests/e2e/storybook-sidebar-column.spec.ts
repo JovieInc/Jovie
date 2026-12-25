@@ -41,7 +41,9 @@ for (const story of ['dashboard', 'admin-dashboard', 'composed-history']) {
       };
     });
     expect(column.icons.length).toBeGreaterThan(1);
-    for (const icon of column.icons) expect(icon).toBe(20);
+    // Centred on the folded rail's 52px column so open, folded and contextual
+    // sidebars share one icon anchor (JOV-16959).
+    for (const icon of column.icons) expect(icon).toBe(26);
     expect(column.mark).toBe(column.icons[0]);
   });
 }

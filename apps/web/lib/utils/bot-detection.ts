@@ -5,7 +5,11 @@
 
 import * as Sentry from '@sentry/nextjs';
 import { NextRequest } from 'next/server';
-import { SYNTHETIC_TRAFFIC_HEADER } from '@/lib/acquisition/synthetic-traffic';
+import {
+  isAutomationUserAgent,
+  isSyntheticTraffic,
+  SYNTHETIC_TRAFFIC_HEADER,
+} from '@/lib/acquisition/synthetic-traffic';
 
 export interface BotDetectionResult {
   isBot: boolean;
@@ -78,6 +82,20 @@ const META_USER_AGENTS = [
   'Instagram',
   'WhatsApp',
 ];
+
+const META_CRAWLER_SIGNATURE = /facebookexternalhit|facebot/i;
+const META_IN_APP_BROWSER = /^Mozilla\/5\.0 .*\b(?:Instagram|WhatsApp)\b/i;
+
+/**
+ * Fans who open a link inside Instagram or WhatsApp send a full browser user
+ * agent that also names the app. Meta's own fetchers send the bare app name.
+ */
+function isMetaInAppBrowser(userAgent: string): boolean {
+  return (
+    META_IN_APP_BROWSER.test(userAgent) &&
+    !META_CRAWLER_SIGNATURE.test(userAgent)
+  );
+}
 
 // Other crawlers to monitor (but not necessarily block)
 const KNOWN_CRAWLERS = [
@@ -163,10 +181,13 @@ export function detectBot(
   const userAgent =
     options.userAgent ?? (request.headers.get('user-agent') || '');
 
-  // Check for Meta crawlers
+  // Meta product tokens, from crawlers and in-app browsers alike
   const isMeta = META_USER_AGENTS.some(agent =>
     userAgent.toLowerCase().includes(agent.toLowerCase())
   );
+
+  const isMetaInApp = isMetaInAppBrowser(userAgent);
+  const isMetaCrawler = isMeta && !isMetaInApp;
 
   // Check for other known crawlers
   const isKnownCrawler = KNOWN_CRAWLERS.some(bot =>
@@ -174,7 +195,8 @@ export function detectBot(
   );
 
   const asn = options.asn ?? extractAsnFromRequest(request);
-  const isDatacenter = asn !== undefined && isDatacenterAsn(asn);
+  const isDatacenter =
+    !isMetaInApp && asn !== undefined && isDatacenterAsn(asn);
   const isVelocityBot =
     options.memberVisits !== undefined &&
     options.memberConversions !== undefined &&
@@ -188,23 +210,31 @@ export function detectBot(
     request.headers.get(SYNTHETIC_TRAFFIC_HEADER)
   );
 
+  // Same check the acquisition funnel uses (JOV-16049). A caller may pass the
+  // visitor's user agent separately from the request's own, so test both.
+  const isAutomated =
+    isSyntheticTraffic(request.headers) || isAutomationUserAgent(userAgent);
+
   const isBot =
-    isMeta ||
+    isMetaCrawler ||
     isKnownCrawler ||
     isDatacenter ||
     isVelocityBot ||
-    isSelfDeclaredSynthetic;
+    isAutomated;
 
   // Determine blocking strategy based on endpoint
   let shouldBlock = false;
   let reason = '';
 
   if (isMeta) {
-    reason = 'Meta crawler detected';
-    // Only block Meta crawlers on sensitive API endpoints
+    // Only block Meta user agents on sensitive API endpoints
     shouldBlock = Boolean(
       endpoint?.includes('/api/link/') || endpoint?.includes('/api/sign/')
     );
+  }
+
+  if (isMetaCrawler) {
+    reason = 'Meta crawler detected';
   } else if (isKnownCrawler) {
     reason = 'Known crawler detected';
     // Don't block other crawlers to avoid anti-cloaking issues
@@ -214,6 +244,10 @@ export function detectBot(
     reason = 'high_velocity_zero_click';
   } else if (isSelfDeclaredSynthetic) {
     reason = 'self_declared_synthetic';
+  } else if (isAutomated) {
+    reason = 'automated_browser';
+  } else if (isMetaInApp) {
+    reason = 'meta_in_app_browser';
   }
 
   return {

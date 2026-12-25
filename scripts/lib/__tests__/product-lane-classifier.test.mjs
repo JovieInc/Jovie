@@ -233,10 +233,11 @@ describe('product lane classifier', () => {
   });
 
   it('selects the web contract lane for canonical copy rule changes', () => {
-    const receipt = classifyProductLanes([
-      'packages/copy/rules.ts',
-      'packages/preflight/lists.ts',
-    ]);
+    const receipt = classifyProductLanes(
+      ['copy/rules.ts', 'preflight/lists.ts', 'campaign/index.ts'].map(
+        file => `packages/${file}`
+      )
+    );
     expect(receipt.selectedLanes).toEqual(['web', 'cross-product']);
     expect(
       receipt.classifications.every(item => item.rule === 'shared-copy')
