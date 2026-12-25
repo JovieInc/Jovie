@@ -380,6 +380,8 @@ vi.mock('@/lib/utm', async importOriginal => {
   };
 });
 vi.mock('@/lib/queries', () => ({
+  useCheckoutMutation: () => ({ isPending: false }),
+  usePricingOptionsQuery: () => ({ data: undefined, isLoading: false }),
   usePlanGate: () => ({
     canAccessTasksWorkspace: true,
     isLoading: false,

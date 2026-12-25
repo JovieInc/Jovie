@@ -1,5 +1,5 @@
 /**
- * The shell receives this server-derived summary before the sidebar renders.
+ * The shell starts with pending reviews and adds artist tasks from the existing cache.
  * `unknown` deliberately fails open: a transient data failure must never hide
  * a destination a creator may still need.
  *
@@ -33,7 +33,17 @@ export function resolveInboxNavigationAvailability(
   pendingSuggestedActionCount: number,
   pendingTourDateCount: number
 ): InboxNavigationAvailability {
-  const pendingCount = pendingSuggestedActionCount + pendingTourDateCount;
+  return resolveWaitingAvailability(
+    pendingSuggestedActionCount + pendingTourDateCount,
+    0
+  );
+}
+
+export function resolveWaitingAvailability(
+  reviewCount: number,
+  waitingTaskCount: number
+): InboxNavigationAvailability {
+  const pendingCount = reviewCount + waitingTaskCount;
 
   return pendingCount > 0
     ? { state: 'available', pendingCount }

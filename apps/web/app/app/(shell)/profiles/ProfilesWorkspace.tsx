@@ -485,17 +485,14 @@ function ConnectionRail({
                 onClose={onClose}
               />
             }
-            className='px-3 pt-3'
+            className='pt-3'
             data-testid='profiles-rail-entity-header'
           />
         ) : undefined
       }
     >
       {row && inspector ? (
-        <div
-          className='space-y-3 px-3 py-3'
-          data-testid='profiles-rail-content'
-        >
+        <div className='space-y-3 py-3' data-testid='profiles-rail-content'>
           {editableArtist ? (
             <SettingsProfileSection
               key={editableArtist.id}

@@ -283,7 +283,7 @@ export function TrackSidebar({
             ) : null}
             <EntityHeader
               data-testid='track-entity-header'
-              className='px-3 pt-3'
+              className='pt-3'
               title={
                 editor ? (
                   <DrawerEditableTextField

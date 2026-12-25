@@ -86,7 +86,6 @@ export function AdminUserDetailDrawer({
       isOpen={hasUser}
       ariaLabel='User details'
       scrollStrategy='shell'
-      contentBleed
       onClose={onClose}
       headerMode='minimal'
       hideMinimalHeaderBar
@@ -95,7 +94,7 @@ export function AdminUserDetailDrawer({
       emptyMessage='Select a user to view details.'
       entityHeader={
         user ? (
-          <div className='px-3 pt-6'>
+          <div className='pt-6'>
             <EntityHeader
               title={user.name ?? 'Unnamed user'}
               stableLayout
@@ -166,7 +165,7 @@ export function AdminUserDetailDrawer({
       }
     >
       {user && (
-        <div className='space-y-3 px-3 pb-3'>
+        <div className='space-y-3 pb-3'>
           <UserDrawerContent user={user} />
         </div>
       )}
