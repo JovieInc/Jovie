@@ -1,7 +1,7 @@
 // JOV-9701. Keep legacy expressions working while callers move to the item
 // resolver. The allowance belongs to a specific expression in a specific file.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { stripComments, tighten, violations } from './price-literal-guard.mjs';
@@ -64,7 +64,10 @@ function main() {
   ).split('\0');
   const counts = scan(root, files);
   const path = join(root, ledger);
-  const { entries } = JSON.parse(readFileSync(path, 'utf8'));
+  // A minimal source checkout without a ledger allows zero legacy sites.
+  const entries = existsSync(path)
+    ? JSON.parse(readFileSync(path, 'utf8')).entries
+    : {};
   // A PR cannot increase its allowance by editing the ledger alongside code.
   // The initial rollout (and source archives) have no base ledger.
   const base = 'origin/main:' + ledger;
