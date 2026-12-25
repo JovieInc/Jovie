@@ -1,15 +1,8 @@
 import '@/styles/system-b-app.css';
-import {
-  CommonDropdown,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@jovie/ui';
+import { CommonDropdown, DeferredSelect } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Copy, Eye, Hash, Pencil, Trash2 } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
 import { TableFilterDropdown } from '@/components/molecules/filters/TableFilterDropdown';
 import { GenrePicker } from '@/components/molecules/GenrePicker';
@@ -18,56 +11,48 @@ import { DisplayMenuDropdown } from '@/components/organisms/table/molecules/Disp
 import { PageToolbarSelect } from '@/components/organisms/table/molecules/PageToolbarSelect';
 import { useChatThreadContextMenu } from '@/components/shell/useChatThreadContextMenu';
 
-/**
- * Every menu a signed-in artist meets, drawn by its real production component
- * inside the dark app shell scope. storybook-menu-family.spec.ts opens each
- * one, so menus are compared with each other instead of one at a time.
- */
-function Shell({ children }: { readonly children: ReactNode }) {
-  return (
-    <div
-      data-app-shell-frame='true'
-      className='flex min-h-screen items-start bg-(--app-shell-content-surface) p-6 text-primary-token'
-    >
-      {children}
-    </div>
-  );
-}
-
 const noop = () => undefined;
 
 const meta = {
   title: 'Verification/MenuFamily',
   parameters: { layout: 'fullscreen', themes: { themeOverride: 'dark' } },
   decorators: [
-    (Story, context) =>
-      context.parameters.themes?.themeOverride === 'light' ? (
-        <div className='min-h-screen bg-surface-1 p-6 text-primary-token'>
+    (Story, context) => {
+      const light = context.parameters.themes?.themeOverride === 'light';
+      return (
+        <div
+          data-app-shell-frame={light ? undefined : 'true'}
+          className={
+            light
+              ? 'min-h-screen bg-surface-1 p-6 text-primary-token'
+              : 'flex min-h-screen items-start bg-(--app-shell-content-surface) p-6 text-primary-token'
+          }
+        >
           <Story />
         </div>
-      ) : (
-        <Shell>
-          <Story />
-        </Shell>
-      ),
+      );
+    },
   ],
 } satisfies Meta;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const edit = { id: 'edit', label: 'Edit Details', icon: Pencil, onClick: noop };
+const copy = { id: 'copy', label: 'Copy Link', icon: Copy, onClick: noop };
+const remove = {
+  id: 'delete',
+  label: 'Delete',
+  icon: Trash2,
+  onClick: noop,
+  variant: 'destructive' as const,
+};
 const ROW_ACTIONS = [
   { id: 'open', label: 'Open Release', icon: Eye, onClick: noop },
-  { id: 'edit', label: 'Edit Details', icon: Pencil, onClick: noop },
-  { id: 'copy', label: 'Copy Link', icon: Copy, onClick: noop },
+  edit,
+  copy,
   { id: 'separator', label: '' },
-  {
-    id: 'delete',
-    label: 'Delete',
-    icon: Trash2,
-    onClick: noop,
-    variant: 'destructive' as const,
-  },
+  remove,
 ];
 
 export const RowActions: Story = {
@@ -101,36 +86,23 @@ const PEOPLE = [
   { value: 'anon', label: 'Anonymous', menuLabel: 'Anonymous (892)' },
 ] as const;
 
-function ToolbarChoice() {
-  const [value, setValue] = useState<(typeof PEOPLE)[number]['value']>('all');
+function IdentityChoice({ form = false }) {
+  const [value, setValue] = useState('all');
+  const field = { label: 'Identity', value, onValueChange: setValue };
+  if (!form) return <PageToolbarSelect {...field} options={PEOPLE} />;
+  const options = PEOPLE.map(({ value, menuLabel }) => ({
+    value,
+    label: menuLabel,
+  }));
   return (
-    <PageToolbarSelect
-      label='Identity'
-      value={value}
-      options={PEOPLE}
-      onValueChange={setValue}
-    />
+    <div className='w-48'>
+      <DeferredSelect {...field} options={options} />
+    </div>
   );
 }
 
-export const ToolbarSelect: Story = { render: () => <ToolbarChoice /> };
-
-export const FormSelect: Story = {
-  render: () => (
-    <Select defaultValue='all'>
-      <SelectTrigger className='w-48' aria-label='Identity'>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {PEOPLE.map(option => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.menuLabel}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  ),
-};
+export const ToolbarSelect: Story = { render: () => <IdentityChoice /> };
+export const FormSelect: Story = { render: () => <IdentityChoice form /> };
 
 export const TableFilter: Story = {
   render: () => (
@@ -227,32 +199,10 @@ export const ActionShortcuts: Story = {
       align='start'
       trigger={<button type='button'>Open Menu</button>}
       items={[
-        {
-          type: 'action',
-          id: 'edit',
-          label: 'Edit Details',
-          icon: Pencil,
-          shortcut: '⌘E',
-          onClick: noop,
-        },
-        {
-          type: 'action',
-          id: 'copy',
-          label: 'Copy Link',
-          icon: Copy,
-          shortcut: '⌘C',
-          onClick: noop,
-        },
+        { ...edit, type: 'action', shortcut: '⌘E' },
+        { ...copy, type: 'action', shortcut: '⌘C' },
         { type: 'separator', id: 'divider' },
-        {
-          type: 'action',
-          id: 'delete',
-          label: 'Delete',
-          icon: Trash2,
-          shortcut: '⌘⌫',
-          variant: 'destructive',
-          onClick: noop,
-        },
+        { ...remove, type: 'action', shortcut: '⌘⌫' },
       ]}
     />
   ),

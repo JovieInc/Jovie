@@ -20,8 +20,8 @@ it('keeps the Link Access options ordered and restores focus on Escape', async (
     profileId: 'profile-1',
   });
   await user.click(screen.getByTestId('library-release-row-release-1'));
-  const trigger = screen.getByRole('combobox', { name: 'Link Access' });
-  trigger.focus();
+  const trigger = () => screen.getByRole('combobox', { name: 'Link Access' });
+  trigger().focus();
   await user.keyboard('{Enter}');
   const options = await screen.findAllByRole('option');
   expect(options.map(option => option.textContent)).toEqual([
@@ -29,6 +29,6 @@ it('keeps the Link Access options ordered and restores focus on Escape', async (
     'Public',
   ]);
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(trigger).toHaveFocus());
-  expect(trigger).toHaveTextContent('Private');
+  await waitFor(() => expect(trigger()).toHaveFocus());
+  expect(trigger()).toHaveTextContent('Private');
 });

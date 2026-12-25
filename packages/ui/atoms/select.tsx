@@ -11,7 +11,8 @@ import {
   MENU_SEPARATOR_BASE,
   OVERLAY_COLLISION_PADDING,
   OVERLAY_SIDE_OFFSET,
-  SELECT_TRIGGER_BASE,
+  SELECT_TRIGGER_CLASSES,
+  SELECT_TRIGGER_ICON,
   selectContentClasses,
 } from '../lib/dropdown-styles';
 import { cn } from '../lib/utils';
@@ -28,16 +29,12 @@ const SelectTrigger = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
-    className={cn(
-      SELECT_TRIGGER_BASE,
-      "relative before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
-      className
-    )}
+    className={cn(SELECT_TRIGGER_CLASSES, className)}
     {...props}
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className='h-3.5 w-3.5 shrink-0 opacity-70 [stroke-width:1.5] text-(--linear-text-tertiary)' />
+      <ChevronDown strokeWidth={1.5} className={SELECT_TRIGGER_ICON} />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));

@@ -326,6 +326,12 @@ export const SELECT_TRIGGER_BASE =
   'disabled:cursor-not-allowed disabled:opacity-50 ' +
   '[&>span]:line-clamp-1';
 
+export const SELECT_TRIGGER_CLASSES =
+  SELECT_TRIGGER_BASE +
+  ' relative before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2';
+export const SELECT_TRIGGER_ICON =
+  'h-3.5 w-3.5 shrink-0 opacity-70 text-tertiary-token';
+
 /**
  * Icon-only action trigger for menu controls.
  */

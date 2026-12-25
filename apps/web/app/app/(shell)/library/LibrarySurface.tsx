@@ -4,14 +4,10 @@ import {
   Button,
   CommonDropdown,
   type CommonDropdownItem,
+  DeferredSelect,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -2638,7 +2634,12 @@ function AssetDrawer({
                           label='Link Access'
                           value={
                             <div>
-                              <Select
+                              <DeferredSelect
+                                label='Link Access'
+                                options={[
+                                  { value: 'hidden', label: 'Private' },
+                                  { value: 'visible', label: 'Public' },
+                                ]}
                                 disabled={
                                   !profileId || savingVisibility.has(current.id)
                                 }
@@ -2649,19 +2650,7 @@ function AssetDrawer({
                                     value === 'visible' ? 'visible' : 'hidden'
                                   );
                                 }}
-                              >
-                                <SelectTrigger aria-label='Link Access'>
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value='hidden'>
-                                    Private
-                                  </SelectItem>
-                                  <SelectItem value='visible'>
-                                    Public
-                                  </SelectItem>
-                                </SelectContent>
-                              </Select>
+                              />
                               <p className='system-b-library-meta-text text-secondary-token'>
                                 {releaseLinkBlocker(current) ??
                                   'Anyone can open it'}
