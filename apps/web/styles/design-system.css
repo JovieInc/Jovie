@@ -71,15 +71,11 @@
   --profile-shelf-title-long-size: 1.1875rem;
   --profile-shelf-meta-size: 0.875rem;
   --profile-shelf-listen-height: 40px;
+  --profile-shelf-listen-bg: #f2f2f3;
   --profile-song-row-min-height: 58px;
   --profile-row-fade-start: calc(100% - 56px);
   --profile-song-title-size: 1rem;
   --profile-song-type-size: 0.8125rem;
-  --profile-shelf-cover-edge: color-mix(
-    in srgb,
-    var(--color-on-media) 22%,
-    transparent
-  );
   --profile-desktop-max-width: 1280px;
   --profile-desktop-min-height: 720px;
   --profile-shell-header-max-width: 38rem;
@@ -551,6 +547,14 @@
   height: min(780px, calc(100dvh - 48px));
   min-height: 0;
   flex: 1 1 auto;
+}
+
+/* Keep Music's service list in view on tall screens. Smaller windows
+   retain the existing scrollable pane. */
+.public-profile-layout-desktop-shell:has(
+  [data-testid="profile-listen-desktop-grid"]
+) {
+  height: calc(100dvh - 48px);
 }
 
 /* A React element can render null. Only rendered banner content participates
@@ -4508,7 +4512,6 @@ html:not(.dark) .smart-link-powered-by {
   justify-content: center;
   overflow: hidden;
   border-radius: var(--profile-shelf-cover-radius);
-  box-shadow: 0 0 0 1px var(--profile-shelf-cover-edge);
 }
 
 .profile-featured-shelf-cover img {
@@ -4556,8 +4559,8 @@ html:not(.dark) .smart-link-powered-by {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: var(--color-btn-primary-bg);
-  color: var(--color-btn-primary-fg);
+  background: var(--profile-shelf-listen-bg);
+  color: var(--profile-stage-bg);
   padding-inline: var(--space-5);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -4714,6 +4717,15 @@ html:not(.dark) .smart-link-powered-by {
     --profile-tab-strip-top: calc(max(env(safe-area-inset-top), 6px) + 50px);
     padding-bottom: 0;
 
+    /* Raise the artwork without moving the 44px touch targets. */
+    &[data-stuck="true"] .profile-tab-strip__icon {
+      translate: 0 -8px;
+    }
+
+    &[data-stuck="true"] .profile-tab-strip__lens {
+      bottom: 10px;
+    }
+
     &[data-stuck="true"]::after {
       position: absolute;
       inset-inline: 0;
@@ -4739,11 +4751,19 @@ html:not(.dark) .smart-link-powered-by {
     }
   }
 
-  /* Cap even a pure white image, then fade it out completely above the tabs. */
+  /* Keep the name readable even over white artwork. */
   .profile-phone-backdrop {
     pointer-events: none;
     position: absolute;
-    inset: 0 calc(-1 * var(--page-pad));
+    inset: 0 calc(-1 * var(--page-pad)) auto;
+    height: 386px;
+    mask-image: linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 70%),
+      rgb(0 0 0 / 58%) 175px,
+      rgb(0 0 0 / 14%) 304px,
+      transparent 386px
+    );
     z-index: -1;
     overflow: hidden;
     background: var(--profile-stage-bg);
@@ -4755,7 +4775,7 @@ html:not(.dark) .smart-link-powered-by {
     & > div {
       filter: blur(32px);
       transform: scale(1.4);
-      opacity: 0.32;
+      opacity: 0.62;
     }
   }
 }

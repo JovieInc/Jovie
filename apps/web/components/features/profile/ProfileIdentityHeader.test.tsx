@@ -78,6 +78,7 @@ describe('ProfileIdentityHeader', () => {
       height: '96px',
     });
     expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    expect(backdrop).not.toHaveClass('mask-b-from-40%');
     expect(backdrop?.querySelector('img')).toHaveAttribute('alt', '');
     unmount();
     renderHeader({ publicPhone: true, imageUrl: null });

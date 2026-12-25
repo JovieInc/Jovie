@@ -193,10 +193,7 @@ export function ProfileIdentityHeader({
       </ViewTransition>
 
       {publicPhone && imageUrl ? (
-        <div
-          className='profile-phone-backdrop mask-b-from-40%'
-          aria-hidden='true'
-        >
+        <div className='profile-phone-backdrop' aria-hidden='true'>
           <EntityHeaderThumbnail
             variant='person'
             src={imageUrl}
