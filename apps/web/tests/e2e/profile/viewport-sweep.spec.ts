@@ -356,6 +356,13 @@ test.describe('profile overflow keyboard', () => {
         const actions = dialog.getByRole('group', { name: 'Profile Actions' });
         const share = actions.getByRole('button', { name: 'Share Profile' });
         const pay = actions.getByRole('button', { name: 'Pay', exact: true });
+        // The shared header puts Close before the first menu action.
+        const close = dialog.getByRole('button', {
+          name: 'Close',
+          exact: true,
+        });
+        await expect(close).toBeFocused();
+        await page.keyboard.press('Tab');
         await expect(share).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(pay).toBeFocused();
@@ -367,6 +374,8 @@ test.describe('profile overflow keyboard', () => {
         await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
 
         await page.keyboard.press('Space');
+        await expect(close).toBeFocused();
+        await page.keyboard.press('Tab');
         await expect(share).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(
