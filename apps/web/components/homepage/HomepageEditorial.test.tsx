@@ -95,6 +95,11 @@ describe('HomepageEditorial chapters', () => {
     expect(page).toHaveAttribute('aria-hidden', 'true');
     // Tim 2026-11-29: real captures only. The window is Tim's releases and
     // the page is his real release page, never a drawn replica.
+    const source = container.querySelector('.hv3-window picture source');
+    expect(source).toHaveAttribute('media', '(max-width: 47.9375rem)');
+    expect(source?.getAttribute('srcset')).toContain(
+      '/product-screenshots/profile-phone.png'
+    );
     const desktopCapture = container.querySelector(
       '.hv3-window [data-real-capture="releases"]'
     );

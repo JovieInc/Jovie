@@ -29,6 +29,17 @@
   }
 }
 
+/* Keep the phone profile in its frame. The wider tablet crop below
+   only applies to the desktop capture. */
+@media (max-width: 47.9375rem) {
+  .hv3-stage--hero .hv3-rig--hero {
+    left: 0;
+    width: 100%;
+    height: calc(100% - 0.625rem);
+    transform: none;
+  }
+}
+
 /* Below 1024: the approved 390 composition (stages anchored left). */
 @media (max-width: 63.9375rem) {
   .hv3-display,
