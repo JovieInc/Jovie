@@ -334,9 +334,9 @@
     "setup-share-profile": {
       "width": 716,
       "height": 592,
-      "sourceHash": "cc15cae55491b50463d5cf08a411d4c3a0c3bf9680d92ca9a208e470a5952181",
+      "sourceHash": "c738547a9ff57b5a16a5619c21ae53d6e86a343ff9fe99acc67881d7bbeb8d09",
       "specHash": "9c9ff12f5991b934c42edb3f9711af0379a252b053d837f81c27561107e09d9e",
-      "renderedAt": "2026-12-24T20:27:55.911Z",
+      "renderedAt": "2026-12-25T18:30:08.751Z",
       "sources": [
         "apps/web/components/features/demo/DemoTimWhiteProfileSurface.tsx",
         "apps/web/components/features/demo/demo-profile-showcase-states.ts",
