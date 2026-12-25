@@ -69,6 +69,15 @@ export interface ResolvedRelease {
   readonly providers: readonly LinkProvider[];
 }
 
+/**
+ * A song-search hit. `release` is set when the search already resolved the
+ * recording (ISRC and every provider), so creating from it needs no second
+ * lookup that could lose those identifiers.
+ */
+export interface TrackSearchHit extends LinkCandidate {
+  readonly release?: ResolvedRelease;
+}
+
 export type ResolveFailureCode =
   | 'NOT_FOUND'
   | 'UNSUPPORTED_INPUT'
@@ -88,7 +97,9 @@ export interface SmartLinkResolver {
   resolveIsrc(isrc: string): Promise<ResolveResult<ResolvedRelease>>;
   resolveAlbumUrl(url: string): Promise<ResolveResult<ResolvedRelease>>;
   resolveAlbumUpc(upc: string): Promise<ResolveResult<ResolvedRelease>>;
-  searchTracks(query: string): Promise<ResolveResult<readonly LinkCandidate[]>>;
+  searchTracks(
+    query: string
+  ): Promise<ResolveResult<readonly TrackSearchHit[]>>;
   resolveArtist(query: string): Promise<
     ResolveResult<
       | { readonly status: 'resolved'; readonly release: ResolvedRelease }

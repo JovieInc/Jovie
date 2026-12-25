@@ -14,15 +14,20 @@ import {
 const link = (code: string, extra: Record<string, unknown> = {}) =>
   JSON.stringify({
     status: 'existing',
+    pageUrl: 'https://jov.ie/l/abc',
     code,
     title: 'Never Gonna Give You Up',
     artist: 'Rick Astley',
     providers: [
-      { key: 'spotify', label: 'Spotify', url: 'https://open.spotify.com/x' },
+      {
+        key: 'spotify',
+        label: 'Spotify',
+        url: 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT',
+      },
       {
         key: 'apple_music',
         label: 'Apple Music',
-        url: 'https://music.apple.com/x',
+        url: 'https://music.apple.com/us/song/123',
       },
     ],
     ...extra,
@@ -33,36 +38,32 @@ const linkCase = (id: string, crossProvider?: string) => ({
   input: id,
   expect: {
     kind: 'link',
-    group: 'g',
-    titleIncludes: 'Never Gonna',
-    artistIncludes: 'Rick Astley',
+    code: 'abc',
+    pageUrl: 'https://jov.ie/l/abc',
+    title: 'Never Gonna Give You Up',
+    artist: 'Rick Astley',
     ...(crossProvider ? { crossProvider } : {}),
   },
 });
 
 describe('scoreCase', () => {
   it('accepts the same link for every input of one recording and checks the other provider', () => {
-    const groups = new Map();
     const a = scoreCase(
-      linkCase('a', 'apple'),
-      observe({ status: 0, stdout: link('abc'), ms: 900 }),
-      groups
+      linkCase('a', 'apple_music'),
+      observe({ status: 0, stdout: link('abc'), ms: 900 })
     );
     const b = scoreCase(
       linkCase('b'),
-      observe({ status: 0, stdout: link('abc'), ms: 800 }),
-      groups
+      observe({ status: 0, stdout: link('abc'), ms: 800 })
     );
     expect(a).toMatchObject({ outcome: 'correct', crossProvider: true });
     expect(b.outcome).toBe('correct');
   });
 
   it('flags a second link for a recording that already has one as a duplicate', () => {
-    const groups = new Map([['g', 'abc']]);
     const r = scoreCase(
       linkCase('c'),
-      observe({ status: 0, stdout: link('xyz'), ms: 1 }),
-      groups
+      observe({ status: 0, stdout: link('xyz'), ms: 1 })
     );
     expect(r.outcome).toBe('duplicate');
   });
@@ -71,7 +72,11 @@ describe('scoreCase', () => {
     const c = {
       id: 'p',
       input: 'x',
-      expect: { kind: 'link', pageUrlIncludes: 'jov.ie/tim/never-say-a-word' },
+      expect: {
+        ...linkCase('p').expect,
+        code: '',
+        pageUrl: 'https://jov.ie/tim/never-say-a-word',
+      },
     };
     const made = observe({
       status: 0,
@@ -86,8 +91,8 @@ describe('scoreCase', () => {
       stdout: link('', { pageUrl: 'https://jov.ie/tim/never-say-a-word' }),
       ms: 1,
     });
-    expect(scoreCase(c, made, new Map()).outcome).toBe('duplicate');
-    expect(scoreCase(c, canonical, new Map()).outcome).toBe('correct');
+    expect(scoreCase(c, made).outcome).toBe('duplicate');
+    expect(scoreCase(c, canonical).outcome).toBe('correct');
   });
 
   it('flags the wrong recording', () => {
@@ -97,8 +102,7 @@ describe('scoreCase', () => {
         status: 0,
         stdout: link('abc', { title: 'Together Forever' }),
         ms: 1,
-      }),
-      new Map()
+      })
     );
     expect(r.outcome).toBe('wrong_recording');
   });
@@ -107,18 +111,20 @@ describe('scoreCase', () => {
     const c = {
       id: 'r',
       input: 'x',
-      expect: { kind: 'reject', exitCodes: [11] },
+      expect: { kind: 'reject', exit: 11, error: 'UNSUPPORTED_INPUT' },
     };
+    expect(
+      scoreCase(c, observe({ status: 0, stdout: link('abc'), ms: 1 })).outcome
+    ).toBe('wrong_recording');
     expect(
       scoreCase(
         c,
-        observe({ status: 0, stdout: link('abc'), ms: 1 }),
-        new Map()
+        observe({
+          status: 11,
+          stdout: '{"error":{"apiCode":"UNSUPPORTED_INPUT"}}',
+          ms: 1,
+        })
       ).outcome
-    ).toBe('wrong_recording');
-    expect(
-      scoreCase(c, observe({ status: 11, stdout: '', ms: 1 }), new Map())
-        .outcome
     ).toBe('correct');
   });
 
@@ -127,8 +133,12 @@ describe('scoreCase', () => {
     expect(
       scoreCase(
         c,
-        observe({ status: 3, stdout: '{"status":"needs_choice"}', ms: 1 }),
-        new Map()
+        observe({
+          status: 3,
+          stdout:
+            '{"status":"needs_choice","candidates":[{"name":"Song","artist":"Artist","url":"https://www.deezer.com/track/123"}]}',
+          ms: 1,
+        })
       ).outcome
     ).toBe('correct');
   });
@@ -136,18 +146,16 @@ describe('scoreCase', () => {
   it('counts rate limits as inconclusive and unknown exits as unreliable', () => {
     const c = linkCase('e');
     expect(
-      scoreCase(c, observe({ status: 10, stdout: '', ms: 1 }), new Map())
-        .outcome
+      scoreCase(c, observe({ status: 10, stdout: '', ms: 1 })).outcome
     ).toBe('inconclusive');
     expect(
-      scoreCase(c, observe({ status: 99, stdout: '', ms: 1 }), new Map())
+      scoreCase(c, observe({ status: 99, stdout: '', ms: 1 }))
     ).toMatchObject({
       outcome: 'wrong',
       reliable: false,
     });
     expect(
-      scoreCase(c, observe({ status: 16, stdout: '', ms: 1 }), new Map())
-        .reliable
+      scoreCase(c, observe({ status: 16, stdout: '', ms: 1 })).reliable
     ).toBe(false);
   });
 });
