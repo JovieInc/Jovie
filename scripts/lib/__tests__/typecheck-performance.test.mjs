@@ -320,7 +320,7 @@ describe('typecheck performance', () => {
         '--filter=@jovie/web',
         '--dry=json',
       ],
-      { cwd: ROOT, encoding: 'utf8' }
+      { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
     );
     expect(run.status).toBe(0);
     const web = JSON.parse(run.stdout).tasks.find(

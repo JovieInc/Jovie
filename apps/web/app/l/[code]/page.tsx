@@ -24,6 +24,7 @@ import {
   scheduleSmartLinkArtistCredits,
 } from '@/lib/smart-link-mvp/artist-credits.server';
 import { claimedReleasePath } from '@/lib/smart-link-mvp/claimed-release';
+import { isLinkCreatorDevice } from '@/lib/smart-link-mvp/creator-cookie';
 import { jovieLinkMetadata } from '@/lib/smart-link-mvp/page-metadata';
 import {
   findSmartLinkByCode,
@@ -94,10 +95,10 @@ export default async function JovieLinkPage({
   if (!link || link.providers.length === 0) notFound();
 
   const requestHeaders = await headers();
-  const detection = detectBot(
-    new NextRequest(`${BASE_URL}/l/${code}`, { headers: requestHeaders }),
-    `/l/${code}`
-  );
+  const request = new NextRequest(`${BASE_URL}/l/${code}`, {
+    headers: requestHeaders,
+  });
+  const detection = detectBot(request, `/l/${code}`);
   let smartLinkViewId: string | undefined;
   const crawler = isSmartLinkCrawler(detection);
   if (!crawler) {
@@ -140,6 +141,7 @@ export default async function JovieLinkPage({
   );
   const byline = bylineForLink(credits, handles, link.artistName);
   const lead = byline[0] ?? { name: link.artistName ?? '', handle: null };
+  const claimMenuHref = `/l/${code}/claim`;
   const leadProfile = credits?.[0] ? profiles.get(credits[0].spotifyId) : null;
 
   return (
@@ -155,13 +157,17 @@ export default async function JovieLinkPage({
         avatarUrl: null,
       }}
       primaryArtists={byline.length > 1 ? byline : undefined}
+      claimMenuHref={claimMenuHref}
       claimBanner={
-        leadProfile && !leadProfile.isClaimed
+        leadProfile &&
+        !leadProfile.isClaimed &&
+        isLinkCreatorDevice(code, request.cookies)
           ? {
               profileId: leadProfile.profileId,
+              linkCode: code,
               username: leadProfile.handle,
               // Several credited artists: let each pick their own profile.
-              claimHref: byline.length > 1 ? `/l/${code}/claim` : undefined,
+              claimHref: byline.length > 1 ? claimMenuHref : undefined,
             }
           : null
       }
