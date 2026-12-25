@@ -56,8 +56,9 @@ Deep operator tools stay in `ADMIN_NAV_REGISTRY` / the command palette.
 
 ```
 ┌ rail (sidebar) ──┐┌ canvas ─────────────────────────────────────┐
-│ O · bell         ││ header: title (left) · search (center) · actions │
-│ New chat         ││ toolbar: sub-nav (start) · ≤1 primary (end) │
+│ toggle · bell    ││ header: title (left) · actions              │
+│ search (1 row)   ││ toolbar: sub-nav (start) · ≤1 primary (end) │
+│ New chat         ││                                             │
 │ primary nav (≤4) ││                                             │
 │ threads          ││ content (one surface, shell-owned canvas)   │
 │ account          ││                                             │
@@ -85,12 +86,21 @@ editing and its target x/y from this section.
 - **Header.** `DashboardHeader` owns the page name. Content never repeats it
   (`.claude/rules/ui.md`, no duplicate titles). The breadcrumb name must equal
   the active rail label (owner: #22986 / #23183).
-- **Top-bar search (`search-centered-top`).** The one shell search control lives
-  in `DashboardHeader`, horizontally dead center of the header row on every Jovie
-  and Ovie route (including Tasks). It never sits left-aligned in the header or
-  duplicates in the sidebar pen header. Owner: `DashboardHeader` +
-  `AuthShell` `searchSurface`; guard:
-  `apps/web/tests/unit/design-system/search-centered-top-guard.test.ts`.
+- **One search, first sidebar row (`sidebar-search-row`, JOV-16959, Dec 24).**
+  On desktop the sidebar's first content row is the one shell search, full
+  width, with its magnifier on the global icon column and its text where rows
+  start. A page with a contextual index (Tasks) puts its filter in that row;
+  every other screen gets global search, which opens the same palette as ⌘K.
+  Folded, only the magnifier stays. While the row exists the header shows no
+  second search; phones and Settings keep the header search. This supersedes
+  the Dec 7 `search-centered-top` header pill. Owner: `SidebarSearchRow`;
+  guards: `apps/web/tests/unit/design-system/search-centered-top-guard.test.ts`
+  and `apps/web/tests/e2e/storybook-anchored-rail-icons.spec.ts`.
+- **Anchored rail icons (JOV-16959).** Every global icon sits at one x/y on
+  every screen and in both modes: centred on the folded rail's column
+  (`--sidebar-width-icon / 2`), under the search row, with no gap after Chat.
+  The open, folded and contextual sidebars share it; Ovie shares the column
+  and the first row. Guard: `storybook-anchored-rail-icons.spec.ts`.
 - **Inline / toolbar search (`AppSearchField`).** Work, tasks, threads and other
   toolbars use `components/molecules/AppSearchField.tsx`: `CompositeField` +
   `HostDrawnInput` only (never the standalone `Input` inside the frame). The

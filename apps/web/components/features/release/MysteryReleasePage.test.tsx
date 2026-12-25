@@ -11,8 +11,22 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 // The sign-up and its notifications context are covered by their own suites.
 vi.mock('@/features/profile/artist-notifications-cta', () => ({
-  ProfileInlineNotificationsCTA: ({ artist }: { artist: Artist }) => (
-    <button type='button'>Get notified about {artist.name}</button>
+  ProfileInlineNotificationsCTA: ({
+    artist,
+    presentation,
+    flowCopy,
+  }: {
+    artist: Artist;
+    presentation?: string;
+    flowCopy?: string;
+  }) => (
+    <button
+      type='button'
+      data-presentation={presentation}
+      data-flow-copy={flowCopy}
+    >
+      Get notified about {artist.name}
+    </button>
   ),
 }));
 vi.mock('./ReleaseNotificationsProvider', () => ({
@@ -49,6 +63,16 @@ describe('MysteryReleasePage', () => {
       screen.getByRole('button', { name: 'Get notified about Tim White' })
     ).toBeVisible();
     await expectNoA11yViolations(container);
+  });
+
+  it('opens the sign-up in the floating drawer with join-the-list words', () => {
+    render(<MysteryReleasePage revealDate={IN_FIVE_DAYS()} artist={ARTIST} />);
+
+    const cta = screen.getByRole('button', {
+      name: `Get notified about ${ARTIST.name}`,
+    });
+    expect(cta).toHaveAttribute('data-presentation', 'drawer');
+    expect(cta).toHaveAttribute('data-flow-copy', 'join-list');
   });
 
   it('locks the free plan to the on-media teaser card with no countdown or sign-up', async () => {

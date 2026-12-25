@@ -83,11 +83,11 @@ const RULES = /** @type {Array<[string, string, string[], RegExp]>} */ ([
     /^packages\/jev-evaluation\//,
   ],
   [
-    // @jovie/copy rules (canon/VOICE.md) and @jovie/preflight, the video lint on them.
+    // @jovie/copy rules (canon/VOICE.md), @jovie/preflight and @jovie/campaign (JOV-17673).
     'shared-copy',
     'shared-contract',
     ['web'],
-    /^packages\/(copy|preflight)\//,
+    /^packages\/(copy|preflight|campaign)\//,
   ],
   ['shared-growth-ledger', 'shared-contract', ['web'], /^packages\/growth\//],
   [

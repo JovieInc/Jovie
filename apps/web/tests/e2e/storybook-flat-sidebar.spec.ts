@@ -75,9 +75,10 @@ for (const story of ['dashboard', 'admin-operator']) {
       if (width >= 1024) {
         expect(geometry.flat).toBe(true);
         expect(geometry.seams.length).toBeGreaterThan(3);
+        // One seam on the folded rail's icon column (JOV-16959).
         for (const { tag, x } of geometry.seams) {
           expect(
-            Math.abs(x - 20),
+            Math.abs(x - 26),
             `${tag} sidebar seam at x=${x}`
           ).toBeLessThanOrEqual(1);
         }

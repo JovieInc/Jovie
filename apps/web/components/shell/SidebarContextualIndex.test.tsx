@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SidebarContextualIndex } from './SidebarContextualIndex';
 
@@ -84,13 +85,18 @@ describe('SidebarContextualIndex', () => {
     expect(onChange).toHaveBeenCalledWith('');
   });
 
-  it('omits the search row when the page gives none', () => {
+  it('keeps the global search in the same row when the page gives no filter', () => {
     render(
-      <SidebarContextualIndex nav={<span />}>
-        <p>List</p>
-      </SidebarContextualIndex>
+      <HeaderActionsProvider>
+        <SidebarContextualIndex nav={<span />}>
+          <p>List</p>
+        </SidebarContextualIndex>
+      </HeaderActionsProvider>
     );
     expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(
+      document.querySelector('[data-sidebar-search-row="global"]')
+    ).toContainElement(screen.getByRole('button', { name: 'Search Jovie' }));
   });
 
   it.each([
