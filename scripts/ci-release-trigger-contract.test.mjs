@@ -141,6 +141,19 @@ test('desktop bundle budgets block Mac-selected merge groups on Linux', () => {
   );
 });
 
+test('either web token source alone gates merge on desktop System B parity', () => {
+  for (const path of [
+    'apps/web/styles/design-system.css',
+    'apps/web/styles/system-b-app.css',
+  ]) {
+    assert.ok(classifyProductLanes([path]).selectedLanes.includes('mac'), path);
+  }
+  assert.match(
+    ciFastRemainingBlock,
+    /name: Check desktop System B tokens before merge\n\s+if: \$\{\{ github\.event_name == 'merge_group' && matrix\.shard == 2 && needs\.ci-path-changes\.outputs\.run_desktop_bundle_budget == 'true' \}\}\n\s+run: pnpm --filter @jovie\/desktop run test:system-b-tokens\n/
+  );
+});
+
 // jovie#29602 changed the desktop shell and the web files the desktop bundle
 // reads. The check must run for that set, and must not run for a web-only edit.
 const DESKTOP_BUNDLE_PR_29602 = [

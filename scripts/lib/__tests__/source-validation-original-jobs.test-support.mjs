@@ -180,6 +180,7 @@ export function assertOriginalJobsRetained(current, baseline) {
   const linear = 'Require a Linear issue reference from trusted base';
   const extension = 'Verify changed Chrome extension';
   const hermeticity = 'Guard script tests against ambient GitHub inputs';
+  const tokens = 'Check desktop System B tokens';
   const deterministicSteps = new Set([
     linear,
     extension,
@@ -191,6 +192,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     DOCS_FIRST,
     'Agent first-attempt invariants (advisory)',
     DESKTOP_BUNDLE_BUDGET,
+    tokens,
   ]);
   assertReferencePackStep(current.jobs.deterministic);
   const hermeticityStep = current.jobs.deterministic.steps?.find(
@@ -210,6 +212,16 @@ export function assertOriginalJobsRetained(current, baseline) {
     /node scripts\/ci-test-hermeticity\.mjs --base "\$SOURCE_EVENT_BASE"/
   );
   assertDesktopBundleBudget(current.jobs.deterministic);
+  assert.deepEqual(
+    current.jobs.deterministic.steps.filter(step => step.name === tokens),
+    [
+      {
+        name: tokens,
+        if: "matrix.lane == 'types' && steps.product-lanes.outputs.run_macos == 'true'",
+        run: 'pnpm --filter @jovie/desktop run test:system-b-tokens',
+      },
+    ]
+  );
   const owned = new Set([
     ...deterministicSteps,
     MQ_PARITY_TOOLS,
