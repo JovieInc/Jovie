@@ -348,7 +348,7 @@ export function ReleaseEntityHeader({
         ) : null}
       </div>
       {footer ? (
-        <div className='-mx-3 border-t border-(--app-shell-frame-seam) px-3 py-2.5 lg:-mx-4 lg:px-4'>
+        <div className='border-t border-(--app-shell-frame-seam) py-2.5 max-lg:-mx-3 max-lg:px-3 lg:-mx-4 lg:px-4'>
           {footer}
         </div>
       ) : null}

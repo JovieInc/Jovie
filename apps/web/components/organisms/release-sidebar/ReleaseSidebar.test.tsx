@@ -199,8 +199,8 @@ describe('ReleaseSidebar', () => {
       'lg:px-4'
     );
     expect(body?.closest('[data-scroll-strategy]')).toHaveClass(
-      '-mx-3',
-      'px-3',
+      'max-lg:-mx-3',
+      'max-lg:px-3',
       'lg:-mx-4',
       'lg:px-4'
     );

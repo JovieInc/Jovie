@@ -226,7 +226,8 @@ describe('EntitySidebarShell control heights (JOV-12567)', () => {
       'utf8'
     );
 
-    expect(source).toContain('min-h-(--app-shell-header-height) px-0');
+    expect(source).toContain("'min-h-(--app-shell-header-height)',");
+    expect(source).toContain("'px-0'");
     expect(source).not.toContain('min-h-9 px-2.5 py-1');
   });
 });

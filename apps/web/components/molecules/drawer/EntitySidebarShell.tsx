@@ -234,8 +234,10 @@ export function EntitySidebarShell({
     scrollStrategy === 'shell'
       ? cn(
           shellScrollClassName,
-          !contentBleed && '-mx-3 px-3',
-          !contentBleed && desktopInset === 'catalog' && 'lg:-mx-4 lg:px-4'
+          !contentBleed &&
+            (desktopInset === 'catalog'
+              ? 'max-lg:-mx-3 max-lg:px-3 lg:-mx-4 lg:px-4'
+              : '-mx-3 px-3')
         )
       : childScrollClassName;
   const bodyChildrenClassName =
@@ -298,7 +300,10 @@ export function EntitySidebarShell({
                       layout='chrome'
                       title={resolvedHeaderTitle}
                       actions={titleBarActions}
-                      className='min-h-(--app-shell-header-height) px-0'
+                      className={cn(
+                        'min-h-(--app-shell-header-height)',
+                        'px-0'
+                      )}
                     />
                   ) : null}
 
