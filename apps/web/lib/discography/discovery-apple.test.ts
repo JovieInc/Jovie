@@ -34,9 +34,6 @@ vi.mock('./musicfetch', () => ({ isMusicfetchAvailable: () => false }));
 vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
   lookupMusicBrainzRecordingUrlRels: async () => [],
 }));
-vi.mock('@/lib/music-resolver/in-house-sources', () => ({
-  linksFromRelations: () => [],
-}));
 
 const ids = Array.from(
   { length: 50 },
