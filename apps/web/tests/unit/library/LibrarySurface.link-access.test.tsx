@@ -109,7 +109,8 @@ it('marks the current Link and Status without dimming or resaving them', async (
         .slice(-2)
         .map(item => item.textContent)
     ).toEqual(['Reset Access', 'Archive']);
-    await user.hover(screen.getByRole('menuitem', { name: label }));
+    const trigger = screen.getByRole('menuitem', { name: label });
+    await user.hover(trigger);
     const current = await screen.findByRole('menuitem', {
       name: new RegExp(choice + '$'),
     });
@@ -119,6 +120,11 @@ it('marks the current Link and Status without dimming or resaving them', async (
     );
     expect(current).not.toHaveAttribute('data-disabled');
     expect(current.textContent).toBe(choice);
+    fireEvent.pointerOut(trigger, {
+      pointerType: 'mouse',
+      relatedTarget: current,
+    });
+    expect(current).toBeVisible();
     fireEvent.click(current);
   }
 });

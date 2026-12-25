@@ -3786,6 +3786,16 @@ export function LibrarySurface({
       {mediaViewer.dialog}
       <div
         id='library-catalog-panel'
+        onPointerOutCapture={event => {
+          // Keep Radix from refocusing the parent when entering its flipped submenu.
+          const { target, relatedTarget: next } = event;
+          if (!(target instanceof Element) || !(next instanceof Element))
+            return;
+          const trigger = target.closest('[aria-haspopup="menu"]');
+          const id = trigger?.getAttribute('aria-controls');
+          if (id && next.closest('[role="menu"]')?.id === id)
+            event.preventDefault();
+        }}
         role='tabpanel'
         aria-labelledby={`library-stage-${stage}-tab`}
         data-testid='library-content-frame'
