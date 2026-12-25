@@ -1,8 +1,12 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { headers } from 'next/headers';
+import { notFound, redirect } from 'next/navigation';
 import { LibraryAssetShareSurface } from '@/components/features/library-asset-share/LibraryAssetShareSurface';
 import { PublicPageShell } from '@/components/site/PublicPageShell';
+import { releaseIsOpen } from '@/lib/library/release-access.server';
+import { releaseRedirect } from '@/lib/library/release-redirect';
 import { getPrivateAssetSharePageData } from './private-asset-share-page-data';
+import ReleaseAccess, { metadata as accessMetadata } from './release-access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,6 +24,7 @@ export async function generateMetadata({
   params,
 }: PrivateAssetPageProps): Promise<Metadata> {
   const { token } = await params;
+  if (token === 'release-access') return accessMetadata;
   const data = await getPrivateAssetSharePageData(token);
 
   if (data.status !== 'ready') {
@@ -27,6 +32,7 @@ export async function generateMetadata({
   }
 
   const { view } = data;
+  if (view.itemKind === 'release') return UNAVAILABLE_METADATA;
   const title = `${view.title} · ${view.artistName} · Jovie`;
 
   return {
@@ -53,6 +59,13 @@ export default async function LibraryAssetPrivateSharePage({
   params,
 }: PrivateAssetPageProps) {
   const { token } = await params;
+  if (token === 'release-access') {
+    const path = (await headers()).get('x-release-path');
+    if (!path) notFound();
+    return ReleaseAccess({
+      params: Promise.resolve({ segments: path.slice(1).split('/') }),
+    });
+  }
   const data = await getPrivateAssetSharePageData(token);
 
   if (data.status !== 'ready') {
@@ -60,6 +73,16 @@ export default async function LibraryAssetPrivateSharePage({
   }
 
   const { view } = data;
+  if (view.itemKind === 'release') {
+    if (!view.smartLinkPath) notFound();
+    redirect(
+      releaseRedirect(
+        view.smartLinkPath,
+        new URLSearchParams(),
+        (await releaseIsOpen(view)) ? undefined : token
+      )
+    );
+  }
   return (
     <PublicPageShell
       headerVariant='landing'
