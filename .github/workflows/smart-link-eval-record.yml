@@ -7,7 +7,7 @@ name: Smart Link Eval Record
 # calls (run.mjs --live --record), scores the full corpus and the hidden
 # holdout fifth offline, and uploads the refreshed fixtures as an artifact for
 # the committing agent. Writes nothing to the repository; never a required check.
-# api-budget: none - free public provider APIs only (MusicBrainz 1 req/s, Deezer 150 ms, iTunes 3.1 s spacing), about 500 calls per run, no GitHub API calls
+# api-budget: none - free public provider APIs only (MusicBrainz 1 req/s, Deezer 150 ms and at most 45 per 5 seconds, iTunes 3.1 s spacing), about 500 calls per run, no GitHub API calls
 on:
   # Only a change to the recorder itself runs on a PR; normal PRs never run it.
   pull_request:
@@ -57,11 +57,12 @@ jobs:
           key: smart-link-eval-corpus-${{ github.run_id }}
       - name: Record the engine's provider calls
         run: node scripts/smart-link-eval/run.mjs --live --record --no-fixture
-      # A 503 is a throttle, not a catalog answer. An artist-alias body
-      # without alias name and type is not an answer either. The recorder
-      # already refuses to write either; this step is the check that should
+      # A 503, a Deezer 403, or a Deezer quota body (HTTP 200, error code 4)
+      # is a throttle, not a catalog answer. An artist-alias body without
+      # alias name and type is not an answer either. The recorder already
+      # refuses to write any of them; this step is the check that should
       # have caught a recording that still contains one.
-      - name: Fail if a MusicBrainz refusal or stripped alias was recorded
+      - name: Fail if a provider refusal or stripped alias was recorded
         run: node scripts/smart-link-eval/provider-retry.mjs --check-recordings
       - name: Score offline (full, dev, holdout)
         # Reporting only: the committed baseline was set on placeholder

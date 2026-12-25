@@ -32,9 +32,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { formatBiomeJson } from '../lib/format-biome-json.mjs';
 import {
+  deezerRefusalDetail,
+  HOST_SPACING_MS,
+  isDeezerQuota,
   isProviderRefusal,
   isRefusalError,
   MAX_REFUSAL_ATTEMPTS,
+  paceCorpusHost,
   retryDelayMs,
 } from './provider-retry.mjs';
 import { sameArtist, sameTitle } from './score.mjs';
@@ -46,6 +50,7 @@ import {
 
 export {
   classifyUrl,
+  HOST_SPACING_MS,
   isRefusalError,
   retryDelayMs,
   withYoutubeAlternates,
@@ -57,13 +62,6 @@ const ROOT = path.resolve(HERE, '../..');
 const TRACKS = path.join(HERE, 'fixtures/tracks.json');
 const CACHE = path.join(ROOT, '.cache/smart-link-eval/corpus');
 const USER_AGENT = 'Jovie/1.0.0 (https://jov.ie)';
-
-/** Minimum gap between requests to one host, from each provider's limits. */
-export const HOST_SPACING_MS = Object.freeze({
-  'musicbrainz.org': 1100,
-  'api.deezer.com': 150,
-  'itunes.apple.com': 3100,
-});
 
 const PLACEHOLDER = /zzEval|ZZEVL26|\/999\d{6}|[?&]i=999\d{6}/;
 
@@ -98,7 +96,6 @@ export function creditName(recording) {
     .trim();
 }
 
-const lastCall = new Map();
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function getJson(rawUrl) {
@@ -107,9 +104,7 @@ async function getJson(rawUrl) {
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
   const host = new URL(rawUrl).hostname;
   for (let attempt = 1; attempt <= MAX_REFUSAL_ATTEMPTS; attempt += 1) {
-    const wait = (lastCall.get(host) ?? 0) + (HOST_SPACING_MS[host] ?? 500);
-    if (Date.now() < wait) await sleep(wait - Date.now());
-    lastCall.set(host, Date.now());
+    await paceCorpusHost(host);
     let response;
     try {
       response = await fetch(rawUrl, {
@@ -121,6 +116,26 @@ async function getJson(rawUrl) {
       await sleep(retryDelayMs(attempt, null));
       continue;
     }
+    const text = await response.text();
+    let body = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      body = null;
+    }
+    // A 403 is an edge block. Code 4 is the quota, and it arrives as HTTP 200.
+    // Neither is a catalog answer, and neither is cached.
+    if (
+      host === 'api.deezer.com' &&
+      (response.status === 403 || isDeezerQuota(body))
+    ) {
+      console.error(
+        deezerRefusalDetail(rawUrl, response.status, response.headers, text)
+      );
+      if (attempt === MAX_REFUSAL_ATTEMPTS) break;
+      await sleep(retryDelayMs(attempt, response.headers.get('retry-after')));
+      continue;
+    }
     if (isProviderRefusal(response.status)) {
       // A 503/429 is a throttle, never an answer and never a cache hit.
       // Hosted runners share egress IPs, so MusicBrainz often refuses for
@@ -129,11 +144,15 @@ async function getJson(rawUrl) {
       await sleep(retryDelayMs(attempt, response.headers.get('retry-after')));
       continue;
     }
-    const body =
-      response.status === 404 ? { notFound: true } : await response.json();
+    if (response.status !== 404 && body === null) {
+      throw new Error(
+        `${rawUrl}: provider returned non-JSON (${response.status})`
+      );
+    }
+    const stored = response.status === 404 ? { notFound: true } : body;
     fs.mkdirSync(CACHE, { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(body));
-    return body;
+    fs.writeFileSync(file, JSON.stringify(stored));
+    return stored;
   }
   throw new Error(`${rawUrl}: provider kept refusing (429/503)`);
 }

@@ -297,6 +297,12 @@ describe('replay storage', () => {
       })
     );
     assert.equal(deezer.duration, 213);
+    assert.deepEqual(
+      minimizeResponse('https://api.deezer.com/search?q=Hello&limit=8', {
+        error: { type: 'Exception', message: 'Quota limit exceeded', code: 4 },
+      }),
+      { error: { type: 'Exception', code: 4 } }
+    );
     const apple = /** @type {{ results: Array<Record<string, unknown>> }} */ (
       minimizeResponse('https://itunes.apple.com/lookup?id=1&entity=song', {
         results: [
