@@ -47,3 +47,22 @@ export async function requestReleaseCopy(input: {
   if (!link) throw new Error('Invalid release path');
   return link.copy;
 }
+
+export async function copyTrackLink(track: {
+  profileId?: string;
+  releaseId?: string;
+  title: string;
+  smartLinkPath: string;
+}) {
+  const url =
+    track.profileId && track.releaseId
+      ? await requestReleaseCopy({
+          profileId: track.profileId,
+          releaseId: track.releaseId,
+          title: track.title,
+          path: track.smartLinkPath,
+        })
+      : resolveItemLink(track.smartLinkPath)?.plain;
+  if (!url) throw new Error('Track unavailable');
+  await navigator.clipboard.writeText(url);
+}

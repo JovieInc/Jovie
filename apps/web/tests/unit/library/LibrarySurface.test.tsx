@@ -993,11 +993,7 @@ describe('LibrarySurface', () => {
 
   it('copies the canonical share URL from the drawer overflow menu', async () => {
     const user = userEvent.setup();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
 
     renderLibrary([
       buildAsset({

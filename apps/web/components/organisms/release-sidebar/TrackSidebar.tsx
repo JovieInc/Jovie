@@ -32,7 +32,7 @@ import type {
   ProviderConfidenceSummary,
   ProviderKey,
 } from '@/lib/discography/types';
-import { requestReleaseCopy } from '@/lib/library/artist-copy';
+import { copyTrackLink } from '@/lib/library/artist-copy';
 import { resolveItemLink } from '@/lib/library/item-link';
 import { formatDuration } from '@/lib/utils/formatDuration';
 import { TrackTagRows } from './TrackMetaSummary';
@@ -150,17 +150,7 @@ export function TrackSidebar({
 
   const copyTrack = useCallback(async () => {
     if (!track) return;
-    const url =
-      track.profileId && track.releaseId
-        ? await requestReleaseCopy({
-            profileId: track.profileId,
-            releaseId: track.releaseId,
-            title: track.title,
-            path: track.smartLinkPath,
-          })
-        : resolveItemLink(track.smartLinkPath)?.plain;
-    if (!url) throw new Error('Track unavailable');
-    await navigator.clipboard.writeText(url);
+    await copyTrackLink(track);
   }, [track]);
   const smartLinkUrl = track
     ? (resolveItemLink(track.smartLinkPath)?.plain ?? '')

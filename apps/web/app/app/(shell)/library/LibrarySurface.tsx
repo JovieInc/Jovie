@@ -176,7 +176,6 @@ import {
   type LibraryPostReleaseBundle,
   type LibraryPresenceFindingView,
 } from '@/lib/library/post-release-types';
-import { updateLibraryProfileVisibility } from '@/lib/library/profile-visibility/client-mutations';
 import { releaseStatusDotClasses } from '@/lib/library/release-status';
 import type { LibraryRelationshipView } from '@/lib/library/track-drawer-types';
 import type { WorkLaunchSummary } from '@/lib/library/work-actions';
@@ -259,6 +258,7 @@ import {
 } from './library-text-search';
 import { RightsholdersList } from './PostReleasePanel';
 import { useLibraryReviewGestures } from './use-library-review-gestures';
+import { useLibraryVisibility } from './useLibraryVisibility';
 import { WorkInspectorDocumentsAndActivity } from './WorkInspectorDocumentsAndActivity';
 import {
   YouTubeMerchRelationshipEditor,
@@ -2214,10 +2214,9 @@ function AssetDrawer({
     approvalStatus: LibraryApprovalStatus
   ) => Promise<void>;
   readonly savingVisibility: ReadonlySet<string>;
-  readonly onVisibilityChange: (
-    asset: LibraryReleaseAsset,
-    value: 'visible' | 'hidden'
-  ) => Promise<void>;
+  readonly onVisibilityChange: ReturnType<
+    typeof useLibraryVisibility
+  >['changeVisibility'];
   readonly onShareChange: (
     assetId: string,
     share: LibraryAssetShareViewModel
@@ -2929,12 +2928,8 @@ export function LibrarySurface({
   const [approvalSavingIds, setApprovalSavingIds] = useState<
     ReadonlySet<string>
   >(() => new Set());
-  const [profileVisibilityOverrides, setProfileVisibilityOverrides] = useState<
-    Record<string, LibraryReleaseAsset['profileVisibility']>
-  >({});
-  const [profileVisibilitySavingIds, setProfileVisibilitySavingIds] = useState<
-    ReadonlySet<string>
-  >(() => new Set());
+  const { visibilityOverrides, savingVisibilityIds, changeVisibility } =
+    useLibraryVisibility(profileId);
   const [lifecycleStatusOverrides, setLifecycleStatusOverrides] = useState<
     Record<string, NonNullable<LibraryReleaseAsset['lifecycleStatus']>>
   >({});
@@ -3029,7 +3024,7 @@ export function LibrarySurface({
         const approvalStatus =
           approvalStatusOverrides[asset.id] ?? asset.approvalStatus;
         const profileVisibility =
-          profileVisibilityOverrides[asset.id] ?? asset.profileVisibility;
+          visibilityOverrides[asset.id] ?? asset.profileVisibility;
         const lifecycleStatus =
           lifecycleStatusOverrides[asset.id] ??
           asset.lifecycleStatus ??
@@ -3069,7 +3064,7 @@ export function LibrarySurface({
       lifecycleStatusOverrides,
       merchProducts,
       postReleaseBundle,
-      profileVisibilityOverrides,
+      visibilityOverrides,
       relationships,
       shareOverrides,
     ]
@@ -3413,66 +3408,6 @@ export function LibrarySurface({
     return () => globalThis.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const handleProfileVisibilityChange = useCallback(
-    async function saveVisibility(
-      asset: LibraryReleaseAsset,
-      profileVisibility: LibraryReleaseAsset['profileVisibility']
-    ) {
-      if (!profileId || profileVisibility === asset.profileVisibility) {
-        return;
-      }
-
-      setProfileVisibilitySavingIds(previous =>
-        new Set(previous).add(asset.id)
-      );
-      setProfileVisibilityOverrides(previous => ({
-        ...previous,
-        [asset.id]: profileVisibility,
-      }));
-
-      try {
-        await updateLibraryProfileVisibility({
-          profileId,
-          assetId: asset.id,
-          itemKind: getLibraryItemKind(asset),
-          profileVisibility,
-        });
-        if (
-          profileVisibility === 'hidden' &&
-          getLibraryItemKind(asset) === 'release'
-        ) {
-          toast.success(
-            'Private. Posted links will no longer open without a key.',
-            {
-              action: {
-                label: 'Undo',
-                onClick: () => {
-                  void saveVisibility(
-                    { ...asset, profileVisibility: 'hidden' },
-                    'visible'
-                  );
-                },
-              },
-            }
-          );
-        }
-      } catch {
-        toast.error('Unable to update profile visibility right now');
-        setProfileVisibilityOverrides(previous => ({
-          ...previous,
-          [asset.id]: asset.profileVisibility,
-        }));
-      } finally {
-        setProfileVisibilitySavingIds(previous => {
-          const next = new Set(previous);
-          next.delete(asset.id);
-          return next;
-        });
-      }
-    },
-    [profileId]
-  );
-
   const handleLifecycleChange = useCallback(
     async (
       asset: LibraryReleaseAsset,
@@ -3551,8 +3486,8 @@ export function LibrarySurface({
           isApprovalSaving: approvalSavingIds.has(asset.id),
           profileVisibility: {
             value: asset.profileVisibility,
-            isSaving: profileVisibilitySavingIds.has(asset.id),
-            onChange: handleProfileVisibilityChange,
+            isSaving: savingVisibilityIds.has(asset.id),
+            onChange: changeVisibility,
           },
           lifecycle: {
             value: asset.lifecycleStatus ?? 'active',
@@ -3569,12 +3504,12 @@ export function LibrarySurface({
       handleAskJovie,
       handleApprovalStatusChange,
       handleLifecycleChange,
-      handleProfileVisibilityChange,
+      changeVisibility,
       handleTogglePreview,
       lifecycleSavingIds,
       playingPreviewId,
       profileId,
-      profileVisibilitySavingIds,
+      savingVisibilityIds,
     ]
   );
 
@@ -3775,8 +3710,8 @@ export function LibrarySurface({
           relationships={relationships}
           postReleaseBundle={postReleaseBundle}
           onApprovalStatusChange={handleApprovalStatusChange}
-          onVisibilityChange={handleProfileVisibilityChange}
-          savingVisibility={profileVisibilitySavingIds}
+          onVisibilityChange={changeVisibility}
+          savingVisibility={savingVisibilityIds}
           onShareChange={handleShareChange}
         />
       </MediaViewer.LibraryMediaViewerScope>
@@ -3793,8 +3728,8 @@ export function LibrarySurface({
       handleArtworkUploaded,
       handleAudioUploaded,
       handleShareChange,
-      handleProfileVisibilityChange,
-      profileVisibilitySavingIds,
+      changeVisibility,
+      savingVisibilityIds,
       handleTogglePreview,
       mediaViewer.open,
       playingPreviewId,
