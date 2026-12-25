@@ -15,6 +15,7 @@ import {
 import { Filter } from 'lucide-react';
 import { type ReactNode, useCallback } from 'react';
 import { FilterCheckboxItem } from '@/components/molecules/filters/FilterCheckboxItem';
+import { PAGE_TOOLBAR_ICON_CLASS } from '@/components/molecules/page-toolbar-classes';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import type { AudienceFilters } from './types';
 
@@ -83,7 +84,7 @@ export function AudienceFilterDropdown({
       aria-label='Filter'
       aria-pressed={active}
     >
-      <Filter aria-hidden='true' />
+      <Filter className={PAGE_TOOLBAR_ICON_CLASS} aria-hidden='true' />
       {!iconOnly && 'Filter'}
     </Button>
   );
