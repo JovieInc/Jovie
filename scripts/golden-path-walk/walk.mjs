@@ -203,11 +203,11 @@ page.on('requestfailed', r => {
 
 const steps = [];
 let n = 0;
-async function snap(title, extra = {}) {
+async function snap(title, extra = {}, capturePage = page) {
   n += 1;
   const id = String(n).padStart(2, '0');
   if (customer) {
-    await customerPicture(page, title, id, VIEWPORT.width);
+    await customerPicture(capturePage, title, id, VIEWPORT.width);
     steps.push({ step: id, title, ...extra });
     return;
   }

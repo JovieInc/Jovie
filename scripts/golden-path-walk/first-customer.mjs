@@ -19,10 +19,11 @@ const stops = [
   'admission decided',
   'signed in',
   'profile live',
-  'private pending proof',
+  'page still private',
   'app filled',
   'audience',
   'pricing',
+  'pricing destination',
   'monthly offer',
   'stripe checkout',
 ];
@@ -47,20 +48,39 @@ export function customerReport(steps, exitCode) {
   ];
   const reached = titles.includes('stripe checkout');
   const expected = stops.filter(
-    name => !['private pending proof', 'admission decided'].includes(name)
+    name =>
+      ![
+        'page still private',
+        'pricing destination',
+        'admission decided',
+      ].includes(name)
   );
   const passed =
     exitCode === 0 &&
     expected.length === titles.length &&
-    expected.every((name, i) => titles[i] === name);
-  if (!titles.includes('profile live'))
+    expected.every(
+      (name, i) =>
+        titles[i] === name ||
+        (name === 'profile live' && titles[i] === 'page still private')
+    );
+  if (titles.includes('page still private'))
+    lines.push('Public page result: page still private');
+  else if (!titles.includes('profile live'))
     lines.push('Page live: not proven. No approval attempted.');
   lines.push(
     reached
       ? 'Live checkout opened. No payment submitted.'
       : 'Checkout not proven.'
   );
-  return { passed, result: passed ? 'complete' : 'incomplete', lines };
+  return {
+    passed,
+    result: passed
+      ? titles.includes('page still private')
+        ? 'page still private'
+        : 'complete'
+      : 'incomplete',
+    lines,
+  };
 }
 
 export function blocked(url) {
@@ -213,12 +233,17 @@ async function checkout(page, snap) {
   await card.scrollIntoViewIfNeeded();
   assert.ok((await card.innerText()).includes('$' + offer.monthlyUsd));
   await snap('pricing');
-  // /pricing's public CTA starts a second claim. Use the signed-in monthly
-  // offer from prod certification, with the original page and cookies.
-  await page.goto(
-    live + '/onboarding/checkout?source=intent&plan=pro&interval=month',
-    { waitUntil: 'domcontentloaded' }
-  );
+  // Follow the real CTA, including any redirects. A new claim prompt is a
+  // broken handoff for an already signed-in artist. Never deep-link past it.
+  await card.getByRole('link').first().click();
+  const start = page.getByTestId('onboarding-checkout-start');
+  try {
+    await start.waitFor({ timeout: 30000 });
+    assert.equal(new URL(page.url()).origin, live);
+  } catch (error) {
+    await snap('pricing destination');
+    throw error;
+  }
   await page
     .getByRole('heading', { name: offer.displayName, exact: true })
     .waitFor();
@@ -240,7 +265,7 @@ async function checkout(page, snap) {
   });
   const [response] = await Promise.all([
     page.waitForResponse(endpoint),
-    page.getByTestId('onboarding-checkout-start').click(),
+    start.click(),
   ]);
   assert.ok(opened && response.ok());
   const destination = new URL((await response.json()).url);
@@ -270,6 +295,59 @@ export function isLiveCheckout(url) {
   );
 }
 
+export async function checkGuestPage(guest, snap, handle, artist, publicPage) {
+  const path = '/' + handle;
+  const response = await guest.goto(live + path, {
+    waitUntil: 'domcontentloaded',
+  });
+  const current = new URL(guest.url());
+  assert.ok(current.origin === live && current.pathname === path);
+  if (!publicPage && response?.status() === 404) {
+    await snap('page still private', {}, guest);
+    return;
+  }
+  assert.equal(response?.status(), 200);
+  assert.ok(publicPage, 'Private profile was visible to a guest');
+  await guest
+    .getByRole('heading', { level: 1, name: artist, exact: true })
+    .waitFor();
+  const photo = guest
+    .getByTestId('profile-header')
+    .locator('img:visible')
+    .first();
+  await photo.waitFor();
+  await photo.evaluate(async image => {
+    await image.decode();
+    if (
+      !image.currentSrc ||
+      image.naturalWidth <= 1 ||
+      image.naturalHeight <= 1
+    )
+      throw new Error('Missing artist photo');
+  });
+  await snap('profile live', {}, guest);
+}
+
+async function guestProfile(viewport, snap, handle, artist, publicPage) {
+  const browser = await web('playwright').chromium.launch();
+  try {
+    const guest = await browser.newPage({
+      viewport,
+      serviceWorkers: 'block',
+      extraHTTPHeaders: { 'x-synthetic-monitoring': 'prod-cert' },
+    });
+    await guardCustomer(guest, live);
+    await guest.route('**/*', route =>
+      ['GET', 'HEAD'].includes(route.request().method())
+        ? route.fallback()
+        : route.abort()
+    );
+    await checkGuestPage(guest, snap, handle, artist, publicPage);
+  } finally {
+    await browser.close();
+  }
+}
+
 export async function finishCustomer({
   page,
   snap,
@@ -295,22 +373,7 @@ export async function finishCustomer({
     url => url.origin === live && !['/start', '/signin'].includes(url.pathname)
   );
   await snap('signed in');
-  if (publicPage) {
-    const path = '/' + handle;
-    const response = await page.goto(live + path + '?mode=listen', {
-      waitUntil: 'domcontentloaded',
-    });
-    assert.equal(response?.status(), 200);
-    assert.equal(new URL(page.url()).pathname, path);
-    await page
-      .getByRole('heading', { level: 1, name: artist, exact: true })
-      .waitFor();
-    await page
-      .locator('a[href^="' + path + '/"]:visible')
-      .first()
-      .waitFor();
-    await snap('profile live');
-  } else await snap('private pending proof');
+  await guestProfile(page.viewportSize(), snap, handle, artist, publicPage);
   await page.goto(live + '/app/releases', { waitUntil: 'domcontentloaded' });
   const release = page
     .getByRole('list', { name: 'Releases', exact: true })
