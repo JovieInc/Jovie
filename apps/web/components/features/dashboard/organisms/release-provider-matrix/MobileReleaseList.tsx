@@ -15,6 +15,7 @@ import {
   ShellListRowDisclosureIcon,
 } from '@/components/organisms/table';
 import { TypeBadge } from '@/components/shell/TypeBadge';
+import { copyReleaseFromMenu } from '@/features/dashboard/organisms/releases/release-actions';
 import { mobileReleaseTokens } from '@/features/dashboard/tokens/mobile-tokens';
 import {
   formatCompactReleaseArtistLine,
@@ -22,7 +23,6 @@ import {
 } from '@/lib/discography/formatting';
 import { getReleaseTypeStyle } from '@/lib/discography/release-type-styles';
 import type { ReleaseViewModel } from '@/lib/discography/types';
-import { copyReleaseFromMenu } from '@/lib/releases/copy-release-link';
 import { cn } from '@/lib/utils';
 import { shellReleaseRowTypography } from './shell-releases/ShellReleaseRow';
 

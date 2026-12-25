@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { track } from '@/lib/analytics';
 import type { ProviderKey } from '@/lib/discography/types';
-import { copyReleaseLink } from '@/lib/releases/copy-release-link';
 import type {
   Release,
   ReleaseSidebarActionError,

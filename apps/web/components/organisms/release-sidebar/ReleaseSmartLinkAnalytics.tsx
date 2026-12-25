@@ -9,6 +9,7 @@ import {
   ShareableLinkRow,
 } from '@/components/molecules/drawer';
 import { BASE_URL } from '@/constants/domains';
+import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { copyToClipboard } from '@/hooks/useClipboard';
 import {
   TEST_AUTH_BYPASS_MODE,
@@ -19,7 +20,6 @@ import {
 } from '@/lib/auth/test-mode-constants';
 import { PROVIDER_LABELS } from '@/lib/discography/provider-labels';
 import { env } from '@/lib/env-client';
-import { copyReleaseLink } from '@/lib/releases/copy-release-link';
 import { buildTrackedShareDropdownItems } from '@/lib/share/tracked-sources';
 import { formatShortDateUTC, formatTimeAgo } from '@/lib/utils/date-formatting';
 import { buildUTMContext } from '@/lib/utm';

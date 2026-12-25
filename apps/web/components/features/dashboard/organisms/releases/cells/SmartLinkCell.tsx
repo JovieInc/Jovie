@@ -4,9 +4,9 @@ import { memo, useCallback } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { toast } from '@/components/feedback';
 import { CopyableUrlRow } from '@/components/molecules/CopyableUrlRow';
+import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import type { ReleaseViewModel } from '@/lib/discography/types';
-import { copyReleaseLink } from '@/lib/releases/copy-release-link';
 import { cn } from '@/lib/utils';
 import { getBaseUrl } from '@/lib/utils/platform-detection';
 
