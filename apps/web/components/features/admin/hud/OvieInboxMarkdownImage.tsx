@@ -1,7 +1,7 @@
 'use client';
 // @coverage-via apps/web/components/features/admin/hud/OvieInbox.markdown.test.tsx
 
-import { Button, PlainButton } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import Image from 'next/image';
 import { useState } from 'react';
 import { Dialog, DialogBody, DialogTitle } from '@/components/organisms/Dialog';
@@ -48,14 +48,15 @@ export function OvieInboxMarkdownImage({
   return (
     <>
       {size === 'document' ? (
-        <PlainButton
-          type='button'
-          className='block w-full cursor-zoom-in'
+        <Button
+          variant='link'
+          size='sm'
+          className='w-full cursor-zoom-in'
           aria-label={label}
           onClick={() => setZoomed(true)}
         >
           {image}
-        </PlainButton>
+        </Button>
       ) : (
         <Button
           variant='ghost'
