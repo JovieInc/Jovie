@@ -220,9 +220,10 @@ export const MARKETING_PAGE_CONTRACTS = {
     routeGlob: '(marketing)/product/dsp-links/page.tsx',
     copyScope: 'shared',
     url: APP_ROUTES.PRODUCT_DSP_LINKS,
-    job: 'store one outbound link per service',
-    proof: 'live service rows with saved links and a Find action',
-    successEvent: 'visitor opens a saved service link',
+    job: 'find streaming links for a release and keep the ones that belong',
+    proof:
+      'captured Spotify, Apple and Deezer rows, the Apple suggestion, and the paste form',
+    successEvent: 'visitor opens a found streaming link',
     primaryCta: START_CTA,
   },
   '(marketing)/product/isrc/page.tsx': {

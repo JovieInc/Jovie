@@ -1,11 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { displayDspUrl } from '@/components/molecules/inspector/DspQuietRow';
-import { buildDspFindUrl } from '@/components/molecules/inspector/dsp-find-url';
-import { DSP_LINKS_COPY, DSP_LINKS_FIXTURE } from '@/data/dspLinksCopy';
+import { DSP_LINKS_COPY } from '@/data/dspLinksCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
-import { splitSupport } from '../ProductFeatureLanding';
 import { DspLinksLanding } from './DspLinksLanding';
 
 vi.mock('next/link', () => ({
@@ -23,14 +19,20 @@ vi.mock('next/link', () => ({
   ),
 }));
 
+vi.mock('next/image', () => ({
+  default: (props: { readonly alt?: string; readonly src?: unknown }) => (
+    <img
+      alt={props.alt ?? ''}
+      src={typeof props.src === 'string' ? props.src : ''}
+    />
+  ),
+}));
+
 describe('DspLinksLanding', () => {
-  it('renders the live DSP rows in the hero with fixture links', async () => {
-    const user = userEvent.setup();
-    const open = vi.spyOn(globalThis, 'open').mockImplementation(() => null);
+  it('opens on the found Spotify, Apple and Deezer rows', () => {
     render(<DspLinksLanding />);
 
     const hero = screen.getByTestId('marketing-section-hero');
-    expect(hero.tagName).toBe('SECTION');
     expect(hero).toHaveAttribute(
       'data-marketing-variant',
       'split-screenshot-right'
@@ -39,62 +41,76 @@ describe('DspLinksLanding', () => {
       'data-marketing-owner',
       'apps/web/app/(marketing)/product/dsp-links/DspLinksLanding.tsx'
     );
-    expect(hero.closest('[data-accent="ion"]')).not.toBeNull();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      DSP_LINKS_COPY.headline
-    );
-    // The first sentence leads the hero; the rest follows below it.
-    const support = splitSupport(DSP_LINKS_COPY.support);
-    expect(within(hero).getByText(support.lead)).toBeVisible();
-    if (support.rest) expect(screen.getByText(support.rest)).toBeVisible();
-
-    const list = within(hero).getByTestId('dsp-links');
-    expect(list).toBeVisible();
-    expect(buildDspFindUrl('pandora', DSP_LINKS_FIXTURE.findQuery)).toBe(
-      DSP_LINKS_FIXTURE.findUrl
-    );
-
-    for (const service of DSP_LINKS_FIXTURE.services) {
-      if (!service.href) continue;
-      const row = within(list).getByRole('link', { name: service.label });
-      expect(row).toHaveAttribute('href', service.href);
-      expect(row).toHaveAttribute('data-dsp-row', 'linked');
-      // The saved URL is visible, not just a bare service name.
-      expect(within(row).getByText(displayDspUrl(service.href))).toBeVisible();
-    }
-
-    const missing = within(list).getByTestId('dsp-link-pandora');
-    expect(missing).toHaveAttribute('data-dsp-row', 'missing');
     expect(
-      within(missing).queryByRole('link', { name: 'Pandora' })
-    ).not.toBeInTheDocument();
-    await user.click(within(missing).getByRole('button', { name: 'Find' }));
-    expect(open).toHaveBeenCalledWith(
-      DSP_LINKS_FIXTURE.findUrl,
-      '_blank',
-      'noopener,noreferrer'
-    );
+      screen.getByRole('heading', { level: 1, name: DSP_LINKS_COPY.headline })
+    ).toBeVisible();
+    expect(within(hero).getByText(DSP_LINKS_COPY.support)).toBeVisible();
+
+    const shot = within(hero).getByRole('img', {
+      name: DSP_LINKS_COPY.shots.found.alt,
+    });
+    expect(shot).toHaveAttribute('src', DSP_LINKS_COPY.shots.found.src);
+    expect(within(hero).getByTestId('dsp-links')).toContainElement(shot);
 
     const panel = screen.getByTestId('dsp-links-panel');
-    expect(panel).toHaveClass('marketing-rounded-frame', 'border');
-    // F-layout hero (JOV-17951): copy first, the large panel beside it.
     expect(panel.closest('[data-hero-kind="panel"]')).not.toBeNull();
-    const title = screen.getByRole('heading', { level: 1 });
-    expect(
-      title.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+
     const claim = getClaimProfileIntent();
     expect(
       within(hero).getByRole('link', { name: claim.label })
     ).toHaveAttribute('href', claim.href);
+    expect(
+      within(hero).getByRole('link', { name: DSP_LINKS_COPY.quietLink.label })
+    ).toHaveAttribute('href', DSP_LINKS_COPY.quietLink.href);
 
     for (const link of DSP_LINKS_COPY.links) {
-      expect(screen.getByRole('link', { name: link.label })).toHaveAttribute(
-        'href',
-        link.href
-      );
+      expect(
+        screen
+          .getAllByRole('link', { name: link.label })
+          .some(anchor => anchor.getAttribute('href') === link.href)
+      ).toBe(true);
     }
+  });
 
-    open.mockRestore();
+  it('shows the Apple suggestion and the paste form', () => {
+    render(<DspLinksLanding />);
+
+    expect(
+      screen.getByRole('heading', { name: DSP_LINKS_COPY.suggestion.title })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('img', { name: DSP_LINKS_COPY.shots.suggestion.alt })
+    ).toHaveAttribute('src', DSP_LINKS_COPY.shots.suggestion.src);
+
+    expect(
+      screen.getByRole('heading', { name: DSP_LINKS_COPY.paste.title })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('img', { name: DSP_LINKS_COPY.shots.paste.alt })
+    ).toHaveAttribute('src', DSP_LINKS_COPY.shots.paste.src);
+  });
+
+  it('shows the listener release page and Apple in each store', () => {
+    render(<DspLinksLanding />);
+
+    expect(
+      screen.getByRole('heading', { name: DSP_LINKS_COPY.listeners.title })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('img', { name: DSP_LINKS_COPY.shots.listeners.alt })
+    ).toHaveAttribute('src', DSP_LINKS_COPY.shots.listeners.src);
+
+    expect(
+      screen.getByRole('heading', { name: DSP_LINKS_COPY.country.title })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('img', { name: DSP_LINKS_COPY.shots.country.alt })
+    ).toHaveAttribute('src', DSP_LINKS_COPY.shots.country.src);
+
+    expect(
+      screen.getByRole('heading', { name: DSP_LINKS_COPY.closing.title })
+    ).toBeVisible();
+    expect(screen.queryByText(/pre-save/i)).toBeNull();
+    expect(screen.queryByText(/email/i)).toBeNull();
   });
 });

@@ -272,7 +272,7 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   {
     url: '/product/dsp-links',
     input: { useCase: 'aha-capture', captureId: 'dsp-links' },
-    why: 'hero mounts the live DSP rows as the aha capture',
+    why: 'hero shows the captured DSP rows as the aha capture',
   },
   {
     url: '/product/isrc',

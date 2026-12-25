@@ -26,6 +26,13 @@ export const FULL_CATALOG_STORIES = [
   '../app/claim/status/ProofForm.stories.tsx',
   '../app/onboarding/checkout/OnboardingCheckoutClient.stories.tsx',
   '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
+  // Visual capture routes this page through its colocated story.
+  // Parentheses are glob syntax, so the route group is escaped the same way
+  // as the other route-group stories.
+  {
+    directory: '../app',
+    files: '[(]marketing[)]/product/dsp-links/DspLinksLanding.stories.tsx',
+  },
   {
     directory: '../app/drop',
     files: '[[]token[]]/not-found.stories.tsx',
