@@ -1,11 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { PAGE_SPEC_SEED_DEFAULTS } from '@/data/marketing/pageSpecSeeds';
-import { MarketingAssemblerPage } from './MarketingAssemblerPage';
+import type { MarketingAssemblerPage } from './MarketingAssemblerPage';
 import { PageSpecSections } from './page-spec/PageSpecSections';
 
 const meta = {
   title: 'Marketing/MarketingAssemblerPage',
-  component: MarketingAssemblerPage,
   parameters: {
     jovie: { uncoveredProps: ['recordKey'] },
     docs: {

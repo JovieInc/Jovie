@@ -65,8 +65,9 @@ const markClasses = (item: StackableBadgeItem, muted: boolean) =>
     'transition-muted-mark duration-fast ease-interactive motion-reduce:transition-none',
     'group-hover/badge-stack:bg-surface-2 group-focus-within/badge-stack:bg-surface-2',
     muted && MUTED_UNTIL_HOVER_CLASS,
+    muted && 'text-primary-token',
     item.selected && 'ring-1 ring-accent/40',
-    item.disabled && 'text-tertiary-token'
+    item.disabled && 'text-primary-token'
   );
 
 function BadgeMark({ item }: { readonly item: StackableBadgeItem }) {

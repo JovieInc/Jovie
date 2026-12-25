@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { ACCOUNT_LOADING_FILL } from './account-loading-fill';
 
 interface UsageMenuItemProps {
+  readonly role?: 'menuitem';
   readonly usageStatsUrl: string;
   readonly onUpgrade?: () => void;
   readonly upgradeLabel?: string;
@@ -34,6 +35,7 @@ interface UsageMenuItemProps {
 }
 
 export function UsageMenuItem({
+  role,
   usageStatsUrl,
   onUpgrade,
   upgradeLabel = `Upgrade to ${PRO_PLAN_DISPLAY_NAME}`,
@@ -158,6 +160,7 @@ export function UsageMenuItem({
       <Button
         type='button'
         variant='ghost'
+        role={role}
         ref={toggleRef}
         onClick={toggleExpanded}
         aria-expanded={expanded}
@@ -168,7 +171,7 @@ export function UsageMenuItem({
           // Button wraps its children in an inline content span. Flatten it
           // so the icon, label and value are the row's own flex items: the
           // icon lands in the shared column and the value right-aligns.
-          'w-full justify-start text-left font-normal [&>span]:contents'
+          'min-h-8 w-full justify-start text-left font-normal [&>span]:contents'
         )}
       >
         <span className={INSET_PANEL_ICON_COLUMN}>

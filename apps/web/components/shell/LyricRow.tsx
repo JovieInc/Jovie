@@ -74,6 +74,9 @@ export const LyricRow = React.memo(function LyricRow({
         <PlainButton
           type='button'
           onClick={onSeek}
+          aria-label={
+            line.text.trim() ? undefined : `Seek to line ${index + 1}`
+          }
           data-focused={isFocused && !isActive ? '' : undefined}
           className={cn(
             'group/lyric block w-full text-center cursor-pointer select-none bg-transparent border-0 p-0',

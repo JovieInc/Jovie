@@ -114,7 +114,7 @@ export const OfflineEmpty: Story = {
   },
   render: args => (
     <div className='space-y-3 px-4 py-5'>
-      <p className='text-2xs font-medium text-on-media/30'>
+      <p className='text-2xs font-medium text-on-media/65'>
         Releases unavailable offline
       </p>
       <ReleasesView {...args} />
