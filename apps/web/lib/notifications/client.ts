@@ -1,3 +1,4 @@
+import type { FanOpenKind } from '@/lib/analytics/signup-funnel';
 import type {
   NotificationApiResponse,
   NotificationChannel,
@@ -18,6 +19,7 @@ export type NotificationSubscribePayload = {
   city?: string;
   source?: string;
   sourceContext?: Record<string, unknown>;
+  openKind?: FanOpenKind;
 };
 
 export type NotificationUnsubscribePayload = {
@@ -140,6 +142,7 @@ export const subscribeToNotifications = async (
       city: payload.city,
       source: payload.source,
       source_context: payload.sourceContext,
+      open_kind: payload.openKind,
     },
     NOTIFICATION_COPY.errors.subscribe
   );

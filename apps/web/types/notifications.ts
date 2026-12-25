@@ -176,6 +176,7 @@ export interface NotificationSubscribeResponse {
   emailDispatched: boolean;
   durationMs: number;
   pendingConfirmation?: boolean;
+  confirmationReceipt?: string;
   requiresOtp?: boolean;
 }
 
