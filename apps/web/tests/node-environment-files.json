@@ -1289,7 +1289,6 @@
   "tests/unit/app/profile-claim-banner-state.test.ts",
   "tests/unit/app/public-catalog-a11y-contract.test.ts",
   "tests/unit/app/public-playlists-cta-style-guard.test.ts",
-  "tests/unit/app/public-query-provider.test.ts",
   "tests/unit/app/public-route-container-guard.test.ts",
   "tests/unit/app/public-surface-guardrails.test.ts",
   "tests/unit/app/public-width-contract-guard.test.ts",
