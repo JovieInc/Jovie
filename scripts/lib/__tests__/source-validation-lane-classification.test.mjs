@@ -115,7 +115,10 @@ function runStep(prPaths, { patchClassifier = false } = {}) {
 /** @param {any} source */
 function assertRequiredClassifier(source) {
   const job = source.jobs.deterministic;
-  assert.equal(job.if, undefined);
+  assert.equal(
+    job.if,
+    "needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'"
+  );
   assert.equal(job['continue-on-error'], undefined);
   assert.deepEqual(Object.keys(job.strategy.matrix), ['lane']);
   assert.equal(

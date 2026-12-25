@@ -1,7 +1,7 @@
 name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
-# capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
+# capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one pre-fan-out lookup for bot edits, per-job source proofs for labels.
 # github-token-budget: 271 calls/run - mutually exclusive cleanup <=211 or 40 metadata workers <=240, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
@@ -159,11 +159,14 @@ jobs:
     timeout-minutes: 2
     permissions:
       contents: read
+      actions: read
     outputs:
       sha: ${{ steps.resolve.outputs.sha }}
+      verdict: ${{ steps.metadata.outputs.verdict }}
+      inputs: ${{ steps.metadata.outputs.inputs }}
     steps:
       # One Git ref advertisement binds every unit/guard worker to the same
-      # live base. No checkout, dependencies, REST request or advisory cleanup.
+      # live base before checking whether a prior verdict applies.
       - name: Resolve live base for the exact source head
         id: resolve
         timeout-minutes: 1
@@ -200,7 +203,33 @@ jobs:
           done
           printf 'sha=%s\n' "$base_sha" >> "$GITHUB_OUTPUT"
           echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA."
+      - name: Load trusted metadata policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc packages/api-client
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client
+            scripts/ci/source-validation-metadata-reuse.mjs
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check prior PR Ready verdict
+        id: metadata
+        if: hashFiles('scripts/ci/source-validation-metadata-reuse.mjs') != ''
+        env:
+          LIVE_BASE: ${{ steps.resolve.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/source-validation-metadata-reuse.mjs
   deterministic:
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     name: Source Validation (${{ matrix.lane }})
     strategy:
       fail-fast: true
@@ -219,7 +248,7 @@ jobs:
       # Bootstrap only the existing, dependency-free client from the trusted base.
       - &quota-client
         name: Checkout the trusted quota client
-        if: ${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
+        if: ${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
@@ -234,7 +263,7 @@ jobs:
       # (run 40176111773, 2026-10-25): one REST manifest call each.
       - &quota-prime
         name: Prime Node toolcache (no GitHub API manifest call)
-        if: ${{ ((github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled') && hashFiles('.source-validation-client/.github/actions/prime-node-toolcache/action.yml') != '' }}
+        if: ${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && hashFiles('.source-validation-client/.github/actions/prime-node-toolcache/action.yml') != '' }}
         # A run step, not `uses:`: the client checkout path does not exist when
         # workflow references are validated, so a local action there is rejected.
         env:
@@ -242,20 +271,16 @@ jobs:
         run: bash .source-validation-client/.github/actions/prime-node-toolcache/prime.sh
       - &quota-runtime
         name: Setup the quota client runtime
-        if: ${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
+        if: ${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .source-validation-client/.nvmrc
-      # A PR body/title edit or a label change (fleet bots relabel every PR) re-runs this workflow at an unchanged head and
-      # base. 262 of 303 same-head reruns on 2026-10-03 were body edits. When
-      # the newest completed earlier run for this exact head and branch
-      # succeeded, its proof still holds: only body-dependent decisions (the
-      # customer changelog guard) are re-proven. A base retarget, a failed or
-      # cancelled predecessor, or an unreadable run list runs everything.
+      # Only label events retain worker-level source reuse. Every edit
+      # without an exact prior verdict must execute every proof.
       - &proof-reuse
         name: Reuse exact-head proof for a metadata-only edit
         id: reuse
-        if: ${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
+        if: ${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
@@ -962,6 +987,8 @@ jobs:
             pnpm --filter @jovie/cli run chaos:gate
           fi
   security:
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     name: Security Evidence
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-latest"') }}
     timeout-minutes: 20
@@ -1120,6 +1147,8 @@ jobs:
           repo-token: ${{ steps.dependency-review-token.outputs.token }}
           config-file: ./.github/dependency-review-config.yml
   migration:
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     name: Migration Guard
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-latest"') }}
     timeout-minutes: 10
@@ -1199,6 +1228,8 @@ jobs:
           set -euo pipefail
           node scripts/db/lint-changed-migrations.mjs --base "$BASE_SHA"
   coverage:
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     name: Exact-head Coverage (${{ matrix.proof }})
     strategy:
       fail-fast: true
@@ -1380,8 +1411,9 @@ jobs:
   # merge-group Unit Tests job stays: it validates the combined head, which
   # differed from the PR head for 92 of 103 sampled merges.
   unit:
-    name: ${{ matrix.role == 'source-contracts' && format('Affected Source Contracts ({0})', matrix.shard) || format('Affected Unit Tests ({0})', matrix.shard) }}
     needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
+    name: ${{ matrix.role == 'source-contracts' && format('Affected Source Contracts ({0})', matrix.shard) || format('Affected Unit Tests ({0})', matrix.shard) }}
     env:
       SOURCE_REUSE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
@@ -2086,6 +2118,8 @@ jobs:
           [[ "$TRUSTED_BASE" =~ ^[0-9a-f]{40}$ && "$TRUSTED_BASE" != 0000000000000000000000000000000000000000 ]] || exit 1
           echo "Successful exact-head signature for trusted base $TRUSTED_BASE."
   a11y:
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     name: A11y (UI paths)
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 20
@@ -2205,6 +2239,8 @@ jobs:
   # PR Ready: before 2026-11-29 it ran as its own optional workflow, and the
   # homepage claim bar merged without it. Unprivileged; passes no secrets.
   visual:
+    needs: source-base
+    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'
     name: Rendered UI (phone + desktop)
     permissions:
       actions: read
@@ -2221,12 +2257,23 @@ jobs:
     steps:
       - name: Require every source proof
         env:
+          VERDICT: ${{ needs.source-base.outputs.verdict }}
+          RESOLVED: ${{ needs.source-base.result }}
           RESULTS: ${{ join(needs.*.result, ',') }}
           SOURCE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
         run: |
           set -euo pipefail
-          test "$RESULTS" = 'success,success,success,success,success,success,success,success'
           [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+          if [[ "${VERDICT:-}" == success || "${VERDICT:-}" == failure ]]; then
+            test "$RESOLVED" = success
+            test "$VERDICT" = success
+            test "${RESULTS/success/skipped}" = 'skipped,skipped,skipped,skipped,skipped,skipped,skipped,skipped'
+            exit 0
+          fi
+          test "$RESULTS" = 'success,success,success,success,success,success,success,success'
+      - name: Source inputs ${{ needs.source-base.outputs.inputs }}
+        if: always()
+        run: echo "Recorded source validation inputs"
       # Fleet-rule evidence is read by .github/workflows/fleet-rules-evidence.yml
       # (pull_request_target: base-branch code only, so no PR branch can reach
       # the CI App key) on the dedicated CI App installation budget. This step

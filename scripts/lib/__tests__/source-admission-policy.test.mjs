@@ -752,14 +752,14 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
     /prime-node-toolcache\/prime\.sh/
   );
   assert.equal(client.if, reuseStep.if);
-  assert.match(prime.if, /github\.event\.action == 'edited'/);
+  assert.match(prime.if, /github\.event\.action == 'labeled'/);
   assert.equal(runtime.if, reuseStep.if);
   assert.equal(reuseStep.id, 'reuse');
   // Base retargets change the compared tree, so they never reuse a proof.
   // Label changes leave the tree untouched, so they reuse it too (#23748).
   assert.equal(
     reuseStep.if,
-    "${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}"
+    "${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}"
   );
   for (const job of ['security', 'migration', 'coverage', 'unit']) {
     const [jobClient, jobPrime, jobRuntime, first, ...rest] =
@@ -935,9 +935,16 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
   }
   assert.equal(
     workflow.jobs.ready.steps[0].run,
-    'set -euo pipefail\n' +
-      'test "$RESULTS" = \'success,success,success,success,success,success,success,success\'\n' +
-      '[[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1\n'
+    `set -euo pipefail
+[[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+if [[ "\${VERDICT:-}" == success || "\${VERDICT:-}" == failure ]]; then
+  test "$RESOLVED" = success
+  test "$VERDICT" = success
+  test "\${RESULTS/success/skipped}" = 'skipped,skipped,skipped,skipped,skipped,skipped,skipped,skipped'
+  exit 0
+fi
+test "$RESULTS" = 'success,success,success,success,success,success,success,success'
+`
   );
   assert.equal(
     workflow.jobs.ready.steps[0].env.SOURCE_BASE_SHA,
