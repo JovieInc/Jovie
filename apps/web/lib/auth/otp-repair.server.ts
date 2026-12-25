@@ -1,4 +1,6 @@
 import 'server-only';
+// api-budget: linear-requests 8/hr - one read and at most one state change per frequent sweep
+import { createWebLinearClient } from '@/lib/api-client/server';
 import { env } from '@/lib/env-server';
 import type { deliverySummary } from './otp-delivery';
 
@@ -12,10 +14,7 @@ type Snapshot = {
   team: { states: { nodes: Array<{ type: string; id: string }> } };
 };
 
-export function repairClient(
-  summary: ReturnType<typeof deliverySummary>,
-  fetchImpl = fetch
-) {
+export function repairClient(summary: ReturnType<typeof deliverySummary>) {
   let snapshot: Snapshot;
   async function call<T>(
     query: string,
@@ -23,17 +22,17 @@ export function repairClient(
   ): Promise<T> {
     const key = env.LINEAR_API_KEY;
     if (!key) throw new Error('Missing delivery repair configuration');
-    const response = await fetchImpl('https://api.linear.app/graphql', {
-      method: 'POST',
-      headers: { Authorization: key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, variables }),
-      redirect: 'error',
-      signal: AbortSignal.timeout(8000),
-    });
-    const body = (await response.json()) as { data?: T; errors?: unknown[] };
-    if (!response.ok || body.errors?.length || !body.data)
+    try {
+      return await createWebLinearClient({
+        identity: key,
+        authorization: () => key,
+      }).graphql<T>(query, variables, {
+        priority: query.includes('mutation ') ? 'repair' : 'poll',
+        signal: AbortSignal.timeout(8000),
+      });
+    } catch {
       throw new Error('Delivery repair unavailable');
-    return body.data;
+    }
   }
   return async (action: 'read' | 'open' | 'closed') => {
     if (action === 'read') {

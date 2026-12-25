@@ -8,6 +8,10 @@ import {
   recordOtpReport,
 } from './otp-delivery.server';
 
+const graphql = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api-client/server', () => ({
+  createWebLinearClient: () => ({ graphql }),
+}));
 const holder = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', () => ({
@@ -43,19 +47,18 @@ it('matches signed tags out of order, opens once for dropped reports and closes 
     { type: 'unstarted', id: 'todo' },
     { type: 'completed', id: 'done' },
   ];
-  vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
-    const { query, variables } = JSON.parse(String(init.body));
-    if (query.includes('query OtpRepair'))
-      return Response.json({
-        data: {
+  graphql.mockImplementation(
+    async (query: string, variables: { input: { stateId: string } }) => {
+      if (query.includes('query OtpRepair'))
+        return {
           issues: { nodes: state ? [{ state: { type: state } }] : [] },
           team: { states: { nodes: states } },
-        },
-      });
-    actions.push(query.includes('issueCreate') ? 'create' : 'update');
-    state = states.find(s => s.id === variables.input.stateId)?.type;
-    return Response.json({ data: { change: { success: true } } });
-  });
+        };
+      actions.push(query.includes('issueCreate') ? 'create' : 'update');
+      state = states.find(s => s.id === variables.input.stateId)?.type;
+      return { change: { success: true } };
+    }
+  );
   try {
     const now = Date.now();
     const dropped = await beginOtpDelivery(now - 180000);
@@ -83,6 +86,6 @@ it('matches signed tags out of order, opens once for dropped reports and closes 
     });
     expect(actions).toEqual(['create', 'update']);
   } finally {
-    vi.unstubAllGlobals();
+    graphql.mockReset();
   }
 });
