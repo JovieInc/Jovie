@@ -262,9 +262,9 @@ for (const viewport of [
     expect(inset.left).toBeGreaterThan(12);
     expect(inset.right).toBeGreaterThanOrEqual(12);
     await page.screenshot({ path: testInfo.outputPath('ovie-user-rail.png') });
-    // Deliberate-red: removing the consumer inset reproduces the escaped defect.
-    await page.getByTestId('admin-user-summary').evaluate(element => {
-      element.parentElement!.style.paddingInline = '0';
+    // Deliberate-red: remove the shell scrollport's real inset.
+    await rail.locator('[data-scroll-strategy="shell"]').evaluate(element => {
+      element.style.paddingInline = '0';
     });
     const failed = await page.getByTestId('admin-user-summary').boundingBox();
     expect(failed!.x - bounds!.x).toBeLessThan(12);

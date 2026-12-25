@@ -5,7 +5,7 @@
 > modes, neverUse) live in `apps/web/data/marketing/sections.ts`. Anchors
 > `#section-{id}` are parity-asserted against the registry by the manifest gate.
 
-18 sections. Nav / Footer / Subfooter excluded (charter delta #9 — layout-owned
+19 sections. Nav / Footer / Subfooter excluded (charter delta #9 — layout-owned
 chrome, not page-composable).
 
 ## Industry stable core (≥6/7 prior-art systems)
@@ -33,7 +33,9 @@ phone-sized product such as /smart-links and /product/pre-save, the panel kind
 for a compact panel on the other /product/* feature pages, with copy left and
 the real product large on the right, and the wide kind (`centered-stage`) only
 for a full app screen. ASR-070 bans two columns of words and a small product
-lost in half a screen, not this composition. `left-none` is the active source contract for a left-aligned acquisition
+lost in half a screen, not this composition. The JOV-17951 route opening
+(words centred, then link, phone, places) is `feature-layout/centered-route`;
+live pages do not select it. `left-none` is the active source contract for a left-aligned acquisition
 hero with no media; it does not imply a new component or visual treatment.
 
 ### #section-logo-cloud
@@ -262,6 +264,17 @@ section), benefits (as a section), workflow (as a section). Add only via the
 Extension Rules (ARCHITECTURE.md §12) when a recipe requires one. Problem,
 solution, benefits are COPY PATTERNS inside feature sections, not section
 types (prior-art §2).
+
+### #section-feature-layout
+
+**Purpose:** JOV-17951 feature-page layouts that live pages do not select:
+the route opening, Beside, Over time, Wide, and Closing. Each variant is an
+explicit source binding. Composition never auto-selects them.
+
+**Rationale:** Hero, feature-split, how-it-works and CTA are already at the
+six-variant cap. These layouts live on their own section so that cap stays.
+
+**Exemplar:** none. First page use is a later pull request.
 
 ### #section-product-gallery
 
