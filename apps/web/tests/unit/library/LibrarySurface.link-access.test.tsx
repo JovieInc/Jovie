@@ -1,11 +1,11 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { LIBRARY_VIEW_MODE_STORAGE_KEY } from '@/app/app/(shell)/library/library-grid-preferences';
 import { buildAsset } from './library-surface-fixtures';
 import { renderLibrary } from './library-surface-render';
 
-it('keeps the Link Access options ordered and restores focus on Escape', async ({
+it('keeps the Link Access options ordered and preserves the choice on Escape', async ({
   onTestFinished,
 }) => {
   const user = userEvent.setup();
@@ -20,15 +20,24 @@ it('keeps the Link Access options ordered and restores focus on Escape', async (
     profileId: 'profile-1',
   });
   await user.click(screen.getByTestId('library-release-row-release-1'));
-  const trigger = () => screen.getByRole('combobox', { name: 'Link Access' });
-  trigger().focus();
-  await user.keyboard('{Enter}');
-  const options = await screen.findAllByRole('option');
+  const block = within(screen.getByTestId('work-inspector-share'));
+  const group = within(block.getByRole('radiogroup', { name: 'Link Access' }));
+  const options = group.getAllByRole('radio');
   expect(options.map(option => option.textContent)).toEqual([
     'Private',
     'Public',
   ]);
+  const selected = group.getByRole('radio', { name: 'Private' });
+  selected.focus();
+  expect(selected).toBeChecked();
+  expect(block.getByText('Link')).toBeVisible();
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(trigger()).toHaveFocus());
-  expect(trigger()).toHaveTextContent('Private');
+  await waitFor(() =>
+    expect(screen.getByTestId('library-asset-drawer')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    )
+  );
+  await user.click(screen.getByTestId('library-release-row-release-1'));
+  expect(screen.getByRole('radio', { name: 'Private' })).toBeChecked();
 });

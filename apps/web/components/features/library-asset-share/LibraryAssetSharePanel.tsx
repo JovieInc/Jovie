@@ -4,6 +4,7 @@ import { IconButton } from '@jovie/ui';
 import { RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
+import { LibraryLinkAccess } from '@/components/features/library/LibraryLinkAccess';
 import { toast } from '@/components/feedback';
 import { CopyableUrlRow } from '@/components/molecules/CopyableUrlRow';
 import {
@@ -22,12 +23,30 @@ import {
 } from '@/lib/library/asset-share/client-mutations';
 import { releaseItemLink } from '@/lib/library/item-link';
 
+function accessDescription(blocker: string | null) {
+  if (!blocker) return 'Anyone can open it.';
+  if (blocker.startsWith('Opens ')) {
+    const date = new Date(blocker.slice(6)).toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'UTC',
+    });
+    return `Opens to everyone on ${date}.`;
+  }
+  if (blocker === 'Only people with the key can open it') {
+    return 'Only people with the private link can open it.';
+  }
+  if (blocker === 'Release unavailable') return 'This release is unavailable.';
+  return `Private link only. ${blocker}.`;
+}
+
 export function LibraryAssetSharePanel({
   asset,
   profileId,
   artistHandle,
   disabled,
   initialShare,
+  access,
   onShareChange,
   onSharePrivately,
 }: {
@@ -35,6 +54,12 @@ export function LibraryAssetSharePanel({
   readonly profileId: string | null;
   readonly artistHandle: string | null;
   readonly disabled: boolean;
+  readonly access?: {
+    readonly disabled: boolean;
+    readonly onValueChange: (
+      value: LibraryReleaseAsset['profileVisibility']
+    ) => void;
+  };
   readonly initialShare?: LibraryAssetShareViewModel | null;
   readonly onShareChange: (
     assetId: string,
@@ -239,7 +264,7 @@ export function LibraryAssetSharePanel({
 
   if (disabled) return null;
 
-  return (
+  const row = (
     <div
       ref={panelRef}
       className='flex items-center gap-1.5'
@@ -252,8 +277,8 @@ export function LibraryAssetSharePanel({
           displayValue={formatLibraryAssetShareDisplayUrl(
             link?.plain ?? shareUrl
           )}
-          size='sm'
-          surface='flat'
+          size={release ? 'md' : 'sm'}
+          surface={release ? 'boxed' : 'flat'}
           showOpen={false}
           valueClassName='font-sans'
           onCopyError={() => toast.error('Could not copy link')}
@@ -294,6 +319,19 @@ export function LibraryAssetSharePanel({
           testId={`library-asset-share-overflow-${asset.id}`}
         />
       ) : null}
+    </div>
+  );
+
+  if (!release || !access) return row;
+  return (
+    <div className='space-y-1.5'>
+      <LibraryLinkAccess value={asset.profileVisibility} {...access} />
+      {row}
+      {link && (
+        <p className='system-b-library-meta-text text-secondary-token'>
+          {accessDescription(link.blocker)}
+        </p>
+      )}
     </div>
   );
 }

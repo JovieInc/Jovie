@@ -69,7 +69,6 @@ import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { LibraryFilesPanel } from '@/components/features/library/LibraryFilesPanel';
-import { LibraryLinkAccess } from '@/components/features/library/LibraryLinkAccess';
 import {
   formatLibraryItemType,
   formatLibraryStatus,
@@ -159,7 +158,6 @@ import {
 } from '@/lib/library/approval-status';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import type { LibraryMerchProductOption } from '@/lib/library/graph-types';
-import { releaseLinkBlocker } from '@/lib/library/item-link';
 import {
   LIBRARY_LIFECYCLE_STAGES,
   LIBRARY_STAGE_LABELS,
@@ -1369,7 +1367,8 @@ function LibraryToolbar({
 }) {
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   // Match the toolbar's @5xl container breakpoint for the portaled menu.
-  const compact = useContainerWidth(toolbar, 1024) < 1024;
+  const toolbarWidth = useContainerWidth(toolbar, 1024);
+  const compact = toolbarWidth < 1024;
   return (
     <PageToolbar
       ref={setToolbar}
@@ -1420,7 +1419,7 @@ function LibraryToolbar({
             onSort={onSort}
             compactView={compact ? { view, onView } : undefined}
             columns={
-              view === 'table'
+              view === 'table' && toolbarWidth >= 640
                 ? { expanded: expandedColumns, onChange: onExpandedColumns }
                 : undefined
             }
@@ -1985,7 +1984,14 @@ function MetadataRow({
   readonly label: string;
   readonly value: ReactNode;
 }) {
-  return <InspectorRow definitionList label={label} value={value} />;
+  return (
+    <InspectorRow
+      className='min-h-8'
+      definitionList
+      label={label}
+      value={value}
+    />
+  );
 }
 
 function PreviewActionButton({
@@ -2383,7 +2389,7 @@ function AssetDrawer({
           <div className='space-y-3'>
             <EntityHeader
               layout='grid'
-              className='px-3 pt-3'
+              className='pt-3'
               thumbnail={
                 <MediaViewer.LibraryMediaOpenButton
                   asset={current}
@@ -2426,7 +2432,7 @@ function AssetDrawer({
               data-testid='library-asset-entity-header'
             />
             {canShare ? (
-              <div className='px-3' data-testid='work-inspector-share'>
+              <div data-testid='work-inspector-share'>
                 <LibraryAssetSharePanel
                   key={current.id}
                   asset={current}
@@ -2434,6 +2440,11 @@ function AssetDrawer({
                   artistHandle={artistHandle}
                   disabled={!open}
                   initialShare={current.share}
+                  access={{
+                    disabled: !profileId || savingVisibility.has(current.id),
+                    onValueChange: value =>
+                      void onVisibilityChange(current, value),
+                  }}
                   onShareChange={onShareChange}
                   onSharePrivately={
                     isYouTubeVideo ? undefined : openPrivateShare
@@ -2517,7 +2528,9 @@ function AssetDrawer({
                     </p>
                   ) : null}
                   <dl>
-                    {isTake ? null : (
+                    {isTake ||
+                    (workKind === 'release' &&
+                      current.status === 'released') ? null : (
                       <MetadataRow
                         label='Approval'
                         value={
@@ -2620,31 +2633,7 @@ function AssetDrawer({
                   </dl>
                   {presentation && !isDocument ? (
                     <dl data-testid='work-inspector-presentation'>
-                      {workKind === 'release' ? (
-                        <MetadataRow
-                          label='Link Access'
-                          value={
-                            <div>
-                              <LibraryLinkAccess
-                                disabled={
-                                  !profileId || savingVisibility.has(current.id)
-                                }
-                                value={current.profileVisibility}
-                                onValueChange={value => {
-                                  void onVisibilityChange(
-                                    current,
-                                    value === 'visible' ? 'visible' : 'hidden'
-                                  );
-                                }}
-                              />
-                              <p className='system-b-library-meta-text text-secondary-token'>
-                                {releaseLinkBlocker(current) ??
-                                  'Anyone can open it'}
-                              </p>
-                            </div>
-                          }
-                        />
-                      ) : (
+                      {workKind === 'release' ? null : (
                         <>
                           {!isMerch ? (
                             <MetadataRow

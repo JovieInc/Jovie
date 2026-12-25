@@ -157,8 +157,11 @@ async function upcomingPanel(page: Page, song: Song) {
     await page.setViewportSize(size);
     await page.goto(`${APP_ROUTES.LIBRARY}?work=${song.id}`);
     const access = page
-      .locator(`[data-inspector-object-id="${song.id}"]`)
+      .getByTestId('work-inspector-share')
       .getByLabel('Link Access', { exact: true });
+    await expect(
+      page.getByTestId(`library-asset-share-${song.id}`)
+    ).toBeVisible();
     await access.scrollIntoViewIfNeeded();
     await expect(access).toBeInViewport();
     await picture(page, 'unreleased-access');

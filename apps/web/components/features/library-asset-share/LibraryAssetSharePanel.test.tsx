@@ -343,3 +343,61 @@ describe('LibraryAssetSharePanel', () => {
     expect(onShareChange).not.toHaveBeenCalled();
   });
 });
+
+it.each([
+  [{}, 'Anyone can open it.'],
+  [
+    { profileVisibility: 'hidden' },
+    'Only people with the private link can open it.',
+  ],
+  [
+    { status: 'scheduled', releaseDate: '2999-01-22' },
+    'Opens to everyone on January 22.',
+  ],
+  [
+    {
+      status: 'scheduled',
+      releaseDate: '2999-01-22',
+      revealDate: '2999-01-10',
+    },
+    'Opens to everyone on January 10.',
+  ],
+  [{ approvalStatus: 'draft' }, 'Private link only. Needs approval.'],
+  [{ providerCount: 0 }, 'Private link only. Add a streaming link.'],
+  [{ lifecycleStatus: 'archived' }, 'This release is unavailable.'],
+] satisfies [Partial<LibraryReleaseAsset>, string][])(
+  'keeps one visible address for %o and explains access',
+  async (overrides, description) => {
+    const user = userEvent.setup();
+    render(
+      <LibraryAssetSharePanel
+        asset={{
+          ...asset,
+          profileVisibility: 'visible',
+          status: 'released',
+          approvalStatus: 'approved',
+          releaseDate: '2001-01-22',
+          artworkUrl: 'https://example.com/art',
+          providerCount: 1,
+          ...overrides,
+        }}
+        profileId='profile-1'
+        artistHandle='artist'
+        disabled={false}
+        initialShare={privateShare}
+        onShareChange={vi.fn()}
+        access={{ disabled: false, onValueChange: vi.fn() }}
+      />
+    );
+    expect(screen.getByText(description)).toBeVisible();
+    const field = screen.getByTestId('library-asset-share-url-release-1');
+    expect(field).toHaveTextContent('jov.ie/tim/take-me-over');
+    expect(field).not.toHaveTextContent('token-1');
+    await user.click(screen.getByRole('button', { name: /copy link/i }));
+    const url = new URL(await navigator.clipboard.readText());
+    expect(url.pathname).toBe(asset.smartLinkPath);
+    expect(url.searchParams.get('key')).toBe(
+      description === 'Anyone can open it.' ? null : privateShare.accessToken
+    );
+  }
+);

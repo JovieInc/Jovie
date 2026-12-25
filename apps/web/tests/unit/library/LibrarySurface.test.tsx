@@ -865,7 +865,7 @@ describe('LibrarySurface', () => {
     });
   });
 
-  it('keeps Approval Status once in the detail rail editor only', () => {
+  it('shows Released once and omits the approval editor for a released song', () => {
     renderLibrary([
       buildAsset({ status: 'released', approvalStatus: 'draft' }),
     ]);
@@ -873,24 +873,24 @@ describe('LibrarySurface', () => {
     fireEvent.click(screen.getByTestId('library-release-row-release-1'));
 
     const drawer = within(screen.getByTestId('library-asset-drawer'));
-    // Hero shows lifecycle once; approval lives only in the Details editor.
+    // Released songs no longer need the approval editor.
     expect(
       drawer.getByTestId('library-status-glyph-release-1')
     ).toHaveTextContent(/^Released$/);
     expect(
       drawer.queryByTestId('library-approval-status-release-1')
     ).not.toBeInTheDocument();
-    // Editable approval lives exactly once under Details.
+    expect(drawer.queryByText('Approval')).toBeNull();
     expect(
-      drawer.getByRole('button', { name: /^Approval Status: / })
-    ).toBeInTheDocument();
-    expect(
-      drawer.getAllByRole('button', { name: /^Approval Status: / })
-    ).toHaveLength(1);
+      drawer.queryByRole('button', { name: /^Approval Status: / })
+    ).toBeNull();
+    expect(drawer.getAllByText('Released')).toHaveLength(1);
   });
 
-  it('keeps the approval status inline control labelled after the details refactor', () => {
-    renderLibrary([buildAsset({ approvalStatus: 'draft' })]);
+  it('keeps the approval status inline control labelled for upcoming songs', () => {
+    renderLibrary([
+      buildAsset({ status: 'scheduled', approvalStatus: 'draft' }),
+    ]);
 
     fireEvent.click(screen.getByTestId('library-release-row-release-1'));
 
@@ -921,10 +921,10 @@ describe('LibrarySurface', () => {
         name: 'More actions',
       })
     ).toBeInTheDocument();
-    // Approval status stays a single accessible editor on the Overview tab.
+    // The released song has no duplicate status row.
     expect(
-      drawer.getByRole('button', { name: /^Approval Status: / })
-    ).toBeInTheDocument();
+      drawer.queryByRole('button', { name: /^Approval Status: / })
+    ).not.toBeInTheDocument();
     expect(drawer.getByRole('link', { name: /Spotify/u })).toHaveAttribute(
       'href',
       'https://open.spotify.com/album/take-me-over'
@@ -1466,14 +1466,15 @@ describe('LibrarySurface', () => {
       drawer.getByTestId('library-status-glyph-release-1')
     ).toHaveTextContent(/^Released$/);
     expect(presentation.queryByText('Released')).not.toBeInTheDocument();
-    expect(presentation.getByText('Link Access')).toBeInTheDocument();
-    expect(presentation.getByText('Private')).toBeInTheDocument();
+    expect(presentation.queryByText('Link Access')).toBeNull();
+    const block = within(drawer.getByTestId('work-inspector-share'));
+    expect(block.getByRole('radio', { name: 'Private' })).toBeChecked();
     expect(drawer.queryByText('Not public')).not.toBeInTheDocument();
     expect(
       drawer.queryByText('Public Page', { exact: true })
     ).not.toBeInTheDocument();
     expect(
-      presentation.getByText('Only people with the key can open it')
+      block.getByText('Only people with the private link can open it.')
     ).toBeInTheDocument();
     expect(presentation.getByText('Listen')).toBeInTheDocument();
     // Destinations render once, as their own section, not also as a row.
