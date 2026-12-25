@@ -6,6 +6,7 @@ import {
   describeAudienceLastAction,
   getAudiencePersonName,
   getAudiencePersonPlace,
+  summarizeAudience,
 } from './overview';
 
 const NOW = Date.UTC(2026, 11, 23, 12, 0, 0);
@@ -45,13 +46,13 @@ describe('buildCumulativeGrowth', () => {
 });
 
 describe('audience sentences', () => {
-  it('explains growth over the last 30 days', () => {
-    expect(describeAudienceGrowth(0)).toBe('Nobody new in the last 30 days.');
+  it('explains growth over the last 90 days', () => {
+    expect(describeAudienceGrowth(0)).toBe('Nobody new in the last 90 days.');
     expect(describeAudienceGrowth(1)).toBe(
-      '1 person joined in the last 30 days.'
+      '1 person first visited in the last 90 days.'
     );
     expect(describeAudienceGrowth(1_240)).toBe(
-      '1,240 joined in the last 30 days.'
+      '1,240 first visited in the last 90 days.'
     );
   });
 
@@ -93,7 +94,7 @@ describe('person fields', () => {
         objectLabel: 'Slow Weather',
         platform: 'spotify',
       })
-    ).toBe('Checked out Slow Weather on Spotify');
+    ).toBe('Tapped Slow Weather on Spotify');
     expect(
       describeAudienceLastAction({ label: 'x', eventType: 'profile_visited' })
     ).toBe('Visited your profile');
@@ -104,8 +105,37 @@ describe('person fields', () => {
       })
     ).toBe('Subscribed');
     expect(describeAudienceLastAction({ label: 'played on Spotify' })).toBe(
-      'Played on Spotify'
+      null
     );
     expect(describeAudienceLastAction({ label: '  ' })).toBeNull();
   });
 });
+
+it.each([0, 1, 20, 5000])(
+  'matches all saved filter counts to %i invented rows',
+  size => {
+    const rows = Array.from({ length: size }, (_, index) => ({
+      type: ['email', 'sms', 'anonymous', 'customer', 'spotify'][index % 5]!,
+      day: index % 2 ? '2026-12-23' : null,
+      count: 1,
+    }));
+    const filters = {
+      all: rows,
+      identified: rows.filter(r => r.type !== 'anonymous'),
+      contacts: rows.filter(r => ['email', 'sms'].includes(r.type)),
+      anonymous: rows.filter(r => r.type === 'anonymous'),
+    };
+    for (const view of [
+      'identified',
+      'all',
+      'anonymous',
+      'contacts',
+    ] as const) {
+      const result = summarizeAudience(rows, view, NOW);
+      expect(result.counts[view]).toBe(filters[view].length);
+      expect(result.peopleCount).toBe(filters[view].length);
+      expect(result.growth.at(-1)).toBe(result.peopleCount);
+      expect(result.baseline).toBe(filters[view].filter(r => !r.day).length);
+    }
+  }
+);

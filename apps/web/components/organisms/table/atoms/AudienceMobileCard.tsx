@@ -13,17 +13,14 @@ import {
   useNowMs,
 } from '@/components/features/dashboard/organisms/dashboard-audience-table/cells/NowMsContext';
 import {
-  AUDIENCE_STATE_LABELS,
-  AUDIENCE_STATE_TONES,
   canMessageAudienceMember,
   getAudienceDisplayName,
-  getAudienceDisplayState,
   isAudienceMemberAnonymous,
 } from '@/components/features/dashboard/organisms/dashboard-audience-table/row-contract';
+import { describeAudienceLastAction } from '@/lib/audience/overview';
 import { cn } from '@/lib/utils';
 import { formatTimeAgo } from '@/lib/utils/audience';
 import type { AudienceMember } from '@/types';
-import { StatusCell } from '../cells/StatusCell';
 
 export interface AudienceMobileCardProps {
   readonly member: AudienceMember;
@@ -35,7 +32,7 @@ export interface AudienceMobileCardProps {
 
 /**
  * Compact mobile card matching the redesigned audience row.
- * Top row: monogram + name + state pill.
+ * Top row: monogram, name and last visit.
  * Bottom row: last-seen + Copy Contact action.
  *
  * The card uses two sibling buttons: a "stretched" tap target absolutely
@@ -45,7 +42,6 @@ export interface AudienceMobileCardProps {
  */
 export const AudienceMobileCard = React.memo(function AudienceMobileCard({
   member,
-  mode,
   isSelected,
   onTap,
   onAction,
@@ -58,16 +54,7 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
     ? 'bg-surface-0 text-tertiary-token'
     : getMonogramTone(displayName);
 
-  // Use the SSR-safe nowMs context so the mobile card matches the desktop
-  // table's hydration behaviour. While SSR_NOW_MS is in effect, every row
-  // shows "Rising" until the post-mount tick swaps in the real clock.
   const isSsr = isSsrNowMs(nowMs);
-  const state = getAudienceDisplayState({
-    member,
-    mode,
-    nowMs,
-    isSsr,
-  });
   const canCopyContact = Boolean(onAction) && canMessageAudienceMember(member);
 
   const handleCardClick = useCallback(() => onTap(member), [member, onTap]);
@@ -116,19 +103,15 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
           >
             {displayName}
           </TruncatedText>
-          <StatusCell
-            tone={AUDIENCE_STATE_TONES[state]}
-            className='shrink-0 text-2xs'
-          >
-            {AUDIENCE_STATE_LABELS[state]}
-          </StatusCell>
-        </div>
-
-        <div className='flex items-center justify-between gap-2'>
-          <span className='text-2xs text-tertiary-token tabular-nums'>
+          <span className='shrink-0 text-2xs text-tertiary-token tabular-nums'>
             {member.lastSeenAt && !isSsr
               ? formatTimeAgo(member.lastSeenAt)
               : '—'}
+          </span>
+        </div>
+        <div className='flex items-center justify-between gap-2'>
+          <span className='truncate text-app text-secondary-token'>
+            {describeAudienceLastAction(member.latestActions[0])}
           </span>
           {canCopyContact ? (
             <Button

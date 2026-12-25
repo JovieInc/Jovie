@@ -300,3 +300,25 @@ describe('subscriber export preparation', () => {
     expect(success).not.toHaveBeenCalled();
   });
 });
+
+it('switches counted saved views without navigating to a second list', () => {
+  const onViewChange = vi.fn();
+  render(
+    <AudienceTableSubheader
+      {...base}
+      counts={{ all: 5000, identified: 20, contacts: 1, anonymous: 4980 }}
+      onViewChange={onViewChange}
+    />
+  );
+  for (const [label, value] of [
+    ['Identified 20', 'identified'],
+    ['All People 5,000', 'all'],
+    ['Contacts 1', 'contacts'],
+    ['Anonymous 4,980', 'anonymous'],
+  ] as const) {
+    const button = screen.getByRole('button', { name: label });
+    fireEvent.click(button);
+    expect(onViewChange).toHaveBeenLastCalledWith(value);
+  }
+  expect(screen.queryByRole('link')).toBeNull();
+});

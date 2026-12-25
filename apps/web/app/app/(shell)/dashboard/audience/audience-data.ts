@@ -6,7 +6,6 @@ import {
   eq,
   gt,
   gte,
-  ne,
   or,
   type SQL,
   type SQLWrapper,
@@ -23,6 +22,7 @@ import {
   decodeCursor,
   encodeCursor,
 } from '@/lib/db/queries/audience-cursor';
+import { buildViewCondition } from '@/lib/db/queries/audience-view';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -50,7 +50,7 @@ import { buildMemberSelectFields } from './audience-member-fields';
 
 export type AudienceMode = 'members' | 'subscribers';
 
-export type AudienceView = 'all' | 'identified' | 'anonymous';
+export type AudienceView = 'all' | 'identified' | 'anonymous' | 'contacts';
 
 export type AudienceServerRow = AudienceMember;
 
@@ -248,6 +248,12 @@ function normalizeLatestActions(value: unknown): AudienceAction[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isAudienceAction).map(action => ({
     label: action.label,
+    eventType:
+      typeof action.eventType === 'string' ? action.eventType : undefined,
+    objectLabel:
+      typeof action.objectLabel === 'string' ? action.objectLabel : undefined,
+    sourceLabel:
+      typeof action.sourceLabel === 'string' ? action.sourceLabel : undefined,
     emoji: typeof action.emoji === 'string' ? action.emoji : undefined,
     platform: typeof action.platform === 'string' ? action.platform : undefined,
     timestamp:
@@ -374,7 +380,7 @@ export const __testing = {
  * (union): selecting multiple segments shows members matching ANY of the
  * selected segments, matching the behavior in the API route.
  */
-function buildSegmentFilter(
+export function buildSegmentFilter(
   segments: string[] | undefined,
   columns: AudienceMemberColumnAvailability
 ) {
@@ -412,14 +418,7 @@ function buildMemberQuery(
 
   const ownershipFilter = buildOwnershipFilter(appUserId);
   const memberIdFilter = buildMemberIdFilter(memberId);
-  let typeCondition: SQL<boolean>;
-  if (viewFilter === 'anonymous') {
-    typeCondition = eq(audienceMembers.type, 'anonymous') as SQL<boolean>;
-  } else if (viewFilter === 'identified') {
-    typeCondition = ne(audienceMembers.type, 'anonymous') as SQL<boolean>;
-  } else {
-    typeCondition = drizzleSql<boolean>`true`;
-  }
+  const typeCondition = buildViewCondition(viewFilter);
   const segmentCondition = buildSegmentFilter(segmentFilter, columns);
 
   // Keyset cursor WHERE clause — avoids full-table OFFSET scan (JOV-1254).

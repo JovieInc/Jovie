@@ -14,8 +14,9 @@ const PEOPLE: readonly [string, string, AudienceAction, number][] = [
     'Maja Ehrling',
     'Gothenburg',
     {
-      label: 'Saved Slow Weather',
-      eventType: 'date_saved',
+      label: 'Tapped A Link',
+      platform: 'spotify',
+      eventType: 'link_clicked',
       objectLabel: 'Slow Weather',
     },
     2,
@@ -107,7 +108,7 @@ const PEOPLE: readonly [string, string, AudienceAction, number][] = [
     'Tel Aviv',
     {
       label: 'Saved A Show',
-      eventType: 'date_saved',
+      eventType: 'link_clicked',
       objectLabel: 'Copenhagen, 3 Mar',
     },
     8_000,
@@ -208,22 +209,17 @@ export function makeAudiencePerson(index: number): AudienceMember {
 }
 
 /** Deterministic daily joins: a slow climb that picks up near a release. */
-function dailyJoins(total: number, recent: number) {
-  const early = Math.max(0, Math.round((total - recent) * 0.35));
+function dailyJoins(recent: number) {
   const weights = Array.from(
     { length: 90 },
     (_, i) => 1 + i / 30 + (i > 70 ? 2 : 0) + ((i * 7) % 5) / 4
   );
-  const earlyWeight = weights.slice(0, 60).reduce((a, b) => a + b, 0);
-  const recentWeight = weights.slice(60).reduce((a, b) => a + b, 0);
+  const sum = weights.reduce((a, b) => a + b, 0);
   const days: { day: string; count: number }[] = [];
   let target = 0;
   let placed = 0;
   weights.forEach((weight, i) => {
-    target +=
-      i >= 60
-        ? (weight / recentWeight) * recent
-        : (weight / earlyWeight) * early;
+    target += (weight / sum) * recent;
     const count = Math.round(target) - placed;
     placed += count;
     if (count > 0) {
@@ -242,16 +238,21 @@ export function makeAudienceOverview(
   peopleCount: number,
   anonymousCount: number,
   recentPeopleCount = Math.round(peopleCount * 0.07)
-): AudienceOverviewProps {
+): AudienceOverviewProps & { people: AudienceMember[] } {
   const people = Array.from({ length: Math.min(peopleCount, 20) }, (_, index) =>
     makeAudiencePerson(index)
   );
   return {
     peopleCount,
-    recentPeopleCount,
-    anonymousCount,
+    baseline: peopleCount - recentPeopleCount,
+    counts: {
+      identified: peopleCount,
+      contacts: peopleCount,
+      anonymous: anonymousCount,
+      all: peopleCount + anonymousCount,
+    },
     growth: buildCumulativeGrowth(
-      dailyJoins(peopleCount, recentPeopleCount),
+      dailyJoins(recentPeopleCount),
       peopleCount,
       AUDIENCE_OVERVIEW_NOW_MS
     ),

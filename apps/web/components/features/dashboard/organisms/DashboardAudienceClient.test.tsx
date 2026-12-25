@@ -80,11 +80,13 @@ vi.mock('@/lib/nuqs', () => {
 // rendering a blank route because the boundary sat inside the throwing
 // component) is exercised for its actual behavior. Only the data hook is
 // stubbed.
+const initialPage = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/queries', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/queries')>();
   return {
     ...actual,
     useAudienceInfiniteQuery: ({ initialData }: { initialData: unknown }) => {
+      initialPage(initialData);
       if (mockQueryBehavior.current === 'throw') {
         throw new Error('Service unavailable');
       }
@@ -137,6 +139,8 @@ function renderClient() {
       <DashboardAudienceClient
         mode='members'
         view='all'
+        hasMore
+        nextCursor='opaque'
         initialRows={[]}
         total={0}
         page={1}
@@ -162,6 +166,12 @@ describe('DashboardAudienceClient', () => {
     setUrlParamsMock.mockReset();
   });
 
+  it('keeps the first page cursor so a large audience can scroll to the next page', () => {
+    renderClient();
+    expect(initialPage).toHaveBeenCalledWith(
+      expect.objectContaining({ hasMore: true, nextCursor: 'opaque' })
+    );
+  });
   it('sets only the view when identity changes', () => {
     renderClient();
 

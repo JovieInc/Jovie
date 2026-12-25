@@ -1,5 +1,6 @@
 'use client';
 
+import { PlainButton } from '@jovie/ui';
 import { memo } from 'react';
 import { z } from 'zod';
 import {
@@ -23,6 +24,7 @@ import {
 } from './utils/exportAudience';
 
 interface AudienceTableSubheaderProps {
+  readonly counts?: import('@/lib/audience/overview').AudienceOverviewSummary['counts'];
   readonly mode?: 'members' | 'subscribers';
   readonly profileId?: string;
   /** Current active view filter */
@@ -81,6 +83,7 @@ function identityOptions(
  * AudienceTableSubheader - One workspace tab row, then identity, filter and export.
  */
 export const AudienceTableSubheader = memo(function AudienceTableSubheader({
+  counts,
   mode = 'members',
   profileId,
   view,
@@ -133,17 +136,61 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
       className='max-sm:flex-wrap'
       startClassName='max-sm:basis-full'
       endClassName='max-sm:ml-0'
-      start={<AudienceWorkspaceSwitch value='audience' />}
+      start={
+        counts ? (
+          <div className='flex items-center gap-4 text-app'>
+            {(
+              [
+                ['identified', 'Identified'],
+                ['all', 'All People'],
+                ['contacts', 'Contacts'],
+              ] as const
+            ).map(([id, label]) => (
+              <PlainButton
+                key={id}
+                type='button'
+                aria-pressed={view === id}
+                onClick={() => onViewChange(id)}
+                className='flex min-h-10 items-center gap-1 whitespace-nowrap text-secondary-token aria-pressed:font-medium aria-pressed:text-primary-token'
+              >
+                {label}{' '}
+                <span className='tabular-nums text-tertiary-token'>
+                  {counts[id].toLocaleString('en-US')}
+                </span>
+              </PlainButton>
+            ))}
+          </div>
+        ) : (
+          <AudienceWorkspaceSwitch value='audience' />
+        )
+      }
       end={
         <>
-          <PageToolbarSelect
-            label='Identity'
-            value={view}
-            defaultValue='all'
-            onValueChange={onViewChange}
-            options={identityOptions(allCount, subscriberCount, anonymousCount)}
-            data-testid='audience-identity-select'
-          />
+          {counts ? (
+            <PlainButton
+              type='button'
+              aria-pressed={view === 'anonymous'}
+              onClick={() =>
+                onViewChange(view === 'anonymous' ? 'all' : 'anonymous')
+              }
+              className='min-h-10 text-app text-secondary-token aria-pressed:text-primary-token'
+            >
+              Anonymous {counts.anonymous.toLocaleString('en-US')}
+            </PlainButton>
+          ) : (
+            <PageToolbarSelect
+              label='Identity'
+              value={view}
+              defaultValue='all'
+              onValueChange={onViewChange}
+              options={identityOptions(
+                allCount,
+                subscriberCount,
+                anonymousCount
+              )}
+              data-testid='audience-identity-select'
+            />
+          )}
           <AudienceFilterDropdown
             filters={filters}
             onFiltersChange={onFiltersChange}

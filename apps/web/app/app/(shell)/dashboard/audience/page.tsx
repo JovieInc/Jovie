@@ -1,6 +1,3 @@
-import { redirect } from 'next/navigation';
-import { APP_ROUTES } from '@/constants/routes';
+import AudiencePage from '../../audience/page';
 
-export default function LegacyDashboardAudiencePage() {
-  redirect(APP_ROUTES.AUDIENCE);
-}
+export default AudiencePage;

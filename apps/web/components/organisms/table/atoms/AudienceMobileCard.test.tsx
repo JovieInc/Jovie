@@ -99,21 +99,25 @@ describe('AudienceMobileCard', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows the state as a quiet StatusCell dot, not a filled pill', () => {
+  it('shows the recorded tap without an inferred state or stream', () => {
     const { container } = render(
       <AudienceMobileCard
-        member={{ ...member, intentLevel: 'high' }}
+        member={{
+          ...member,
+          latestActions: [
+            {
+              label: 'Spotify',
+              platform: 'spotify',
+              eventType: 'link_clicked',
+            },
+          ],
+        }}
         mode='members'
         onTap={vi.fn()}
       />
     );
-    const status = container.querySelector('[data-status-cell]');
-    expect(status).not.toBeNull();
-    expect(status?.className).not.toMatch(/(^|\s)(bg-|ring-|border)/);
-    expect(status?.querySelector('[aria-hidden="true"]')).toHaveClass(
-      'size-1.5',
-      'rounded-full'
-    );
-    expect(status?.textContent?.trim().length).toBeGreaterThan(0);
+    expect(screen.getByText('Tapped a link on Spotify')).toBeVisible();
+    expect(container.querySelector('[data-status-cell]')).toBeNull();
+    expect(screen.queryByText(/Dormant|played/i)).toBeNull();
   });
 });

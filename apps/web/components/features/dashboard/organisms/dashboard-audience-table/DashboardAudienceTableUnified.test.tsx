@@ -51,12 +51,23 @@ function RegisteredRightPanel() {
   return useRightPanel();
 }
 
-function renderAudienceInteractions() {
+function renderAudienceInteractions(unified = false) {
   return renderWithProviders(
     <>
       <DashboardAudienceTableUnified
         mode='members'
         view='all'
+        overview={
+          unified
+            ? {
+                peopleCount: 1,
+                baseline: 0,
+                growth: [1],
+                nowMs: 0,
+                counts: { identified: 1, all: 1, contacts: 1, anonymous: 0 },
+              }
+            : undefined
+        }
         rows={[interactionMember]}
         total={1}
         sort='lastSeen'
@@ -78,6 +89,33 @@ describe('DashboardAudienceTableUnified', () => {
     vi.restoreAllMocks();
   });
 
+  it.each(['click', 'Enter'])(
+    'opens a person by %s from one table and keeps the row after close',
+    async method => {
+      renderAudienceInteractions(true);
+      expect(document.querySelectorAll('thead tr')).toHaveLength(1);
+      expect(screen.getAllByTestId('audience-overview')).toHaveLength(1);
+      expect(
+        screen.getByRole('button', { name: /All People 1/ })
+      ).toHaveAttribute('aria-pressed', 'true');
+      const row = document
+        .querySelector('table [data-table-person-cell]')
+        ?.closest('tr') as HTMLElement;
+      if (method === 'click') fireEvent.click(row);
+      else {
+        row.focus();
+        fireEvent.keyDown(row, { key: 'Enter' });
+      }
+      expect(
+        await screen.findByTestId('audience-member-header-card')
+      ).toHaveTextContent('Jamie Rivera');
+      fireEvent.click(screen.getByRole('button', { name: /^close$/i }));
+      expect(row).toHaveClass('bg-(--linear-row-selected)');
+      expect(
+        screen.getByRole('button', { name: /All People 1/ })
+      ).toHaveAttribute('aria-pressed', 'true');
+    }
+  );
   it.each(['mobile card', 'context menu'])(
     'opens the selected member details from the %s when the panel is closed',
     async entryPoint => {
@@ -246,9 +284,9 @@ describe('DashboardAudienceTableUnified', () => {
     expect(headerLabels).toEqual(
       expect.arrayContaining([
         'Member',
-        'State',
+        'City',
         'Alerts',
-        'Engagement',
+        'Activity',
         'Last Seen',
         'Action',
       ])

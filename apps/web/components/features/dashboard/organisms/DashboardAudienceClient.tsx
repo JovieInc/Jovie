@@ -32,7 +32,10 @@ export type AudienceMode = 'members' | 'subscribers';
 
 export interface DashboardAudienceClientProps {
   readonly mode: AudienceMode;
+  readonly overview?: import('@/lib/audience/overview').AudienceOverviewSummary;
   readonly view: AudienceView;
+  readonly nextCursor?: string | null;
+  readonly hasMore?: boolean;
   readonly initialRows: AudienceMember[];
   /** Null when the per-page COUNT query was skipped for performance (JOV-1262, JOV-1264). */
   readonly total: number | null;
@@ -55,6 +58,9 @@ export interface DashboardAudienceClientProps {
  * Reuses audienceSortFields from the centralized lib/nuqs module to avoid drift.
  */
 const audienceUrlParsers = {
+  view: parseAsStringLiteral(audienceViews).withOptions({
+    clearOnDefault: false,
+  }),
   sort: parseAsStringLiteral(audienceSortFields).withDefault('lastSeen'),
   direction: parseAsStringLiteral(['asc', 'desc'] as const).withDefault('desc'),
 };
@@ -62,7 +68,10 @@ const audienceUrlParsers = {
 export function DashboardAudienceClient({
   mode,
   view,
+  overview,
   initialRows,
+  nextCursor,
+  hasMore,
   total,
   sort,
   direction,
@@ -92,9 +101,12 @@ export function DashboardAudienceClient({
           the throw blanks the whole route (resilience.spec.ts, JOV-8791). */}
       <QueryErrorBoundary fallback={DashboardErrorFallback}>
         <DashboardAudienceClientInner
+          overview={overview}
           mode={mode}
           view={view}
           initialRows={initialRows}
+          hasMore={hasMore}
+          nextCursor={nextCursor}
           total={total}
           sort={sort}
           direction={direction}
@@ -113,7 +125,10 @@ export function DashboardAudienceClient({
 function DashboardAudienceClientInner({
   mode,
   view,
+  overview,
   initialRows,
+  nextCursor,
+  hasMore,
   total,
   sort,
   direction,
@@ -150,10 +165,9 @@ function DashboardAudienceClientInner({
 
   const [, setView] = useQueryState(
     'view',
-    parseAsStringLiteral(audienceViews).withDefault('all').withOptions({
-      shallow: false,
-      history: 'push',
-    })
+    parseAsStringLiteral(audienceViews)
+      .withDefault('all')
+      .withOptions({ clearOnDefault: false, shallow: false, history: 'push' })
   );
 
   const [, setSegments] = useQueryState(
@@ -172,7 +186,7 @@ function DashboardAudienceClientInner({
       sort,
       direction,
       filters: initialFilters,
-      initialData: { rows: initialRows, total },
+      initialData: { rows: initialRows, total, hasMore, nextCursor },
     });
 
   // Flatten pages into a single rows array
@@ -190,11 +204,12 @@ function DashboardAudienceClientInner({
         isSameSort && direction === 'asc' ? 'desc' : 'asc';
 
       setUrlParams({
+        view,
         sort: nextSort as (typeof audienceUrlParsers.sort)['defaultValue'],
         direction: nextDirection,
       });
     },
-    [sort, direction, setUrlParams]
+    [sort, direction, setUrlParams, view]
   );
 
   const handleViewChange = React.useCallback(
@@ -206,9 +221,10 @@ function DashboardAudienceClientInner({
 
   const handleFiltersChange = React.useCallback(
     (nextFilters: AudienceFilters) => {
+      setView(view);
       setSegments(nextFilters.segments);
     },
-    [setSegments]
+    [setSegments, setView, view]
   );
 
   const handleLoadMore = React.useCallback(() => {
@@ -225,6 +241,7 @@ function DashboardAudienceClientInner({
       <NavigationDestinationReady destination='contacts' />
       <div className='flex-1 min-h-0 flex flex-col'>
         <DashboardAudienceWorkspace
+          overview={overview}
           mode={mode}
           view={view}
           rows={rows}
