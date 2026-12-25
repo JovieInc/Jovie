@@ -31,8 +31,9 @@ describe('SidebarContextualIndex', () => {
     renderIndex();
 
     const rail = document.querySelector('[data-sidebar-contextual-rail]');
-    expect(rail).toHaveAttribute('data-collapsible', 'icon');
-    expect(rail).toHaveClass('w-(--sidebar-width-icon)');
+    expect(rail).not.toHaveAttribute('data-collapsible');
+    expect(rail).toHaveAttribute('data-sidebar-contextual-rail', 'true');
+    expect(rail).toHaveClass('w-(--sidebar-contextual-nav-width)');
     expect(rail).toContainElement(
       screen.getByRole('navigation', { name: 'App' })
     );

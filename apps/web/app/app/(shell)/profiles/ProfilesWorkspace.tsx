@@ -1563,7 +1563,10 @@ function ProfilesWorkspaceContent({
           id: 'status',
           header: 'Status',
           size: 120,
-          meta: { className: cn('px-3', styles.statusColumn) },
+          meta: {
+            className: cn('px-3', styles.statusColumn),
+            cellContentClassName: '[&>span]:min-h-0 [&>span>span]:truncate',
+          },
           cell: context => (
             <StatusCell
               row={context.row.original}

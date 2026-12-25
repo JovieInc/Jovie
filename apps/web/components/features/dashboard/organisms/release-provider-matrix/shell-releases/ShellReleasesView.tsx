@@ -304,7 +304,6 @@ function ReleasesListContent({
       // and role queries. The Radix context-menu trigger's global
       // aria-haspopup on the row's implicit listitem is legal aria.
       aria-label='Releases'
-      className='divide-y divide-subtle'
     >
       {visibleReleases.map(r => (
         <TableContextMenu

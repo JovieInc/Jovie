@@ -2609,7 +2609,7 @@ describe('LibrarySurface', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('presents the shared filter panel in a desktop popover with Escape focus return', async () => {
+  it('presents the shared desktop filter menu with Escape focus return', async () => {
     window.matchMedia = vi.fn().mockImplementation(query => ({
       matches: query === '(min-width: 1024px)',
       media: query,
@@ -2635,17 +2635,14 @@ describe('LibrarySurface', () => {
     await user.click(trigger);
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByTestId('library-filter-popover')).toHaveAccessibleName(
-      'Work Filters'
-    );
-    expect(screen.getByTestId('library-filter-panel')).toBeInTheDocument();
-
+    const menu = screen.getByRole('menu', { name: /Show filters/i });
+    expect(menu).toHaveAttribute('data-slot', 'common-dropdown-content');
+    expect(within(menu).getByRole('menuitem', { name: /Kind/ })).toBeVisible();
+    expect(
+      within(menu).getByRole('menuitem', { name: /Smart Filters/ })
+    ).toBeVisible();
     await user.keyboard('{Escape}');
-    await waitFor(() => {
-      expect(
-        screen.queryByTestId('library-filter-popover')
-      ).not.toBeInTheDocument();
-    });
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
     expect(trigger).toHaveFocus();
   });
 

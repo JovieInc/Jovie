@@ -56,7 +56,9 @@ export function DrawerTabbedCard({
         data-testid={testId ? `${testId}-scroll-region` : undefined}
         className={cn(
           'min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain',
-          surfaceVariant === 'flat' ? '-mx-3 pb-2 px-3 pt-2' : 'pb-2 pr-2 pt-2',
+          surfaceVariant === 'flat'
+            ? '-mx-3 lg:-mx-4 lg:px-4 pb-2 px-3 pt-2'
+            : 'pb-2 pr-2 pt-2',
           contentClassName
         )}
       >

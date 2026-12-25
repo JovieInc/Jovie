@@ -90,9 +90,6 @@ function SidebarHeaderNav({
 
   return (
     <div className='flex w-full items-center' data-sidebar-brand-row='true'>
-      {/* Keep the canonical brand painted; only its labels and secondary
-          actions stage out. The icon and toggle both fit the 52px rail. */}
-      {/* The rail's header row keeps only the collapse control. */}
       <div
         className='min-w-0 flex-1'
         data-sidebar-brand-slot={isRouteSidebar ? undefined : ''}
@@ -213,7 +210,7 @@ export function UnifiedSidebar({
       variant='sidebar'
       data-shell-rail-motion='left'
       data-pen-sidebar={penRail || undefined}
-      collapsible='icon'
+      collapsible='offcanvas'
       className={cn(
         'bg-base',
         '[--sidebar-width:var(--app-shell-sidebar-width)]',

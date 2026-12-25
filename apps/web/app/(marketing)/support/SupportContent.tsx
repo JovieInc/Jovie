@@ -70,7 +70,7 @@ export function SupportChannels() {
                 asChild
                 variant='ghost'
                 size='marketing'
-                className='shrink-0 gap-1.5 self-start sm:self-center'
+                className='shrink-0 self-start sm:self-center'
                 onClick={() => track(channel.event, { source: 'support_page' })}
               >
                 <a href={channel.href}>
