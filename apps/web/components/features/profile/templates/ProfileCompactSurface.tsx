@@ -363,22 +363,18 @@ export function ProfileCompactSurface({
     drawerOpen: isDrawerOverlayActive,
     drawerView,
   });
-  const activePrimaryTab =
-    !allowFanCapture && requestedPrimaryTab === 'subscribe'
-      ? 'profile'
-      : requestedPrimaryTab;
   const hasTourDates = tourDates.length > 0;
   const offeredPrimaryTab =
-    (!allowFanCapture && activePrimaryTab === 'subscribe') ||
-    (activePrimaryTab === 'tour' && !hasTourDates)
+    (!allowFanCapture && requestedPrimaryTab === 'subscribe') ||
+    (requestedPrimaryTab === 'tour' && !hasTourDates)
       ? 'profile'
-      : activePrimaryTab;
+      : requestedPrimaryTab;
   const publicPhone =
     useBreakpointDown('md') &&
     presentation === 'standalone' &&
     renderMode === 'interactive';
   const hasHome = releases.length > 0 || Boolean(latestRelease);
-  const visibleTab =
+  const activeVisiblePrimaryTab =
     !hasHome &&
     (offeredPrimaryTab === 'profile' ||
       (offeredPrimaryTab === 'listen' && !catalogLoadFailed))
@@ -388,7 +384,9 @@ export function ProfileCompactSurface({
           ? 'tour'
           : 'about'
       : offeredPrimaryTab;
-  const currentAnalyticsTab = mapPrimaryTabToAnalyticsTab(visibleTab);
+  const currentAnalyticsTab = mapPrimaryTabToAnalyticsTab(
+    activeVisiblePrimaryTab
+  );
   const defaultNotificationSourceContext = useMemo<NotificationSourceContext>(
     () => ({
       artistId: artist.id,
@@ -396,15 +394,17 @@ export function ProfileCompactSurface({
       profileSlug: artist.handle,
       currentTab: currentAnalyticsTab,
       ctaLocation:
-        visibleTab === 'subscribe' ? 'subscribe_tab' : 'hero_alerts_button',
-      intent: mapPrimaryTabToAlertIntent(visibleTab),
+        activeVisiblePrimaryTab === 'subscribe'
+          ? 'subscribe_tab'
+          : 'hero_alerts_button',
+      intent: mapPrimaryTabToAlertIntent(activeVisiblePrimaryTab),
     }),
-    [visibleTab, artist.handle, artist.id, currentAnalyticsTab]
+    [activeVisiblePrimaryTab, artist.handle, artist.id, currentAnalyticsTab]
   );
   const activeNotificationSourceContext =
     notificationSourceContext ?? defaultNotificationSourceContext;
-  const isHomeMode = visibleTab === 'profile';
-  const isMusicMode = visibleTab === 'listen';
+  const isHomeMode = activeVisiblePrimaryTab === 'profile';
+  const isMusicMode = activeVisiblePrimaryTab === 'listen';
   const visibleNavTab = resolvePublicProfileActiveDestination({
     mode: activeMode,
     overlayView: isDrawerOverlayActive ? drawerView : null,
@@ -441,12 +441,13 @@ export function ProfileCompactSurface({
         hasPlayableDestinations: mergedDSPs.length > 0,
         showPayButton,
         isSubscribed,
-        activeSubtitle: getProfileModeDefinition(visibleTab).subtitle,
+        activeSubtitle: getProfileModeDefinition(activeVisiblePrimaryTab)
+          .subtitle,
         viewerCountryCode,
         catalogLoadFailed,
       }),
     [
-      visibleTab,
+      activeVisiblePrimaryTab,
       artist,
       catalogLoadFailed,
       featuredPlaylistFallback,
@@ -479,23 +480,23 @@ export function ProfileCompactSurface({
       }),
     [artist.handle, artist.name, resolvedHeroImageUrl]
   );
-  const catalogTabs = {
+  const contentTabs = compactCatalogContentTabs({
     hasTourDates,
     hasCatalogReleases: hasHome,
     catalogLoadFailed,
-  };
+  });
   const hasMusicDestination = hasHome || catalogLoadFailed;
-  const contentTabs = compactCatalogContentTabs(catalogTabs);
   const showTabStrip =
     showBottomNav &&
     renderMode === 'interactive' &&
     (!publicPhone || hasMusicDestination || hasTourDates);
   const usesPanes =
-    showTabStrip && (isHomeMode || contentTabs.some(tab => tab === visibleTab));
+    showTabStrip &&
+    (isHomeMode || contentTabs.some(tab => tab === activeVisiblePrimaryTab));
   const IdentityHeading =
     renderMode === 'preview' || !renderSemanticHeading ? 'p' : 'h1';
   const isMenuActive =
-    drawerOpen && drawerView === 'menu' && visibleTab !== 'tour';
+    drawerOpen && drawerView === 'menu' && activeVisiblePrimaryTab !== 'tour';
   const isSignedIn = useIsAuthenticated() && allowSignedInEscape;
   const hasHistoryDestination = useSyncExternalStore(
     subscribeToPublicProfileHistory,
@@ -514,10 +515,10 @@ export function ProfileCompactSurface({
   // once the subscribe tab is active so returning home does not unexpectedly
   // re-open the overlay.
   useEffect(() => {
-    if (visibleTab === 'subscribe') {
+    if (activeVisiblePrimaryTab === 'subscribe') {
       pendingNotificationsOpenRef.current = false;
     }
-  }, [visibleTab]);
+  }, [activeVisiblePrimaryTab]);
 
   const registerNotificationsReveal = useCallback(
     (reveal: () => void) => {
@@ -627,8 +628,6 @@ export function ProfileCompactSurface({
   const homeLatestRelease =
     latestRelease ??
     toHomeLatestRelease([...releases].sort(newestReleaseFirst)[0]);
-  const hasListenDestination =
-    mergedDSPs.length > 0 || Boolean(homeLatestRelease) || releases.length > 0;
   // Founder accent rotation across the mode cards. The featured Listen card
   // shows artwork (release art or the profile photo), so it anchors the
   // rotation and the other mode cards continue from it.
@@ -663,7 +662,7 @@ export function ProfileCompactSurface({
     />
   );
   const renderTabPanel = (
-    mode: Exclude<typeof visibleTab, 'profile'>,
+    mode: Exclude<typeof activeVisiblePrimaryTab, 'profile'>,
     featuredSlug?: string | null
   ) => {
     if (mode === 'tour' && publicPhone && !hasMusicDestination) {
@@ -756,7 +755,7 @@ export function ProfileCompactSurface({
         ref={setNotificationsPortalContainer}
         className='relative flex h-full w-full flex-col overflow-hidden bg-(--profile-content-bg)'
         data-testid='profile-compact-surface'
-        data-mode={visibleTab}
+        data-mode={activeVisiblePrimaryTab}
         data-presentation={presentation}
         data-public-phone={publicPhone || undefined}
         data-render-mode={renderMode}
@@ -839,7 +838,7 @@ export function ProfileCompactSurface({
           {canGetUpdates &&
           visitorAssignmentResolved &&
           shouldRenderInteractiveOverlays &&
-          visibleTab !== 'subscribe' ? (
+          activeVisiblePrimaryTab !== 'subscribe' ? (
             <ProfileInlineNotificationsCTA
               artist={artist}
               onManageNotifications={onManageNotifications}
@@ -890,7 +889,7 @@ export function ProfileCompactSurface({
                 canGetUpdates ? handleGetUpdatesClick : undefined
               }
               isSubscribed={homeAlertsSubscribed}
-              hasListenDestination={hasListenDestination}
+              hasListenDestination={mergedDSPs.length > 0 || hasHome}
               socialLinks={visibleSocialLinks}
               onSocialClick={handleSocialClick}
               headingAs={IdentityHeading}
@@ -910,7 +909,7 @@ export function ProfileCompactSurface({
                 tabs={contentTabs}
                 footer={creditInPane && credit}
                 hasHome={hasHome}
-                activeTab={visibleTab}
+                activeTab={activeVisiblePrimaryTab}
                 onTabChange={handleTabSelect}
                 renderTabBar={renderTabBar}
                 renderPane={(tab, index) =>
@@ -925,7 +924,9 @@ export function ProfileCompactSurface({
                 {isHomeMode && hasHome
                   ? homeRail
                   : renderTabPanel(
-                      visibleTab === 'profile' ? 'about' : visibleTab
+                      activeVisiblePrimaryTab === 'profile'
+                        ? 'about'
+                        : activeVisiblePrimaryTab
                     )}
               </>
             )}
