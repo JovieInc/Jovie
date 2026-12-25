@@ -7,6 +7,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
+  IconButton,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -31,9 +32,8 @@ import {
   Pause,
   PlayCircle,
   RefreshCw,
-  RotateCw,
-  Share2,
   Video,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -161,7 +161,6 @@ import {
 } from '@/lib/library/approval-status';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import type { LibraryMerchProductOption } from '@/lib/library/graph-types';
-import { releaseItemLink } from '@/lib/library/item-link';
 import {
   LIBRARY_LIFECYCLE_STAGES,
   LIBRARY_STAGE_LABELS,
@@ -2146,7 +2145,15 @@ export function workPrimaryActionLabel(
   return href.startsWith('/app') ? 'Open Full View' : 'Open Original';
 }
 
+type InspectorSelection = {
+  objectId: string | null;
+  tab: WorkInspectorTabId;
+  action?: 'files' | 'reset';
+};
+
 function AssetDrawer({
+  selection,
+  setSelection,
   asset,
   open,
   onClose,
@@ -2169,6 +2176,8 @@ function AssetDrawer({
   onVisibilityChange,
   savingVisibility,
 }: {
+  readonly selection: InspectorSelection;
+  readonly setSelection: (next: InspectorSelection) => void;
   readonly asset: LibraryReleaseAsset | null;
   readonly open: boolean;
   readonly onClose: () => void;
@@ -2231,37 +2240,20 @@ function AssetDrawer({
         .filter(Boolean)
         .join(' · ')
     : '';
-  const [tabSelection, setTabSelection] = useState<{
-    readonly objectId: string | null;
-    readonly tab: WorkInspectorTabId;
-  }>({ objectId: null, tab: 'overview' });
   const closedTabIndex = open ? undefined : -1;
   const currentId = current?.id ?? null;
-  const activeTab =
-    tabSelection.objectId === currentId ? tabSelection.tab : 'overview';
+  const selected = selection.objectId === currentId;
+  const activeTab = selected ? selection.tab : 'overview';
   const handleTabChange = useCallback(
-    (tab: WorkInspectorTabId) => {
-      if (!currentId) return;
-      setTabSelection({ objectId: currentId, tab });
-    },
-    [currentId]
+    (tab: WorkInspectorTabId) => setSelection({ objectId: currentId, tab }),
+    [currentId, setSelection]
   );
-  // The header menu also opens the separate private-file share flow.
-  const [privateShareObjectId, setPrivateShareObjectId] = useState<
-    string | null
-  >(null);
   const privateShareRef = useRef<HTMLDivElement>(null);
-  const privateShareOpen =
-    currentId !== null && privateShareObjectId === currentId;
-  const openPrivateShare = useCallback(() => {
-    if (!currentId) return;
-    setTabSelection({ objectId: currentId, tab: 'overview' });
-    setPrivateShareObjectId(currentId);
-  }, [currentId]);
-  const handlePrivateShareOpenChange = useCallback(
-    (next: boolean) => setPrivateShareObjectId(next ? currentId : null),
-    [currentId]
-  );
+  const privateShareOpen = selected && selection.action === 'files';
+  const openPrivateShare = () =>
+    setSelection({ objectId: currentId, tab: 'overview', action: 'files' });
+  const handlePrivateShareOpenChange = (next: boolean) =>
+    next ? openPrivateShare() : handleTabChange(activeTab);
   useEffect(() => {
     if (open && privateShareOpen && activeTab === 'overview') {
       privateShareRef.current?.scrollIntoView({ block: 'nearest' });
@@ -2345,56 +2337,36 @@ function AssetDrawer({
     },
     [onClose]
   );
-  const [resetFor, setResetFor] = useState<string | null>(null);
-  const shareMenu: CommonDropdownItem[] = [];
-  if (
-    current &&
-    workKind === 'release' &&
-    canShare &&
-    profileId &&
-    artistHandle
-  ) {
-    shareMenu.push({
-      type: 'action',
-      id: 'share-files',
-      icon: Share2,
-      label: 'Share Files',
-      onClick: openPrivateShare,
-    });
-    const link = releaseItemLink(current);
-    if (link?.blocker && link.copy)
-      shareMenu.push({
-        type: 'action',
-        id: 'reset-access',
-        label: 'Reset Access',
-        icon: RotateCw,
-        variant: 'destructive',
-        onClick: () => setResetFor(current.id),
-      });
-  }
   const drawerHeaderActions = current ? (
-    // The shared header shows the visible mobile Close for every drawer.
-    <DrawerHeaderActions
-      primaryActions={[
-        {
-          id: 'open-full-view',
-          label:
-            isTake && current.primaryActionLabel
-              ? current.primaryActionLabel
-              : workPrimaryActionLabel(current),
-          icon: ExternalLink,
-          href: current.primaryActionHref ?? current.smartLinkPath,
-        },
-      ]}
-      menuItems={[
-        ...convertToCommonDropdownItems(getContextMenuItems(current)),
-        ...shareMenu,
-      ]}
-      onClose={onClose}
-      searchable
-      searchPlaceholder='Search actions'
-      searchMode='recursive'
-    />
+    <div className='flex items-center gap-0.5'>
+      <DrawerHeaderActions
+        primaryActions={[
+          {
+            id: 'open-full-view',
+            label:
+              isTake && current.primaryActionLabel
+                ? current.primaryActionLabel
+                : workPrimaryActionLabel(current),
+            icon: ExternalLink,
+            href: current.primaryActionHref ?? current.smartLinkPath,
+          },
+        ]}
+        menuItems={convertToCommonDropdownItems(getContextMenuItems(current))}
+        searchable
+        searchPlaceholder='Search actions'
+        searchMode='recursive'
+      />
+      <IconButton
+        variant='ghost'
+        size='sm'
+        ariaLabel='Close'
+        onClick={onClose}
+        className='lg:hidden'
+        data-testid='drawer-header-close'
+      >
+        <X aria-hidden='true' />
+      </IconButton>
+    </div>
   ) : null;
 
   return (
@@ -2479,9 +2451,13 @@ function AssetDrawer({
                   initialShare={current.share}
                   access={{
                     reset: {
-                      open: resetFor === current.id,
+                      open: open && selected && selection.action === 'reset',
                       onOpenChange: next =>
-                        setResetFor(next ? current.id : null),
+                        setSelection({
+                          objectId: current.id,
+                          tab: activeTab,
+                          action: next ? 'reset' : undefined,
+                        }),
                     },
                     disabled: !profileId || savingVisibility.has(current.id),
                     onValueChange: value =>
@@ -2695,10 +2671,6 @@ function AssetDrawer({
                             />
                           </>
                         )}
-                        <MetadataRow
-                          label='Page Action'
-                          value={presentation.primaryVisitorAction}
-                        />
                         {/* field-once-ok: row and Destinations section are exclusive */}
                         {showDestinationsSection ? null : (
                           <MetadataRow
@@ -3210,19 +3182,27 @@ export function LibrarySurface({
     setPills([]);
   }
 
-  function openAsset(id: string) {
-    if (!drawerOpen) {
-      const opener = document.activeElement;
-      inspectorOpenerRef.current =
-        opener instanceof HTMLElement && opener !== document.body
-          ? opener
-          : null;
-    }
-    setSelectedId(id);
-    setDrawerOpen(true);
-  }
+  const [selection, setSelection] = useState<InspectorSelection>({
+    objectId: null,
+    tab: 'overview',
+  });
+  const openAsset = useCallback(
+    (id: string) => {
+      if (!drawerOpen) {
+        const opener = document.activeElement;
+        inspectorOpenerRef.current =
+          opener instanceof HTMLElement && opener !== document.body
+            ? opener
+            : null;
+      }
+      setSelectedId(id);
+      setDrawerOpen(true);
+    },
+    [drawerOpen]
+  );
 
   const closeAssetDrawer = useCallback(() => {
+    setSelection(previous => ({ ...previous, action: undefined }));
     setDrawerOpen(false);
     const opener = inspectorOpenerRef.current;
     if (opener?.isConnected) opener.focus({ preventScroll: true });
@@ -3468,6 +3448,13 @@ export function LibrarySurface({
     [router, founderChatMode]
   );
 
+  const openShareAction = useCallback(
+    (objectId: string, action: 'files' | 'reset') => {
+      openAsset(objectId);
+      setSelection({ objectId, tab: 'overview', action });
+    },
+    [openAsset]
+  );
   const getContextMenuItems = useCallback<LibraryContextMenuBuilder>(
     asset =>
       libraryEntityActionsToContextMenuItems(
@@ -3476,6 +3463,12 @@ export function LibrarySurface({
           profileId,
           isPreviewPlaying: playingPreviewId === asset.id,
           isApprovalSaving: approvalSavingIds.has(asset.id),
+          onShareFiles: artistHandle
+            ? () => openShareAction(asset.id, 'files')
+            : undefined,
+          onResetAccess: artistHandle
+            ? () => openShareAction(asset.id, 'reset')
+            : undefined,
           profileVisibility: {
             value: asset.profileVisibility,
             isSaving: savingVisibilityIds.has(asset.id),
@@ -3493,6 +3486,8 @@ export function LibrarySurface({
       ),
     [
       approvalSavingIds,
+      artistHandle,
+      openShareAction,
       handleAskJovie,
       handleApprovalStatusChange,
       handleLifecycleChange,
@@ -3675,6 +3670,8 @@ export function LibrarySurface({
     () => (
       <MediaViewer.LibraryMediaViewerScope value={mediaViewer.open}>
         <AssetDrawer
+          selection={selection}
+          setSelection={setSelection}
           asset={selectedAsset}
           open={drawerOpen}
           onClose={closeAssetDrawer}
@@ -3727,6 +3724,7 @@ export function LibrarySurface({
       profileId,
       relationships,
       selectedAsset,
+      selection,
       workLaunches,
     ]
   );

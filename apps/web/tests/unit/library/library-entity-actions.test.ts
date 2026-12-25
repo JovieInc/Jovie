@@ -260,20 +260,17 @@ describe('library entity actions', () => {
       destructive: false,
     });
 
-    expect(visibility?.children).toHaveLength(2);
-    expect(visibility?.children?.[0]).toMatchObject({
-      label: 'Private',
-      disabled: false,
-    });
-    expect(visibility?.children?.[1]).toMatchObject({
-      id: 'profile-visibility:visible',
-      label: 'Public',
-      disabled: true,
-      disabledReason: 'Current link access',
-    });
-    await visibility?.children
-      ?.find(action => action.id === 'profile-visibility:hidden')
-      ?.onExecute?.();
+    expect(visibility?.children).toMatchObject([
+      { id: 'profile-visibility:hidden', label: 'Private', disabled: false },
+      {
+        id: 'profile-visibility:visible',
+        label: 'Public',
+        disabled: false,
+        disabledReason: undefined,
+        onExecute: undefined,
+      },
+    ]);
+    await visibility?.children?.[0].onExecute?.();
     expect(onChange).toHaveBeenCalledWith(asset, 'hidden');
   });
 
@@ -446,6 +443,10 @@ describe('library entity actions', () => {
       ?.find(action => action.id === 'copy-title')
       ?.onExecute?.();
     const approval = actions.find(action => action.id === 'approval-status');
+    expect(
+      approval?.children?.find(action => action.id === 'approval-status:draft')
+        ?.onExecute
+    ).toBeUndefined();
     await approval?.children
       ?.find(action => action.id === 'approval-status:approved')
       ?.onExecute?.();

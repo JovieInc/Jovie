@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { LIBRARY_VIEW_MODE_STORAGE_KEY } from '@/app/app/(shell)/library/library-grid-preferences';
@@ -70,4 +70,55 @@ it('keeps an actionable approval editor when a released song is still a draft', 
   expect(approval).toBeEnabled();
   await user.click(approval);
   expect(await screen.findByText('Approved', { exact: true })).toBeVisible();
+});
+
+it('marks the current Link and Status without dimming or resaving them', async ({
+  onTestFinished,
+}) => {
+  window.localStorage.setItem(LIBRARY_VIEW_MODE_STORAGE_KEY, 'list');
+  onTestFinished(() =>
+    window.localStorage.removeItem(LIBRARY_VIEW_MODE_STORAGE_KEY)
+  );
+  const user = userEvent.setup();
+  renderLibrary(
+    [
+      buildAsset({
+        approvalStatus: 'draft',
+        profileVisibility: 'hidden',
+        share: {
+          assetId: 'release-1',
+          visibility: 'private',
+          shareSlug: 'night',
+          accessToken: 'fixture',
+          shareUrl: '/p/fixture',
+          tokenRevokedAt: null,
+        },
+      }),
+    ],
+    { profileId: 'profile-1', artistHandle: 'artist' }
+  );
+  const actions = within(screen.getByTestId('library-row-actions-release-1'));
+  for (const [label, choice] of [
+    ['Link', 'Private'],
+    ['Status', 'Draft'],
+  ] as const) {
+    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    expect(
+      screen
+        .getAllByRole('menuitem')
+        .slice(-2)
+        .map(item => item.textContent)
+    ).toEqual(['Reset Access', 'Archive']);
+    await user.hover(screen.getByRole('menuitem', { name: label }));
+    const current = await screen.findByRole('menuitem', {
+      name: new RegExp(choice + '$'),
+    });
+
+    expect(current).toHaveAccessibleName(
+      new RegExp('^selected\\s*' + choice + '$')
+    );
+    expect(current).not.toHaveAttribute('data-disabled');
+    expect(current.textContent).toBe(choice);
+    fireEvent.click(current);
+  }
 });

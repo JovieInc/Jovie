@@ -1472,7 +1472,7 @@ describe('LibrarySurface', () => {
     expect(
       block.getByText('Only people you send it to can open it.')
     ).toBeInTheDocument();
-    expect(presentation.getByText('Listen')).toBeInTheDocument();
+    expect(presentation.queryByText('Page Action')).toBeNull();
     // Destinations render once, as their own section, not also as a row.
     expect(presentation.queryByText('Destinations')).not.toBeInTheDocument();
     expect(drawer.getAllByText('Destinations')).toHaveLength(1);
@@ -1652,12 +1652,18 @@ describe('LibrarySurface', () => {
       drawer.getByTestId('library-asset-share-url-release-a')
     ).toHaveTextContent('jov.ie/tim/take-me-over');
     await user.click(drawer.getByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Share Files' }));
-
-    expect(drawer.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
-      'aria-selected',
-      'true'
+    const menu = screen.getAllByRole('menuitem').map(item => item.textContent);
+    expect(menu.slice(-2)).toEqual(['Reset Access', 'Archive']);
+    expect(menu).not.toContain('Close');
+    expect(menu).not.toContain('Share Files');
+    await user.hover(screen.getByRole('menuitem', { name: 'Share' }));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Share Files' })
     );
+
+    expect(
+      await drawer.findByRole('tab', { name: 'Overview' })
+    ).toHaveAttribute('aria-selected', 'true');
     expect(drawer.getByTestId('work-private-share')).toHaveTextContent(
       'Share Files'
     );
@@ -1710,8 +1716,8 @@ describe('LibrarySurface', () => {
 
     const close = screen.getByTestId('drawer-header-close');
     expect(close).toHaveAttribute('aria-label', 'Close');
-    // Desktop keeps Esc and the overflow menu; the X is for the sheet.
-    expect(close.className).toContain('lg:hidden'); // via the shared header
+    // The sheet keeps its visible close button alongside the menu.
+    expect(close.className).toContain('lg:hidden');
     fireEvent.click(close);
     expect(screen.getByTestId('library-asset-drawer')).toHaveAttribute(
       'aria-hidden',
