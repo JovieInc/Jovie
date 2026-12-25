@@ -3030,11 +3030,16 @@ export async function runStructural(opts = {}) {
   // open PR's merged-tree guard red for ~53h while main's own push stayed
   // green (JOV-13095). On landing events run the full lists too, so the
   // break reds main/merge-group, not PRs on stale heads (JOV-16231).
-  const landingEvent = event === 'push' || event === 'merge_group';
+  // The merged PR rows must select the queue's full lists even on web-only diffs.
+  const fullScriptContracts =
+    event === 'push' ||
+    event === 'merge_group' ||
+    (event === 'pull_request' &&
+      process.env.CI_FAST_ONLY_STRUCTURAL === 'true');
   const dependentScriptTests =
     selected.has('operations') || !changed?.length
       ? []
-      : landingEvent
+      : fullScriptContracts
         ? SCRIPT_CONTRACT_NODE_TESTS
         : testsAffectedBy(SCRIPT_CONTRACT_NODE_TESTS, changed, REPO_ROOT);
   const allParts = [
@@ -3068,7 +3073,7 @@ export async function runStructural(opts = {}) {
     // The vitest half of the script contracts (workspace-scripts project:
     // wall-clock ratchet, copy inventory, ...) is otherwise operations-only.
     // Reuse the same command operations runs; operations still runs it once.
-    ...(landingEvent && !selected.has('operations')
+    ...(fullScriptContracts && !selected.has('operations')
       ? [SCRIPT_CONTRACT_VITEST_COMMAND]
       : []),
     ...(selected.has('operations') ? operationsParts : []),

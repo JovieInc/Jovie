@@ -12,6 +12,31 @@ const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
 describe('structural command receipts', () => {
   afterEach(() => vi.unstubAllEnvs());
 
+  it('matches queue commands on each merged web-only PR shard', async () => {
+    vi.stubEnv('CI_PRODUCT_LANES', 'web');
+    vi.stubEnv('CI_FAST_SKIP_STRUCTURAL', 'false');
+    vi.stubEnv('CI_FAST_ONLY_STRUCTURAL', 'true');
+    async function commands(event, shard) {
+      vi.stubEnv('GITHUB_EVENT_NAME', event);
+      vi.stubEnv('CI_FAST_STRUCTURAL_SHARD', shard);
+      vi.stubEnv('CI_FAST_STRUCTURAL_LANES', 'skip');
+      vi.stubEnv('CI_FAST_STRUCTURAL_PYTEST', 'skip');
+      vi.stubEnv('CI_FAST_STRUCTURAL_WEB', 'skip');
+      const execute = vi.fn().mockReturnValue({ code: 0, output: '' });
+      const result = await runStructural({
+        changedFileList: ['apps/web/app/page.tsx'],
+        execute,
+      });
+      expect(result.code).toBe(0);
+      return execute.mock.calls.map(([command]) => command).sort();
+    }
+    for (const shard of ['1/3', '2/3', '3/3']) {
+      const queued = await commands('merge_group', shard);
+      expect(queued.length).toBeGreaterThan(0);
+      expect(await commands('pull_request', shard)).toEqual(queued);
+    }
+  });
+
   it.each(['success', 'failure', 'external-stop'])(
     'retains a digest-only complete structural inventory: %s',
     async scenario => {
