@@ -35,18 +35,25 @@ export function CompactArtistIdentity({
     );
     if (!bar || !scroller || !title) return;
     let previous = -1;
+    let start = 0;
+    let height = 1;
     const update = () => {
-      const box = title.getBoundingClientRect();
-      const progress =
-        (bar.getBoundingClientRect().bottom - box.top) /
-        Math.max(1, box.height);
+      const progress = (scroller.scrollTop - start) / height;
       const opacity = Math.min(1, Math.max(0, progress));
       if (opacity === previous) return;
       previous = opacity;
       bar.style.setProperty('--profile-compact-opacity', String(opacity));
     };
-    update();
-    const observer = new ResizeObserver(update);
+    // Read geometry only on mount or resize. Scrolling only changes opacity.
+    const measure = () => {
+      const box = title.getBoundingClientRect();
+      start = box.top + scroller.scrollTop - bar.getBoundingClientRect().bottom;
+      height = Math.max(1, box.height);
+      update();
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
     observer.observe(scroller);
     observer.observe(title);
     scroller.addEventListener('scroll', update, { passive: true });
