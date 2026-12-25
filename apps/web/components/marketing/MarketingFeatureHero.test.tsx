@@ -192,12 +192,12 @@ describe('MarketingFeatureHero', () => {
     for (const [id, narrow, wide] of panels) {
       const narrowRule = narrowCss.match(
         new RegExp(
-          `data-hero-media='${id}'\\]\\s*\\{\\s*min-height:\\s*([^;]+);`
+          `data-hero-media="${id}"\\]\\s*\\{\\s*min-height:\\s*([^;]+);`
         )
       );
       const wideRule = desktop.match(
         new RegExp(
-          `data-hero-media='${id}'\\]\\s*\\{\\s*min-height:\\s*([^;]+);`
+          `data-hero-media="${id}"\\]\\s*\\{\\s*min-height:\\s*([^;]+);`
         )
       );
       expect(narrowRule?.[1], `${id} narrow reserved height`).toBe(narrow);
