@@ -107,22 +107,15 @@ export function ProfileFeaturedShelf({
             {formatShelfReleaseMeta(release.releaseType, release.releaseDate)}
           </p>
         </div>
-        {renderMode === 'preview' ? (
-          <span
-            className='profile-featured-shelf-listen'
-            data-testid='profile-featured-shelf-listen'
-          >
-            Listen
-          </span>
-        ) : (
-          <Link
-            href={href}
-            className='profile-featured-shelf-listen'
-            data-testid='profile-featured-shelf-listen'
-          >
-            Listen
-          </Link>
-        )}
+        <Link
+          href={href}
+          prefetch={renderMode === 'preview' ? false : null}
+          aria-label={renderMode === 'preview' ? 'Listen now' : undefined}
+          className='profile-featured-shelf-listen'
+          data-testid='profile-featured-shelf-listen'
+        >
+          Listen
+        </Link>
       </div>
     </section>
   );

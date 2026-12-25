@@ -57,6 +57,7 @@ export interface ProfileTabPanesProps {
   /** Content tabs in strip order, Home excluded (e.g. listen, tour, about). */
   readonly tabs: readonly ProfileContentTab[];
   readonly hasHome?: boolean;
+  readonly footer?: ReactNode;
   /** The URL's tab; 'profile' and the first content tab share pane 0. */
   readonly activeTab: ProfilePrimaryTab;
   readonly onTabChange: (tab: ProfilePrimaryTab) => void;
@@ -82,6 +83,7 @@ function TabBarSlot({
 export function ProfileTabPanes({
   tabs,
   hasHome = true,
+  footer,
   activeTab,
   onTabChange,
   renderTabBar,
@@ -438,7 +440,7 @@ export function ProfileTabPanes({
         // header and keep adjacent panes aligned under the sticky tabs.
         className={
           hasHome
-            ? 'relative min-h-full min-w-0 shrink-0 touch-pan-y'
+            ? 'relative min-w-0 shrink-0 touch-pan-y max-md:min-h-full'
             : 'relative min-w-0 touch-pan-y'
         }
         data-testid='profile-tab-panes'
@@ -489,6 +491,7 @@ export function ProfileTabPanes({
             );
           })}
         </div>
+        {footer}
       </div>
     </>
   );

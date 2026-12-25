@@ -363,16 +363,12 @@ export function ProfileCompactSurface({
     drawerOpen: isDrawerOverlayActive,
     drawerView,
   });
-  const activePrimaryTab =
-    !allowFanCapture && requestedPrimaryTab === 'subscribe'
-      ? 'profile'
-      : requestedPrimaryTab;
   const hasTourDates = tourDates.length > 0;
   const offeredPrimaryTab =
-    (!allowFanCapture && activePrimaryTab === 'subscribe') ||
-    (activePrimaryTab === 'tour' && !hasTourDates)
+    (!allowFanCapture && requestedPrimaryTab === 'subscribe') ||
+    (requestedPrimaryTab === 'tour' && !hasTourDates)
       ? 'profile'
-      : activePrimaryTab;
+      : requestedPrimaryTab;
   const isPhone = useBreakpointDown('md');
   const hasCatalogReleases = releases.length > 0 || Boolean(latestRelease);
   const activeVisiblePrimaryTab =
@@ -713,6 +709,15 @@ export function ProfileCompactSurface({
       />
     );
   };
+  const creditInPane = usesPanes && !proofClaimCta;
+  const credit =
+    renderMode === 'preview' ? null : (
+      <ProfileCompactCredit
+        artistHandle={artist.handle}
+        proofClaimCta={proofClaimCta}
+        hideJovieBranding={hideJovieBranding}
+      />
+    );
   const homeRail = (
     <ProfileHomeRail
       artist={artist}
@@ -904,6 +909,7 @@ export function ProfileCompactSurface({
               <ProfileTabPanes
                 tabs={contentTabs}
                 hasHome={hasHome}
+                footer={creditInPane && credit}
                 activeTab={activeVisiblePrimaryTab}
                 onTabChange={handleTabSelect}
                 renderTabBar={renderTabBar}
@@ -925,13 +931,7 @@ export function ProfileCompactSurface({
                     )}
               </>
             )}
-            {renderMode === 'preview' ? null : (
-              <ProfileCompactCredit
-                artistHandle={artist.handle}
-                proofClaimCta={proofClaimCta}
-                hideJovieBranding={hideJovieBranding}
-              />
-            )}
+            {!creditInPane && credit}
           </div>
         </div>
       </div>
