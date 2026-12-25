@@ -63,17 +63,25 @@ export async function POST(request: NextRequest) {
   const id = token.split('.')[0];
   if (!z.string().uuid().safeParse(id).success) return reply('invalid');
   try {
+    const {
+      id: subscriptionId,
+      creatorProfileId,
+      channel,
+      unsubscribedAt,
+      confirmationToken,
+      confirmedAt,
+    } = notificationSubscriptions;
     const match = and(
-      eq(notificationSubscriptions.id, id),
-      eq(notificationSubscriptions.creatorProfileId, artist),
-      eq(notificationSubscriptions.channel, 'email'),
-      isNull(notificationSubscriptions.unsubscribedAt)
+      eq(subscriptionId, id),
+      eq(creatorProfileId, artist),
+      eq(channel, 'email'),
+      isNull(unsubscribedAt)
     );
     const [row] = await db
       .select({
-        key: notificationSubscriptions.confirmationToken,
+        key: confirmationToken,
         email: notificationSubscriptions.email,
-        confirmedAt: notificationSubscriptions.confirmedAt,
+        confirmedAt,
       })
       .from(notificationSubscriptions)
       .where(match)
@@ -104,11 +112,11 @@ export async function POST(request: NextRequest) {
         and(
           match,
           eq(notificationSubscriptions.email, row.email),
-          eq(notificationSubscriptions.confirmationToken, row.key),
-          isNull(notificationSubscriptions.confirmedAt)
+          eq(confirmationToken, row.key),
+          isNull(confirmedAt)
         )
       )
-      .returning({ id: notificationSubscriptions.id });
+      .returning({ id: subscriptionId });
     if (updated) {
       const ua = request.headers.get('user-agent') ?? '';
       await recordFunnelStep({
@@ -126,7 +134,7 @@ export async function POST(request: NextRequest) {
       refreshAudience(artist);
     } else {
       const [current] = await db
-        .select({ confirmedAt: notificationSubscriptions.confirmedAt })
+        .select({ confirmedAt })
         .from(notificationSubscriptions)
         .where(match)
         .limit(1);
