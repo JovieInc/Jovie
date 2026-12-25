@@ -501,7 +501,7 @@ function ContactDetailPanel({
                 .map(humanize)
                 .join(', ') || 'none'}
             </p>
-            <p className='text-2xs text-tertiary-token'>
+            <p className='text-pretty text-2xs text-tertiary-token'>
               Stale is a freshness warning and may overlap review decisions.
             </p>
           </DrawerSection>
