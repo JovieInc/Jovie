@@ -3855,6 +3855,7 @@ jobs:
                   tests/e2e/storybook-desktop-update-control.spec.ts \
                   tests/e2e/storybook-dsp-details.spec.ts \
                   tests/e2e/storybook-smart-link-reachability.spec.ts \
+                  tests/e2e/storybook-teleprompter-dock.spec.ts \
                   --config=playwright.config.storybook.ts --project=chromium --reporter=line \
                   --workers=2 --shard="$STORYBOOK_SHARD/6"
               exit 0
