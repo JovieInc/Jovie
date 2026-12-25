@@ -130,7 +130,12 @@ export function OnboardingWhoStep({
 
   // The step is this one field, so typing works the moment it opens.
   useEffect(() => {
-    fieldRef.current?.focus({ preventScroll: true });
+    const field = fieldRef.current;
+    if (!field) return;
+    // A paste into the server-rendered field predates React's onChange.
+    // Adopt it before a re-render restores the initial query.
+    setQuery(field.value);
+    field.focus({ preventScroll: true });
   }, []);
 
   const isSearching =

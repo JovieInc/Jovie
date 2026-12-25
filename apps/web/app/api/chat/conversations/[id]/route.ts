@@ -15,7 +15,6 @@ import {
 import { db } from '@/lib/db';
 import { chatConversations } from '@/lib/db/schema/chat';
 import { captureError } from '@/lib/error-tracking';
-import { logger } from '@/lib/utils/logger';
 import { getSessionErrorResponse } from '../../session-error-response';
 
 export const runtime = 'nodejs';
@@ -111,8 +110,6 @@ export async function GET(req: Request, { params }: RouteParams) {
       { status: 200, headers: NO_STORE_HEADERS }
     );
   } catch (error) {
-    logger.error('Error fetching conversation:', error);
-
     const sessionErrorResponse = getSessionErrorResponse(
       error,
       NO_STORE_HEADERS
@@ -201,8 +198,6 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       { status: 200, headers: NO_STORE_HEADERS }
     );
   } catch (error) {
-    logger.error('Error updating conversation:', error);
-
     const sessionErrorResponse = getSessionErrorResponse(
       error,
       NO_STORE_HEADERS
@@ -264,8 +259,6 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
       { status: 200, headers: NO_STORE_HEADERS }
     );
   } catch (error) {
-    logger.error('Error deleting conversation:', error);
-
     const sessionErrorResponse = getSessionErrorResponse(
       error,
       NO_STORE_HEADERS

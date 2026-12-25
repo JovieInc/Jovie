@@ -1,6 +1,7 @@
 import { and, eq, gte } from 'drizzle-orm';
 import type { NextRequest } from 'next/server';
 import type { ZodType } from 'zod';
+import { fanNameQuery } from '@/lib/audience/fan-identity';
 import { db } from '@/lib/db';
 import { notificationSubscriptions } from '@/lib/db/schema/analytics';
 import { captureError } from '@/lib/error-tracking';
@@ -132,6 +133,8 @@ export async function handleSubscriberFieldUpdate(
       );
     }
 
+    if (fieldValues.name)
+      await db.execute(fanNameQuery(artist_id, email, fieldValues.name));
     return createNotificationJsonResponse(
       { success: true },
       200,
