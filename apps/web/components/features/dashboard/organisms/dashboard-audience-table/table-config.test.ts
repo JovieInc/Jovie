@@ -15,8 +15,8 @@ describe('audience column priority', () => {
       'city',
       'activity',
       'alerts',
-      'last',
       'action',
+      'last',
     ]);
     expect(
       AUDIENCE_COLUMN_SPECS.find(column => column.id === 'fan')?.priority

@@ -103,7 +103,14 @@ describe('person fields', () => {
         label: 'x',
         eventType: 'subscription_created',
       })
-    ).toBe('Subscribed');
+    ).toBe('Joined your list');
+    expect(
+      describeAudienceLastAction({
+        label: 'Tour',
+        eventType: 'tour_date_checked_out',
+        objectLabel: 'London, 14 Feb',
+      })
+    ).toBe('Opened tickets for London, Feb 14');
     expect(describeAudienceLastAction({ label: 'played on Spotify' })).toBe(
       null
     );

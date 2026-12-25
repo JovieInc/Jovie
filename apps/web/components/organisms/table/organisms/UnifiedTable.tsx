@@ -420,7 +420,17 @@ function HiddenHeaderSortStatus({
 }
 
 /**
- * Virtualized TanStack grid. The optional content above the table belongs
+ * UnifiedTable - TanStack Table wrapper with virtualization and atomic design
+ *
+ * Features:
+ * - TanStack Table integration for powerful table features
+ * - TanStack Virtual for performance with large datasets
+ * - Loading skeletons with no layout shift
+ * - Row selection, sorting, filtering
+ * - Perfect vertical alignment
+ * - Linear.app-inspired design
+ *
+ * The optional content above the table belongs
  * inside the scroll root, so just the original column headings stick. Its
  * measured height also offsets keyboard navigation and virtual row padding.
  */

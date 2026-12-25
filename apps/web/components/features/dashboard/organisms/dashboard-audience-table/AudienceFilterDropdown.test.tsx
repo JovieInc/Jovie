@@ -23,7 +23,8 @@ function renderDropdown(filters: AudienceFilters, dir?: 'rtl') {
 
 async function openSegments(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Filter' }));
-  await user.click(await screen.findByRole('menuitem', { name: /Segments/ }));
+  expect(await screen.findAllByRole('menuitemcheckbox')).toHaveLength(6);
+  expect(screen.queryByRole('searchbox')).toBeNull();
 }
 
 describe('AudienceFilterDropdown certificate', () => {

@@ -20,7 +20,10 @@ describe('AudienceMobileCard', () => {
       />
     );
     const avatar = screen.getByText('JR', { exact: true }).parentElement;
-    expect(avatar).toHaveClass(AVATAR_PERSON_RADIUS_CLASSNAME, 'h-10', 'w-10');
+    expect(avatar).toHaveClass(
+      AVATAR_PERSON_RADIUS_CLASSNAME,
+      'audience-phone-face'
+    );
     expect(avatar).toHaveAttribute('aria-hidden', 'true');
 
     await user.click(
@@ -91,7 +94,10 @@ describe('AudienceMobileCard', () => {
       screen.queryByRole('button', { name: /copy contact/i })
     ).not.toBeInTheDocument();
     const avatar = screen.getByText('◯', { exact: true }).parentElement;
-    expect(avatar).toHaveClass(AVATAR_PERSON_RADIUS_CLASSNAME, 'h-10', 'w-10');
+    expect(avatar).toHaveClass(
+      AVATAR_PERSON_RADIUS_CLASSNAME,
+      'audience-phone-face'
+    );
     expect(avatar).toHaveAttribute('aria-hidden', 'true');
 
     await user.click(screen.getByRole('button', { name: /view details/i }));

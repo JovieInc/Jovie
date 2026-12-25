@@ -1,17 +1,14 @@
 'use client';
 
 import { AVATAR_PERSON_RADIUS_CLASSNAME, Button, PlainButton } from '@jovie/ui';
+import { Copy } from 'lucide-react';
 import React, { useCallback } from 'react';
-import { Icon } from '@/components/atoms/Icon';
 import { TruncatedText } from '@/components/atoms/TruncatedText';
+import { AudienceLastCell } from '@/components/features/dashboard/organisms/dashboard-audience-table/cells/AudienceLastCell';
 import {
   getMonogramInitials,
   getMonogramTone,
 } from '@/components/features/dashboard/organisms/dashboard-audience-table/cells/initials';
-import {
-  isSsrNowMs,
-  useNowMs,
-} from '@/components/features/dashboard/organisms/dashboard-audience-table/cells/NowMsContext';
 import {
   canMessageAudienceMember,
   getAudienceDisplayName,
@@ -19,7 +16,7 @@ import {
 } from '@/components/features/dashboard/organisms/dashboard-audience-table/row-contract';
 import { describeAudienceLastAction } from '@/lib/audience/overview';
 import { cn } from '@/lib/utils';
-import { formatTimeAgo } from '@/lib/utils/audience';
+
 import type { AudienceMember } from '@/types';
 
 export interface AudienceMobileCardProps {
@@ -46,15 +43,10 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
   onTap,
   onAction,
 }: AudienceMobileCardProps) {
-  const nowMs = useNowMs();
   const isAnonymous = isAudienceMemberAnonymous(member);
   const displayName = getAudienceDisplayName(member);
   const monogram = isAnonymous ? '◯' : getMonogramInitials(displayName);
-  const tone = isAnonymous
-    ? 'bg-surface-0 text-tertiary-token'
-    : getMonogramTone(displayName);
-
-  const isSsr = isSsrNowMs(nowMs);
+  const tone = getMonogramTone(displayName);
   const canCopyContact = Boolean(onAction) && canMessageAudienceMember(member);
 
   const handleCardClick = useCallback(() => onTap(member), [member, onTap]);
@@ -71,8 +63,8 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
   return (
     <div
       className={cn(
-        'relative flex w-full items-stretch gap-3 px-4 py-3 transition-[background-color,color] duration-subtle',
-        isSelected ? 'bg-surface-0' : 'active:bg-surface-0'
+        'relative flex h-13 w-full items-center gap-3 px-5 transition-[background-color,color] duration-subtle',
+        isSelected ? 'audience-current' : 'active:bg-surface-0'
       )}
     >
       {/* Stretched tap target — absolutely positioned behind the content so
@@ -86,7 +78,7 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
 
       <div
         className={cn(
-          'pointer-events-none relative z-0 flex h-10 w-10 shrink-0 items-center justify-center text-xs font-semibold tabular-nums self-center',
+          'pointer-events-none relative z-0 flex audience-phone-face size-8.5 shrink-0 items-center justify-center text-xs font-semibold tabular-nums self-center',
           AVATAR_PERSON_RADIUS_CLASSNAME,
           tone
         )}
@@ -103,36 +95,27 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
           >
             {displayName}
           </TruncatedText>
-          <span className='shrink-0 text-2xs text-tertiary-token tabular-nums'>
-            {member.lastSeenAt && !isSsr
-              ? formatTimeAgo(member.lastSeenAt)
-              : '—'}
-          </span>
         </div>
         <div className='flex items-center justify-between gap-2'>
           <span className='truncate text-app text-secondary-token'>
             {describeAudienceLastAction(member.latestActions[0])}
           </span>
-          {canCopyContact ? (
-            <Button
-              type='button'
-              variant='secondary'
-              size='sm'
-              onClick={handleActionClick}
-              aria-label={`Copy contact for ${displayName}`}
-              className='pointer-events-auto relative z-10 min-h-11 min-w-22 px-3 text-xs'
-            >
-              Copy Contact
-            </Button>
-          ) : null}
         </div>
       </div>
+      {canCopyContact ? (
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon-sm'
+          onClick={handleActionClick}
+          aria-label={`Copy contact for ${displayName}`}
+          className='relative z-10'
+        >
+          <Copy aria-hidden='true' />
+        </Button>
+      ) : null}
 
-      <Icon
-        name='ChevronRight'
-        className='pointer-events-none relative z-0 size-4 text-quaternary-token self-center shrink-0'
-        aria-hidden='true'
-      />
+      <AudienceLastCell member={member} lastSeenAt={member.lastSeenAt} />
     </div>
   );
 });

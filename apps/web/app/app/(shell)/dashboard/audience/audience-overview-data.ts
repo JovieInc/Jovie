@@ -11,71 +11,89 @@ import { audienceMembers } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { readWithAudienceColumns } from './audience-columns';
-import { type AudienceView, buildSegmentFilter } from './audience-data';
+import {
+  type AudienceMemberColumnAvailability,
+  type AudienceView,
+  buildSegmentFilter,
+} from './audience-data';
 
 // Group older visits into a single opening bucket per type. All counts and
 // daily points come from one snapshot, including the first day in full.
-export async function getAudienceOverviewData({
-  userId,
-  profileId,
-  nowMs,
-  view,
-  segments,
-}: {
-  userId: string;
-  profileId: string;
-  nowMs: number;
-  view: AudienceView;
-  segments: string[];
-}) {
-  const today = new Date(nowMs);
-  today.setUTCHours(0, 0, 0, 0);
-  const start = new Date(
-    today.getTime() - (AUDIENCE_GROWTH_DAYS - 1) * 86400000
+const MS_PER_DAY = 86_400_000;
+
+async function fetchAudienceOverviewCounts(
+  userId: string,
+  profileId: string,
+  nowMs: number,
+  segments: string[],
+  columns: AudienceMemberColumnAvailability
+) {
+  const growthSince = new Date(nowMs - (AUDIENCE_GROWTH_DAYS - 1) * MS_PER_DAY);
+  growthSince.setUTCHours(0, 0, 0, 0);
+
+  return withDbSessionTx(
+    async (tx, appUserId) => {
+      const ownership = appUserId
+        ? appUserIdFilter(appUserId)
+        : drizzleSql<boolean>`true`;
+      const scope = and(
+        ownership,
+        eq(audienceMembers.creatorProfileId, profileId),
+        buildSegmentFilter(segments, columns)
+      );
+      const dayExpr = drizzleSql<
+        string | null
+      >`case when ${audienceMembers.firstSeenAt} >= ${growthSince.toISOString()} then to_char(${audienceMembers.firstSeenAt} at time zone 'UTC', 'YYYY-MM-DD') end`;
+      return tx
+        .select({
+          type: audienceMembers.type,
+          day: dayExpr,
+          count: drizzleSql<number>`count(*)`.mapWith(Number),
+        })
+        .from(audienceMembers)
+        .innerJoin(
+          creatorProfiles,
+          eq(audienceMembers.creatorProfileId, creatorProfiles.id)
+        )
+        .innerJoin(users, eq(creatorProfiles.userId, users.id))
+        .where(scope)
+        .groupBy(audienceMembers.type, drizzleSql`2`);
+    },
+    { clerkUserId: userId }
   );
+}
+
+export async function getAudienceOverviewData(params: {
+  readonly userId: string;
+  readonly profileId: string;
+  readonly nowMs: number;
+  readonly view: AudienceView;
+  readonly segments: string[];
+}) {
+  const { userId, profileId, nowMs } = params;
+  const dayKey = new Date(nowMs).toISOString().slice(0, 10);
   const buckets = await unstable_cache(
     () =>
       readWithAudienceColumns(columns =>
-        withDbSessionTx(
-          async (tx, appUserId) => {
-            const day = drizzleSql<
-              string | null
-            >`case when ${audienceMembers.firstSeenAt} >= ${start.toISOString()} then to_char(${audienceMembers.firstSeenAt} at time zone 'UTC','YYYY-MM-DD') end`;
-            return tx
-              .select({
-                type: audienceMembers.type,
-                day,
-                count: drizzleSql<number>`count(*)`.mapWith(Number),
-              })
-              .from(audienceMembers)
-              .innerJoin(
-                creatorProfiles,
-                eq(audienceMembers.creatorProfileId, creatorProfiles.id)
-              )
-              .innerJoin(users, eq(creatorProfiles.userId, users.id))
-              .where(
-                and(
-                  appUserId ? appUserIdFilter(appUserId) : undefined,
-                  eq(audienceMembers.creatorProfileId, profileId),
-                  buildSegmentFilter(segments, columns)
-                )
-              )
-              .groupBy(audienceMembers.type, drizzleSql`2`);
-          },
-          { clerkUserId: userId }
+        fetchAudienceOverviewCounts(
+          userId,
+          profileId,
+          nowMs,
+          params.segments,
+          columns
         )
       ),
     [
       'audience-growth-v2',
       userId,
       profileId,
-      today.toISOString(),
-      segments.join(','),
+      dayKey,
+      params.segments.join(','),
     ],
     {
       revalidate: CACHE_TTL.MEDIUM,
       tags: [CACHE_TAGS.AUDIENCE_DATA, createAudienceDataTag(profileId)],
     }
   )();
-  return summarizeAudience(buckets, view, nowMs);
+  return summarizeAudience(buckets, params.view, nowMs);
 }

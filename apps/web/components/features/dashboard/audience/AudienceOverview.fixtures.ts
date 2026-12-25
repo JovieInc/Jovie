@@ -14,9 +14,8 @@ const PEOPLE: readonly [string, string, AudienceAction, number][] = [
     'Maja Ehrling',
     'Gothenburg',
     {
-      label: 'Tapped A Link',
-      platform: 'spotify',
-      eventType: 'link_clicked',
+      label: 'Saved Slow Weather',
+      eventType: 'date_saved',
       objectLabel: 'Slow Weather',
     },
     2,
@@ -108,7 +107,7 @@ const PEOPLE: readonly [string, string, AudienceAction, number][] = [
     'Tel Aviv',
     {
       label: 'Saved A Show',
-      eventType: 'link_clicked',
+      eventType: 'date_saved',
       objectLabel: 'Copenhagen, 3 Mar',
     },
     8_000,
@@ -247,7 +246,7 @@ export function makeAudienceOverview(
     baseline: peopleCount - recentPeopleCount,
     counts: {
       identified: peopleCount,
-      contacts: peopleCount,
+      contacts: Math.min(38, peopleCount),
       anonymous: anonymousCount,
       all: peopleCount + anonymousCount,
     },

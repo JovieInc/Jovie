@@ -68,6 +68,7 @@ export type AudienceMember = {
   ltvTicketSalesCents?: number;
   tags: string[];
   deviceType: string | null;
+  createdAt?: string | null;
   lastSeenAt: string | null;
   /** Denormalized from notification_subscriptions (JOV-1842). */
   hasActiveAlerts?: boolean;

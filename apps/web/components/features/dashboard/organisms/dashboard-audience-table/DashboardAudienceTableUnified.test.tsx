@@ -110,7 +110,7 @@ describe('DashboardAudienceTableUnified', () => {
         await screen.findByTestId('audience-member-header-card')
       ).toHaveTextContent('Jamie Rivera');
       fireEvent.click(screen.getByRole('button', { name: /^close$/i }));
-      expect(row).toHaveClass('bg-(--linear-row-selected)');
+      expect(row).toHaveClass('audience-current');
       expect(
         screen.getByRole('button', { name: /All People 1/ })
       ).toHaveAttribute('aria-pressed', 'true');
@@ -283,7 +283,7 @@ describe('DashboardAudienceTableUnified', () => {
       .filter(Boolean);
     expect(headerLabels).toEqual(
       expect.arrayContaining([
-        'Member',
+        'Name',
         'City',
         'Alerts',
         'Activity',

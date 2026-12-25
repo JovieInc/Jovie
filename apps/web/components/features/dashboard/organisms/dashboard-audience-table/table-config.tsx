@@ -73,16 +73,15 @@ export function buildAudienceMemberColumns(_mode: 'members' | 'subscribers') {
       id: 'select',
       header: 'Select',
       cell: SelectCell,
-      size: 40,
+      size: 20,
       enableSorting: false,
       meta: { minWidth: AUDIENCE_FIT.select, headerVisibility: 'sr-only' },
     }),
     memberColumnHelper.accessor('displayName', {
       id: 'fan',
-      header: 'Member',
+      header: 'Name',
       cell: ({ row }) => <AudienceFanCell member={row.original} />,
-      size: 9999,
-      minSize: 220,
+      size: 200,
       enableSorting: false,
       meta: { primary: true, minWidth: AUDIENCE_FIT.fan },
     }),
@@ -110,7 +109,7 @@ export function buildAudienceMemberColumns(_mode: 'members' | 'subscribers') {
           {describeAudienceLastAction(row.original.latestActions[0])}
         </span>
       ),
-      size: 240,
+      size: 9999,
       enableSorting: false,
       meta: {
         priority: 2,
@@ -135,25 +134,6 @@ export function buildAudienceMemberColumns(_mode: 'members' | 'subscribers') {
           ) : null,
       },
     }),
-    memberColumnHelper.accessor('lastSeenAt', {
-      id: 'last',
-      header: 'Last Seen',
-      cell: ({ row }) => (
-        <AudienceLastCell lastSeenAt={row.original.lastSeenAt} />
-      ),
-      size: 56,
-      enableSorting: true,
-      meta: {
-        priority: 2,
-        minWidth: AUDIENCE_FIT.last,
-        compact: member => (
-          <span className='inline-flex items-center'>
-            <span className='sr-only'>Last seen </span>
-            <AudienceLastCell lastSeenAt={member.lastSeenAt} />
-          </span>
-        ),
-      },
-    }),
     memberColumnHelper.display({
       id: 'action',
       header: () => <div className='text-right'>Action</div>,
@@ -166,6 +146,23 @@ export function buildAudienceMemberColumns(_mode: 'members' | 'subscribers') {
         hideWhenEmpty: true,
         hasValue: canMessageAudienceMember,
         actionVisibility: 'contextual',
+      },
+    }),
+    memberColumnHelper.accessor('lastSeenAt', {
+      id: 'last',
+      header: 'Last Seen',
+      cell: ({ row }) => <AudienceLastCell member={row.original} />,
+      size: 138,
+      enableSorting: true,
+      meta: {
+        priority: 2,
+        minWidth: AUDIENCE_FIT.last,
+        compact: member => (
+          <span className='inline-flex items-center'>
+            <span className='sr-only'>Last seen </span>
+            <AudienceLastCell lastSeenAt={member.lastSeenAt} />
+          </span>
+        ),
       },
     }),
   ] as Array<ColumnDef<AudienceMember, unknown>>;

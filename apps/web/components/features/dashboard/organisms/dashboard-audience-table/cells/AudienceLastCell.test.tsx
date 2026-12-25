@@ -18,10 +18,10 @@ function renderCell(lastSeenAt: string | null, dir?: 'rtl') {
 
 describe('AudienceLastCell certificate', () => {
   it.each([
-    [10_000, 'now'],
-    [5 * 60_000, '5m'],
-    [3 * 60 * 60_000, '3h'],
-    [4 * 24 * 60 * 60_000, '4d'],
+    [10_000, '0'],
+    [5 * 60_000, '5'],
+    [3 * 60 * 60_000, '3'],
+    [4 * 24 * 60 * 60_000, String(new Date(ago(4 * 86400000)).getDate())],
   ])('formats %ims ago as %s', async (ms, label) => {
     const { container } = renderCell(ago(ms));
     expect(await screen.findByText(label)).toBeInTheDocument();
@@ -45,15 +45,42 @@ describe('AudienceLastCell certificate', () => {
 
   it('renders inside an RTL document', async () => {
     const { container } = renderCell(ago(2 * 60 * 60_000), 'rtl');
-    expect(await screen.findByText('2h')).toBeInTheDocument();
+    expect(await screen.findByText('2')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
-  it('renders through the kit RelativeTimeCell (tabular tertiary text)', async () => {
-    renderCell(ago(5 * 60_000));
-    expect(await screen.findByText('5m')).toHaveClass(
-      'tabular-nums',
-      'text-tertiary-token'
+  it('uses exact visit counts and only the original referrer', () => {
+    const createdAt = ago(300000);
+    const member = {
+      createdAt,
+      lastSeenAt: createdAt,
+      visits: 17,
+      referrerHistory: [{ timestamp: ago(1), url: 'https://instagram.com' }],
+    };
+    const { rerender } = render(
+      <NowMsProvider>
+        <AudienceLastCell lastSeenAt={createdAt} member={member} />
+      </NowMsProvider>
     );
+    expect(screen.getByText('5').closest('time')).toHaveTextContent('5min');
+    expect(screen.getByRole('img', { name: '17 visits' })).toHaveAttribute(
+      'title',
+      '17 visits'
+    );
+    expect(screen.queryByLabelText(/First visit/)).toBeNull();
+    rerender(
+      <AudienceLastCell
+        lastSeenAt={createdAt}
+        member={{
+          ...member,
+          referrerHistory: [
+            { timestamp: createdAt, url: 'https://open.spotify.com' },
+          ],
+        }}
+      />
+    );
+    expect(
+      screen.getByLabelText(/First visit from spotify/)
+    ).toBeInTheDocument();
   });
 });

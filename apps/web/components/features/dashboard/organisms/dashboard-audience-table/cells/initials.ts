@@ -11,14 +11,12 @@ export function getMonogramInitials(name: string | null | undefined): string {
  * with state pills).
  */
 const MONOGRAM_PALETTE = [
-  'bg-surface-2 text-primary-token',
-  'bg-surface-2 text-secondary-token',
-  'bg-surface-1 text-secondary-token',
-  'bg-surface-0 text-tertiary-token',
-  'bg-indigo-900/50 text-indigo-100',
-  'bg-violet-900/50 text-violet-100',
-  'bg-blue-900/50 text-blue-100',
-  'bg-teal-900/50 text-teal-100',
+  '[--face:#3a4a5c]',
+  '[--face:#54405c]',
+  '[--face:#3b4f4a]',
+  '[--face:#5a4650]',
+  '[--face:#444a66]',
+  '[--face:#4e4a42]',
 ] as const;
 
 export function getMonogramTone(name: string | null | undefined): string {

@@ -24,6 +24,8 @@ import {
 } from './utils/exportAudience';
 
 interface AudienceTableSubheaderProps {
+  readonly onSortLast?: () => void;
+  readonly direction?: string;
   readonly counts?: import('@/lib/audience/overview').AudienceOverviewSummary['counts'];
   readonly mode?: 'members' | 'subscribers';
   readonly profileId?: string;
@@ -84,6 +86,8 @@ function identityOptions(
  */
 export const AudienceTableSubheader = memo(function AudienceTableSubheader({
   counts,
+  onSortLast,
+  direction,
   mode = 'members',
   profileId,
   view,
@@ -130,31 +134,43 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
     return result.data.rows;
   };
 
+  const options = identityOptions(allCount, subscriberCount, anonymousCount);
+  const tabs = {
+    identified: 'Identified',
+    all: 'All People',
+    contacts: 'Contacts',
+  };
+  const anonymous = counts && (
+    <Button
+      variant='ghost'
+      size='sm'
+      type='button'
+      aria-pressed={view === 'anonymous'}
+      onClick={() => onViewChange(view === 'anonymous' ? 'all' : 'anonymous')}
+    >
+      Anonymous {counts.anonymous.toLocaleString('en-US')}
+    </Button>
+  );
   return (
     <PageToolbar
       data-testid='audience-table-toolbar'
-      className='max-sm:flex-wrap'
-      startClassName='max-sm:basis-full'
+      className={counts ? 'px-5 md:px-7' : 'max-sm:flex-wrap'}
+      startClassName={counts ? undefined : 'max-sm:basis-full'}
       endClassName='max-sm:ml-0'
       start={
         counts ? (
-          <div className='flex items-center gap-4 text-app'>
-            {(
-              [
-                ['identified', 'Identified'],
-                ['all', 'All People'],
-                ['contacts', 'Contacts'],
-              ] as const
-            ).map(([id, label]) => (
+          <div className='flex items-center gap-2 md:gap-4 text-app [&_button[aria-pressed=true]]:text-primary-token'>
+            {(Object.keys(tabs) as (keyof typeof tabs)[]).map(id => (
               <Button
-                variant='ghost'
+                variant='link'
                 size='sm'
                 key={id}
+                aria-label={`${tabs[id]} ${counts[id].toLocaleString('en-US')}`}
                 type='button'
                 aria-pressed={view === id}
                 onClick={() => onViewChange(id)}
               >
-                {label}{' '}
+                {tabs[id]}
                 <span className='tabular-nums text-tertiary-token'>
                   {counts[id].toLocaleString('en-US')}
                 </span>
@@ -166,38 +182,29 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
         )
       }
       end={
-        <>
-          {counts ? (
-            <Button
-              variant='ghost'
-              size='sm'
-              type='button'
-              aria-pressed={view === 'anonymous'}
-              onClick={() =>
-                onViewChange(view === 'anonymous' ? 'all' : 'anonymous')
-              }
-            >
-              Anonymous {counts.anonymous.toLocaleString('en-US')}
-            </Button>
-          ) : (
-            <PageToolbarSelect
-              label='Identity'
-              value={view}
-              defaultValue='all'
-              onValueChange={onViewChange}
-              options={identityOptions(
-                allCount,
-                subscriberCount,
-                anonymousCount
-              )}
-              data-testid='audience-identity-select'
-            />
-          )}
-          <AudienceFilterDropdown
-            filters={filters}
-            onFiltersChange={onFiltersChange}
-            iconOnly
-          />
+        <AudienceFilterDropdown
+          filters={filters}
+          onFiltersChange={onFiltersChange}
+          leading={
+            anonymous ?? (
+              <PageToolbarSelect
+                label='Identity'
+                value={view}
+                defaultValue='all'
+                onValueChange={onViewChange}
+                options={options}
+                data-testid='audience-identity-select'
+              />
+            )
+          }
+          mobileActions={
+            onSortLast && (
+              <Button variant='ghost' onClick={onSortLast}>
+                Last Seen {direction === 'desc' ? '↓' : '↑'}
+              </Button>
+            )
+          }
+        >
           {mode === 'subscribers' ? (
             <ExportCSVButton
               key={profileId ?? 'missing-profile'}
@@ -227,7 +234,7 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
               iconOnly
             />
           )}
-        </>
+        </AudienceFilterDropdown>
       }
     />
   );

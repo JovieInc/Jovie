@@ -1,5 +1,6 @@
 'use client';
 
+import './audience.css';
 import { Button, CommonDropdown, type CommonDropdownItem } from '@jovie/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Download, ExternalLink, Users } from 'lucide-react';
@@ -155,7 +156,7 @@ const MobileCardList = memo(function MobileCardList({
   return (
     <div className='md:hidden'>
       {rows.map(member => (
-        <div key={member.id} className='border-b border-subtle'>
+        <div key={member.id}>
           <AudienceMobileCard
             member={member}
             mode={mode}
@@ -689,7 +690,7 @@ export const DashboardAudienceTableUnified = memo(
         const isSelected = selectedMember?.id === row.id;
         return cn(
           isSelected
-            ? 'bg-(--linear-row-selected)'
+            ? 'audience-current'
             : 'bg-transparent hover:bg-(--linear-row-hover)'
         );
       },
@@ -842,6 +843,8 @@ export const DashboardAudienceTableUnified = memo(
         />
         <AudienceTableSubheader
           counts={overview?.counts}
+          direction={direction}
+          onSortLast={() => onSortChange('lastSeen')}
           mode={mode}
           profileId={profileId}
           view={view}
@@ -856,6 +859,18 @@ export const DashboardAudienceTableUnified = memo(
         />
       </div>
     );
+    if (overview?.counts.all === 0 && !filters.segments.length && profileUrl) {
+      return (
+        <div data-testid={testId} className='px-5 py-6 md:px-7'>
+          <p className='mb-3 text-secondary-token'>
+            Share your profile link to start growing your audience.
+          </p>
+          <Button onClick={handleCopyProfileLink}>
+            {copiedProfileLink ? 'Link copied' : 'Copy profile link'}
+          </Button>
+        </div>
+      );
+    }
     const intro = overview ? (
       <>
         <AudienceOverview {...overview} />
@@ -869,7 +884,7 @@ export const DashboardAudienceTableUnified = memo(
             <PageShell
               frame='none'
               contentPadding='none'
-              className='overflow-hidden'
+              className='audience-workspace overflow-hidden'
               data-testid={testId}
               surfaceMode='table'
               toolbar={overview ? undefined : toolbar}
@@ -879,90 +894,72 @@ export const DashboardAudienceTableUnified = memo(
               </h1>
               <p className='sr-only'>{getSrDescription(rows.length === 0)}</p>
 
-              <div className='flex-1 min-h-0 flex flex-col'>
-                {/* Scrollable content area */}
-                <div className='flex-1 min-h-0 overflow-auto md:overflow-hidden'>
-                  {(!overview || mobile) && (
-                    <>
-                      {intro}
-                      {overview && (
-                        <div className='sticky top-0 z-10 bg-(--app-shell-content-surface)'>
-                          <Button
-                            variant='ghost'
-                            size='sm'
-                            className='w-full'
-                            onClick={() => onSortChange('lastSeen')}
-                          >
-                            Last Seen {direction === 'desc' ? '↓' : '↑'}
-                          </Button>
-                        </div>
-                      )}
-                      {rows.length === 0 ? (
-                        <div className='md:hidden'>
-                          <AudienceCrmEmptyState
-                            heading={emptyStateHeading}
-                            description={emptyStateDescription}
-                            action={emptyStatePrimaryAction}
-                            secondaryAction={emptyStateSecondaryAction}
-                          />
-                        </div>
-                      ) : (
-                        <MobileCardList
-                          rows={rows}
-                          mode={mode}
-                          selectedMemberId={selectedMember?.id ?? null}
-                          onTap={handleViewProfile}
-                          onAction={handleCopyContact}
-                          hasNextPage={hasNextPage}
-                          isFetchingNextPage={isFetchingNextPage}
-                          onLoadMore={onLoadMore}
-                        />
-                      )}
-                    </>
-                  )}
-                  {/* Desktop CRM keeps its columns when the workspace is empty. */}
-                  {(!overview || !mobile) && (
-                    <div
-                      ref={setDesktopTableNode}
-                      className='max-md:hidden h-full'
-                    >
-                      <UnifiedTable
-                        beforeTable={intro}
-                        data={rows}
-                        columns={columns}
-                        isLoading={false}
-                        emptyState={
-                          <AudienceCrmEmptyState
-                            heading={emptyStateHeading}
-                            description={emptyStateDescription}
-                            action={emptyStatePrimaryAction}
-                            secondaryAction={emptyStateSecondaryAction}
-                          />
-                        }
-                        getRowId={row => row.id}
-                        enableVirtualization={true}
-                        enableKeyboardNavigation={true}
-                        rowMode='list'
-                        rowSelection={rowSelectionState}
-                        onToggleRowSelection={toggleMemberSelection}
-                        onSelectRowRange={selectRows}
-                        sorting={sorting}
-                        onSortingChange={handleSortingChange}
-                        columnVisibility={columnVisibility}
-                        minWidth={tableMinWidth}
-                        className='text-app'
-                        getRowClassName={getRowClassName}
-                        onRowClick={row => handleViewProfile(row)}
-                        onFocusedRowChange={handleFocusedRowChange}
-                        getContextMenuItems={getContextMenuItems}
-                        hasNextPage={hasNextPage}
-                        isFetchingNextPage={isFetchingNextPage}
-                        onLoadMore={onLoadMore}
-                        containerClassName={AUDIENCE_TABLE_CONTAINER_CLASS}
+              <div className='flex-1 min-h-0 overflow-auto md:overflow-hidden'>
+                {mobile && intro}
+                {(!overview || mobile) &&
+                  (rows.length === 0 ? (
+                    <div className='md:hidden'>
+                      <AudienceCrmEmptyState
+                        heading={emptyStateHeading}
+                        description={emptyStateDescription}
+                        action={emptyStatePrimaryAction}
+                        secondaryAction={emptyStateSecondaryAction}
                       />
                     </div>
-                  )}
-                </div>
+                  ) : (
+                    <MobileCardList
+                      rows={rows}
+                      mode={mode}
+                      selectedMemberId={selectedMember?.id ?? null}
+                      onTap={handleViewProfile}
+                      onAction={handleCopyContact}
+                      hasNextPage={hasNextPage}
+                      isFetchingNextPage={isFetchingNextPage}
+                      onLoadMore={onLoadMore}
+                    />
+                  ))}
+                {/* Desktop CRM keeps its columns when the workspace is empty. */}
+                {(!overview || !mobile) && (
+                  <div
+                    ref={setDesktopTableNode}
+                    className='max-md:hidden h-full'
+                  >
+                    <UnifiedTable
+                      beforeTable={intro}
+                      data={rows}
+                      columns={columns}
+                      isLoading={false}
+                      emptyState={
+                        <AudienceCrmEmptyState
+                          heading={emptyStateHeading}
+                          description={emptyStateDescription}
+                          action={emptyStatePrimaryAction}
+                          secondaryAction={emptyStateSecondaryAction}
+                        />
+                      }
+                      getRowId={row => row.id}
+                      enableVirtualization={true}
+                      enableKeyboardNavigation={true}
+                      rowMode='list'
+                      rowSelection={rowSelectionState}
+                      onToggleRowSelection={toggleMemberSelection}
+                      onSelectRowRange={selectRows}
+                      sorting={sorting}
+                      onSortingChange={handleSortingChange}
+                      columnVisibility={columnVisibility}
+                      minWidth={tableMinWidth}
+                      className='text-app'
+                      getRowClassName={getRowClassName}
+                      onRowClick={row => handleViewProfile(row)}
+                      onFocusedRowChange={handleFocusedRowChange}
+                      getContextMenuItems={getContextMenuItems}
+                      hasNextPage={hasNextPage}
+                      isFetchingNextPage={isFetchingNextPage}
+                      onLoadMore={onLoadMore}
+                      containerClassName={AUDIENCE_TABLE_CONTAINER_CLASS}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className='sr-only' aria-live='polite' aria-atomic='true'>

@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 /** Semantic paint for data marks. Metric labels and deltas use neutral text. */
 export const METRIC_COLOR = {
   followers: 'var(--metric-followers)',
@@ -63,6 +65,7 @@ interface LineChartProps {
   readonly width?: number;
   readonly height?: number;
   readonly testId?: string;
+  readonly fullBleed?: { line: string; fill: string };
 }
 
 export function LineChart({
@@ -73,7 +76,10 @@ export function LineChart({
   width,
   height,
   testId,
+  fullBleed,
 }: LineChartProps) {
+  const gradient = useId();
+  const insetX = fullBleed ? 0 : INSET;
   let min = 0;
   let max = 0;
   let count = 0;
@@ -91,7 +97,7 @@ export function LineChart({
   const x = (index: number) =>
     count <= 1
       ? WIDTH / 2
-      : INSET + (index / (count - 1)) * (WIDTH - 2 * INSET);
+      : insetX + (index / (count - 1)) * (WIDTH - 2 * insetX);
   const y = (value: number) =>
     span === 0
       ? HEIGHT / 2
@@ -115,15 +121,24 @@ export function LineChart({
       aria-hidden={label ? undefined : true}
     >
       {label && <title>{label}</title>}
-      <line
-        x1={INSET}
-        x2={WIDTH - INSET}
-        y1={baseline}
-        y2={baseline}
-        stroke={chartTokens.baseline}
-        opacity={0.2}
-        vectorEffect='non-scaling-stroke'
-      />
+      {fullBleed ? (
+        <defs>
+          <linearGradient id={gradient} x2='0' y2='1'>
+            <stop stopColor={fullBleed.fill} stopOpacity={0.34} />
+            <stop offset='1' stopColor={fullBleed.fill} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+      ) : (
+        <line
+          x1={INSET}
+          x2={WIDTH - INSET}
+          y1={baseline}
+          y2={baseline}
+          stroke={chartTokens.baseline}
+          opacity={0.2}
+          vectorEffect='non-scaling-stroke'
+        />
+      )}
       {series.map(({ id, values, metric, dash }) => {
         const color = METRIC_COLOR[metric];
         const segments: Point[][] = [];
@@ -153,15 +168,15 @@ export function LineChart({
                       {form === 'area' && (
                         <path
                           d={`${path} L${last.x},${baseline} L${first.x},${baseline} Z`}
-                          fill={color}
-                          opacity={0.12}
+                          fill={fullBleed ? `url(#${gradient})` : color}
+                          opacity={fullBleed ? 1 : 0.12}
                         />
                       )}
                       <path
                         d={path}
                         fill='none'
-                        stroke={color}
-                        strokeWidth={stroke}
+                        stroke={fullBleed?.line ?? color}
+                        strokeWidth={fullBleed ? 1.6 : stroke}
                         strokeDasharray={dash}
                         strokeLinecap={chartTokens.cap}
                         strokeLinejoin={chartTokens.join}

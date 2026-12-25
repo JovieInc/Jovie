@@ -1,74 +1,21 @@
 import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { type ReactNode, useState } from 'react';
-import { DashboardStoryProviders } from '@/.storybook/dashboard-fixtures';
-import { useRightPanel } from '@/contexts/RightPanelContext';
-import { DashboardAudienceWorkspace } from '../organisms/DashboardAudienceWorkspace';
-import type { AudienceView } from '../organisms/dashboard-audience-table';
-import { AudienceOverview } from './AudienceOverview';
+import { withSignedInSession } from '@/.storybook/signed-in-session';
+import { APP_ROUTES } from '@/constants/routes';
 import {
-  makeAudienceOverview,
-  makeAudiencePerson,
-} from './AudienceOverview.fixtures';
-
-function Workspace({
-  people,
-  counts,
-  baseline,
-}: ReturnType<typeof makeAudienceOverview>) {
-  const [view, setView] = useState<AudienceView>('identified');
-  const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
-  const panel = useRightPanel();
-  const total = counts[view];
-  const rows = Array.from({ length: Math.min(50, total) }, (_, i) => {
-    const row = people[i] ?? makeAudiencePerson(i);
-    if (view === 'anonymous' || (view === 'all' && i >= counts.identified))
-      return { ...row, type: 'anonymous' as const, displayName: null };
-    return row;
-  });
-  if (direction === 'asc') rows.reverse();
-  const overview = makeAudienceOverview(
-    total,
-    0,
-    Math.min(total, counts.identified - baseline)
-  );
-  return (
-    <>
-      <DashboardAudienceWorkspace
-        mode='members'
-        overview={{ ...overview, counts }}
-        view={view}
-        rows={rows}
-        total={total}
-        sort='lastSeen'
-        direction={direction}
-        onSortChange={() => setDirection(direction === 'asc' ? 'desc' : 'asc')}
-        onViewChange={setView}
-        onFiltersChange={() => undefined}
-        subscriberCount={counts.identified}
-        filters={{ segments: [] }}
-        analyticsMode='static'
-      />
-      {panel}
-    </>
-  );
-}
+  Workspace,
+  withAudienceShell,
+} from '@/tests/fixtures/audience-workspace';
+import { makeAudienceOverview } from './AudienceOverview.fixtures';
 
 const meta = {
   title: 'Features/Dashboard/Audience/AudienceOverview',
   component: Workspace,
-  parameters: { layout: 'fullscreen' },
-  decorators: [
-    (Story: () => ReactNode) => (
-      <div className='flex h-screen bg-base'>
-        <div className='flex min-h-0 min-w-0 flex-1'>
-          <DashboardStoryProviders>
-            <Story />
-          </DashboardStoryProviders>
-        </div>
-      </div>
-    ),
-  ],
+  parameters: {
+    layout: 'fullscreen',
+    nextjs: { navigation: { pathname: APP_ROUTES.CONTACTS } },
+  },
+  decorators: [withSignedInSession, withAudienceShell],
 } satisfies Meta<typeof Workspace>;
 
 export default meta;
@@ -83,16 +30,9 @@ export const NoVisitors: Story = { args: makeAudienceOverview(0, 0, 0) };
 /** The first person. */
 export const OnePerson: Story = { args: makeAudienceOverview(1, 48, 1) };
 
-/** Twenty people, every row filled. */
-export const Growth: Story = {
+export const FullAudience: Story = {
   args: makeAudienceOverview(1204, 312, 86),
-  render: args => (
-    <div className='w-full'>
-      <AudienceOverview {...args} />
-    </div>
-  ),
 };
-
 export const TwentyPeople: Story = { args: makeAudienceOverview(20, 312, 9) };
 
 /** 5,000 people: the number, the sentence and the chart scale; the first page has fifty rows. */

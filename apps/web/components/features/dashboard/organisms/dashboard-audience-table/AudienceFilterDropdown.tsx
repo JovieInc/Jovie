@@ -1,10 +1,21 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
 import {
-  TableFilterDropdown,
-  type TableFilterDropdownCategory,
-} from '@/components/molecules/filters';
+  Button,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from '@jovie/ui';
+import { Filter } from 'lucide-react';
+import { type ReactNode, useCallback } from 'react';
+import { FilterCheckboxItem } from '@/components/molecules/filters/FilterCheckboxItem';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import type { AudienceFilters } from './types';
 
 type SegmentId =
@@ -31,6 +42,9 @@ const SEGMENT_OPTIONS: readonly {
 ];
 
 interface AudienceFilterDropdownProps {
+  readonly leading?: ReactNode;
+  readonly mobileActions?: ReactNode;
+  readonly children?: ReactNode;
   readonly filters: AudienceFilters;
   readonly onFiltersChange: (filters: AudienceFilters) => void;
   readonly buttonClassName?: string;
@@ -38,6 +52,9 @@ interface AudienceFilterDropdownProps {
 }
 
 export function AudienceFilterDropdown({
+  children,
+  leading,
+  mobileActions,
   filters,
   onFiltersChange,
   buttonClassName,
@@ -54,29 +71,72 @@ export function AudienceFilterDropdown({
     [filters, onFiltersChange]
   );
 
-  const categories = useMemo<readonly TableFilterDropdownCategory<SegmentId>[]>(
-    () => [
-      {
-        id: 'segments',
-        label: 'Segments',
-        iconName: 'Filter',
-        options: SEGMENT_OPTIONS,
-        selectedIds: filters.segments,
-        onToggle: handleSegmentToggle,
-        searchPlaceholder: 'Search segments...',
-      },
-    ],
-    [filters.segments, handleSegmentToggle]
+  const mobile = useBreakpointDown('md');
+  const active = filters.segments.length > 0;
+  const clear = () => onFiltersChange({ segments: [] });
+  const trigger = (
+    <Button
+      type='button'
+      variant='ghost'
+      size={iconOnly ? 'icon-sm' : 'sm'}
+      className={buttonClassName}
+      aria-label='Filter'
+      aria-pressed={active}
+    >
+      <Filter aria-hidden='true' />
+      {!iconOnly && 'Filter'}
+    </Button>
   );
-
-  return (
-    <TableFilterDropdown
-      categories={categories}
-      buttonClassName={buttonClassName}
-      iconOnly={iconOnly}
-      onClearAll={() => onFiltersChange({ ...filters, segments: [] })}
-      headerLabel='Filter Audience'
-      shortcutHint='S'
-    />
+  const options = SEGMENT_OPTIONS.map(({ id, label }) => {
+    const props = {
+      checked: filters.segments.includes(id),
+      onCheckedChange: () => handleSegmentToggle(id),
+    };
+    return mobile ? (
+      <FilterCheckboxItem key={id} label={label} {...props} />
+    ) : (
+      <DropdownMenuCheckboxItem
+        key={id}
+        {...props}
+        onSelect={e => e.preventDefault()}
+      >
+        {label}
+      </DropdownMenuCheckboxItem>
+    );
+  });
+  return mobile ? (
+    <Sheet>
+      <SheetTrigger asChild>{trigger}</SheetTrigger>
+      <SheetContent side='bottom' aria-describedby={undefined}>
+        <SheetTitle>Filter Audience</SheetTitle>
+        <div role='menu' aria-label='Segments'>
+          {options}
+        </div>
+        {active && (
+          <Button variant='ghost' onClick={clear}>
+            Clear All Filters
+          </Button>
+        )}
+        {leading}
+        {mobileActions}
+        {children}
+      </SheetContent>
+    </Sheet>
+  ) : (
+    <>
+      {leading}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+        <DropdownMenuContent align='end'>
+          {options}
+          {active && (
+            <DropdownMenuItem onSelect={clear}>
+              Clear All Filters
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {children}
+    </>
   );
 }

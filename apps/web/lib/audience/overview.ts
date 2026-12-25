@@ -134,6 +134,14 @@ export function describeAudienceLastAction(
   action: AudienceAction | undefined
 ): string | null {
   if (!action) return null;
+  if (action.eventType === 'subscription_created') return 'Joined your list';
+  if (action.eventType === 'tour_date_checked_out' && action.objectLabel) {
+    const title = action.objectLabel.replace(
+      /, (\d{1,2}) ([A-Za-z]{3})$/,
+      ', $2 $1'
+    );
+    return `Opened tickets for ${title}`;
+  }
   const rendered = renderAudienceEventSentence(action);
   if (rendered.kind !== 'sentence') return null;
   if (action.eventType === 'profile_visited') return 'Visited your profile';

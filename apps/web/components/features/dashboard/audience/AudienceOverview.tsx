@@ -31,6 +31,7 @@ export function AudienceOverview({
   const active = point ?? end;
   const count = values[active] ?? peopleCount;
   const detail = `${date(active)} · ${formatAudienceCount(count)} ${audiencePeopleNoun(count)}`;
+  const gained = values.map(n => n - baseline);
   const gain = peopleCount - baseline;
   return (
     <section
@@ -40,7 +41,7 @@ export function AudienceOverview({
     >
       <div className='px-5 md:px-7'>
         <p id='audience-overview-count' className='flex items-baseline gap-2'>
-          <span className='text-3xl tabular-nums tracking-tight text-primary-token'>
+          <span className='text-3xl md:text-4xl tabular-nums tracking-tight text-primary-token'>
             {formatAudienceCount(peopleCount)}
           </span>{' '}
           {audiencePeopleNoun(peopleCount)}
@@ -52,14 +53,12 @@ export function AudienceOverview({
           <div className='relative mt-6 h-28 md:h-40' dir='ltr'>
             <div className='absolute inset-x-0 top-6 bottom-0 overflow-hidden'>
               <LineChart
-                series={[
-                  {
-                    id: 'people',
-                    metric: 'other',
-                    values: values.map(n => n - baseline),
-                  },
-                ]}
+                series={[{ id: 'people', metric: 'other', values: gained }]}
                 form='area'
+                fullBleed={{
+                  line: '#6cc0ee',
+                  fill: '#2f9bd6',
+                }}
                 label={`People over the last ${end} days, from ${formatAudienceCount(baseline)} to ${formatAudienceCount(peopleCount)}`}
                 testId='audience-overview-growth'
               />
@@ -73,7 +72,7 @@ export function AudienceOverview({
             {point !== null && (
               <div
                 className='pointer-events-none absolute inset-y-0 border-l border-default'
-                style={{ left: `${1 + (98 * active) / end}%` }}
+                style={{ left: `${(100 * active) / end}%` }}
               >
                 <span
                   className={`absolute whitespace-nowrap rounded-md bg-surface-1 p-2 text-primary-token ${active > end / 2 ? 'right-0' : 'left-0'}`}
@@ -95,26 +94,11 @@ export function AudienceOverview({
                 onChange={event => setPoint(event.currentTarget.valueAsNumber)}
                 onPointerMove={event => {
                   const rect = event.currentTarget.getBoundingClientRect();
-                  setPoint(
-                    Math.max(
-                      0,
-                      Math.min(
-                        end,
-                        Math.round(
-                          (((event.clientX - rect.left) / rect.width - 0.01) *
-                            end) /
-                            0.98
-                        )
-                      )
-                    )
-                  );
+                  const ratio = (event.clientX - rect.left) / rect.width;
+                  setPoint(Math.round(Math.max(0, Math.min(1, ratio)) * end));
                 }}
-                onPointerLeave={event => {
-                  if (
-                    event.pointerType === 'mouse' &&
-                    !event.currentTarget.matches(':focus-visible')
-                  )
-                    setPoint(null);
+                onPointerLeave={e => {
+                  if (e.pointerType === 'mouse') setPoint(null);
                 }}
                 className='w-full cursor-crosshair'
               />

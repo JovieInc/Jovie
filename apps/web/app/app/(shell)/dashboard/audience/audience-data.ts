@@ -176,6 +176,7 @@ function transformMemberRow(member: {
   ltvMerchSalesCents: number | null;
   ltvTicketSalesCents: number | null;
   tags: string[] | null;
+  firstSeenAt?: Date;
   lastSeenAt: Date;
   hasActiveAlerts: boolean | null;
   activeAlertChannels: unknown;
@@ -208,6 +209,7 @@ function transformMemberRow(member: {
     ltvTicketSalesCents: member.ltvTicketSalesCents ?? 0,
     tags: Array.isArray(member.tags) ? member.tags : [],
     deviceType: member.deviceType,
+    createdAt: toISOStringOrNull(member.firstSeenAt ?? null),
     lastSeenAt: toISOStringOrNull(member.lastSeenAt),
     hasActiveAlerts: Boolean(member.hasActiveAlerts),
     activeAlertChannels: normalizeAlertChannels(member.activeAlertChannels),
@@ -468,8 +470,7 @@ function buildMemberQuery(
     .as('member_page');
 
   const clickAgg = buildClickAggSubquery(tx, selectedProfileId, page.id);
-  // firstSeenAt is only needed to repeat the createdAt order after the joins.
-  const { firstSeenAt: _firstSeenAt, ...member } = page._.selectedFields;
+  const member = page._.selectedFields;
   return tx
     .select({
       ...member,

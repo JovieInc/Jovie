@@ -31,9 +31,6 @@ vi.mock('@/lib/utils/download', () => ({
   downloadCSVBlob: download,
   generateTimestampedFilename: () => 'export.csv',
 }));
-vi.mock('./AudienceFilterDropdown', () => ({
-  AudienceFilterDropdown: () => null,
-}));
 
 const render = (ui: ReactElement) =>
   renderComponent(ui, {
