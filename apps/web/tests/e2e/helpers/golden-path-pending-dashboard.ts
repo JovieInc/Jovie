@@ -21,11 +21,23 @@ export async function expectPendingDashboard(
       waitUntil: 'domcontentloaded',
       timeout: 120_000,
     });
-    const inbox = page
-      .locator('[data-app-shell-frame="true"] #main-content')
-      .getByTestId('opportunity-inbox-page');
-    await inbox.waitFor({ state: 'visible', timeout: 30_000 });
-    // The five seconds are the assertion window, after the real shell replaced its fallback.
+    // The streamed HTML can paint before the client guard runs. As in
+    // shell-startup-visual, wait for the visible inbox to hydrate. The
+    // navigation observer above already covers the entire startup.
+    const selector =
+      '[data-app-shell-frame="true"] #main-content [data-testid="opportunity-inbox-page"]';
+    await page.waitForFunction(
+      targetSelector =>
+        [...document.querySelectorAll(targetSelector)].some(
+          element =>
+            element.getClientRects().length > 0 &&
+            Object.keys(element).some(key => key.startsWith('__reactFiber'))
+        ),
+      selector,
+      { timeout: 30_000 }
+    );
+    const inbox = page.locator(selector);
+    assert(await inbox.isVisible(), 'Dashboard did not load');
     await observeFor(5000);
     const { events, omittedEvents } = navigation.snapshot();
     assert.equal(omittedEvents, 0, 'Dashboard navigation history overflowed');
