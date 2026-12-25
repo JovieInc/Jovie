@@ -186,7 +186,7 @@ describe('Entitlement Registry Consistency', () => {
       const referencesFreeTier = features.some(
         f =>
           f.includes('All Free features') ||
-          f.includes('All Artist Presence features')
+          f.includes('All Jovie Pro features')
       );
       expect(referencesFreeTier).toBe(true);
     }

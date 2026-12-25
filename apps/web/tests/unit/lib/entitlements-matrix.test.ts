@@ -258,7 +258,7 @@ describe('Entitlements registry plan matrix contract (4 plans × 28 booleans + 7
     expect(getPlanDisplayName('free')).toBe('Free');
     expect(getPlanDisplayName('pro')).toBe('Jovie Pro');
     expect(getPlanDisplayName('max')).toBe('Max');
-    expect(getPlanDisplayName('trial')).toBe('Artist Presence Trial');
+    expect(getPlanDisplayName('trial')).toBe('Jovie Pro Trial');
     expect(getPlanDisplayName('founding')).toBe('Jovie Pro');
     expect(getPlanDisplayName('growth')).toBe('Max');
     expect(TRIAL_NOTIFICATION_RECIPIENT_LIMIT).toBe(50);

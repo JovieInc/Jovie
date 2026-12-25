@@ -99,7 +99,7 @@ describe('SettingsBillingSection', () => {
     render(<SettingsBillingSection />);
     vi.useRealTimers();
 
-    expect(screen.getByText('Artist Presence Trial plan')).toBeInTheDocument();
+    expect(screen.getByText('Jovie Pro Trial plan')).toBeInTheDocument();
     expect(screen.getByText('Trial', { selector: 'span' })).toBeInTheDocument();
     expect(
       screen.queryByText('Free', { selector: 'span' })

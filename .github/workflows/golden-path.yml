@@ -61,8 +61,9 @@ jobs:
       # into a red job (runs 40548451564, 40643816453). It is not a secret
       # finding: markdown is still redacted and credential-scanned.
       PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
-      # Preview – jovie secret STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY is
-      # the active test-mode USD 1200/month price. The assertion stays
+      # Preview – jovie secret STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY names
+      # a test-mode price of this offer; a retired one resolves to its successor
+      # (lib/stripe/price-id-mapping.ts). The assertion stays
       # fail-closed; true reports a contract breach instead of a missing secret.
       FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'
       # This job proves the admitted journey from /start to billing. Closed public
@@ -83,6 +84,16 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-node-pnpm
+
+      # Stripe TEST account only: creates the offer's test price once when the
+      # amount in plan-prices.ts moves, and fails before the long journey when
+      # the app would not resolve to that exact price.
+      - name: Make sure the Stripe test price matches the offer
+        run: node scripts/stripe-test-offer-price.mjs
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
 
       - name: Create ephemeral Neon database branch (with retry)
         id: neon-branch
