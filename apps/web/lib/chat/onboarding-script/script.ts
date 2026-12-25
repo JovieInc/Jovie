@@ -175,11 +175,7 @@ export const SCRIPT_LINES: readonly ScriptLine[] = [
     'You clear the bar. Your profile goes live once we confirm it is you, and it stays private and yours to edit until then. Checkout takes about a minute and paying does not change that. The free tier is available if you want to start there.'
   ),
 
-  line(
-    'signup_undecided',
-    'v1',
-    'Sign in to continue with your artist profile.'
-  ),
+  line('signup_undecided', 'v1', 'Sign in to continue with your profile.'),
   line('waitlist', 'v4', ONBOARDING_WAITLIST_RECEIPT),
 
   // Signed-in visitors have nothing to sign up for (JOV-17919).
