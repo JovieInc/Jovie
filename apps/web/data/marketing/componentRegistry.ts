@@ -1,5 +1,6 @@
 /** Server-safe canonical projection of marketing shells, sections, and recipes. */
 
+import { FEATURE_SPLIT_OCCURRENCES } from './featureSplitOccurrences';
 import {
   MARKETING_CONTAINER_PEN_CONTRACT_BY_WIDTH,
   MARKETING_PEN_CONTRACT_IDS,
@@ -368,41 +369,7 @@ const SECTION_RESOLUTIONS = {
         },
       ]
     ),
-    occurrenceProofs: [
-      {
-        variantId: 'phone-left',
-        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-        rootBinding: "headingId='home-profile'",
-      },
-      {
-        variantId: 'phone-right',
-        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-        rootBinding: "headingId='home-releases'",
-      },
-      {
-        variantId: 'phone-right',
-        componentPath:
-          'apps/web/components/marketing/artist-profile/ArtistProfileOpinionatedSection.tsx',
-        rootBinding: "sectionVariant='phone-right'",
-      },
-      {
-        variantId: 'phone-right',
-        componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-        rootBinding: "data-marketing-variant='phone-right'",
-      },
-      {
-        variantId: 'phone-left',
-        componentPath:
-          'apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.tsx',
-        rootBinding: "sectionVariant='phone-left'",
-      },
-      {
-        variantId: 'editorial',
-        componentPath:
-          'apps/web/components/homepage/HomepageCertifiedSections.tsx',
-        rootBinding: "data-testid='marketing-section-feature-split'",
-      },
-    ],
+    occurrenceProofs: FEATURE_SPLIT_OCCURRENCES,
   },
   'how-it-works': {
     ...sourceRoot(
