@@ -97,7 +97,15 @@ export function withGatewayReportingTags<OPTIONS extends object>(
   options: OPTIONS
 ): OPTIONS & { readonly providerOptions: Record<string, unknown> } {
   const taggable = options as GatewayTaggableOptions;
-  const providerOptions = taggable.providerOptions ?? {};
+  const { 'token-pass': legacy, ...providerOptions } =
+    taggable.providerOptions ?? {};
+  // The compatible SDK merges the old namespace first, then camelCase.
+  if (legacy != null) {
+    providerOptions.tokenPass = {
+      ...(legacy as Record<string, unknown>),
+      ...(providerOptions.tokenPass as Record<string, unknown> | undefined),
+    };
+  }
   const gatewayOptions = (providerOptions.gateway ?? {}) as Record<
     string,
     unknown

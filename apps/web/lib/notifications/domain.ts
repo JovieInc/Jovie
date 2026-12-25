@@ -2,6 +2,7 @@ import { and, sql as drizzleSql, eq, inArray, or } from 'drizzle-orm';
 import { revalidateTag } from 'next/cache';
 import { AUDIENCE_IDENTIFIED_COOKIE, BASE_URL } from '@/constants/app';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
+import { browserKey } from '@/lib/audience/browser-key';
 import { fanSignupQuery } from '@/lib/audience/fan-identity';
 import { createAudienceDataTag } from '@/lib/cache/tags';
 import { db } from '@/lib/db';
@@ -51,6 +52,7 @@ import {
 import {
   consumeEmailOtp,
   EMAIL_OTP_MAX_ATTEMPTS,
+  linkFanBrowser,
   spendEmailOtpAttempt,
 } from '@/lib/notifications/otp-service';
 import { updateNotificationPreferences } from '@/lib/notifications/preferences';
@@ -210,10 +212,13 @@ async function isSmsSubscribeSuppressed(
 
 async function upsertAudienceMemberBestEffort(
   artist_id: string,
-  normalizedEmail: string
+  normalizedEmail: string,
+  key: string | null = null
 ): Promise<void> {
   try {
     await db.execute(fanSignupQuery(artist_id, { email: normalizedEmail }));
+    if (key)
+      await linkFanBrowser(db, artist_id, { email: normalizedEmail }, key);
   } catch (error) {
     void captureError(
       'Notifications audience member upsert failed (best-effort)',
@@ -691,7 +696,11 @@ export const subscribeToNotificationsDomain = async (
       });
 
     if (saved?.id && channel === 'email' && normalizedEmail) {
-      await upsertAudienceMemberBestEffort(artist_id, normalizedEmail);
+      await upsertAudienceMemberBestEffort(
+        artist_id,
+        normalizedEmail,
+        browserKey(context, artist_id)
+      );
     }
 
     // JOV-1842: propagate denormalized alert state to audience_members so the
