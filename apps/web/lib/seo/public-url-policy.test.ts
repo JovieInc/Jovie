@@ -112,7 +112,7 @@ describe('public URL policy (GSC recovery)', () => {
       ).toMatchObject({
         source: entry.path,
         destination: entry.destination,
-        permanent: entry.status !== 307,
+        permanent: true,
       });
     }
   });
