@@ -59,6 +59,9 @@ describe('OnboardingLiveStep', () => {
       'href',
       '/app/chat?from=onboarding'
     );
+    expect(
+      container.querySelector('.system-b-onboarding-live-phone [inert]')
+    ).toHaveAttribute('aria-hidden', 'true');
     expect(await screen.findByTestId('onboarding-live-page')).toHaveTextContent(
       displayName
     );

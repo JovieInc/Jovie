@@ -1,0 +1,332 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './setup';
+import { waitForHydration } from './utils/smoke-test-utils';
+
+test.use({ storageState: { cookies: [], origins: [] }, colorScheme: 'dark' });
+
+const artist = {
+  id: '0123456789abcdefghijkl',
+  name: 'Ivo Lindqvist',
+  url: 'https://open.spotify.com/artist/0123456789abcdefghijkl',
+  followers: 12300,
+  popularity: 48,
+  genres: [],
+};
+const email = 'nora@example.com';
+
+async function expectFrame(page: Page, title: string, center: number) {
+  const heading = page.getByTestId('onboarding-step-headline');
+  await expect(heading).toHaveText(title);
+  await expect(page.getByTestId('onboarding-step-back')).toBeVisible();
+  await expect(page.getByTestId('onboarding-composer-dock')).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: 'Onboarding Conversation' })
+  ).toHaveCount(0);
+  await expect(
+    page.getByText(/Save your spot|Reserve @|Instagram|TikTok|Audience/i)
+  ).toHaveCount(0);
+  await expect
+    .poll(() =>
+      heading.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return r.top + r.height / 2;
+      })
+    )
+    .toBeGreaterThanOrEqual(center - 1);
+  const box = await heading.boundingBox();
+  expect(Math.abs(box!.y + box!.height / 2 - center)).toBeLessThanOrEqual(1);
+  const frame = page.getByTestId('onboarding-step-frame');
+  const scrollers = await frame
+    .locator('*')
+    .evaluateAll(
+      nodes =>
+        nodes.filter(
+          node =>
+            /auto|scroll/.test(getComputedStyle(node).overflowY) &&
+            node.scrollHeight > node.clientHeight
+        ).length
+    );
+  expect(scrollers).toBeLessThanOrEqual(1);
+  const tooSmall = await frame
+    .locator('button:visible, a:visible, input:not([tabindex="-1"]):visible')
+    .evaluateAll(nodes =>
+      nodes
+        .filter(node => !node.closest('[inert]'))
+        .flatMap(node => {
+          const rect = node.getBoundingClientRect();
+          return Math.min(rect.width, rect.height) < 44
+            ? [
+                {
+                  name: node.getAttribute('aria-label') ?? node.textContent,
+                  w: rect.width,
+                  h: rect.height,
+                },
+              ]
+            : [];
+        })
+    );
+  expect(tooSmall).toEqual([]);
+}
+
+async function mockJourney(page: Page, matched: boolean) {
+  const handle = matched ? 'ivolindqvist' : 'noravale';
+  const kind = matched ? 'instant_access' : 'waitlist';
+  const events: string[] = [];
+  const user = {
+    id: 'test-nora',
+    name: 'Nora Vale',
+    email,
+    emailVerified: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+  let signedIn = false;
+  let claimCount = 0;
+  let authenticated = 0;
+  const messages: unknown[] = [];
+  await page.route('**/api/spotify/search**', route =>
+    route.fulfill({
+      json: matched ? [artist] : [{ ...artist, name: 'Nora Vane' }],
+    })
+  );
+  await page.route('**/api/handle/check**', route =>
+    route.fulfill({ json: { handle, available: true } })
+  );
+  await page.route('**/api/chat', route => {
+    const turn = route.request().postDataJSON().messages.at(-1);
+    const confirmed = turn.metadata.onboardingEvent === 'handle_confirmed';
+    if (!confirmed && !matched)
+      expect(turn.metadata.scratchName).toBe('Nora Vale');
+    const tools: [string, Record<string, unknown>][] = confirmed
+      ? [
+          ['checkHandle', { action: 'handle_confirmed', handle }],
+          [
+            'proposeNextStep',
+            {
+              action: 'propose_next_step',
+              claimHandle: handle,
+              decision: { kind, rationale: 'fixture', score: matched ? 80 : 0 },
+            },
+          ],
+        ]
+      : [
+          matched
+            ? [
+                'confirmSpotifyArtist',
+                {
+                  action: 'spotify_artist_confirmed',
+                  spotifyArtistId: artist.id,
+                  artist,
+                },
+              ]
+            : [
+                'searchSpotifyArtist',
+                { action: 'spotify_skipped', scratchName: 'Nora Vale' },
+              ],
+          ['checkHandle', { action: 'check_handle', handle }],
+        ];
+    const messageId = 'assistant:' + turn.id;
+    const chunks: unknown[] = [
+      { type: 'start', messageId },
+      { type: 'start-step' },
+    ];
+    const parts = tools.map(([toolName, output]) => {
+      const toolCallId = messageId + toolName;
+      chunks.push(
+        { type: 'tool-input-available', toolCallId, toolName, input: {} },
+        { type: 'tool-output-available', toolCallId, output }
+      );
+      return {
+        type: 'tool-' + toolName,
+        toolCallId,
+        state: 'output-available',
+        input: {},
+        output,
+      };
+    });
+    messages.push(turn, { role: 'assistant', id: messageId, parts });
+    chunks.push(
+      { type: 'finish-step' },
+      { type: 'finish', finishReason: 'stop' }
+    );
+    return route.fulfill({
+      contentType: 'text/event-stream',
+      body:
+        chunks.map(c => 'data: ' + JSON.stringify(c) + '\n\n').join('') +
+        'data: [DONE]\n\n',
+    });
+  });
+  await page.route('**/api/journey/step', route => {
+    const data = route.request().postDataJSON();
+    if (data.outcome !== 'error')
+      events.push(
+        data.reason === 'waitlist' ? 'waitlist_decision_rendered' : data.step
+      );
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/api/auth/email-otp/send-verification-otp**', route =>
+    route.fulfill({ json: { success: true } })
+  );
+  await page.route('**/api/auth/sign-in/email-otp**', route => {
+    const body = route.request().postDataJSON();
+    expect(body.email).toBe(email);
+    if (body.otp !== '424242')
+      return route.fulfill({
+        status: 400,
+        json: { code: 'INVALID_OTP', message: 'Incorrect code' },
+      });
+    signedIn = true;
+    authenticated++;
+    return route.fulfill({ json: { user, token: 'test-session' } });
+  });
+  await page.route('**/api/auth/get-session**', route =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify(
+        signedIn
+          ? {
+              user,
+              session: {
+                id: 'test-session',
+                userId: user.id,
+                expiresAt: new Date(Date.now() + 3600000),
+              },
+            }
+          : null
+      ),
+    })
+  );
+  await page.route('**/api/onboarding/conversation', route =>
+    route.fulfill({
+      json: {
+        identityId: signedIn ? user.id : null,
+        conversationId: 'fixture',
+        messages,
+        owned: false,
+      },
+    })
+  );
+  await page.route('**/api/onboarding/claim', route => {
+    expect(signedIn).toBe(true);
+    claimCount++;
+    return route.fulfill({
+      json: matched
+        ? { claimed: 1, readyForCheckout: true }
+        : {
+            claimed: 1,
+            waitlist: { entryId: 'test-entry', status: 'pending' },
+          },
+    });
+  });
+  return async () => {
+    await expect.poll(() => claimCount).toBe(1);
+    expect(authenticated).toBe(1);
+    for (const step of [
+      'auth_start',
+      'chat_completed',
+      matched ? 'qualified' : 'waitlist_decision_rendered',
+    ]) {
+      expect(
+        events.filter(event => event === step),
+        step
+      ).toHaveLength(1);
+    }
+    if (!matched)
+      await expect
+        .poll(() => events.filter(event => event === 'claim_complete'))
+        .toHaveLength(1);
+  };
+}
+
+for (const width of [390, 1440]) {
+  for (const matched of [true, false]) {
+    test(
+      'save by email at ' +
+        width +
+        ' for ' +
+        (matched ? 'a matched musician' : 'an unlisted name'),
+      async ({ page }, testInfo) => {
+        await page.setViewportSize({
+          width,
+          height: width === 390 ? 844 : 900,
+        });
+        const verify = await mockJourney(page, matched);
+        await page.goto('/start', { waitUntil: 'domcontentloaded' });
+        await waitForHydration(page);
+        const who = page.locator('[data-onboarding-who-input]');
+        await expect(who).toBeEditable();
+        const head = await page
+          .getByTestId('onboarding-step-headline')
+          .boundingBox();
+        const center = head!.y + head!.height / 2;
+        await who.fill(matched ? artist.name : 'Nora Vale');
+        await expect(
+          matched
+            ? page.getByRole('option').first()
+            : page.getByText(/new here/i)
+        ).toBeVisible();
+        await who.press('Enter');
+        if (matched) {
+          await expectFrame(page, 'Is this you?', center);
+          await page.getByTestId('onboarding-music-confirm').click();
+        }
+        const next = page.getByTestId('onboarding-confirm-handle');
+        await expect(next).toBeEnabled();
+        await expectFrame(page, 'Pick your address', center);
+        await next.click();
+        const back = page.getByTestId('onboarding-step-back');
+        const frame = async (title: string) => {
+          await expectFrame(page, title, center);
+          await testInfo.attach(title + '-' + width, {
+            body: await page.screenshot(),
+            contentType: 'image/png',
+          });
+        };
+        await expect(page.locator('[data-auth-email-method]')).toBeEnabled();
+        await frame('Save your page');
+        await back.click();
+        await expect(next).toBeEnabled();
+        await next.click();
+        await page.route('**/api/auth/sign-in/social**', route =>
+          route.fulfill({
+            status: 503,
+            json: { code: 'PROVIDER_UNAVAILABLE', message: 'Unavailable' },
+          })
+        );
+        await page
+          .getByRole('button', { name: 'Continue with Google' })
+          .click();
+        await expect(
+          page.locator('[data-onboarding-save] [role=alert]')
+        ).toBeVisible();
+        const openEmail = page.getByRole('button', {
+          name: 'Continue with email',
+        });
+        await openEmail.click();
+        await frame('What’s your email?');
+        await back.click();
+        await openEmail.click();
+        const send = async () => {
+          await page.getByLabel('Email', { exact: true }).fill(email);
+          await page
+            .getByRole('button', { name: 'Send Code', exact: true })
+            .click();
+        };
+        await send();
+        await frame('Check your email');
+        await back.click();
+        await send();
+        const first = page.getByLabel('Digit 1 of 6');
+        await first.pressSequentially('111111');
+        await expect(
+          page.getByText('That code didn’t match. Use the newest email')
+        ).toBeVisible();
+        await expect(first).toBeFocused();
+        for (const digit of await page.locator('fieldset input').all())
+          await expect(digit).toHaveValue('');
+        await first.pressSequentially('424242');
+        await verify();
+      }
+    );
+  }
+}

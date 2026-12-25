@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { Page } from '@playwright/test';
+import type { neon } from '@neondatabase/serverless';
+import { expect, type Page } from '@playwright/test';
 import {
   evaluateStagingDbHostGuard,
   type GuardEnv,
@@ -231,4 +232,26 @@ export async function prepareGoldenPathEmailOtp(
       return waitForProductionAuthOtp(request);
     },
   });
+}
+
+// Funnel rows deliberately carry no user identifier. Only the serial test
+// database isolates this synthetic signup. Never count a shared preview.
+export async function observeSetupCompletion(sql: ReturnType<typeof neon>) {
+  if (isPreviewCertification()) return async () => {};
+  const [start] = await sql`SELECT clock_timestamp()::text AS boundary`;
+  return async () => {
+    const events = await sql`
+ SELECT properties->>'step' AS step
+ FROM server_analytics_events
+ WHERE event_name='funnel_step' AND created_at >= ${start.boundary}::timestamptz
+ AND properties->>'funnel_id'='artist_signup'
+ AND properties->>'cohort'='synthetic'
+ AND properties->>'surface'='server'
+ AND properties->>'step' IN ('auth_success','claim_complete')
+ ORDER BY created_at`;
+    expect(events.map(row => row.step)).toEqual([
+      'auth_success',
+      'claim_complete',
+    ]);
+  };
 }

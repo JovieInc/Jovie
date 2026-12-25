@@ -398,6 +398,10 @@ describe('OnboardingShell status', () => {
     await userEvent.click(
       within(screen.getByRole('banner')).getByRole('button', { name: 'Back' })
     );
+    const nextBack = vi.fn();
+    act(() => chatProps.current?.onBackChange?.(nextBack));
+    await userEvent.click(screen.getByTestId('onboarding-step-back'));
+    expect(nextBack).toHaveBeenCalledOnce();
     expect(back).toHaveBeenCalledOnce();
     act(() => chatProps.current?.onBackChange?.(null));
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();

@@ -119,23 +119,33 @@ export function OnboardingLiveStep({
             {copied ? 'Link copied' : ''}
           </span>
         </div>
-        <figure className='system-b-onboarding-live-phone bg-base'>
-          <figcaption className='sr-only'>
-            {`${name}’s page at jov.ie/${username}`}
-          </figcaption>
-          <div inert aria-hidden>
-            <ProfileSurfacePreview
-              artist={toPreviewArtistRecord(preview.artist)}
-              socialLinks={[]}
-              latestRelease={preview.releases[0]}
-              releases={preview.releases}
-              profileHref={`/${username}`}
-              hideHeaderSocialLinks
-              dataTestId='onboarding-live-page'
-            />
-          </div>
-        </figure>
+        <OnboardingPagePreview preview={preview} />
       </section>
     </OnboardingStepFrame>
+  );
+}
+
+export function OnboardingPagePreview({
+  preview,
+}: Readonly<{ preview: UpgradePreview }>) {
+  const { username } = preview.artist;
+  const name = previewArtistName(preview.artist);
+  return (
+    <figure className='system-b-onboarding-live-phone bg-base'>
+      <figcaption className='sr-only'>
+        {`${name}’s page at jov.ie/${username}`}
+      </figcaption>
+      <div inert aria-hidden>
+        <ProfileSurfacePreview
+          artist={toPreviewArtistRecord(preview.artist)}
+          socialLinks={[]}
+          latestRelease={preview.releases[0]}
+          releases={preview.releases}
+          profileHref={`/${username}`}
+          hideHeaderSocialLinks
+          dataTestId='onboarding-live-page'
+        />
+      </div>
+    </figure>
   );
 }

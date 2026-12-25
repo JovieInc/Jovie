@@ -1,0 +1,104 @@
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { renderWithQueryClient } from '@/tests/utils/test-utils';
+import { firstVisit, OnboardingSaveStep } from './OnboardingSaveStep';
+import { savePreview, terminalNextStep } from './onboardingChatHelpers';
+
+vi.mock('./OnboardingLiveStep', () => ({
+  OnboardingPagePreview: () => <div>Page preview</div>,
+}));
+vi.mock('@/features/auth', () => ({
+  AuthShell: ({
+    savePage: save,
+  }: {
+    savePage: import('../auth/save-page-auth').SavePageAuth;
+  }) => (
+    <button
+      type='button'
+      onClick={() => {
+        if (save.page.step === 'save') save.openEmail();
+        else if (save.page.step === 'email') save.sent('nora@example.com');
+        else save.wrong(true);
+      }}
+    >
+      Next
+    </button>
+  ),
+}));
+beforeEach(() => sessionStorage.clear());
+
+it('restores the pending step without another send and walks back to the confirmed address', async () => {
+  const user = userEvent.setup();
+  let back: (() => void) | null = null;
+  const editAddress = vi.fn();
+  const mount = () =>
+    renderWithQueryClient(
+      <OnboardingSaveStep
+        flowId='setup'
+        accessKind='waitlist'
+        preview={savePreview('noravale', null, 'Nora Vale')}
+        editAddress={editAddress}
+        onBackChange={callback => {
+          back = callback;
+        }}
+      />
+    );
+  const next = () => user.click(screen.getByRole('button', { name: 'Next' }));
+  const previous = () => act(() => back?.());
+  const heading = (name: string) =>
+    expect(screen.getByRole('heading', { name })).toBeVisible();
+  const save = mount();
+  heading('Save your page');
+  expect(screen.getByText('jov.ie/noravale')).toBeVisible();
+  await next();
+  save.unmount();
+  const email = mount();
+  heading('What’s your email?');
+  expect(screen.queryByText('Page preview')).toBeNull();
+  await next();
+  email.unmount();
+  mount();
+  heading('Check your email');
+  expect(screen.getByText(/nora@example.com/)).toBeVisible();
+  await next();
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'That code didn’t match. Use the newest email'
+  );
+  previous();
+  heading('What’s your email?');
+  previous();
+  heading('Save your page');
+  previous();
+  expect(editAddress).toHaveBeenCalledTimes(1);
+});
+
+it('uses the same user turn across restored decisions, even if the assistant id changes', () => {
+  const decision = (id: string) =>
+    terminalNextStep([
+      { id: 'first', role: 'user', parts: [] },
+      {
+        id,
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool-proposeNextStep',
+            toolCallId: 'proposal',
+            state: 'output-available',
+            input: {},
+            output: {
+              action: 'propose_next_step',
+              claimHandle: 'noravale',
+              decision: { kind: 'waitlist', score: 1, rationale: 'request' },
+            },
+          },
+        ],
+      },
+    ]);
+  expect(decision('stream')?.flowId).toBe('first');
+  expect(decision('restored')?.flowId).toBe('first');
+  for (const step of ['auth_start', 'instant_access', 'waitlist']) {
+    expect(firstVisit('first', step)).toBe(true);
+    expect(firstVisit('first', step)).toBe(false);
+  }
+});

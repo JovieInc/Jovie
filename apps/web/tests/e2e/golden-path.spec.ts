@@ -56,6 +56,7 @@ import {
   freshGoldenPathEmail,
   isPreviewCertification,
   issuePreviewGoldenPathInvitation,
+  observeSetupCompletion,
   type PreviewGoldenPathInvitation,
   prepareGoldenPathEmailOtp,
   preparePreviewLanding,
@@ -449,6 +450,7 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
     email,
     entryPath: `/start?handle=entry-${lockedHandle}`,
     recovery: {
+      lockedHandle,
       initialEmail: email.replace('gp-', 'gp-abandoned-'),
       resendCode: true,
     },
@@ -460,12 +462,10 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
   });
 
   try {
-    // The server-restored card shows the locked handle even with a stale entry URL.
-    await expect(
-      page.getByRole('heading', {
-        name: new RegExp(`^(Claim|Reserve) @${lockedHandle}$`),
-      })
-    ).toBeVisible();
+    await expect(page.getByTestId('onboarding-step-headline')).toHaveText(
+      'Check your email'
+    );
+    const verifyFunnel = await observeSetupCompletion(sql);
 
     // The claim hands off to checkout; a handle-free /start is not observable.
     const claimResponsePromise = page.waitForResponse(
@@ -478,6 +478,7 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
     const { betterAuthUserId } = await preparedAuth.submit();
     const claimResponse = await claimResponsePromise;
     expect(claimResponse.status()).toBe(200);
+    await verifyFunnel();
     await expect(page).toHaveURL(
       url => url.pathname === APP_ROUTES.ONBOARDING_CHECKOUT,
       { timeout: 30_000 }

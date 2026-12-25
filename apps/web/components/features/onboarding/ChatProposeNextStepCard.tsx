@@ -25,35 +25,12 @@ import {
   signedInHandoffCopy,
 } from './chatProposeNextStepCardModel';
 import { OnboardingIntakeLinkForm } from './OnboardingIntakeLinkForm';
+import {
+  firstVisit,
+  OnboardingSaveStep,
+  type SavePageProps,
+} from './OnboardingSaveStep';
 import { usePostKeepEnrichmentCtaBridge } from './usePostKeepEnrichmentCtaBridge';
-
-/**
- * Renders the `proposeNextStep` tool result inside the onboarding chat
- * (JOV-2132 PR 4).
- *
- * Three render paths driven by the deterministic decision:
- *
- *  - `instant_access` → inline `AuthShell mode="sign-up"` (Better Auth-backed
- *    signup surface). The OnboardingShell's auto-claim hook then attaches the
- *    fresh user's account to the anonymous transcript and bounces them
- *    forward to /onboarding/checkout. (Clerk → Better Auth migration,
- *    client-flip commit ⑦: replaced Clerk `<SignUp />` prebuilt with the
- *    BA-backed `AuthShell`.)
- *
- *  - `waitlist` → verified signup, then the claim endpoint writes the durable
- *    waitlist record. This card never renders a saved confirmation itself.
- *
- *  - `needs_more_info` → renders nothing visible. The LLM has been told to
- *    ask another sharp question; this card just acknowledges the tool was
- *    called.
- *
- * Optional post-Keep enrichment chips (ONB-21 / ONB-26 / ONB-30) sit above
- * AuthShell (still ghost + “Optional”) so the default Keep pin viewport shows
- * them without scrolling past the tall auth form. Notes persist via
- * sessionStorage into waitlist claim; they never emit SOCIAL_ATTACHED or
- * restore required social→audience.
- */
-
 export interface NextStepCardPayload {
   readonly action: 'propose_next_step';
   readonly decision: {
@@ -64,6 +41,7 @@ export interface NextStepCardPayload {
 }
 
 interface ChatProposeNextStepCardProps {
+  readonly savePage?: SavePageProps;
   readonly payload: NextStepCardPayload;
   /**
    * Handle the conversation settled on. Passed to AuthShell so its
@@ -325,6 +303,7 @@ function PostKeepEnrichmentChips() {
 export function ChatProposeNextStepCard({
   payload,
   claimHandle,
+  savePage,
 }: ChatProposeNextStepCardProps) {
   const { isSignedIn } = useAuthSafe();
   const canRenderClerkUi = useCanRenderClerkUi();
@@ -338,6 +317,9 @@ export function ChatProposeNextStepCard({
   const saveStartedTrackedRef = useRef(false);
 
   useEffect(() => {
+    if (kind === 'needs_more_info' || decisionTrackedRef.current) return;
+    decisionTrackedRef.current = true;
+    if (savePage && !firstVisit(savePage.flowId, kind)) return;
     if (kind === 'instant_access') {
       track(ONBOARDING_FUNNEL_EVENTS.QUALIFIED, {
         score: payload.decision.score,
@@ -345,14 +327,13 @@ export function ChatProposeNextStepCard({
       });
     }
 
-    if (kind === 'waitlist' && !decisionTrackedRef.current) {
-      decisionTrackedRef.current = true;
+    if (kind === 'waitlist') {
       track(ONBOARDING_FUNNEL_EVENTS.WAITLIST_DECISION_RENDERED, {
         score: payload.decision.score,
         surface: 'start_chat',
       });
     }
-  }, [kind, payload.decision.score]);
+  }, [kind, payload.decision.score, savePage]);
 
   useEffect(() => {
     if (
@@ -374,6 +355,29 @@ export function ChatProposeNextStepCard({
     return null;
   }
 
+  if (
+    savePage &&
+    (!isSignedIn ||
+      ['idle', 'pending', 'retry-after-webhook', 'claimed'].includes(
+        claimHandoffStatus
+      ))
+  ) {
+    return (
+      <OnboardingSaveStep
+        {...savePage}
+        canSignIn={canRenderClerkUi}
+        handoff={
+          isSignedIn
+            ? signedInHandoffCopy(
+                kind === 'undecided' ? 'waitlist' : kind,
+                claimHandoffStatus
+              )
+            : undefined
+        }
+        accessKind={kind === 'waitlist' ? 'waitlist' : 'claim'}
+      />
+    );
+  }
   if (kind === 'waitlist' || kind === 'undecided') {
     if (isSignedIn) {
       return (
