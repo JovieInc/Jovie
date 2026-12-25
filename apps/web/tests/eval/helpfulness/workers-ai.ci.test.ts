@@ -16,7 +16,6 @@ import {
   WORKERS_AI_RELAY_BASE_URL,
   WORKERS_AI_SUBJECT_MODEL,
   withCheapJudgeFallback,
-  workersAiChat,
 } from './workers-ai';
 
 const routing = JSON.parse(
@@ -36,22 +35,6 @@ describe('Workers AI relay base URL', () => {
     );
     expect(WORKERS_AI_RELAY_BASE_URL).toMatch(/\/v1$/);
   });
-});
-
-it('blocks the aliased judge before a direct call', async () => {
-  vi.setSystemTime(new Date('2026-12-28T00:00:00Z'));
-  const token = vi.fn(() => {
-    throw new Error('unexpected authorization');
-  });
-  try {
-    const chat = workersAiChat({ mode: 'direct', accountId: 'test', token });
-    await expect(
-      chat({ model: WORKERS_AI_CHEAP_JUDGE_FALLBACK, messages: [] })
-    ).rejects.toThrow(/1214/);
-    expect(token).not.toHaveBeenCalled();
-  } finally {
-    vi.useRealTimers();
-  }
 });
 
 describe('chatCompletionsUrl', () => {

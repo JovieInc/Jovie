@@ -1,11 +1,11 @@
 import 'server-only';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import { AI_ROUTING, workersAiAliasBlocked } from '@/lib/ai/routing';
+import { AI_ROUTING } from '@/lib/ai/routing';
 import { env } from '@/lib/env-server';
 
 /**
- * Cloudflare Workers AI as a second model provider (billed separately
- * from the Vercel AI Gateway balance).
+ * Cloudflare Workers AI as a second model provider (paid from Cloudflare
+ * startup credits, not the Vercel AI Gateway balance).
  *
  * Stock path: the AI SDK OpenAI-compatible provider against Jovie's Workers
  * AI relay (OpenAI-compatible `/v1/chat/completions`). `zai/glm-5.3` maps to
@@ -42,8 +42,7 @@ export const WORKERS_AI_MODEL_MAP: Readonly<Record<string, string>> = {
 };
 
 export function workersAiModelFor(gatewayModelId: string): string | undefined {
-  const model = WORKERS_AI_MODEL_MAP[gatewayModelId];
-  return model && !workersAiAliasBlocked(model) ? model : undefined;
+  return WORKERS_AI_MODEL_MAP[gatewayModelId];
 }
 
 export function isWorkersAiConfigured(): boolean {
@@ -60,6 +59,17 @@ function workersAiBaseUrl(): string {
 type WorkersAiProvider = ReturnType<typeof createOpenAICompatible>;
 let cachedProvider: WorkersAiProvider | null = null;
 
+// SDK response.modelId falls back to the requested name. Only trust the
+// provider's own model field, never the relay's synthetic usage-only frame.
+function responseModel(body: unknown): string | null {
+  const data = body as { choices?: unknown; model?: unknown } | null;
+  return Array.isArray(data?.choices) &&
+    data.choices.length &&
+    typeof data.model === 'string'
+    ? data.model.trim() || null
+    : null;
+}
+
 function getProvider(): WorkersAiProvider {
   cachedProvider ??= createOpenAICompatible({
     name: 'workers-ai',
@@ -68,6 +78,20 @@ function getProvider(): WorkersAiProvider {
     // Without this the SDK sends a bare json_object mode and the model ignores
     // the schema's keys (measured: enum field came back under a different key).
     supportsStructuredOutputs: true,
+    metadataExtractor: {
+      async extractMetadata({ parsedBody }) {
+        return { workersAi: { responseModel: responseModel(parsedBody) } };
+      },
+      createStreamExtractor() {
+        let model: string | null = null;
+        return {
+          processChunk(chunk) {
+            model ??= responseModel(chunk);
+          },
+          buildMetadata: () => ({ workersAi: { responseModel: model } }),
+        };
+      },
+    },
   });
   return cachedProvider;
 }

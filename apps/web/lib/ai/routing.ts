@@ -1,4 +1,4 @@
-import routingRegistry from './routing.json' with { type: 'json' };
+import routingRegistry from './routing.json';
 
 /**
  * Typed view of `routing.json`, the single source of truth for which provider
@@ -18,13 +18,6 @@ export interface AiRoutingCaller {
 }
 
 export const AI_ROUTING = routingRegistry;
-
-// Cloudflare keeps returning success under the old ID. Stop at the start
-// of the announced UTC date (no hour published), before any inference.
-export function workersAiAliasBlocked(model: string): boolean {
-  const cutoff = AI_ROUTING.providers['workers-ai'].aliasCutoff;
-  return model === cutoff.model && Date.now() >= Date.parse(cutoff.stopAt);
-}
 
 /**
  * Chat is user facing and latency sensitive: Gateway first, Workers AI only on

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { beforeEach, test } from 'node:test';
-import { call, env, get, MODEL } from './fixtures.mjs';
+import { test } from 'node:test';
 import worker, {
   ALLOWED_MODELS,
   EMBEDDING_MODELS,
@@ -8,8 +7,28 @@ import worker, {
   normalizeSse,
 } from './index.ts';
 
-const cutoff = Date.parse('2026-12-28T00:00:00Z');
-beforeEach(t => t.mock.timers.enable({ apis: ['Date'], now: cutoff - 1 }));
+const MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
+const env = (over = {}) => ({
+  WORKERS_AI_BEARER: 'secret',
+  AI: { run: async () => ({ id: 'x', choices: [] }) },
+  ...over,
+});
+const call = (
+  e,
+  {
+    auth = 'Bearer secret',
+    body = { model: MODEL, messages: [{ role: 'user', content: 'hi' }] },
+    path = '/v1/chat/completions',
+  } = {}
+) =>
+  worker.fetch(
+    new Request('https://w.example' + path, {
+      method: 'POST',
+      headers: auth ? { authorization: auth } : {},
+      body: JSON.stringify(body),
+    }),
+    e
+  );
 
 test('rejects missing and wrong bearer', async () => {
   assert.equal((await call(env(), { auth: '' })).status, 401);
@@ -288,6 +307,14 @@ test('normalizeSse: empty-choices deltas are dropped, junk passes through', asyn
 
 const EMB = '@cf/baai/bge-m3';
 const embCall = (e, body) => call(e, { path: '/v1/embeddings', body });
+
+const get = (e, path, auth = 'Bearer secret') =>
+  worker.fetch(
+    new Request('https://w.example' + path, {
+      headers: auth ? { authorization: auth } : {},
+    }),
+    e
+  );
 
 test('health, models, unknown routes and wrong methods', async () => {
   assert.equal((await get(env(), '/health', '')).status, 200);

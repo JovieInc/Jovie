@@ -4,8 +4,6 @@
 // shared bearer secret, a model allowlist
 // and a rate limit. Same relay shape as Summer's summer-workers-ai worker.
 
-import { workersAiAliasBlocked } from '../../../apps/web/lib/ai/routing.ts';
-
 export const ALLOWED_MODELS: ReadonlySet<string> = new Set([
   '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
   '@cf/zai-org/glm-5.3',
@@ -293,12 +291,10 @@ export default {
     if (pathname === '/v1/models' && request.method === 'GET')
       return json({
         object: 'list',
-        data: [...ALLOWED_MODELS, ...EMBEDDING_MODELS.keys()]
-          .filter(id => !workersAiAliasBlocked(id))
-          .map(id => ({
-            id,
-            object: 'model',
-          })),
+        data: [...ALLOWED_MODELS, ...EMBEDDING_MODELS.keys()].map(id => ({
+          id,
+          object: 'model',
+        })),
       });
     if (pathname === '/v1/embeddings') {
       if (request.method !== 'POST') return err(405, 'method not allowed');
@@ -319,8 +315,6 @@ export default {
     const body = parsed;
     if (typeof body.model !== 'string' || !ALLOWED_MODELS.has(body.model))
       return err(400, 'model not allowed');
-    if (workersAiAliasBlocked(body.model))
-      return err(410, 'DeepSeek 1017 unavailable: unapproved alias to 1214');
     if (!Array.isArray(body.messages) || body.messages.length === 0)
       return err(400, 'messages required');
 

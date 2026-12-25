@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGatewayModel, envState } = vi.hoisted(() => ({
   mockGatewayModel: vi.fn((modelId: string) => ({
@@ -25,8 +25,14 @@ vi.mock('@/lib/env-server', () => ({
   ),
 }));
 
+import { z } from 'zod';
 import { isProviderCreditError } from '@/lib/ai/credit-failover';
-import { gateway, routeCallProvider } from '@/lib/ai/sdk';
+import {
+  gateway,
+  generateObject,
+  routeCallProvider,
+  streamText,
+} from '@/lib/ai/sdk';
 import { STREAM_FIRST_CHUNK_TIMEOUT_MS } from '@/lib/ai/stream-stall-guard';
 
 const gatewayModel = (id: string) => mockGatewayModel(id);
@@ -34,41 +40,9 @@ const modelOf = (args: readonly [unknown, ...unknown[]]) =>
   (args[0] as { model: { provider: string; modelId: string } }).model;
 
 describe('Workers AI routing in the shared AI layer', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.setSystemTime(new Date('2026-12-27T23:59:59.999Z'));
     envState.WORKERS_AI_TOKEN = 'cf-test-token';
-  });
-
-  it('keeps Flash on the guarded Gateway at the alias cutoff, even on credit failure', async () => {
-    vi.setSystemTime(new Date('2026-12-28T00:00:00Z'));
-    const error = Object.assign(new Error('Insufficient funds'), {
-      statusCode: 402,
-    });
-    mockGatewayModel.mockReturnValueOnce({
-      provider: 'gateway',
-      modelId: 'zai/glm-5.3-flash',
-      doGenerate: vi.fn(async () => {
-        throw error;
-      }),
-      doStream: vi.fn(),
-    });
-    const model = gateway('zai/glm-5.3-flash');
-    const args = [{ model, prompt: 'classify' }] as const;
-    expect(routeCallProvider(args, {})).toBe(args);
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockRejectedValue(new Error('unexpected Workers call'));
-    try {
-      await expect(model.doGenerate({ prompt: [] })).rejects.toBe(error);
-      expect(fetchSpy).not.toHaveBeenCalled();
-    } finally {
-      fetchSpy.mockRestore();
-    }
   });
 
   it('sends background calls to Workers AI first, with low reasoning', () => {
@@ -86,6 +60,83 @@ describe('Workers AI routing in the shared AI layer', () => {
 
     expect(modelOf(routed).provider).toBe('workers-ai.chat');
     expect(options.providerOptions.workersAi.reasoningEffort).toBe('low');
+  });
+
+  it.each(['@cf/deepseek-ai/deepseek-v4.1-flash-1214', undefined])(
+    'records only the Workers response model (%s) for structured background calls',
+    async reportedModel => {
+      const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+      const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        Response.json({
+          model: reportedModel,
+          choices: [
+            {
+              index: 0,
+              finish_reason: 'stop',
+              message: { role: 'assistant', content: '{"ok":true}' },
+            },
+          ],
+        })
+      );
+      try {
+        await generateObject({
+          model: gateway('zai/glm-5.3-flash'),
+          schema: z.object({ ok: z.boolean() }),
+          prompt: 'private input',
+          experimental_telemetry: { functionId: 'jovie-insight-generator' },
+        });
+        expect(JSON.parse(String(request.mock.calls[0]?.[1]?.body)).model).toBe(
+          '@cf/deepseek-ai/deepseek-v4.1-flash-1017'
+        );
+        await vi.waitFor(() =>
+          expect(log).toHaveBeenCalledWith(
+            expect.stringContaining('ai-receipt')
+          )
+        );
+        const line = log.mock.calls.find(([msg]) =>
+          String(msg).includes('ai-receipt')
+        )?.[0];
+        expect(JSON.parse(String(line))).toMatchObject({
+          functionId: 'jovie-insight-generator',
+          provider: 'workers-ai',
+          responseModel: reportedModel ?? null,
+        });
+        expect(line).not.toContain('private input');
+      } finally {
+        request.mockRestore();
+        log.mockRestore();
+      }
+    }
+  );
+
+  it('keeps the streamed response model when the relay appends usage under the requested name', async () => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const sse = [
+      'data: {"model":"served-version","choices":[{"index":0,"delta":{"content":"hi"},"finish_reason":"stop"}]}',
+      'data: {"model":"requested-name","choices":[],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}',
+      'data: [DONE]',
+      '',
+    ].join('\n\n');
+    const request = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        new Response(sse, { headers: { 'content-type': 'text/event-stream' } })
+      );
+    try {
+      const result = streamText({
+        model: gateway('zai/glm-5.3-flash'),
+        prompt: 'test',
+      });
+      expect(await result.text).toBe('hi');
+      await vi.waitFor(() =>
+        expect(log).toHaveBeenCalledWith(
+          expect.stringContaining('"responseModel":"served-version"')
+        )
+      );
+    } finally {
+      request.mockRestore();
+      log.mockRestore();
+    }
   });
 
   it('keeps chat on the Gateway (credit failover is in gateway())', () => {

@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --experimental-strip-types --no-warnings --experimental-test-coverage --test-coverage-include='src/index.ts' --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=100 --test src/*.test.mjs"
+    "test": "node --experimental-strip-types --no-warnings --experimental-test-coverage --test-coverage-include='src/index.ts' --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=100 --test src/index.test.mjs"
   }
 }
