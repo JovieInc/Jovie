@@ -48,13 +48,22 @@ export async function readArtistProof(
   });
   const undecided = ({ record }: ArtistProof) =>
     Number(record.status === 'pending_verification');
-  return (
-    claims.sort(
-      (a, b) =>
-        undecided(b) - undecided(a) ||
-        b.record.requestedAt.localeCompare(a.record.requestedAt)
-    )[0] ?? null
-  );
+  const claim = claims.sort(
+    (a, b) =>
+      undecided(b) - undecided(a) ||
+      b.record.requestedAt.localeCompare(a.record.requestedAt)
+  )[0];
+  const refundId = claim?.record.refundId;
+  if (claim?.stage === 'not_confirmed' && refundId) {
+    const { readClaimRefundStatus } = await import(
+      '@/lib/stripe/claim-rejection-refund'
+    );
+    if ((await readClaimRefundStatus(refundId)) !== 'succeeded') {
+      // The status screen uses the presence of this ID as confirmation.
+      return { ...claim, record: { ...claim.record, refundId: null } };
+    }
+  }
+  return claim ?? null;
 }
 
 type ProofChange = (
