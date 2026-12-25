@@ -19,6 +19,7 @@ import { MarketingScreenshot } from '@/components/marketing/MarketingScreenshot'
 import { APP_NAME, BASE_URL, LEGAL_ENTITY_NAME } from '@/constants/app';
 import { APP_ROUTES, PUBLIC_ENTRY_HREF } from '@/constants/routes';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
+import { LAUNCH_PAGE_COPY } from '@/data/marketing/launchPageCopy';
 import { buildSiteIndexingMetadata } from '@/data/marketing/marketingMetadata';
 import { AuthRedirectHandler } from '@/features/home/AuthRedirectHandler';
 import {
@@ -52,7 +53,6 @@ export async function generateMetadata(): Promise<Metadata> {
     'fan engagement',
     'email sign-up',
     'fan conversion',
-    'pre-save links',
     'ai music tools',
     'music career',
     'indie artist tools',
@@ -151,7 +151,7 @@ const PILLARS = [
   {
     // ui-casing-allow: figure index (Found === Expected)
     label: 'Fig 0.3',
-    title: 'Owned fan conversion',
+    title: 'One clear next step',
     body: 'Every surface pushes toward the useful action: subscribe, listen, pay, book, or contact without extra brand noise.',
   },
 ] as const;
@@ -169,7 +169,7 @@ const PROFILE_FEATURES = [
  * tests/unit/marketing/truthful-product-visuals.test.ts.
  */
 const LAUNCH_CAPTURES = {
-  profile: 'template-profile-live-mobile',
+  profile: 'demo-artist-profile-release-mobile',
   smartLinks: 'dashboard-release-sidebar-platforms-desktop',
   audience: 'dashboard-audience-desktop',
 } as const;
@@ -236,7 +236,6 @@ const COMPARISON = [
       'Same list for every visitor',
       'Manual smart-link creation',
       'No listener sign-up',
-      'Third-party branding in the way',
     ],
   },
   {
@@ -245,7 +244,7 @@ const COMPARISON = [
     items: [
       'Adaptive subscribe or listen CTA',
       'Smart links for every release',
-      'Owned brand and profile context',
+      'Your own photo, name and links',
     ],
   },
 ] as const satisfies ReadonlyArray<{
@@ -336,8 +335,7 @@ export default function LaunchPage() {
                   Your entire music career. One intelligent link.
                 </h1>
                 <p className='system-b-launch-hero-lead'>
-                  Import Spotify, create smart links for every release, and turn
-                  listeners into fans you own.
+                  {LAUNCH_PAGE_COPY.heroLead}
                 </p>
                 <p className='system-b-launch-hero-note'>
                   Private launch access. No credit card.
@@ -364,7 +362,7 @@ export default function LaunchPage() {
               >
                 <MarketingPhoneImage
                   scenarioId={LAUNCH_CAPTURES.profile}
-                  altOverride='A Jovie profile: name, handle, Get Updates, and the featured release with a Listen now button.'
+                  altOverride={LAUNCH_PAGE_COPY.profileAlt}
                   sizes='(min-width: 1024px) 390px, 80vw'
                   priority
                   className='h-auto w-full max-w-sm'
@@ -535,8 +533,8 @@ export default function LaunchPage() {
               <SectionIntro
                 headingId='audience-heading'
                 eyebrow='Audience'
-                title='Know every fan by name.'
-                body='Jovie scores every interaction, keeps source attribution visible, and makes export or follow-up a first-class workflow.'
+                title={LAUNCH_PAGE_COPY.audienceTitle}
+                body={LAUNCH_PAGE_COPY.audienceBody}
               />
               <div className='min-w-0'>
                 <MarketingScreenshot
