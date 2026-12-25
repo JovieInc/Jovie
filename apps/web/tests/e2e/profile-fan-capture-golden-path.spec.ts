@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { type Page, type Route } from '@playwright/test';
-import { FAN_CAPTURE_E2E_OTP_CODE } from '@/lib/e2e/runtime';
 import {
   assertEmailCaptureComplete,
   assertSmsSubscriptionRow,
   cleanupFanCaptureTestData,
   getCreatorProfileIdByUsername,
+  getFanCaptureLink,
   hasFanCaptureDatabase,
 } from './helpers/fan-capture-golden-path';
 import { expect, test } from './setup';
@@ -169,53 +169,6 @@ async function submitEmailStep(
   await submitBtn.click();
 }
 
-async function enterOtpCode(page: Page, code: string) {
-  const flow = await getActiveNotificationsFlow(page);
-  const otpStep = flow
-    .locator('[data-testid="profile-mobile-notifications-step-otp"]')
-    .first();
-  const firstDigitInput = flow.getByLabel('Digit 1 of 6');
-
-  // The email→OTP transition includes an OTP send (Resend) + write on a
-  // cold ephemeral Neon branch; the first mobile run in CI regularly needs
-  // longer than the standard visibility budget (3×20s timeouts observed),
-  // and some runs push past 5× as Neon branch cold-start latency varies.
-  await otpStep.waitFor({
-    state: 'visible',
-    timeout: SMOKE_TIMEOUTS.VISIBILITY * 5,
-  });
-  await firstDigitInput.click();
-  await firstDigitInput.pressSequentially(code);
-}
-
-async function skipNameAndBirthday(page: Page) {
-  const flow = await getActiveNotificationsFlow(page);
-  const nameStep = flow
-    .locator('[data-testid="profile-mobile-notifications-step-name"]')
-    .first();
-  await nameStep.waitFor({
-    state: 'visible',
-    timeout: SMOKE_TIMEOUTS.VISIBILITY,
-  });
-  await nameStep.getByRole('button', { name: /^continue$/i }).click();
-
-  const birthdayStep = flow
-    .locator('[data-testid="profile-mobile-notifications-step-birthday"]')
-    .first();
-  await birthdayStep.waitFor({
-    state: 'visible',
-    timeout: SMOKE_TIMEOUTS.VISIBILITY,
-  });
-  await birthdayStep.getByRole('button', { name: /^continue$/i }).click();
-  await birthdayStep.getByRole('button', { name: /^continue$/i }).click();
-
-  await expect(
-    flow
-      .locator('[data-testid="profile-mobile-notifications-step-done"]')
-      .first()
-  ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
-}
-
 async function runEmailGoldenPath(
   page: Page,
   viewport: { readonly width: number; readonly height: number },
@@ -237,17 +190,34 @@ async function runEmailGoldenPath(
   try {
     await setupProfileSubscribePage(page, viewport);
     await submitEmailStep(page, testEmail, { waitForSubscribe: true });
-    await enterOtpCode(page, FAN_CAPTURE_E2E_OTP_CODE);
-
-    await page.waitForResponse(
-      response =>
-        response.url().includes('/api/notifications/verify-email-otp') &&
-        response.request().method() === 'POST' &&
-        response.status() < 400,
-      { timeout: SMOKE_TIMEOUTS.VISIBILITY }
-    );
-
-    await skipNameAndBirthday(page);
+    const banner = page.getByTestId('subscription-confirmed-banner');
+    await expect(banner).toContainText('You’re on the list');
+    const token = await getFanCaptureLink(creatorProfileId, testEmail);
+    const browser = page.context().browser();
+    if (!browser) throw new Error('Expected browser');
+    const fresh = await browser.newPage({
+      viewport,
+      storageState: { cookies: [], origins: [] },
+    });
+    try {
+      await interceptAnalyticsOnly(fresh);
+      await fresh.goto(
+        new URL(
+          `/${TEST_PROFILES.DUALIPA}#confirm-updates=${token}`,
+          page.url()
+        ).href
+      );
+      const notice = fresh.getByTestId('subscription-confirmed-banner');
+      await notice
+        .getByRole('button', { name: 'Confirm', exact: true })
+        .click();
+      await expect(notice).toContainText('Notifications on!');
+    } finally {
+      await fresh.close();
+    }
+    await page.bringToFront();
+    await page.reload();
+    await expect(banner).toContainText('Notifications on!');
     await assertEmailCaptureComplete({ creatorProfileId, email: testEmail });
   } finally {
     await cleanupFanCaptureTestData({ creatorProfileId, email: testEmail });
@@ -262,10 +232,10 @@ test.describe('Fan capture golden path @smoke @critical', () => {
       test.skip(true, 'DATABASE_URL not available for fan capture golden path');
     }
 
-    const deterministicOtpEnabled =
+    const testEnvironment =
       process.env.E2E_USE_TEST_AUTH_BYPASS === '1' ||
       process.env.NEXT_PUBLIC_E2E_MODE === '1';
-    if (!deterministicOtpEnabled) {
+    if (!testEnvironment) {
       test.skip(
         true,
         'Fan capture golden path requires E2E_USE_TEST_AUTH_BYPASS=1 or NEXT_PUBLIC_E2E_MODE=1'
@@ -274,7 +244,9 @@ test.describe('Fan capture golden path @smoke @critical', () => {
   });
 
   for (const { label, width, height } of EMAIL_VIEWPORTS) {
-    test(`${label}: email subscribe → OTP → audience row`, async ({ page }) => {
+    test(`${label}: email subscribe → confirm link → audience row`, async ({
+      page,
+    }) => {
       await runEmailGoldenPath(page, { width, height }, label);
     });
   }

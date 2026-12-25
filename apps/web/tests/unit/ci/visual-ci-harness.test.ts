@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import {
   assertBaselineAllowlist,
@@ -15,7 +16,83 @@ const testDirectory = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(testDirectory, '../../../../..');
 const webWorkspace = resolve(repositoryRoot, 'apps/web');
 
+type ArtifactStep = {
+  uses?: string;
+  run?: string;
+  with?: { path?: string };
+};
+
+function packagesConnection(source: string) {
+  const { jobs } = load(source) as {
+    jobs: Record<string, { steps: ArtifactStep[] }>;
+  };
+  // Check every producer, regardless of the artifact name. The build and
+  // capture uploads have narrow roots and must never bundle another path.
+  const paths = new Set([
+    '${{ runner.temp }}/nextjs-build.tar',
+    '${{ runner.temp }}/visual-suite/',
+    'apps/web/test-results/',
+  ]);
+  return Object.values(jobs).some(job =>
+    job.steps.some(step => {
+      if (step.uses?.includes('upload') && step.uses.includes('artifact')) {
+        return !paths.has(step.with?.path ?? '');
+      }
+      // Also catch staging inside an otherwise permitted upload root.
+      const run = step.run ?? '';
+      return (
+        /connection\.json|neon-connection|outputs\.connection_file/i.test(
+          run
+        ) ||
+        (/DATABASE_URL|db_url|connection_string|postgres(?:ql)?:\/\//i.test(
+          run
+        ) &&
+          />|\b(?:tee|tar|zip|cp|mv|writeFileSync)\b/.test(run))
+      );
+    })
+  );
+}
+
 describe('visual CI harness', () => {
+  it('keeps Neon connections out of all Visual Regression artifacts', () => {
+    const fixture = (run: string, path: string) => `
+jobs:
+  setup:
+    steps:
+      - run: |
+          ${run}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: suite-data
+          path: ${path}
+`;
+    const build =
+      'tar -cf "$RUNNER_TEMP/nextjs-build.tar" -C apps/web .next/standalone';
+    const archive = '${{ runner.temp }}/nextjs-build.tar';
+    const pack =
+      'jq -n --arg url "$DATABASE_URL" \'{db_url: $url}\' > "$RUNNER_TEMP/visual-neon/connection.json"';
+    const connection = '${{ runner.temp }}/visual-neon/connection.json';
+    expect(packagesConnection(fixture(pack, connection))).toBe(true);
+    expect(packagesConnection(fixture(pack, archive))).toBe(true);
+    expect(packagesConnection(fixture(build, connection))).toBe(true);
+    const green =
+      fixture(build, archive) +
+      `
+  suite:
+    steps:
+      - run: bash .github/scripts/visual-neon.sh
+        env:
+          VISUAL_BRANCH: \${{ needs.setup.outputs.branch_name }}
+`;
+    expect(packagesConnection(green)).toBe(false);
+
+    const workflow = resolve(
+      repositoryRoot,
+      '.github/workflows/visual-regression.yml'
+    );
+    expect(packagesConnection(readFileSync(workflow, 'utf8'))).toBe(false);
+  });
+
   it('does not treat Chromatic as a live visual gate', () => {
     expect(existsSync(resolve(repositoryRoot, 'chromatic.config.json'))).toBe(
       false

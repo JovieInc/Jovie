@@ -431,14 +431,12 @@ describe('proxy.ts middleware', () => {
       }
     });
 
-    it('leaves /product and /you claimable so Drive can ship the marketing route', async () => {
-      for (const pathname of ['/product', '/you']) {
-        const req = createUnauthenticatedRequest({ pathname });
-        const res = await callMiddleware(req);
+    it('leaves /product claimable so Drive can ship the marketing route', async () => {
+      const req = createUnauthenticatedRequest({ pathname: '/product' });
+      const res = await callMiddleware(req);
 
-        expect(res.status, pathname).not.toBe(410);
-        expect(res.status, pathname).not.toBe(308);
-      }
+      expect(res.status).not.toBe(410);
+      expect(res.status).not.toBe(308);
     });
   });
 

@@ -5,7 +5,8 @@ import { APP_ROUTES } from '@/constants/routes';
  *
  * Keep this table exact-path and small. Do not invent marketing pages here.
  * /product is DESIGN_READY — Drive is shipping the real marketing route.
- * /you stays a claimable hold — never reserve it as a system handle.
+ * /you and /u temporarily redirect to /claim (307) until the parked claim
+ * page replaces them. Both handles are reserved.
  * Root /music and /shows are 410 only; profile paths stay /{username}/music|shows.
  */
 
@@ -16,7 +17,7 @@ export type PublicUrlPolicyEntry =
       readonly path: string;
       readonly action: 'redirect';
       readonly destination: string;
-      readonly status: 301 | 308;
+      readonly status: 301 | 307 | 308;
       readonly owner: PublicUrlOwner;
       readonly note: string;
     }
@@ -129,9 +130,19 @@ export const PUBLIC_URL_POLICY = [
   },
   {
     path: '/you',
-    action: 'hold',
-    owner: 'summer',
-    note: 'Locked claim-card target for /product hero proof. Keep 404 until the profile is seeded. Do not reserve the handle.',
+    action: 'redirect',
+    destination: APP_ROUTES.CLAIM,
+    status: 307,
+    owner: 'web',
+    note: 'Temporary claim alias (JOV-17949). Any capitalisation, query string kept. Reserve the handle.',
+  },
+  {
+    path: '/u',
+    action: 'redirect',
+    destination: APP_ROUTES.CLAIM,
+    status: 307,
+    owner: 'web',
+    note: 'Temporary claim alias (JOV-17949). Any capitalisation, query string kept. Reserve the handle.',
   },
 ] as const satisfies readonly PublicUrlPolicyEntry[];
 

@@ -12,6 +12,10 @@ import {
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
+  generateSubscribeConfirmToken,
+  newConfirmationKey,
+} from '@/lib/email/subscribe-confirm-token';
+import {
   getFanSubscriptionConfirmedEmail,
   getFanSubscriptionVerifyEmail,
 } from '@/lib/email/templates/fan-subscription';
@@ -36,8 +40,6 @@ import {
 } from '@/lib/notifications/artist-email';
 import { syncAudienceAlertState } from '@/lib/notifications/audience-alert-state';
 import {
-  buildEmailOtpExpiry,
-  generateFanCaptureEmailOtpCode,
   hashEmailOtp,
   isValidEmailOtpFormat,
 } from '@/lib/notifications/email-otp';
@@ -369,17 +371,17 @@ async function sendSubscriptionConfirmationEmail(
 }
 
 /**
- * Sends email OTP verification code for fan subscription confirmation.
+ * Sends a signed link for fan subscription confirmation.
  */
 async function sendSubscriptionVerificationEmail(
   artist_id: string,
   normalizedEmail: string,
   artistProfile: { displayName: string | null; username: string | null },
-  otpCode: string
+  confirmUrl: string
 ): Promise<Awaited<ReturnType<typeof sendNotification>>> {
   const artistName =
     artistProfile.displayName || artistProfile.username || 'this artist';
-  const email = getFanSubscriptionVerifyEmail({ artistName, otpCode });
+  const email = getFanSubscriptionVerifyEmail({ artistName, confirmUrl });
   const dedupKey = `notification_verify:${artist_id}:${normalizedEmail}`;
 
   return sendNotification(
@@ -406,54 +408,12 @@ async function sendSubscriptionVerificationEmail(
   );
 }
 
-interface EmailOtpResult {
-  otpCode: string;
-  otpHash: string;
-  otpExpiresAt: Date;
-}
-
-function createEmailOtp(): EmailOtpResult {
-  const otpCode = generateFanCaptureEmailOtpCode();
-  return {
-    otpCode,
-    otpHash: hashEmailOtp(otpCode),
-    otpExpiresAt: buildEmailOtpExpiry(),
-  };
-}
-
-/**
- * Determines whether the email subscriber needs OTP verification.
- * Returns true for new subscribers (no confirmedAt), false for existing confirmed ones.
- */
-async function shouldRequireEmailVerification(
-  channel: NotificationChannel,
-  normalizedEmail: string | null,
-  artist_id: string
-): Promise<boolean> {
-  if (channel !== 'email' || !normalizedEmail) return false;
-
-  const existing = await db
-    .select({ confirmedAt: notificationSubscriptions.confirmedAt })
-    .from(notificationSubscriptions)
-    .where(
-      and(
-        eq(notificationSubscriptions.creatorProfileId, artist_id),
-        eq(notificationSubscriptions.channel, 'email'),
-        eq(notificationSubscriptions.email, normalizedEmail)
-      )
-    )
-    .limit(1);
-
-  return !existing[0]?.confirmedAt;
-}
-
 /**
  * Builds the upsert conflict target and update set for a subscription insert.
  */
 function buildUpsertConfig(
   channel: NotificationChannel,
-  shouldVerifyEmail: boolean,
-  emailOtp: EmailOtpResult | null,
+  confirmationKey: string | null,
   ipAddress: string | null,
   source: string | undefined,
   smsConsentSnapshot: ConsentSnapshot | null,
@@ -470,13 +430,10 @@ function buildUpsertConfig(
           notificationSubscriptions.phone,
         ];
 
-  const emailVerifyFields = shouldVerifyEmail
+  const emailVerifyFields = confirmationKey
     ? {
-        confirmedAt: null,
-        emailOtpHash: emailOtp?.otpHash,
-        emailOtpExpiresAt: emailOtp?.otpExpiresAt,
-        emailOtpLastSentAt: new Date(),
-        emailOtpAttempts: 0,
+        confirmationToken: drizzleSql`COALESCE(${notificationSubscriptions.confirmationToken}, ${confirmationKey})`,
+        confirmationSentAt: new Date(),
       }
     : {};
 
@@ -505,16 +462,16 @@ async function dispatchSubscriptionEmail(
   normalizedEmail: string | null,
   artist_id: string,
   artistProfile: { displayName: string | null; username: string | null },
-  otpCode: string | null
+  confirmUrl: string | null
 ): Promise<Awaited<ReturnType<typeof sendNotification>> | null> {
   if (channel !== 'email' || !normalizedEmail) return null;
 
-  if (otpCode) {
+  if (confirmUrl) {
     return sendSubscriptionVerificationEmail(
       artist_id,
       normalizedEmail,
       artistProfile,
-      otpCode
+      confirmUrl
     );
   }
 
@@ -553,8 +510,7 @@ function buildSubscriptionValues(params: {
   ipAddress: string | null | undefined;
   source: string;
   defaultPreferences: FanNotificationPreferences;
-  shouldVerifyEmail: boolean;
-  emailOtp: EmailOtpResult | null;
+  confirmationKey: string | null;
   smsConsentSnapshot: ConsentSnapshot | null;
   smsConsentAt: Date;
 }) {
@@ -568,8 +524,7 @@ function buildSubscriptionValues(params: {
     ipAddress,
     source,
     defaultPreferences,
-    shouldVerifyEmail,
-    emailOtp,
+    confirmationKey,
     smsConsentSnapshot,
     smsConsentAt,
   } = params;
@@ -584,7 +539,7 @@ function buildSubscriptionValues(params: {
     ipAddress,
     source,
     preferences: defaultPreferences,
-    confirmedAt: channel === 'sms' || shouldVerifyEmail ? null : new Date(),
+    confirmedAt: null,
     ...(smsConsentSnapshot
       ? {
           smsConsentAt,
@@ -592,16 +547,14 @@ function buildSubscriptionValues(params: {
           smsConsentVersion: smsConsentSnapshot.version,
         }
       : {}),
-    emailOtpHash: emailOtp?.otpHash,
-    emailOtpExpiresAt: emailOtp?.otpExpiresAt,
-    emailOtpLastSentAt: emailOtp ? new Date() : null,
-    emailOtpAttempts: 0,
+    confirmationToken: confirmationKey,
+    confirmationSentAt: confirmationKey ? new Date() : null,
     artistEmailOptInAt: null,
     artistEmailOptOutAt: null,
   };
 }
 
-function refreshAudience(artistId: string) {
+export function refreshAudience(artistId: string) {
   try {
     revalidateTag(createAudienceDataTag(artistId), { expire: 0 });
   } catch (error) {
@@ -719,21 +672,14 @@ export const subscribeToNotificationsDomain = async (
       general: true,
     };
 
-    // Check if email subscriber needs OTP verification (Sentry HIGH bug fix)
-    const shouldVerifyEmail = await shouldRequireEmailVerification(
-      channel,
-      normalizedEmail,
-      artist_id
-    );
-    const emailOtp = shouldVerifyEmail ? createEmailOtp() : null;
+    const confirmationKey = channel === 'email' ? newConfirmationKey() : null;
     const smsConsentSnapshot =
       channel === 'sms' ? getCurrentConsentSnapshot() : null;
     const smsConsentAt = new Date();
 
     const upsertConfig = buildUpsertConfig(
       channel,
-      shouldVerifyEmail,
-      emailOtp,
+      confirmationKey,
       ipAddress,
       source,
       smsConsentSnapshot,
@@ -753,14 +699,17 @@ export const subscribeToNotificationsDomain = async (
           ipAddress,
           source,
           defaultPreferences,
-          shouldVerifyEmail,
-          emailOtp,
+          confirmationKey,
           smsConsentSnapshot,
           smsConsentAt,
         })
       )
       .onConflictDoUpdate(upsertConfig)
-      .returning({ id: notificationSubscriptions.id });
+      .returning({
+        id: notificationSubscriptions.id,
+        confirmedAt: notificationSubscriptions.confirmedAt,
+        confirmationKey: notificationSubscriptions.confirmationToken,
+      });
 
     if (channel === 'email' && normalizedEmail) {
       await upsertAudienceMemberBestEffort(
@@ -796,18 +745,13 @@ export const subscribeToNotificationsDomain = async (
       creator_is_pro: creatorIsPro,
       dynamic_enabled: dynamicEnabled,
     });
-    // Email OTP subscribers reach `subscribed` in verifyEmailOtpDomain().
-    if (!shouldVerifyEmail) {
-      await recordFunnelStep({
-        funnel: 'fan_subscribe',
-        step: 'subscribed',
-        cohort: getAccountMetricCohort(normalizedEmail),
-      });
-    }
+    await recordFunnelStep({
+      funnel: 'fan_subscribe',
+      step: 'subscribed',
+      cohort: getAccountMetricCohort(normalizedEmail),
+    });
 
-    // Fire CAPI Subscribe event for immediately-confirmed subscriptions (email
-    // subscribers who are already verified from a previous subscription).
-    // Email OTP subscribers fire this event in verifyEmailOtpDomain() instead.
+    const shouldVerifyEmail = !saved.confirmedAt;
     if (!shouldVerifyEmail) {
       void fireSubscribeCAPIEvent({
         creatorProfileId: artist_id,
@@ -819,19 +763,33 @@ export const subscribeToNotificationsDomain = async (
       });
     }
 
+    const key = saved.confirmationKey;
+    if (shouldVerifyEmail && (!key || !artistProfile.username))
+      return buildSubscribeServerError();
+    const token =
+      key && shouldVerifyEmail
+        ? generateSubscribeConfirmToken(saved.id, artist_id, key, 'confirm')
+        : null;
+    const receipt =
+      key && shouldVerifyEmail
+        ? generateSubscribeConfirmToken(saved.id, artist_id, key, 'status')
+        : undefined;
     const dispatchResult = await dispatchSubscriptionEmail(
       channel,
       normalizedEmail,
       artist_id,
       artistProfile,
-      emailOtp?.otpCode ?? null
+      token
+        ? `${BASE_URL.replace(/\/$/, '')}/${artistProfile.username}#confirm-updates=${token}`
+        : null
     );
 
     return buildSubscribeSuccessResponse(
       dynamicEnabled,
       dispatchResult?.delivered.includes('email') ?? false,
       Math.round(Date.now() - runtimeStart),
-      shouldVerifyEmail
+      shouldVerifyEmail,
+      receipt
     );
   } catch (error) {
     await trackServerError('subscribe', error);
