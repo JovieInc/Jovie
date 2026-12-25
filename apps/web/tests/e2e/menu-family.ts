@@ -95,7 +95,8 @@ export async function verifyMenu(
   if (story === 'genres') {
     const search = menu.getByRole('textbox');
     const field = await search.evaluate(input => {
-      const icon = input.previousElementSibling!.getBoundingClientRect();
+      const icon = input.previousElementSibling?.getBoundingClientRect();
+      if (!icon) throw new Error('Missing menu search icon');
       const start =
         input.getBoundingClientRect().left +
         Number.parseFloat(getComputedStyle(input).paddingLeft);
@@ -104,13 +105,14 @@ export async function verifyMenu(
     expect(field).toEqual([16, 8]);
   }
   if (story === 'action-shortcuts') {
-    const end = await rows
-      .first()
-      .evaluate(
-        row =>
-          row.getBoundingClientRect().right -
-          row.querySelector('kbd')!.getBoundingClientRect().right
+    const end = await rows.first().evaluate(row => {
+      const shortcut = row.querySelector('kbd');
+      if (!shortcut) throw new Error('Missing menu shortcut');
+      return (
+        row.getBoundingClientRect().right -
+        shortcut.getBoundingClientRect().right
       );
+    });
     expect(end).toBe(10);
   }
   if (story === 'row-actions') {
