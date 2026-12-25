@@ -29,7 +29,7 @@ export function RuntimeUpdatePill({
     <section
       aria-label='App Updates'
       data-testid='runtime-update-pill'
-      className='pointer-events-none fixed start-4 bottom-4 z-banner lg:start-[calc(var(--app-shell-sidebar-width)+var(--space-4))]'
+      className='pointer-events-none fixed start-4 bottom-4 z-banner lg:ms-(--app-shell-sidebar-width)'
     >
       <Button
         type='button'

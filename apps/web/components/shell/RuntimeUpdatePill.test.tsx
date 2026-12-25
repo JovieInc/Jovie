@@ -14,7 +14,13 @@ describe('RuntimeUpdatePill', () => {
       />
     );
     const region = screen.getByRole('region', { name: 'App Updates' });
-    expect(region).toHaveClass('fixed', 'start-4', 'bottom-4', 'z-banner');
+    expect(region).toHaveClass(
+      'fixed',
+      'start-4',
+      'bottom-4',
+      'z-banner',
+      'lg:ms-(--app-shell-sidebar-width)'
+    );
     expect(
       screen.getByRole('button', { name: 'Reload Jovie to update' })
     ).toHaveAccessibleDescription('Reload when ready.');
