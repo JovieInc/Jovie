@@ -321,7 +321,7 @@ describe('jovie link', () => {
         );
       });
     const result = await cli(['link', SPOTIFY_TRACK], fetchImpl, 1_000);
-    expectOneLineFailure(result, 1);
+    expectOneLineFailure(result, 17);
     expect(result.stderr).toContain('did not respond within 1s');
   });
 
@@ -479,3 +479,21 @@ describe('make_link MCP tool', () => {
     expect(api.calls).toHaveLength(0);
   });
 });
+
+it.each([['link'], ['music', 'resolve']])(
+  '%s validates before fetch and bounds body reads',
+  async (...args) => {
+    const api = server({});
+    const invalid = await cli(
+      [...args, 'isrc:GB-ARL-93-0013X', '--json'],
+      api.fetchImpl
+    );
+    expect(invalid.code).toBe(2);
+    expect(JSON.parse(invalid.stdout).error.code).toBe('INVALID_INPUT');
+    expect(api.calls).toHaveLength(0);
+    const stalled = async () => new Response(new ReadableStream());
+    const result = await cli([...args, SPOTIFY_TRACK, '--json'], stalled, 50);
+    expect(result.code).toBe(17);
+    expect(JSON.parse(result.stdout).error.apiCode).toBe('TIMEOUT');
+  }
+);

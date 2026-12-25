@@ -182,7 +182,10 @@ function FooterLegalNav({
   links = MARKETING_LEGAL_LINKS,
 }: Readonly<{ links?: readonly MarketingFooterLink[] }>) {
   return (
-    <nav aria-label='Legal' className='flex flex-wrap items-center gap-6'>
+    <nav
+      aria-label='Legal'
+      className='flex items-center gap-2 sm:flex-wrap sm:gap-6'
+    >
       <Link
         href={PRIVACY_CHOICES_HREF}
         prefetch={false}

@@ -12,6 +12,7 @@ import {
 import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { signedOutResponse } from '@/app/api/dashboard/signed-out-response';
 import { applyShareGate } from '@/lib/audience/share-gate';
 import { loadSharedContactKeys } from '@/lib/audience/share-gate.server';
 import { withDbSessionTx } from '@/lib/auth/session';
@@ -335,22 +336,17 @@ export async function GET(request: NextRequest) {
       );
     });
   } catch (error) {
+    const signedOut = signedOutResponse(error);
+    if (signedOut) return signedOut;
+
     logger.error('[Dashboard Audience] Failed to load members', error);
-    const isUnauthorized =
-      error instanceof Error && error.message === 'Unauthorized';
-    if (!isUnauthorized) {
-      await captureError('Audience members fetch failed', error, {
-        route: '/api/dashboard/audience/members',
-        method: 'GET',
-      });
-    }
+    await captureError('Audience members fetch failed', error, {
+      route: '/api/dashboard/audience/members',
+      method: 'GET',
+    });
     return NextResponse.json(
-      {
-        error: isUnauthorized
-          ? 'Unauthorized'
-          : 'Unable to load audience members',
-      },
-      { status: isUnauthorized ? 401 : 500, headers: NO_STORE_HEADERS }
+      { error: 'Unable to load audience members' },
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

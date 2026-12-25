@@ -137,6 +137,7 @@ describe('DashboardAudienceTableUnified', () => {
           ?.closest('tr');
         expect(row).not.toBeNull();
         fireEvent.contextMenu(row as HTMLElement);
+        expect(await screen.findByRole('menu')).toHaveClass('p-1');
         fireEvent.click(
           await screen.findByRole('menuitem', { name: 'View Details' })
         );

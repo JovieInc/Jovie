@@ -287,6 +287,7 @@ describe('CookieBannerSection', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: /customize/i }));
+    await screen.findByRole('dialog', { name: /cookie preferences/i });
 
     expect(screen.queryByTestId('cookie-banner')).not.toBeInTheDocument();
     expect(

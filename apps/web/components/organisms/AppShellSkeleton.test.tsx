@@ -1,10 +1,28 @@
 import { render } from '@testing-library/react';
+import { Suspense } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { expectFlatState } from '@/tests/utils/flat-state';
 import { AppShellSkeleton } from './AppShellSkeleton';
 
 describe('AppShellSkeleton', () => {
+  it('keeps a late audio tray inside the loading screen’s own boundary', () => {
+    function PendingTray(): never {
+      throw new Promise(() => {});
+    }
+
+    const html = renderToString(
+      <Suspense fallback={<p>Outer fallback</p>}>
+        <AppShellSkeleton audioPlayer={<PendingTray />} />
+      </Suspense>
+    );
+
+    expect(html).toContain('Loading your workspace…');
+    expect(html).not.toContain('Outer fallback');
+    expect(html).not.toContain('data-app-shell-placeholder');
+  });
+
   it('renders the default sidebar and header skeleton', () => {
     const { container } = render(<AppShellSkeleton />);
 

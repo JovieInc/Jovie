@@ -360,7 +360,6 @@ export function EntityChipPopover({
             if (event.target === triggerRef.current) event.preventDefault();
           }}
           className='w-68'
-          size='bare'
           side='top'
           sideOffset={6}
           align='start'

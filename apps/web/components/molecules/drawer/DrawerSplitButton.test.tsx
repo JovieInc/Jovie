@@ -88,6 +88,7 @@ describe('DrawerSplitButton', () => {
 
     await user.click(screen.getByRole('button', { name: 'Release actions' }));
     const list = await screen.findByRole('menu');
+    expect(list).toHaveClass('p-1');
     expect(
       within(list)
         .getAllByRole('menuitem')

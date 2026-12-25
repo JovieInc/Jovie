@@ -124,6 +124,7 @@ export type InHouseQuery =
       readonly kind: 'track';
       /** Free text with no artist/title split, e.g. "song name artist". */
       readonly text: string;
+      readonly choicesOnly?: boolean;
       readonly territory?: string;
     }
   | {

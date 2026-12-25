@@ -65,6 +65,11 @@ A name can be typed three ways:
 - `--kind track` skips the artist lookup, and `--kind artist` never searches
   songs.
 
+Single `music resolve` and `link` calls exit 17 with `apiCode: TIMEOUT` after
+`JOVIE_TIMEOUT_MS` (default 30000). A timed-out write may have completed.
+Use `music resolve "Song title" --kind track` to get choices without writing.
+An explicitly typed ISRC such as `isrc:USRC17607839` is checked locally.
+
 `music resolve` reads a Spotify, Apple Music, or Deezer track or album URL as
 that kind unless `--kind` is passed.
 
@@ -81,6 +86,7 @@ monthly limit, and outages say when to retry, from `Retry-After` when sent.
 | `14` | `BUDGET_EXHAUSTED` |
 | `15` | `LIMIT_REACHED` (this month's anonymous links are used) |
 | `16` | `UPSTREAM_FAILURE` |
+| `17` | `TIMEOUT`: no answer within `JOVIE_TIMEOUT_MS` (default 30s); rerun to get the link |
 
 ```sh
 jovie link https://open.spotify.com/track/<id>

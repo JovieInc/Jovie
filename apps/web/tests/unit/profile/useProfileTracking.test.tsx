@@ -48,7 +48,14 @@ describe('useProfileVisitTracking', () => {
           return () => {};
         },
       });
+      window.history.replaceState(
+        null,
+        '',
+        '/fixture?utm_campaign=entry&key=private'
+      );
       renderHook(() => useProfileVisitTracking('artist-123'));
+      // The public profile normalizes the address before the banner is answered.
+      window.history.replaceState(null, '', '/fixture');
       expect(mutateMock).not.toHaveBeenCalled();
       localStorage.setItem(
         'jv_cc',
@@ -57,6 +64,13 @@ describe('useProfileVisitTracking', () => {
       act(() => notify());
       act(() => notify());
       expect(mutateMock).toHaveBeenCalledTimes(marketing ? 1 : 0);
+      if (marketing) {
+        expect(mutateMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            utmParams: { campaign: 'entry' },
+          })
+        );
+      }
     }
   );
 

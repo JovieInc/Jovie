@@ -12,7 +12,7 @@ import 'server-only';
  */
 
 import { isProfileComplete } from '@/lib/auth/profile-completeness';
-import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
+import { isPublicationPending } from '@/lib/claim/claim-verification';
 import type { CreatorProfile } from '@/lib/db/schema/profiles';
 
 /**
@@ -29,7 +29,7 @@ export function profileIsPublishable(profile: CreatorProfile | null): boolean {
   if (!profile) return false;
   return isProfileComplete({
     ...profile,
-    proofPending: isProofBlockingPublication(profile.settings),
+    proofPending: isPublicationPending(profile.settings),
   });
 }
 

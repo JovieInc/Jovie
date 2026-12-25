@@ -664,30 +664,39 @@ test.describe('sidebar attention and Settings header', () => {
     expect(control.x).toBeGreaterThanOrEqual(action.x + action.width);
   });
 
-  test('demo search fills the space preceding its divider and actions', async ({
+  test('demo search fills its own row and the header owns the Home bell', async ({
     page,
   }) => {
     await openStory(page, 'organisms-unifiedsidebar--demo', 'light');
-    const slot = page.locator('[data-sidebar-search-slot]');
-    const search = page.getByRole('button', {
-      name: /Search Jovie$/,
-      exact: true,
-    });
-    const divider = page.locator('[data-sidebar-search-divider]');
+    const row = page.locator('[data-sidebar-search-row="global"]');
+    const search = row.getByRole('button', { name: /Search Jovie$/ });
+    await expect(
+      page.getByRole('button', { name: /Search Jovie$/ })
+    ).toHaveCount(1);
     await expect(search).toBeVisible();
-    await expect(divider).toBeVisible();
-    const shell = (await slot.boundingBox())!;
+    await expect(page.locator('[data-sidebar-search-divider]')).toHaveCount(0);
+
+    const shell = (await row.boundingBox())!;
     const trigger = (await search.boundingBox())!;
-    const line = (await divider.boundingBox())!;
-    const gap = await slot.evaluate(el =>
-      Number.parseFloat(getComputedStyle(el).columnGap)
-    );
+    const [left, right] = await row.evaluate(el => {
+      const style = getComputedStyle(el);
+      return [
+        Number.parseFloat(style.paddingLeft),
+        Number.parseFloat(style.paddingRight),
+      ];
+    });
     expect(trigger.width).toBeGreaterThan(shell.width / 2);
+    expect(Math.abs(trigger.x - shell.x - left)).toBeLessThanOrEqual(2);
     expect(
-      Math.abs(line.x - trigger.x - trigger.width - gap)
+      Math.abs(shell.x + shell.width - right - trigger.x - trigger.width)
     ).toBeLessThanOrEqual(2);
-    // Qualified Home bell shares the search slot (same contract as brand row).
-    await expect(slot.getByRole('link', { name: /Home —/ })).toBeVisible();
+
+    const bell = page
+      .locator('[data-sidebar-header-actions]')
+      .getByRole('link', { name: /Home —/ });
+    await expect(page.getByRole('link', { name: /Home —/ })).toHaveCount(1);
+    await expect(bell).toBeVisible();
+    await expect(bell).toHaveAttribute('href', '/app');
   });
 
   test('headerless media routes retain a window-control safe area', async ({

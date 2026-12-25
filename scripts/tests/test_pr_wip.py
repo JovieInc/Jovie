@@ -353,7 +353,7 @@ class AdmissionCommand(unittest.TestCase):
                 decision = json.loads(output.getvalue())
                 self.assertEqual(decision["allowed"], capacity["allowed"])
                 self.assertEqual(decision["reason"], capacity["reason"])
-                observe.assert_called_once_with(refresh=True, priority="default")
+                observe.assert_called_once_with(refresh=True, priority="default", new_pr=True)
 
 
 class LaneBudget(unittest.TestCase):

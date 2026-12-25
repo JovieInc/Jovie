@@ -481,7 +481,7 @@ describe('MusicBrainz Provider', () => {
     { backend: 'unavailable' },
     { reset: new Date(Date.now() + 60000) },
   ])(
-    'does not bypass unavailable or long quota windows: %j',
+    'does not bypass unavailable or long quota windows (case %#)',
     async overrides => {
       mockLimit.mockResolvedValue({
         success: false,

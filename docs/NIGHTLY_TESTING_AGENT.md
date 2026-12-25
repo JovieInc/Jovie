@@ -15,11 +15,11 @@ testing runs in the separate `Mutation Diff` workflow (see `docs/TESTING_GUIDELI
 
 | Workflow | Causal event | Purpose |
 |----------|--------------|---------|
-| `Changed-Evidence Test Suites` | Relevant web/shared/toolchain push to `main` | Full unit + E2E suite, Knip audit |
-| `Nightly Testing Agent` | Test or harness push to `main` | Risk scoring, unit telemetry, report |
+| `Changed-Evidence Test Suites` | Daily `clock_nightly_tests` on `main` | Full unit + E2E suite, Knip audit |
+| `Nightly Testing Agent` | Same daily event, plus `main` pushes changing the agent script, skill, workflow, web package manifest or lockfile | Risk scoring, unit telemetry, report |
 
-Manual dispatch remains available for a bounded diagnostic run. Twenty-four hours
-without a matching input change launches neither workflow.
+Ordinary test and spec edits feed the next daily report. Both workflows start
+independently from the same event. Manual dispatch remains available for diagnostics.
 
 ## Cost path (economy / deterministic)
 
@@ -36,7 +36,7 @@ This automation is intentionally **LLM-free**:
 Candidate validation is `workflow_dispatch` only and still executes focused Vitest
 commands — no model spend.
 
-GitHub Actions runner time is incurred only for changed evidence or manual diagnostics.
+GitHub Actions runner time is incurred for daily runs, matching pushes and manual diagnostics.
 
 ## Outputs
 

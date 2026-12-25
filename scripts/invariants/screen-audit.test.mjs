@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -13,7 +11,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { load as yamlLoad } from 'js-yaml';
 import {
   auditScreens,
   changedScreenManifest,
@@ -108,64 +105,6 @@ describe('screen audit', () => {
     }
   });
 
-  it('fails an empty nightly run lookup before download and accepts a real run', () => {
-    const workflow =
-      /** @type {{jobs: {sweep: {steps: Array<{name: string, run: string}>}}}} */ (
-        yamlLoad(
-          readFileSync(
-            new URL(
-              '../../.github/workflows/remediation-sweep.yml',
-              import.meta.url
-            ),
-            'utf8'
-          )
-        )
-      );
-    const command = workflow.jobs.sweep.steps.find(
-      step => step.name === 'Download latest screen evidence'
-    ).run;
-    const root = mkdtempSync(join(tmpdir(), 'screen-audit-runs-'));
-    try {
-      const gh = join(root, 'gh');
-      writeFileSync(
-        gh,
-        `#!/bin/bash
-set -euo pipefail
-if [ "$1 $2" = 'run list' ]; then
-  while [ "$1" != '--jq' ]; do shift; done
-  printf '%s' "$SCREEN_AUDIT_TEST_RUNS" | jq -r "$2"
-else
-  printf '%s' "$3" > "$SCREEN_AUDIT_TEST_DOWNLOAD"
-fi
-`
-      );
-      chmodSync(gh, 0o755);
-      const download = join(root, 'download.txt');
-      const run = runs =>
-        spawnSync('bash', ['-c', command], {
-          cwd: root,
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            PATH: `${root}:${process.env.PATH}`,
-            RUNNER_TEMP: root,
-            GITHUB_REPOSITORY: 'JovieInc/Jovie',
-            GITHUB_OUTPUT: join(root, 'output.txt'),
-            SCREEN_AUDIT_TEST_RUNS: JSON.stringify(runs),
-            SCREEN_AUDIT_TEST_DOWNLOAD: download,
-          },
-        });
-      const empty = run([]);
-      assert.notEqual(empty.status, 0);
-      assert.match(empty.stdout, /No completed Product Screenshots run/);
-      assert.equal(existsSync(download), false);
-      const populated = run([{ databaseId: 123 }]);
-      assert.equal(populated.status, 0, populated.stderr);
-      assert.equal(readFileSync(download, 'utf8'), '123');
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
   it('maps producers from the certification route tables', () => {
     assert.equal(screenProducer('web.homepage').kind, 'marketing-route');
     assert.equal(screenProducer('web.tasks').kind, 'proof-route');

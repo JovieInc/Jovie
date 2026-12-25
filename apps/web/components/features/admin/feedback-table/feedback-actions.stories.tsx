@@ -36,7 +36,6 @@ function FeedbackActionsPreview({
   return (
     <CommonDropdown
       variant='dropdown'
-      size='compact'
       items={items}
       open
       modal={false}
