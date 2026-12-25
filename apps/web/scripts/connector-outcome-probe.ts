@@ -20,7 +20,7 @@
  */
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { JSDOM } from 'jsdom';
+import { Window } from 'happy-dom';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   type ConnectorOAuthBundle,
@@ -64,7 +64,9 @@ export function advertisedConnectorFailures(
   // The public directory retired to /developers (JOV-17954). Settings
   // is where the app offers connections. Unconfigured cards still have
   // a name and description, so require the actual action for this provider.
-  const settings = JSDOM.fragment(inlineStreamedSegments(html));
+  const template = new Window().document.createElement('template');
+  template.innerHTML = inlineStreamedSegments(html);
+  const settings = template.content;
   return definitions
     .filter(
       definition =>
@@ -82,12 +84,10 @@ export function advertisedConnectorFailures(
           : status === 'not_connected'
             ? 'Connect'
             : 'Reconnect';
-      const ok = Array.from(
-        card?.querySelectorAll('button:enabled') ?? []
-      ).some(
+      const ok = Array.from(card?.querySelectorAll('button') ?? []).some(
         button =>
           !button.closest(
-            '[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]'
+            '[disabled], [hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]'
           ) &&
           button.textContent?.replace(/\s+/g, ' ').trim() ===
             `${action} ${definition.label}`
