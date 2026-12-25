@@ -27,6 +27,7 @@ function inventory(dir) {
     );
     const shard = log.match(/Complete job name: Unit Tests \((\d+)\/14\)/);
     assert(shard && +shard[1] >= 1 && +shard[1] <= 14, name);
+    assert(!shards.has(+shard[1]), name);
     shards.add(+shard[1]);
     // The first summary ends web tests. Ovie and quarantine are separate.
     // Actions occasionally masks the digit 1. Require agreement with both totals.
@@ -77,15 +78,15 @@ async function replay(rows) {
   }
   return result;
 }
-const [before, after] = process.argv.slice(2);
-const original = inventory(before);
-const next = after ? inventory(after) : await replay(original);
-const manifest = rows => rows.map(row => JSON.stringify(row)).sort();
-assert.deepEqual(manifest(next), manifest(original));
-console.log(
-  after ? 'Observed' : 'Replay',
-  original.length,
-  'files,',
-  total(original),
-  'executed tests'
-);
+export async function checkParity(before, after) {
+  const original = inventory(before);
+  const next = after ? inventory(after) : await replay(original);
+  const manifest = rows => rows.map(row => JSON.stringify(row)).sort();
+  assert.deepEqual(manifest(next), manifest(original));
+  return { files: original.length, executed: total(original) };
+}
+if (import.meta.main)
+  console.log(
+    process.argv[3] ? 'Observed' : 'Replay',
+    await checkParity(...process.argv.slice(2))
+  );
