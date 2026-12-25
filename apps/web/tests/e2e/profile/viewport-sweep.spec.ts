@@ -356,11 +356,7 @@ test.describe('profile overflow keyboard', () => {
         const actions = dialog.getByRole('group', { name: 'Profile Actions' });
         const share = actions.getByRole('button', { name: 'Share Profile' });
         const pay = actions.getByRole('button', { name: 'Pay', exact: true });
-        // The shared header puts Close before the first menu action.
-        const close = dialog.getByRole('button', {
-          name: 'Close',
-          exact: true,
-        });
+        const close = dialog.getByRole('button', { name: /^Close$/ });
         await expect(close).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(share).toBeFocused();
