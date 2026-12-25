@@ -1,3 +1,8 @@
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +11,7 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { Artist } from '@/types/db';
 import { AlertGrowthLanding } from './AlertGrowthLanding';
 
+const observeClient = vi.fn();
 const mutateAsync = vi.fn();
 
 vi.mock('next/navigation', () => ({
@@ -14,7 +20,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 vi.mock('@/lib/queries/useNotificationStatusQuery', () => ({
-  useSubscribeNotificationsMutation: () => ({ mutateAsync }),
+  useSubscribeNotificationsMutation: () => {
+    observeClient(useQueryClient());
+    return { mutateAsync };
+  },
 }));
 
 const artist = {
@@ -25,9 +34,20 @@ const artist = {
 
 beforeEach(() => {
   mutateAsync.mockReset();
+  observeClient.mockClear();
 });
 
 describe('AlertGrowthLanding', () => {
+  it('preserves an existing query client for the subscription mutation', () => {
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <AlertGrowthLanding artist={artist} />
+      </QueryClientProvider>
+    );
+    expect(observeClient.mock.lastCall?.[0]).toBe(client);
+  });
+
   it.each([
     [false, true, 'US'],
     [true, false, 'CA'],
