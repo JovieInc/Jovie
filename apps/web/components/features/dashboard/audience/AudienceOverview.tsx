@@ -1,166 +1,125 @@
+'use client';
+
+import '../organisms/dashboard-audience-table/audience.css';
+import { HostDrawnInput } from '@jovie/ui';
 import { LineChart } from '@jovie/ui/charts/line-chart';
-import Link from 'next/link';
-import { Avatar } from '@/components/molecules/Avatar';
-import { EmptyState } from '@/components/molecules/EmptyState';
-import { PageToolbar } from '@/components/organisms/table';
-import { RelativeTimeCell } from '@/components/organisms/table/cells';
-import { APP_ROUTES } from '@/constants/routes';
-import { AudienceWorkspaceSwitch } from '@/features/dashboard/molecules/AudienceWorkspaceSwitch';
+import { useState } from 'react';
 import {
-  AUDIENCE_GROWTH_DAYS,
   type AudienceOverviewSummary,
   audiencePeopleNoun,
-  describeAnonymousVisitors,
   describeAudienceGrowth,
-  describeAudienceLastAction,
   formatAudienceCount,
-  getAudiencePersonName,
-  getAudiencePersonPlace,
 } from '@/lib/audience/overview';
-import type { AudienceMember } from '@/types';
 
 /** Below this many new people in the window, a chart only draws one step. */
 const MIN_CHART_GAIN = 2;
 
-export interface AudienceOverviewProps extends AudienceOverviewSummary {
-  /** Most recently active named people, newest first. */
-  readonly people: readonly AudienceMember[];
-  /** Current time in ms, fixed by the caller so server and client agree. */
-  readonly nowMs: number;
-  /** The full audience list, anonymous visitors included. */
-  readonly fullListHref?: string;
-}
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+export type AudienceOverviewProps = AudienceOverviewSummary;
 
-function AudiencePersonRow({
-  member,
-  nowMs,
-}: Readonly<{ member: AudienceMember; nowMs: number }>) {
-  const name = getAudiencePersonName(member);
-  const place = getAudiencePersonPlace(member);
-  const action = describeAudienceLastAction(member.latestActions[0]);
-  return (
-    <li
-      className='flex items-center gap-3 border-b border-subtle py-2.5 last:border-b-0 md:grid md:grid-cols-12'
-      data-testid='audience-overview-person'
-    >
-      <div className='flex min-w-0 flex-1 items-center gap-2.5 md:col-span-4'>
-        <Avatar name={name} alt='' size='sm' />
-        <div className='min-w-0'>
-          <p className='truncate text-app font-medium text-primary-token'>
-            {name}
-          </p>
-          {action ? (
-            <p className='truncate text-app text-tertiary-token md:hidden'>
-              {action}
-            </p>
-          ) : null}
-        </div>
-      </div>
-      <p className='hidden truncate text-app text-secondary-token md:col-span-3 md:block'>
-        {place ?? ''}
-      </p>
-      <p className='hidden truncate text-app text-secondary-token md:col-span-4 md:block'>
-        {action ?? ''}
-      </p>
-      <RelativeTimeCell
-        value={member.lastSeenAt}
-        nowMs={nowMs}
-        className='shrink-0 text-right md:col-span-1'
-      />
-    </li>
-  );
-}
-
-/**
- * Audience overview: one number, one sentence, the shared growth chart, the
- * people who have left a name, then one quiet line for everyone else.
- */
 export function AudienceOverview({
   peopleCount,
-  recentPeopleCount,
-  anonymousCount,
+  baseline,
   growth,
-  people,
   nowMs,
-  fullListHref = APP_ROUTES.CONTACTS_AUDIENCE_LIST,
 }: Readonly<AudienceOverviewProps>) {
-  const hasPeople = peopleCount > 0;
-  const startCount = growth[0] ?? 0;
-  const gained = growth.map(value => value - startCount);
-  const showChart = (gained.at(-1) ?? 0) >= MIN_CHART_GAIN;
-  const chartLabel = `Named people over the last ${AUDIENCE_GROWTH_DAYS} days, from ${formatAudienceCount(startCount)} to ${formatAudienceCount(peopleCount)}`;
-
+  const [point, setPoint] = useState<number | null>(null);
+  const end = growth.length;
+  const values = [baseline, ...growth];
+  const date = (index: number) =>
+    dateFormat.format(nowMs - (end - index) * 86400000);
+  const active = point ?? end;
+  const count = values[active] ?? peopleCount;
+  const detail = `${date(active)} · ${formatAudienceCount(count)} ${audiencePeopleNoun(count)}`;
+  const gained = values.map(n => n - baseline);
+  const gain = peopleCount - baseline;
   return (
-    <div
-      className='flex h-full min-h-0 flex-col'
+    <section
       data-testid='audience-overview'
+      aria-labelledby='audience-overview-count'
+      className='py-4 text-app tabular-nums text-secondary-token'
     >
-      <PageToolbar start={<AudienceWorkspaceSwitch value='audience' />} />
-      <div className='min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6'>
-        {hasPeople ? (
-          <>
-            <section aria-labelledby='audience-overview-count'>
-              <p
-                id='audience-overview-count'
-                className='flex items-baseline gap-2 text-primary-token'
-              >
-                <span className='text-3xl font-semibold tabular-nums tracking-tight'>
-                  {formatAudienceCount(peopleCount)}
-                </span>
-                <span className='text-app tabular-nums text-tertiary-token'>
-                  {audiencePeopleNoun(peopleCount)}
-                </span>
-              </p>
-              <p className='mt-1 text-app tabular-nums text-secondary-token'>
-                {describeAudienceGrowth(recentPeopleCount)}
-              </p>
-              {showChart ? (
-                <div className='mt-5 h-28 md:h-40'>
-                  <LineChart
-                    series={[
-                      { id: 'people', values: gained, metric: 'followers' },
-                    ]}
-                    form='area'
-                    label={chartLabel}
-                    testId='audience-overview-growth'
-                  />
-                </div>
-              ) : null}
-            </section>
-            <ul className='mt-6' aria-label='People'>
-              {people.map(member => (
-                <AudiencePersonRow
-                  key={member.id}
-                  member={member}
-                  nowMs={nowMs}
-                />
-              ))}
-            </ul>
-          </>
-        ) : (
-          <EmptyState
-            heading="Get Your First Fan's Name"
-            description='Share your profile. When someone signs up for updates, they show up here by name.'
-            action={{
-              label: 'Share Your Profile',
-              href: APP_ROUTES.CHAT_PROFILE_PANEL,
-            }}
-            presentation='workspace'
-            testId='audience-overview-empty'
-          />
-        )}
-        {anonymousCount > 0 ? (
-          <p className='mt-4'>
-            <Link
-              href={fullListHref}
-              className='text-app text-tertiary-token transition-colors duration-subtle hover:text-secondary-token'
-              data-testid='audience-overview-anonymous'
-            >
-              {describeAnonymousVisitors(anonymousCount)}
-            </Link>
-          </p>
-        ) : null}
+      <div className='px-5 md:px-7'>
+        <p id='audience-overview-count' className='flex items-baseline gap-2'>
+          <span className='text-3xl md:text-4xl tabular-nums tracking-tight text-primary-token'>
+            {formatAudienceCount(peopleCount)}
+          </span>{' '}
+          {audiencePeopleNoun(peopleCount)}
+        </p>
+        <p className='mt-1'>{describeAudienceGrowth(gain)}</p>
       </div>
-    </div>
+      {gain >= MIN_CHART_GAIN && (
+        <>
+          <div className='relative mt-6 h-28 md:h-40' dir='ltr'>
+            <div className='absolute inset-x-0 top-6 bottom-0 overflow-hidden'>
+              <LineChart
+                series={[{ id: 'people', metric: 'other', values: gained }]}
+                form='area'
+                fullBleed={{
+                  line: 'var(--metric-audience-line)',
+                  fill: 'var(--metric-audience-fill)',
+                }}
+                label={`People over the last ${end} days, from ${formatAudienceCount(baseline)} to ${formatAudienceCount(peopleCount)}`}
+                testId='audience-overview-growth'
+              />
+            </div>
+            <span className='absolute tabular-nums left-5 bottom-5 md:left-7'>
+              {formatAudienceCount(baseline)}
+            </span>
+            <span className='absolute tabular-nums top-0 right-5 md:right-7'>
+              {formatAudienceCount(peopleCount)}
+            </span>
+            {point !== null && (
+              <div
+                className='pointer-events-none absolute inset-y-0 border-l border-default'
+                style={{ left: `${(100 * active) / end}%` }}
+              >
+                <span
+                  className={`absolute whitespace-nowrap rounded-md bg-surface-1 p-2 text-primary-token ${active > end / 2 ? 'right-0' : 'left-0'}`}
+                >
+                  {detail}
+                </span>
+              </div>
+            )}
+            <div className='absolute inset-0 grid opacity-0'>
+              <HostDrawnInput
+                type='range'
+                aria-label='People By Date'
+                aria-valuetext={detail}
+                min={0}
+                max={end}
+                value={active}
+                onFocus={() => setPoint(p => p ?? end)}
+                onBlur={() => setPoint(null)}
+                onChange={event => setPoint(event.currentTarget.valueAsNumber)}
+                onPointerMove={event => {
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  const ratio = (event.clientX - rect.left) / rect.width;
+                  setPoint(Math.round(Math.max(0, Math.min(1, ratio)) * end));
+                }}
+                onPointerLeave={e => {
+                  if (e.pointerType === 'mouse') setPoint(null);
+                }}
+                className='w-full cursor-crosshair'
+              />
+            </div>
+          </div>
+          <div
+            className='mt-2 flex justify-between px-5 text-xs md:px-7'
+            dir='ltr'
+          >
+            <span>{date(0)}</span>
+            <span className='hidden md:inline'>{date(22)}</span>
+            <span>{date(45)}</span>
+            <span className='hidden md:inline'>{date(67)}</span>
+            <span>Today</span>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
