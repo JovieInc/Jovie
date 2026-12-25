@@ -23,6 +23,7 @@ const {
 const {
   legacyReleaseRedirects,
 } = require('./lib/routing/legacy-release-redirects');
+const { claimAliasRedirects } = require('./lib/routing/claim-alias-redirects');
 const retiredMarketingRedirects = require('./lib/routing/retired-marketing-redirects.json');
 const {
   writeBuildDeployedAt,
@@ -449,26 +450,6 @@ const nextConfig = {
       { source: '/Timwhite', destination: '/tim', permanent: true },
       { source: '/TIMWHITE', destination: '/tim', permanent: true },
     ];
-
-    // JOV-17949: /you and /u hop to the live claim page until the parked
-    // claim page replaces them. Temporary (307). Query strings are kept.
-    const claimAliasCaseVariants = word => {
-      const chars = [...word];
-      return Array.from({ length: 1 << chars.length }, (_, mask) =>
-        chars
-          .map((char, index) =>
-            mask & (1 << index) ? char.toUpperCase() : char
-          )
-          .join('')
-      );
-    };
-    const claimAliasRedirects = ['you', 'u'].flatMap(alias =>
-      claimAliasCaseVariants(alias).map(source => ({
-        source: `/${source}`,
-        destination: '/claim',
-        permanent: false,
-      }))
-    );
 
     const legacyAppRedirects = [
       { source: '/account', destination: '/app/settings/account' },

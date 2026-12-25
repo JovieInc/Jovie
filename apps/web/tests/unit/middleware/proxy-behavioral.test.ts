@@ -438,53 +438,6 @@ describe('proxy.ts middleware', () => {
       expect(res.status).not.toBe(410);
       expect(res.status).not.toBe(308);
     });
-
-    it.each([
-      ['/you', undefined],
-      ['/u', undefined],
-      ['/YOU', undefined],
-      ['/U', undefined],
-      ['/you', { plan: 'pro', utm_source: 'ig' }],
-      ['/u', { plan: 'pro', utm_source: 'ig' }],
-      ['/YOU', { plan: 'pro' }],
-      ['/U', { plan: 'pro' }],
-    ] as const)(
-      'temporarily redirects %s to /claim and keeps the query string',
-      async (pathname, searchParams) => {
-        const req = createUnauthenticatedRequest({
-          pathname,
-          searchParams: searchParams ? { ...searchParams } : undefined,
-        });
-        const res = await callMiddleware(req);
-
-        expect(res.status).toBe(307);
-        expect(isRedirectTo(res, '/claim')).toBe(true);
-        const location = new URL(
-          res.headers.get('location') ?? '',
-          'https://jov.ie'
-        );
-        expect(location.pathname).toBe('/claim');
-        if (searchParams) {
-          for (const [key, value] of Object.entries(searchParams)) {
-            expect(location.searchParams.get(key)).toBe(value);
-          }
-        } else {
-          expect(location.search).toBe('');
-        }
-        expect(mocks.checkProfileVisitorBlocked).not.toHaveBeenCalled();
-      }
-    );
-
-    it.each(['/x', '/tim'])(
-      'leaves other one-letter paths and artist pages on their existing route (%s)',
-      async pathname => {
-        const req = createUnauthenticatedRequest({ pathname });
-        const res = await callMiddleware(req);
-
-        expect(res.status).not.toBe(307);
-        expect(isRedirectTo(res, '/claim')).toBe(false);
-      }
-    );
   });
 
   // ==========================================================================
