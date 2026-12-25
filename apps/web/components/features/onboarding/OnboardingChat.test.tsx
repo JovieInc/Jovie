@@ -148,6 +148,21 @@ describe('OnboardingChat states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('keeps the typed name when starting without a listed artist', async () => {
+    const user = userEvent.setup();
+    render(<OnboardingChat {...verified} />);
+    const input = await screen.findByRole('combobox', { name: 'Who are you?' });
+    await user.type(input, 'Nora Vale');
+    await user.click(screen.getByTestId('onboarding-who-scratch'));
+    expect(chat.sendMessage).toHaveBeenCalledExactlyOnceWith({
+      text: 'Continue Without Spotify',
+      metadata: {
+        onboardingEvent: 'artist_none_of_these',
+        scratchName: 'Nora Vale',
+      },
+    });
+  });
+
   it('gives a proposed address its own page, not a chat card', async () => {
     chat.messages = [
       text('u1', 'user', 'Ivo Lindqvist'),
