@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { AUDIENCE_IDENTIFIED_COOKIE } from '@/constants/app';
+import { browserKey } from '@/lib/audience/browser-key';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
@@ -162,6 +163,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const { intent, code } = await createIntent({
+      browserHash: browserKey(request, artist.id),
       creatorProfileId: artist.id,
       visitorId,
       source: input.source,

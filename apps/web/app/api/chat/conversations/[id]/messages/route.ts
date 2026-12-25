@@ -233,8 +233,6 @@ export async function POST(req: Request, { params }: RouteParams) {
       { status: 201, headers: NO_CACHE_HEADERS }
     );
   } catch (error) {
-    logger.error('Error adding message:', error);
-
     const sessionErrorResponse = getSessionErrorResponse(
       error,
       NO_CACHE_HEADERS
