@@ -338,6 +338,11 @@
   /* Near white for light mode */
 }
 
+[data-testid="upgrade-profile-preview"]
+  [data-testid="profile-primary-tab-releases"] {
+  margin-inline: 0;
+}
+
 .profile-viewport {
   --page-pad: clamp(16px, 4vw, 32px);
   --cover-height: clamp(220px, 34svh, 400px);
