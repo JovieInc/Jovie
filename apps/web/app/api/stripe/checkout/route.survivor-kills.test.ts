@@ -383,7 +383,7 @@ describe('checkout route survivor kills', () => {
         await post({
           priceId: 'price_123',
           source: 'onboarding',
-          returnTo: '/chat?from=onboarding',
+          returnTo: '/app/chat?from=onboarding',
         })
       ).status
     ).toBe(200);

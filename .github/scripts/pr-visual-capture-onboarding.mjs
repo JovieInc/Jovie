@@ -1,5 +1,6 @@
 export const ONBOARDING_CAPTURE_ROUTES = [
   'address',
+  'live',
   'music',
   'picker',
   'recovery',
@@ -57,6 +58,8 @@ const COMPONENTS = new Set([
   'OnboardingAddressStep',
   'onboardingAddressStepTurn',
   'useOnboardingAddressStep',
+  // JOV-17962: step 4, the finished page.
+  'OnboardingLiveStep',
   'onboardingChatTransport',
   'onboardingChatTurnState',
   'onboardingWhoStepTurn',
@@ -254,6 +257,15 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
     await visible(step.getByText('It’s yours if you want it'));
     await visible(
       step.getByRole('button', { name: 'Continue', disabled: false })
+    );
+  } else if (state.endsWith('live')) {
+    await visible(page.getByRole('heading', { name: 'Your page is live' }));
+    await visible(page.getByRole('button', { name: 'Share It' }));
+    await visible(
+      page
+        .getByTestId('onboarding-live-page')
+        .getByText('Ivo Lindqvist')
+        .first()
     );
   } else if (state.endsWith('recovery')) {
     await visible(
