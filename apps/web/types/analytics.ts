@@ -62,3 +62,13 @@ export type DashboardAnalyticsResponse = {
    */
   evidence?: import('@/lib/analytics/evidence-receipt').EvidenceReceiptSet;
 };
+
+export interface ReleaseResults {
+  readonly timeZone: string;
+  readonly throughDay: number;
+  readonly complete: boolean;
+  readonly taps: readonly {
+    readonly provider: string;
+    readonly taps: number;
+  }[];
+}

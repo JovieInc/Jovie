@@ -11,7 +11,12 @@ import {
   validateTrackingToken,
 } from '@/lib/analytics/tracking-token';
 import { isVisitorBlocked } from '@/lib/audience/block-check';
-import { anonymousVisitor, visitorKey } from '@/lib/audience/member-scope';
+import { browserKey, returningFan } from '@/lib/audience/browser-key';
+import {
+  anonymousVisitor,
+  audienceMemberInProfile,
+  visitorKey,
+} from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import { permitsAudienceTracking } from '@/lib/audience/visit-consent';
 import {
@@ -549,6 +554,11 @@ export async function POST(request: NextRequest) {
         await withSystemIngestionSession(async tx => {
           const viewDate = now.toISOString().slice(0, 10);
 
+          const fan = await returningFan(
+            tx,
+            profileId,
+            browserKey(request, profileId)
+          );
           const findVisitor = () =>
             tx
               .select({
@@ -564,7 +574,11 @@ export async function POST(request: NextRequest) {
                 tags: audienceMembers.tags,
               })
               .from(audienceMembers)
-              .where(anonymousVisitor(profileId, fingerprint))
+              .where(
+                fan
+                  ? audienceMemberInProfile(fan, profileId)
+                  : anonymousVisitor(profileId, fingerprint)
+              )
               .limit(1);
 
           const [existing] = await findVisitor();

@@ -9,6 +9,7 @@ import {
   isTrackingTokenEnabled,
   validateTrackingToken,
 } from '@/lib/analytics/tracking-token';
+import { browserKey, returningFan } from '@/lib/audience/browser-key';
 import {
   resolveAudienceClickEventType,
   resolveAudienceClickObjectType,
@@ -56,7 +57,6 @@ type AudienceMemberRecord = {
   geoCity: string | null;
   geoCountry: string | null;
   deviceType: string | null;
-  spotifyConnected: boolean | null;
   tags: string[] | null;
 };
 
@@ -64,9 +64,11 @@ async function findAudienceMember(
   tx: DbOrTransaction,
   profileId: string,
   fingerprint: string,
-  explicitId?: string
+  explicitId?: string,
+  fan?: string | null
 ): Promise<AudienceMemberRecord | null> {
-  if (explicitId) {
+  const memberId = fan ?? explicitId;
+  if (memberId) {
     const [result] = await tx
       .select({
         id: audienceMembers.id,
@@ -76,12 +78,14 @@ async function findAudienceMember(
         geoCity: audienceMembers.geoCity,
         geoCountry: audienceMembers.geoCountry,
         deviceType: audienceMembers.deviceType,
-        spotifyConnected: audienceMembers.spotifyConnected,
         tags: audienceMembers.tags,
       })
       .from(audienceMembers)
       .where(
-        and(anonymousMember(), audienceMemberInProfile(explicitId, profileId))
+        and(
+          fan ? undefined : anonymousMember(),
+          audienceMemberInProfile(memberId, profileId)
+        )
       )
       .limit(1);
 
@@ -99,7 +103,6 @@ async function findAudienceMember(
       geoCity: audienceMembers.geoCity,
       geoCountry: audienceMembers.geoCountry,
       deviceType: audienceMembers.deviceType,
-      spotifyConnected: audienceMembers.spotifyConnected,
       tags: audienceMembers.tags,
     })
     .from(audienceMembers)
@@ -303,7 +306,8 @@ export async function POST(request: NextRequest) {
         tx,
         profileId,
         fingerprint,
-        audienceMemberId
+        audienceMemberId,
+        await returningFan(tx, profileId, browserKey(request, profileId))
       );
 
       if (!member) {
@@ -340,7 +344,6 @@ export async function POST(request: NextRequest) {
             geoCity: audienceMembers.geoCity,
             geoCountry: audienceMembers.geoCountry,
             deviceType: audienceMembers.deviceType,
-            spotifyConnected: audienceMembers.spotifyConnected,
             tags: audienceMembers.tags,
           });
 
@@ -414,8 +417,6 @@ export async function POST(request: NextRequest) {
           geoCity: city ?? member.geoCity ?? null,
           geoCountry: country ?? member.geoCountry ?? null,
           tags,
-          spotifyConnected:
-            (member.spotifyConnected ?? false) || linkType === 'listen',
         })
         .where(audienceMemberInProfile(member.id, profileId));
 
