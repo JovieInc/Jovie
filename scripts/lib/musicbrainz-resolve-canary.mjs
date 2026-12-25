@@ -4,7 +4,7 @@
  * Spotify alone, with mbid null and no degraded entry, is the silent drop.
  */
 
-const REASONS = new Set(['unavailable', 'timeout', 'rate_limited']);
+const REASONS = new Set(['unavailable', 'timeout', 'rate_limited', 'stale']);
 
 export function musicBrainzSilentDrop(body) {
   if (!body || typeof body !== 'object' || body.status !== 'resolved') {

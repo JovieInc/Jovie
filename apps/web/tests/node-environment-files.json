@@ -577,6 +577,7 @@
   "lib/music-resolver/isrc-url-rel-source.test.ts",
   "lib/music-resolver/music-youtube-catalog-url.test.ts",
   "lib/music-resolver/musicbrainz-degradation.test.ts",
+  "lib/music-resolver/musicbrainz-isrc-cache.test.ts",
   "lib/music-resolver/musicfetch-gate.test.ts",
   "lib/music-resolver/parity/chartmetric-endpoints.test.ts",
   "lib/music-resolver/parity/evaluate.test.ts",

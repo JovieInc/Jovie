@@ -5,9 +5,9 @@ import type { CatalogEntry, ParityRow } from './types';
 
 /** Audited discovery contracts; not a claim that the inventory is complete. */
 export const PARITY_TARGET_VERSION = '2026-12-23.1';
-export const PARITY_TARGET_ROW_COUNT = 247;
+export const PARITY_TARGET_ROW_COUNT = 248;
 export const PARITY_TARGET_SHA256 =
-  '166ae293d8637d32ada55092a961194c23ef1cdfbf0ddef1b48403a2ac7f1810';
+  'd7fa58d178d811b582d99c04b98beba199e8b62c7f4d10607b9f22390e7d3378';
 
 export function sha256(bytes: string | Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
