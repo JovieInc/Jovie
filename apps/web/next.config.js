@@ -451,16 +451,16 @@ const nextConfig = {
       { source: '/TIMWHITE', destination: '/tim', permanent: true },
     ];
 
-    const audience = '/app/contacts?tab=audience';
     const legacyAppRedirects = [
       { source: '/account', destination: '/app/settings/account' },
       { source: '/app/dashboard', destination: '/app' },
       { source: '/app/dashboard/overview', destination: '/app' },
-      { source: '/app/dashboard/audience', destination: audience },
+      {
+        source: '/app/dashboard/audience',
+        destination: '/app/contacts?tab=audience',
+      },
       ...legacyReleaseRedirects,
-      // App Router pages own other shell aliases and handle their
-      // final destination so middleware can preserve the requested deep link
-      // for unauthenticated users.
+      // Leave other shell aliases to App Router to preserve sign-in deep links.
       { source: '/app/dashboard/chat', destination: '/app/chat' },
       { source: '/app/settings', destination: '/app/settings/account' },
       {

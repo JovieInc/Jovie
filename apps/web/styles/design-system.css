@@ -18,6 +18,8 @@
 /* ASR-041: apply metric colour to data marks only. */
 :root {
   --metric-followers: var(--color-accent-blue-text);
+  --metric-audience-line: #6cc0ee;
+  --metric-audience-fill: #2f9bd6;
   --metric-streams: var(--color-success-text);
   --metric-revenue: var(--color-accent-purple-text);
   --metric-clicks: var(--color-accent-pink-text);

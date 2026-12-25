@@ -5,40 +5,14 @@
   --audience-face-3: #5a4650;
   --audience-face-4: #444a66;
   --audience-face-5: #4e4a42;
-  --audience-line: #6cc0ee;
-  --audience-fill: #2f9bd6;
   --audience-tile: 2.125rem;
   --audience-row: 3.25rem;
   --audience-unit: 0.5625rem;
-}
-.audience-workspace table {
-  table-layout: fixed;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-.audience-workspace :is(tr, th, td) {
-  border: 0;
-}
-.audience-workspace :is(th, thead),
-.audience-workspace tr:not(:focus-visible) {
-  box-shadow: none;
 }
 .audience-workspace th :is(div, button) {
   color: var(--color-text-tertiary-token);
   font-size: var(--text-app);
   font-weight: 400;
-}
-.audience-workspace :is(th, td):first-child {
-  padding-inline: 0;
-}
-.audience-workspace :is(th, td):nth-child(2) {
-  padding-inline-start: 0.5rem;
-}
-.audience-workspace :is(th, td):last-child {
-  padding-inline-end: 1.75rem;
-}
-.audience-workspace th:last-child button {
-  justify-content: end;
 }
 .audience-workspace .audience-current {
   background: rgb(255 255 255 / 5.5%);
@@ -59,7 +33,7 @@
 .audience-phone-face,
 .audience-workspace [data-slot="app-avatar"] > span {
   background: var(--face);
-  color: var(--color-white);
+  color: var(--color-on-media);
 }
 [data-testid="audience-member-sidebar"][data-rail-presentation="push"] > div {
   max-width: 100% !important;

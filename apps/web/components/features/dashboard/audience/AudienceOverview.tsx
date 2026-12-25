@@ -57,8 +57,8 @@ export function AudienceOverview({
                 series={[{ id: 'people', metric: 'other', values: gained }]}
                 form='area'
                 fullBleed={{
-                  line: 'var(--audience-line)',
-                  fill: 'var(--audience-fill)',
+                  line: 'var(--metric-audience-line)',
+                  fill: 'var(--metric-audience-fill)',
                 }}
                 label={`People over the last ${end} days, from ${formatAudienceCount(baseline)} to ${formatAudienceCount(peopleCount)}`}
                 testId='audience-overview-growth'

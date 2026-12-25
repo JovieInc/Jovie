@@ -66,6 +66,7 @@ import { AudienceTableSubheader } from './AudienceTableSubheader';
 import { buildAudienceActions } from './audience-actions';
 import { NowMsProvider } from './cells';
 import {
+  AUDIENCE_TABLE_CLASS,
   AUDIENCE_TABLE_CONTAINER_CLASS,
   audienceTableMinWidthForLayout,
   buildAudienceMemberColumns,
@@ -864,7 +865,7 @@ export const DashboardAudienceTableUnified = memo(
           data-testid={testId}
           className='px-5 py-4 md:px-7'
         >
-          <p className='mb-3 text-secondary-token'>
+          <p className='mb-3 text-pretty text-secondary-token'>
             Share your profile link to start growing your audience.
           </p>
           <Button onClick={handleCopyProfileLink}>
@@ -873,12 +874,12 @@ export const DashboardAudienceTableUnified = memo(
         </div>
       );
     }
-    const intro = overview ? (
+    const intro = overview && (
       <>
         <AudienceOverview {...overview} />
         {toolbar}
       </>
-    ) : null;
+    );
     return (
       <NowMsProvider>
         <AudienceTableStableProvider value={stableContextValue}>
@@ -950,7 +951,7 @@ export const DashboardAudienceTableUnified = memo(
                       onSortingChange={handleSortingChange}
                       columnVisibility={columnVisibility}
                       minWidth={tableMinWidth}
-                      className='text-app'
+                      className={AUDIENCE_TABLE_CLASS}
                       getRowClassName={getRowClassName}
                       onRowClick={row => handleViewProfile(row)}
                       onFocusedRowChange={handleFocusedRowChange}
