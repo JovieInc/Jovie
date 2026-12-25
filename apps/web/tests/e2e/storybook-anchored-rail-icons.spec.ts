@@ -24,6 +24,9 @@ async function readIcons(page: Page, story: string) {
   await expect(page.locator('[data-sidebar-search-row]')).toHaveCount(1);
   if (story === 'contextual-index') {
     const column = rail.locator('[data-sidebar-contextual-rail]');
+    await expect(
+      column.getByRole('link', { name: 'Home', exact: true })
+    ).toBeVisible();
     await expect(column).toHaveCSS('width', '52px');
     await expect(column).not.toHaveAttribute('data-collapsible');
     await expect(rail).toHaveCSS('width', '244px');
@@ -68,6 +71,18 @@ test('global rail icons never move between screens or modes', async ({
   const xs = new Set<number>();
   for (const story of [...JOVIE_SCREENS, ...OVIE_SCREENS]) {
     const { icons, column, magnifierX } = await readIcons(page, story);
+    if (story === 'operator') {
+      const create = page.getByRole('button', {
+        name: 'New List',
+        exact: true,
+      });
+      await expect(create).toBeVisible();
+      await create.focus();
+      await page.keyboard.press('Enter');
+      await expect(
+        page.getByRole('textbox', { name: 'New List Name' })
+      ).toBeFocused();
+    }
     expect(Object.keys(icons).length, story).toBeGreaterThan(3);
     expect(magnifierX, `${story} search magnifier`).toBe(Math.round(column));
     for (const [x] of Object.values(icons)) xs.add(x);
