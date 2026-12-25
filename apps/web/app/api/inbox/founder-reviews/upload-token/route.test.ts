@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { privateBlobOptions } from '@/lib/blob/private-store';
+import { PrivateStorageUnavailable } from '@/lib/blob/private-upload';
 
 const hoisted = vi.hoisted(() => ({
   requireAuth: vi.fn(),
@@ -7,6 +9,13 @@ const hoisted = vi.hoisted(() => ({
   resolveUserId: vi.fn(),
   assertTargetOwnership: vi.fn(),
   recordLease: vi.fn(),
+}));
+
+vi.mock('@/lib/blob/private-store', () => ({
+  privateBlobOptions: vi.fn(async () => ({
+    access: 'private',
+    token: 'dedicated',
+  })),
 }));
 
 vi.mock('@/lib/auth/require-auth', () => ({
@@ -61,11 +70,26 @@ describe('founder review private upload token', () => {
     });
   });
 
+  it('refuses before issuing credentials or writing when storage is unavailable', async () => {
+    vi.mocked(privateBlobOptions).mockRejectedValueOnce(
+      new PrivateStorageUnavailable()
+    );
+    const response = await POST(request());
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: 'Private uploads are unavailable. Please try again later.',
+    });
+    expect(hoisted.handleUpload).not.toHaveBeenCalled();
+  });
+
   it('binds audio-only uploads to the authenticated user and exact segment', async () => {
     const response = await POST(request());
     const body = await response.json();
 
     expect(response.status).toBe(200);
+    expect(hoisted.handleUpload).toHaveBeenCalledWith(
+      expect.objectContaining({ token: 'dedicated' })
+    );
     expect(body.policy.allowedContentTypes).toEqual([
       'audio/webm',
       'audio/mp4',

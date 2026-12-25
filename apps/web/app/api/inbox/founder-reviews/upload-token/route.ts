@@ -2,6 +2,7 @@ import { type HandleUploadBody, handleUpload } from '@vercel/blob/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuth } from '@/lib/auth/require-auth';
+import { privateBlobOptions } from '@/lib/blob/private-store';
 import {
   FOUNDER_REVIEW_AUDIO_TYPES,
   FOUNDER_REVIEW_MAX_AUDIO_BYTES,
@@ -85,6 +86,7 @@ export async function POST(request: NextRequest) {
       };
     }
     const response = await handleUpload({
+      token: (await privateBlobOptions()).token,
       body,
       request,
       onBeforeGenerateToken: async pathname => {
