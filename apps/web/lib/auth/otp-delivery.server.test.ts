@@ -65,7 +65,7 @@ it('matches signed tags out of order, opens once for dropped reports and closes 
     const requestId = await beginOtpDelivery(now - 5000);
     const report = { requestId, at: now - 2000, messageId: 'fixture' };
     await recordOtpReport('email.delivery_delayed', report, now);
-    expect((await reconcileOtpDelivery()).repair).toBe('open');
+    expect(await reconcileOtpDelivery()).toMatchObject({ repair: 'open' });
     await recordOtpReport('email.delivered', report, now);
     await recordOtpReport('email.delivered', report, now + 180000);
     await recordOtpReport(
