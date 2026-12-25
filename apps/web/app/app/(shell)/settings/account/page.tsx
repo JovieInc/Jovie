@@ -8,6 +8,7 @@ import { AccountSettingsSection } from '@/features/dashboard/organisms/account-s
 import { SettingsSection } from '@/features/dashboard/organisms/SettingsSection';
 import { useSettingsContext } from '@/features/dashboard/organisms/useSettingsContext';
 import { useAuthSafe } from '@/hooks/useJovieAuth';
+import styles from './account.module.css';
 
 export default function SettingsAccountPage() {
   const { signOut } = useAuthSafe();
@@ -23,17 +24,17 @@ export default function SettingsAccountPage() {
         >
           <ArrowLeft size={21} aria-hidden />
         </Link>
-        <h1 className='text-[28px] font-semibold leading-10'>Settings</h1>
+        <h1 className={styles.heading}>Settings</h1>
       </div>
       <SettingsSection id='account' title='Account'>
         <AccountSettingsSection isGrowth={isGrowth} />
         <div className='grid min-h-12 lg:hidden'>
           <Button
-            variant='ghost'
+            variant='link'
             className='w-full'
             onClick={() => signOut({ redirectUrl: '/' })}
           >
-            Sign Out
+            <span className={styles.label}>Sign Out</span>
           </Button>
         </div>
       </SettingsSection>

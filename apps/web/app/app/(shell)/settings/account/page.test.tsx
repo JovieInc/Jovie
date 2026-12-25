@@ -26,6 +26,8 @@ it('returns to Profile and ends phone settings with Sign Out to home', async () 
   expect(screen.getByText('Preferences').nextElementSibling).toContainElement(
     button
   );
+  expect(button.parentElement).toHaveClass('min-h-12', 'lg:hidden');
+  expect(button.parentElement?.nextElementSibling).toBeNull();
   await user.click(button);
   expect(signOut).toHaveBeenCalledExactlyOnceWith({ redirectUrl: '/' });
 });

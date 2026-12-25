@@ -25,4 +25,22 @@
     --app-shell-content-surface: #040506;
     --app-shell-sidebar-background: #040506;
   }
+
+  /* The shell supplies 8px of the phone's 20px page inset. */
+  .routeInset
+    :global(.system-b-opportunity-inbox-page):has([data-home-case="catalog"]) {
+    padding-inline: calc(20px - var(--app-shell-content-inset));
+    padding-bottom: 0;
+  }
+
+  /* Keep the fade and the opaque area below the field in normal flow.
+     At scroll end the final row therefore clears the whole composer. */
+  .canvas [data-home-case="catalog"] > form {
+    bottom: 0;
+    padding-block: 40px 20px;
+    background: linear-gradient(
+      transparent,
+      var(--app-shell-content-surface) 40px
+    );
+  }
 }
