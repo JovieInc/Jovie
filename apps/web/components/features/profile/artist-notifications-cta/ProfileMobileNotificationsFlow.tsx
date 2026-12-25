@@ -71,6 +71,13 @@ interface ProfileMobileNotificationsFlowProps {
   readonly contentPrefs: Record<NotificationContentType, boolean>;
   readonly canEditPreferences?: boolean;
   readonly canGoBackFromPreferences?: boolean;
+  readonly phoneSharing?: {
+    checked: boolean;
+    toggle: (value: boolean) => void;
+    pending: boolean;
+    failed: boolean;
+    href?: string | null;
+  };
   readonly artistEmailOptIn?: boolean;
   readonly artistEmailReady?: boolean;
   readonly showArtistEmailSection?: boolean;
@@ -369,6 +376,7 @@ export function ProfileMobileNotificationsFlow({
   contentPrefs,
   canEditPreferences = false,
   canGoBackFromPreferences = false,
+  phoneSharing,
   artistEmailOptIn = false,
   showArtistEmailSection = false,
   availableContent = DEFAULT_AVAILABLE_CONTENT,
@@ -781,6 +789,39 @@ export function ProfileMobileNotificationsFlow({
               )}
             </div>
 
+            {phoneSharing && (
+              <div className='space-y-3'>
+                <div className='flex items-center justify-between gap-4 py-2'>
+                  <div>
+                    <p className='text-mid font-medium'>
+                      Share My Number With {artistName}
+                    </p>
+                    <p className='text-xs leading-4 text-secondary-token'>
+                      They can see it, text or call you directly.
+                    </p>
+                  </div>
+                  <Switch
+                    aria-label={`Share my number with ${artistName}`}
+                    checked={phoneSharing.checked}
+                    onCheckedChange={phoneSharing.toggle}
+                  />
+                </div>
+                {phoneSharing.pending && (
+                  <p role='status' className='text-sm'>
+                    {phoneSharing.failed ? (
+                      'Could not verify your number. Turn sharing off and try again.'
+                    ) : phoneSharing.href ? (
+                      <a className='underline' href={phoneSharing.href}>
+                        Send the JOIN text from your number to confirm it, then
+                        return here to save.
+                      </a>
+                    ) : (
+                      'Preparing verification…'
+                    )}
+                  </p>
+                )}
+              </div>
+            )}
             {showArtistEmailSection ? (
               <>
                 <div className='h-px bg-white/8' />

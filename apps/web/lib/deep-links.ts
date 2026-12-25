@@ -609,3 +609,30 @@ export function getDSPDeepLinkConfig(platform: string): DeepLinkConfig | null {
   const normalizedPlatform = platform.toLowerCase();
   return DSP_DEEP_LINKS[normalizedPlatform] || null;
 }
+
+export type MessageApp = 'Email' | 'Text' | 'WhatsApp';
+
+/** Single-recipient handoffs only. Never infer a country code from the artist. */
+export function buildFanMessageLinks(
+  contact: { email: string | null; phone: string | null },
+  draft: string,
+  userAgent: string
+): Partial<Record<MessageApp, string>> {
+  const links: Partial<Record<MessageApp, string>> = {};
+  const body = encodeURIComponent(draft.toWellFormed());
+  const email = contact.email?.trim();
+  if (email && /^[^\s@,;:?&#%]+@[^\s@,;:?&#%]+$/.test(email)) {
+    const recipient = encodeURIComponent(email).replace('%40', '@');
+    links.Email = `mailto:${recipient}?subject=Thanks%20for%20listening&body=${body}`;
+  }
+  const phone = contact.phone?.replaceAll(/[ ().-]/g, '');
+  if (!phone || !/^\+?\d{7,15}$/.test(phone)) return links;
+  const platform = detectPlatformFromUA(userAgent);
+  if (platform === 'android') links.Text = `sms:${phone}?body=${body}`;
+  if (platform === 'macos' || /iphone/i.test(userAgent))
+    links.Text = `sms:${phone}&body=${body}`;
+  if (/^\+[1-9]\d{7,14}$/.test(phone)) {
+    links.WhatsApp = `https://wa.me/${phone.slice(1)}?text=${body}`;
+  }
+  return links;
+}

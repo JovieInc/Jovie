@@ -1,10 +1,17 @@
 'use client';
 
-import { Copy, Download, Eye, Phone, UserMinus } from 'lucide-react';
+import {
+  Copy,
+  Download,
+  Eye,
+  MessageCircle,
+  Phone,
+  UserMinus,
+} from 'lucide-react';
 import type { ContextMenuItemType } from '@/components/organisms/table';
-import { canShareContactOut } from '@/lib/audience/share-gate';
+import { redactUnsharedContact } from '@/lib/audience/share-gate';
 import type { AudienceMember } from '@/types';
-import { getAudienceVisibleEmail } from './row-contract';
+import { messageRequest } from '../audience-member-sidebar/FanMessageComposer';
 
 // Module-level icon constants — allocated once, reused across all rows and renders.
 const ICON_EYE = <Eye className='h-3.5 w-3.5' />;
@@ -31,10 +38,10 @@ export interface BuildAudienceActionsCallbacks {
  * - Sidebar overflow menus (via `convertToCommonDropdownItems`)
  */
 export function buildAudienceActions(
-  member: AudienceMember,
+  rawMember: AudienceMember,
   callbacks: BuildAudienceActionsCallbacks
 ): ContextMenuItemType[] {
-  const visibleEmail = getAudienceVisibleEmail(member);
+  const member = redactUnsharedContact(rawMember);
 
   const items: ContextMenuItemType[] = [
     // ── View group ──
@@ -44,20 +51,36 @@ export function buildAudienceActions(
       icon: ICON_EYE,
       onClick: () => callbacks.onViewDetails(member),
     },
+    ...(member.email || member.phone
+      ? [
+          {
+            id: 'message',
+            label: 'Message',
+            icon: <MessageCircle className='h-3.5 w-3.5' />,
+            onClick: () => {
+              const request = {
+                ...member,
+                [messageRequest]: crypto.randomUUID(),
+              };
+              callbacks.onViewDetails(request);
+            },
+          },
+        ]
+      : []),
     // ── Copy group ──
     {
       id: 'copy-email',
       label: 'Copy Email',
       icon: ICON_COPY,
       onClick: () => callbacks.onCopyEmail(member),
-      disabled: !visibleEmail,
+      disabled: !member.email,
     },
     {
       id: 'copy-phone',
       label: 'Copy Phone',
       icon: ICON_PHONE,
       onClick: () => callbacks.onCopyPhone(member),
-      disabled: !member.phone || !canShareContactOut(member),
+      disabled: !member.phone,
     },
   ];
 

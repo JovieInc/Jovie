@@ -23,6 +23,7 @@ const member: AudienceMember = {
   utmParams: {},
   email: 'sasha@example.com',
   emailVisibleToArtist: true,
+  phoneVisibleToArtist: true,
   phone: '+14155550123',
   spotifyConnected: false,
   purchaseCount: 0,
@@ -175,7 +176,13 @@ export const WithoutRemoval: Story = {
 };
 
 export const UnsharedContact: Story = {
-  args: { member: { ...member, emailVisibleToArtist: false } },
+  args: {
+    member: {
+      ...member,
+      emailVisibleToArtist: false,
+      phoneVisibleToArtist: false,
+    },
+  },
   play: async ({ canvasElement }) => {
     const body = await openActions(canvasElement);
     await expect(

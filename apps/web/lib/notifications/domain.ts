@@ -1051,6 +1051,7 @@ function mergeSubscriptionRows(
     email: string | null;
     phone: string | null;
     preferences: FanNotificationPreferences | null;
+    artistPhoneOptInAt: Date | null;
     artistEmailOptInAt: Date | null;
     artistEmailOptOutAt: Date | null;
     settings: Record<string, unknown> | null;
@@ -1059,6 +1060,7 @@ function mergeSubscriptionRows(
   const channels: NotificationSubscriptionState = { email: false, sms: false };
   const details: NotificationContactValues = {};
   let mergedPrefs: FanNotificationPreferences | undefined;
+  let artistPhoneOptedIn = false;
   let artistEmailReady = false;
   let artistEmailOptedIn = false;
 
@@ -1075,6 +1077,7 @@ function mergeSubscriptionRows(
     if (row.channel === 'sms' && row.phone) {
       channels.sms = true;
       details.sms = row.phone;
+      artistPhoneOptedIn = Boolean(row.artistPhoneOptInAt);
     }
 
     if (!mergedPrefs && row.preferences) {
@@ -1090,6 +1093,7 @@ function mergeSubscriptionRows(
     channels,
     details,
     mergedPrefs,
+    artistPhoneOptedIn,
     artistEmail: buildArtistEmailState(artistEmailOptedIn, artistEmailReady),
   };
 }
@@ -1129,6 +1133,7 @@ export const getNotificationStatusDomain = async (
         email: notificationSubscriptions.email,
         phone: notificationSubscriptions.phone,
         preferences: notificationSubscriptions.preferences,
+        artistPhoneOptInAt: notificationSubscriptions.artistPhoneOptInAt,
         artistEmailOptInAt: notificationSubscriptions.artistEmailOptInAt,
         artistEmailOptOutAt: notificationSubscriptions.artistEmailOptOutAt,
         settings: creatorProfiles.settings,
@@ -1146,14 +1151,15 @@ export const getNotificationStatusDomain = async (
       )
       .limit(2);
 
-    const { channels, details, mergedPrefs, artistEmail } =
+    const { channels, details, mergedPrefs, artistEmail, artistPhoneOptedIn } =
       mergeSubscriptionRows(rows);
 
     return buildStatusSuccessResponse(
       channels,
       details,
       rows.length > 0 ? pickJovieAlertPreferences(mergedPrefs) : undefined,
-      artistEmail
+      artistEmail,
+      artistPhoneOptedIn
     );
   } catch (error) {
     captureError('Notifications Status Domain Error', error);
@@ -1203,7 +1209,14 @@ function isNotificationScopeEscalation(
 
 export const updateContentPreferencesDomain = async (
   payload: unknown,
-  context?: { managementToken?: string | null }
+  context?: {
+    managementToken?: string | null;
+    verifyPhone?: (
+      intentId: string,
+      artistId: string,
+      phone: string
+    ) => Promise<boolean>;
+  }
 ): Promise<NotificationDomainResponse<{ success: true; updated: number }>> => {
   try {
     const result = updateContentPreferencesSchema.safeParse(payload);
@@ -1218,6 +1231,8 @@ export const updateContentPreferencesDomain = async (
       phone,
       preferences,
       artist_email_opt_in,
+      artist_phone_opt_in,
+      sms_intent_id,
       management_token,
     } = result.data;
     const normalizedEmail = normalizeSubscriptionEmail(email) ?? null;
@@ -1237,20 +1252,44 @@ export const updateContentPreferencesDomain = async (
 
     const subs = notificationSubscriptions;
 
-    // Build WHERE clause to find all matching subscriptions for this artist
-    const contactClauses: Array<ReturnType<typeof eq>> = [];
-    if (normalizedEmail) {
-      contactClauses.push(eq(subs.email, normalizedEmail));
+    if (artist_phone_opt_in !== undefined && !normalizedPhone) {
+      return buildValidationErrorResponse(
+        'Phone is required to manage number sharing'
+      );
     }
-    if (normalizedPhone) {
-      contactClauses.push(eq(subs.phone, normalizedPhone));
+    // A typed number, an email OTP and a past subscription are not proof
+    // that this browser controls the number being shared.
+    if (
+      artist_phone_opt_in &&
+      !(
+        normalizedPhone &&
+        sms_intent_id &&
+        (await context?.verifyPhone?.(
+          sms_intent_id,
+          artist_id,
+          normalizedPhone
+        ))
+      )
+    ) {
+      return buildErrorResponse(
+        403,
+        'Confirm your number before sharing it',
+        'forbidden'
+      );
     }
+    const contactClauses = buildSubscriptionClauses(
+      normalizedEmail,
+      normalizedPhone
+    );
 
     // First read existing preferences so we can merge
     const existing = await db
       .select({
         id: subs.id,
         email: subs.email,
+        phone: subs.phone,
+        confirmedAt: subs.confirmedAt,
+        unsubscribedAt: subs.unsubscribedAt,
         preferences: subs.preferences,
         channel: subs.channel,
         artistEmailOptInAt: subs.artistEmailOptInAt,
@@ -1264,6 +1303,30 @@ export const updateContentPreferencesDomain = async (
       return buildValidationErrorResponse('No subscription found');
     }
 
+    if (
+      artist_phone_opt_in !== undefined &&
+      !existing.some(
+        row =>
+          row.channel === 'sms' &&
+          row.phone === normalizedPhone &&
+          (!artist_phone_opt_in || (row.confirmedAt && !row.unsubscribedAt))
+      )
+    ) {
+      return buildValidationErrorResponse('No matching text subscription');
+    }
+
+    if (
+      artist_email_opt_in &&
+      !existing.some(
+        row => row.channel === 'email' && row.email === normalizedEmail
+      )
+    ) {
+      return buildErrorResponse(
+        403,
+        'Verify your email to enable notifications',
+        'forbidden'
+      );
+    }
     // Fail closed on scope escalation: enabling notifications (a disabled
     // category or artist email opt-in) requires a management token issued
     // by the email OTP flow and bound to this artist + email. Opting out
@@ -1271,7 +1334,11 @@ export const updateContentPreferencesDomain = async (
     const token = management_token ?? context?.managementToken ?? null;
     for (const row of existing) {
       if (
-        !isNotificationScopeEscalation(row, preferences, artist_email_opt_in)
+        !isNotificationScopeEscalation(
+          row,
+          preferences,
+          row.channel === 'email' ? artist_email_opt_in : undefined
+        )
       ) {
         continue;
       }
@@ -1294,6 +1361,7 @@ export const updateContentPreferencesDomain = async (
     for (const row of existing) {
       const nextValues: {
         preferences?: FanNotificationPreferences;
+        artistPhoneOptInAt?: Date | null;
         artistEmailOptInAt?: Date | null;
         artistEmailOptOutAt?: Date | null;
       } = {};
@@ -1316,6 +1384,14 @@ export const updateContentPreferencesDomain = async (
           : new Date();
       }
 
+      if (
+        row.channel === 'sms' &&
+        row.phone === normalizedPhone &&
+        artist_phone_opt_in !== undefined
+      ) {
+        nextValues.artistPhoneOptInAt = artist_phone_opt_in ? new Date() : null;
+      }
+      if (!Object.keys(nextValues).length) continue;
       const [updated] = await db
         .update(subs)
         .set(nextValues)
@@ -1366,6 +1442,7 @@ export async function selectShareConsentRows(
     .select({
       email: notificationSubscriptions.email,
       phone: notificationSubscriptions.phone,
+      phoneOptInAt: notificationSubscriptions.artistPhoneOptInAt,
       optInAt: notificationSubscriptions.artistEmailOptInAt,
       optOutAt: notificationSubscriptions.artistEmailOptOutAt,
       confirmedAt: notificationSubscriptions.confirmedAt,

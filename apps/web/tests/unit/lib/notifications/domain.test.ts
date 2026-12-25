@@ -442,6 +442,40 @@ describe('notifications/domain', () => {
       expect(db.update).toHaveBeenCalled();
     });
 
+    it('requires matching phone proof for a new grant and allows revocation without it', async () => {
+      const phone = '+12025550123';
+      const payload = {
+        artist_id: artistId,
+        phone,
+        artist_phone_opt_in: true,
+        sms_intent_id: artistId,
+      };
+      const row = {
+        ...baseRow,
+        channel: 'sms',
+        phone,
+        email: null,
+        confirmedAt: new Date(),
+        unsubscribedAt: null,
+      };
+      vi.mocked(mockedDb.limit).mockResolvedValue([row]);
+      expect((await updateContentPreferencesDomain(payload)).status).toBe(403);
+      expect(db.update).not.toHaveBeenCalled();
+      const verifyPhone = vi.fn().mockResolvedValue(true);
+      expect(
+        (await updateContentPreferencesDomain(payload, { verifyPhone })).status
+      ).toBe(200);
+      expect(verifyPhone).toHaveBeenCalledWith(artistId, artistId, phone);
+      expect(
+        (
+          await updateContentPreferencesDomain({
+            ...payload,
+            artist_phone_opt_in: false,
+          })
+        ).status
+      ).toBe(200);
+    });
+
     it('rejects a token bound to a different email', async () => {
       vi.mocked(mockedDb.limit).mockResolvedValue([baseRow]);
       const token = generateSubscriptionManagementToken(

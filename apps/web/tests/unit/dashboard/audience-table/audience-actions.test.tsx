@@ -60,7 +60,11 @@ describe('buildAudienceActions', () => {
   });
 
   it('offers the existing contact actions without promising notifications or blocking', () => {
-    const sharedMember = { ...baseMember, phone: '+14155550123' };
+    const sharedMember = {
+      ...baseMember,
+      phoneVisibleToArtist: true,
+      phone: '+14155550123',
+    };
     const items = buildAudienceActions(sharedMember, callbacks);
     expect(items).toEqual(
       expect.arrayContaining([
@@ -89,6 +93,26 @@ describe('buildAudienceActions', () => {
       throw new Error('Missing remove action');
     remove.onClick?.();
     expect(callbacks.onBlock).toHaveBeenCalledWith(sharedMember);
+  });
+
+  it('opens one redacted message from the row and none without consent', () => {
+    const row = { ...baseMember, phone: '+12025550123' };
+    const actions = buildAudienceActions(row, callbacks);
+    const messages = actions.filter(
+      item => 'id' in item && item.id === 'message'
+    );
+    expect(messages).toHaveLength(1);
+    const message = messages[0];
+    if ('onClick' in message) message.onClick();
+    expect(callbacks.onViewDetails).toHaveBeenCalledWith(
+      expect.objectContaining({ email: row.email, phone: null })
+    );
+    expect(
+      buildAudienceActions(
+        { ...row, emailVisibleToArtist: false },
+        callbacks
+      ).some(item => 'id' in item && item.id === 'message')
+    ).toBe(false);
   });
 
   it('omits removal when the current surface cannot remove a member', () => {

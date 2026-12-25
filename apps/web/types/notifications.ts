@@ -245,6 +245,7 @@ export interface NotificationStatusResponse {
   details: NotificationContactValues;
   contentPreferences?: NotificationContentPreferences;
   artistEmail?: NotificationArtistEmailState;
+  artistPhoneOptedIn?: boolean;
 }
 
 export type NotificationApiResponse<T> = T | NotificationErrorEnvelope;

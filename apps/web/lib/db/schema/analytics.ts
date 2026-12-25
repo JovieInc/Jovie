@@ -573,6 +573,7 @@ export const notificationSubscriptions = pgTable(
     emailOtpLastSentAt: timestamp('email_otp_last_sent_at'),
     emailOtpAttempts: integer('email_otp_attempts').notNull().default(0),
     artistEmailOptInAt: timestamp('artist_email_opt_in_at'),
+    artistPhoneOptInAt: timestamp('artist_phone_opt_in_at'),
     artistEmailOptOutAt: timestamp('artist_email_opt_out_at'),
     // Per-artist SMS consent ledger (set at confirmation time; never overwritten
     // afterward to preserve TCPA audit trail across multi-artist races).

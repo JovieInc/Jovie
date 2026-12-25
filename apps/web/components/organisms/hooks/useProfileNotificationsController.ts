@@ -472,6 +472,7 @@ export function useProfileNotificationsController({
     channelBusy,
     contentPreferences:
       statusQuery.data?.contentPreferences ?? statusSnapshot.contentPreferences,
+    artistPhoneOptedIn: statusQuery.data?.artistPhoneOptedIn,
     artistEmail: statusQuery.data?.artistEmail ?? statusSnapshot.artistEmail,
     handleMenuOpenChange,
     handleNotificationsClick,

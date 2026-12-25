@@ -81,5 +81,7 @@ export function getAudienceForExport(
       : rows;
   // Level-2 gate: export never carries email/phone for people who have not
   // shared with the artist.
-  return scoped.filter(row => !row.emailPending).map(redactUnsharedContact);
+  return scoped
+    .map(redactUnsharedContact)
+    .filter(row => !row.emailPending || row.phone);
 }

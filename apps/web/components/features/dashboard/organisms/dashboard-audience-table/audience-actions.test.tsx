@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AudienceMember } from '@/types';
 import { buildAudienceActions } from './audience-actions';
+import {
+  getAudienceIdentityChip,
+  isAudienceMemberReachable,
+} from './row-contract';
+import { downloadVCard } from './utils';
 
 const member: AudienceMember = {
   id: 'audience-actions-member',
@@ -17,6 +22,7 @@ const member: AudienceMember = {
   utmParams: {},
   email: 'sasha@example.com',
   emailVisibleToArtist: true,
+  phoneVisibleToArtist: true,
   phone: '+14155550123',
   spotifyConnected: false,
   purchaseCount: 0,
@@ -76,3 +82,58 @@ describe('audience action callback forwarding', () => {
     }
   });
 });
+
+it.each([
+  [true, false],
+  [false, true],
+  [false, false],
+  [true, true],
+])(
+  'uses independent grants in the list and downloaded vCard (%s, %s)',
+  async (email, phone) => {
+    const row = {
+      ...member,
+      emailVisibleToArtist: email,
+      phoneVisibleToArtist: phone,
+    };
+    const chip = getAudienceIdentityChip(row, 'Avery');
+    expect(chip).toBe(email ? member.email : phone ? '+1 ••• 0123' : null);
+    expect(isAudienceMemberReachable(row)).toBe(email || phone);
+    const createObjectURL = vi
+      .fn<(blob: Blob) => string>()
+      .mockReturnValue('blob:contact');
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    vi.stubGlobal(
+      'URL',
+      Object.assign(class extends URL {}, {
+        createObjectURL,
+        revokeObjectURL: vi.fn(),
+      })
+    );
+    try {
+      const items = buildAudienceActions(row, {
+        ...createCallbacks(),
+        onExportVCard: downloadVCard,
+      });
+      const action = items.find(
+        item => 'id' in item && item.id === 'export-contact'
+      );
+      if (!action || !('onClick' in action))
+        throw new Error('Missing vCard action');
+      action.onClick();
+      const reader = new FileReader();
+      const text = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsText(createObjectURL.mock.calls[0][0]);
+      });
+      expect(text.includes('EMAIL:sasha@example.com')).toBe(email);
+      expect(text.includes('TEL:+14155550123')).toBe(phone);
+    } finally {
+      click.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  }
+);

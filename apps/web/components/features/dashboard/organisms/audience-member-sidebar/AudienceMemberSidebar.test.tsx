@@ -64,6 +64,44 @@ afterEach(() => {
 });
 
 describe('AudienceMemberSidebar certificate', () => {
+  it.each([
+    [true, false],
+    [false, true],
+    [false, false],
+  ])(
+    'shows only the shared channel in the panel and composer (%s, %s)',
+    async (email, phone) => {
+      const user = userEvent.setup();
+      const { container } = renderSidebar({
+        ...member,
+        phone: '+12025550123',
+        emailVisibleToArtist: email,
+        phoneVisibleToArtist: phone,
+      });
+      expect(container.textContent?.includes('avery@example.com')).toBe(email);
+      expect(container.textContent?.includes('+12025550123')).toBe(phone);
+      const button = screen.queryByRole('button', { name: 'Message' });
+      if (!email && !phone) {
+        expect(button).toBeNull();
+        expect(screen.getByText(/hasn’t shared/)).toBeVisible();
+        return;
+      }
+      await user.click(screen.getByRole('button', { name: 'Message' }));
+      const input = await screen.findByRole('textbox', { name: 'Message' });
+      await user.clear(input);
+      await user.type(input, 'Edited');
+      expect(input).toHaveValue('Edited');
+      expect(Boolean(screen.queryByRole('button', { name: 'Email' }))).toBe(
+        email
+      );
+      expect(Boolean(screen.queryByRole('button', { name: 'WhatsApp' }))).toBe(
+        phone
+      );
+      expect(
+        screen.getByRole('button', { name: 'Copy Message' })
+      ).toBeVisible();
+    }
+  );
   it('switches between the details, activity and sources tabs', async () => {
     const user = userEvent.setup();
     const { container } = renderSidebar(member);

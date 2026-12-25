@@ -1,10 +1,18 @@
 import { NextRequest } from 'next/server';
+import { AUDIENCE_IDENTIFIED_COOKIE } from '@/constants/app';
 import { captureError } from '@/lib/error-tracking';
 import {
   buildInvalidRequestResponse,
   updateContentPreferencesDomain,
 } from '@/lib/notifications/domain';
 import { SUBSCRIPTION_MANAGEMENT_COOKIE } from '@/lib/notifications/management-token';
+import {
+  computeIntentFingerprint,
+  getIntentById,
+  hashIpAddress,
+  hashUserAgent,
+  verifyIntentFingerprint,
+} from '@/lib/notifications/sms-intents';
 import { generalLimiter, getClientIP } from '@/lib/rate-limit';
 import { logger } from '@/lib/utils/logger';
 import {
@@ -41,6 +49,25 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const result = await updateContentPreferencesDomain(body, {
+      async verifyPhone(id, artistId, phone) {
+        const intent = await getIntentById(id);
+        if (
+          !intent ||
+          intent.status !== 'confirmed' ||
+          intent.creatorProfileId !== artistId ||
+          intent.phone !== phone ||
+          intent.expiresAt.getTime() <= Date.now()
+        )
+          return false;
+        const fingerprint = computeIntentFingerprint({
+          visitorId:
+            request.cookies.get(AUDIENCE_IDENTIFIED_COOKIE)?.value ?? null,
+          ipHash: hashIpAddress(clientIp ?? 'unknown'),
+          userAgentHash: hashUserAgent(request.headers.get('user-agent')),
+          artistId,
+        });
+        return verifyIntentFingerprint(fingerprint, intent.fingerprintHash);
+      },
       managementToken:
         request.cookies.get(SUBSCRIPTION_MANAGEMENT_COOKIE)?.value ?? null,
     });

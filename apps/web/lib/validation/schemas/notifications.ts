@@ -324,6 +324,8 @@ export const updateContentPreferencesSchema = z
       .partialRecord(contentPreferenceKeySchema, z.boolean())
       .optional(),
     artist_email_opt_in: z.boolean().optional(),
+    artist_phone_opt_in: z.boolean().optional(),
+    sms_intent_id: uuidSchema.optional(),
     management_token: z.string().max(1024).optional(),
   })
   .refine(
@@ -333,7 +335,8 @@ export const updateContentPreferencesSchema = z
   .refine(
     data =>
       Boolean(data.preferences && Object.keys(data.preferences).length > 0) ||
-      typeof data.artist_email_opt_in === 'boolean',
+      typeof data.artist_email_opt_in === 'boolean' ||
+      typeof data.artist_phone_opt_in === 'boolean',
     'At least one preference change is required'
   );
 

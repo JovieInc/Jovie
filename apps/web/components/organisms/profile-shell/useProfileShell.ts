@@ -299,6 +299,7 @@ export function useProfileShell({
       setSubscriptionDetails,
       contentPreferences: notificationsController.contentPreferences,
       artistEmail: notificationsController.artistEmail,
+      artistPhoneOptedIn: notificationsController.artistPhoneOptedIn,
       openSubscription,
       registerInputFocus,
       smsEnabled,
@@ -319,6 +320,7 @@ export function useProfileShell({
       subscribedChannels,
       subscriptionDetails,
       notificationsController.artistEmail,
+      notificationsController.artistPhoneOptedIn,
       notificationsController.contentPreferences,
     ]
   );

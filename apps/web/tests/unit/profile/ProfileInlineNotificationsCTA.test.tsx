@@ -70,6 +70,14 @@ vi.mock(
   })
 );
 
+const startJoin = vi.fn();
+vi.mock('@/lib/queries/useCreateSmsIntentMutation', () => ({
+  useCreateSmsIntentMutation: () => ({
+    mutate: startJoin,
+    data: { intent_id: 'verified-join' },
+  }),
+  useSmsIntentStatusQuery: () => ({ data: { status: 'confirmed' } }),
+}));
 vi.mock('@/lib/queries/useNotificationStatusQuery', () => ({
   useUpdateContentPreferencesMutation: () =>
     mockUpdateContentPreferencesMutation(),
@@ -566,6 +574,50 @@ describe('ProfileInlineNotificationsCTA', () => {
     );
 
     expect(handleVerifyOtp).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares only the number on an explicit switch and confirmed JOIN', async () => {
+    const mutateAsync = vi.fn().mockResolvedValue(undefined);
+    mockUpdateContentPreferencesMutation.mockReturnValue({
+      isPending: false,
+      mutateAsync,
+    });
+    mockUseProfileNotifications.mockReturnValue(
+      buildProfileNotifications({
+        subscriptionDetails: { sms: '+12025550123' },
+      })
+    );
+    mockUseSubscriptionForm.mockReturnValue(
+      buildFormState({
+        notificationsState: 'success',
+        subscribedChannels: { sms: true },
+      })
+    );
+    render(
+      <ProfileInlineNotificationsCTA
+        artist={makeArtist()}
+        presentation='inline'
+      />
+    );
+    const toggle = await screen.findByRole('switch', {
+      name: /share my number with/i,
+    });
+    expect(toggle).not.toBeChecked();
+    expect(
+      screen.getByText('They can see it, text or call you directly.')
+    ).toBeVisible();
+    fireEvent.click(toggle);
+    expect(startJoin).toHaveBeenCalledWith({ artistId: 'artist-1' });
+    fireEvent.click(screen.getByRole('button', { name: /save & finish/i }));
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          artistPhoneOptIn: true,
+          artistEmailOptIn: undefined,
+          smsIntentId: 'verified-join',
+        })
+      )
+    );
   });
 
   it('submits Jovie preferences and artist email consent together', async () => {

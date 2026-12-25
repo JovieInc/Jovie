@@ -25,7 +25,7 @@ const sub = (
 });
 
 describe('share-with-artist gate', () => {
-  it('shows a pending fan without sharing or exporting them, even with a shared phone', () => {
+  it('shows a pending fan without sharing or exporting them, even with a legacy email grant on the phone row', () => {
     const email = 'fan@example.com';
     const phone = '+15555550100';
     const subscription = { ...sub(email, '2026-01-01'), confirmedAt: null };
@@ -51,6 +51,37 @@ describe('share-with-artist gate', () => {
     expect(confirmed[0].emailPending).not.toBe(true);
     expect(getAudienceForExport(confirmed)[0].email).toBe(email);
   });
+
+  it.each([
+    [true, false],
+    [false, true],
+    [false, false],
+    [true, true],
+  ])(
+    'list, CSV and vCard redaction for email %s and number %s',
+    (emailShare, phoneShare) => {
+      const email = 'test@example.com',
+        phone = '+12025550123';
+      const [row] = applyShareGate(
+        [{ id: 'fan', email, phone }] as AudienceMember[],
+        resolveShareKeys([
+          {
+            ...sub(email, emailShare ? '2025-01-02' : null, { phone }),
+            phoneOptInAt: phoneShare ? d('2025-01-03') : null,
+          },
+        ])
+      );
+      const stale = { ...row, email, phone };
+      const expected = {
+        email: emailShare ? email : null,
+        phone: phoneShare ? phone : null,
+      };
+      expect(row).toMatchObject(expected);
+      expect(getAudienceForExport([stale])[0]).toMatchObject(expected);
+      expect(redactUnsharedContact(stale)).toMatchObject(expected);
+      expect(canShareContactOut(row)).toBe(emailShare || phoneShare);
+    }
+  );
 
   it('single-row consent: opt-in must be later than any revocation', () => {
     expect(isSharedWithArtist(null, null)).toBe(false);
@@ -85,7 +116,10 @@ describe('share-with-artist gate', () => {
       sub('revoked@example.com', '2026-01-01', {
         unsubscribedAt: '2026-02-01',
       }),
-      sub(null, '2026-01-01', { phone: '+15550000001' }),
+      {
+        ...sub(null, null, { phone: '+15550000001' }),
+        phoneOptInAt: d('2026-01-01'),
+      },
     ]);
     const [shared, revoked, level1, phoneShared] = applyShareGate(
       [
@@ -113,7 +147,7 @@ describe('share-with-artist gate', () => {
     expect(phoneShared.phone).toBe('+15550000001');
   });
 
-  it('a revoked identifier hides the person even if the other identifier is shared', () => {
+  it('a revoked phone cannot revoke independent email consent', () => {
     const keys = resolveShareKeys([
       sub('a@example.com', '2026-01-01'),
       sub(null, '2026-01-01', { phone: '+1555', unsubscribedAt: '2026-02-01' }),
@@ -122,7 +156,7 @@ describe('share-with-artist gate', () => {
       [{ email: 'a@example.com', phone: '+1555' }],
       keys
     );
-    expect(row.email).toBeNull();
+    expect(row.email).toBe('a@example.com');
     expect(row.phone).toBeNull();
   });
 

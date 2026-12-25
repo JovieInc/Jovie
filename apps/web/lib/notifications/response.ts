@@ -121,7 +121,8 @@ export const buildStatusSuccessResponse = (
   channels: NotificationSubscriptionState,
   details: NotificationContactValues,
   contentPreferences?: NotificationContentPreferences,
-  artistEmail?: NotificationArtistEmailState
+  artistEmail?: NotificationArtistEmailState,
+  artistPhoneOptedIn?: boolean
 ): NotificationDomainResponse<NotificationStatusResponse> => ({
   status: 200,
   body: {
@@ -129,6 +130,7 @@ export const buildStatusSuccessResponse = (
     channels,
     details,
     ...(contentPreferences ? { contentPreferences } : {}),
+    ...(channels.sms ? { artistPhoneOptedIn } : {}),
     ...(artistEmail ? { artistEmail } : {}),
   },
 });

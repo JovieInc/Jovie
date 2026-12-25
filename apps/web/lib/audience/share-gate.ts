@@ -4,7 +4,7 @@
  * Level 1 (Jovie sends): anyone who subscribes receives verified events from
  * Jovie; the artist never sees their email or phone.
  * Level 2 (share with artist): only an explicit share opt-in
- * (the artist email opt-in timestamp on the subscription row, later than any
+ * (the corresponding channel opt-in timestamp on the subscription row, later than any
  * revocation) unlocks artist-visible contact details, and with them artist
  * messaging, export, vCard and ad targeting.
  *
@@ -23,6 +23,7 @@ export interface ShareGateContact {
   email: string | null;
   phone: string | null;
   emailVisibleToArtist?: boolean;
+  phoneVisibleToArtist?: boolean;
   emailPending?: boolean;
 }
 
@@ -41,6 +42,7 @@ export const NO_SHARED_CONTACT_KEYS: SharedContactKeys = {
 export interface ShareSubscriptionRow {
   readonly email: string | null;
   readonly phone: string | null;
+  readonly phoneOptInAt?: Date | string | null;
   readonly optInAt: Date | string | null;
   readonly optOutAt: Date | string | null;
   readonly unsubscribedAt: Date | string | null;
@@ -65,7 +67,7 @@ export function isSharedWithArtist(
   unsubscribedAt?: Date | string | null
 ): boolean {
   const optIn = epoch(optInAt);
-  if (optIn === null) return false;
+  if (optIn === null || !Number.isFinite(optIn)) return false;
   const revocation = Math.max(
     epoch(optOutAt) ?? Number.NEGATIVE_INFINITY,
     epoch(unsubscribedAt) ?? Number.NEGATIVE_INFINITY
@@ -104,17 +106,16 @@ export function resolveShareKeys(
       pending: false,
     };
     const confirmed = epoch(row.confirmedAt);
-    if (
-      kind === 'email' &&
-      !row.unsubscribedAt &&
-      (confirmed === null || confirmed > Date.now())
-    ) {
+    if (!row.unsubscribedAt && (confirmed === null || confirmed > Date.now())) {
       cur.pending = true;
     }
-    cur.optIn = Math.max(cur.optIn, epoch(row.optInAt) ?? cur.optIn);
+    const granted = epoch(kind === 'phone' ? row.phoneOptInAt : row.optInAt);
+    if (granted !== null && Number.isFinite(granted) && granted <= Date.now()) {
+      cur.optIn = Math.max(cur.optIn, granted);
+    }
     cur.revoke = Math.max(
       cur.revoke,
-      epoch(row.optOutAt) ?? Number.NEGATIVE_INFINITY,
+      epoch(kind === 'email' ? row.optOutAt : null) ?? Number.NEGATIVE_INFINITY,
       epoch(row.unsubscribedAt) ?? Number.NEGATIVE_INFINITY
     );
     acc.set(id, cur);
@@ -136,49 +137,45 @@ export function resolveShareKeys(
   return { emails, phones };
 }
 
-/**
- * Server: drop email/phone unless the person currently shares with this
- * artist. A match on either identifier unlocks both email and phone (one
- * share covers all channels); a revoked identifier hides the person. If a
- * per-channel consent column is added later, change this deliberately.
- */
+// Each grant covers only the identifier named by its switch.
 export function applyShareGate<T extends ShareGateContact>(
   rows: readonly T[],
   keys: SharedContactKeys
-): Array<T & { emailVisibleToArtist: boolean; emailPending?: boolean }> {
+) {
   return rows.map(row => {
-    const states: (ShareState | undefined)[] = [
-      row.email == null
-        ? undefined
-        : keys.emails.get(normalizeShareEmail(row.email)),
-      row.phone == null
-        ? undefined
-        : keys.phones.get(normalizeSharePhone(row.phone)),
-    ];
-    if (states.includes('pending')) {
-      return {
-        ...row,
-        email: null,
-        phone: null,
-        emailPending: true,
-        emailVisibleToArtist: false,
-      };
-    }
-    const visible = states.includes('shared') && !states.includes('revoked');
-    return visible
-      ? { ...row, emailVisibleToArtist: true }
-      : { ...row, email: null, phone: null, emailVisibleToArtist: false };
+    const email = row.email
+      ? keys.emails.get(normalizeShareEmail(row.email))
+      : undefined;
+    const phone = row.phone
+      ? keys.phones.get(normalizeSharePhone(row.phone))
+      : undefined;
+    return redactUnsharedContact({
+      ...row,
+      emailPending: email === 'pending',
+      emailVisibleToArtist: email === 'shared',
+      phoneVisibleToArtist: phone === 'shared',
+    });
   });
 }
 
-/** Client defense in depth: may this row leave the app (CSV, vCard, copy)? Fails closed. */
+/** Whether at least one channel is shared. Redact before using its value. */
 export function canShareContactOut(
-  row: Pick<ShareGateContact, 'emailVisibleToArtist' | 'emailPending'>
+  row: Pick<
+    ShareGateContact,
+    'emailVisibleToArtist' | 'emailPending' | 'phoneVisibleToArtist'
+  >
 ): boolean {
-  return !row.emailPending && row.emailVisibleToArtist === true;
+  return (
+    (!row.emailPending && row.emailVisibleToArtist === true) ||
+    row.phoneVisibleToArtist === true
+  );
 }
 
-/** Client: strip contact details from a row that is not shared. */
 export function redactUnsharedContact<T extends ShareGateContact>(row: T): T {
-  return canShareContactOut(row) ? row : { ...row, email: null, phone: null };
+  return {
+    ...row,
+    email:
+      !row.emailPending && row.emailVisibleToArtist === true ? row.email : null,
+    phone: row.phoneVisibleToArtist === true ? row.phone : null,
+  };
 }

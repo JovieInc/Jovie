@@ -17,6 +17,10 @@ import {
 } from '@/lib/profile/capture-dismissal-client';
 import { readProfileAccentTheme } from '@/lib/profile/profile-theme';
 import {
+  useCreateSmsIntentMutation,
+  useSmsIntentStatusQuery,
+} from '@/lib/queries/useCreateSmsIntentMutation';
+import {
   useUpdateContentPreferencesMutation,
   useUpdateSubscriberBirthdayMutation,
   useUpdateSubscriberNameMutation,
@@ -156,8 +160,12 @@ export function ProfileInlineNotificationsCTA({
 }: ProfileInlineNotificationsCTAProps) {
   const openKind =
     presentation === 'inline' ? 'inline' : autoOpen ? 'automatic' : 'sheet';
-  const { contentPreferences, artistEmail, subscriptionDetails } =
-    useProfileNotifications();
+  const {
+    contentPreferences,
+    artistEmail,
+    artistPhoneOptedIn,
+    subscriptionDetails,
+  } = useProfileNotifications();
   const {
     emailInput,
     error,
@@ -233,6 +241,14 @@ export function ProfileInlineNotificationsCTA({
   const [artistEmailOptIn, setArtistEmailOptIn] = useState(() =>
     isSubscribed ? (artistEmail?.optedIn ?? false) : false
   );
+  const [phoneShare, setPhoneShare] = useState<boolean>();
+  const join = useCreateSmsIntentMutation();
+  const intentId = phoneShare ? join.data?.intent_id : undefined;
+  const verification = useSmsIntentStatusQuery({
+    intentId: intentId ?? null,
+    enabled: Boolean(intentId && isFlowOpen && step === 'preferences'),
+  });
+  const verifying = phoneShare && verification.data?.status !== 'confirmed';
   const [canEditPreferences, setCanEditPreferences] = useState(isSubscribed);
   const subscribedEmailRef = useRef('');
   const hasAutoOpenedRef = useRef(false);
@@ -306,6 +322,7 @@ export function ProfileInlineNotificationsCTA({
   }, []);
 
   const syncPreferencesFromStatus = useCallback(() => {
+    setPhoneShare(undefined);
     if (isSubscribed) {
       setAlertPrefs({
         ...DEFAULT_ALERT_PREFS,
@@ -777,6 +794,8 @@ export function ProfileInlineNotificationsCTA({
             tourDates: alertPrefs.tourDates,
             merch: alertPrefs.merch,
           },
+          artistPhoneOptIn: phone ? phoneShare : undefined,
+          smsIntentId: intentId,
           artistEmailOptIn:
             showArtistEmailSection && email ? artistEmailOptIn : undefined,
         });
@@ -811,6 +830,8 @@ export function ProfileInlineNotificationsCTA({
     analyticsBase,
     artist.id,
     artistEmailOptIn,
+    phoneShare,
+    intentId,
     canEditPreferences,
     experimentVariant,
     prefsMutation,
@@ -898,7 +919,25 @@ export function ProfileInlineNotificationsCTA({
         isSubmitting={isSubmitting}
         isNameSaving={nameMutation.isPending}
         isBirthdaySaving={birthdayMutation.isPending}
-        isPreferencesSaving={prefsMutation.isPending}
+        isPreferencesSaving={prefsMutation.isPending || Boolean(verifying)}
+        phoneSharing={
+          canEditPreferences && subscriptionDetails.sms
+            ? {
+                checked: phoneShare ?? artistPhoneOptedIn ?? false,
+                toggle: checked => {
+                  setPhoneShare(checked);
+                  if (checked) join.mutate({ artistId: artist.id });
+                },
+                pending: Boolean(verifying),
+                failed:
+                  join.isError ||
+                  verification.isError ||
+                  verification.data?.status === 'expired' ||
+                  Boolean(join.data && !join.data.sms_href),
+                href: join.data?.sms_href,
+              }
+            : undefined
+        }
         birthdayHintShown={birthdayHintShown}
         resendCooldownEnd={resendCooldownEnd}
         isResending={isResending}

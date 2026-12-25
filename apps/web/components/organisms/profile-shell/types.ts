@@ -32,6 +32,7 @@ export interface ProfileNotificationsContextValue {
   >;
   contentPreferences?: NotificationContentPreferences;
   artistEmail?: NotificationArtistEmailState;
+  artistPhoneOptedIn?: boolean;
   openSubscription: (channel?: NotificationChannel) => void;
   /** Register a callback to focus the subscription input */
   registerInputFocus: (focusFn: (() => void) | null) => void;

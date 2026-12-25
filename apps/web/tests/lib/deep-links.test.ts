@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   buildDspContentDeepLinkUrl,
+  buildFanMessageLinks,
   createDeepLink,
   DSP_DEEP_LINKS,
   detectPlatform,
@@ -358,5 +359,47 @@ describe('Deep Links', () => {
       });
       expect(result.fallbackUrl).toBe(originalUrl);
     });
+  });
+});
+
+const contact = { email: 'avery@example.com', phone: '+1 (202) 555-0123' };
+describe('fan message handoffs', () => {
+  it.each([
+    ['iPhone', '&'],
+    ['Android', '?'],
+    ['Macintosh', '&'],
+    ['Windows NT', null],
+  ])(
+    'encodes exactly one recipient and the edited draft on %s',
+    (ua, delimiter) => {
+      const links = buildFanMessageLinks(contact, 'Hi & #1?\n🎧', ua);
+      const body = 'Hi%20%26%20%231%3F%0A%F0%9F%8E%A7';
+      expect(links.Email).toBe(
+        'mailto:avery@example.com?subject=Thanks%20for%20listening&body=' + body
+      );
+      expect(links.Text).toBe(
+        delimiter ? 'sms:+12025550123' + delimiter + 'body=' + body : undefined
+      );
+      expect(links.WhatsApp).toBe('https://wa.me/12025550123?text=' + body);
+    }
+  );
+  it('never guesses a country or allows extra recipients', () => {
+    expect(
+      buildFanMessageLinks(
+        { email: null, phone: '2025550123' },
+        'Hi',
+        'Android'
+      )
+    ).toEqual({ Text: 'sms:2025550123?body=Hi' });
+    expect(
+      buildFanMessageLinks(
+        {
+          email: 'a@example.com?bcc=b@example.com',
+          phone: '12345678,98765432',
+        },
+        'Hi',
+        'iPhone'
+      )
+    ).toEqual({});
   });
 });

@@ -1,0 +1,1 @@
+ALTER TABLE "notification_subscriptions" ADD COLUMN "artist_phone_opt_in_at" timestamp;

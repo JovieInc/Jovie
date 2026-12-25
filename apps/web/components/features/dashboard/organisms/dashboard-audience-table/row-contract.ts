@@ -100,14 +100,17 @@ export function canMessageAudienceMember(
 }
 
 export function getAudienceIdentityChip(
-  member: Pick<AudienceMember, 'email' | 'emailVisibleToArtist' | 'phone'>,
+  member: Pick<
+    AudienceMember,
+    'email' | 'emailVisibleToArtist' | 'phoneVisibleToArtist' | 'phone'
+  >,
   displayName: string
 ): string | null {
   const visibleEmail = getAudienceVisibleEmail(member);
   if (visibleEmail && visibleEmail !== displayName) {
     return visibleEmail;
   }
-  if (member.phone && member.emailVisibleToArtist === true) {
+  if (member.phone && member.phoneVisibleToArtist === true) {
     return maskAudiencePhone(member.phone);
   }
   return null;
@@ -155,11 +158,14 @@ export function getAudienceDescriptor(
 }
 
 export function isAudienceMemberReachable(
-  member: Pick<AudienceMember, 'email' | 'emailVisibleToArtist' | 'phone'>
+  member: Pick<
+    AudienceMember,
+    'email' | 'emailVisibleToArtist' | 'phoneVisibleToArtist' | 'phone'
+  >
 ): boolean {
   return Boolean(
     getAudienceVisibleEmail(member) ||
-      (member.emailVisibleToArtist === true && member.phone)
+      (member.phoneVisibleToArtist === true && member.phone)
   );
 }
 

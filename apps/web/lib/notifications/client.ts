@@ -49,6 +49,8 @@ export type UpdateContentPreferencesPayload = {
   phone?: string;
   preferences?: Partial<NotificationContentPreferences>;
   artistEmailOptIn?: boolean;
+  artistPhoneOptIn?: boolean;
+  smsIntentId?: string;
 };
 
 export const NOTIFICATION_COPY = {
@@ -216,6 +218,8 @@ export const updateContentPreferences = async (
       phone: payload.phone,
       preferences: payload.preferences,
       artist_email_opt_in: payload.artistEmailOptIn,
+      artist_phone_opt_in: payload.artistPhoneOptIn,
+      sms_intent_id: payload.smsIntentId,
     },
     NOTIFICATION_COPY.errors.generic,
     undefined,

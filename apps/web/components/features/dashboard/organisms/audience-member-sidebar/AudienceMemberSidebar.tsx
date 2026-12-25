@@ -9,6 +9,7 @@
  * to the table row context menu.
  */
 
+import { Button } from '@jovie/ui';
 import { useState } from 'react';
 import {
   DrawerEntityAvatar,
@@ -16,9 +17,15 @@ import {
   EntityTabbedRail,
 } from '@/components/molecules/drawer';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
+import { redactUnsharedContact } from '@/lib/audience/share-gate';
 import { AudienceMemberActivityFeed } from './AudienceMemberActivityFeed';
 import { AudienceMemberDetails } from './AudienceMemberDetails';
 import { AudienceMemberReferrers } from './AudienceMemberReferrers';
+import {
+  FanMessageComposer,
+  type MessageMember,
+  messageRequest,
+} from './FanMessageComposer';
 import type { AudienceMemberSidebarProps } from './types';
 import { computeMemberAvatarName, computeMemberAvatarSrc } from './utils';
 
@@ -31,13 +38,17 @@ const AUDIENCE_TAB_OPTIONS = [
 ];
 
 export function AudienceMemberSidebar({
-  member,
+  member: rawMember,
   isOpen,
   onClose,
   contextMenuItems,
 }: AudienceMemberSidebarProps) {
+  const member = rawMember && redactUnsharedContact<MessageMember>(rawMember);
   const [activeTab, setActiveTab] = useState<AudienceTab>('details');
 
+  const panelMenu = contextMenuItems?.filter(
+    item => !('id' in item && item.id === 'message')
+  );
   const primaryLabel =
     member?.displayName?.trim() ||
     member?.email ||
@@ -64,7 +75,7 @@ export function AudienceMemberSidebar({
       ariaLabel='Audience member details'
       title='Audience member'
       onClose={onClose}
-      contextMenuItems={contextMenuItems}
+      contextMenuItems={panelMenu}
       testId='audience-member-sidebar'
       hideMinimalHeaderBar={Boolean(member)}
       activeTab={activeTab}
@@ -102,7 +113,7 @@ export function AudienceMemberSidebar({
               <DrawerHeaderActions
                 primaryActions={[]}
                 overflowActions={[]}
-                menuItems={contextMenuItems}
+                menuItems={panelMenu}
                 onClose={onClose}
               />
             }
@@ -115,6 +126,12 @@ export function AudienceMemberSidebar({
     >
       {member ? (
         <>
+          {isOpen && (
+            <MessageAction
+              key={member[messageRequest] ?? member.id}
+              member={member}
+            />
+          )}
           {activeTab === 'details' && (
             <div data-testid='audience-details-card'>
               <AudienceMemberDetails member={member} />
@@ -133,5 +150,25 @@ export function AudienceMemberSidebar({
         </>
       ) : null}
     </EntityTabbedRail>
+  );
+}
+
+function MessageAction({ member }: { readonly member: MessageMember }) {
+  const [open, setOpen] = useState(Boolean(member[messageRequest]));
+  if (!member.email && !member.phone)
+    return (
+      <p className='text-sm text-secondary-token'>
+        This fan hasn’t shared an email or phone number.
+      </p>
+    );
+  return (
+    <>
+      <Button size='sm' onClick={() => setOpen(true)}>
+        Message
+      </Button>
+      {open && (
+        <FanMessageComposer member={member} onClose={() => setOpen(false)} />
+      )}
+    </>
   );
 }
