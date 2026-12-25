@@ -5,6 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppShellFrame } from '@/components/organisms/AppShellFrame';
 import { AppShellSkeleton } from '@/components/organisms/AppShellSkeleton';
 
+// Warm the module alongside the other shell imports. The frame still owns
+// the deferred mount, and the test measures the mount without compilation.
+import '@/components/organisms/DesktopTitlebar';
+
 vi.mock('next/navigation', () => ({
   usePathname: () => '/app',
 }));
@@ -46,9 +50,6 @@ describe('AppShellFrame', () => {
 
   it('mounts exactly one deferred titlebar in the desktop shell', async () => {
     document.documentElement.dataset.desktopRuntime = 'electron';
-    // Warm the deferred chunk first so a cold import under a loaded runner
-    // cannot outlast findBy's wait. The slot still mounts it lazily.
-    await import('@/components/organisms/DesktopTitlebar');
     render(<AppShellFrame sidebar={null} main={<div>Desktop content</div>} />);
 
     const titlebar = await screen.findByTestId('electron-titlebar-row');

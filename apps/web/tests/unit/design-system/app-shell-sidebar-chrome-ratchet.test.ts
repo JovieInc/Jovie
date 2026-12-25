@@ -29,9 +29,11 @@ describe('app shell sidebar chrome ratchet (mac dogfood pass 2)', () => {
   it('keeps Chat active styling on the shared nav pill, not the outline ring', () => {
     expect(
       read('components/features/dashboard/dashboard-nav/SidebarChatAction.tsx')
-    ).toMatch(/getSidebarNavRowClassName\(\{ calm: true, active: current \}\)/);
+    ).toMatch(
+      /getSidebarNavRowClassName\(\{ calm: true, active: highlighted \}\)/
+    );
     expect(read('components/organisms/UnifiedSidebar.css')).toMatch(
-      /\.sidebar-pen-chat:not\(\[aria-current="page"\]\)/
+      /\.sidebar-pen-chat:not\(\[data-nav-highlighted="true"\]\)/
     );
   });
 

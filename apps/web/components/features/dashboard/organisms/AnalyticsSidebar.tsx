@@ -103,7 +103,7 @@ function FunnelCard({
     <DrawerSurfaceCard
       variant='card'
       data-right-rail-section='status'
-      className='-mx-3 space-y-2 overflow-hidden p-3'
+      className='-mx-3 lg:-mx-4 lg:px-4 space-y-2 overflow-hidden p-3'
       aria-busy={loading}
     >
       <FunnelTracker view={view} vertical hideTitle loading={loading} />

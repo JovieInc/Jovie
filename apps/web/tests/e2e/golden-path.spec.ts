@@ -20,11 +20,15 @@ import {
 } from './helpers/claim-dogfood-fixtures';
 import { captureBranch, finishStoryboard } from './helpers/flow-storyboard';
 import { completeGoldenPathBillingJourney } from './helpers/golden-path-billing';
-import { completeCertifiedCheckoutControls } from './helpers/golden-path-checkout-controls';
+import {
+  CONTROL_CHECKS,
+  completeCertifiedCheckoutControls,
+} from './helpers/golden-path-checkout-controls';
 import {
   proveAnonymousTranscriptReadback,
   proveClaimFreeAndOfferCone,
   proveClaimReset,
+  recordOperatorApproval,
   visitGoldenPathDashboard,
 } from './helpers/golden-path-cone';
 import {
@@ -44,7 +48,10 @@ import {
   inspectEssentialViewport,
   watchKeyframeErrors,
 } from './helpers/golden-path-keyframes';
-import { completeCertifiedPaidJourney } from './helpers/golden-path-paid-checkout';
+import {
+  completeCertifiedPaidJourney,
+  PAID_CHECKS,
+} from './helpers/golden-path-paid-checkout';
 import { expectPendingDashboard } from './helpers/golden-path-pending-dashboard';
 import {
   assertPreviewCertificationReady,
@@ -57,11 +64,16 @@ import {
   preparePreviewLanding,
   preparePreviewOnboarding,
 } from './helpers/golden-path-preview';
-import { interceptGoldenPathTrackingCalls } from './helpers/golden-path-tracking';
+import {
+  interceptGoldenPathTrackingCalls,
+  requireCheckoutNavigation,
+  revisitCheckoutDashboard,
+} from './helpers/golden-path-tracking';
 import {
   expectMusicStepIsReal,
   readMusicStepText,
 } from './helpers/preview-media-quality';
+import { certStepBlocked } from './utils/prod-cert-steps';
 import {
   installRuntimeAutomationBypass,
   resetAuthStatePreservingOnboardingSession,
@@ -414,49 +426,6 @@ async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
     artist: TEST_SPOTIFY_ARTIST.name,
     plan: 'free',
   });
-}
-
-/** Add the operator audit only after the pending artist checks. */
-async function recordOperatorApproval(
-  sql: ReturnType<typeof neon<false, false>>,
-  betterAuthUserId: string,
-  email: string
-) {
-  const [user] = (await sql`
-    SELECT id, waitlist_entry_id AS "waitlistEntryId"
-    FROM users
-    WHERE better_auth_user_id = ${betterAuthUserId} AND is_admin IS FALSE AND email = ${email}
-  `) as unknown as { id: string; waitlistEntryId: string | null }[];
-  expect(user, 'Golden Path user must exist before approval').toBeTruthy();
-  const normalized = email.trim().toLowerCase();
-  let entryId = user.waitlistEntryId;
-  if (!entryId) {
-    const [existing] = (await sql`
-      SELECT id FROM waitlist_entries
-      WHERE email_normalized = ${normalized} AND canonical = true
-      LIMIT 1
-    `) as unknown as { id: string }[];
-    entryId = existing?.id ?? null;
-  }
-  if (entryId) {
-    await sql`
-      UPDATE waitlist_entries
-      SET status = 'approved', approved_at = now(), updated_at = now()
-      WHERE id = ${entryId}
-    `;
-  } else {
-    const [created] = (await sql`
-      INSERT INTO waitlist_entries (email, email_normalized, status, source, approved_at)
-      VALUES (${email}, ${normalized}, 'approved', 'golden_path_operator_approval', now())
-      RETURNING id
-    `) as unknown as { id: string }[];
-    entryId = created.id;
-  }
-  await sql`
-    INSERT INTO waitlist_audit_logs (waitlist_entry_id, actor_type, to_status, reason)
-    VALUES (${entryId}, 'admin', 'approved', 'golden-path operator approval fixture')
-  `;
-  await sql`UPDATE users SET waitlist_entry_id = ${entryId} WHERE id = ${user.id}`;
 }
 
 /** Complete the inline email sign-up with a stale homepage handle in the URL. */
@@ -1202,13 +1171,35 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // Use this admitted identity for the actual Home shell. Controlled Insight
     // presentation does not certify Pro entitlement or a verified success claim.
     if (!isPreviewCertification()) await verifyHomeWelcome(page);
-    await expect
-      .poll(trackingFixture.getAcceptedNavigationPostCount, {
-        message:
-          'Golden Path did not exercise its validated navigation telemetry sink',
-        timeout: 5_000,
-      })
-      .toBeGreaterThan(0);
+    const requirePost = () =>
+      expect
+        .poll(trackingFixture.getAcceptedNavigationPostCount, {
+          message:
+            'Golden Path did not exercise its validated navigation telemetry sink',
+          timeout: 5_000,
+        })
+        .toBeGreaterThan(0);
+    if (track) {
+      const checks = track === 'controls' ? CONTROL_CHECKS : PAID_CHECKS;
+      await requireCheckoutNavigation(
+        async () => {
+          await requirePost().catch(error => {
+            if (trackingFixture.getAcceptedNavigationPostCount() !== 0)
+              throw error;
+          });
+          return trackingFixture.getAcceptedNavigationPostCount();
+        },
+        () => revisitCheckoutDashboard(page, assertPreviewCertificationReady()),
+        reason => {
+          for (const [surface, ids] of Object.entries(checks)) {
+            for (const id of ids)
+              certStepBlocked(surface, id, reason, 'evidence');
+          }
+        }
+      );
+    } else {
+      await requirePost();
+    }
     await test.info().attach('golden-path-navigation-telemetry', {
       contentType: 'application/json',
       body: JSON.stringify({

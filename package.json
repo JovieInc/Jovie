@@ -126,7 +126,8 @@
       "builder-util-runtime": "9.7.0",
       "@workflow/core>nanoid": "5.1.16",
       "probe-image-size@<=7.4.0": "7.5.0",
-      "es-toolkit@<1.53.1": "1.53.2"
+      "es-toolkit@<1.53.1": "1.53.2",
+      "domutils@<4.1.0": "4.1.2"
     },
     "patchedDependencies": {
       "@better-auth/oauth-provider@1.7.6": "patches/@better-auth__oauth-provider@1.7.6.patch",

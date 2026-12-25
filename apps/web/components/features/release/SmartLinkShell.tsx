@@ -31,6 +31,7 @@ import {
 } from '@/components/organisms/public-surface';
 import { readCoverHue } from '@/lib/artwork/cover-hue';
 import { Mark } from '@/lib/brand/primitives';
+import { withoutReleaseKey } from '@/lib/share/without-release-key';
 import { cn } from '@/lib/utils';
 import './SmartLinkShell.surface.css';
 
@@ -53,7 +54,7 @@ export function useSmartLinkShare(
 ) {
   return useCallback(async () => {
     onClose?.();
-    const url = globalThis.location.href;
+    const url = withoutReleaseKey(globalThis.location.href);
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({ title: `${title} — ${artistName}`, url });

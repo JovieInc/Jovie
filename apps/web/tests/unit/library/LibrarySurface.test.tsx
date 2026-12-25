@@ -993,11 +993,7 @@ describe('LibrarySurface', () => {
 
   it('copies the canonical share URL from the drawer overflow menu', async () => {
     const user = userEvent.setup();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    });
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
 
     renderLibrary([
       buildAsset({
@@ -1026,7 +1022,9 @@ describe('LibrarySurface', () => {
       screen.getByRole('menuitem', { name: 'Copy › Share Link' })
     );
 
-    expect(writeText).toHaveBeenCalledWith('https://jov.ie/p/token-1');
+    expect(writeText).toHaveBeenCalledWith(
+      'https://jov.ie/tim/take-me-over?key=token-1'
+    );
   });
 
   it.each([false, true, 'ovie'] as const)(
@@ -1468,7 +1466,9 @@ describe('LibrarySurface', () => {
     expect(
       drawer.queryByText('Public Page', { exact: true })
     ).not.toBeInTheDocument();
-    expect(presentation.getByText('Hidden from profile')).toBeInTheDocument();
+    expect(
+      presentation.getByText('Only people with the key can open it')
+    ).toBeInTheDocument();
     expect(presentation.getByText('Listen')).toBeInTheDocument();
     // Destinations render once, as their own section, not also as a row.
     expect(presentation.queryByText('Destinations')).not.toBeInTheDocument();
@@ -1647,7 +1647,7 @@ describe('LibrarySurface', () => {
     drawer.getByRole('tabpanel').scrollTop = 500;
     expect(
       drawer.getByTestId('library-asset-share-url-release-a')
-    ).toHaveTextContent('jov.ie/p/private-a');
+    ).toHaveTextContent('jov.ie/tim/take-me-over');
     await user.click(
       drawer.getByRole('button', { name: 'Share link actions for Release A' })
     );
@@ -2609,7 +2609,7 @@ describe('LibrarySurface', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('presents the shared filter panel in a desktop popover with Escape focus return', async () => {
+  it('presents the shared desktop filter menu with Escape focus return', async () => {
     window.matchMedia = vi.fn().mockImplementation(query => ({
       matches: query === '(min-width: 1024px)',
       media: query,
@@ -2635,17 +2635,14 @@ describe('LibrarySurface', () => {
     await user.click(trigger);
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByTestId('library-filter-popover')).toHaveAccessibleName(
-      'Work Filters'
-    );
-    expect(screen.getByTestId('library-filter-panel')).toBeInTheDocument();
-
+    const menu = screen.getByRole('menu', { name: /Show filters/i });
+    expect(menu).toHaveAttribute('data-slot', 'common-dropdown-content');
+    expect(within(menu).getByRole('menuitem', { name: /Kind/ })).toBeVisible();
+    expect(
+      within(menu).getByRole('menuitem', { name: /Smart Filters/ })
+    ).toBeVisible();
     await user.keyboard('{Escape}');
-    await waitFor(() => {
-      expect(
-        screen.queryByTestId('library-filter-popover')
-      ).not.toBeInTheDocument();
-    });
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
     expect(trigger).toHaveFocus();
   });
 

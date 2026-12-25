@@ -851,6 +851,10 @@
       "required": [],
       "optional": "Printful webhook answers 'not configured' (fail closed) when unset; merch fulfillment is not on a core path."
     },
+    "PRIVATE_BLOB_READ_WRITE_TOKEN": {
+      "required": [],
+      "optional": "Private uploads are unavailable when unset."
+    },
     "PRODUCTION_WAITLIST_CANARY_READ_TOKEN": {
       "required": [],
       "optional": "Waitlist canary receipt route answers 503 when unset; canary only."

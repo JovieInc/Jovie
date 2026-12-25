@@ -26,7 +26,7 @@ import {
 } from './stripe-helpers';
 import { assertStripeProviderRoute } from './stripe-provider-route';
 
-const PAID_CHECKS = {
+export const PAID_CHECKS = {
   checkout: [
     'cone-checkout-launches-owned-context',
     'cone-checkout-payment-is-authority',

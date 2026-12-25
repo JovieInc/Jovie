@@ -16,6 +16,7 @@ import {
   resolveTestBypassUserId,
 } from '@/lib/auth/test-mode';
 import { resolveDesktopMarketingRedirect } from '@/lib/desktop/desktop-marketing-guard';
+import { rewriteReleaseAccess } from '@/lib/library/release-rewrite';
 import {
   CLAIM_ALIAS_REDIRECT_STATUS,
   resolveClaimAliasRedirect,
@@ -204,6 +205,10 @@ export default async function middleware(
     return createFastNotFoundResponse();
   }
 
+  if (req.nextUrl.pathname.replace(/\/$/, '') === '/p/release-access')
+    return createFastNotFoundResponse();
+  const keyed = rewriteReleaseAccess(req);
+  if (keyed) return keyed;
   const duplicateAliasSourceRedirect = getDuplicateAliasSourceRedirect(req);
   if (duplicateAliasSourceRedirect) return duplicateAliasSourceRedirect;
 

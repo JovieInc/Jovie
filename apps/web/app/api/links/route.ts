@@ -130,13 +130,14 @@ export const POST = defineRoute(
     },
   },
   async ({ request, body }) => {
+    const resolver = createSmartLinkResolver();
     const result = await createSmartLink({
       query: body.query,
       ...(body.kind ? { kind: body.kind } : {}),
       origin: new URL(BASE_URL).origin,
       actor: await resolveLinkActor(request),
       store: createSmartLinkStore(),
-      resolver: createSmartLinkResolver(),
+      resolver,
     });
     // JOV-16580: a new link makes its artists claimable. Runs after the
     // response, so a Spotify or profile failure never fails creation.

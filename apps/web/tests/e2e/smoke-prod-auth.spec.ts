@@ -35,6 +35,10 @@ import { deleteSyntheticChats } from './helpers/synthetic-chat-cleanup';
 import { assertSidebarClickNavigation } from './utils/dashboard-click-navigation';
 import { assertOnboardingFirstReply } from './utils/onboarding-first-reply';
 import { primeOriginBoundVercelBypass } from './utils/prime-vercel-bypass';
+import {
+  requireReturningArtist,
+  verifyAudienceConsent,
+} from './utils/prod-cert-audience';
 import { assertChatResponseOk } from './utils/prod-cert-chat-response';
 import { assertProdCertCheckoutEntry } from './utils/prod-cert-checkout-entry';
 import {
@@ -733,7 +737,7 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     // must be live on its public URL. A sign-in that lands on a dashboard with
     // no claimed profile, or a claimed handle that 404s, breaks the artist
     // golden path even though the dashboard shell renders.
-    const claimedUsername = await certStep(
+    const { username: claimedUsername, id } = await certStep(
       'claim',
       'claimed-profile-owned',
       async () => {
@@ -744,30 +748,25 @@ test.describe('Production Auth Smoke @production-smoke', () => {
           profileResponse.status(),
           'Signed-in identity must resolve its claimed profile'
         ).toBe(200);
-        const username = (
-          (await profileResponse.json()) as {
-            profile?: { username?: unknown };
-          }
-        ).profile?.username;
-        expect(typeof username, 'Claimed profile has no handle').toBe('string');
-        expect(String(username).length).toBeGreaterThan(0);
-        return String(username);
+        const { profile } = await profileResponse.json();
+        return requireReturningArtist(profile, credentials.email);
       },
-      username => `signed-in identity owns /${username}`
+      profile => `signed-in identity owns /${profile.username}`
     );
     await certStep(
       'public-profile',
       'owned-profile-renders-publicly',
       async () => {
-        const publicResponse = await page
-          .context()
-          .request.get(`${expectedOrigin}/${claimedUsername}`);
+        const url = `${expectedOrigin}/${claimedUsername}`;
+        const publicResponse = await page.request.get(url);
         expect(
           publicResponse.status(),
           `Claimed profile /${claimedUsername} must render publicly`
         ).toBe(200);
+        await verifyAudienceConsent(page, expectedOrigin, id);
       },
-      () => `/${claimedUsername} renders publicly`
+      () =>
+        `/${claimedUsername} renders publicly and only the accepted visit appears in Audience`
     );
 
     // JOV-9625 / JOV-14474 outcome certs: perform the artist's edits as the

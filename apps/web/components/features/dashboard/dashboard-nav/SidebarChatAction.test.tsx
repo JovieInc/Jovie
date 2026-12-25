@@ -10,7 +10,6 @@ describe('SidebarChatAction', () => {
     render(
       <SidebarChatAction
         current={false}
-        pending={false}
         recentChats={<Link href='/app/chat/example'>Release notes</Link>}
         onActivate={activate}
       />
@@ -33,7 +32,6 @@ describe('SidebarChatAction', () => {
     render(
       <SidebarChatAction
         current={false}
-        pending={false}
         recentChats={<Link href='/app/chat/example'>Release notes</Link>}
         onActivate={activate}
       />
@@ -50,12 +48,7 @@ describe('SidebarChatAction', () => {
 
   it('keeps a plain Chat link when another surface owns history', () => {
     render(
-      <SidebarChatAction
-        current
-        pending={false}
-        recentChats={null}
-        onActivate={vi.fn()}
-      />
+      <SidebarChatAction current recentChats={null} onActivate={vi.fn()} />
     );
     const chat = screen.getByRole('link', { name: 'Chat' });
     // The collapsed rail hides the visible label.
@@ -72,12 +65,13 @@ describe('SidebarChatAction', () => {
     render(
       <SidebarChatAction
         current={false}
-        pending
+        pendingItemId='chat'
         recentChats={null}
         onActivate={vi.fn()}
       />
     );
     const chat = screen.getByRole('link', { name: 'Chat' });
+    expect(chat).toHaveClass('bg-sidebar-accent-active');
     expect(chat).toHaveAttribute('aria-busy', 'true');
     expect(chat).toHaveAttribute('data-navigation-pending', 'true');
     expect(chat).not.toHaveAttribute('aria-current');
@@ -85,12 +79,7 @@ describe('SidebarChatAction', () => {
 
   it('uses the shared active nav pill when Chat is current', () => {
     render(
-      <SidebarChatAction
-        current
-        pending={false}
-        recentChats={null}
-        onActivate={vi.fn()}
-      />
+      <SidebarChatAction current recentChats={null} onActivate={vi.fn()} />
     );
     const chat = screen.getByRole('link', { name: 'Chat' });
     expect(chat.className).toContain('bg-sidebar-accent-active');
@@ -102,7 +91,6 @@ describe('SidebarChatAction', () => {
     const { container } = render(
       <SidebarChatAction
         current
-        pending={false}
         recentChats={<Link href='/app/chat/example'>Release notes</Link>}
         onActivate={vi.fn()}
       />

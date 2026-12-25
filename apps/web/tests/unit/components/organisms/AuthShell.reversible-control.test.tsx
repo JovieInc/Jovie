@@ -106,6 +106,7 @@ vi.mock('@/components/organisms/PersistentAudioBar', () => ({
   PersistentAudioBar: () => null,
 }));
 vi.mock('@/components/shell/RuntimeUpdateProvider', () => ({
+  useRuntimeUpdate: () => null,
   RuntimeUpdateProvider: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock('@/contexts/RightPanelContext', () => ({

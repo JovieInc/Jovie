@@ -9,7 +9,9 @@ import type { CSSProperties } from 'react';
 import { useContext, useEffect } from 'react';
 import { useOptionalDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { RailToggleButton } from '@/components/atoms/RailToggleButton';
+import { useDesktopUpdateContext } from '@/components/organisms/desktop-update/DesktopUpdateProvider';
 import { SidebarContext } from '@/components/organisms/sidebar/context';
+import { useRuntimeUpdate } from '@/components/shell/RuntimeUpdateProvider';
 import { SidebarInboxLink } from '@/components/shell/SidebarInboxLink';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
 import { useShellSidebarOverride } from '@/contexts/ShellSidebarOverrideContext';
@@ -165,6 +167,14 @@ export function DesktopTitlebar() {
     isDemoRoute,
   });
   const { canGoBack, canGoForward, goBack, goForward } = useDesktopNavigation();
+  // The dock can restore a pending download from the bridge snapshot
+  // before a legacy update event has fired in this window.
+  const phase = useDesktopUpdateContext()?.state.state;
+  const runtime = useRuntimeUpdate();
+  const pending =
+    phase === 'unsupported' || !phase
+      ? runtime?.available
+      : phase === 'available' || phase === 'downloading' || phase === 'ready';
   const sidebarOpen = sidebarCtx?.open === true;
   const toggleSidebar = sidebarCtx?.toggleSidebar;
   const isMobile = sidebarCtx?.isMobile === true;
@@ -192,9 +202,6 @@ export function DesktopTitlebar() {
     <div
       data-electron-titlebar='true'
       data-main-header-inset={!sidebarOpen || isMobile ? 'true' : undefined}
-      data-electron-collapsed-rail={
-        !sidebarOpen && !isMobile ? 'icon' : undefined
-      }
       data-testid='electron-titlebar-row'
       data-electron-no-drag='true'
       style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
@@ -230,7 +237,11 @@ export function DesktopTitlebar() {
               openLabel={
                 sidebarCtx?.isPreview ? 'Pin sidebar' : 'Collapse sidebar'
               }
-              closedLabel='Expand sidebar'
+              previewTrigger={false}
+              indicator={pending && !sidebarToggleOpen}
+              closedLabel={
+                pending ? 'Expand sidebar, update available' : 'Expand sidebar'
+              }
               onToggle={toggleSidebar}
               className='shrink-0'
               dataTestId='electron-sidebar-toggle'
