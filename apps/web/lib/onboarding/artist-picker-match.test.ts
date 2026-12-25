@@ -129,8 +129,8 @@ describe('assessArtistPickerMatch', () => {
       query: 'hip hop',
       results: [
         artist({ id: 'hiphop', name: 'Hip Hop Acadia', followers: 2_000_000 }),
-        artist({ id: 'wayne', name: 'Lil Wayne', followers: 40_000_000 }),
-        artist({ id: 'drake', name: 'Drake', followers: 90_000_000 }),
+        artist({ id: 'milo', name: 'Milo Fern', followers: 40_000_000 }),
+        artist({ id: 'rin', name: 'Rin Calder', followers: 90_000_000 }),
       ],
     });
     expect(assessment.decision).toBe('disambiguate');
