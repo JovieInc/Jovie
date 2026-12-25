@@ -2,7 +2,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { getReleaseResults } from '@/lib/db/queries/analytics';
+import { getReleaseResults } from '@/lib/db/queries/release-results';
 
 const client = new PGlite();
 const database = drizzle(client);

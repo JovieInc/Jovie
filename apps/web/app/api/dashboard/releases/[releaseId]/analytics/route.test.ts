@@ -3,7 +3,9 @@ import { expect, it, vi } from 'vitest';
 import { GET } from './route';
 
 const results = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/db/queries/analytics', () => ({ getReleaseResults: results }));
+vi.mock('@/lib/db/queries/release-results', () => ({
+  getReleaseResults: results,
+}));
 vi.mock('@/lib/auth/session', () => ({
   getCurrentUserProfile: async () => ({ id: 'artist' }),
 }));

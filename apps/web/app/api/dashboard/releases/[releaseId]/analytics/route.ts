@@ -8,11 +8,8 @@ import {
   resolveTestBypassUserId,
 } from '@/lib/auth/test-mode';
 import { db } from '@/lib/db';
-import {
-  getReleaseResults,
-  releaseClickScope,
-} from '@/lib/db/queries/analytics';
-import { clickEvents } from '@/lib/db/schema/analytics';
+import { releaseClickRows } from '@/lib/db/queries/analytics';
+import { getReleaseResults } from '@/lib/db/queries/release-results';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { sqlTimestamp } from '@/lib/db/sql-helpers';
@@ -155,9 +152,8 @@ export async function GET(
         drizzleSql`
           with release_clicks as (
             select created_at, metadata
-            from ${clickEvents}
-            where ${releaseClickScope(profile.id, releaseId)}
-              and ${clickEvents.isBot} = false
+            from (${releaseClickRows(profile.id, releaseId)}) release_click_events
+            where release_click_events.is_bot = false
           ),
           recent_clicks as (
             select 1
