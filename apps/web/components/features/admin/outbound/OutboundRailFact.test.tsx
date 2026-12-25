@@ -38,7 +38,13 @@ describe('OutboundRailFact', () => {
     renderFact();
     expect(screen.getByText(/public link page/)).toBeVisible();
     expect(screen.getByText(item.rationale)).toBeVisible();
-    expect(screen.getByRole('article')).toHaveClass('-mx-3', 'px-3');
+    expect(screen.getByRole('article')).toHaveClass(
+      '-mx-3',
+      'px-3',
+      'lg:-mx-4',
+      'lg:px-4'
+    );
+    expect(screen.getByText(/synthetic-revision/)).toHaveClass('wrap-anywhere');
     expect(screen.getByText(/synthetic-revision/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Open source' })).toBeVisible();
     expect(screen.getByLabelText('Correct Display name')).toBeVisible();

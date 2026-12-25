@@ -179,6 +179,7 @@ describe('ReleaseSidebarSections', () => {
     render(
       <ReleaseEntityHeader
         release={mockRelease}
+        footer={<span>Footer</span>}
         artistName='Example Artist'
         providerConfig={providerConfig}
         canUploadArtwork={false}
@@ -193,6 +194,9 @@ describe('ReleaseSidebarSections', () => {
     );
 
     expect(screen.getByTestId('release-header-card')).toBeTruthy();
+    expect(screen.getByText('Footer').parentElement).not.toHaveClass(
+      'border-t'
+    );
     expect(screen.getByText('Midnight Drive')).toBeTruthy();
   });
 

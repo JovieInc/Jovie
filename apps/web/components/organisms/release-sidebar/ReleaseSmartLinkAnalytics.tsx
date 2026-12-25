@@ -171,7 +171,8 @@ function ReleaseSmartLinkControl({
           url={smartLinkUrl}
           displayValue={smartLinkLabel}
           density='rail'
-          className='min-w-0 flex-1'
+          className='min-w-0 flex-1 border-0'
+          valueClassName='font-sans'
           copyButtonTitle='Copy smart link'
           onCopy={async () => {
             if (!(await copyToClipboard(smartLinkUrl))) {
@@ -203,9 +204,7 @@ function ReleaseSmartLinkControl({
         />
       </div>
       {helperText ? (
-        <p className='px-2.5 text-3xs leading-3.5 text-tertiary-token'>
-          {helperText}
-        </p>
+        <p className='text-3xs leading-3.5 text-tertiary-token'>{helperText}</p>
       ) : null}
     </div>
   );

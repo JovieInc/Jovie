@@ -21,7 +21,7 @@ import {
 
 /** One inset for every block of the summary, shared with its skeleton. */
 export const PROFILE_SUMMARY_CLASSNAME =
-  'flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto -mx-3 px-3 pb-4 pt-4';
+  'flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto -mx-3 lg:-mx-4 lg:px-4 px-3 pb-4 pt-4';
 
 /**
  * Read-only profile summary for the explicitly opened chat rail. Profile

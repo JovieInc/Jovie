@@ -66,21 +66,21 @@ it('removes a closed offcanvas rail from keyboard and assistive navigation', () 
   expect(rail).toHaveAttribute('inert');
 });
 
-it('keeps compact icon navigation reachable without pinning the rail', () => {
+it('restores the saved unpinned preference as fully hidden', () => {
+  document.cookie = 'sidebar:state=false; path=/';
   render(
-    <SidebarProvider defaultOpen={false}>
-      <Sidebar collapsible='icon'>
+    <SidebarProvider>
+      <Sidebar>
         <Link href='/app'>Home</Link>
       </Sidebar>
     </SidebarProvider>
   );
-  const rail = screen
-    .getByRole('link', { name: 'Home' })
-    .closest('#shell-left-rail');
+  const rail = screen.getByText('Home').closest('#shell-left-rail');
   expect(rail).toHaveAttribute('data-rail-pinned', 'false');
-  expect(rail).not.toHaveAttribute('inert');
-  expect(rail).toHaveStyle({ width: '52px' });
-  expect(rail).toHaveClass('transition-shell-rail-allocation');
+  expect(rail).toHaveAttribute('inert');
+  expect(rail).toHaveStyle({ width: '0px' });
+  expect(rail).toHaveClass('hidden');
+  expect(rail).not.toHaveClass('transition-shell-rail-allocation');
   expect(rail).not.toHaveClass('transition-[width]');
 });
 
@@ -88,7 +88,7 @@ it('roams navigation rows with the arrow keys inside the rail', async () => {
   const user = userEvent.setup();
   render(
     <SidebarProvider defaultOpen>
-      <Sidebar collapsible='icon'>
+      <Sidebar collapsible='offcanvas'>
         <nav aria-label='Primary'>
           <Link href='/app'>Home</Link>
           <Link href='/app/library'>Library</Link>
@@ -107,8 +107,8 @@ it('roams navigation rows with the arrow keys inside the rail', async () => {
 });
 
 it.each([
-  ['pinned rail', true, 'icon'],
-  ['compact icon rail', false, 'icon'],
+  ['pinned rail', true, 'offcanvas'],
+  ['hidden sidebar', false, 'offcanvas'],
   ['static rail', true, 'none'],
 ] as const)(
   'has no axe violations for the %s',
@@ -135,7 +135,7 @@ it('roams a right-to-left rail with the arrow keys without axe violations', asyn
   const { container } = render(
     <div dir='rtl' lang='ar'>
       <SidebarProvider defaultOpen>
-        <Sidebar collapsible='icon' side='right'>
+        <Sidebar collapsible='offcanvas' side='right'>
           <nav aria-label='التنقل الرئيسي'>
             <Link href='/app'>الرئيسية</Link>
             <Link href='/app/library'>المكتبة</Link>

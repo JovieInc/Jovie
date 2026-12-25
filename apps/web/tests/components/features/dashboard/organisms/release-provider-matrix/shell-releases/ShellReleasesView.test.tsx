@@ -1162,7 +1162,7 @@ describe('ShellReleasesView seam', () => {
       'utf8'
     );
 
-    expect(source).toContain("className='divide-y divide-subtle'");
+    expect(source).not.toMatch(/\bdivide-y\b/);
     // The list scroller is the container the row meta columns key off, so
     // an open right rail narrows the columns instead of the title.
     expect(source).toContain("'@container flex-1 min-h-0 overflow-y-auto'");
