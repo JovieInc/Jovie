@@ -1,8 +1,18 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { and, sql as drizzleSql, eq, gte } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  sql as drizzleSql,
+  eq,
+  gte,
+  isNotNull,
+  lte,
+  or,
+} from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { webhookEvents } from '@/lib/db/schema/suppression';
+import { testAccountLeases } from '@/lib/db/schema/test-account-leases';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import {
@@ -119,6 +129,34 @@ export async function reconcileOtpDelivery() {
     rows.map(r => r.payload as unknown as Attempt),
     now
   );
-  const repair = await reconcileRepair(summary, repairClient(summary));
-  return { ...summary, repair };
+  // Only a successful fresh session releases an inbox lease. A killed
+  // runner also leaves evidence. Ignore in-flight runs for the five-minute
+  // walk budget. The walk itself enforces 120s from OTP request.
+  const leases = testAccountLeases;
+  const [last] = await db
+    .select({ createdAt: leases.createdAt, releasedAt: leases.releasedAt })
+    .from(leases)
+    .where(
+      and(
+        eq(leases.owner, 'inbox-delivery'),
+        eq(leases.purpose, 'walk'),
+        or(
+          isNotNull(leases.releasedAt),
+          lte(leases.createdAt, new Date(now - 300_000))
+        )
+      )
+    )
+    .orderBy(desc(leases.createdAt))
+    .limit(1);
+  const proof = !last
+    ? 'none'
+    : last.releasedAt &&
+        last.releasedAt.getTime() - last.createdAt.getTime() <= 300_000
+      ? 'delivered'
+      : 'failed';
+  // Neither path can clear the other's active failure.
+  const combined = { ...summary, proof };
+  if (proof === 'failed' || summary.latest === 'none') combined.latest = proof;
+  const repair = await reconcileRepair(combined, repairClient(combined));
+  return { ...summary, proof, repair };
 }

@@ -14,7 +14,9 @@ type Snapshot = {
   team: { states: { nodes: Array<{ type: string; id: string }> } };
 };
 
-export function repairClient(summary: ReturnType<typeof deliverySummary>) {
+export function repairClient(
+  summary: ReturnType<typeof deliverySummary> & { proof: string }
+) {
   let snapshot: Snapshot;
   async function call<T>(
     query: string,
@@ -53,7 +55,7 @@ export function repairClient(summary: ReturnType<typeof deliverySummary>) {
       s => s.type === (action === 'closed' ? 'completed' : 'unstarted')
     )?.id;
     if (!stateId) throw new Error('Missing delivery repair workflow state');
-    const description = `Production sign-up email delivery within 120 seconds. Last 24 hours had ${summary.requests} requests, ${summary.failed} failures, ${summary.missing} missing reports, ${summary.bounced} bounces and ${summary.delayed} delays. Maximum timely delivery took ${summary.maxDeliveryMs} ms. Check the authenticated Resend event feed and transactional sender. JOV-17790.`;
+    const description = `Production sign-up email delivery within 120 seconds. Latest settled real inbox proof was ${summary.proof}. Last 24 hours had ${summary.requests} requests, ${summary.failed} failures, ${summary.missing} missing reports, ${summary.bounced} bounces and ${summary.delayed} delays. Maximum timely delivery took ${summary.maxDeliveryMs} ms. Check the authenticated Resend event feed and transactional sender. JOV-17790.`;
     const result = await call<{ change: { success: boolean } }>(
       snapshot.issues.nodes.length
         ? 'mutation UpdateOtpRepair($id:String!,$input:IssueUpdateInput!){change:issueUpdate(id:$id,input:$input){success}}'

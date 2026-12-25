@@ -35,7 +35,7 @@ beforeAll(async () => {
   client = new PGlite();
   holder.db = drizzle(client);
   await client.exec(
-    'create table webhook_events(id uuid primary key default gen_random_uuid(), provider text, event_type text, event_id text, payload jsonb, processed boolean, processed_at timestamp, error text, created_at timestamp default now(), unique(provider,event_id))'
+    'create table test_account_leases(owner text, purpose text, created_at timestamp, released_at timestamp); create table webhook_events(id uuid primary key default gen_random_uuid(), provider text, event_type text, event_id text, payload jsonb, processed boolean, processed_at timestamp, error text, created_at timestamp default now(), unique(provider,event_id))'
   );
 }, 120_000);
 afterAll(async () => client?.close());
@@ -85,6 +85,25 @@ it('matches signed tags out of order, opens once for dropped reports and closes 
       repair: 'closed',
     });
     expect(actions).toEqual(['create', 'update']);
+    // A proof that never reached verified session creation must reopen the
+    // same repair even though real delivery is healthy.
+    await client.exec(
+      "insert into test_account_leases values ('inbox-delivery','walk',now()-interval '6 minutes',null)"
+    );
+    expect(await reconcileOtpDelivery()).toMatchObject({
+      repair: 'open',
+      proof: 'failed',
+    });
+    await reconcileOtpDelivery();
+    expect(actions).toEqual(['create', 'update', 'update']);
+    await client.exec(
+      "insert into test_account_leases values ('inbox-delivery','walk',now()-interval '1 minute',now())"
+    );
+    expect(await reconcileOtpDelivery()).toMatchObject({
+      repair: 'closed',
+      proof: 'delivered',
+    });
+    expect(actions).toEqual(['create', 'update', 'update', 'update']);
   } finally {
     graphql.mockReset();
   }
