@@ -459,7 +459,6 @@
   "app/api/webhooks/instantly/route.ts",
   "app/api/webhooks/linear/route.ts",
   "app/api/webhooks/printful/route.ts",
-  "app/api/webhooks/resend-inbound/route.ts",
   "app/api/webhooks/resend/route.ts",
   "app/api/webhooks/sentry/route.ts",
   "app/api/webhooks/sms/route.ts",
