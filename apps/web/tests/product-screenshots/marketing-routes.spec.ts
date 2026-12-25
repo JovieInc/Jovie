@@ -385,3 +385,36 @@ test.describe('UTM links hero panel stability', () => {
     });
   }
 });
+
+test.describe('Narrow product hero reservations', () => {
+  for (const route of [
+    APP_ROUTES.PRODUCT_ISRC,
+    APP_ROUTES.PRODUCT_LINK_ANALYTICS,
+  ]) {
+    test(`${route} reserves space for wrapped rows at 320px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 844 });
+      await page.goto(route, { waitUntil: 'load' });
+      await page.evaluate(() => document.fonts.ready);
+      const media = page.locator('.marketing-feature-hero__media');
+      await expect(media).toBeVisible();
+      const heights = await media.evaluate(shell => {
+        const panel = shell.querySelector<HTMLElement>(
+          '.marketing-feature-hero__panel'
+        );
+        if (!panel) throw new Error('Missing product panel');
+        const height = () => shell.getBoundingClientRect().height;
+        const rendered = height();
+        // Model the first chunk, then measure the final panel without its reservation.
+        panel.hidden = true;
+        const reserved = height();
+        panel.hidden = false;
+        shell.removeAttribute('data-hero-media');
+        return { rendered, reserved, natural: height() };
+      });
+      expect(heights.reserved).toBe(heights.natural);
+      expect(heights.rendered).toBe(heights.natural);
+    });
+  }
+});

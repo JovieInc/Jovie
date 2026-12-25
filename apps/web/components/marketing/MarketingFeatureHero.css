@@ -84,6 +84,40 @@
   max-height: 426px;
 }
 
+/* Below the panel's full width, track names and analytics labels wrap.
+   Reserve the extra lines before streaming and allow taller text to grow. */
+@media (width < 382px) {
+  .marketing-feature-hero[data-hero-kind="panel"]
+    .marketing-feature-hero__media:is(
+      [data-hero-media="isrc-panel"],
+      [data-hero-media="link-analytics-panel"]
+    ) {
+    height: auto;
+    max-height: none;
+  }
+}
+
+@media (width < 348px) {
+  .marketing-feature-hero[data-hero-kind="panel"]
+    .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+    min-height: 226px;
+  }
+}
+
+@media (width < 340px) {
+  .marketing-feature-hero[data-hero-kind="panel"]
+    .marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
+    min-height: 266px;
+  }
+}
+
+@media (width < 318px) {
+  .marketing-feature-hero[data-hero-kind="panel"]
+    .marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
+    min-height: 280px;
+  }
+}
+
 .marketing-feature-hero__light {
   position: absolute;
   z-index: -1;
