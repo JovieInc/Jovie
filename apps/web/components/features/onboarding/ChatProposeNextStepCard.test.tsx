@@ -361,11 +361,8 @@ describe('ChatProposeNextStepCard states', () => {
 
   it('defers copy when signup checks are unknown and auth has not loaded', () => {
     authState.canRenderClerkUi = false;
-    render(
-      <ChatProposeNextStepCard
-        payload={payload('waitlist', 'signup_undecided')}
-      />
-    );
+    const pending = payload('waitlist', 'signup_undecided');
+    render(<ChatProposeNextStepCard payload={pending} />);
     expect(document.body.textContent).not.toMatch(/spot|list|you.re in/i);
   });
   it.each([
