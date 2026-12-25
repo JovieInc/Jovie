@@ -27,6 +27,7 @@ interface ArtistRowProps {
 }
 
 function ArtistRow({ artist }: ArtistRowProps) {
+  const pageLayout = use(ClaimArtistSearchPageContext);
   const followers = formatFollowers(artist.followers);
   const owned = artist.isClaimedByCurrentUser === true;
   const takenByOther = artist.isClaimed === true && !owned;
@@ -55,12 +56,16 @@ function ArtistRow({ artist }: ArtistRowProps) {
 
   const content = (
     <>
-      <Avatar
-        src={artist.imageUrl ?? null}
-        alt={artist.name}
-        name={artist.name}
-        size='md'
-      />
+      {pageLayout && !artist.imageUrl ? (
+        <span className='claim-you-search-photo' aria-hidden='true' />
+      ) : (
+        <Avatar
+          src={artist.imageUrl ?? null}
+          alt={artist.name}
+          name={artist.name}
+          size='md'
+        />
+      )}
       <span className='min-w-0 flex-1'>
         <span className='block wrap-anywhere text-app font-medium text-primary-token'>
           {artist.name}
@@ -79,8 +84,9 @@ function ArtistRow({ artist }: ArtistRowProps) {
     </>
   );
 
-  const rowClassName =
-    'flex min-h-11 items-center gap-3 rounded-xl border border-subtle bg-surface-1 px-3 py-2';
+  const rowClassName = pageLayout
+    ? 'claim-you-search-row flex min-h-11 items-center gap-3 px-1 py-2'
+    : 'flex min-h-11 items-center gap-3 rounded-xl border border-subtle bg-surface-1 px-3 py-2';
 
   if (takenByOther) {
     return (
@@ -102,7 +108,7 @@ function ArtistRow({ artist }: ArtistRowProps) {
       <Link
         href={owned ? APP_ROUTES.DASHBOARD : claimStartHref(artist.id)}
         prefetch={false}
-        className={`${rowClassName} focus-ring-themed hover:bg-surface-2`}
+        className={`${rowClassName} focus-ring-themed ${pageLayout ? 'hover:bg-transparent' : 'hover:bg-surface-2'}`}
         data-testid={owned ? 'claim-artist-owned' : 'claim-artist-option'}
       >
         {content}

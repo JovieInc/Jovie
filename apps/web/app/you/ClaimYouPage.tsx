@@ -35,14 +35,6 @@ function ClaimYouBackdrop({ src }: Readonly<{ src: string }>) {
   );
 }
 
-function ClaimYouGlow({ src }: Readonly<{ src: string }>) {
-  return (
-    <div className='claim-you-glow' aria-hidden='true'>
-      <Image src={src} alt='' fill sizes='(min-width: 768px) 56rem, 140vw' />
-    </div>
-  );
-}
-
 export function ClaimYouPage() {
   return (
     <div className='claim-you-page' data-testid='claim-you-page'>
@@ -79,12 +71,14 @@ export function ClaimYouPage() {
               <ClaimYouSearch />
             </div>
             <div className='claim-you-product'>
-              <MarketingPhoneImage
-                scenarioId={CLAIM_YOU_SCREENSHOTS.profile}
-                altOverride='The public phone profile for Ivo Lindqvist, with Night Ferry featured.'
-                sizes='(min-width: 768px) 352px, 80vw'
-                priority
-              />
+              <div className='claim-you-phone-frame claim-you-profile-crop'>
+                <MarketingPhoneImage
+                  scenarioId={CLAIM_YOU_SCREENSHOTS.profile}
+                  altOverride='The public phone profile for Ivo Lindqvist, with Night Ferry featured.'
+                  sizes='(min-width: 768px) 352px, 80vw'
+                  priority
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -93,7 +87,6 @@ export function ClaimYouPage() {
           className='claim-you-screen claim-you-screen-split claim-you-screen-signup'
           data-testid='claim-you-screen-signup'
         >
-          <ClaimYouGlow src={CLAIM_YOU_BACKDROPS.signup} />
           <div className='claim-you-screen-inner'>
             <div className='claim-you-copy'>
               <h2 className='claim-you-heading claim-you-heading-mid text-balance'>
@@ -104,11 +97,13 @@ export function ClaimYouPage() {
               </p>
             </div>
             <div className='claim-you-product claim-you-product-signup'>
-              <MarketingPhoneImage
-                scenarioId={CLAIM_YOU_SCREENSHOTS.signup}
-                altOverride='The Get updates sheet on a Jovie profile.'
-                sizes='(min-width: 768px) 480px, 100vw'
-              />
+              <div className='claim-you-phone-frame claim-you-signup-crop'>
+                <MarketingPhoneImage
+                  scenarioId={CLAIM_YOU_SCREENSHOTS.signup}
+                  altOverride='The Get updates sheet on a Jovie profile.'
+                  sizes='(min-width: 768px) 480px, 100vw'
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -117,7 +112,6 @@ export function ClaimYouPage() {
           className='claim-you-screen claim-you-screen-split claim-you-screen-release'
           data-testid='claim-you-screen-release'
         >
-          <ClaimYouGlow src={CLAIM_YOU_BACKDROPS.release} />
           <div className='claim-you-screen-inner'>
             <div className='claim-you-copy'>
               <h2 className='claim-you-heading claim-you-heading-release text-balance'>
@@ -131,7 +125,7 @@ export function ClaimYouPage() {
               </p>
             </div>
             <div className='claim-you-product claim-you-product-release'>
-              <div className='claim-you-release-crop'>
+              <div className='claim-you-phone-frame claim-you-release-crop'>
                 <MarketingPhoneImage
                   scenarioId={CLAIM_YOU_SCREENSHOTS.release}
                   altOverride='The Night Ferry release page, with one Listen action.'

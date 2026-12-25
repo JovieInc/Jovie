@@ -110,6 +110,7 @@
 
 .claim-you-body-desktop {
   display: none;
+  text-wrap: balance;
 }
 
 .claim-you-product {
@@ -120,12 +121,20 @@
 .claim-you-screen-hero {
   height: 100svh;
   overflow: hidden;
-  -webkit-mask-image: url("/img/claim-page/hero-bottom-fade.png");
-  mask-image: url("/img/claim-page/hero-bottom-fade.png");
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+  background: #040506;
+}
+
+.claim-you-screen-hero::after,
+.claim-you-close::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.claim-you-screen-hero::after {
+  background: url("/img/claim-page/hero-fade.png") center / 100% 100% no-repeat;
 }
 
 .claim-you-screen-hero .claim-you-product {
@@ -171,12 +180,34 @@
   max-height: none;
 }
 
+.claim-you-phone-frame {
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 44px;
+}
+
+.claim-you-phone-frame img,
+.claim-you-page .marketing-rounded-frame {
+  border-radius: 44px;
+}
+
+.claim-you-profile-crop img {
+  display: block;
+  margin-top: -3px;
+}
+
+.claim-you-signup-crop img {
+  display: block;
+  width: 100%;
+  margin-top: -29px;
+  margin-bottom: -18px;
+}
+
 .claim-you-release-crop {
   overflow: hidden;
   width: min(100%, 18.75rem);
   margin-inline: auto;
   aspect-ratio: 780 / 1560;
-  border-radius: var(--system-b-radius-panel);
 }
 
 .claim-you-screen-release .claim-you-release-crop img {
@@ -191,23 +222,29 @@
 .claim-you-backdrop {
   position: absolute;
   inset: 0;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
 }
 
-.claim-you-glow {
-  position: absolute;
-  top: 64%;
-  left: 50%;
-  z-index: 0;
-  width: 140vw;
-  height: 140vw;
-  pointer-events: none;
-  transform: translate(-50%, -48%);
+.claim-you-screen-signup,
+.claim-you-screen-release {
+  background-color: #040506;
 }
 
-.claim-you-glow img {
-  object-fit: contain;
+.claim-you-screen-signup::before,
+.claim-you-screen-release::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: radial-gradient(
+    ellipse 78% 68% at 78% 52%,
+    var(--color-accent-blue),
+    transparent
+  );
 }
 
 .claim-you-backdrop img {
@@ -224,9 +261,22 @@
   width: min(100%, 24rem);
 }
 
+.claim-you-search-photo {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06);
+}
+
 .claim-you-search-field {
   position: relative;
   width: 100%;
+}
+
+.claim-you-search .claim-you-search-results {
+  top: calc(100% + 2.35rem);
 }
 
 .claim-you-search-control {
@@ -259,20 +309,33 @@
   z-index: 20;
   max-height: 18rem;
   overflow: auto;
-  padding: 0.5rem;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 1.25rem;
-  background: var(--color-bg-surface-1);
+  padding: 0.25rem 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .claim-you-search-create {
-  color: var(--color-text-tertiary-token);
+  color: #f4f5f6;
   font-size: 0.875rem;
 }
 
 .claim-you-close {
-  align-items: center;
+  align-items: flex-start;
+  padding-top: 29svh;
   text-align: center;
+  background: #040506;
+}
+
+.claim-you-close::after {
+  background:
+    url("/img/claim-page/close-fade.png") center / 100% 100% no-repeat;
+}
+
+.claim-you-close .claim-you-backdrop img {
+  object-fit: cover;
+  object-position: center 100%;
+  transform: translateY(18%);
 }
 
 .claim-you-close .claim-you-screen-inner {
@@ -289,6 +352,7 @@
 }
 
 .claim-you-legal {
+  z-index: 1;
   position: absolute;
   right: var(--claim-you-gutter);
   bottom: 1.5rem;
@@ -326,6 +390,19 @@
 
   .claim-you-body {
     max-width: 22rem;
+  }
+
+  .claim-you-screen-hero .claim-you-product {
+    margin-top: 5.4rem;
+  }
+
+  .claim-you-signup-crop img {
+    margin-top: -36px;
+    margin-bottom: -22px;
+  }
+
+  .claim-you-close {
+    padding-top: 29svh;
   }
 }
 
@@ -371,13 +448,12 @@
     grid-template-columns: minmax(0, 1fr) 23.25rem;
   }
 
-  .claim-you-glow {
-    top: 50%;
-    right: -8%;
-    left: auto;
-    width: 56rem;
-    height: 56rem;
-    transform: translateY(-50%);
+  .claim-you-search {
+    width: 27.5rem;
+  }
+
+  .claim-you-search-control input {
+    font-size: 16px;
   }
 
   .claim-you-product-release {
@@ -397,7 +473,9 @@
   }
 
   .claim-you-body-desktop {
-    display: inline;
+    display: block;
+    max-width: 22.5rem;
+    text-wrap: balance;
   }
 
   .claim-you-product img,
@@ -414,6 +492,11 @@
     width: 30rem;
     max-width: 30rem;
     max-height: none;
+  }
+
+  .claim-you-signup-crop img {
+    margin-top: -40px;
+    margin-bottom: -25px;
   }
 
   .claim-you-screen-release .claim-you-release-crop img {

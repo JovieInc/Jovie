@@ -21,7 +21,7 @@ export const CLAIM_YOU_COPY = {
     body: 'Send one link. Jovie remembers which app each person uses.',
   },
   close: {
-    heading: "Your name's on it.",
+    heading: 'Your name’s on it.',
     body: `Your profile stays ${FREE_CLAIM.displayName.toLowerCase()}.`,
   },
   login: 'Log in',
@@ -38,6 +38,4 @@ export const CLAIM_YOU_SCREENSHOTS = {
 export const CLAIM_YOU_BACKDROPS = {
   hero: '/img/claim-page/white-building-blur.webp?v=3',
   close: '/img/claim-page/night-ferry-blur.webp?v=3',
-  signup: '/img/claim-page/signup-glow.webp?v=3',
-  release: '/img/claim-page/release-glow.webp?v=3',
 } as const;
