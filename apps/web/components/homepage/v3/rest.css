@@ -41,16 +41,16 @@
   position: absolute;
   inset: -25%;
   opacity: 0.13;
-  background: var(--home-glow, var(--color-accent-blue));
-  mask-image: radial-gradient(
+  background: radial-gradient(
     ellipse,
     var(--color-accent-blue),
     transparent 68%
   );
   pointer-events: none;
 }
-.home-features [data-flip="false"] {
-  --home-glow: var(--color-accent-teal);
+.home-features [data-flip="false"] .marketing-feature-beside__product::before {
+  /* Shift only the release light toward the cover's teal. */
+  filter: hue-rotate(-32deg);
 }
 .home-phone,
 .home-chart {
