@@ -15,17 +15,24 @@ describe.each([
   ['server', serverCheck],
 ] as const)('%s public address policy', (_, check) => {
   it.each([
+    [10, 0, 0, 1],
+    [127, 0, 0, 1],
+    [172, 16, 0, 1],
+    [192, 168, 0, 1],
+  ])('excludes both literal forms of %i.%i.%i.%i', (...octets) => {
+    const address = octets.join('.');
+    expect(check(address)).toBe(true);
+    expect(check(`::ffff:${address}`)).toBe(true);
+  });
+
+  it.each([
     '0.0.0.0',
-    '10.0.0.1',
     '100.64.0.1',
     '100.127.255.255',
-    '127.0.0.1',
     '169.254.0.1',
-    '172.16.0.1',
     '192.0.0.8',
     '192.0.2.1',
     '192.88.99.1',
-    '192.168.0.1',
     '198.18.0.1',
     '198.19.255.255',
     '198.51.100.1',
@@ -37,8 +44,6 @@ describe.each([
     '::',
     '::1',
     '::abcd',
-    '::ffff:127.0.0.1',
-    '::ffff:10.0.0.1',
     '::ffff:7f00:1',
     '::ffff:a00:1',
     '[::FFFF:7F00:1]',

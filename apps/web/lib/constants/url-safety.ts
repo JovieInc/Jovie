@@ -4,7 +4,8 @@
 
 import ipaddr from 'ipaddr.js';
 
-const GLOBAL_UNICAST = ipaddr.IPv6.parseCIDR('2000::/3');
+// IPv6 global unicast currently occupies 2000::/3.
+const GLOBAL_UNICAST = new ipaddr.IPv6([0x2000, 0, 0, 0, 0, 0, 0, 0]);
 
 export const BLOCKED_HOSTNAMES = new Set([
   'localhost',
@@ -46,5 +47,5 @@ export function isPrivateIpAddress(hostname: string): boolean {
   const [ip] = literal.split('%', 1);
   if (!ipaddr.IPv6.isValid(ip)) return false;
   const address = ipaddr.IPv6.parse(ip);
-  return !(address.match(GLOBAL_UNICAST) && address.range() === 'unicast');
+  return !(address.match(GLOBAL_UNICAST, 3) && address.range() === 'unicast');
 }
