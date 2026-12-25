@@ -103,7 +103,7 @@ function FunnelCard({
     <DrawerSurfaceCard
       variant='card'
       data-right-rail-section='status'
-      className='space-y-2 overflow-hidden p-3'
+      className='-mx-3 space-y-2 overflow-hidden p-3'
       aria-busy={loading}
     >
       <FunnelTracker view={view} vertical hideTitle loading={loading} />
@@ -175,8 +175,8 @@ export function AnalyticsSidebarView({
       sectionKind='details'
       contentClassName='pt-2'
       entityHeader={
-        <div className='space-y-2 p-2.5'>
-          <div className='relative px-1 py-1'>
+        <div className='space-y-2 py-2.5'>
+          <div className='relative py-1'>
             <div className='absolute right-2.5 top-2.5'>
               <DrawerHeaderActions
                 primaryActions={[]}

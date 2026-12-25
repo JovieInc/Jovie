@@ -123,6 +123,7 @@ describe('InspectorShell', () => {
     const header = screen.getByTestId('entity-sidebar-entity-header');
     const tabs = screen.getByRole('tablist', { name: 'Inspector tabs' });
     const panel = screen.getByTestId('inspector-tab-panel');
+    expect(panel).toHaveClass('-mx-3', 'px-3');
     // The internal scroll surface is keyboard-reachable (axe scrollable-region-focusable).
     expect(panel).toHaveAttribute('tabindex', '0');
 

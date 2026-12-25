@@ -274,7 +274,7 @@ export function PresencePhotoSyncRail({
       footerSurface='flat'
       entityHeader={
         <EntityHeader
-          className='px-3 pt-3'
+          className='pt-3'
           layout='grid'
           thumbnail={
             <EntityHeaderThumbnail
@@ -302,7 +302,7 @@ export function PresencePhotoSyncRail({
       }
     >
       <div
-        className='space-y-3 px-3 py-3'
+        className='space-y-3 py-3'
         data-testid='presence-photo-sync-rail'
         data-exception={preview.exception ?? 'none'}
         data-phase={phase}

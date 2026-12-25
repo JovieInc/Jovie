@@ -17,11 +17,21 @@ const PRODUCTION_AUTH_NAVIGATION_PATH = path.resolve(
 );
 
 describe('production auth smoke session contract', () => {
+  it('runs identities in order but retries only the failing identity', () => {
+    const source = fs.readFileSync(PRODUCTION_AUTH_SMOKE_PATH, 'utf8');
+    // Playwright serial mode replays successful tests on a later failure.
+    expect(source).toContain("test.describe.configure({ mode: 'default' });");
+    expect(source).not.toMatch(/describe\.serial|mode: 'serial'/);
+    expect(source).toContain('storageState: { cookies: [], origins: [] }');
+    expect(source).toContain(
+      'await page.context().storageState({ path: performanceAuthStatePath })'
+    );
+  });
+
   it('uses one rendered sign-in for dashboard and tab assertions', () => {
     const source = fs.readFileSync(PRODUCTION_AUTH_SMOKE_PATH, 'utf8');
     const navigation = fs.readFileSync(PRODUCTION_AUTH_NAVIGATION_PATH, 'utf8');
 
-    expect(source).toContain("test.describe.configure({ mode: 'serial' });");
     expect(source.match(/await signInViaRenderedFlow\(/gu)).toHaveLength(1);
     expect(source).not.toContain(
       "test('dashboard tab navigation works', async"
