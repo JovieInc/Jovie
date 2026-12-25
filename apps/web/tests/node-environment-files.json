@@ -1797,6 +1797,7 @@
   "tests/unit/lib/notifications/audience-upsert.integration.test.ts",
   "tests/unit/lib/notifications/domain.test.ts",
   "tests/unit/lib/notifications/email-otp.test.ts",
+  "tests/unit/lib/notifications/fan-identity.test.ts",
   "tests/unit/lib/notifications/release-eligibility.test.ts",
   "tests/unit/lib/notifications/requested-updates.test.ts",
   "tests/unit/lib/notifications/slack-feedback.test.ts",
