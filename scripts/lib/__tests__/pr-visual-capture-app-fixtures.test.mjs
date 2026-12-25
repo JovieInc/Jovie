@@ -488,9 +488,11 @@ describe('face approvals visual evidence', () => {
       review_status: 'advisory',
     });
     expect(routeChangedFiles([inspector])).toMatchObject({
-      review_status: 'unavailable',
-      missingCoverage: [
-        { file: inspector, requiredState: 'work-inspector-overview' },
+      review_status: 'advisory',
+      routes: [
+        '/iframe.html?id=library-workinspectoractions--layout-private-hidden&viewMode=story',
+        '/iframe.html?id=library-workinspectoractions--layout-public-visible&viewMode=story',
+        '/renders/surfaces/library-work',
       ],
     });
   });

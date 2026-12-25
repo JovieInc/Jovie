@@ -20,6 +20,7 @@ import {
   buildLibraryAssetShareRequestBody,
   requestLibraryAssetShareMutation,
 } from '@/lib/library/asset-share/client-mutations';
+import { releaseItemLink } from '@/lib/library/item-link';
 
 export function LibraryAssetSharePanel({
   asset,
@@ -45,6 +46,11 @@ export function LibraryAssetSharePanel({
   const [share, setShare] = useState<LibraryAssetShareViewModel | null>(
     initialShare ?? null
   );
+  const release = (asset.itemKind ?? 'release') === 'release';
+  const link = releaseItemLink({ ...asset, share });
+  const needsShare = release
+    ? Boolean(link?.blocker && !share?.accessToken)
+    : !share?.shareUrl;
   const [isEnsuring, setIsEnsuring] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
   const [hasEnsureFailed, setHasEnsureFailed] = useState(false);
@@ -92,7 +98,7 @@ export function LibraryAssetSharePanel({
       disabled ||
       !profileId ||
       !artistHandle ||
-      share?.shareUrl?.trim() ||
+      !needsShare ||
       isEnsuring ||
       hasEnsureFailed
     ) {
@@ -107,7 +113,7 @@ export function LibraryAssetSharePanel({
     hasEnsureFailed,
     isEnsuring,
     profileId,
-    share,
+    needsShare,
   ]);
 
   const handleVisibilityToggle = useCallback(
@@ -140,17 +146,21 @@ export function LibraryAssetSharePanel({
         buildLibraryAssetShareRequestBody(asset, profileId)
       );
       applyShare(nextShare);
-      toast.success('Previous link disabled. A new link is ready.');
+      toast.success(
+        release
+          ? 'Access reset. The previous key no longer works.'
+          : 'Previous link disabled. A new link is ready.'
+      );
     } catch {
       toast.error('Unable to disable the current share link');
     } finally {
       setIsRevoking(false);
     }
-  }, [applyShare, artistHandle, asset, profileId]);
+  }, [applyShare, artistHandle, asset, profileId, release]);
 
   const visibility = share?.visibility ?? DEFAULT_LIBRARY_ASSET_VISIBILITY;
   const hasProfileContext = Boolean(profileId && artistHandle);
-  const shareUrl = share?.shareUrl?.trim() ?? '';
+  const shareUrl = release ? link?.copy : share?.shareUrl?.trim();
   const linkStatus = !hasProfileContext
     ? 'Select a profile to share'
     : hasEnsureFailed
@@ -181,24 +191,29 @@ export function LibraryAssetSharePanel({
     }
     if (!shareUrl) return items;
 
-    items.push({
-      id: 'visibility',
-      label:
-        visibility === 'public'
-          ? 'Switch to Link-Only Sharing'
-          : 'Switch to Public Link',
-      disabled: overflowBusy,
-      onSelect: () => {
-        handleVisibilityToggle(visibility !== 'public').catch(() => {
-          toast.error('Unable to change share visibility right now');
-        });
-      },
-    });
+    if (!release)
+      items.push({
+        id: 'visibility',
+        label:
+          visibility === 'public'
+            ? 'Switch to Link-Only Sharing'
+            : 'Switch to Public Link',
+        disabled: overflowBusy,
+        onSelect: () => {
+          handleVisibilityToggle(visibility !== 'public').catch(() => {
+            toast.error('Unable to change share visibility right now');
+          });
+        },
+      });
 
-    if (visibility === 'private') {
+    if (release ? link?.blocker : visibility === 'private') {
       items.push({
         id: 'revoke',
-        label: isRevoking ? 'Disabling...' : 'Disable Current Share Link',
+        label: isRevoking
+          ? 'Resetting...'
+          : release
+            ? 'Reset Access'
+            : 'Disable Current Share Link',
         variant: 'destructive',
         separatorBefore: true,
         disabled: overflowBusy,
@@ -211,6 +226,8 @@ export function LibraryAssetSharePanel({
     return items;
   }, [
     handleRevoke,
+    release,
+    link?.blocker,
     handleVisibilityToggle,
     hasProfileContext,
     isRevoking,
@@ -230,8 +247,11 @@ export function LibraryAssetSharePanel({
     >
       {shareUrl ? (
         <CopyableUrlRow
-          url={shareUrl}
-          displayValue={formatLibraryAssetShareDisplayUrl(shareUrl)}
+          url={link?.plain ?? shareUrl}
+          onCopy={() => navigator.clipboard.writeText(shareUrl)}
+          displayValue={formatLibraryAssetShareDisplayUrl(
+            link?.plain ?? shareUrl
+          )}
           size='sm'
           surface='flat'
           showOpen={false}
