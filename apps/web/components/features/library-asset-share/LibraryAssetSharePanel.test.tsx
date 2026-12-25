@@ -393,7 +393,10 @@ it.each([
       />
     );
     expect(screen.getByText(description)).toBeVisible();
-    if (overrides.lifecycleStatus === 'archived') {
+    if (
+      'lifecycleStatus' in overrides &&
+      overrides.lifecycleStatus === 'archived'
+    ) {
       expect(screen.getByRole('radio', { name: 'Public' })).toBeDisabled();
     }
     const field = screen.getByTestId('library-asset-share-url-release-1');
