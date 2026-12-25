@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { replaySessionRead } from '@/lib/auth/session-read-replay';
-import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
+import { isPublicationPending } from '@/lib/claim/claim-verification';
 import {
   applyRlsSessionUser,
   applyRlsTransactionUser,
@@ -341,7 +341,7 @@ export async function getProfileByDbUserId(
   const { settings, ...profile } = row;
   return {
     ...profile,
-    proofPending: isProofBlockingPublication(settings),
+    proofPending: isPublicationPending(settings),
   };
 }
 
@@ -446,7 +446,7 @@ export async function getSessionContext(options?: {
         isPublic: result.profileIsPublic,
         isClaimed: true, // joined via activeProfileId = claimed
         onboardingCompletedAt: result.profileOnboardingCompletedAt,
-        proofPending: isProofBlockingPublication(result.profileSettings),
+        proofPending: isPublicationPending(result.profileSettings),
       }
     : null;
 

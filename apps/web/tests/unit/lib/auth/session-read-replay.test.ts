@@ -26,7 +26,7 @@ vi.mock('@/lib/auth/cached', () => ({
 }));
 
 vi.mock('@/lib/claim/claim-verification', () => ({
-  isProofBlockingPublication: vi.fn(() => false),
+  isPublicationPending: vi.fn(() => false),
 }));
 
 vi.mock('@/lib/db/legacy-transaction', () => ({

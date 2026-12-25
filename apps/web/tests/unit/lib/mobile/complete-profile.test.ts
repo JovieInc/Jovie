@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  requiresProof: vi.fn(),
   invalidateProfileCache: vi.fn(),
   invalidateProxyUserStateCache: vi.fn(),
   isHandleUniqueViolation: vi.fn(() => false),
@@ -8,6 +9,9 @@ const mocks = vi.hoisted(() => ({
   withDbSessionTx: vi.fn(),
 }));
 
+vi.mock('@/lib/waitlist/golden-path-admission.server', () => ({
+  requiresProofBeforePublic: mocks.requiresProof,
+}));
 vi.mock('@/lib/auth/session', () => ({
   withDbSessionTx: mocks.withDbSessionTx,
 }));
@@ -204,4 +208,89 @@ describe('completeMobileProfile', () => {
     ).rejects.toMatchObject({ code: 'invalid_display_name' });
     expect(mocks.withDbSessionTx).not.toHaveBeenCalled();
   });
+});
+
+describe.each(['web', 'mobile'])('%s profile publication', platform => {
+  it.each([
+    ['large artist without proof', 100000, true, false],
+    ['large artist with admission only', 100000, false, false],
+    ['verified large artist', 100000, true, true],
+    ['selection only', 1200, true, false],
+    ['approved ordinary artist', 1200, false, true],
+    ['automatic admission', 1200, true, false],
+    ['open request', 1200, false, false],
+    ['already public', 100000, true, undefined],
+    ['owner opted out', 1200, false, undefined],
+  ] as const)(
+    '%s',
+    async (scenario, spotifyFollowers, needsProof, expected) => {
+      const { buildClaimVerificationRequest, isPublicationPending } =
+        await import('@/lib/claim/claim-verification');
+      const open = scenario === 'open request';
+      const verified = scenario === 'verified large artist';
+      const selected = scenario === 'selection only';
+      const profile = {
+        id: 'profile-1',
+        userId: 'user-1',
+        usernameNormalized: 'lunascape',
+        isPublic: scenario === 'already public',
+        ownerPublicationChoice: scenario === 'owner opted out' ? false : null,
+        spotifyId: open || selected ? null : 'artist-id',
+        spotifyFollowers,
+        settings:
+          open || verified
+            ? {
+                claimVerification: {
+                  ...buildClaimVerificationRequest({
+                    spotifyArtistId: 'artist-id',
+                    artistName: 'Artist',
+                    reach: spotifyFollowers,
+                    paid: true,
+                    now: new Date(),
+                  }),
+                  ...(verified ? { status: 'verified' } : {}),
+                },
+              }
+            : selected
+              ? { onboarding: { selectedSpotifyArtistId: 'artist-id' } }
+              : {},
+      };
+      expect(isPublicationPending(profile.settings)).toBe(open);
+      const tx = makeTx([
+        [{ id: 'user-1', activeProfileId: profile.id, userStatus: 'active' }],
+        [profile],
+        [],
+      ]);
+      mocks.requiresProof.mockReset().mockResolvedValue(needsProof);
+      if (platform === 'mobile') {
+        mocks.withDbSessionTx.mockImplementation(async callback =>
+          callback(tx)
+        );
+        const { completeMobileProfile } = await import(
+          '@/lib/mobile/complete-profile'
+        );
+        await completeMobileProfile({
+          userId: 'user-1',
+          username: 'lunascape',
+          displayName: 'Artist',
+        });
+      } else {
+        const { updateExistingProfile } = await import(
+          '@/app/onboarding/actions/profile-setup'
+        );
+        await updateExistingProfile(
+          tx as unknown as Parameters<typeof updateExistingProfile>[0],
+          profile as Parameters<typeof updateExistingProfile>[1],
+          'lunascape',
+          'Artist',
+          'lunascape'
+        );
+      }
+      const write = tx.updateValues[0] as Record<string, unknown>;
+      expect(write.isClaimed).toBe(true);
+      expect(write.isPublic).toBe(expected);
+      if (scenario === 'automatic admission')
+        expect(mocks.requiresProof).toHaveBeenCalledWith('user-1', tx);
+    }
+  );
 });

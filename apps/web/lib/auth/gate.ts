@@ -8,7 +8,7 @@ import { cache } from 'react';
 import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { getRequestSession } from '@/lib/auth/request-session';
 import { ensurePriceLockForUserSafely } from '@/lib/billing/price-lock.server';
-import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
+import { isPublicationPending } from '@/lib/claim/claim-verification';
 import { db } from '@/lib/db';
 import {
   getDeepErrorMessage,
@@ -660,7 +660,7 @@ function toAuthGateProfile(
     isPublic: dbResult.profileIsPublic,
     ownerPublicationChoice: dbResult.ownerPublicationChoice,
     onboardingCompletedAt: dbResult.profileOnboardingCompletedAt,
-    proofPending: isProofBlockingPublication(dbResult.profileSettings),
+    proofPending: isPublicationPending(dbResult.profileSettings),
     isClaimed: true, // joined via activeProfileId = claimed
   };
 }
