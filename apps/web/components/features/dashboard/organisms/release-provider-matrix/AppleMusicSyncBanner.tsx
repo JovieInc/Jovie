@@ -7,7 +7,9 @@
  * - Suggested match awaiting confirmation
  * - No match found
  *
- * Loading, confirmed and auto-confirmed matches need no action.
+ * Loading/confirmed/auto-confirmed matches are NOT shown here — the header pill
+ * (DspConnectionPill) already communicates the connected state, and we avoid
+ * flashing a loading banner on every page visit.
  */
 
 import { IconButton } from '@jovie/ui';
