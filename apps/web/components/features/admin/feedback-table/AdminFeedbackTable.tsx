@@ -252,7 +252,7 @@ function AdminFeedbackDetailPanel({
       entityHeader={
         selected ? (
           <DrawerSurfaceCard variant='flat' className='overflow-hidden'>
-            <div className='p-3.5'>
+            <div className='py-3.5'>
               <EntityHeader
                 eyebrow='Feedback'
                 title={getFeedbackUserLabel(selected.user)}

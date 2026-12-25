@@ -246,10 +246,10 @@ export function ReleaseEntityHeader({
   const hasMetaStrip = Boolean(releaseDate || trackLabel || dspItems.length);
 
   return (
-    <div className='overflow-hidden' data-testid='release-header-card'>
+    <div data-testid='release-header-card'>
       {/* Identity sits on the rail's px-3 seam; the footer rule stays full-bleed. */}
       <div
-        className={cn(RELEASE_PANEL_INSET_X, 'pt-3', footer && 'pb-3')}
+        className={cn('pt-3', footer && 'pb-3')}
         data-release-header-identity
       >
         <EntityHeader
@@ -348,12 +348,7 @@ export function ReleaseEntityHeader({
         ) : null}
       </div>
       {footer ? (
-        <div
-          className={cn(
-            'border-t border-(--app-shell-frame-seam) py-2.5',
-            RELEASE_PANEL_INSET_X
-          )}
-        >
+        <div className='-mx-3 border-t border-(--app-shell-frame-seam) px-3 py-2.5'>
           {footer}
         </div>
       ) : null}
@@ -379,12 +374,6 @@ async function defaultToggleArtworkDownloads(value: boolean): Promise<void> {
     throw new Error('Failed to update artwork downloads setting');
   }
 }
-
-/**
- * The release panel's one horizontal edge (JOV-17993). The header, footer
- * and body all sit on it, so sections never set their own side padding.
- */
-export const RELEASE_PANEL_INSET_X = 'px-4';
 
 export function ReleaseArtworkDownloadsSetting({
   allowDownloads,

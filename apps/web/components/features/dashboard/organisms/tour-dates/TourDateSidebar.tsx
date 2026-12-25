@@ -310,7 +310,7 @@ export function TourDateSidebar({
         footer={actionRow}
         overviewContent={
           tourDate && (
-            <div className='space-y-4 px-3 pb-3'>
+            <div className='space-y-4 pb-3'>
               <div className='space-y-3'>
                 {/* Title */}
                 <div className='space-y-1.5'>
