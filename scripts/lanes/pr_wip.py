@@ -205,7 +205,7 @@ def intake_blockers(obs: dict, name: str = "") -> list[str]:
     return list(dict.fromkeys(gates))
 
 
-def capacity_snapshot(*, store=None, credential=None, state_dir=None, now=None, priority="default", flow=None) -> dict:
+def capacity_snapshot(*, store=None, credential=None, state_dir=None, now=None, priority="default", live_flow=None) -> dict:
     """Read the exact caller's ledger and current CI backlog. No API call or new state.
 
     A token/installation's buckets are never substituted by another credential's larger
@@ -266,12 +266,13 @@ def capacity_snapshot(*, store=None, credential=None, state_dir=None, now=None, 
             d = decide(prospect, priority, {resource: 1}, at)
             if d["action"] != "go":
                 blockers.append((f"github-{d['reason']}", None if d["until"] is None else d["until"] / 1000))
-    flow = flow or _capacity_file(state_dir / "release-flow.json", 65536)
+    flow = live_flow or _capacity_file(state_dir / "release-flow.json", 65536)
     stamp, queued, oldest = (flow.get(key) for key in ("observedAt", "queuedRuns", "queuedOldestMin"))
     ci_known = (flow.get("schema") == "symphony-release-flow/v1" and type(stamp) in (int, float)
                 and math.isfinite(stamp) and 0 <= now - stamp <= CI_SIGNAL_STALE_S
                 and type(queued) is int and queued >= 0
-                and (queued == 0 or (type(oldest) in (int, float) and math.isfinite(oldest) and oldest >= 0)))
+                and (queued == 0 or (live_flow is not None and queued >= CI_QUEUED_RUNS_BRAKE)
+                     or (type(oldest) in (int, float) and math.isfinite(oldest) and oldest >= 0)))
     if not ci_known:
         unknown.append("ci")
     elif queued >= CI_QUEUED_RUNS_BRAKE or (queued > 0 and oldest >= CI_QUEUED_OLDEST_BRAKE_MIN):
@@ -288,8 +289,7 @@ def capacity_snapshot(*, store=None, credential=None, state_dir=None, now=None, 
 def observe_capacity(*, refresh=False, new_pr=False, **kwargs) -> dict:
     """At most one quota-free refresh on an existing admission invocation, never a poller.
 
-    The client owns credential routing, shared reservations and typed deferral. A failed
-    refresh leaves the observation unknown; it never creates a full quota balance.
+    Only new PR admission probes Actions. Failed reads leave the observation unknown.
     """
     snapshot = capacity_snapshot(**kwargs)
     if refresh and snapshot["allowed"] and any(key.startswith("github:") for key in snapshot["unknown"]):
@@ -307,9 +307,9 @@ def observe_capacity(*, refresh=False, new_pr=False, **kwargs) -> dict:
             snapshot["refresh"] = "unavailable"
     if new_pr and snapshot["allowed"] and "ci" in snapshot["unknown"]:
         from runner_backlog import missing_flow
-        flow = missing_flow(REPO_SLUG, snapshot["observedAt"], kwargs.get("state_dir"))
+        flow = missing_flow(REPO_SLUG, snapshot["observedAt"], CI_QUEUED_RUNS_BRAKE, kwargs.get("state_dir"))
         if flow is not None:
-            snapshot = capacity_snapshot(**kwargs, flow=flow)
+            snapshot = capacity_snapshot(**kwargs, live_flow=flow)
     return snapshot
 
 

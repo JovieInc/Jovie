@@ -14,7 +14,7 @@ import apiclient
 from apiclient.gh import default_run
 
 
-def missing_flow(repo: str, now: float, state_dir=None) -> dict | None:
+def missing_flow(repo: str, now: float, depth_brake: int, state_dir=None) -> dict | None:
     from apiclient.store import default_state_root
 
     try:
@@ -58,7 +58,11 @@ def missing_flow(repo: str, now: float, state_dir=None) -> dict | None:
 
     try:
         queued, oldest = read("queued")
-        if queued > 1:
+        # At the depth brake, both totals suffice. GitHub caps filtered
+        # results at 1,000 so the last page may not even be addressable.
+        if queued >= depth_brake:
+            oldest = None
+        elif queued > 1:
             total, oldest = read("queued", queued)
             if total != queued:
                 return None  # The last page no longer describes the same queue.
@@ -67,4 +71,4 @@ def missing_flow(repo: str, now: float, state_dir=None) -> dict | None:
         return None
     return {"schema": "symphony-release-flow/v1", "observedAt": now,
             "queuedRuns": queued, "runningRuns": running,
-            "queuedOldestMin": round((now - oldest) / 60, 1) if queued else None}
+            "queuedOldestMin": round((now - oldest) / 60, 1) if oldest is not None else None}

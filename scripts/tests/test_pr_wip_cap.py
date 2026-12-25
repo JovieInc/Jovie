@@ -69,6 +69,12 @@ class CloudRunnerAdmission(unittest.TestCase):
                 self.assertEqual((code, decision["reason"]), (75, "ci-runner-backlog"))
                 self.assertTrue(decision["ci"]["known"])
 
+    def test_depth_alone_needs_no_tail_beyond_github_search_limit(self):
+        code, decision = self.admit(1500)
+        self.assertEqual((code, decision["reason"]), (75, "ci-runner-backlog"))
+        self.assertIsNone(decision["ci"]["oldestMin"])
+        self.assertEqual(self.gh.call_count, 2)
+
     def test_running_does_not_count_as_queued(self):
         for count in (0, 399):
             code, decision = self.admit(count, 840, running=500)
