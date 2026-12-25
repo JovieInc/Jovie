@@ -43,7 +43,11 @@ export interface SmartLinkStore {
    * keys. The earliest such link wins, so a later duplicate never splits it.
    */
   findByProviderKeys(keys: readonly string[]): Promise<StoredLink | null>;
-  /** A claimed public release or recording page for any of these ids. */
+  /**
+   * A claimed public release or recording page for any of these ids, only
+   * when the signed-out page reader serves that exact recording or release
+   * with a playable provider. Selection is deterministic; null otherwise.
+   */
   findCanonical(input: LinkIdentity): Promise<CanonicalRelease | null>;
   /** Diagnostic after a conflict; this read never grants permission to insert. */
   countAnonymousInMonth(subjectHash: string, month: Date): Promise<number>;
