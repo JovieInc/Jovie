@@ -84,10 +84,10 @@ function ShareSwitch({
     <div className='flex items-center justify-between gap-4 py-2'>
       <div className='flex items-center gap-3'>
         <span className='inline-flex h-8 w-8 items-center justify-center text-white/68'>
-          <Icon className='size-4.5' />
+          <Icon className='size-4' />
         </span>
         <div>
-          <p className='text-mid font-medium tracking-[-0.015em] text-white/88'>
+          <p className='text-mid font-medium tracking-tight text-white/88'>
             {email ? 'Share My Email With' : 'Share My Number With'}{' '}
             {artistName}
           </p>
