@@ -53,7 +53,6 @@ function accessDescription(blocker: string | null, onProfile: boolean) {
   if (blocker === 'Needs approval') return 'Approve the release to open it.';
   if (blocker === 'Publish the draft first')
     return 'Publish the draft to open it.';
-  if (blocker === 'Release unavailable') return 'This release is unavailable.';
   return `${blocker} to open it.`;
 }
 
