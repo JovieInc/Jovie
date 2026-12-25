@@ -29,6 +29,7 @@ import {
   territoryOf,
 } from './in-house-result';
 import { AUTO_MATCH_CONFIDENCE, scoreCatalogMatch } from './match-confidence';
+import { mergeSourceDegradation } from './source-degradation';
 import { assessTrackSearch, scoreTrackSearch } from './track-name-match';
 
 export { normalizeCatalogName, sameCatalogName } from './catalog-names';
@@ -534,9 +535,11 @@ export async function resolveInHouse(
         : query.kind === 'album'
           ? await resolveAlbum(query, active)
           : await resolveArtist(query, active);
-    return resolution.status === 'no_match' && active.health?.degraded()
-      ? { ...resolution, status: 'upstream_error' }
-      : resolution;
+    const degraded = mergeSourceDegradation(resolution.degraded, active.health);
+    const reported = degraded ? { ...resolution, degraded } : resolution;
+    return reported.status === 'no_match' && active.health?.degraded()
+      ? { ...reported, status: 'upstream_error' }
+      : reported;
   } catch (error) {
     // An unimplemented DSP verifier is unsupported input, not an outage.
     return empty(

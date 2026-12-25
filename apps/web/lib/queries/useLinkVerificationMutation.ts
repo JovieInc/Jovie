@@ -20,7 +20,7 @@ async function verifyLink(
   input: LinkVerificationInput
 ): Promise<LinkVerificationResponse> {
   try {
-    const data = await fetchWithTimeout<LinkVerificationResponse>(
+    const data = await fetchWithTimeout<LinkVerificationResponse | undefined>(
       `/api/link/${input.shortId}`,
       {
         method: 'POST',
@@ -34,8 +34,8 @@ async function verifyLink(
       }
     );
 
-    if (!data.url) {
-      throw new FetchError('Invalid response from server.', 500);
+    if (!data?.url) {
+      throw new FetchError("This link didn't open. Please try again.", 500);
     }
 
     return data;

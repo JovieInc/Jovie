@@ -56,9 +56,9 @@
     "notifications-profile-home": {
       "width": 776,
       "height": 1580,
-      "sourceHash": "67cc2a86fccd8cada593ae77baf548069711af2dfa7503ae89f64bcafd9ac2bd",
+      "sourceHash": "a472f3307c5a94f78b52accbd1be92254d28d43d2fc8c7d0498145ee3f8ae91e",
       "specHash": "76915c9932c8f148f29bf74749bfa860bb60f1cf4a49472b1f4d8897bfc0a979",
-      "renderedAt": "2026-12-24T23:46:45.246Z",
+      "renderedAt": "2026-12-25T02:03:35.706Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -83,9 +83,9 @@
     "notifications-release-page": {
       "width": 1108,
       "height": 612,
-      "sourceHash": "77d77a85e0ab24f6029fd8cbc1b715a74aca15b6cb06b3cd5404f5c18bfa195c",
+      "sourceHash": "1b170cb1ef40f90efd8142ae3a16d885673bc28f7db6771c9565db6b0dbaa0a6",
       "specHash": "3e36f717c2c3359666df22201339b9ae79c680db37f26036857d31b21a7d606f",
-      "renderedAt": "2026-12-24T23:46:31.551Z",
+      "renderedAt": "2026-12-25T00:46:19.733Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -110,9 +110,9 @@
     "notifications-signup": {
       "width": 856,
       "height": 1474,
-      "sourceHash": "c11e4caf0395ef1b3a581861bd5c744a82ccea54adfd502e2fbbb8dc5de084e3",
+      "sourceHash": "d54777e3602029e3db33a3320d37c6e10c323578f82d2d2d73c9c51e05160797",
       "specHash": "bde47adcd76c5d6c08e3c974ad614b5f32d13521580651e77793e7a6e9ddffae",
-      "renderedAt": "2026-12-24T23:46:27.146Z",
+      "renderedAt": "2026-12-25T02:03:21.973Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -187,9 +187,9 @@
     "pay-profile-phone": {
       "width": 776,
       "height": 1580,
-      "sourceHash": "67cc2a86fccd8cada593ae77baf548069711af2dfa7503ae89f64bcafd9ac2bd",
+      "sourceHash": "a472f3307c5a94f78b52accbd1be92254d28d43d2fc8c7d0498145ee3f8ae91e",
       "specHash": "76915c9932c8f148f29bf74749bfa860bb60f1cf4a49472b1f4d8897bfc0a979",
-      "renderedAt": "2026-12-24T23:46:58.634Z",
+      "renderedAt": "2026-12-25T02:03:49.198Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -239,9 +239,9 @@
     "profile-hero-desktop": {
       "width": 1416,
       "height": 936,
-      "sourceHash": "d525d6ad20d68999f1cf35764ca647f0b7fd21f16c151d41a789b1f08c85f792",
+      "sourceHash": "723ff535441c40ea75606bbda2bbac80fc9fef50710f09ad70cf3d73f2e15619",
       "specHash": "4212dc197785454d640d290e1cfca289c60fc44b0d35ac0604bfcfff43940c6f",
-      "renderedAt": "2026-12-24T23:46:17.564Z",
+      "renderedAt": "2026-12-25T02:03:12.074Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/home/home-surface-seed.ts",

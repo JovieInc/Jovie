@@ -5,6 +5,10 @@
 
 import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  IN_APP_BROWSERS,
+  META_CRAWLERS,
+} from '../../fixtures/meta-user-agents';
 
 vi.mock('@sentry/nextjs', () => ({
   addBreadcrumb: vi.fn(),
@@ -101,12 +105,25 @@ describe('Bot Detection', () => {
         expect(detectBot(request, '/s/abc').isBot).toBe(false);
       });
 
-      it('leaves the sensitive link endpoints as they were', () => {
-        const request = createMockRequest(instagram);
+      it.each(IN_APP_BROWSERS)(
+        'lets a fan inside %s open a sensitive link',
+        (_, userAgent) => {
+          const request = createMockRequest(userAgent);
 
-        expect(detectBot(request, '/api/link/abc').shouldBlock).toBe(true);
-        expect(detectBot(request, '/api/sign/abc').shouldBlock).toBe(true);
-      });
+          expect(detectBot(request, '/api/link/abc').shouldBlock).toBe(false);
+          expect(detectBot(request, '/api/sign/abc').shouldBlock).toBe(false);
+        }
+      );
+
+      it.each(META_CRAWLERS)(
+        'still refuses %s a sensitive link',
+        (_, userAgent) => {
+          const request = createMockRequest(userAgent);
+
+          expect(detectBot(request, '/api/link/abc').shouldBlock).toBe(true);
+          expect(detectBot(request, '/api/sign/abc').shouldBlock).toBe(true);
+        }
+      );
 
       it('still treats a Meta fetcher posing as a browser as a crawler', () => {
         const request = createMockRequest(
