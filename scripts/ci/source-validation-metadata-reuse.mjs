@@ -1,3 +1,4 @@
+// api-budget: github-actions-token 80/hr - 40 eligible edits per hour, two default-priority reads each, no retries.
 import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { runGh } from '../../packages/api-client/gh.ts';
