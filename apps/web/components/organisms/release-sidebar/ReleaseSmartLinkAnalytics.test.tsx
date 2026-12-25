@@ -150,6 +150,7 @@ describe('ReleaseSmartLinkAnalytics scale tokens', () => {
       join(import.meta.dirname, 'ReleaseSmartLinkAnalytics.tsx'),
       'utf8'
     );
+    expect(source).not.toMatch(/<CommonDropdown\b[^>{]*\bsize=/);
 
     expect(source).not.toMatch(/leading-\[14px\]/);
     expect(source).toContain('leading-3.5');

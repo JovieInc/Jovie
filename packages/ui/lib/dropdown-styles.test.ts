@@ -1,26 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  CHECKBOX_RADIO_ITEM_BASE,
   CONTEXT_MAX_HEIGHT,
   CONTEXT_TRANSFORM_ORIGIN,
   contextMenuContentClasses,
-  contextMenuContentCompactClasses,
   DROPDOWN_CONTENT_BASE,
-  DROPDOWN_CONTENT_COMPACT_BASE,
   DROPDOWN_MAX_HEIGHT,
   DROPDOWN_SHADOW,
   DROPDOWN_SLIDE_ANIMATIONS,
   DROPDOWN_TRANSFORM_ORIGIN,
   DROPDOWN_TRANSITIONS,
   dropdownMenuContentClasses,
-  dropdownMenuContentCompactClasses,
+  MENU_CHECK_SLOT,
   MENU_ICON_TRIGGER_BASE,
   MENU_ITEM_BASE,
-  MENU_ITEM_COMPACT,
-  MENU_ITEM_COMPACT_DESTRUCTIVE,
   MENU_ITEM_DESTRUCTIVE,
-  MENU_ITEM_SELECTED,
   MENU_LABEL_BASE,
   MENU_SEARCH_CLEAR_BUTTON_BASE,
   MENU_SEARCH_ICON_BASE,
@@ -35,11 +29,9 @@ import {
   OVERLAY_SURFACE_BASE,
   POPOVER_TRANSFORM_ORIGIN,
   popoverContentClasses,
-  SELECT_ITEM_BASE,
   SELECT_MAX_HEIGHT,
   SELECT_TRANSFORM_ORIGIN,
   SELECT_TRIGGER_BASE,
-  SELECT_VIEWPORT_BASE,
   searchableSubMenuContentClasses,
   selectContentClasses,
   subMenuContentClasses,
@@ -106,11 +98,6 @@ describe('dropdown-styles', () => {
       expect(DROPDOWN_CONTENT_BASE).toContain('border-default');
       expect(DROPDOWN_CONTENT_BASE.split(/\s+/)).toContain('p-1');
     });
-
-    it('compact base uses p-0.5 padding', () => {
-      expect(DROPDOWN_CONTENT_COMPACT_BASE).toContain('p-0.5');
-      expect(DROPDOWN_CONTENT_COMPACT_BASE).not.toMatch(/\bp-1\b/);
-    });
   });
 
   describe('composed content classes', () => {
@@ -158,27 +145,9 @@ describe('dropdown-styles', () => {
     });
   });
 
-  describe('compact content classes', () => {
-    it('dropdownMenuContentCompactClasses uses compact base', () => {
-      expect(dropdownMenuContentCompactClasses).toContain(
-        DROPDOWN_CONTENT_COMPACT_BASE
-      );
-      expect(DROPDOWN_CONTENT_COMPACT_BASE).toContain('p-0.5');
-    });
-
-    it('contextMenuContentCompactClasses uses compact base', () => {
-      expect(contextMenuContentCompactClasses).toContain(
-        DROPDOWN_CONTENT_COMPACT_BASE
-      );
-      expect(contextMenuContentCompactClasses).toContain(
-        CONTEXT_TRANSFORM_ORIGIN
-      );
-    });
-  });
-
   describe('menu item styles', () => {
     it('MENU_ITEM_BASE includes default sizing', () => {
-      expect(MENU_ITEM_BASE).toContain('text-app');
+      expect(MENU_ITEM_BASE).toContain('text-xs');
       expect(MENU_ITEM_BASE).toContain('leading-5');
       expect(MENU_ITEM_BASE).toContain('font-normal');
       expect(MENU_ITEM_BASE).toContain('py-1.5');
@@ -186,91 +155,32 @@ describe('dropdown-styles', () => {
       expect(MENU_ITEM_BASE).toContain('hover:bg-surface-hover');
     });
 
-    it('menu rows use tokenized focus-visible rings', () => {
-      expect(OVERLAY_ITEM_FOCUS).toContain('focus-visible:ring-focus');
-      expect(OVERLAY_ITEM_FOCUS).toContain('focus-visible:ring-inset');
+    it('only highlights hover and keyboard focus, independent of selection', () => {
+      expect(OVERLAY_ITEM_FOCUS).toContain('focus-visible:bg-surface-hover');
       expect(MENU_ITEM_BASE).toContain(OVERLAY_ITEM_FOCUS);
-      expect(MENU_ITEM_COMPACT).toContain(OVERLAY_ITEM_FOCUS);
-      expect(CHECKBOX_RADIO_ITEM_BASE).toContain(OVERLAY_ITEM_FOCUS);
-      expect(SELECT_ITEM_BASE).toContain(OVERLAY_ITEM_FOCUS);
-    });
-
-    it('shares selected, checked, and disabled state styles across row bases', () => {
-      expect(MENU_ITEM_SELECTED).toContain('bg-surface-hover');
-      // surface-1 equals the elevated menu surface in light, so rows use the
-      // hover fill in both themes (no dark: override).
-      expect(MENU_ITEM_SELECTED).not.toContain('dark:');
-
-      const selectedStateClasses = [
-        'data-[selected=true]:bg-surface-hover',
-        'data-[selected=true]:text-primary-token',
-        'data-[state=checked]:bg-surface-hover',
-        'data-[state=checked]:text-primary-token',
-      ];
-      const disabledStateClasses = [
-        'data-[disabled]:pointer-events-none',
-        'data-[disabled]:cursor-not-allowed',
-        'data-[disabled]:opacity-50',
-      ];
-
-      for (const rowBase of [
-        MENU_ITEM_BASE,
-        MENU_ITEM_COMPACT,
-        CHECKBOX_RADIO_ITEM_BASE,
-        SELECT_ITEM_BASE,
-      ]) {
-        for (const className of selectedStateClasses) {
-          expect(rowBase).toContain(className);
-        }
-        for (const className of disabledStateClasses) {
-          expect(rowBase).toContain(className);
-        }
-      }
-    });
-
-    it('MENU_ITEM_COMPACT uses smaller sizing', () => {
-      expect(MENU_ITEM_COMPACT).toContain('text-xs');
-      expect(MENU_ITEM_COMPACT).toContain('leading-4');
-      expect(MENU_ITEM_COMPACT).toContain('font-normal');
-      expect(MENU_ITEM_COMPACT).toContain('py-1');
-    });
-
-    it('MENU_ITEM_DESTRUCTIVE includes destructive color tokens', () => {
+      expect(MENU_ITEM_BASE).toContain('data-[highlighted]:bg-surface-hover');
+      expect(MENU_ITEM_BASE).toContain('data-[disabled]:opacity-50');
+      expect(MENU_ITEM_BASE).not.toMatch(/checked|selected|ring-[1-9]/);
+      expect(MENU_CHECK_SLOT).toContain('ms-auto');
+      expect(MENU_CHECK_SLOT).toContain('text-white');
       expect(MENU_ITEM_DESTRUCTIVE).toContain('text-error');
-      expect(MENU_ITEM_DESTRUCTIVE).toContain('bg-error-subtle');
-    });
-
-    it('MENU_ITEM_COMPACT_DESTRUCTIVE is identical to MENU_ITEM_DESTRUCTIVE', () => {
-      expect(MENU_ITEM_COMPACT_DESTRUCTIVE).toBe(MENU_ITEM_DESTRUCTIVE);
-    });
-
-    it('CHECKBOX_RADIO_ITEM_BASE pads the start edge for the indicator', () => {
-      expect(CHECKBOX_RADIO_ITEM_BASE).toContain('ps-7');
-      expect(CHECKBOX_RADIO_ITEM_BASE).toContain('pe-2');
-      expect(CHECKBOX_RADIO_ITEM_BASE).not.toMatch(/\bp[lr]-/);
-      expect(CHECKBOX_RADIO_ITEM_BASE).toContain('leading-4');
-      expect(CHECKBOX_RADIO_ITEM_BASE).toContain('min-h-8');
-    });
-
-    it('SELECT_ITEM_BASE has inline-start padding for check indicator', () => {
-      expect(SELECT_ITEM_BASE).toContain('ps-8');
-      expect(SELECT_ITEM_BASE).not.toContain('pl-8');
-      expect(SELECT_ITEM_BASE).toContain('w-full');
-      expect(SELECT_ITEM_BASE).toContain('min-h-8');
+      expect(MENU_ITEM_DESTRUCTIVE).not.toContain('bg-');
     });
   });
 
   describe('label, separator, and shortcut styles', () => {
     it('MENU_LABEL_BASE uses label typography tokens', () => {
-      expect(MENU_LABEL_BASE).toContain('text-2xs');
-      expect(MENU_LABEL_BASE).toContain('font-medium');
+      expect(MENU_LABEL_BASE).toContain('text-xs');
+      expect(MENU_LABEL_BASE).toContain('font-normal');
     });
 
     it('MENU_SEPARATOR_BASE paints a 1px fill', () => {
       expect(MENU_SEPARATOR_BASE).toContain('h-px');
       expect(MENU_SEPARATOR_BASE).toContain('my-1');
       expect(MENU_SEPARATOR_BASE).toContain('border-0');
-      expect(MENU_SEPARATOR_BASE).toContain('bg-(--color-border-subtle)');
+      expect(MENU_SEPARATOR_BASE).toContain(
+        'from-transparent via-(--color-border-default) to-transparent'
+      );
       expect(MENU_SEPARATOR_BASE).not.toContain('border-t');
     });
 
@@ -299,8 +209,8 @@ describe('dropdown-styles', () => {
 
   describe('search styles', () => {
     it('MENU_SEARCH_INPUT_BASE includes shared search field sizing', () => {
-      expect(MENU_SEARCH_INPUT_BASE).toContain('h-7');
-      expect(MENU_SEARCH_INPUT_BASE).toContain('focus-visible:border-focus');
+      expect(MENU_SEARCH_INPUT_BASE).toContain('h-8');
+      expect(MENU_SEARCH_INPUT_BASE).toContain('border-0');
     });
 
     it('search icon and clear button avoid transform-based centering', () => {
@@ -311,10 +221,10 @@ describe('dropdown-styles', () => {
     });
   });
 
-  describe('viewport styles', () => {
-    it('SELECT_VIEWPORT_BASE has padding', () => {
-      expect(SELECT_VIEWPORT_BASE).toBe('p-1');
-    });
+  it('keeps the inset on the surface alone', () => {
+    expect(
+      selectContentClasses.split(/\s+/).filter(token => token.startsWith('p-'))
+    ).toEqual(['p-1']);
   });
 
   describe('all exports are non-empty strings', () => {
@@ -322,7 +232,6 @@ describe('dropdown-styles', () => {
       DROPDOWN_TRANSITIONS,
       DROPDOWN_SLIDE_ANIMATIONS,
       DROPDOWN_CONTENT_BASE,
-      DROPDOWN_CONTENT_COMPACT_BASE,
       DROPDOWN_SHADOW,
       DROPDOWN_TRANSFORM_ORIGIN,
       CONTEXT_TRANSFORM_ORIGIN,
@@ -332,11 +241,7 @@ describe('dropdown-styles', () => {
       CONTEXT_MAX_HEIGHT,
       SELECT_MAX_HEIGHT,
       MENU_ITEM_BASE,
-      MENU_ITEM_COMPACT,
       MENU_ITEM_DESTRUCTIVE,
-      MENU_ITEM_COMPACT_DESTRUCTIVE,
-      CHECKBOX_RADIO_ITEM_BASE,
-      SELECT_ITEM_BASE,
       MENU_SEARCH_ICON_BASE,
       MENU_SEARCH_INPUT_BASE,
       MENU_SEARCH_CLEAR_BUTTON_BASE,
@@ -345,15 +250,12 @@ describe('dropdown-styles', () => {
       MENU_SEPARATOR_BASE,
       MENU_SHORTCUT_BASE,
       SELECT_TRIGGER_BASE,
-      SELECT_VIEWPORT_BASE,
       dropdownMenuContentClasses,
       contextMenuContentClasses,
       popoverContentClasses,
       selectContentClasses,
       subMenuContentClasses,
       searchableSubMenuContentClasses,
-      dropdownMenuContentCompactClasses,
-      contextMenuContentCompactClasses,
     };
 
     for (const [name, value] of Object.entries(exports)) {

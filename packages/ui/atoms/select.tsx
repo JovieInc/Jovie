@@ -5,13 +5,13 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import * as React from 'react';
 
 import {
+  MENU_CHECK_SLOT,
+  MENU_ITEM_BASE,
   MENU_LABEL_BASE,
   MENU_SEPARATOR_BASE,
   OVERLAY_COLLISION_PADDING,
   OVERLAY_SIDE_OFFSET,
-  SELECT_ITEM_BASE,
   SELECT_TRIGGER_BASE,
-  SELECT_VIEWPORT_BASE,
   selectContentClasses,
 } from '../lib/dropdown-styles';
 import { cn } from '../lib/utils';
@@ -100,7 +100,6 @@ const SelectContent = React.forwardRef<
   ) => {
     const isPopper = position === 'popper';
     const viewportClassNames = cn(
-      SELECT_VIEWPORT_BASE,
       isPopper &&
         'h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]'
     );
@@ -153,16 +152,15 @@ const SelectItem = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <SelectPrimitive.Item
     ref={ref}
-    className={cn(SELECT_ITEM_BASE, className)}
+    className={cn(MENU_ITEM_BASE, className)}
     {...props}
   >
-    <span className='absolute start-2 flex h-3.5 w-3.5 items-center justify-center'>
+    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+    <span className={MENU_CHECK_SLOT}>
       <SelectPrimitive.ItemIndicator>
-        <Check className='h-4 w-4' />
+        <Check aria-hidden='true' />
       </SelectPrimitive.ItemIndicator>
     </span>
-
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
   </SelectPrimitive.Item>
 ));
 SelectItem.displayName = SelectPrimitive.Item.displayName;

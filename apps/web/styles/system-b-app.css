@@ -1255,8 +1255,7 @@ button:is(:hover, :focus-visible, [data-state="open"])
   --color-focus-ring: rgba(17, 175, 255, 0.72);
 
   /* Overlay elevation (popovers / tooltips / drawers) */
-  --shadow-popover:
-    0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.52);
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.52);
 
   /* Skeleton / loading — reserved geometry; color only */
   --color-skeleton-base: var(--noir-ion-elevated);
@@ -2642,18 +2641,6 @@ body:has([data-app-shell-frame="true"]) {
   z-index: 90;
   min-width: var(--w);
   max-width: calc(100vw - var(--space-4));
-  border: 1px solid var(--system-b-app-shell-border);
-  border-radius: var(--radius-xl);
-  background: color-mix(
-    in oklab,
-    var(--system-b-app-content-surface) 95%,
-    transparent
-  );
-  padding: var(--space-1);
-  box-shadow: var(--shadow-popover);
-  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
-  will-change: transform;
-  backdrop-filter: blur(var(--space-6));
 }
 
 :where(.system-b-shell-dropdown-sub-content) {
@@ -2661,30 +2648,8 @@ body:has([data-app-shell-frame="true"]) {
 }
 
 :where(.system-b-shell-dropdown-row) {
-  position: relative;
-  display: flex;
-  height: calc(var(--space-6) + var(--space-1));
-  cursor: default;
-  user-select: none;
-  align-items: center;
   gap: var(--space-2);
   border-radius: var(--system-b-radius-overlay-inner);
-  padding-inline: var(--space-2);
-  color: var(--color-text-secondary-token);
-  font-family: var(--font-caption);
-  font-size: var(--text-xs);
-  outline: none;
-  transition:
-    background-color var(--duration-fast) var(--ease-subtle),
-    color var(--duration-fast) var(--ease-subtle),
-    opacity var(--duration-fast) var(--ease-subtle);
-}
-
-:where(.system-b-shell-dropdown-row[data-highlighted]),
-:where(.system-b-shell-dropdown-row[data-state="open"]),
-:where(.system-b-shell-dropdown-row.is-selected) {
-  background: var(--surface-1);
-  color: var(--color-text-primary-token);
 }
 
 :where(.system-b-shell-dropdown-row[data-disabled]) {

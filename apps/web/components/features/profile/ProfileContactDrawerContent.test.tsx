@@ -91,6 +91,7 @@ describe('ProfileContactDrawerContent PlainButton trigger', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(trigger);
+    expect(screen.getByTestId('popover-content')).toHaveClass('p-1');
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
   });

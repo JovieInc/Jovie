@@ -19,6 +19,7 @@ describe('ShellDropdown', () => {
       </ShellDropdown>
     );
     expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(screen.getByRole('menu')).toHaveClass('p-1', 'bg-surface-elevated');
     // Menu-role content keeps Radix's vertical orientation (valid on menu).
     expect(screen.getByRole('menu')).toHaveAttribute(
       'aria-orientation',

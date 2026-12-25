@@ -2,15 +2,15 @@
 
 import * as ContextMenuPrimitive from '@radix-ui/react-context-menu';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
-import { Check, Circle, Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import * as React from 'react';
 
 import {
-  CHECKBOX_RADIO_ITEM_BASE,
   MENU_BADGE_BASE,
+  MENU_CHECK_SLOT,
+  MENU_ITEM_BASE,
   MENU_ITEM_DESCRIPTION_BASE,
   MENU_ITEM_DESTRUCTIVE,
-  MENU_ITEM_SELECTED,
   MENU_LABEL_BASE,
   MENU_LEADING_SLOT_BASE,
   MENU_SEPARATOR_BASE,
@@ -200,7 +200,6 @@ export function renderActionItem(
       }}
       className={cn(
         context.itemBase,
-        isSelected && MENU_ITEM_SELECTED,
         isDestructive && MENU_ITEM_DESTRUCTIVE,
         item.className
       )}
@@ -230,14 +229,9 @@ export function renderActionItem(
               <kbd className={MENU_SHORTCUT_BASE}>{item.shortcut}</kbd>
             ) : null}
             {renderIcon(item.iconAfter, 'h-4 w-4')}
-            {isSelected &&
-            !item.trailing &&
-            !item.badge &&
-            !item.subText &&
-            !item.shortcut &&
-            !item.iconAfter ? (
-              <Check className='h-4 w-4' />
-            ) : null}
+            <span className={MENU_CHECK_SLOT}>
+              {isSelected ? <Check aria-hidden='true' /> : null}
+            </span>
           </span>
         </>
       )}
@@ -285,13 +279,8 @@ export function renderCheckboxItem(
       onCheckedChange={checked => item.onCheckedChange(Boolean(checked))}
       onSelect={event => event.preventDefault()}
       disabled={isDisabled}
-      className={cn(CHECKBOX_RADIO_ITEM_BASE, 'gap-1.5', item.className)}
+      className={cn(MENU_ITEM_BASE, item.className)}
     >
-      <span className='absolute start-2 flex h-4 w-4 items-center justify-center'>
-        <ItemIndicator>
-          <Check className='h-4 w-4' />
-        </ItemIndicator>
-      </span>
       <span className={MENU_LEADING_SLOT_BASE}>
         {item.loading ? (
           <Loader2 className='h-3.5 w-3.5 animate-spin motion-reduce:animate-none' />
@@ -303,7 +292,14 @@ export function renderCheckboxItem(
         label={item.label}
         description={item.description}
       />
-      <span className={MENU_TRAILING_SLOT_BASE}>{renderCount(item.count)}</span>
+      <span className={MENU_TRAILING_SLOT_BASE}>
+        {renderCount(item.count)}
+        <span className={MENU_CHECK_SLOT}>
+          <ItemIndicator>
+            <Check aria-hidden='true' />
+          </ItemIndicator>
+        </span>
+      </span>
     </CheckboxItem>
   );
 }
@@ -351,13 +347,8 @@ function renderRadioItem(
       data-slot='common-dropdown-radio-item'
       value={item.value}
       disabled={isDisabled}
-      className={cn(CHECKBOX_RADIO_ITEM_BASE, 'gap-1.5', item.className)}
+      className={cn(MENU_ITEM_BASE, item.className)}
     >
-      <span className='absolute start-2 flex h-4 w-4 items-center justify-center'>
-        <ItemIndicator>
-          <Circle className='h-2 w-2 fill-current' />
-        </ItemIndicator>
-      </span>
       <span className={MENU_LEADING_SLOT_BASE}>
         {item.loading ? (
           <Loader2 className='h-3.5 w-3.5 animate-spin motion-reduce:animate-none' />
@@ -369,7 +360,14 @@ function renderRadioItem(
         label={item.label}
         description={item.description}
       />
-      <span className={MENU_TRAILING_SLOT_BASE}>{renderCount(item.count)}</span>
+      <span className={MENU_TRAILING_SLOT_BASE}>
+        {renderCount(item.count)}
+        <span className={MENU_CHECK_SLOT}>
+          <ItemIndicator>
+            <Check aria-hidden='true' />
+          </ItemIndicator>
+        </span>
+      </span>
     </RadioItem>
   );
 }

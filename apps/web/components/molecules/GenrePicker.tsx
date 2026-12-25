@@ -3,6 +3,9 @@
 import {
   CompositeField,
   HostDrawnInput,
+  MENU_CHECK_SLOT,
+  MENU_ITEM_BASE,
+  MENU_SEARCH_HEADER_BASE,
   PlainButton,
   Popover,
   PopoverContent,
@@ -33,18 +36,13 @@ const GenreOption = memo(function GenreOption({
     <PlainButton
       type='button'
       onClick={handleClick}
-      className={cn(
-        'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-app transition-colors',
-        isSelected
-          ? 'bg-interactive-hover font-medium text-primary-token'
-          : 'text-secondary-token hover:bg-interactive-hover hover:text-primary-token'
-      )}
+      className={cn(MENU_ITEM_BASE, 'w-full')}
       data-testid='genre-picker-option'
     >
-      {isSelected ? (
-        <Check className='h-3.5 w-3.5 shrink-0 text-primary-token' />
-      ) : null}
       <span className='flex-1 text-left capitalize'>{genre}</span>
+      <span className={MENU_CHECK_SLOT}>
+        {isSelected ? <Check aria-hidden='true' /> : null}
+      </span>
     </PlainButton>
   );
 });
@@ -113,8 +111,8 @@ export function GenrePicker({
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align='start' sideOffset={4} size='bare' className='w-56'>
-        <div className='genre-picker-search border-b border-subtle p-1.5'>
+      <PopoverContent align='start' sideOffset={4} className='w-56'>
+        <div className={cn('genre-picker-search', MENU_SEARCH_HEADER_BASE)}>
           <CompositeField shape='md' size='sm' surface='none'>
             <Search className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
             <HostDrawnInput
@@ -137,7 +135,7 @@ export function GenrePicker({
           </div>
         ) : null}
 
-        <div className='max-h-64 overflow-y-auto p-1.5'>
+        <div className='max-h-64 overflow-y-auto'>
           {sortedGenres.length > 0 ? (
             sortedGenres.map(genre => (
               <GenreOption

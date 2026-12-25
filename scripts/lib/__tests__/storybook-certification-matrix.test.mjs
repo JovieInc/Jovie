@@ -86,6 +86,7 @@ describe('combined-head Storybook certification deduplication', () => {
       'tests/e2e/storybook-elevation.spec.ts',
       'tests/e2e/storybook-flat-sidebar.spec.ts',
       'tests/e2e/storybook-input.spec.ts',
+      'tests/e2e/storybook-menu-geometry.spec.ts',
       'tests/e2e/storybook-status-copy.spec.ts',
       'tests/e2e/storybook-marketing-faq.spec.ts',
       'tests/e2e/storybook-marketing-h1.spec.ts',
@@ -159,7 +160,7 @@ describe('combined-head Storybook certification deduplication', () => {
       );
       expect(
         result.stdout.match(/tests\/e2e\/storybook-[\w-]+\.spec\.ts/g)
-      ).toHaveLength(26);
+      ).toHaveLength(27);
       expect(result.stdout).toContain(
         'tests/e2e/storybook-status-copy.spec.ts'
       );

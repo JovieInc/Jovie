@@ -33,8 +33,10 @@ describe('ContextMenu RTL', () => {
     const checkbox = await screen.findByRole('menuitemcheckbox', {
       name: 'إظهار',
     });
-    expect(checkbox).toHaveClass('ps-7', 'pe-2');
-    expect(checkbox.querySelector('span.absolute')).toHaveClass('start-2');
+    expect(checkbox).toHaveClass('px-2.5', 'gap-2');
+    expect(checkbox.querySelector('span.ms-auto.size-4')).toHaveClass(
+      'ms-auto'
+    );
     const chevron = screen
       .getByRole('menuitem', { name: 'نقل إلى' })
       .querySelector('svg');
