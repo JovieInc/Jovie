@@ -1,6 +1,9 @@
 import 'server-only';
 import { and, sql as drizzleSql, eq } from 'drizzle-orm';
+import { fanSignupQuery } from '@/lib/audience/fan-identity';
 import { db } from '@/lib/db';
+import type { TransactionType } from '@/lib/db/client/types';
+import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { notificationSubscriptions } from '@/lib/db/schema/analytics';
 import {
   notificationContacts,
@@ -11,6 +14,7 @@ import { webhookEvents } from '@/lib/db/schema/suppression';
 import { env } from '@/lib/env-server';
 import { captureCriticalError, captureError } from '@/lib/error-tracking';
 import { syncAudienceAlertState } from '@/lib/notifications/audience-alert-state';
+import { linkFanBrowser } from '@/lib/notifications/otp-service';
 import {
   parseSecondaryExpiresAt,
   twilioAdapter,
@@ -276,12 +280,7 @@ export async function clearWebhookEventClaim(
     );
 }
 
-/**
- * Atomic confirm flow for an inbound JOIN code. Implements decision rows
- * #27 (per-artist consent on notification_subscriptions), #30 (transaction
- * boundary), and codex F2 (first-write-wins on notification_contacts global
- * consent fields).
- */
+// JOIN consent is per artist (#27). Global consent remains first-write-wins (F2).
 async function confirmSubscriptionFromIntent(input: {
   code: string;
   fromPhone: string;
@@ -302,19 +301,14 @@ async function confirmSubscriptionFromIntent(input: {
   const consentSnapshot = getCurrentConsentSnapshot();
   const now = new Date();
 
-  // Both the intent flip and the contact/subscription upserts run inside
-  // the same transaction so a failure in any step rolls back the intent
-  // status. Without this, a transient DB error between the intent flip and
-  // the subscription write would leave the intent permanently `confirmed`
-  // with no subscription row; Twilio's retry would then see
-  // `already_consumed` and the fan would be silently lost (Greptile P1).
+  // Consume the JOIN and create both records atomically so a retry cannot lose the fan.
   type ConsumeOutcome =
     | { kind: 'confirmed'; intent: SmsSubscribeIntent }
     | { kind: 'expired' }
     | { kind: 'already_consumed' }
     | { kind: 'not_found' };
 
-  const consumeStatus = await db.transaction<ConsumeOutcome>(async tx => {
+  const confirm = async (tx: TransactionType): Promise<ConsumeOutcome> => {
     const consume = await consumeIntentByCode(
       input.code,
       {
@@ -399,12 +393,18 @@ async function confirmSubscriptionFromIntent(input: {
         },
       });
 
-    // Audience member: best-effort upsert on (creatorProfileId, fingerprint)
-    // is the existing pattern. If we don't have a fingerprint at this
-    // point (webhook context, no browser session), skip the audience write
-    // and let next profile visit fold the engagement signal in.
+    const artist = consume.intent.creatorProfileId;
+    const hash = consume.intent.metadata?.browserHash;
+    await tx.execute(fanSignupQuery(artist, { phone: phoneNorm }));
+    if (typeof hash === 'string')
+      await linkFanBrowser(tx, artist, { phone: phoneNorm }, hash);
 
     return { kind: 'confirmed', intent: consume.intent };
+  };
+  const consumeStatus = await runAtomicDbOperation(confirm, {
+    actorId: 'system_verified_sms_join',
+    system: true,
+    retry: 'never',
   });
 
   if (consumeStatus.kind === 'expired') {
@@ -417,9 +417,7 @@ async function confirmSubscriptionFromIntent(input: {
     return { kind: 'join_not_found' };
   }
 
-  // JOV-1842: propagate the confirmed SMS subscription to audience_members.
-  // Runs outside the consume transaction so the webhook commits even if the
-  // propagation fails (helper captures its own errors).
+  // Keep alert propagation outside the transaction so failures cannot undo JOIN.
   await syncAudienceAlertState(consumeStatus.intent.creatorProfileId, {
     phone: phoneNorm,
   });

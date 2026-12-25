@@ -362,7 +362,8 @@ describe('POST /api/track', () => {
     expect(recordAudienceEvent).not.toHaveBeenCalled();
   });
 
-  it('records a human-readable source label for tracked audience events', async () => {
+  it.each(['other', 'listen'])('labels %s without linking', async linkType => {
+    const setMember = vi.fn();
     hoisted.withSystemIngestionSession.mockImplementationOnce(async callback =>
       callback({
         insert: vi
@@ -400,7 +401,7 @@ describe('POST /api/track', () => {
           }),
         }),
         update: vi.fn().mockReturnValue({
-          set: vi.fn().mockReturnValue({
+          set: setMember.mockReturnValue({
             where: vi.fn().mockResolvedValue(undefined),
           }),
         }),
@@ -415,7 +416,7 @@ describe('POST /api/track', () => {
       },
       body: JSON.stringify({
         handle: 'artist123',
-        linkType: 'other',
+        linkType,
         target: 'https://example.com',
         source: 'qr',
       }),
@@ -430,6 +431,8 @@ describe('POST /api/track', () => {
         sourceLabel: 'QR Code',
       })
     );
+    expect(setMember).toHaveBeenCalled();
+    expect(setMember.mock.calls[0][0]).not.toHaveProperty('spotifyConnected');
   });
 
   it('still records the click when audience member enrichment fails', async () => {
