@@ -235,11 +235,16 @@ describe('workspace page optical seam contract', () => {
 // (.claude/rules/ui.md "Content rows"), so the list container adds no x padding
 // and the row frame adds no side border.
 describe('page content sits on the 12px seam', () => {
+  it('leaves the Releases list unpadded and divider-free so rows own the inset', () => {
+    const source = read(
+      'components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx'
+    );
+    const list = source.match(/<ul\b[^>]*aria-label='Releases'[^>]*>/)?.[0];
+    expect(list).toBeDefined();
+    expect(list).not.toMatch(/\b(?:className|style)\s*=/);
+  });
+
   it.each([
-    [
-      'components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx',
-      "className='divide-y divide-subtle'",
-    ],
     [
       'components/features/dashboard/tasks/TaskDataTable.tsx',
       "'h-full overflow-y-auto overflow-x-hidden pb-2 pt-0.5'",
