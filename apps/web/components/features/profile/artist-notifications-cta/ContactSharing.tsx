@@ -157,8 +157,8 @@ function PhoneShareSwitch({
             'Could not verify your number. Turn sharing off and try again.'
           ) : join.data?.sms_href ? (
             <a className='underline' href={join.data?.sms_href}>
-              Send the JOIN text from your number to confirm it, then return
-              here to save.
+              Send the verification text from your number to confirm it, then
+              return here to save.
             </a>
           ) : (
             'Preparing verification…'
