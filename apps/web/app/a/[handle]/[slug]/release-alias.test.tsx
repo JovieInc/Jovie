@@ -3,6 +3,7 @@ import Page, { generateMetadata } from './page';
 
 const state = vi.hoisted(() => ({
   open: false,
+  assetId: 'id',
   visibility: 'private',
   revoked: false,
 }));
@@ -31,7 +32,7 @@ vi.mock('@/lib/library/asset-share.server', () => ({
   resolveLibraryAssetShareByPublicSlug: async () => ({
     settings: {
       itemKind: 'release',
-      assetId: 'id',
+      assetId: state.assetId,
       visibility: state.visibility,
       tokenRevokedAt: state.revoked ? '2026-01-01' : null,
       accessToken: 'fixture',
@@ -57,7 +58,7 @@ it.each([
 ] as const)(
   'legacy alias with open=%s grant=%s revoked=%s redirects temporarily',
   async (open, visibility, revoked, suffix) => {
-    Object.assign(state, { open, visibility, revoked });
+    Object.assign(state, { open, visibility, revoked, assetId: 'id' });
     const params = Promise.resolve({ handle: 'finch', slug: 'old' });
     for (const handler of [Page, generateMetadata])
       await expect(handler({ params })).rejects.toEqual(
@@ -65,3 +66,16 @@ it.each([
       );
   }
 );
+
+it('rejects a public grant for a different release if the alias changes during the request', async () => {
+  Object.assign(state, {
+    open: false,
+    visibility: 'public',
+    revoked: false,
+    assetId: 'other',
+  });
+  const params = Promise.resolve({ handle: 'finch', slug: 'old' });
+  for (const handler of [Page, generateMetadata]) {
+    await expect(handler({ params })).rejects.toEqual(Error('404'));
+  }
+});
