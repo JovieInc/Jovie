@@ -45,11 +45,13 @@ export interface EntitySidebarShellProps {
   /** Add mobile dismissal when a hidden minimal utility bar has no caller-owned Close. */
   readonly showMobileDismissal?: boolean;
   /**
-   * Drops the shell's sub-lg outer padding so children can paint full-bleed to
+   * Drops the shell's padding so children can paint full-bleed to
    * the drawer edges (e.g. the profile preview gradient hero). Callers own
    * their content insets when enabled.
    */
   readonly contentBleed?: boolean;
+  /** Desktop catalog panels have a 16px minimum text and icon inset (JOV-17993). */
+  readonly desktopInset?: 'standard' | 'catalog';
   /**
    * Controls whether the rail workspace contains card surfaces or stays one
    * uninterrupted flat surface. The outer RightDrawer remains the surface owner.
@@ -137,6 +139,7 @@ export function EntitySidebarShell({
   hideMinimalHeaderBar = false,
   showMobileDismissal = false,
   contentBleed = false,
+  desktopInset = 'standard',
   workspaceSurface = 'flat',
   entityHeader,
   entityHeaderSurface = 'flat',
@@ -214,19 +217,29 @@ export function EntitySidebarShell({
           variant='card'
           className='shrink-0 max-lg:mb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:mx-0'
         >
-          <div className='px-3 py-2.5'>{footer}</div>
+          <div className='py-2.5'>{footer}</div>
         </DrawerSurfaceCard>
       ) : (
-        <div className='shrink-0 px-3 py-2.5 max-lg:mb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:mx-0'>
+        <div className='shrink-0 py-2.5 max-lg:mb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:mx-0'>
           {footer}
         </div>
       );
   }
   const shellScrollClassName =
-    'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain lg:px-0 lg:pt-0';
-  const childScrollClassName = 'flex flex-1 min-h-0 flex-col lg:px-0 lg:pt-0';
+    'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain lg:pt-0';
+  const childScrollClassName = 'flex flex-1 min-h-0 flex-col lg:pt-0';
+  // Keep the scrollbar and full-width row backgrounds at the drawer edge.
+  // The matching padding restores the workspace inset inside the scrollport.
   const bodyClassName =
-    scrollStrategy === 'shell' ? shellScrollClassName : childScrollClassName;
+    scrollStrategy === 'shell'
+      ? cn(
+          shellScrollClassName,
+          !contentBleed &&
+            (desktopInset === 'catalog'
+              ? 'max-lg:-mx-3 max-lg:px-3 lg:-mx-4 lg:px-4'
+              : '-mx-3 px-3')
+        )
+      : childScrollClassName;
   const bodyChildrenClassName =
     scrollStrategy === 'shell'
       ? 'space-y-2.5'
@@ -254,7 +267,8 @@ export function EntitySidebarShell({
             // transparent so every entity rail shares one uninterrupted plane
             // instead of nesting a same-level card inside it.
             'overflow-hidden bg-transparent shadow-none',
-          !contentBleed && 'px-1.5 py-1.5 lg:px-0 lg:py-0'
+          !contentBleed && 'px-3 py-1.5 lg:py-0',
+          !contentBleed && desktopInset === 'catalog' && 'lg:px-4'
         )}
       >
         {isMinimalHeader &&
@@ -288,13 +302,13 @@ export function EntitySidebarShell({
                       actions={titleBarActions}
                       className={cn(
                         'min-h-(--app-shell-header-height)',
-                        isMinimalHeader && 'px-3'
+                        'px-0'
                       )}
                     />
                   ) : null}
 
                   {!isMinimalHeader && entityHeader ? (
-                    <div className='overflow-visible px-3 pb-3 pt-3'>
+                    <div className='overflow-visible py-3'>
                       {actionsInEntityHeader && headerActions ? (
                         <div className='mb-2 flex items-center justify-end gap-1'>
                           {headerActions}
@@ -308,7 +322,7 @@ export function EntitySidebarShell({
                     <div
                       className={cn(
                         // Preserve the 1px geometry without another visible seam.
-                        'overflow-visible border-t border-transparent px-3 py-2.5 [&>*]:w-full',
+                        'overflow-visible border-t border-transparent py-2.5 [&>*]:w-full',
                         tabsContainerClassName
                       )}
                     >
@@ -320,7 +334,7 @@ export function EntitySidebarShell({
                     <div
                       className={cn(
                         showMinimalHeaderBar && 'border-t border-transparent',
-                        'overflow-visible px-3 py-2.5 [&>*]:w-full',
+                        'overflow-visible py-2.5 [&>*]:w-full',
                         tabsContainerClassName
                       )}
                     >
@@ -340,8 +354,8 @@ export function EntitySidebarShell({
         {isEmpty ? (
           <div className={bodyClassName} data-scroll-strategy={scrollStrategy}>
             <DrawerSurfaceCard variant={workspaceContentSurface}>
-              <div className='p-4'>
-                <DrawerInlineNote message={emptyMessage} />
+              <div className='py-4'>
+                <DrawerInlineNote inset='flush' message={emptyMessage} />
               </div>
             </DrawerSurfaceCard>
           </div>

@@ -22,7 +22,7 @@ vi.mock('@/lib/queries/useTasksQuery', () => ({
 describe('ConnectedTasksNavCount', () => {
   beforeEach(() => {
     mockUseTaskStatsQuery.mockReset();
-    mockUseTaskStatsQuery.mockReturnValue({ data: { activeTodoCount: 3 } });
+    mockUseTaskStatsQuery.mockReturnValue({ data: { waitingTaskCount: 3 } });
   });
 
   it('does not call the task stats action for plans without Tasks access', () => {

@@ -8,6 +8,7 @@ import {
   useMoveTaskMutation,
   useUpdateTaskMutation,
 } from '@/lib/queries/useTaskMutations';
+import { TASK_BOARD_STATUSES } from '@/lib/tasks/task-board';
 import type {
   TaskBoardResult,
   TaskListResult,
@@ -71,16 +72,8 @@ function createTaskList(task: TaskView): TaskListResult {
 }
 
 function createTaskBoard(task: TaskView): TaskBoardResult {
-  const statuses: TaskStatus[] = [
-    'backlog',
-    'todo',
-    'in_progress',
-    'done',
-    'cancelled',
-  ];
-
   return {
-    columns: statuses.map(status => {
+    columns: TASK_BOARD_STATUSES.map(status => {
       const tasks = task.status === status ? [task] : [];
       return {
         status,
@@ -100,6 +93,8 @@ function createTaskStats(): TaskStats {
     inProgress: 0,
     done: 0,
     cancelled: 0,
+    waitingTaskCount: 1,
+    newActiveTodoCount: 0,
     activeTodoCount: 1,
   };
 }
@@ -333,6 +328,8 @@ describe('useTaskMutations', () => {
         inProgress: 0,
         done: 1,
         cancelled: 0,
+        waitingTaskCount: 0,
+        newActiveTodoCount: 0,
         activeTodoCount: 0,
       });
     });

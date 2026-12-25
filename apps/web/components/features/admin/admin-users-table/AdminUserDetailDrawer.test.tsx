@@ -69,6 +69,10 @@ describe('AdminUserDetailDrawer', () => {
       '_blank'
     );
     const details = screen.getByTestId('admin-user-details');
+    expect(details.closest('[data-right-rail-workspace]')).toHaveClass('px-3');
+    expect(
+      screen.getByTestId('admin-user-entity-header').parentElement
+    ).not.toHaveClass('px-3');
     expect(within(details).getByText('cus_123')).toBeInTheDocument();
     expect(within(details).getByText(/Jul 1, 2026/)).toBeInTheDocument();
     await expectNoA11yViolations(container);

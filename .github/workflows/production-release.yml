@@ -209,6 +209,7 @@ jobs:
       # canary can retain both profile and release semantics without /tim.
       - name: Reconcile isolated staging public-release fixture
         env:
+          STAGING_TEST_ARTIST_EMAIL: ${{ secrets.STAGING_TEST_ARTIST_EMAIL }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
         run: >-
           doppler run --project jovie-web --config stg

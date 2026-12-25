@@ -18,8 +18,8 @@ const LONG_COPY: ArtistNotificationsLandingCopy = {
   hero: {
     ...ARTIST_NOTIFICATIONS_COPY.hero,
     headline:
-      'Reach every listener who ever opted in, on every release, tour date and drop, on autopilot.',
-    primaryCtaLabel: 'Claim Your Profile and turn on release alerts',
+      'Give every listener who opens your profile, your release page or your link one place to sign up.',
+    primaryCtaLabel: 'Claim Your Profile and share the link',
   },
 };
 
@@ -27,7 +27,7 @@ const RTL_COPY: ArtistNotificationsLandingCopy = {
   ...ARTIST_NOTIFICATIONS_COPY,
   hero: {
     ...ARTIST_NOTIFICATIONS_COPY.hero,
-    headline: 'تواصل مع المستمعين. تلقائيًا.',
+    headline: 'مكان واحد لتسجيل المستمعين.',
     primaryCtaLabel: 'احجز صفحتك',
   },
 };

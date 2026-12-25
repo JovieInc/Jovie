@@ -15,6 +15,18 @@ vi.mock('next/link', () => ({
 }));
 
 describe('InboxAttentionLink', () => {
+  it('announces a single pending item in the singular', () => {
+    render(
+      <InboxAttentionLink
+        label='Home'
+        itemId='home'
+        attention='available'
+        pendingCount={1}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveAccessibleName('1 pending item');
+  });
+
   it('links to the Inbox without prefetching and caps the pending badge', () => {
     render(
       <InboxAttentionLink

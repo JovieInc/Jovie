@@ -8,16 +8,7 @@ import {
 } from '@/lib/audience/click-event-helpers';
 import { anonymousVisitor, visitorKey } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
-import {
-  COOKIE_BANNER_REQUIRED_COOKIE,
-  isCookieBannerRequired,
-} from '@/lib/cookies/consent-regions';
-import {
-  CONSENT_COOKIE_NAME,
-  hasServerMarketingConsent,
-  parseConsentCookieValue,
-  TRACKING_CONSENT_COOKIE_NAME,
-} from '@/lib/cookies/consent-state';
+import { permitsAudienceTracking } from '@/lib/audience/visit-consent';
 import { db } from '@/lib/db';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { socialLinks } from '@/lib/db/schema/links';
@@ -375,23 +366,8 @@ export async function POST(request: NextRequest) {
       request.headers.get('x-vercel-ip-country') ??
       request.headers.get('cf-ipcountry') ??
       undefined;
-    const geoRegion =
-      request.headers.get('x-vercel-ip-country-region') ?? undefined;
     const audienceDeviceType = inferAudienceDeviceType(userAgent);
-
-    // Determine marketing consent from jv_cc cookie, region and Sec-GPC.
-    const requiresCookieConsent =
-      request.cookies?.get(COOKIE_BANNER_REQUIRED_COOKIE)?.value === '1' ||
-      isCookieBannerRequired(geoCountry ?? null, geoRegion ?? null);
-    const hasMarketingConsent = hasServerMarketingConsent({
-      consent: parseConsentCookieValue(
-        request.cookies?.get(CONSENT_COOKIE_NAME)?.value
-      ),
-      requiresCookieConsent,
-      secGpc: request.headers.get('sec-gpc'),
-      trackingConsent: request.cookies?.get(TRACKING_CONSENT_COOKIE_NAME)
-        ?.value,
-    });
+    const hasMarketingConsent = permitsAudienceTracking(request);
 
     // Without marketing consent: anonymize IP and use generic fingerprint.
     // With consent: full behavior (store real IP, create audience members).
