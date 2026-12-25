@@ -96,7 +96,8 @@ describe('ContextMenuOverlay', () => {
     render(<ContextMenuOverlay state={state} onClose={() => undefined} />);
     const item = screen.getByRole('menuitem', { name: 'Delete' });
     const classes = item.className.split(/\s+/);
-    expect(classes).toContain('text-error-text');
+    expect(classes).toContain('text-error-text!');
+    expect(classes).toContain('[&_svg]:text-error-text!');
     expect(classes).not.toContain('text-rose-300');
   });
 

@@ -41,6 +41,7 @@ import {
   MENU_SEARCH_INPUT_BASE,
   MENU_SEPARATOR_BASE,
   MENU_SHORTCUT_BASE,
+  MENU_TOUCH_TARGET_BASE,
   searchableSubMenuContentClasses,
 } from '../lib/dropdown-styles';
 import { cn } from '../lib/utils';
@@ -109,11 +110,6 @@ export interface SearchableSubmenuProps {
   /** Whether the submenu is disabled */
   readonly disabled?: boolean;
 }
-
-// Keep compact menu visuals while giving every button the canonical 44px hit
-// container required by the design system touch-target invariant.
-const MENU_TOUCH_TARGET_BASE =
-  'before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
 
 // ============================================================================
 // COMPONENT

@@ -53,7 +53,7 @@ export function withVariant(classes: readonly string[], variant: string) {
  * reads in source; a unit test keeps them equal to the tokens.
  */
 export const SHARE_MENU_WRAPPER_CLASSES =
-  '*:min-w-48 *:overflow-hidden *:rounded-(--system-b-radius-overlay) *:border *:border-default *:bg-surface-elevated *:text-primary-token *:shadow-popover *:p-1 *:*:relative *:*:flex *:*:min-h-8 *:*:items-center *:*:gap-2 *:*:rounded-(--system-b-radius-overlay-inner) *:*:px-2.5 *:*:py-1.5 *:*:text-xs *:*:font-normal *:*:leading-5 *:*:text-secondary-token *:*:data-highlighted:bg-surface-hover *:*:[&_svg]:size-4 *:*:[&_svg]:shrink-0 *:*:[&_svg]:text-tertiary-token';
+  '*:min-w-48 *:overflow-hidden *:rounded-(--system-b-radius-overlay) *:border *:border-default *:bg-surface-elevated *:text-primary-token *:shadow-popover *:p-1 *:*:relative *:*:flex *:*:min-h-8 *:*:items-center *:*:gap-2 *:*:rounded-(--system-b-radius-overlay-inner) *:*:px-2.5 *:*:py-1.5 *:*:text-xs *:*:font-normal *:*:leading-5 *:*:text-secondary-token *:*:data-highlighted:bg-surface-hover *:*:data-highlighted:text-primary-token *:*:data-highlighted:[&_svg]:text-primary-token *:*:[&_svg]:size-4 *:*:[&_svg]:shrink-0 *:*:[&_svg]:text-tertiary-token';
 
 export function wrapperClassesFromTokens(
   menuToken: string = subMenuContentClasses,
