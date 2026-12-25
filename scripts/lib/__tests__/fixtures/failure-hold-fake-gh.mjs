@@ -31,6 +31,17 @@ function failedJobs(id) {
       steps: [{ name: 'Run structural ci-fast lane', conclusion: 'failure' }],
     },
     {
+      id: id + 2,
+      name: 'ci-fast',
+      conclusion: 'failure',
+      steps: [
+        {
+          name: 'Require every ci-fast lane group to pass',
+          conclusion: 'failure',
+        },
+      ],
+    },
+    {
       id: id + 1,
       name: 'PR Ready',
       conclusion: 'failure',
@@ -44,6 +55,8 @@ function writeJson(value) {
 }
 
 function prPayload(query) {
+  if (fixture.jobs && query.includes('comments('))
+    return { comments: { nodes: [] } };
   if (query.includes('timelineItems')) {
     return {
       timelineItems: {
@@ -178,6 +191,16 @@ const instructionModes = new Set([
   'paginated-mixed',
   'incomplete-pages',
 ]);
+
+if (fixture.jobs && args[1]?.includes('/jobs?')) {
+  writeJson({ jobs: fixture.jobs });
+  process.exit(0);
+}
+if (fixture.jobs && args[0] === 'run') {
+  const id = args[args.indexOf('--job') + 1];
+  process.stdout.write(fixture.logs?.[id] ?? '');
+  process.exit(0);
+}
 
 if (args[0] === 'run' && instructionModes.has(mode)) {
   handleInstructionRun();
@@ -353,8 +376,11 @@ if (
   if (args[1]?.includes('/jobs?')) {
     writeJson({
       jobs: [
+        { name: 'PR Ready', conclusion: 'failure' },
         {
           id: 17,
+          name: 'CI Risk Classifier',
+          conclusion: 'failure',
           check_run_url:
             mode === 'missing'
               ? undefined

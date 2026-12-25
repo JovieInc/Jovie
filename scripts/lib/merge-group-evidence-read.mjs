@@ -102,3 +102,215 @@ export function readAheadGroup(repository, baseSha, ghJson, ciWorkflowId) {
     return {};
   }
 }
+
+// The same job may supply both classification evidence and the owner notice.
+export function jobLogReader(repository, run, gh) {
+  const logs = new Map();
+  return id => {
+    if (!Number.isSafeInteger(id) || id < 1) throw new Error('Missing job id');
+    if (!logs.has(id))
+      logs.set(
+        id,
+        gh([
+          'run',
+          'view',
+          String(run.id),
+          '--repo',
+          repository,
+          '--job',
+          String(id),
+          '--log',
+        ])
+      );
+    return logs.get(id);
+  };
+}
+
+export function failureAnnotations(jobs, step, readAnnotations) {
+  try {
+    const notes = jobs
+      .filter(job => failureSteps([job]).includes(step))
+      .flatMap(readAnnotations)
+      .filter(note => note?.annotation_level === 'failure');
+    if (notes.some(note => typeof note.message !== 'string')) return '';
+    return notes.map(note => note.message).join('\n');
+  } catch {
+    return '';
+  }
+}
+
+// workflow_run job records expose display names, not YAML ids. The trusted
+// sparse checkout has no ci.yml. A contract test compares these names with
+// ci-merge-group-ready.needs in the checked-in workflow.
+export const READY_INPUTS = [
+  'Path Changes',
+  'Merge Group Admission',
+  'CI Risk Classifier',
+  'ci-fast',
+  'Blog Content Qualification',
+  'Unit Tests (${{ matrix.shard }})',
+  'Exact-head Coverage',
+  'Build + Layout (combined)',
+  'Ovie Build (combined)',
+  'Ovie Typecheck (combined)',
+  'iOS Fast Unit + Coverage (combined)',
+  'Mac Build + Test (combined)',
+  'Cross-Product Integration (combined)',
+  'Product Lane Receipt',
+  'Promptfoo Evals (deterministic)',
+  'Golden Eval Set (deterministic)',
+  'Secret Scan (gitleaks + trufflehog)',
+  'Golden Path Lock',
+  'Visual Snapshot Compare',
+  'Visual Snapshot Compare (homepage)',
+  'Visual Snapshot Compare (marketing DOM)',
+  'Visual Snapshot Compare (marketing routes)',
+  'Migration Guard',
+  'Database Certification (isolated Neon)',
+];
+
+// Follow only the inputs of the step that failed. In particular, a failed
+// Storybook shard participates through the cross-product lane check, never
+// through that job's own model-free contracts or directly through PR Ready.
+const webLane =
+  /^(?:Unit Tests \(.+\)|(?:Build \+ Layout|Ovie Build|Ovie Typecheck) \(combined\))$/;
+const nativeLane =
+  /^(?:Mac Build \+ Test|iOS Fast Unit \+ Coverage) \(combined\)$/;
+const REPORTERS = new Map([
+  [
+    'Join exact lane results',
+    name =>
+      webLane.test(name) ||
+      nativeLane.test(name) ||
+      [
+        'ci-fast',
+        'Blog Content Qualification',
+        'Cross-Product Integration (combined)',
+      ].includes(name),
+  ],
+  [
+    'Require every affected product lane',
+    name =>
+      webLane.test(name) ||
+      nativeLane.test(name) ||
+      /^Storybook Surface Matrix \(combined\)(?: \(\d+\))?$/.test(name),
+  ],
+  [
+    'Require every ci-fast lane group to pass',
+    name => /^ci-fast \(.+\)$/.test(name),
+  ],
+  [
+    'Require every remaining shard to pass',
+    name => /^ci-fast \(remaining shard \d+\/\d+\)$/.test(name),
+  ],
+  [
+    'Require every lanes coverage shard to pass',
+    name => /^ci-fast \(structural lanes shard .+\)$/.test(name),
+  ],
+  [
+    'Require every exact-head coverage shard',
+    name => /^Exact-head Coverage shard \d+\/\d+$/.test(name),
+  ],
+]);
+
+export function failureSteps(jobs) {
+  return jobs.flatMap(job =>
+    (job.steps ?? [])
+      .filter(step => step?.conclusion === 'failure')
+      .map(step => step.name)
+  );
+}
+
+const gitStep =
+  /^(?:Check ?out\b|Run actions\/checkout@|Run JovieInc\/ci\/actions\/(?:merge-group-checkout|git-retry)@|Fetch base-branch history|Prefetch coverage diff blobs|Start base-branch history fetch|Git (?:fetch|clone)\b)/i;
+const denial =
+  /\b(?:401|403|forbidden|unauthorized|authentication failed|invalid credentials|authorization failed|permission denied|access denied|bad credentials|could not read username|repository not found|sign[ -]?in|terminal prompts disabled|invalid username or token)\b/i;
+const retryError =
+  /^\[queue-checkout\] .+ failed after \d+ attempt\(s\)(?:; refusing to validate incomplete inputs\.)?$|^Process completed with exit code 75\.$/;
+const transport =
+  /^(?:fatal:|error:|git-retry).*(?:early EOF|connection (?:reset|timed out)|could not resolve host|RPC failed|HTTP (?:500|502|503|504)|returned error: 5\d\d|remote end hung up unexpectedly|unexpected disconnect|index-pack failed)/i;
+
+export function checkoutTransportOnly(log) {
+  if (!log) return false;
+  let retry = false;
+  for (const line of log.split('\n')) {
+    // gh run view prefixes each line with the job, step and timestamp.
+    const body = line
+      .replace(/^(?:[^\t]*\t[^\t]*\t)?(?:\d{4}-\d\d-\d\dT[\d:.]+Z\s+)?/, '')
+      .trim();
+    if (denial.test(body)) return false;
+    const error = body.replace(/^(?:##\[error\]|::error(?: [^\n]*?)?::)/, '');
+    if (
+      /^\[git-transport\] \S+ still failing after \d+ attempt\(s\)/.test(error)
+    )
+      continue;
+    if (retryError.test(error) || transport.test(error)) retry = true;
+    else if (
+      (body !== error || /^(?:error|fatal):/i.test(body)) &&
+      !/^Process completed with exit code (?:1|124|128)\.$/.test(error)
+    )
+      return false;
+  }
+  return retry;
+}
+
+export function blockingJobs(all, readLog) {
+  const ready = all.find(job => job.name === 'PR Ready');
+  if (ready?.conclusion === 'success') return { skip: true };
+  const unknown = { jobs: [], blocker: 'unknown' };
+  if (ready?.conclusion !== 'failure') return unknown;
+  if (
+    failureSteps([ready]).some(step => step !== 'Evaluate combined-head checks')
+  )
+    return unknown;
+  const failed = all.filter(job => job.conclusion === 'failure');
+  const pending = failed.filter(
+    ({ name }) =>
+      READY_INPUTS.includes(name) ||
+      /^Unit Tests \(.+\)$|^Visual Snapshot Compare \(marketing routes\) \(\d+\)$/.test(
+        name
+      )
+  );
+  const visited = new Set();
+  const leaves = new Set();
+  for (const job of pending) {
+    if (visited.has(job)) continue;
+    visited.add(job);
+    const steps = failureSteps([job]);
+    if (!steps.length) return unknown;
+    for (const step of steps) {
+      const reads = REPORTERS.get(step);
+      if (!reads) {
+        leaves.add(job);
+        continue;
+      }
+      const upstream = failed.filter(
+        input => input !== job && reads(input.name)
+      );
+      if (!upstream.length) return unknown;
+      pending.push(...upstream);
+    }
+  }
+  const jobs = [...visited];
+  const causes = [...leaves];
+  if (!causes.length) return unknown;
+  const steps = failureSteps(causes).filter(step => !REPORTERS.has(step));
+  if (!steps.every(step => gitStep.test(step))) {
+    const product = causes.filter(job =>
+      failureSteps([job]).some(step => !gitStep.test(step))
+    );
+    return {
+      jobs,
+      causes: product,
+      blocker: steps.some(step => gitStep.test(step)) ? 'unproven' : undefined,
+    };
+  }
+  try {
+    if (causes.every(job => checkoutTransportOnly(readLog(job.id)))) {
+      return { jobs, causes, blocker: 'transport' };
+    }
+  } catch {
+    // No proof of a transport-only failure. Keep the ordinary hold.
+  }
+  return { jobs, causes, blocker: 'unproven' };
+}
