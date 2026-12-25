@@ -97,6 +97,18 @@ function isMetaInAppBrowser(userAgent: string): boolean {
   );
 }
 
+/**
+ * Meta's link-preview fetchers, not fans browsing inside a Meta app. The proxy
+ * and `detectBot` both use this to decide who is refused a sensitive link.
+ */
+export function isMetaCrawlerUserAgent(userAgent: string): boolean {
+  const normalized = userAgent.toLowerCase();
+  return (
+    META_USER_AGENTS.some(agent => normalized.includes(agent.toLowerCase())) &&
+    !isMetaInAppBrowser(userAgent)
+  );
+}
+
 // Other crawlers to monitor (but not necessarily block)
 const KNOWN_CRAWLERS = [
   'googlebot',
@@ -187,7 +199,7 @@ export function detectBot(
   );
 
   const isMetaInApp = isMetaInAppBrowser(userAgent);
-  const isMetaCrawler = isMeta && !isMetaInApp;
+  const isMetaCrawler = isMetaCrawlerUserAgent(userAgent);
 
   // Check for other known crawlers
   const isKnownCrawler = KNOWN_CRAWLERS.some(bot =>
@@ -226,8 +238,8 @@ export function detectBot(
   let shouldBlock = false;
   let reason = '';
 
-  if (isMeta) {
-    // Only block Meta user agents on sensitive API endpoints
+  if (isMetaCrawler) {
+    // Only block Meta's crawlers, and only on sensitive API endpoints
     shouldBlock = Boolean(
       endpoint?.includes('/api/link/') || endpoint?.includes('/api/sign/')
     );
