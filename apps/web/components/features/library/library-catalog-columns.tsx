@@ -37,9 +37,7 @@ export {
 // ---------------------------------------------------------------------------
 // Dense Tracks-catalog columns for the Library Table view mode (JOV-4846).
 // Recreated from the /exp/shell-v1 Tracks table in the shared layer — the
-// experiment code is never imported. Every cell renders production data only;
-// metrics the production schema does not carry yet (BPM, key, energy, rating)
-// render a stable em-dash placeholder instead of fabricated values.
+// experiment code is never imported. Only show values the work carries.
 // ---------------------------------------------------------------------------
 
 /**
@@ -158,9 +156,7 @@ export const LibraryCatalogProvidersCell = memo(
           role='img'
           aria-label='No Providers'
           className='system-b-library-meta-text text-quaternary-token'
-        >
-          &mdash;
-        </span>
+        />
       );
     }
 
@@ -181,9 +177,7 @@ export const LibraryCatalogLengthCell = memo(function LibraryCatalogLengthCell({
       {asset.totalDurationMs ? (
         formatLibraryDuration(asset.totalDurationMs)
       ) : (
-        <span role='img' aria-label='Length: Not Set'>
-          &mdash;
-        </span>
+        <span role='img' aria-label='Length: Not Set' />
       )}
     </span>
   );
@@ -199,7 +193,7 @@ const CATALOG_WAVEFORM_HEIGHT = 24;
  * Peaks derive deterministically from the asset's waveform seed — the same
  * production source as the card scrub waveform. Decorative: row click already
  * opens the asset, so no seek interaction here. If media QA has not verified a
- * playable preview, keep the reserved cell and show an honest empty marker
+ * playable preview, keep the reserved cell and leave it empty
  * instead of a synthetic waveform.
  */
 export const LibraryCatalogWaveformCell = memo(
@@ -260,11 +254,7 @@ export const LibraryCatalogWaveformCell = memo(
               );
             })}
           </svg>
-        ) : (
-          <span aria-hidden='true' className='text-tertiary-token'>
-            &mdash;
-          </span>
-        )}
+        ) : null}
       </div>
     );
   }
@@ -292,7 +282,7 @@ const libraryCatalogColumnHelper = createColumnHelper<LibraryReleaseAsset>();
 
 /**
  * Dense Tracks-catalog column set for the Library Table view mode:
- * status · artwork · title · artist · type · length · waveform · link · DSP
+ * status · artwork · title · artist · type · length · waveform · copy · DSP
  * providers. BPM, key, energy and rating have no production source, so they
  * are not offered as columns (JOV-INV-046). The row-level action menu column is
  * appended by the caller (it needs the surface's entity-action context).
@@ -393,17 +383,23 @@ export const LIBRARY_CATALOG_TABLE_COLUMNS = [
   // The work's live link, copyable in one click from every row.
   libraryCatalogColumnHelper.display({
     id: 'link',
-    header: 'Link',
+    header: 'Copy Link',
     cell: ({ row }) => (
       <LibraryAssetShareUrlCell
+        iconOnly
         asset={row.original}
         share={row.original.share}
       />
     ),
-    size: 200,
-    minSize: 168,
+    size: 40,
+    minSize: 40,
     enableSorting: false,
-    meta: { className: 'px-2', priority: 4, minWidth: 200 },
+    meta: {
+      className: 'px-2',
+      priority: 4,
+      minWidth: 40,
+      headerVisibility: 'sr-only',
+    },
   }),
   libraryCatalogColumnHelper.display({
     id: 'providers',

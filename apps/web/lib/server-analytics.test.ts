@@ -84,13 +84,13 @@ describe('server analytics contract', () => {
     expect(SERVER_ANALYTICS_CONSENT_POLICY).toBe(
       'first_party_operational_measurement'
     );
-    expect(countProductionCallSites(WEB_ROOT)).toBe(46);
+    expect(countProductionCallSites(WEB_ROOT)).toBe(47);
     expect(
       SERVER_ANALYTICS_CALLSITE_INVENTORY.reduce(
         (total, entry) => total + entry.invocations,
         0
       )
-    ).toBe(46);
+    ).toBe(47);
 
     for (const entry of SERVER_ANALYTICS_CALLSITE_INVENTORY) {
       const source = readFileSync(join(WEB_ROOT, entry.path), 'utf8');
@@ -176,6 +176,27 @@ describe('server analytics contract', () => {
     expect(mocks.values.mock.calls[0][0]).not.toHaveProperty('eventIdentity');
     expect(mocks.onConflictDoNothing).not.toHaveBeenCalled();
     expect(mocks.returning).toHaveBeenCalledWith({ id: expect.anything() });
+  });
+
+  it('stores link views and taps without a release or profile ID', async () => {
+    const code = 'abcd2345';
+    await trackServerEvent('smart_link_viewed', { code });
+    const tap = { code, provider: 'spotify', eventId: RELEASE_ID };
+    await trackServerEvent('smart_link_destination_clicked', tap);
+    expect(mocks.values).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        eventName: 'smart_link_viewed',
+        properties: { code },
+      })
+    );
+    expect(mocks.values).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        eventName: 'smart_link_destination_clicked',
+        properties: tap,
+      })
+    );
   });
 
   it('keeps attribution groupings without storing public query text', async () => {

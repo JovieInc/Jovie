@@ -78,37 +78,6 @@ const jsdomEnvironmentExclude = [
   ...happyDomEnvironmentGlobs,
 ];
 
-// Three projects over one file set. Both extend the root config below (setup
-// files, aliases, excludes, timeouts); node and happy-dom narrow to manifests;
-// jsdom takes the rest. `--shard` partitions resolved files
-// (DurationShardSequencer below), so each file lands in exactly one CI shard.
-const environmentProjects: TestProjectInlineConfiguration[] = [
-  {
-    extends: true,
-    test: {
-      name: 'node',
-      environment: 'node',
-      include: nodeEnvironmentGlobs,
-    },
-  },
-  {
-    extends: true,
-    test: {
-      name: 'happy-dom',
-      environment: 'happy-dom',
-      include: happyDomEnvironmentGlobs,
-    },
-  },
-  {
-    extends: true,
-    test: {
-      name: 'jsdom',
-      environment: 'jsdom',
-      exclude: jsdomEnvironmentExclude,
-    },
-  },
-];
-
 // Merge-time pilot (Nov 2026): VITEST_ISOLATE=false opts a single CI shard into
 // shared-worker mode (isolate: false). The default — and every unset/other-value
 // environment — keeps per-file isolation. With isolation off, every test file in
@@ -160,6 +129,43 @@ const shardArgv = (() => {
   const next = i !== -1 ? process.argv[i + 1] : undefined;
   return next && !next.startsWith('--') ? next : null;
 })();
+// In the web shard matrix, only Node files share forks. Browser projects
+// retain per-file globals. An explicit CLI isolation flag still wins.
+const shareNode = !isolate && cliIsolateFlag === null && shardArgv !== null;
+const rootIsolate = shareNode || isolate;
+
+// Three projects over one file set. Both extend the root config below (setup
+// files, aliases, excludes, timeouts); node and happy-dom narrow to manifests;
+// jsdom takes the rest. `--shard` partitions resolved files
+// (DurationShardSequencer below), so each file lands in exactly one CI shard.
+const environmentProjects: TestProjectInlineConfiguration[] = [
+  {
+    extends: true,
+    test: {
+      name: 'node',
+      environment: 'node',
+      include: nodeEnvironmentGlobs,
+      ...(shareNode ? { isolate, env: { VITEST_ISOLATION_OFF: 'true' } } : {}),
+    },
+  },
+  {
+    extends: true,
+    test: {
+      name: 'happy-dom',
+      environment: 'happy-dom',
+      include: happyDomEnvironmentGlobs,
+    },
+  },
+  {
+    extends: true,
+    test: {
+      name: 'jsdom',
+      environment: 'jsdom',
+      exclude: jsdomEnvironmentExclude,
+    },
+  },
+];
+
 // Vitest runs thresholds even with the blob reporter. A coverage shard owns
 // collection only: the complete nightly merge runs the existing full floors.
 const isShardedCoverageBlob =
@@ -247,7 +253,7 @@ export default defineConfig({
       // Merge-time pilot: the setup file gates its isolate-off unwind on the
       // RESOLVED isolation setting, injected here so the raw VITEST_ISOLATE
       // string (or a CLI override) cannot desync from actual behavior.
-      ...(isolate ? {} : { VITEST_ISOLATION_OFF: 'true' }),
+      ...(rootIsolate ? {} : { VITEST_ISOLATION_OFF: 'true' }),
     },
 
     // Exclude slow test categories
@@ -284,7 +290,7 @@ export default defineConfig({
     // Use forks for better memory isolation (Vitest 4 style).
     // isolate is VITEST_ISOLATE-gated: see the comment at the top of the file.
     pool: 'forks',
-    isolate,
+    isolate: rootIsolate,
     singleFork: isChangedRun && !isCoverageRun,
     // CI stability: reduce memory pressure. Exact-head coverage is a single
     // merge-queue job and must use the runner instead of the serial changed

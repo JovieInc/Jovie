@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, IconButton } from '@jovie/ui';
 import { Check, Copy } from 'lucide-react';
 import {
   type MouseEvent,
@@ -21,8 +21,10 @@ import { cn } from '@/lib/utils';
 
 export function LibraryAssetShareUrlCell({
   asset,
+  iconOnly = false,
   share,
 }: {
+  readonly iconOnly?: boolean;
   readonly asset: LibraryReleaseAsset;
   readonly share?: LibraryAssetShareViewModel | null;
 }) {
@@ -61,6 +63,33 @@ export function LibraryAssetShareUrlCell({
     [shareUrl, canCopy, item]
   );
 
+  const label = copied
+    ? 'Copied share URL'
+    : `Copy share URL for ${asset.title}`;
+  const icon = copied ? (
+    <Check className='h-3 w-3 text-success' strokeWidth={2.25} />
+  ) : (
+    <Copy className='h-3 w-3' strokeWidth={2.25} />
+  );
+  if (iconOnly) {
+    return (
+      <div data-testid={`library-share-url-cell-${asset.id}`}>
+        {canCopy ? (
+          <IconButton
+            type='button'
+            size='xs'
+            variant='ghost'
+            fade='parent'
+            ariaLabel={label}
+            data-testid={`library-share-url-copy-${asset.id}`}
+            onClick={handleCopy}
+          >
+            {icon}
+          </IconButton>
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div
       className='flex min-w-0 items-center gap-1.5'
@@ -77,20 +106,14 @@ export function LibraryAssetShareUrlCell({
           handleCopy(event).catch(() => {});
         }}
         disabled={!canCopy}
-        aria-label={
-          copied ? 'Copied share URL' : `Copy share URL for ${asset.title}`
-        }
+        aria-label={label}
         data-testid={`library-share-url-copy-${asset.id}`}
         className={cn(
           'system-b-library-action h-6 w-6 shrink-0 border border-subtle',
           !shareUrl && 'opacity-40'
         )}
       >
-        {copied ? (
-          <Check className='h-3 w-3 text-success' strokeWidth={2.25} />
-        ) : (
-          <Copy className='h-3 w-3' strokeWidth={2.25} />
-        )}
+        {icon}
       </Button>
     </div>
   );

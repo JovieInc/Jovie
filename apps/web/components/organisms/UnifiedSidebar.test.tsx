@@ -90,6 +90,36 @@ describe('UnifiedSidebar certificate states', () => {
     ).toBeInTheDocument();
   });
 
+  it('uses the app rail and header without creator cards in the demo catalog', () => {
+    electronRuntimeMock.isElectronRuntime = false;
+    const { container } = renderUnifiedSidebar({
+      pathname: '/demo/showcase/released-catalog',
+      section: 'dashboard',
+      data: {
+        claimStage: 'proof_needed',
+        profileCompletion: {
+          percentage: 50,
+          completedCount: 2,
+          totalCount: 4,
+          profileIsLive: false,
+          steps: [],
+        },
+      },
+    });
+
+    expect(dashboardNavPropsMock.mock.calls.at(-1)?.[0]).toMatchObject({
+      penRail: true,
+      headerOwnsInbox: true,
+    });
+    expect(
+      container.querySelector('[data-sidebar-header-actions="true"]')
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('claim-status-link')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('sidebar-profile-completion')
+    ).not.toBeInTheDocument();
+  });
+
   it('shows the completion card while profile setup is partial', () => {
     renderUnifiedSidebar({
       section: 'dashboard',

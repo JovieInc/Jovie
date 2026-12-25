@@ -32,7 +32,10 @@ vi.mock('@/lib/smart-link-mvp/store', () => ({
       },
     ],
   }),
-  recordSmartLinkClick: mocks.recordClick,
+  recordSmartLinkArrival: mocks.recordClick,
+}));
+vi.mock('@/lib/smart-link-mvp/claimed-release', () => ({
+  claimedReleasePath: async () => null,
 }));
 vi.mock('@/lib/server-analytics', () => ({ trackServerEvent: mocks.track }));
 vi.mock('@/lib/smart-link-mvp/artist-credits.server', () => ({
