@@ -106,7 +106,7 @@ describe('homepage contract', { timeout: 60_000 }, () => {
       'hero',
       'feature-split',
       'feature-split',
-      'feature-layout',
+      'product-gallery',
       'cta',
     ]);
     expect(recipe?.sectionOrder).toContain('hero');
@@ -118,14 +118,10 @@ describe('homepage contract', { timeout: 60_000 }, () => {
         { kind: 'approved-section' }
       > => binding.kind === 'approved-section'
     );
-    const layouts: Record<string, string> = {
-      audience: 'wide-under',
-    };
     expect(mounted).toEqual(
       bindings.map(binding => ({
         sectionId: binding.sectionId,
-        variantId:
-          binding.variantId ?? layouts[binding.occurrenceId ?? ''] ?? null,
+        variantId: binding.variantId,
         owner: binding.componentPath,
       }))
     );

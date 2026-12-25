@@ -70,18 +70,19 @@
   border-radius: 0;
 }
 .home-release {
-  aspect-ratio: 360 / 700;
+  height: 43.75rem;
   background: var(--color-bg-base);
 }
 .home-profile {
-  aspect-ratio: 360 / 765;
+  height: 47.8125rem;
   background: var(--color-bg-base);
 }
 .home-features .marketing-feature-wide__product {
   position: relative;
+  container-type: inline-size;
 }
 .home-chart {
-  aspect-ratio: 2880 / 780;
+  height: calc(100cqw * 780 / 2880);
   border-radius: var(--radius-lg);
 }
 .home-chart .home-chart__mobile {
@@ -158,13 +159,13 @@
     width: min(100%, 19.875rem);
   }
   .home-release {
-    aspect-ratio: 318 / 600;
+    height: min(37.5rem, calc((100vw - 2.5rem) * 600 / 318));
   }
   .home-profile {
-    aspect-ratio: 318 / 676;
+    height: min(42.25rem, calc((100vw - 2.5rem) * 676 / 318));
   }
   .home-chart {
-    aspect-ratio: 350 / 295;
+    height: calc(100cqw * 295 / 350);
   }
   .home-chart [data-real-capture="audienceDesktop"] {
     display: none;

@@ -186,7 +186,12 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'phone-left',
         'profile'
       ),
-      approvedBinding(HOME_FEATURES, 'feature-layout', undefined, 'audience'),
+      approvedVariantBinding(
+        HOME_FEATURES,
+        'product-gallery',
+        'single-stage',
+        'audience'
+      ),
       approvedVariantBinding(HOME_FEATURES, 'cta', 'final-single-claim'),
     ],
     bindingEvidence: {

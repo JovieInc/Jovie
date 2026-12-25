@@ -22,7 +22,7 @@ then promotes). CI refuses `proven` without a reference route. (Charter's 11 +
 
 **Reference:** `/` (EVENT 2026-10-20: the homepage sells the artist profile;
 `/new` redirects here). **Audience:** general metadata, artist-profile body.
-**Sections:** hero → feature-split → feature-split → feature-layout → cta.
+**Sections:** hero → feature-split → feature-split → product-gallery → cta.
 
 The release page sits on the right and the profile sits on the left. Audience spans the page above the handle form.
 Permissioned logo proof is conditional and omitted by default.

@@ -29,6 +29,7 @@ vi.mock('next/image', () => ({
 }));
 
 import {
+  HomepageClaimForm,
   HomepageInviteClose,
   HomepageProfileChapter,
   HomepageReleasesChapter,
@@ -38,6 +39,19 @@ import {
 const COPY = HOMEPAGE_EDITORIAL_COPY;
 
 describe('HomepageEditorial chapters', () => {
+  it('keeps the typed handle in the standalone claim form submission', async () => {
+    const user = userEvent.setup();
+    render(<HomepageClaimForm />);
+    const form = screen.getByTestId<HTMLFormElement>('homepage-claim-entry');
+    const field = within(form).getByRole('textbox', {
+      name: COPY.claim.handleLabel,
+    });
+    await user.type(field, 'artist');
+    expect(new FormData(form).get('handle')).toBe('artist');
+    await user.clear(field);
+    expect(field).toHaveValue('');
+  });
+
   it('keys the shared-file sections to the stylesheet accent map', () => {
     const css = readFileSync(
       resolve(process.cwd(), 'components/homepage/v3/stage.css'),

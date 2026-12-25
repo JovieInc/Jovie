@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
+import { WaitlistRoleForm } from '@/components/features/waitlist/WaitlistRoleForm';
 import {
   HomepageClaimForm,
-  HomepageInviteClose,
   HomepageStoryHero,
 } from '@/components/homepage/HomepageEditorial';
 import { StageMotion } from '@/components/homepage/v3/StageMotion';
@@ -55,6 +55,7 @@ function Features() {
         </div>
       </MarketingFeatureBeside>
       <MarketingFeatureWide
+        section='product-gallery'
         owner={OWNER}
         headingId='home-audience'
         title={COPY.audience.headline}
@@ -75,7 +76,8 @@ function Features() {
 }
 
 function Claim() {
-  if (!isHomepageStartCtaEnabled()) return <HomepageInviteClose />;
+  const open = isHomepageStartCtaEnabled();
+  const copy = open ? COPY.claim : COPY.invite;
   return (
     <section
       className='hv3 home-claim marketing-feature-layout'
@@ -84,6 +86,7 @@ function Claim() {
       data-marketing-owner={OWNER}
       data-testid='marketing-section-cta'
       data-marketing-variant='final-single-claim'
+      data-accent='ion'
       data-pen-section='invite'
     >
       <MarketingFeatureHeroBackdrop picture='night-ferry' />
@@ -92,12 +95,25 @@ function Claim() {
           id='home-claim-title'
           className='marketing-feature-section-title text-balance'
         >
-          {COPY.claim.headline}
+          {copy.headline}
         </h2>
         <p className='marketing-feature-lede text-secondary-token'>
-          {COPY.claim.subhead}
+          {copy.subhead}
         </p>
-        <HomepageClaimForm />
+        {open ? (
+          <HomepageClaimForm />
+        ) : (
+          <div className='hv3-form'>
+            <WaitlistRoleForm
+              presentation='chips'
+              align='center'
+              headingLevel={2}
+              title={COPY.invite.headline}
+              roleLabel={COPY.invite.roleLabel}
+              submitLabel={COPY.invite.action}
+            />
+          </div>
+        )}
       </div>
     </section>
   );

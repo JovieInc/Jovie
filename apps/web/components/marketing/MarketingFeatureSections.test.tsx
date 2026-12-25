@@ -42,6 +42,27 @@ vi.mock('next/image', () => ({
 const owner = 'apps/web/components/marketing/MarketingFeatureSections.test.tsx';
 
 describe('MarketingFeatureSections', () => {
+  it.each([
+    [false, 'phone-right'],
+    [true, 'phone-left'],
+  ] as const)('binds the split layout with flip=%s to %s', (flip, variant) => {
+    render(
+      <MarketingFeatureBeside
+        section='feature-split'
+        flip={flip}
+        headingId='profile'
+        owner={owner}
+        title='One name. Found everywhere.'
+        support='Your latest release, your shows and your links, at one address.'
+      >
+        <p>Profile</p>
+      </MarketingFeatureBeside>
+    );
+    const section = screen.getByTestId('marketing-section-feature-split');
+    expect(section).toHaveAttribute('data-marketing-variant', variant);
+    expect(within(section).getByText('Profile')).toBeVisible();
+  });
+
   it('puts Beside words in columns 1 to 5 and the product in 6 to 12', () => {
     render(
       <MarketingFeatureBeside

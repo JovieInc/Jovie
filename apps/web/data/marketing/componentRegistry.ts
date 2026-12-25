@@ -370,6 +370,16 @@ const SECTION_RESOLUTIONS = {
     ),
     occurrenceProofs: [
       {
+        variantId: 'phone-left',
+        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
+        rootBinding: "headingId='home-profile'",
+      },
+      {
+        variantId: 'phone-right',
+        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
+        rootBinding: "headingId='home-releases'",
+      },
+      {
         variantId: 'phone-right',
         componentPath:
           'apps/web/components/marketing/artist-profile/ArtistProfileOpinionatedSection.tsx',
@@ -509,6 +519,11 @@ const SECTION_RESOLUTIONS = {
     ],
     occurrenceProofs: [
       {
+        variantId: 'final-single-claim',
+        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
+        rootBinding: "data-marketing-variant='final-single-claim'",
+      },
+      {
         variantId: 'plan-actions',
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
         rootBinding: "data-testid='marketing-section-cta'",
@@ -557,6 +572,11 @@ const SECTION_RESOLUTIONS = {
         MARKETING_PEN_CONTRACT_IDS.section.productGalleryReleaseRail,
     },
     occurrenceProofs: [
+      {
+        variantId: 'single-stage',
+        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
+        rootBinding: "headingId='home-audience'",
+      },
       {
         variantId: 'profile-grid',
         componentPath:

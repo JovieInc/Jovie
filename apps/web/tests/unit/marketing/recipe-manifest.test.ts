@@ -1479,7 +1479,7 @@ describe('current acquisition source inventory (JOV-4065)', () => {
       'left-none',
       'phone-right',
       'phone-left',
-      undefined,
+      'single-stage',
       'final-single-claim',
     ]);
   });

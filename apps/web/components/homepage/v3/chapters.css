@@ -166,6 +166,18 @@
   transform: translateX(-50%);
 }
 
+/* Widen the desktop light while fading inside the 1240px catalog. */
+@media (min-width: 80rem) {
+  .hv3-hero__light {
+    background: radial-gradient(
+      ellipse 80% 43.2% at 50% 50%,
+      var(--color-accent-blue),
+      color-mix(in srgb, var(--color-accent-blue) 25%, transparent) 54%,
+      transparent 66.6667%
+    );
+  }
+}
+
 .hv3-shot__mac,
 .hv3-shot__phone {
   position: absolute;

@@ -141,6 +141,7 @@ export function MarketingFeatureOverTime({
 }
 
 export interface MarketingFeatureWideProps {
+  readonly section?: 'feature-layout' | 'product-gallery';
   readonly headingId: string;
   readonly owner: string;
   readonly title: string;
@@ -150,6 +151,7 @@ export interface MarketingFeatureWideProps {
 
 /** Wide: words centred, one product under them. */
 export function MarketingFeatureWide({
+  section = 'feature-layout',
   headingId,
   owner,
   title,
@@ -162,8 +164,10 @@ export function MarketingFeatureWide({
       className='marketing-feature-layout marketing-feature-section'
       data-accent='ion'
       data-marketing-owner={owner}
-      data-marketing-variant='wide-under'
-      data-testid='marketing-section-feature-layout'
+      data-marketing-variant={
+        section === 'product-gallery' ? 'single-stage' : 'wide-under'
+      }
+      data-testid={`marketing-section-${section}`}
     >
       <div className='public-container marketing-feature-grid'>
         <div className='marketing-feature-wide__copy'>

@@ -175,7 +175,7 @@ export const MARKETING_RECIPES: readonly MarketingRecipe[] = [
       'hero',
       'feature-split',
       'feature-split',
-      'feature-layout',
+      'product-gallery',
       'cta',
     ],
     arc: [
@@ -193,7 +193,7 @@ export const MARKETING_RECIPES: readonly MarketingRecipe[] = [
       {
         beat: 'proof',
         feeling: HOME.audience.headline,
-        section: 'feature-layout',
+        section: 'product-gallery',
       },
       { beat: 'action', feeling: HOME.claim.headline, section: 'cta' },
     ],
