@@ -15,6 +15,7 @@ function run(overrides = {}) {
   const lines = [];
   const deps = {
     env,
+    setup: vi.fn(),
     lease: vi.fn(async action =>
       action === 'create'
         ? { email: EMAIL, leaseId: 'lease-1', releaseToken: TOKEN }
@@ -68,6 +69,7 @@ describe('inbox delivery proof', () => {
       env: { ...env, RESEND_RECEIVING_API_KEY: ' ' },
     });
     expect(await passed).toBe('unconfigured');
+    expect(deps.setup).toHaveBeenCalledWith('unconfigured');
     expect(lines).toEqual(['result: not set up yet']);
     expect(deps.lease).not.toHaveBeenCalled();
   });
@@ -130,6 +132,7 @@ describe('inbox delivery proof', () => {
     async (_, walk) => {
       const { lines, deps, passed } = run({ walk });
       expect(await passed).toBe(false);
+      expect(deps.setup).toHaveBeenCalledWith('leased');
       expect(deps.lease).toHaveBeenCalledTimes(1);
       expect(lines).toEqual([
         'result: failed',

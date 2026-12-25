@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
-import { E2E_DEFAULT_GEO_HEADERS } from './tests/e2e/utils/vercel-automation-headers';
+import {
+  E2E_DEFAULT_GEO_HEADERS,
+  syntheticTrafficHeaders,
+} from './tests/e2e/utils/vercel-automation-headers';
 
 /**
  * Inbox delivery proof (JOV-17790). Started only by
@@ -24,7 +27,10 @@ export default defineConfig({
       env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' },
     },
     video: 'off',
-    extraHTTPHeaders: E2E_DEFAULT_GEO_HEADERS,
+    extraHTTPHeaders: {
+      ...E2E_DEFAULT_GEO_HEADERS,
+      ...syntheticTrafficHeaders('https://jov.ie'),
+    },
     storageState: { cookies: [], origins: [] },
   },
 });

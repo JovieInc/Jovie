@@ -22,11 +22,20 @@ const WALK_LIMIT_MS = 5 * 60_000;
  *   env: Record<string, string | undefined>,
  *   lease: (action: string, body: object) => Promise<any>,
  *   walk: (email: string) => Promise<{ deliveryMs?: number, exitCode: number | null }>,
+ *   setup?: (state: 'unconfigured' | 'leased') => void,
  *   print: (line: string) => void, runId: string
  * }} deps
  */
-export async function runInboxDelivery({ env, lease, walk, print, runId }) {
+export async function runInboxDelivery({
+  env,
+  lease,
+  walk,
+  print,
+  runId,
+  setup,
+}) {
   if (!env.RESEND_RECEIVING_API_KEY?.trim()) {
+    setup?.('unconfigured');
     print('result: not set up yet');
     return 'unconfigured';
   }
@@ -49,6 +58,8 @@ export async function runInboxDelivery({ env, lease, walk, print, runId }) {
     print('result: blocked; lease failed');
     return false;
   }
+  // After leasing, the existing frequent job owns the single delivery repair.
+  setup?.('leased');
   let passed = false;
 
   try {
@@ -149,6 +160,10 @@ async function main() {
           body,
         }),
       walk: email => walkOnce(dir, email),
+      setup: state => {
+        if (process.env.GITHUB_OUTPUT)
+          appendFileSync(process.env.GITHUB_OUTPUT, `setup=${state}\n`);
+      },
       print: line => {
         process.stdout.write(`${line}\n`);
         if (process.env.GITHUB_STEP_SUMMARY)

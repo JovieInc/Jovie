@@ -25,6 +25,8 @@ on:
     types: [clock_prod_golden_path_cert]
   workflow_call:
     secrets:
+      LINEAR_API_KEY:
+        required: true
       DOPPLER_TOKEN_PRD:
         required: true
 
@@ -36,6 +38,8 @@ jobs:
     name: Emailed code signs up a new account
     if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' && contains(fromJSON('["push","repository_dispatch","workflow_run","workflow_dispatch"]'), github.event_name) }}
     runs-on: ubuntu-24.04
+    outputs:
+      setup: ${{ steps.signup.outputs.setup }}
     timeout-minutes: 15
     steps:
       - name: Report disabled setup
@@ -58,6 +62,7 @@ jobs:
         uses: ./.github/actions/setup-doppler
 
       - name: Sign up once with an emailed code
+        id: signup
         if: ${{ vars.INBOX_DELIVERY_ENABLED == 'true' }}
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
@@ -67,3 +72,22 @@ jobs:
           doppler run --project jovie-web --config prd \
             --only-secrets=CRON_SECRET,RESEND_RECEIVING_API_KEY --no-exit-on-missing-only-secrets --no-fallback -- env -u DOPPLER_TOKEN \
               node scripts/golden-path-walk/run-inbox-delivery.mjs
+
+  report-setup:
+    # Once leased, a failed delivery belongs only to the shared server repair.
+    name: Report inbox runner setup
+    needs: proof
+    if: ${{ always() && github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' && vars.INBOX_DELIVERY_ENABLED == 'true' && needs.proof.outputs.setup != 'unconfigured' && (needs.proof.result == 'success' || (needs.proof.result == 'failure' && needs.proof.outputs.setup != 'leased')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          fingerprint: inbox-delivery-runner-setup
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

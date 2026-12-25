@@ -944,6 +944,7 @@ jobs:
     if: ${{ always() && needs.production-release.result == 'success' && needs.production-release.outputs.released == 'true' }}
     uses: ./.github/workflows/inbox-delivery-proof.yml
     secrets:
+      LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
       DOPPLER_TOKEN_PRD: ${{ secrets.DOPPLER_TOKEN_PRD }}
   production-public-profile-alias-gate:
     name: Production public-profile alias usable-result gate
