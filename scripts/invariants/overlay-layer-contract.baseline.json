@@ -10,7 +10,7 @@
     "packages/ui"
   ],
   "localStackingMax": 30,
-  "totalFindings": 68,
+  "totalFindings": 67,
   "files": {
     "apps/web/app/exp/component-checker/ComponentCheckerClient.tsx": {
       "z-50": 1
@@ -122,9 +122,6 @@
     },
     "apps/web/components/shell/ContextMenuOverlay.tsx": {
       "z-[110]": 1
-    },
-    "apps/web/components/shell/HeaderSearchSurface.tsx": {
-      "z-50": 1
     },
     "apps/web/components/shell/JovieOverlay.tsx": {
       "z-40": 1,

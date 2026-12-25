@@ -117,13 +117,6 @@ jobs:
           node scripts/vercel-log-errors.mjs --state log-state.json --since 1h > log-report.json
           echo "items=$(jq -r .itemCount log-report.json)" >> "$GITHUB_OUTPUT"
 
-      - name: Save log signature state
-        if: always()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: log-state.json
-          key: spend-guard-log-state-${{ github.run_id }}
-
       - name: Notify Slack on a spend alert
         id: notify
         if: ${{ !cancelled() && steps.spend.outputs.alert == 'true' }}
@@ -245,6 +238,14 @@ jobs:
             export REMEDIATION_FINGERPRINT REMEDIATION_DETAIL
             node scripts/remediation-signal-intake.mjs || true
           done
+          node scripts/deliver-cron-alerts.mjs
+
+      - name: Save log signature state
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: log-state.json
+          key: spend-guard-log-state-${{ github.run_id }}
 
       - name: Upload reports and audit trail
         if: always()

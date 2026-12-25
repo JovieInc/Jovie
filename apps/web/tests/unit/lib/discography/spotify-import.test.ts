@@ -135,7 +135,7 @@ vi.mock('@/lib/discography/artist-queries', () => ({
 }));
 
 vi.mock('@/lib/discography/discovery', () => ({
-  discoverLinksForRelease: vi.fn().mockResolvedValue(undefined),
+  prepareCatalogDiscovery: async (rows: unknown[]) => rows.map(() => vi.fn()),
 }));
 
 vi.mock('@/lib/discography/collaborator-profile-reconciliation', () => ({

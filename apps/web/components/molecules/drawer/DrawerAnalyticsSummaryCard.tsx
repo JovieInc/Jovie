@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { DrawerInlineNote } from './DrawerInlineNote';
 import { DrawerSurfaceCard } from './DrawerSurfaceCard';
 
 export interface DrawerAnalyticsSummaryMetric {
@@ -80,16 +81,16 @@ function LoadingMetricTile() {
 function DrawerAnalyticsSummaryBody({
   state,
   metrics,
-  emptyMessage,
-  errorMessage,
+  note,
+  flat,
   gridClassName,
   loadingMetricKeys,
   stableLayout,
 }: Readonly<{
   state: DrawerAnalyticsSummaryCardProps['state'];
   metrics: readonly DrawerAnalyticsSummaryMetric[];
-  emptyMessage?: string;
-  errorMessage: string;
+  note?: string;
+  flat: boolean;
   gridClassName: string;
   loadingMetricKeys: readonly string[];
   stableLayout: boolean;
@@ -107,17 +108,7 @@ function DrawerAnalyticsSummaryBody({
     );
   }
 
-  if (state === 'error') {
-    return (
-      <div className='flex min-h-18 items-center'>
-        <p className='text-xs leading-[18px] tracking-wide text-secondary-token'>
-          {errorMessage}
-        </p>
-      </div>
-    );
-  }
-
-  if (metrics.length > 0) {
+  if (state === 'ready' && metrics.length > 0) {
     return (
       <div className={cn('grid gap-2.5', gridClassName)}>
         {metrics.map(metric => (
@@ -127,11 +118,12 @@ function DrawerAnalyticsSummaryBody({
     );
   }
 
-  if (emptyMessage) {
+  if (note) {
+    if (flat) return <DrawerInlineNote message={note} inset='flush' />;
     return (
       <div className='flex min-h-18 items-center'>
         <p className='text-xs leading-[18px] tracking-wide text-secondary-token'>
-          {emptyMessage}
+          {note}
         </p>
       </div>
     );
@@ -142,10 +134,12 @@ function DrawerAnalyticsSummaryBody({
 
 function DrawerAnalyticsSummaryFooter({
   footer,
+  flat,
   reserveFooterSlot,
   testId,
 }: Readonly<{
   footer?: ReactNode;
+  flat: boolean;
   reserveFooterSlot: boolean;
   testId?: string;
 }>) {
@@ -158,7 +152,7 @@ function DrawerAnalyticsSummaryFooter({
       aria-hidden={footer ? undefined : true}
       data-testid={testId ? `${testId}-footer` : undefined}
       className={cn(
-        'px-3 pb-3',
+        !flat && 'px-3 pb-3',
         reserveFooterSlot && STABLE_ANALYTICS_FOOTER_CLASSNAME,
         !footer && 'invisible'
       )}
@@ -181,6 +175,13 @@ export function DrawerAnalyticsSummaryCard({
   reserveFooterSlot = false,
   metricSlotCount,
 }: Readonly<DrawerAnalyticsSummaryCardProps>) {
+  const flat = variant === 'flat';
+  const note =
+    state === 'error'
+      ? errorMessage
+      : state === 'ready' && !metrics.length
+        ? emptyMessage
+        : undefined;
   const tileCount =
     metricSlotCount ?? (metrics.length > 0 ? metrics.length : 2);
   const gridClassName = tileCount === 1 ? 'grid-cols-1' : 'grid-cols-2';
@@ -206,16 +207,17 @@ export function DrawerAnalyticsSummaryCard({
         <div
           data-testid={testId ? `${testId}-body` : undefined}
           className={cn(
-            'space-y-3 px-3 py-3',
-            stableLayout && STABLE_ANALYTICS_BODY_CLASSNAME
+            'space-y-3',
+            !flat && 'p-3',
+            stableLayout && !(flat && note) && STABLE_ANALYTICS_BODY_CLASSNAME
           )}
         >
           <DrawerAnalyticsSummaryBody
             state={state}
             metrics={metrics}
-            emptyMessage={emptyMessage}
-            errorMessage={errorMessage}
-            gridClassName={gridClassName}
+            note={note}
+            flat={flat}
+            gridClassName={cn(gridClassName, flat && '[&>*]:px-0')}
             loadingMetricKeys={loadingMetricKeys}
             stableLayout={stableLayout}
           />
@@ -223,7 +225,8 @@ export function DrawerAnalyticsSummaryCard({
 
         <DrawerAnalyticsSummaryFooter
           footer={footer}
-          reserveFooterSlot={reserveFooterSlot}
+          flat={flat}
+          reserveFooterSlot={!flat && reserveFooterSlot}
           testId={testId}
         />
       </div>

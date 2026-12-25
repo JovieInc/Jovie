@@ -42,6 +42,10 @@ describe('ReleaseSmartLinkAnalytics', () => {
     );
 
     const control = screen.getByTestId('release-smart-link-control');
+    const link = control.querySelector('span[title]');
+    expect(link).toHaveClass('font-sans');
+    expect(link).not.toHaveClass('font-mono');
+    expect(link?.parentElement).toHaveClass('border-0', 'px-0');
     expect(control).toHaveTextContent(profileHost);
     expect(control).toHaveTextContent('artist/night-ferry');
     expect(control.textContent ?? '').not.toMatch(/localhost|127\.0\.0\.1/u);

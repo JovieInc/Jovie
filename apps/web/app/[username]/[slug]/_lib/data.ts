@@ -1,14 +1,6 @@
 /** Shared Data Access for Smart Link Pages (`/{username}/{slug}` and `/sounds`). */
 
-import {
-  and,
-  sql as drizzleSql,
-  eq,
-  gt,
-  isNotNull,
-  isNull,
-  or,
-} from 'drizzle-orm';
+import { and, sql as drizzleSql, eq, isNotNull, isNull } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { sanitizeCacheTags } from '@/lib/cache/tags';
@@ -27,6 +19,7 @@ import {
   recordingArtists,
   releaseArtists,
 } from '@/lib/db/schema/content';
+import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { promoDownloads } from '@/lib/db/schema/promo-downloads';
 import {
@@ -914,41 +907,40 @@ function rehydrateContent(
   };
 }
 
-/**
- * Soft presence check for a genuinely upcoming release: a non-deleted row that
- * is not public-eligible yet AND has a future release or reveal date. Used to
- * convert 404s into alerts opt-in (JOV-3682). Orphans (drafts, past-dated rows
- * that never became eligible, stale duplicates) resolve to null so the route
- * returns a real 404 instead of a misleading "Coming soon" page. Does not leak
- * draft status beyond title + existence; deleted rows resolve to null.
- */
+// Only an explicit Public setting may disclose existence. Never select
+// unreleased titles for the placeholder, including metadata and alias probes.
 export async function getUnpublishedReleasePresence(
   creatorProfileId: string,
   slug: string,
   options: { readonly onError?: 'return-null' | 'throw' } = {}
-): Promise<{ readonly title: string } | null> {
+) {
   try {
     const [row] = await db
-      .select({
-        title: discogReleases.title,
-        status: discogReleases.status,
-      })
+      .select({ id: discogReleases.id })
       .from(discogReleases)
+      .innerJoin(
+        libraryAssetApprovalStatuses,
+        and(
+          eq(
+            libraryAssetApprovalStatuses.creatorProfileId,
+            discogReleases.creatorProfileId
+          ),
+          eq(
+            libraryAssetApprovalStatuses.assetId,
+            drizzleSql`${discogReleases.id}::text`
+          ),
+          eq(libraryAssetApprovalStatuses.profileVisibility, 'visible')
+        )
+      )
       .where(
         and(
           eq(discogReleases.creatorProfileId, creatorProfileId),
           eq(discogReleases.slug, slug),
-          isNull(discogReleases.deletedAt),
-          or(
-            gt(discogReleases.releaseDate, drizzleSql`NOW()`),
-            gt(discogReleases.revealDate, drizzleSql`NOW()`)
-          )
+          isNull(discogReleases.deletedAt)
         )
       )
       .limit(1);
-
-    if (!row) return null;
-    return { title: row.title };
+    return row ? { title: '' } : null;
   } catch (error) {
     logger.error(
       'Failed unpublished release presence check',

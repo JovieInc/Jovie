@@ -554,10 +554,9 @@ test.describe('desktop header shares the traffic-light row', () => {
       if (width > 1024) {
         await toggle.click();
         await expect(toggle).toHaveAttribute('aria-label', 'Expand sidebar');
-        // Icon-collapsible rail keeps a 52px mount (--sidebar-width-icon).
         await expect(page.locator('[data-app-shell-sidebar-mount]')).toHaveCSS(
           'width',
-          '52px'
+          '0px'
         );
         await assertGeometry();
         // The keyboard shortcut changes the sidebar exactly once.
@@ -579,7 +578,7 @@ test.describe('desktop header shares the traffic-light row', () => {
 });
 
 test.describe('central runtime notifications', () => {
-  test('desktop update stays pending and is actionable in Inbox', async ({
+  test('desktop update stays pending and is actionable only in the sidebar', async ({
     page,
   }) => {
     await installDesktopUpdateFixture(page);
@@ -593,9 +592,9 @@ test.describe('central runtime notifications', () => {
       .toBe('function');
     await fireDesktopUpdate(page, 'available');
     await expect(
-      page.getByRole('button', { name: 'Downloading Jovie Update…' })
+      page.getByRole('button', { name: 'Download update' })
     ).toBeDisabled();
-    // The update is announced by the shell pill, never on the Home bell.
+    await expect(page.getByTestId('runtime-update-pill')).toHaveCount(0);
     // Scope to the Home nav row — the rail bell also carries
     // data-navigation-item-id="home" with a qualified accessible name.
     await expect(
@@ -608,10 +607,11 @@ test.describe('central runtime notifications', () => {
     ).toHaveCount(0);
     await fireDesktopUpdate(page, 'downloaded');
     await expect(
-      page.getByRole('button', { name: 'Restart Jovie To Update' })
+      page.getByRole('button', { name: 'Restart to update' })
     ).toBeEnabled();
+    await expect(page.getByTestId('runtime-update-pill')).toHaveCount(0);
     expect(await desktopUpdateInstalls(page)).toBe(0);
-    await page.getByRole('button', { name: 'Restart Jovie To Update' }).click();
+    await page.getByRole('button', { name: 'Restart to update' }).click();
     expect(await desktopUpdateInstalls(page)).toBe(1);
   });
 });

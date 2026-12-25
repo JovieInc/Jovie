@@ -521,17 +521,12 @@ export const ReleaseProviderMatrix = memo(function ReleaseProviderMatrix({
   );
 
   const isSmartLinkLocked = useCallback(
-    (releaseId: string) => {
-      if (!unlockedIds) return false; // unlimited plan
-      return !unlockedIds.has(releaseId);
-    },
+    (id: string) => unlockedIds !== null && !unlockedIds.has(id),
     [unlockedIds]
   );
 
   const getSmartLinkLockReason = useCallback(
-    (releaseId: string): 'scheduled' | 'cap' | null => {
-      return lockReasons.get(releaseId) ?? null;
-    },
+    (id: string) => lockReasons.get(id) ?? null,
     [lockReasons]
   );
 
@@ -870,6 +865,10 @@ export const ReleaseProviderMatrix = memo(function ReleaseProviderMatrix({
         >
           <TrackSidebar
             track={editingTrack}
+            futureAccessBlocked={
+              !!editingTrack &&
+              getSmartLinkLockReason(editingTrack.releaseId) === 'scheduled'
+            }
             isOpen={isTrackSidebarOpen}
             width={RELEASE_DETAIL_PANEL_WIDTH}
             onClose={closeTrackDrawer}
@@ -970,6 +969,7 @@ export const ReleaseProviderMatrix = memo(function ReleaseProviderMatrix({
     );
   }, [
     isReleaseSidebarOpen,
+    getSmartLinkLockReason,
     isTrackSidebarOpen,
     addReleaseOpen,
     editingRelease,
