@@ -1,5 +1,6 @@
 import '@/styles/system-b-app.css';
 import {
+  CommonDropdown,
   Select,
   SelectContent,
   SelectItem,
@@ -39,11 +40,16 @@ const meta = {
   title: 'Verification/MenuFamily',
   parameters: { layout: 'fullscreen', themes: { themeOverride: 'dark' } },
   decorators: [
-    Story => (
-      <Shell>
-        <Story />
-      </Shell>
-    ),
+    (Story, context) =>
+      context.parameters.themes?.themeOverride === 'light' ? (
+        <div className='min-h-screen bg-surface-1 p-6 text-primary-token'>
+          <Story />
+        </div>
+      ) : (
+        <Shell>
+          <Story />
+        </Shell>
+      ),
   ],
 } satisfies Meta;
 
@@ -205,6 +211,49 @@ export const Display: Story = {
       onViewModeChange={noop}
       groupingEnabled
       onGroupingToggle={noop}
+    />
+  ),
+};
+
+export const LightSelect: Story = {
+  ...FormSelect,
+  parameters: { themes: { themeOverride: 'light' } },
+};
+
+export const ActionShortcuts: Story = {
+  render: () => (
+    <CommonDropdown
+      variant='dropdown'
+      align='start'
+      trigger={<button type='button'>Open Menu</button>}
+      items={[
+        {
+          type: 'action',
+          id: 'edit',
+          label: 'Edit Details',
+          icon: Pencil,
+          shortcut: '⌘E',
+          onClick: noop,
+        },
+        {
+          type: 'action',
+          id: 'copy',
+          label: 'Copy Link',
+          icon: Copy,
+          shortcut: '⌘C',
+          onClick: noop,
+        },
+        { type: 'separator', id: 'divider' },
+        {
+          type: 'action',
+          id: 'delete',
+          label: 'Delete',
+          icon: Trash2,
+          shortcut: '⌘⌫',
+          variant: 'destructive',
+          onClick: noop,
+        },
+      ]}
     />
   ),
 };

@@ -18,6 +18,8 @@ describe('SearchableContent', () => {
     const input = screen.getByRole('textbox', { name: 'Search artists' });
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
 
+    expect(input).toHaveClass('ps-8.5', 'pe-7');
+    expect(input.previousElementSibling).toHaveClass('start-2.5', 'size-4');
     expect(onClear).toHaveBeenCalledOnce();
     expect(input).toHaveFocus();
   });

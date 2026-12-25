@@ -20,12 +20,17 @@ export const MENUS: readonly { story: string; opener: Opener }[] = [
   { story: 'chat-thread', opener: 'contextmenu' },
   { story: 'genres', opener: 'click' },
   { story: 'display', opener: 'click' },
+  { story: 'light-select', opener: 'click' },
+  { story: 'action-shortcuts', opener: 'click' },
 ];
 
 async function openMenu(page: Page, story: string, opener: Opener) {
   await page.addInitScript(
     ({ key, value }) => globalThis.localStorage.setItem(key, value),
-    { key: STORYBOOK_THEME_STORAGE_KEY, value: 'dark' }
+    {
+      key: STORYBOOK_THEME_STORAGE_KEY,
+      value: story === 'light-select' ? 'light' : 'dark',
+    }
   );
   await page.goto(
     `/iframe.html?id=verification-menufamily--${story}&viewMode=story`,
@@ -54,7 +59,12 @@ async function openMenu(page: Page, story: string, opener: Opener) {
   return { menu, rows };
 }
 
-export async function verifyMenu(page: Page, story: string, opener: Opener) {
+export async function verifyMenu(
+  page: Page,
+  story: string,
+  opener: Opener,
+  capture?: () => Promise<void>
+) {
   const { menu, rows } = await openMenu(page, story, opener);
   await expect(menu).toHaveCSS('border-radius', '16px');
   await expect(menu).toHaveCSS('padding', '4px');
@@ -66,4 +76,60 @@ export async function verifyMenu(page: Page, story: string, opener: Opener) {
   );
   expect(geometry.length).toBeGreaterThan(0);
   expect(geometry).toEqual(geometry.map(() => [32, '12px']));
+  await capture?.();
+
+  // Use the resolved surface foreground so this also exercises light mode.
+  const primary = await menu.evaluate(el => getComputedStyle(el).color);
+  const checked = menu.locator(
+    '[data-state=checked][role=option], [data-selected=true], [role=menuitemradio][aria-checked=true]'
+  );
+  if (
+    ['genres', 'form-select', 'light-select', 'toolbar-select'].includes(story)
+  ) {
+    await expect(checked.first()).toHaveCSS('color', primary);
+    await expect(checked.first().locator('svg').last()).toHaveCSS(
+      'color',
+      primary
+    );
+  }
+  if (story === 'genres') {
+    const search = menu.getByRole('textbox');
+    const field = await search.evaluate(input => {
+      const icon = input.previousElementSibling!.getBoundingClientRect();
+      const start =
+        input.getBoundingClientRect().left +
+        Number.parseFloat(getComputedStyle(input).paddingLeft);
+      return [icon.width, start - icon.right];
+    });
+    expect(field).toEqual([16, 8]);
+  }
+  if (story === 'action-shortcuts') {
+    const end = await rows
+      .first()
+      .evaluate(
+        row =>
+          row.getBoundingClientRect().right -
+          row.querySelector('kbd')!.getBoundingClientRect().right
+      );
+    expect(end).toBe(10);
+  }
+  if (story === 'row-actions') {
+    await page.keyboard.press('ArrowDown');
+    await expect(rows.first()).toBeFocused();
+    await expect(rows.first()).toHaveCSS('color', primary);
+    await expect(rows.first().locator('svg')).toHaveCSS('color', primary);
+    const danger = rows.last();
+    const red = await danger.evaluate(el => getComputedStyle(el).color);
+    expect(red).not.toBe(primary);
+    await danger.hover();
+    await expect(danger).toHaveCSS('color', red);
+    await expect(danger.locator('svg')).toHaveCSS('color', red);
+  }
+  const hovered = rows.nth(
+    story === 'display' || story === 'chat-thread' ? 0 : 1
+  );
+  await hovered.hover();
+  await expect(hovered).toHaveCSS('color', primary);
+  if (story === 'row-actions')
+    await expect(hovered.locator('svg')).toHaveCSS('color', primary);
 }

@@ -5,7 +5,9 @@ import {
   HostDrawnInput,
   MENU_CHECK_SLOT,
   MENU_ITEM_BASE,
+  MENU_SEARCH_FIELD_BASE,
   MENU_SEARCH_HEADER_BASE,
+  MENU_SEARCH_PREFIX_BASE,
   PlainButton,
   Popover,
   PopoverContent,
@@ -37,6 +39,8 @@ const GenreOption = memo(function GenreOption({
       type='button'
       onClick={handleClick}
       className={cn(MENU_ITEM_BASE, 'w-full')}
+      data-selected={isSelected ? 'true' : undefined}
+      aria-pressed={isSelected}
       data-testid='genre-picker-option'
     >
       <span className='flex-1 text-left capitalize'>{genre}</span>
@@ -113,8 +117,13 @@ export function GenrePicker({
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent align='start' sideOffset={4} className='w-56'>
         <div className={cn('genre-picker-search', MENU_SEARCH_HEADER_BASE)}>
-          <CompositeField shape='md' size='sm' surface='none'>
-            <Search className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
+          <CompositeField
+            shape='md'
+            size='sm'
+            surface='none'
+            className={MENU_SEARCH_FIELD_BASE}
+          >
+            <Search className={MENU_SEARCH_PREFIX_BASE} />
             <HostDrawnInput
               ref={searchRef}
               type='text'

@@ -21,7 +21,10 @@ import {
   HostDrawnInput,
   MENU_CHECK_SLOT,
   MENU_ITEM_BASE,
+  MENU_ITEM_DESTRUCTIVE,
   MENU_LABEL_BASE,
+  MENU_SEARCH_FIELD_BASE,
+  MENU_SEARCH_PREFIX_BASE,
   MENU_SEPARATOR_BASE,
   PlainButton,
 } from '@jovie/ui';
@@ -126,7 +129,7 @@ const SUB_CONTENT_CLASSES = cn(
 
 const ROW_BASE = cn(MENU_ITEM_BASE, 'system-b-shell-dropdown-row');
 
-const ROW_DANGER = cn('system-b-shell-dropdown-row-danger');
+const ROW_DANGER = MENU_ITEM_DESTRUCTIVE;
 
 const ICON_CLASSES = 'system-b-shell-dropdown-icon';
 
@@ -365,8 +368,13 @@ function FilterInput({
 }: FilterInputProps) {
   return (
     <div className='system-b-shell-dropdown-filter'>
-      <CompositeField shape='md' size='sm' surface='shell'>
-        <Search className='h-3 w-3 text-tertiary-token' strokeWidth={2.25} />
+      <CompositeField
+        shape='md'
+        size='sm'
+        surface='shell'
+        className={MENU_SEARCH_FIELD_BASE}
+      >
+        <Search className={MENU_SEARCH_PREFIX_BASE} strokeWidth={2.25} />
         <HostDrawnInput
           ref={inputRef}
           value={value}

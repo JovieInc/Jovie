@@ -336,7 +336,9 @@ describe('CommonDropdown', () => {
         },
       ];
       render(<CommonDropdown items={items} open={true} />);
-      expect(screen.getByText('⌘C').tagName).toBe('KBD');
+      const shortcut = screen.getByText('⌘C');
+      expect(shortcut.tagName).toBe('KBD');
+      expect(shortcut.nextElementSibling).toBeNull();
     });
 
     it('renders disabled items', () => {
@@ -366,6 +368,13 @@ describe('CommonDropdown', () => {
           onClick: vi.fn(),
           selected: true,
         },
+        {
+          type: 'action',
+          label: 'Other',
+          id: 'other',
+          shortcut: '⌘U',
+          onClick: vi.fn(),
+        },
       ];
       render(<CommonDropdown items={items} open={true} />);
 
@@ -374,6 +383,10 @@ describe('CommonDropdown', () => {
         .closest('[role="menuitem"]');
 
       expect(item).toHaveAttribute('data-selected', 'true');
+      expect(screen.getByText('⌘U').nextElementSibling).toHaveAttribute(
+        'data-slot',
+        'menu-check'
+      );
       expect(
         item?.querySelector('span.ms-auto .lucide-check')
       ).toBeInTheDocument();

@@ -160,9 +160,23 @@ describe('dropdown-styles', () => {
       expect(MENU_ITEM_BASE).toContain(OVERLAY_ITEM_FOCUS);
       expect(MENU_ITEM_BASE).toContain('data-[highlighted]:bg-surface-hover');
       expect(MENU_ITEM_BASE).toContain('data-[disabled]:opacity-50');
-      expect(MENU_ITEM_BASE).not.toMatch(/checked|selected|ring-[1-9]/);
+      expect(MENU_ITEM_BASE).not.toMatch(
+        /(?:checked|selected)[^ ]*:(?:bg-|font-)|ring-[1-9]/
+      );
+      for (const state of ['hover', 'focus-visible', 'data-[highlighted]']) {
+        expect(MENU_ITEM_BASE).toContain(`${state}:text-primary-token`);
+        expect(MENU_ITEM_BASE).toContain(`${state}:[&_svg]:text-primary-token`);
+      }
+      for (const state of [
+        'data-[state=checked]',
+        'data-selected',
+        'aria-selected',
+      ]) {
+        expect(MENU_ITEM_BASE).toContain(`${state}:text-primary-token`);
+      }
       expect(MENU_CHECK_SLOT).toContain('ms-auto');
-      expect(MENU_CHECK_SLOT).toContain('text-white');
+      expect(MENU_CHECK_SLOT).toContain('[&_svg]:text-primary-token!');
+      expect(MENU_CHECK_SLOT).not.toContain('text-white');
       expect(MENU_ITEM_DESTRUCTIVE).toContain('text-error');
       expect(MENU_ITEM_DESTRUCTIVE).not.toContain('bg-');
     });

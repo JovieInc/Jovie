@@ -211,7 +211,8 @@ export const selectContentClasses = [
 /**
  * Destructive variant for menu items (delete, remove actions)
  */
-export const MENU_ITEM_DESTRUCTIVE = 'text-error-text [&_svg]:text-error-text';
+export const MENU_ITEM_DESTRUCTIVE =
+  'text-error-text! [&_svg]:text-error-text!';
 
 /** Legacy combobox focus, independent of menu selection. */
 export const MENU_ITEM_SELECTED = 'bg-surface-hover text-primary-token';
@@ -219,12 +220,15 @@ export const MENU_ITEM_SELECTED = 'bg-surface-hover text-primary-token';
 export const MENU_ITEM_BASE =
   `relative flex min-h-8 cursor-default select-none items-center gap-2 ${OVERLAY_ITEM_RADIUS} px-2.5 py-1.5 text-xs font-normal leading-5 outline-none ` +
   'text-secondary-token hover:bg-surface-hover data-[highlighted]:bg-surface-hover ' +
+  'hover:text-primary-token data-[highlighted]:text-primary-token focus-visible:text-primary-token ' +
+  'hover:[&_svg]:text-primary-token data-[highlighted]:[&_svg]:text-primary-token focus-visible:[&_svg]:text-primary-token ' +
+  'data-[state=checked]:text-primary-token data-selected:text-primary-token aria-selected:text-primary-token ' +
   `${MENU_ITEM_DISABLED_STATE} ${OVERLAY_ITEM_FOCUS} ` +
   '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-tertiary-token';
 
 /** Reserve the same space on unchecked rows so shortcuts and counts line up. */
 export const MENU_CHECK_SLOT =
-  'ms-auto flex size-4 shrink-0 items-center justify-center [&_svg]:text-white!';
+  'ms-auto flex size-4 shrink-0 items-center justify-center [&_svg]:text-primary-token!';
 
 // LABEL, SEPARATOR, AND SHORTCUT STYLES
 // ============================================================================
@@ -278,11 +282,15 @@ export const MENU_SCROLL_BODY_CONTENT = 'flex flex-col overflow-y-hidden';
 export const MENU_SEARCH_HEADER_BASE =
   '[&_.composite-field]:ring-0! [&_.composite-field]:ring-offset-0! after:block after:mx-2.5 after:my-1 after:h-px after:bg-linear-to-r after:from-transparent after:via-(--color-border-default) after:to-transparent';
 
+// Composite fields lay out the same 10px inset, 16px icon and 8px gap in flow.
+export const MENU_SEARCH_FIELD_BASE = 'h-8 gap-2 px-2.5';
+export const MENU_SEARCH_PREFIX_BASE = 'size-4 shrink-0 text-tertiary-token';
+
 export const MENU_SEARCH_ICON_BASE =
-  'pointer-events-none absolute inset-y-0 start-2.5 my-auto h-3.5 w-3.5 text-tertiary-token';
+  'pointer-events-none absolute inset-y-0 start-2.5 my-auto size-4 text-tertiary-token';
 
 export const MENU_SEARCH_INPUT_BASE =
-  'h-8 w-full border-0 bg-transparent ps-7 pe-7 text-xs text-primary-token placeholder:text-tertiary-token focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0';
+  'h-8 w-full border-0 bg-transparent ps-8.5 pe-7 text-xs text-primary-token placeholder:text-tertiary-token focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0';
 
 export const MENU_SEARCH_CLEAR_BUTTON_BASE =
   'absolute inset-y-0 end-1.5 my-auto inline-flex h-6 w-6 items-center justify-center rounded-full text-tertiary-token transition-colors duration-fast ease-interactive hover:bg-surface-2 hover:text-primary-token focus-visible:outline-none focus-visible:bg-surface-2 focus-visible:ring-1 focus-visible:ring-focus/35';

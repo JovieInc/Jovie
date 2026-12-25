@@ -55,6 +55,8 @@ describe('ShellDropdown', () => {
     expect(
       filter.closest('[data-component="composite-field"]')
     ).toHaveAttribute('data-surface', 'shell');
+    expect(filter.parentElement).toHaveClass('px-2.5', 'gap-2');
+    expect(filter.previousElementSibling).toHaveClass('size-4');
     fireEvent.change(filter, { target: { value: 'spot' } });
     fireEvent.click(screen.getByRole('button', { name: 'Clear Filter' }));
     expect(filter).toHaveValue('');

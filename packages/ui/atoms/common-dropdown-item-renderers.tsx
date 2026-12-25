@@ -229,9 +229,11 @@ export function renderActionItem(
               <kbd className={MENU_SHORTCUT_BASE}>{item.shortcut}</kbd>
             ) : null}
             {renderIcon(item.iconAfter, 'h-4 w-4')}
-            <span className={MENU_CHECK_SLOT}>
-              {isSelected ? <Check aria-hidden='true' /> : null}
-            </span>
+            {context.reserveCheck || isSelected ? (
+              <span data-slot='menu-check' className={MENU_CHECK_SLOT}>
+                {isSelected ? <Check aria-hidden='true' /> : null}
+              </span>
+            ) : null}
           </span>
         </>
       )}

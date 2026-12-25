@@ -32,6 +32,7 @@ import {
   flattenMenuItems,
   getContentStyle,
   MENU_MAX_SUBMENU_DEPTH,
+  menuHasSelection,
   menuNeedsSearch,
   menuSubmenuDepth,
 } from './common-dropdown-utils';
@@ -157,13 +158,14 @@ export function CommonDropdown(props: CommonDropdownProps) {
       const context: MenuRenderContext = {
         kind,
         itemBase: MENU_ITEM_BASE,
+        reserveCheck: menuHasSelection(menuItems),
         disablePortal,
         portalProps,
       };
 
       return itemsToRender.map(item => renderItem(item, context));
     },
-    [disablePortal, portalProps]
+    [disablePortal, portalProps, menuItems]
   );
 
   if (variant === 'context') {

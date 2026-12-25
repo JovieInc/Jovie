@@ -42,11 +42,16 @@ import {
   isSeparator,
   isSubmenu,
 } from './common-dropdown-types';
-import { filterItems, menuNeedsSearch } from './common-dropdown-utils';
+import {
+  filterItems,
+  menuHasSelection,
+  menuNeedsSearch,
+} from './common-dropdown-utils';
 
 export type MenuPrimitiveKind = 'dropdown' | 'context';
 
 export interface MenuRenderContext {
+  readonly reserveCheck?: boolean;
   readonly kind: MenuPrimitiveKind;
   readonly itemBase: string;
   readonly disablePortal: boolean;
@@ -314,6 +319,10 @@ function CommonDropdownSubmenuRenderer({
   readonly item: CommonDropdownSubmenu;
   readonly context: MenuRenderContext;
 }) {
+  const submenuContext = {
+    ...context,
+    reserveCheck: menuHasSelection(item.items),
+  };
   const searchable = item.searchable || menuNeedsSearch(item.items);
   const submenuGroup = React.useContext(SubmenuGroupContext);
   const [localOpen, setLocalOpen] = React.useState(false);
@@ -425,7 +434,7 @@ function CommonDropdownSubmenuRenderer({
         items: filteredItems,
         emptyMessage: item.emptyMessage ?? 'No items found',
         renderItems: itemsToRender =>
-          itemsToRender.map(child => renderItem(child, context)),
+          itemsToRender.map(child => renderItem(child, submenuContext)),
       })}
     </SubContent>
   );

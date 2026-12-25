@@ -153,6 +153,8 @@ describe('GenrePicker', () => {
     await user.click(screen.getByText('Edit genres'));
     const search = screen.getByPlaceholderText('Search genres…');
     expect(search.getAttribute('data-host-drawn')).toBe('');
+    expect(search.parentElement).toHaveClass('px-2.5', 'gap-2');
+    expect(search.previousElementSibling).toHaveClass('size-4');
     const option = screen.getAllByTestId('genre-picker-option')[0];
     expect(option?.getAttribute('data-slot')).toBe('plain-button');
   });
