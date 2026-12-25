@@ -312,7 +312,6 @@ export function PublicShareMenu({
   return (
     <CommonDropdown
       variant='dropdown'
-      size='compact'
       items={desktopItems}
       trigger={resolvedTrigger}
       align={align}

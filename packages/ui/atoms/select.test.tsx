@@ -125,7 +125,10 @@ describe('Select', () => {
 
       const option = screen.getByRole('option', { name: 'Apple' });
       expect(option).toHaveAttribute('data-state', 'checked');
-      expect(option).toHaveClass('data-[state=checked]:bg-surface-hover');
+      expect(option).not.toHaveClass('data-[state=checked]:bg-surface-hover');
+      expect(
+        option.lastElementChild?.querySelector('svg.lucide-check')
+      ).toBeInTheDocument();
     });
   });
 
@@ -270,7 +273,7 @@ describe('Select', () => {
       );
       const option = screen.getByRole('option', { name: 'Test' });
       expect(option.className).toContain('min-h-8');
-      expect(option.className).toContain('focus-visible:ring-inset');
+      expect(option.className).toContain('focus-visible:bg-surface-hover');
     });
   });
 });
@@ -327,10 +330,10 @@ describe('Select certificate evidence', () => {
   it('places the item indicator and padding on logical sides', () => {
     render(<TestSelect open={true} />);
     const option = screen.getByRole('option', { name: 'Apple' });
-    expect(option.className).toContain('ps-8');
+    expect(option.className).toContain('px-2.5');
     expect(option.className).not.toContain('pl-8');
-    const indicatorSlot = option.querySelector('span.absolute');
-    expect(indicatorSlot).toHaveClass('start-2');
+    const indicatorSlot = option.querySelector('span.ms-auto.size-4');
+    expect(indicatorSlot).toHaveClass('ms-auto');
     expect(indicatorSlot).not.toHaveClass('left-2');
   });
 });

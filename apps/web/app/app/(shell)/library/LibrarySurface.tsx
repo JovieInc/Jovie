@@ -69,6 +69,7 @@ import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { LibraryFilesPanel } from '@/components/features/library/LibraryFilesPanel';
+import { LibraryLinkAccess } from '@/components/features/library/LibraryLinkAccess';
 import {
   formatLibraryItemType,
   formatLibraryStatus,
@@ -1010,7 +1011,6 @@ function LibraryFilterPanel({
       });
     return (
       <CommonDropdown
-        size='compact'
         items={items}
         trigger={trigger}
         open={open}
@@ -2625,24 +2625,18 @@ function AssetDrawer({
                           label='Link Access'
                           value={
                             <div>
-                              <select
-                                aria-label='Link Access'
+                              <LibraryLinkAccess
                                 disabled={
                                   !profileId || savingVisibility.has(current.id)
                                 }
                                 value={current.profileVisibility}
-                                onChange={event => {
+                                onValueChange={value => {
                                   void onVisibilityChange(
                                     current,
-                                    event.target.value === 'visible'
-                                      ? 'visible'
-                                      : 'hidden'
+                                    value === 'visible' ? 'visible' : 'hidden'
                                   );
                                 }}
-                              >
-                                <option value='hidden'>Private</option>
-                                <option value='visible'>Public</option>
-                              </select>
+                              />
                               <p className='system-b-library-meta-text text-secondary-token'>
                                 {releaseLinkBlocker(current) ??
                                   'Anyone can open it'}
