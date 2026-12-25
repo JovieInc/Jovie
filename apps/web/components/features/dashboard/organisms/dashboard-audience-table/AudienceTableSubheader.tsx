@@ -1,6 +1,6 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import { memo } from 'react';
 import { z } from 'zod';
 import {
@@ -146,18 +146,19 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
                 ['contacts', 'Contacts'],
               ] as const
             ).map(([id, label]) => (
-              <PlainButton
+              <Button
+                variant='ghost'
+                size='sm'
                 key={id}
                 type='button'
                 aria-pressed={view === id}
                 onClick={() => onViewChange(id)}
-                className='flex min-h-10 items-center gap-1 whitespace-nowrap text-secondary-token aria-pressed:font-medium aria-pressed:text-primary-token'
               >
                 {label}{' '}
                 <span className='tabular-nums text-tertiary-token'>
                   {counts[id].toLocaleString('en-US')}
                 </span>
-              </PlainButton>
+              </Button>
             ))}
           </div>
         ) : (
@@ -167,16 +168,17 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
       end={
         <>
           {counts ? (
-            <PlainButton
+            <Button
+              variant='ghost'
+              size='sm'
               type='button'
               aria-pressed={view === 'anonymous'}
               onClick={() =>
                 onViewChange(view === 'anonymous' ? 'all' : 'anonymous')
               }
-              className='min-h-10 text-app text-secondary-token aria-pressed:text-primary-token'
             >
               Anonymous {counts.anonymous.toLocaleString('en-US')}
-            </PlainButton>
+            </Button>
           ) : (
             <PageToolbarSelect
               label='Identity'

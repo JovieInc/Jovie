@@ -455,6 +455,10 @@ const nextConfig = {
       { source: '/account', destination: '/app/settings/account' },
       { source: '/app/dashboard', destination: '/app' },
       { source: '/app/dashboard/overview', destination: '/app' },
+      {
+        source: '/app/dashboard/audience',
+        destination: '/app/contacts?tab=audience',
+      },
       ...legacyReleaseRedirects,
       // NOTE: shell-owned aliases such as /app/profile, /app/tipping,
       // /app/earnings, /app/contacts, /app/tour-dates, and dashboard profile
