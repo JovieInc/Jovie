@@ -72,7 +72,7 @@ describe('canonical web surface drift guard', () => {
     );
 
     expect(homepage).toContain('HomepageStoryHero');
-    expect(homepage).toContain('HomepageInviteClose');
+    expect(homepage).not.toContain('HomepageInviteClose');
     expect(homepage).not.toContain('HomePageNarrative');
     expect(releases).toContain('LibraryLoadingState');
     expect(releases).toContain('PageErrorState');

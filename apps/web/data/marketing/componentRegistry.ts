@@ -739,10 +739,10 @@ const RECIPE_RESOLUTIONS = {
         kind: 'source',
       },
       {
-        // The page renders the published marketing-page/home spec; the
-        // spec renderer mounts each registered section once.
+        // This pull request is the first screen. The renderer mounts the
+        // hero once; sections 2-6 restore the later chapter proofs.
         source: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-        binding: '<HomepageReleasesChapter',
+        binding: '<HomepageStoryHero',
         occurrences: 1,
         kind: 'source',
       },

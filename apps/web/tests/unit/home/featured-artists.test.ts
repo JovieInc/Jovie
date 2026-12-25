@@ -18,6 +18,7 @@ import {
   selectFeaturedArtist,
 } from '@/data/featuredArtists';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
+import { HOMEPAGE_HERO_OPEN_RELEASE } from '@/data/homepageHeroProduct';
 
 // A fixture only: an invented artist shaped like a real opt-in.
 function optIn(
@@ -255,15 +256,12 @@ describe('featured artist slot', () => {
   });
 });
 
-describe('captured release labels', () => {
-  it('never doubles an article before a title that starts with one', () => {
-    const labels = [
-      HOMEPAGE_EDITORIAL_COPY.hero.windowLabel,
-      HOMEPAGE_EDITORIAL_COPY.releases.releasePageLabel,
-    ];
+describe('hero product labels', () => {
+  it('names the open release and never doubles an article', () => {
+    const labels = [HOMEPAGE_EDITORIAL_COPY.hero.windowLabel];
     for (const label of labels) {
       expect(label).not.toMatch(/\b(the|a|an)\s+\1\b/i);
-      expect(label).toContain('The Deep End');
+      expect(label).toContain(HOMEPAGE_HERO_OPEN_RELEASE.title);
     }
   });
 });

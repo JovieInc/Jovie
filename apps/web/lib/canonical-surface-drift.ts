@@ -42,11 +42,7 @@ export const CANONICAL_WEB_SURFACE_OWNERSHIP = {
       // mounts the homepage section components (lib/content-records).
       'apps/web/components/homepage/HomepageSpecSections.tsx',
     ],
-    requiredTokens: [
-      'HomepageStoryHero',
-      'PublicPageShell',
-      'HomepageInviteClose',
-    ],
+    requiredTokens: ['HomepageStoryHero', 'PublicPageShell'],
     forbiddenTokens: ['HomePageNarrative'],
     registryOwnerNeedle: 'HomepageStoryHero',
     moleculeOwners: ['PublicPageShell', 'HomepageStoryHero'],
