@@ -450,12 +450,17 @@ export async function POST(request: NextRequest) {
       syntheticPassage
     );
 
+    // Monitoring probes keep their existing isBot rows for certification.
     if (
       linkType === 'listen' &&
       clickClassification.isBot &&
-      !clickClassification.synthetic
+      !clickClassification.synthetic &&
+      clickClassification.reason !== 'self_declared_synthetic'
     ) {
-      return new NextResponse(null, { status: 204, headers: NO_STORE_HEADERS });
+      return NextResponse.json(
+        { success: true, dropped: true },
+        { headers: NO_STORE_HEADERS }
+      );
     }
 
     // Audience member enrichment is valuable, but it cannot be allowed to make
