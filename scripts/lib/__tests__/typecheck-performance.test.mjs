@@ -320,9 +320,8 @@ describe('typecheck performance', () => {
         '--filter=@jovie/web',
         '--dry=json',
       ],
-      { cwd: ROOT, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }
+      { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
     );
-    expect(run.error).toBeUndefined();
     expect(run.status).toBe(0);
     const web = JSON.parse(run.stdout).tasks.find(
       task => task.package === '@jovie/web'

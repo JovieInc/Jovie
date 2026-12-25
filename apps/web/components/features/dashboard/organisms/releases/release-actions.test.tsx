@@ -50,6 +50,8 @@ describe('shared release action capabilities', () => {
       label: 'Smart link (Pro)',
     });
 
+    expect(items.some(item => item.id === 'share-link')).toBe(false);
+
     const deletion = items.find(item => item.id === 'delete');
     expect(deletion).toMatchObject({ type: 'action', variant: 'destructive' });
     if (deletion?.type !== 'action') throw new Error('Missing delete action');
@@ -125,6 +127,35 @@ describe('shared release action capabilities', () => {
           label: `Open in ${requireDspDisplayName('youtube_music')}`,
         }),
       ])
+    );
+  });
+
+  it('never offers tracking for a path with a query, even with stale public eligibility', () => {
+    const items = buildReleaseActions({
+      release: {
+        profileId: 'profile-1',
+        id: 'release-1',
+        title: 'Test release',
+        slug: 'test-release',
+        releaseType: 'single',
+        status: 'released',
+        isExplicit: false,
+        totalTracks: 1,
+        releaseDate: '2025-01-01',
+        providers: [],
+        isPublicLink: true,
+        smartLinkPath: '/artist/test-release?key=fixture',
+      },
+      onEdit: vi.fn(),
+      onCopy: vi.fn(),
+    });
+    expect(items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'copy-smart-link' }),
+      ])
+    );
+    expect(items).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'share-link' })])
     );
   });
 });

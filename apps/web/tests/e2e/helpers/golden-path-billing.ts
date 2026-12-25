@@ -75,7 +75,8 @@ export async function completeGoldenPathBillingJourney({
   const readJourneyContext = async () => {
     const [context] = await sql`
       SELECT u.active_profile_id AS "activeProfileId",
-             cp.spotify_id AS "spotifyArtistId",
+             cp.spotify_id AS "linkedSpotifyId",
+             cp.settings #>> '{onboarding,selectedSpotifyArtistId}' AS "spotifyArtistId",
              cp.username_normalized AS handle,
              c.user_id AS "conversationUserId",
              c.creator_profile_id AS "conversationProfileId",
@@ -102,6 +103,7 @@ export async function completeGoldenPathBillingJourney({
       conversationProfileId: profileId,
       conversationUserId: appUserId,
       handle,
+      linkedSpotifyId: null,
       spotifyArtistId,
     });
   };
