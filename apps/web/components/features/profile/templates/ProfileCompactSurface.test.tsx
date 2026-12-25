@@ -375,9 +375,9 @@ describe('ProfileCompactSurface', () => {
       expect(screen.getByTestId('profile-identity-header')).not.toHaveClass(
         'profile-phone-identity'
       );
-      expect(Boolean(screen.queryByTestId('profile-bottom-nav'))).toBe(
-        renderMode === 'interactive'
-      );
+      expect(screen.queryByTestId('profile-compact-artist')).toBeNull();
+      const dock = screen.queryByTestId('profile-bottom-nav');
+      expect(Boolean(dock)).toBe(renderMode === 'interactive');
     }
   );
 

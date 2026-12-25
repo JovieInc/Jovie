@@ -57,10 +57,6 @@ vi.mock('@/features/profile/AboutSection', () => ({
   ),
 }));
 
-vi.mock('@/features/profile/views/ProfileSongRows', () => ({
-  ProfileSongRows: () => <div data-testid='mock-releases-view' />,
-}));
-
 const artist = PROFILE_STORY_ARTIST;
 
 const contentPrefs: Record<NotificationContentType, boolean> =
@@ -173,6 +169,34 @@ describe('ProfilePrimaryTabPanel', () => {
       'sr-only'
     );
     expect(screen.getByRole('heading', { name: 'Music' })).toBeInTheDocument();
+  });
+
+  it('excludes the featured song without transferring Latest to the next song', () => {
+    const song = {
+      id: 'old',
+      slug: 'older',
+      title: 'Older',
+      releaseDate: '2024-01-01',
+      releaseType: 'single',
+      artistNames: [artist.name, 'Harbour Lights'],
+      artworkUrl: null,
+    };
+    renderPanel({
+      featuredSlug: 'newest',
+      releases: [
+        song,
+        {
+          ...song,
+          id: 'new',
+          slug: 'newest',
+          title: 'Newest',
+          releaseDate: '2026-01-01',
+        },
+      ],
+    });
+    expect(screen.getByText('Single with Harbour Lights')).toBeVisible();
+    expect(screen.queryByText('Latest')).toBeNull();
+    expect(screen.queryByText('Newest')).toBeNull();
   });
 
   it('routes selected credits and contacts into the About destination (JOV-6199)', () => {

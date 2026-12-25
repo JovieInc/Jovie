@@ -63,10 +63,6 @@ vi.mock('@/features/profile/views/MenuView', () => ({
   ),
 }));
 
-vi.mock('@/features/profile/views/ReleasesView', () => ({
-  ReleasesView: () => <div data-testid='releases-view' />,
-}));
-
 vi.mock('@/features/profile/TourModePanel', () => ({
   TourDrawerContent: () => <div data-testid='tour-drawer-content' />,
 }));
@@ -155,6 +151,38 @@ describe('ProfileUnifiedDrawer', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it('never promotes an older drawer row when the newest song has no link', () => {
+    const song = {
+      id: 'old',
+      slug: 'older',
+      title: 'Older',
+      releaseDate: '2024-01-01',
+      releaseType: 'single',
+      artistNames: [artist.name, 'Harbour Lights'],
+      artworkUrl: null,
+    };
+    render(
+      <ProfileUnifiedDrawer
+        {...baseProps}
+        view='releases'
+        hasReleases
+        releases={[
+          song,
+          {
+            ...song,
+            id: 'new',
+            slug: '',
+            title: 'Newest',
+            releaseDate: '2026-01-01',
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText('Single with Harbour Lights')).toBeVisible();
+    expect(screen.queryByText('Latest')).toBeNull();
+    expect(screen.queryByText('Newest')).toBeNull();
   });
 
   it('places the opt-in phone transfer beside the root menu, not in Share', () => {

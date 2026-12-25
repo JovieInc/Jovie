@@ -1045,37 +1045,29 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.getByTestId('mock-desktop-alerts-cta')).toBeInTheDocument();
   });
 
-  it('lists streaming services in the side rail, not as an artist-generic Listen card, beside an imported catalog', () => {
-    render(
-      <ProfileDesktopSurface
-        artist={artist}
-        socialLinks={[]}
-        contacts={contacts}
-        photoDownloadSizes={[]}
-        releases={[
-          {
-            id: 'release-1',
-            title: 'Training Season',
-            slug: 'training-season',
-            releaseType: 'single',
-            releaseDate: '2026-04-24',
-            artworkUrl: null,
-            artistNames: ['Tim White'],
-          },
-        ]}
-        drawerOpen={false}
-        drawerView='menu'
-        activeMode='listen'
-        onModeSelect={vi.fn()}
-        onDrawerOpenChange={vi.fn()}
-        onDrawerViewChange={vi.fn()}
-        onOpenMenu={vi.fn()}
-        onPlayClick={vi.fn()}
-        profileHref='/timwhite'
-      />
-    );
-
-    expect(screen.getByTestId('profile-primary-tab-releases')).toBeVisible();
+  it('lists streaming services beside the same text rows as the phone', () => {
+    const song = {
+      id: 'old',
+      title: 'Training Season',
+      slug: 'training-season',
+      releaseType: 'single',
+      releaseDate: '2026-04-24',
+      artworkUrl: null,
+      artistNames: [artist.name, 'Harbour Lights'],
+    };
+    renderDesktopSurface({
+      activeMode: 'listen',
+      releases: [
+        song,
+        { ...song, id: 'new', slug: '', releaseDate: '2026-05-01' },
+      ],
+    });
+    const list = screen.getByTestId('profile-primary-tab-releases');
+    expect(list).toBeVisible();
+    expect(within(list).getByText('Single with Harbour Lights')).toBeVisible();
+    expect(within(list).getByText('2026')).toBeVisible();
+    expect(within(list).queryByText('Latest')).toBeNull();
+    expect(list.querySelector('img')).toBeNull();
     expect(
       screen.queryByTestId('profile-primary-tab-artist-streaming')
     ).not.toBeInTheDocument();
