@@ -18,13 +18,14 @@ import {
   TEST_CARD_DECLINE,
 } from './stripe-helpers';
 
-recordCertCapabilities({
+export const CONTROL_CHECKS = {
   checkout: [
     'cone-checkout-cancel-truthful',
     'cone-checkout-failure-truthful',
     'checkout-controls-reset-readback',
   ],
-});
+} as const;
+recordCertCapabilities(CONTROL_CHECKS);
 
 export async function completeCertifiedCheckoutControls(
   context: GoldenPathBillingContext

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { defineRoute } from '@/lib/api/route-pipeline';
+import { PrivateStorageUnavailable } from '@/lib/blob/private-upload';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { readApprovedPhotoPage } from '@/lib/mobile/photos/approved-read';
 import { approvedPhotoRead } from '@/lib/mobile/photos/contract';
@@ -30,6 +31,8 @@ export const POST = defineRoute(
       const result = await approveMobilePhoto(auth, meta, photos);
       return NextResponse.json(result);
     } catch (error) {
+      if (error instanceof PrivateStorageUnavailable)
+        return photoError(error.message, 503);
       if (error instanceof PhotoUploadError)
         return photoError(error.message, error.status);
       return photoServiceUnavailable('mobile.photos.approved', error);

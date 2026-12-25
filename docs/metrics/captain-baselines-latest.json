@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-24T14:52:44.512Z",
+  "timestamp": "2026-12-25T14:42:38.846Z",
   "links.total_unclaimed_links": 6,
-  "links.created_last_7d_utc": 4,
-  "profiles.consented_pixel_page_views_7d_utc": 3,
-  "profiles.consented_pixel_page_views_with_journey_7d_utc": 3,
+  "links.created_last_7d_utc": 1,
+  "profiles.consented_pixel_page_views_7d_utc": 1,
+  "profiles.consented_pixel_page_views_with_journey_7d_utc": 1,
   "library.stored_versions": 0,
   "library.versions_with_url_and_work_ref": 0,
   "library.stored_versions_last_7d_utc": 0,

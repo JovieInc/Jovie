@@ -1,6 +1,9 @@
 // @vitest-environment node
+
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { privateBlobOptions } from '@/lib/blob/private-store';
+import { PrivateStorageUnavailable } from '@/lib/blob/private-upload';
 
 const hoisted = vi.hoisted(() => ({
   resolvePrincipal: vi.fn(),
@@ -10,6 +13,13 @@ const hoisted = vi.hoisted(() => ({
   getCard: vi.fn(),
 }));
 
+vi.mock('@/lib/blob/private-store', () => ({
+  privateBlobOptions: vi.fn(async () => ({
+    access: 'private',
+    token: 'dedicated',
+  })),
+}));
+
 vi.mock('@/lib/ovie/mcp/principal', () => ({
   resolveOviePrincipal: hoisted.resolvePrincipal,
 }));
@@ -17,7 +27,7 @@ vi.mock('@vercel/blob', () => ({ put: hoisted.put }));
 vi.mock('@/lib/blob/get-with-retry', () => ({
   getBlobWithRetry: hoisted.get,
 }));
-vi.mock('@/lib/blob-config', () => ({ getBlobCommandOptions: () => ({}) }));
+
 vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   fileSummerCard: hoisted.submit,
 }));
@@ -71,6 +81,18 @@ describe('/api/ovie/design-candidates', () => {
     }));
   });
 
+  it('refuses before issuing credentials or writing when storage is unavailable', async () => {
+    vi.mocked(privateBlobOptions).mockRejectedValueOnce(
+      new PrivateStorageUnavailable()
+    );
+    const response = await post(submission());
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: 'Private uploads are unavailable. Please try again later.',
+    });
+    expect(hoisted.put).not.toHaveBeenCalled();
+  });
+
   it('refuses a caller who is not the founder', async () => {
     hoisted.resolvePrincipal.mockResolvedValue({ ...admin, isAdmin: false });
     expect((await post(submission())).status).toBe(403);
@@ -85,7 +107,7 @@ describe('/api/ovie/design-candidates', () => {
       expect(path).toMatch(
         /^design-loop\/checkout-1a2b3c4d\/1\/(frame|render)-[0-9a-f]{16}\.png$/
       );
-      expect(options).toMatchObject({ access: 'private' });
+      expect(options).toMatchObject({ access: 'private', token: 'dedicated' });
     }
     const card = hoisted.submit.mock.calls[0][0];
     expect(card).toMatchObject({
