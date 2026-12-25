@@ -10,11 +10,13 @@ vi.mock('@/components/atoms/SwipeToReveal', () => ({
   SwipeToReveal: ({
     children,
     actions,
+    className,
   }: {
     readonly children: ReactNode;
     readonly actions: ReactNode;
+    readonly className?: string;
   }) => (
-    <div>
+    <div className={className}>
       {children}
       <div>{actions}</div>
     </div>
@@ -74,7 +76,10 @@ describe('MobileReleaseList', () => {
       />
     );
 
-    await user.click(screen.getByTestId('mobile-release-row-release-1'));
+    const row = screen.getByTestId('mobile-release-row-release-1');
+    expect(row.parentElement).toHaveClass('pb-px', 'last:pb-0');
+    expect(row.parentElement).not.toHaveClass('border-b');
+    await user.click(row);
     expect(onEdit).toHaveBeenCalledWith(release);
     await user.click(
       screen.getByRole('button', { name: 'Edit Summer Lights' })

@@ -118,6 +118,7 @@ describe('TableHeaderCell', () => {
     renderInTable(<TableHeaderCell sticky={false}>Title</TableHeaderCell>);
     const th = screen.getByRole('columnheader');
     expect(th.className).not.toMatch(/sticky/);
+    expect(th).not.toHaveClass('border-b');
     expect(th).not.toHaveAttribute('style');
   });
 
