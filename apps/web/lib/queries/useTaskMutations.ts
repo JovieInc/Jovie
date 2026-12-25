@@ -250,64 +250,30 @@ function getOptimisticCompletedAt(
   return nextStatus === 'done' ? (task?.completedAt ?? new Date()) : null;
 }
 
-function updateTaskStatsForStatusChange(
+// A deletion has no next status. Reassignments can change who is waiting
+// without moving the task between columns.
+function updateTaskStats(
   stats: TaskStats,
   previous: TaskView,
-  nextStatus: TaskView['status'],
+  nextStatus?: TaskView['status'],
   assigneeKind = previous.assigneeKind
 ): TaskStats {
-  const previousStatusKey = toTaskStatsStatusKey(previous.status);
-  const nextStatusKey = toTaskStatsStatusKey(nextStatus);
+  const counts = { ...stats };
+  const from = toTaskStatsStatusKey(previous.status);
+  counts[from] = Math.max(0, counts[from] - 1);
+  if (nextStatus) counts[toTaskStatsStatusKey(nextStatus)] += 1;
 
-  const previousStatusCount = Math.max(0, stats[previousStatusKey] - 1);
-  const nextStatusCount =
-    previousStatusKey === nextStatusKey
-      ? previousStatusCount + 1
-      : stats[nextStatusKey] + 1;
-
-  const resolveCount = (key: TaskStatsStatusKey): number => {
-    if (nextStatusKey === key) return nextStatusCount;
-    if (previousStatusKey === key) return previousStatusCount;
-    return stats[key];
-  };
-
+  const nowWaiting =
+    nextStatus && isWaitingTask({ status: nextStatus, assigneeKind });
   return {
-    ...stats,
-    [previousStatusKey]: previousStatusCount,
-    [nextStatusKey]: nextStatusCount,
+    ...counts,
     waitingTaskCount: Math.max(
       0,
       stats.waitingTaskCount -
         Number(isWaitingTask(previous)) +
-        Number(isWaitingTask({ status: nextStatus, assigneeKind }))
+        (nowWaiting ? 1 : 0)
     ),
-    activeTodoCount:
-      resolveCount('backlog') +
-      resolveCount('todo') +
-      resolveCount('inProgress'),
-  };
-}
-
-function updateTaskStatsForDeletion(
-  stats: TaskStats,
-  previous: TaskView
-): TaskStats {
-  const previousStatusKey = toTaskStatsStatusKey(previous.status);
-  const previousStatusCount = Math.max(0, stats[previousStatusKey] - 1);
-
-  return {
-    ...stats,
-    [previousStatusKey]: previousStatusCount,
-    waitingTaskCount: Math.max(
-      0,
-      stats.waitingTaskCount - Number(isWaitingTask(previous))
-    ),
-    activeTodoCount:
-      (previousStatusKey === 'backlog' ? previousStatusCount : stats.backlog) +
-      (previousStatusKey === 'todo' ? previousStatusCount : stats.todo) +
-      (previousStatusKey === 'inProgress'
-        ? previousStatusCount
-        : stats.inProgress),
+    activeTodoCount: counts.backlog + counts.todo + counts.inProgress,
   };
 }
 
@@ -377,7 +343,7 @@ function patchMovedTaskStatsIfNeeded(
 
     queryClient.setQueryData(
       queryKey,
-      updateTaskStatsForStatusChange(stats, previousTask, nextStatus)
+      updateTaskStats(stats, previousTask, nextStatus)
     );
   }
 }
@@ -486,7 +452,7 @@ export function useUpdateTaskMutation() {
 
           queryClient.setQueryData(
             queryKey,
-            updateTaskStatsForStatusChange(
+            updateTaskStats(
               stats,
               previousTask,
               data.status ?? previousTask.status,
@@ -633,7 +599,7 @@ export function useDeleteTaskMutation() {
 
           queryClient.setQueryData(
             queryKey,
-            updateTaskStatsForDeletion(stats, previousTask)
+            updateTaskStats(stats, previousTask)
           );
         }
       }

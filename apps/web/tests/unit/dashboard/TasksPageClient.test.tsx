@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { TASK_BOARD_STATUSES } from '@/lib/tasks/task-board';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
 import {
   mockHelperTask,
@@ -197,16 +198,8 @@ const mockRefetchTaskBoard = vi.fn();
 function createMockTaskBoardResult(
   tasks: ReadonlyArray<TaskView>
 ): TaskBoardResult {
-  const statuses: TaskStatus[] = [
-    'backlog',
-    'todo',
-    'in_progress',
-    'done',
-    'cancelled',
-  ];
-
   return {
-    columns: statuses.map(status => {
+    columns: TASK_BOARD_STATUSES.map(status => {
       const columnTasks = tasks.filter(task => task.status === status);
       return {
         status,
@@ -891,31 +884,20 @@ describe('TasksPageClient', () => {
     );
   });
 
-  it('keeps the assignee chip on a board with both assignees', () => {
+  it('keeps the shared count and assignee chip on a board with both assignees', () => {
     mockViewMode = 'board';
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
+    mockWaitingCount = 1;
     renderPage();
+
+    const header = screen.getByTestId('tasks-workspace-subheader');
+    expect(within(header).getByText('1 Open Task')).toBeInTheDocument();
 
     expect(screen.getByTestId('tasks-board')).toHaveAttribute(
       'data-show-assignee-chip',
       'true'
     );
-    expect(
-      screen.getByTestId('mock-board-card-task-jovie')
-    ).toBeInTheDocument();
-  });
-
-  it('shows the shared waiting count even when the board contains other work', () => {
-    mockViewMode = 'board';
-    mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
-    mockWaitingCount = 1;
-    renderPage();
-    expect(
-      within(screen.getByTestId('tasks-workspace-subheader')).getByText(
-        '1 Open Task'
-      )
-    ).toBeInTheDocument();
     expect(
       screen.getByTestId('mock-board-card-task-jovie')
     ).toBeInTheDocument();
