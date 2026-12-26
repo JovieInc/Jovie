@@ -27,6 +27,10 @@ Through the connector, an assistant can look up public artist identity and publi
 
 The connector gives the assistant a claim link for each draft. Anyone who holds the claim link can open the claim page, so keep it private. To claim a draft you must sign in to Jovie, review the preview, and confirm. Claiming does not publish anything: the profile stays private until you publish it. Claiming links the artist to your account by its Spotify artist ID. For some artists, including those above a follower threshold we set, we require additional verification before linking, and we may decline or refuse a claim. Do not claim an artist you are not authorized to represent. We limit how many requests a caller can make to the connector, and we may turn the connector off at any time.
 
+### YouTube
+
+Some Jovie features use YouTube API Services. By using Jovie, you agree to be bound by the [YouTube Terms of Service](https://www.youtube.com/t/terms).
+
 ## User Accounts
 
 ### Creation & Credentials
