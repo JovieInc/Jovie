@@ -61,6 +61,7 @@ export const LoadingStillConfirming: Story = {
 export const ErrorPaymentDeclined: Story = {
   args: {
     kind: 'recovery',
+    primary: null,
     title: "Payment didn't go through",
     subtitle:
       'Nothing was charged. Your checkout is still open, so you can try again.',
@@ -72,9 +73,19 @@ export const ErrorPaymentDeclined: Story = {
 export const OfflineNotConfirmed: Story = {
   args: {
     kind: 'recovery',
-    title: 'Checkout not confirmed',
-    subtitle:
-      'This session is missing, expired, or still processing. Your plan has not changed.',
+    title: 'Checking your payment',
+    subtitle: 'Try again to check your payment. You don’t need to pay again.',
+    primary: { label: 'Open Jovie', href: '/app' },
+    onCheckAgain: fn(),
+  },
+};
+
+export const Activating: Story = {
+  args: {
+    kind: 'recovery',
+    title: 'Payment received',
+    subtitle: "We're turning your plan on. You can open Jovie now.",
+    primary: { label: 'Open Jovie', href: '/app' },
     onCheckAgain: fn(),
   },
 };
