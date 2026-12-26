@@ -31,9 +31,11 @@ type Story = StoryObj<typeof meta>;
 
 async function fillAndSend(canvasElement: HTMLElement, text: string) {
   const canvas = within(canvasElement);
-  await userEvent.selectOptions(
-    canvas.getByRole('combobox', { name: /^To/ }),
-    'chloe'
+  await userEvent.click(canvas.getByRole('combobox', { name: /^To/ }));
+  await userEvent.click(
+    await within(canvasElement.ownerDocument.body).findByRole('option', {
+      name: 'Chloe',
+    })
   );
   await userEvent.type(canvas.getByLabelText('Message'), text);
   await userEvent.click(canvas.getByRole('button', { name: 'Send' }));

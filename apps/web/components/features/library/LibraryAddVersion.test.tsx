@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   WorkRef,
@@ -7,6 +8,7 @@ import type {
   WorkVersionView,
 } from '@/lib/library/version-stacks';
 import { workVersionsQueryKey } from '@/lib/queries/useWorkVersionsQuery';
+import { setupMenuInteractions } from '@/tests/utils/menu-interactions';
 import { LibraryAddVersion } from './LibraryAddVersion';
 
 const { uploadPresignedLazy } = vi.hoisted(() => ({
@@ -128,8 +130,10 @@ afterEach(() => {
   uploadPresignedLazy.mockReset();
 });
 
+setupMenuInteractions();
 describe('LibraryAddVersion', () => {
   it('uploads through the library token route, saves and refreshes versions', async () => {
+    const user = userEvent.setup();
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(
@@ -143,9 +147,8 @@ describe('LibraryAddVersion', () => {
     expect(screen.getByTestId('library-add-version-file')).toHaveTextContent(
       'Take Me Over (Mix 3).wav'
     );
-    fireEvent.change(screen.getByTestId('library-add-version-role'), {
-      target: { value: 'master' },
-    });
+    await user.click(screen.getByTestId('library-add-version-role'));
+    await user.click(screen.getByRole('option', { name: 'Master' }));
     fireEvent.click(screen.getByTestId('library-add-version-save'));
 
     expect(
@@ -218,6 +221,7 @@ describe('LibraryAddVersion', () => {
   });
 
   it('requires a stem name and defaults its parent to the newest mix', async () => {
+    const user = userEvent.setup();
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(
@@ -225,11 +229,10 @@ describe('LibraryAddVersion', () => {
       );
     setup();
     chooseFile(audioFile('drums.wav'));
-    fireEvent.change(screen.getByTestId('library-add-version-role'), {
-      target: { value: 'stem' },
-    });
-    expect(screen.getByTestId('library-add-version-parent')).toHaveValue(
-      MIX_ID
+    await user.click(screen.getByTestId('library-add-version-role'));
+    await user.click(screen.getByRole('option', { name: 'Stem' }));
+    expect(screen.getByTestId('library-add-version-parent')).toHaveTextContent(
+      'v2 · Mix'
     );
     fireEvent.click(screen.getByTestId('library-add-version-save'));
     expect(screen.getByTestId('library-add-version-notice')).toHaveTextContent(
@@ -253,11 +256,13 @@ describe('LibraryAddVersion', () => {
     });
   });
 
-  it('turns off Stem when the work has no version to hang it on', () => {
+  it('turns off Stem when the work has no version to hang it on', async () => {
+    const user = userEvent.setup();
     setup({ ...STACK, source: 'empty', versions: [], groups: [] });
     chooseFile();
+    await user.click(screen.getByTestId('library-add-version-role'));
     const stem = screen.getByRole('option', { name: 'Stem' });
-    expect(stem).toBeDisabled();
+    expect(stem).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('rejects a file that is not audio before uploading', async () => {

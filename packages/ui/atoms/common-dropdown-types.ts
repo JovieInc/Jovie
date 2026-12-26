@@ -4,6 +4,7 @@ import type {
   CSSProperties,
   KeyboardEvent,
   ReactNode,
+  Ref,
 } from 'react';
 
 /**
@@ -203,6 +204,9 @@ export interface CommonDropdownProps {
    * - 'select': Select-style button with ChevronDown
    */
   readonly defaultTriggerType?: 'button' | 'select';
+  readonly selectTriggerId?: string;
+  readonly selectTriggerRef?: Ref<HTMLButtonElement>;
+  readonly selectTriggerLabel?: string;
 
   /**
    * Icon for default button trigger

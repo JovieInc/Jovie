@@ -14,7 +14,7 @@ export type CheckoutSuccessView =
   | { readonly kind: 'pending'; readonly reason: 'session' | 'billing' }
   | {
       readonly kind: 'recovery';
-      readonly reason: 'session_unconfirmed' | 'not_entitled';
+      readonly reason: 'session_unconfirmed' | 'not_entitled' | 'activating';
     }
   | {
       readonly kind: 'success';
@@ -30,8 +30,7 @@ export const CHECKOUT_PENDING_COPY = {
 
 export const CHECKOUT_RECOVERY_COPY = {
   title: 'Checkout not confirmed',
-  subtitle:
-    'This session is missing, expired, or still processing. Your plan has not changed.',
+  subtitle: 'Check your billing details before trying another payment.',
   declinedTitle: "Payment didn't go through",
   openSessionSubtitle:
     'Nothing was charged. Your checkout is still open, so you can try again.',
@@ -70,6 +69,12 @@ export function resolveCheckoutSuccessView(input: {
 }): CheckoutSuccessView {
   if (!input.checkoutSessionId) {
     return { kind: 'recovery', reason: 'not_entitled' };
+  }
+  if (
+    input.confirmationStatus === 'pending' &&
+    input.paymentStatus === 'paid'
+  ) {
+    return { kind: 'recovery', reason: 'activating' };
   }
   if (input.isSessionPlanPending) {
     return { kind: 'pending', reason: 'session' };
@@ -188,6 +193,19 @@ export function resolveCheckoutSuccessCopy(input: {
     return CHECKOUT_PENDING_COPY;
   }
   if (view.kind === 'recovery') {
+    if (view.reason === 'activating') {
+      return {
+        title: 'Payment received',
+        subtitle: "We're turning your plan on. You can open Jovie now.",
+      };
+    }
+    if (view.reason === 'session_unconfirmed' && sessionStatus !== 'open') {
+      return {
+        title: 'Checking your payment',
+        subtitle:
+          'Try again to check your payment. You don’t need to pay again.',
+      };
+    }
     return sessionStatus === 'open'
       ? {
           title: CHECKOUT_RECOVERY_COPY.declinedTitle,

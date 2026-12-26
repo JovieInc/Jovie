@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlatformConnectionsClient } from '@/app/app/(shell)/admin/platform-connections/PlatformConnectionsClient';
+import { setupMenuInteractions } from '@/tests/utils/menu-interactions';
 
 const {
   mockGenerateTestPlaylist,
@@ -121,6 +122,7 @@ const engineSettings = {
   nextEligibleAt: null,
 };
 
+setupMenuInteractions();
 describe('PlatformConnectionsClient', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -276,12 +278,12 @@ describe('PlatformConnectionsClient', () => {
     const intervalInput = screen.getByLabelText('Eligible every');
     await user.clear(intervalInput);
     await user.type(intervalInput, '5');
-    await user.selectOptions(
+    await user.click(
       screen.getByRole('combobox', {
         name: 'Playlist Generation Interval Unit',
-      }),
-      'weeks'
+      })
     );
+    await user.click(screen.getByRole('option', { name: 'weeks' }));
     await user.click(screen.getByRole('button', { name: 'Save Settings' }));
 
     await waitFor(() => {

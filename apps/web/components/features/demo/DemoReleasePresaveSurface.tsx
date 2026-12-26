@@ -6,13 +6,13 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { DSP_LOGO_CONFIG } from '@/components/atoms/DspLogo';
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
+import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
 import { SmartLinkPoweredByFooter } from '@/features/release/SmartLinkPagePrimitives';
 import { SmartLinkProviderButton } from '@/features/release/SmartLinkProviderButton';
 import {
   SMART_LINK_HERO_ARTIST_CLASS,
   SMART_LINK_HERO_TITLE_CLASS,
   SMART_LINK_MENU_ICON_CLASS,
-  SMART_LINK_MENU_ITEM_CLASS,
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
 import { PublicShareActionList } from '@/features/share/PublicShareMenu';
@@ -124,9 +124,9 @@ export function DemoReleasePresaveSurface() {
           onOpenChange={setMenuOpen}
           title='Menu'
         >
-          <div className='flex flex-col gap-0.5'>
+          <div className='flex flex-col'>
             <PlainButton
-              className={SMART_LINK_MENU_ITEM_CLASS}
+              className={PROFILE_DRAWER_MENU_ITEM_CLASS}
               onClick={() => {
                 setMenuOpen(false);
                 setShareOpen(true);

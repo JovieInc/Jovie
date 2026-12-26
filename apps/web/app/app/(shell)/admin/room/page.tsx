@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { AgentRoom } from '@/components/features/agent-room/AgentRoom';
-import { AgentRoomComposer } from '@/components/features/agent-room/AgentRoomComposer';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { OVIE_FLEET_ROSTER } from '@/lib/ovie/fleet-room';
 import { readOvieFleetRoom } from '@/lib/ovie/fleet-room.server';
@@ -11,6 +10,7 @@ import {
 } from '@/lib/ovie/fleet-room-send.server';
 import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
 import { sendFleetRoomMessageAction } from './actions';
+import { RoomComposer } from './RoomComposer';
 
 export const metadata: Metadata = {
   title: 'Room | Ovie',
@@ -57,7 +57,7 @@ export default async function AdminRoomPage() {
         }
         composer={
           fleetRoomCanSend() ? (
-            <AgentRoomComposer
+            <RoomComposer
               agents={MESSAGEABLE_AGENTS}
               action={sendFleetRoomMessageAction}
               maxChars={FLEET_ROOM_MESSAGE_MAX_CHARS}
