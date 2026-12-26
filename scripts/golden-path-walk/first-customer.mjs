@@ -28,6 +28,56 @@ const stops = [
   'stripe checkout',
 ];
 
+// The repository is public, so a stop is named from these fixed lists only.
+// Never publish the error itself: it can hold an address or a checkout link.
+const stages = [
+  'before sign-in finished',
+  'signed in',
+  'public page',
+  'release list',
+  'audience numbers',
+  'audience details',
+  'live price list',
+  'pricing page load',
+  'pricing card',
+  'pricing card price',
+  'pricing picture',
+  'pricing button',
+  'upgrade page',
+  'upgrade page price',
+  'upgrade page picture',
+  'checkout answer',
+  'checkout answer not ok',
+  'stripe page load',
+  'stripe plan name',
+  'stripe price',
+  'stripe picture',
+];
+const kinds = [
+  ['timeout', /Timeout|timed out/i],
+  ['interrupted navigation', /interrupted by another|ERR_ABORTED/i],
+  ['page replaced', /context was destroyed|not attached|detached/i],
+  ['page closed', /has been closed|Target closed/i],
+  ['more than one match', /strict mode violation/i],
+  ['network error', /net::ERR_/i],
+  ['check failed', /AssertionError|ERR_ASSERTION/],
+];
+let stage = stages[0];
+function at(name) {
+  assert.ok(stages.includes(name));
+  stage = name;
+}
+
+/** The step recorded when a customer walk stops early: fixed words only. */
+export function customerFailure(error) {
+  const text = `${error?.name} ${error?.code} ${error?.message}`;
+  return {
+    title: 'stopped',
+    stage,
+    kind: kinds.find(([, pattern]) => pattern.test(text))?.[0] ?? 'other error',
+  };
+}
+
 export function customerWidth(env) {
   if (!env.CUSTOMER_WIDTH) return 0;
   assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch');
@@ -39,13 +89,21 @@ export function customerWidth(env) {
 }
 
 export function customerReport(steps, exitCode) {
-  const titles = (Array.isArray(steps) ? steps : [])
+  const list = Array.isArray(steps) ? steps : [];
+  const titles = list
     .map(step => step?.title)
     .filter(title => stops.includes(title));
   const lines = [
     'Email delivery: not proven (database code, awaiting JOV-17790).',
     ...titles.map(title => 'step: ' + title),
   ];
+  const stopped = list.find(step => step?.title === 'stopped');
+  if (stopped) {
+    const kind = kinds.find(([name]) => name === stopped.kind)?.[0];
+    lines.push(
+      `Stopped at: ${stages.includes(stopped.stage) ? stopped.stage : 'unknown'} (${kind ?? 'other error'})`
+    );
+  }
   const reached = titles.includes('stripe checkout');
   const expected = stops.filter(
     name =>
@@ -162,6 +220,7 @@ function summary(text) {
 }
 
 async function audience(page, sql, id, snap) {
+  at('audience numbers');
   const [stored] = await sql`
     SELECT count(*)::int AS total,
       (count(*) FILTER (WHERE type <> 'anonymous'))::int AS identified,
@@ -205,6 +264,7 @@ async function audience(page, sql, id, snap) {
   }
   await snap('audience');
   if (stored.total) {
+    at('audience details');
     await table
       .locator(
         'tbody tr[data-index]:visible,button[aria-label^="View details for "]:visible'
@@ -215,41 +275,8 @@ async function audience(page, sql, id, snap) {
   }
 }
 
-async function checkout(page, snap) {
-  const load = path =>
-    tsImport('../../apps/web/' + path, {
-      parentURL: import.meta.url,
-      tsconfig: web.resolve('./tsconfig.json'),
-    });
-  const { canonicalProPriceId } = await load('scripts/live-checkout-probe.ts');
-  const { ARTIST_VISIBILITY_OFFER } = await load('lib/config/plan-prices.ts');
-  const offer = ARTIST_VISIBILITY_OFFER.pro;
-  const pricing = await page.request.get(live + '/api/stripe/pricing-options', {
-    maxRedirects: 0,
-  });
-  const priceId = canonicalProPriceId(await pricing.json());
-  await page.goto(live + '/pricing', { waitUntil: 'domcontentloaded' });
-  const card = page.getByTestId('marketing-pricing-plan-pro');
-  await card.scrollIntoViewIfNeeded();
-  assert.ok((await card.innerText()).includes('$' + offer.monthlyUsd));
-  await snap('pricing');
-  // Follow the real CTA, including any redirects. A new claim prompt is a
-  // broken handoff for an already signed-in artist. Never deep-link past it.
-  await card.getByRole('link').first().click();
-  const start = page.getByTestId('onboarding-checkout-start');
-  try {
-    await start.waitFor({ timeout: 30000 });
-    assert.equal(new URL(page.url()).origin, live);
-  } catch (error) {
-    await snap('pricing destination');
-    throw error;
-  }
-  await page
-    .getByRole('heading', { name: offer.displayName, exact: true })
-    .waitFor();
-  const price = await page.getByTestId('onboarding-checkout-price').innerText();
-  assert.equal(Number(price.replace('$', '')), offer.monthlyUsd);
-  await snap('monthly offer');
+/** Press the button once and follow the browser to Stripe. Never pays. */
+export async function openLiveCheckout(page, start, priceId) {
   const endpoint = live + '/api/stripe/checkout';
   let opened = false;
   await page.route(endpoint, route => {
@@ -263,28 +290,82 @@ async function checkout(page, snap) {
     opened = true;
     return route.continue();
   });
-  const [response] = await Promise.all([
-    page.waitForResponse(endpoint),
-    start.click(),
-  ]);
+  // The browser leaves for Stripe as soon as it has the answer, which discards
+  // the answer's body. Read where the browser went instead of that body.
+  at('checkout answer');
+  const answered = page.waitForResponse(endpoint);
+  const arrived = page.waitForURL(isLiveCheckout, { waitUntil: 'commit' });
+  arrived.catch(() => {});
+  const [response] = await Promise.all([answered, start.click()]);
+  at('checkout answer not ok');
   assert.ok(opened && response.ok());
-  const destination = new URL((await response.json()).url);
-  assert.ok(isLiveCheckout(destination));
-  await page.waitForURL(
-    url => isLiveCheckout(url) && url.pathname === destination.pathname
-  );
+  at('stripe page load');
+  await arrived;
+}
+
+async function checkout(page, snap) {
+  at('live price list');
+  const load = path =>
+    tsImport('../../apps/web/' + path, {
+      parentURL: import.meta.url,
+      tsconfig: web.resolve('./tsconfig.json'),
+    });
+  const { canonicalProPriceId } = await load('scripts/live-checkout-probe.ts');
+  const { ARTIST_VISIBILITY_OFFER } = await load('lib/config/plan-prices.ts');
+  const offer = ARTIST_VISIBILITY_OFFER.pro;
+  const pricing = await page.request.get(live + '/api/stripe/pricing-options', {
+    maxRedirects: 0,
+  });
+  const priceId = canonicalProPriceId(await pricing.json());
+  at('pricing page load');
+  await page.goto(live + '/pricing', { waitUntil: 'domcontentloaded' });
+  at('pricing card');
+  const card = page.getByTestId('marketing-pricing-plan-pro');
+  await card.scrollIntoViewIfNeeded();
+  at('pricing card price');
+  await card
+    .getByText('$' + offer.monthlyUsd, { exact: false })
+    .first()
+    .waitFor();
+  at('pricing picture');
+  await snap('pricing');
+  at('pricing button');
+  // Follow the real CTA, including any redirects. A new claim prompt is a
+  // broken handoff for an already signed-in artist. Never deep-link past it.
+  await card.getByRole('link').first().click();
+  at('upgrade page');
+  const start = page.getByTestId('onboarding-checkout-start');
+  try {
+    await start.waitFor({ timeout: 30000 });
+    assert.equal(new URL(page.url()).origin, live);
+  } catch (error) {
+    await snap('pricing destination');
+    throw error;
+  }
+  await page
+    .getByRole('heading', { name: offer.displayName, exact: true })
+    .waitFor();
+  at('upgrade page price');
+  const price = await page.getByTestId('onboarding-checkout-price').innerText();
+  assert.equal(Number(price.replace('$', '')), offer.monthlyUsd);
+  at('upgrade page picture');
+  await snap('monthly offer');
+  await openLiveCheckout(page, start, priceId);
   // The terminal stop only reads Stripe's hosted order. Never enter details,
   // redeem a coupon, submit the form or invoke the API probe's write path.
+  at('stripe plan name');
   await page
     .getByText(offer.displayName, { exact: false })
     .filter({ visible: true })
     .first()
     .waitFor();
+  at('stripe price');
   await page
     .getByText(new RegExp('[$]' + offer.monthlyUsd + '(?:[.]00)?(?![.0-9])'))
     .filter({ visible: true })
     .first()
     .waitFor();
+  at('stripe picture');
   await snap('stripe checkout');
 }
 
@@ -360,6 +441,7 @@ export async function finishCustomer({
   publicPage,
 }) {
   assert.equal(origin, live);
+  at('signed in');
   const [owner] = await sql`SELECT p.is_public FROM creator_profiles p
     JOIN users u ON p.user_id=u.id JOIN test_account_leases l ON l.email=u.email
     WHERE p.id=${profileId} AND p.username_normalized=${handle} AND u.email=${email}
@@ -373,7 +455,9 @@ export async function finishCustomer({
     url => url.origin === live && !['/start', '/signin'].includes(url.pathname)
   );
   await snap('signed in');
+  at('public page');
   await guestProfile(page.viewportSize(), snap, handle, artist, publicPage);
+  at('release list');
   await page.goto(live + '/app/releases', { waitUntil: 'domcontentloaded' });
   const release = page
     .getByRole('list', { name: 'Releases', exact: true })

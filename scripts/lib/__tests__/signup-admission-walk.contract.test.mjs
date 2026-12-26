@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   blocked,
   checkGuestPage,
+  customerFailure,
   customerReport,
   customerWidth,
   isLiveCheckout,
+  openLiveCheckout,
 } from '../../golden-path-walk/first-customer.mjs';
 import flow, {
   classifyClaim,
@@ -323,6 +325,87 @@ describe('manual first-customer pictures', () => {
     expect(report.lines.join(' ')).toContain('page still private');
     for (const value of [EMAIL, CODE, TOKEN])
       expect(report.lines.join(' ')).not.toContain(value);
+  });
+});
+
+describe('first-customer stops', () => {
+  const PRICE = 'price_fixture';
+  function browser({ ok = true, goesTo, priceId = PRICE }) {
+    const route = {
+      request: () => ({
+        method: () => 'POST',
+        postDataJSON: () => ({ priceId }),
+      }),
+      abort: vi.fn(),
+      continue: vi.fn(),
+    };
+    let handler;
+    const page = {
+      route: vi.fn(async (_url, fn) => {
+        handler = fn;
+      }),
+      // Leaving for Stripe discards the body, so reading it must never matter.
+      waitForResponse: vi.fn(async () => ({
+        ok: () => ok,
+        json: () => {
+          throw new Error('Response body is unavailable for redirect');
+        },
+      })),
+      waitForURL: vi.fn(async matches => {
+        if (!matches(new URL(goesTo))) throw new Error('Timeout 30000ms');
+      }),
+    };
+    return { page, route, start: { click: vi.fn(async () => handler(route)) } };
+  }
+  it('follows the browser to live Stripe without reading the discarded answer', async () => {
+    const { page, route, start } = browser({
+      goesTo: 'https://checkout.stripe.com/c/pay/cs_live_fixture',
+    });
+    await openLiveCheckout(page, start, PRICE);
+    expect(route.continue).toHaveBeenCalledOnce();
+  });
+  it.each([
+    [
+      'a claim page',
+      { goesTo: 'https://jov.ie/claim' },
+      'stripe page load',
+      'timeout',
+    ],
+    [
+      'a refused checkout',
+      { ok: false, goesTo: 'https://jov.ie/onboarding/checkout' },
+      'checkout answer not ok',
+      'check failed',
+    ],
+    [
+      'another price',
+      {
+        priceId: 'price_other',
+        goesTo: 'https://checkout.stripe.com/c/pay/cs_live_fixture',
+      },
+      'checkout answer not ok',
+      'check failed',
+    ],
+  ])('names the stop for %s', async (_name, options, stage, kind) => {
+    const { page, start } = browser(options);
+    const error = await openLiveCheckout(page, start, PRICE).catch(e => e);
+    const failure = customerFailure(error);
+    expect(failure).toEqual({ title: 'stopped', stage, kind });
+    const report = customerReport([{ title: 'monthly offer' }, failure], 1);
+    expect(report.passed).toBe(false);
+    expect(report.lines).toContain(`Stopped at: ${stage} (${kind})`);
+  });
+  it('never prints words from the error or an unknown stop', () => {
+    const lines = customerReport(
+      [
+        customerFailure(new Error(`${EMAIL} ${TOKEN} ${CODE}`)),
+        { title: 'stopped', stage: EMAIL, kind: TOKEN },
+      ].reverse(),
+      1
+    ).lines.join(' ');
+    expect(lines).toContain('Stopped at: unknown (other error)');
+    for (const value of [EMAIL, CODE, TOKEN])
+      expect(lines).not.toContain(value);
   });
 });
 
