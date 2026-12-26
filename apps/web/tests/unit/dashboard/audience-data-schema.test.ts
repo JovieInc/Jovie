@@ -102,7 +102,15 @@ it('shows a committed campaign on reopening the same newest page, even with a wa
   let visits = 1;
   snapshot.mockImplementation(async () => ({
     mode: 'members',
-    rows: [{ id: 'guest', visits, utmParams: { campaign: 'cert-' + visits } }],
+    rows: [
+      {
+        id: 'guest',
+        email: 'revoked@example.com',
+        phone: '+15550100001',
+        visits,
+        utmParams: { campaign: 'cert-' + visits },
+      },
+    ],
   }));
   const read = (pageSize: string, sort = 'lastSeen') =>
     getAudienceServerData({
@@ -117,6 +125,9 @@ it('shows a committed campaign on reopening the same newest page, even with a wa
   for (const size of ['20', '21']) {
     expect((await read(size)).rows[0]).toMatchObject({
       visits: 2,
+      email: null,
+      phone: null,
+      emailVisibleToArtist: false,
       utmParams: { campaign: 'cert-2' },
     });
   }
