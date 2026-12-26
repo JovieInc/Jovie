@@ -1259,9 +1259,12 @@ jobs:
       - name: Exercise the signup step machine
         working-directory: apps/web
         run: pnpm exec vitest run --config tests/e2e/signup/vitest.config.mts
-      - name: Install signup browsers
-        working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chromium webkit
+      - uses: ./.github/actions/setup-playwright
+        with:
+          webkit: 'true'
+          cache: 'restore'
+          visual_baselines: 'false'
+          product_screenshots: 'false'
       - name: Walk signup on desktop, phone and Instagram
         working-directory: apps/web
         run: timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts
