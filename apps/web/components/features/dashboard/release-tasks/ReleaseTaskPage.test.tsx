@@ -6,6 +6,7 @@ import { ArtworkFaceReviewPanel } from '@/app/app/(shell)/releases/[releaseId]/t
 import { saveArtworkFaceReview } from '@/app/app/(shell)/releases/[releaseId]/tasks/artwork-face-review-action';
 import type { ReleaseTaskView } from '@/lib/release-tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { setupMenuInteractions } from '@/tests/utils/menu-interactions';
 
 vi.mock(
   '@/app/app/(shell)/releases/[releaseId]/tasks/artwork-face-review-action',
@@ -106,6 +107,7 @@ function renderPage(
   );
 }
 
+setupMenuInteractions();
 describe('ReleaseTaskPage certificate', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -200,9 +202,9 @@ describe('ReleaseTaskPage certificate', () => {
       name: 'Face Description',
     });
     await user.type(description, 'Left foreground');
-    await user.selectOptions(
-      panel.getByRole('combobox', { name: 'Decision' }),
-      'swap'
+    await user.click(panel.getByRole('combobox', { name: 'Decision' }));
+    await user.click(
+      screen.getByRole('option', { name: 'Needs Synthetic Swap' })
     );
     await user.click(panel.getByRole('button', { name: 'Save Review' }));
     expect(

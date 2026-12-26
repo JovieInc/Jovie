@@ -1,6 +1,17 @@
 'use client';
 
-import { Badge, Button, ConfirmDialog, Input, Switch } from '@jovie/ui';
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Switch,
+} from '@jovie/ui';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -452,21 +463,25 @@ function EngineTabContent({
               onChange={event => setIntervalValue(event.target.value)}
               className='h-8 w-20'
             />
-            <select
-              id='playlist-generation-interval-unit'
+            <Select
               value={intervalUnit}
-              onChange={event =>
-                setIntervalUnit(event.target.value as IntervalUnit)
-              }
-              aria-label='Playlist Generation Interval Unit'
-              className='h-8 rounded-md border border-(--app-shell-frame-seam) bg-surface-0 px-2 text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-token focus-visible:ring-offset-2'
+              onValueChange={value => setIntervalUnit(value as IntervalUnit)}
             >
-              {INTERVAL_UNITS.map(unit => (
-                <option key={unit} value={unit}>
-                  {unit}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                id='playlist-generation-interval-unit'
+                aria-label='Playlist Generation Interval Unit'
+                className='w-auto'
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {INTERVAL_UNITS.map(unit => (
+                  <SelectItem key={unit} value={unit}>
+                    {unit}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

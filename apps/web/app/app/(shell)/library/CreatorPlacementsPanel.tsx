@@ -4,6 +4,7 @@ import { Button } from '@jovie/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { ProviderIcon } from '@/components/atoms/ProviderIcon';
+import { CatalogPicker } from '@/components/features/library/CatalogPicker';
 import { toast } from '@/components/feedback';
 import {
   DspQuietRow,
@@ -19,6 +20,8 @@ import { FetchError, fetchWithTimeout } from '@/lib/queries/fetch';
 
 const panelCopy = 'system-b-library-drawer-panel-copy';
 const placementsEndpoint = '/api/library/creator-placements';
+const unmatchedLabel = 'Leave unmatched';
+
 const unmatchedValue = '';
 
 const matchLabel: Record<
@@ -140,9 +143,6 @@ function PlacementImporter({
     if (csvText) importMutation.mutate(csvText);
   };
 
-  const recordingTitle = new Map(
-    preview?.recordings.map(recording => [recording.id, recording.title]) ?? []
-  );
   const confirmedCount = Object.values(mappings).filter(Boolean).length;
   const rejectedCount = Object.values(preview?.rejected ?? {}).reduce(
     (sum, count) => sum + (count ?? 0),
@@ -172,7 +172,11 @@ function PlacementImporter({
           {preview.songs.map(song => {
             const candidates = new Set(song.candidateRecordingIds);
             return (
-              <label key={song.songKey} className='block space-y-1'>
+              <label
+                htmlFor={`match-${profileId}-${encodeURIComponent(song.songKey)}`}
+                key={song.songKey}
+                className='block space-y-1'
+              >
                 <span className={`${panelCopy} flex justify-between gap-2`}>
                   <span className='truncate text-primary-token'>
                     {song.songTitle}
@@ -182,31 +186,34 @@ function PlacementImporter({
                     {matchLabel[song.match]}
                   </span>
                 </span>
-                <select
-                  className='h-8 w-full rounded-md border border-subtle bg-surface-0 px-2 text-xs text-primary-token'
-                  value={mappings[song.songKey] ?? unmatchedValue}
+                <CatalogPicker
+                  id={`match-${profileId}-${encodeURIComponent(song.songKey)}`}
+                  label={`Song match for ${song.songTitle}`}
                   disabled={busy}
-                  onChange={event =>
+                  value={mappings[song.songKey] || 'unmatched'}
+                  placeholder={unmatchedLabel}
+                  onValueChange={id =>
                     setMappings(current => ({
                       ...current,
-                      [song.songKey]: event.target.value,
+                      [song.songKey]: id === 'unmatched' ? unmatchedValue : id,
                     }))
                   }
-                >
-                  <option value={unmatchedValue}>Leave unmatched</option>
-                  {[...preview.recordings]
-                    .sort(
-                      (a, b) =>
-                        Number(candidates.has(b.id)) -
-                        Number(candidates.has(a.id))
-                    )
-                    .map(recording => (
-                      <option key={recording.id} value={recording.id}>
-                        {recordingTitle.get(recording.id)}
-                        {recording.isrc ? ` · ${recording.isrc}` : ''}
-                      </option>
-                    ))}
-                </select>
+                  options={[
+                    { value: 'unmatched', label: unmatchedLabel },
+                    ...[...preview.recordings]
+                      .sort(
+                        (a, b) =>
+                          Number(candidates.has(b.id)) -
+                          Number(candidates.has(a.id))
+                      )
+                      .map(recording => ({
+                        value: recording.id,
+                        label: recording.isrc
+                          ? `${recording.title} · ${recording.isrc}`
+                          : recording.title,
+                      })),
+                  ]}
+                />
               </label>
             );
           })}

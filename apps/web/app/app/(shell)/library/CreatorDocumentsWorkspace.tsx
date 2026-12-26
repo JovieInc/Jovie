@@ -1,6 +1,14 @@
 'use client';
 
-import { Button, ConfirmDialog } from '@jovie/ui';
+import {
+  Button,
+  ConfirmDialog,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@jovie/ui';
 import { ChevronLeft, FileText, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -412,23 +420,33 @@ function DocumentEditor({
           <h2 className='truncate text-xs font-medium text-secondary-token'>
             Properties
           </h2>
-          <label className='flex items-center justify-between gap-3 text-xs text-secondary-token'>
+          <label
+            htmlFor={`document-type-${document.id}`}
+            className='flex items-center justify-between gap-3 text-xs text-secondary-token'
+          >
             <span>Document Type</span>
-            <select
-              aria-label='Document Type'
+            <Select
               value={kind}
-              onChange={event => {
+              onValueChange={value => {
                 editVersionRef.current += 1;
-                setKind(event.target.value as CreatorDocumentListItem['kind']);
+                setKind(value as CreatorDocumentListItem['kind']);
                 setIsDirty(true);
                 setStatus('idle');
               }}
-              className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-primary-token focus-visible:outline-2 focus-visible:outline-offset-2'
             >
-              <option value='idea'>Idea</option>
-              <option value='research'>Research</option>
-              <option value='script'>Script</option>
-            </select>
+              <SelectTrigger
+                id={`document-type-${document.id}`}
+                aria-label='Document Type'
+                className='w-auto'
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='idea'>Idea</SelectItem>
+                <SelectItem value='research'>Research</SelectItem>
+                <SelectItem value='script'>Script</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
           <DocumentHeaderMetadata
             document={document}
@@ -454,43 +472,47 @@ function DocumentEditor({
                 className='min-h-20 resize-y rounded-md border border-subtle bg-surface-1 p-2 text-base sm:text-sm'
               />
               <div className='grid grid-cols-2 gap-2'>
-                <select
-                  aria-label='Claim Type'
+                <Select
                   value={claimKind}
-                  onChange={event => {
+                  onValueChange={value => {
                     claimVersionRef.current += 1;
                     claimIdempotencyKeyRef.current = null;
-                    const nextKind = event.target.value as typeof claimKind;
+                    const nextKind = value as typeof claimKind;
                     setClaimKind(nextKind);
                     if (nextKind === 'fact') setEvidenceState('supported');
                   }}
-                  className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
                 >
-                  <option value='fact'>Fact</option>
-                  <option value='inference'>Inference</option>
-                  <option value='opinion'>Opinion</option>
-                  <option value='anecdote'>Anecdote</option>
-                </select>
-                <select
-                  aria-label='Evidence State'
+                  <SelectTrigger aria-label='Claim Type' className='w-auto'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='fact'>Fact</SelectItem>
+                    <SelectItem value='inference'>Inference</SelectItem>
+                    <SelectItem value='opinion'>Opinion</SelectItem>
+                    <SelectItem value='anecdote'>Anecdote</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select
                   value={evidenceState}
-                  onChange={event => {
+                  onValueChange={value => {
                     claimVersionRef.current += 1;
                     claimIdempotencyKeyRef.current = null;
-                    setEvidenceState(
-                      event.target.value as typeof evidenceState
-                    );
+                    setEvidenceState(value as typeof evidenceState);
                   }}
-                  className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
                 >
-                  <option value='supported'>Supported</option>
-                  {claimKind === 'fact' ? null : (
-                    <>
-                      <option value='contested'>Contested</option>
-                      <option value='unresolved'>Unresolved</option>
-                    </>
-                  )}
-                </select>
+                  <SelectTrigger aria-label='Evidence State' className='w-auto'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='supported'>Supported</SelectItem>
+                    {claimKind === 'fact' ? null : (
+                      <>
+                        <SelectItem value='contested'>Contested</SelectItem>
+                        <SelectItem value='unresolved'>Unresolved</SelectItem>
+                      </>
+                    )}
+                  </SelectContent>
+                </Select>
               </div>
               <input
                 aria-label='Memory Source Record ID'

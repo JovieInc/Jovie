@@ -2,6 +2,9 @@
 
 import { Button } from '@jovie/ui';
 import { useCallback, useState } from 'react';
+import { CatalogPicker } from '@/components/features/library/CatalogPicker';
+
+const noReleaseLabel = 'No release';
 
 type ReleaseOption = { id: string; title: string };
 
@@ -17,12 +20,10 @@ export function DocumentReleasePicker({
   const [releases, setReleases] = useState<ReleaseOption[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const focusSelect = useCallback((select: HTMLSelectElement | null) => {
+  const focusSelect = useCallback((select: HTMLButtonElement | null) => {
     select?.focus();
   }, []);
-  const releaseTitle = releases?.find(
-    release => release.id === releaseId
-  )?.title;
+  const noRelease = 'no-release';
 
   async function loadReleases() {
     setBusy(true);
@@ -62,22 +63,27 @@ export function DocumentReleasePicker({
   return (
     <div className='min-w-0 text-xs text-secondary-token'>
       {releases ? (
-        <label className='flex items-center gap-2'>
+        <label
+          htmlFor={`document-release-${documentId}`}
+          className='flex items-center gap-2'
+        >
           Release
-          <select
-            ref={focusSelect}
-            className='min-w-0 max-w-full rounded border border-subtle bg-surface-1 px-2 py-1 text-primary-token'
-            value={releaseTitle ? (releaseId ?? '') : ''}
+          <CatalogPicker
+            id={`document-release-${documentId}`}
+            label='Release'
+            triggerRef={focusSelect}
             disabled={busy}
-            onChange={event => void saveRelease(event.target.value || null)}
-          >
-            <option value=''>No release</option>
-            {releases.map(release => (
-              <option key={release.id} value={release.id}>
-                {release.title}
-              </option>
-            ))}
-          </select>
+            value={releaseId ?? noRelease}
+            placeholder={noReleaseLabel}
+            onValueChange={id => void saveRelease(id === noRelease ? null : id)}
+            options={[
+              { value: noRelease, label: noReleaseLabel },
+              ...releases.map(release => ({
+                value: release.id,
+                label: release.title,
+              })),
+            ]}
+          />
         </label>
       ) : (
         <Button

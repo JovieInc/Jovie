@@ -7,6 +7,11 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@jovie/ui';
 import {
   Copy,
@@ -585,29 +590,37 @@ function HermesDispatchControls({
           placeholder={DISPATCH_SOURCE_PLACEHOLDER}
           className='min-h-10 rounded-lg border border-subtle bg-surface-0 px-3 text-app text-primary-token outline-none'
         />
-        <select
+        <Select
           value={runtime}
-          onChange={event => setRuntime(event.target.value as HermesCliRuntime)}
-          className='min-h-10 rounded-lg border border-subtle bg-surface-0 px-3 text-app text-primary-token outline-none'
+          onValueChange={value => setRuntime(value as HermesCliRuntime)}
         >
-          {aiOps.dispatch.runtimes.map(option => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-        <select
+          <SelectTrigger aria-label='Runtime'>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {aiOps.dispatch.runtimes.map(option => (
+              <SelectItem key={option} value={option}>
+                {option}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
           value={kind}
-          onChange={event => setKind(event.target.value as HermesDispatchKind)}
-          className='min-h-10 rounded-lg border border-subtle bg-surface-0 px-3 text-app text-primary-token outline-none'
+          onValueChange={value => setKind(value as HermesDispatchKind)}
         >
-          <option value='investigation'>investigation</option>
-          <option value='bug_patch'>bug_patch</option>
-          <option value='code_review'>code_review</option>
-          <option value='qa'>qa</option>
-          <option value='triage'>triage</option>
-          <option value='support_draft'>support_draft</option>
-        </select>
+          <SelectTrigger aria-label='Kind'>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value='investigation'>investigation</SelectItem>
+            <SelectItem value='bug_patch'>bug_patch</SelectItem>
+            <SelectItem value='code_review'>code_review</SelectItem>
+            <SelectItem value='qa'>qa</SelectItem>
+            <SelectItem value='triage'>triage</SelectItem>
+            <SelectItem value='support_draft'>support_draft</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
       <div className='flex flex-wrap gap-2'>
         <Button
