@@ -17,10 +17,10 @@ import {
   useState,
 } from 'react';
 import { PlayIcon } from '@/components/atoms/PlayIcon';
-import { TableArtwork } from '@/components/atoms/TableArtwork';
 import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
 import type { TableActionMenuItem } from '@/components/atoms/table-action-menu/types';
 import { toast } from '@/components/feedback';
+import { TableArtwork } from '@/components/molecules/TableArtwork';
 import { useTrackAudioPlayer } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
 import {
   contextualAction,

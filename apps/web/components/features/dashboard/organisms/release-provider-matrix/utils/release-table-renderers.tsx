@@ -1,7 +1,7 @@
 'use client';
 
 import { DspStatusBadgeStack } from '@/components/atoms/DspBadge';
-import { TableArtwork } from '@/components/atoms/TableArtwork';
+import { TableArtwork } from '@/components/molecules/TableArtwork';
 import { DropDateChip } from '@/components/shell/DropDateChip';
 import { StatusBadge } from '@/components/shell/StatusBadge';
 import { TypeBadge } from '@/components/shell/TypeBadge';

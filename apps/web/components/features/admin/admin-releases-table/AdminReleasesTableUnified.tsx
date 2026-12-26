@@ -1,5 +1,5 @@
 'use client';
-import { TableArtwork } from '@/components/atoms/TableArtwork';
+import { TableArtwork } from '@/components/molecules/TableArtwork';
 
 import { TableIssueSummary } from '@/components/organisms/table/molecules/TableIssueSummary';
 

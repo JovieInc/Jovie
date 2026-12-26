@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState } from 'react';
-import { ArtworkFallbackTile } from './ArtworkFallbackTile';
-import { ArtworkFrame } from './ArtworkFrame';
+import { ArtworkFallbackTile } from '@/components/atoms/ArtworkFallbackTile';
+import { ArtworkFrame } from '@/components/atoms/ArtworkFrame';
 import { muteArtwork } from './muted-artwork';
 import styles from './TableArtwork.module.css';
 

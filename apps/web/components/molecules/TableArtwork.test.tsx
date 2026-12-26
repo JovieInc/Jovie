@@ -32,7 +32,7 @@ describe('TableArtwork', () => {
   });
   it('restores the original for interactive rows only with hover capability and respects reduced motion', () => {
     const css = readFileSync(
-      'components/atoms/TableArtwork.module.css',
+      'components/molecules/TableArtwork.module.css',
       'utf8'
     );
     const interactive = css
