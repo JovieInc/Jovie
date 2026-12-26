@@ -5,7 +5,10 @@ import 'server-only';
 import { and, desc, sql as drizzleSql, eq } from 'drizzle-orm';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { withDbSessionTx } from '@/lib/auth/session';
-import { requiresClaimVerification } from '@/lib/claim/claim-verification';
+import {
+  readClaimVerification,
+  requiresClaimVerification,
+} from '@/lib/claim/claim-verification';
 import {
   getClaimVerificationReach,
   requestClaimVerification,
@@ -312,6 +315,7 @@ async function persistClaimedProfileWithHandleRetry({
   profileId: string;
   handle: string;
   startPrivateImport: boolean;
+  resumeVerifiedImport: boolean;
   status: 'created' | 'updated';
   isPublic: boolean | null;
 }> {
@@ -430,7 +434,18 @@ async function persistClaimedProfileWithHandleRetry({
               handle
             );
           }
-          return { ...persisted, startPrivateImport };
+          // High reach removes the artist from state even on a retry. Only
+          // resume an identity already linked by the operator under this lock.
+          const proof = readClaimVerification(existingProfile?.settings);
+          const resumeVerifiedImport = Boolean(
+            !reserved &&
+              persisted.isPublic &&
+              verification &&
+              proof?.status === 'verified' &&
+              proof.spotifyArtistId === verification.spotifyArtistId &&
+              existingProfile?.spotifyId === verification.spotifyArtistId
+          );
+          return { ...persisted, startPrivateImport, resumeVerifiedImport };
         },
         { clerkUserId: userId }
       );
@@ -524,21 +539,28 @@ async function materializeProfile({
 
   const now = new Date();
   const musicFetch = await fetchMusicFetchProfile(state);
-  const { profileId, handle, status, isPublic, startPrivateImport } =
-    await persistClaimedProfileWithHandleRetry({
-      matchedArtist,
-      userId: verifiedUserId,
-      state,
-      verification,
-      conversationId,
-      now,
-      musicFetch,
-      reserved,
-      unproven: requestedUnproven || reserved,
-      waitlistEntryId,
-    });
+  const {
+    profileId,
+    handle,
+    status,
+    isPublic,
+    startPrivateImport,
+    resumeVerifiedImport,
+  } = await persistClaimedProfileWithHandleRetry({
+    matchedArtist,
+    userId: verifiedUserId,
+    state,
+    verification,
+    conversationId,
+    now,
+    musicFetch,
+    reserved,
+    unproven: requestedUnproven || reserved,
+    waitlistEntryId,
+  });
 
-  const importArtist = startPrivateImport ? match.artist : state.artist;
+  const importArtist =
+    startPrivateImport || resumeVerifiedImport ? match.artist : state.artist;
   if (importArtist && profileId) {
     scheduleOnboardingCatalogImport({
       profileId,

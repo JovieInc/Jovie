@@ -6,15 +6,17 @@ import {
   advanceOnboardingProfileDraft,
   emptyOnboardingProfileDraft,
 } from '@/lib/onboarding/profile-draft';
+import { approvedArtist } from './approved-artist.fixture';
 
 const mockRevenueFailure = vi.hoisted(() => vi.fn());
 const claimVerification = vi.hoisted(() => ({
   getReach: vi.fn().mockResolvedValue(null),
+  lookup: vi.fn(async () => ({ followers: 50000, name: null })),
   request: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('@/lib/claim/claim-verification.server', () => ({
   getClaimVerificationReach: claimVerification.getReach,
-  lookupArtistReach: async () => ({ followers: 50000, name: null }),
+  lookupArtistReach: claimVerification.lookup,
   requestClaimVerification: claimVerification.request,
 }));
 vi.mock('@/lib/observability/revenue-spine', () => ({
@@ -621,6 +623,36 @@ describe('materializeClaimedOnboardingProfile', () => {
       })
     );
   });
+
+  it.each([true, false])(
+    'resumes an approved high-reach catalog only with the exact bound identity (linked=%s)',
+    async linked => {
+      const { artist, profile } = approvedArtist(linked);
+      claimVerification.lookup.mockResolvedValueOnce({
+        followers: artist.followers,
+        name: null,
+      });
+      mockDeriveClaimedOnboardingStateFromMessageRows.mockReturnValue({
+        artist,
+        handle: 'signalmoon',
+        socialLinks: [],
+        interviewSignals: [],
+      });
+      setupOwnedConversationAndMessages();
+      setupExistingProfileSelect(profile);
+      queueProfileUpdate(profile);
+      queuePostPersistWrites();
+      await materializeClaimedOnboardingProfile(claimInput);
+      expect(mockScheduleCatalogImport).toHaveBeenCalledTimes(linked ? 1 : 0);
+      if (linked)
+        expect(mockScheduleCatalogImport).toHaveBeenCalledWith({
+          userId: 'user_1',
+          profileId: profile.id,
+          spotifyArtistId: artist.id,
+          spotifyArtistUrl: artist.url,
+        });
+    }
+  );
 
   it('finishes the claim with Spotify fields when MusicFetch is vendor-unavailable', async () => {
     const captureError = vi.spyOn(tracking, 'captureError');
