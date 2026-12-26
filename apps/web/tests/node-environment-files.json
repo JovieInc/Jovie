@@ -261,6 +261,7 @@
   "lib/billing/price-lock.server.survivor-kills.test.ts",
   "lib/billing/price-lock.server.test.ts",
   "lib/billing/price-versions.test.ts",
+  "lib/billing/upgrade-preview.server.test.ts",
   "lib/blob-config.test.ts",
   "lib/blob-inspection.test.ts",
   "lib/blob/private-store-guard.test.ts",
