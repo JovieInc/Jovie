@@ -23,6 +23,12 @@ describe('app/brand/page', () => {
     );
   });
 
+  it('sells no pre-save, because Jovie runs none', () => {
+    const { container } = render(<BrandPage />);
+    // The one mention left lists the old tools, not ours.
+    expect(container.textContent?.match(/pre-?saves?/giu)).toHaveLength(1);
+  });
+
   it('renders all anchored sections in order', () => {
     const { container } = render(<BrandPage />);
     const expectedIds = [
