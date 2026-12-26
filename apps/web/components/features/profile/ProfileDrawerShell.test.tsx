@@ -32,22 +32,25 @@ describe('ProfileDrawerShell', () => {
     { header: 'root', props: {} },
     { header: 'direct', props: { navigationLevel: 'direct' as const } },
     { header: 'secondary', props: { navigationLevel: 'secondary' as const } },
-  ])('renders the $header header subtitle at 12px', ({ props }) => {
-    render(
-      <ProfileDrawerShell
-        open
-        onOpenChange={vi.fn()}
-        title='Share Profile'
-        subtitle='Copy the link or post it anywhere.'
-        {...props}
-      >
-        <p>Copy Link</p>
-      </ProfileDrawerShell>
-    );
-    expect(
-      screen.getByText('Copy the link or post it anywhere.', { selector: 'p' })
-    ).toHaveClass('text-2xs');
-  });
+  ])(
+    'keeps the $header subtitle as a screen reader description',
+    ({ props }) => {
+      render(
+        <ProfileDrawerShell
+          open
+          onOpenChange={vi.fn()}
+          title='Share Profile'
+          subtitle='Copy the link or post it anywhere.'
+          {...props}
+        >
+          <p>Copy Link</p>
+        </ProfileDrawerShell>
+      );
+      expect(
+        screen.getByText('Copy the link or post it anywhere.')
+      ).toHaveClass('sr-only');
+    }
+  );
 
   it('places the embedded card in a declared sheet lane it spans', () => {
     render(
@@ -193,16 +196,17 @@ describe('ProfileDrawerShell', () => {
     );
     try {
       const view = render(shell(true));
-      expect(screen.getByRole('button', { name: 'Share' })).toHaveFocus();
+      expect(document.querySelector('.profile-drawer-shell-handle')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
 
       view.rerender(shell(false));
       view.rerender(shell(true));
-      expect(screen.getByRole('button', { name: 'Share' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
 
       act(() => {
         vi.runAllTimers();
       });
-      expect(screen.getByRole('button', { name: 'Share' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     } finally {
       vi.useRealTimers();
       trigger.remove();

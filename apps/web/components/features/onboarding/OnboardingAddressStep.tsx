@@ -17,6 +17,7 @@ import { PACER_TIMING } from '@/lib/pacer/hooks/timing';
 import { useHandleAvailabilityQuery } from '@/lib/queries/useHandleAvailabilityQuery';
 import { OnboardingStepHeading } from './OnboardingStepFrame';
 import { describeAddress, readTypedHandle } from './onboardingAddressStepTurn';
+import { ONBOARDING_LOOKUP } from './onboardingChatTransport.request';
 
 export const ADDRESS_STEP_TITLE = 'Pick your address';
 /** A check still running after this long says so. */
@@ -65,6 +66,7 @@ export function OnboardingAddressStep({
 
   const settled = settledHandle === handle;
   const query = useHandleAvailabilityQuery({
+    lookupPolicy: ONBOARDING_LOOKUP,
     handle: settledHandle,
     enabled: settled && !loading && !saving,
   });

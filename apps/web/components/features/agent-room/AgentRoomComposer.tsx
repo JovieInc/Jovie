@@ -1,6 +1,14 @@
 'use client';
 
-import { Button, NativeSelect, Textarea } from '@jovie/ui';
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from '@jovie/ui';
 import { startTransition, useActionState, useState } from 'react';
 
 export type AgentRoomComposerState =
@@ -56,18 +64,24 @@ export function AgentRoomComposer({
       data-testid='agent-room-composer'
     >
       <div className='flex items-end gap-2'>
-        <NativeSelect
+        <label htmlFor='agent-room-recipient'>To</label>
+        <Select
           name='agentId'
-          label='To'
           required
-          options={agents.map(agent => ({
-            value: agent.id,
-            label: agent.name,
-          }))}
-          placeholder='Choose an agent'
           value={agentId}
-          onChange={event => setAgentId(event.target.value)}
-        />
+          onValueChange={value => setAgentId(value)}
+        >
+          <SelectTrigger id='agent-room-recipient'>
+            <SelectValue placeholder='Choose an agent' />
+          </SelectTrigger>
+          <SelectContent>
+            {agents.map(option => (
+              <SelectItem key={option.id} value={option.id}>
+                {option.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <Textarea
         name='text'

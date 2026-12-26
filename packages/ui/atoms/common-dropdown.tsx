@@ -47,6 +47,9 @@ export function CommonDropdown(props: CommonDropdownProps) {
     items,
     trigger,
     defaultTriggerType = 'button',
+    selectTriggerId,
+    selectTriggerRef,
+    selectTriggerLabel,
     triggerIcon: TriggerIcon = MoreVertical,
     align = 'end',
     dir,
@@ -207,11 +210,13 @@ export function CommonDropdown(props: CommonDropdownProps) {
       return (
         <button
           type='button'
+          id={selectTriggerId}
+          ref={selectTriggerRef}
           className={cn(SELECT_TRIGGER_BASE, triggerClassName)}
           data-slot='common-dropdown-trigger-control'
           aria-label={ariaLabel || 'Open dropdown'}
         >
-          <span>Select...</span>
+          <span className='truncate'>{selectTriggerLabel ?? 'Select...'}</span>
           <ChevronDown className='h-4 w-4 opacity-50' />
         </button>
       );
