@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
+import { classifyVisitor } from '@/lib/acquisition/synthetic-traffic';
 import {
   getRedisClient,
   type RateLimitResult,
@@ -9,7 +10,6 @@ import {
   youtubeThumbnailPreviewCooldownLimiter,
   youtubeThumbnailPreviewVisitorLimiter,
 } from '@/lib/rate-limit';
-import { isDatacenterAsn } from '@/lib/utils/bot-detection';
 import { logger } from '@/lib/utils/logger';
 
 export const YOUTUBE_THUMBNAIL_CHANNEL_SPREAD_LIMIT = 3;
@@ -63,7 +63,7 @@ export function buildThumbnailVisitorKey(
 export interface PreviewAbuseGuards {
   limitBurst(ip: string): Promise<RateLimitResult>;
   recordChannelForIp(ip: string, channelId: string): Promise<number | null>;
-  isDatacenter(asn: number | undefined): boolean;
+  isCloudMachine(headers: Headers): boolean;
 }
 
 export const defaultPreviewAbuseGuards: PreviewAbuseGuards = {
@@ -84,7 +84,10 @@ export const defaultPreviewAbuseGuards: PreviewAbuseGuards = {
       return null;
     }
   },
-  isDatacenter: asn => typeof asn === 'number' && isDatacenterAsn(asn),
+  isCloudMachine(headers) {
+    const visitor = classifyVisitor(headers);
+    return Boolean(visitor.network && visitor.visitor === 'machine');
+  },
 };
 
 /**
@@ -109,10 +112,11 @@ export const defaultGenerationBudgetGuards: GenerationBudgetGuards = {
 };
 
 export async function assertRequestAdmitted(
-  input: { readonly ip: string; readonly asn: number | undefined },
+  input: { readonly ip: string; readonly headers: Headers },
   guards: PreviewAbuseGuards = defaultPreviewAbuseGuards
 ): Promise<void> {
-  if (guards.isDatacenter(input.asn)) throw new PreviewAbuseError('datacenter');
+  if (guards.isCloudMachine(input.headers))
+    throw new PreviewAbuseError('datacenter');
   const burst = await guards.limitBurst(input.ip);
   if (!burst.success) {
     throw new PreviewAbuseError('burst', retryAfterFrom(burst));

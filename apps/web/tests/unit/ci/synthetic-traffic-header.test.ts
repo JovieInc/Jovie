@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -73,4 +74,73 @@ describe('test runs against a deployed site mark themselves (JOV-16049)', () => 
       [HEADER]: 'lighthouse',
     });
   });
+});
+
+// Scan launchers AND context factories. Several tools accept a Browser from
+// another file. A marker on one context cannot cover the next fresh context.
+it('marks every standalone browser context, including workflow scripts', () => {
+  const root = resolve(webRoot, '../..');
+  const files = execFileSync(
+    'git',
+    [
+      'grep',
+      '-lE',
+      '\\.(launch|launchPersistentContext|connectOverCDP|newContext|newPage)\\s*\\(',
+      '--',
+      '*.ts',
+      '*.tsx',
+      '*.mts',
+      '*.js',
+      '*.mjs',
+      '*.cjs',
+      '*.yml',
+      '*.yaml',
+      ':!.agents/**',
+      ':!*.test.*',
+    ],
+    { cwd: root, encoding: 'utf8' }
+  )
+    .trim()
+    .split('\n');
+  const gaps: string[] = [];
+  for (const file of files) {
+    const source = readFileSync(resolve(root, file), 'utf8');
+    if (
+      /\.(?:launch|launchPersistentContext|connectOverCDP)\s*\(/.test(source) &&
+      !source.includes('synthetic-browser.cjs')
+    )
+      gaps.push(file);
+    if (!/^(scripts\/|\.github\/|apps\/[^/]+\/scripts\/)/.test(file)) continue;
+    if (
+      /\bbrowser\.new(?:Context|Page)\(\s*(?!\s*syntheticBrowser\()/.test(
+        source
+      ) &&
+      !source.includes('page.setExtraHTTPHeaders(syntheticHeaders(')
+    )
+      gaps.push(file + ' (context)');
+  }
+  // Exact local/delegating exceptions. Removing an exception must shrink this list.
+  expect(gaps.sort()).toEqual([
+    'apps/desktop/scripts/startup-budget.mjs', // native launcher
+    'apps/extension/scripts/smoke.mjs', // intercepted extension fixture
+    'apps/ios/scripts/app-store-graphics.mjs', // setContent only
+    'apps/ios/scripts/app-store-graphics.mjs (context)',
+    'apps/web/lib/share/destinations.ts', // share action
+    'apps/web/scripts/release-browser-traffic-receipt.ts', // delegates contexts to performance scripts
+    'apps/web/tests/unit/fixtures/product-crawl-network.mjs', // loopback
+    'scripts/component-live-storybook-browser.mjs', // component-story-workers
+    'scripts/invariants/pen-still-diff.mjs', // clef-screenshot-capture
+  ]);
+});
+it('reads only supported platform signals for visitor classification', () => {
+  for (const name of [
+    'lib/acquisition/synthetic-traffic.ts',
+    'lib/utils/bot-detection.ts',
+    'app/api/chat/onboarding-handler.ts',
+    'lib/utils/ip-extraction.ts',
+  ]) {
+    expect(readFileSync(resolve(webRoot, name), 'utf8'), name).not.toMatch(
+      /(?:vercel|cf)-ip-asn/i
+    );
+  }
 });

@@ -1,3 +1,4 @@
+import { syntheticBrowser } from '../../../../scripts/lib/synthetic-browser.cjs';
 /**
  * Linear Token Extraction Script
  *
@@ -351,10 +352,12 @@ async function main() {
           `   📐 Viewport: ${viewport.name} (${viewport.width}x${viewport.height})`
         );
 
-        const context = await browser.newContext({
-          viewport: { width: viewport.width, height: viewport.height },
-          deviceScaleFactor: 2,
-        });
+        const context = await browser.newContext(
+          syntheticBrowser({
+            viewport: { width: viewport.width, height: viewport.height },
+            deviceScaleFactor: 2,
+          })
+        );
         const page = await context.newPage();
 
         await page.emulateMedia({ colorScheme: 'dark' });

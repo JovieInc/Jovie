@@ -1,3 +1,4 @@
+const { syntheticBrowser } = require('../../scripts/lib/synthetic-browser.cjs');
 const { mkdir } = require('node:fs/promises');
 const { dirname, resolve } = require('node:path');
 const { chromium } = require('@playwright/test');
@@ -10,7 +11,7 @@ async function testHomepage() {
   });
 
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext(syntheticBrowser());
     const page = await context.newPage();
 
     // Collect console messages

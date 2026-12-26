@@ -28,6 +28,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PRIVATE_LAUNCH_FIXTURE } from '../../apps/web/lib/synthetic/private-launch-fixture.ts';
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 import { waitForProductionAuthOtp } from '../lib/synthetic-otp.mjs';
 import { installPassageRoute } from '../synthetic-passage-mint.mjs';
 import {
@@ -132,15 +133,17 @@ const browser = await chromium.launch({
     '--use-fake-ui-for-media-stream',
   ],
 });
-const context = await browser.newContext({
-  viewport: VIEWPORT,
-  deviceScaleFactor: 1,
-  serviceWorkers: customer ? 'block' : undefined,
-  recordVideo: customer
-    ? undefined
-    : { dir: join(OUT, 'video'), size: VIEWPORT },
-  userAgent: undefined,
-});
+const context = await browser.newContext(
+  syntheticBrowser({
+    viewport: VIEWPORT,
+    deviceScaleFactor: 1,
+    serviceWorkers: customer ? 'block' : undefined,
+    recordVideo: customer
+      ? undefined
+      : { dir: join(OUT, 'video'), size: VIEWPORT },
+    userAgent: undefined,
+  })
+);
 const t0 = Date.now();
 const page = await context.newPage();
 await installPassageRoute(page, {

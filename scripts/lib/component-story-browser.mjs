@@ -6,6 +6,7 @@ import {
   storyUrl,
   THEME_STORAGE_KEY,
 } from './component-story-evidence-lib.mjs';
+import { syntheticBrowser } from './synthetic-browser.cjs';
 
 // Same list as apps/web/lib/a11y-gates/wcag-22-aa.ts (the Storybook gate).
 const WCAG_22_AA_TAGS = [
@@ -108,11 +109,13 @@ async function captureOne(
   { storyId, theme },
   { baseUrl, timeoutMs, AxeBuilder }
 ) {
-  const context = await browser.newContext({
-    viewport: { width: 1280, height: 800 },
-    colorScheme: theme,
-    reducedMotion: 'reduce',
-  });
+  const context = await browser.newContext(
+    syntheticBrowser({
+      viewport: { width: 1280, height: 800 },
+      colorScheme: theme,
+      reducedMotion: 'reduce',
+    })
+  );
   const errors = [];
   const record = text => {
     if (errors.length < MAX_ERRORS) errors.push(String(text).slice(0, 300));
@@ -174,7 +177,7 @@ async function captureOne(
 // Vite compiles the preview on first request; warm it once so that cold
 // start cannot eat the per-story timeout. The warm-up records nothing.
 async function warmUp(browser, baseUrl, log) {
-  const page = await browser.newPage();
+  const page = await browser.newPage(syntheticBrowser());
   try {
     await page.goto(`${baseUrl}/iframe.html`, { timeout: 180_000 });
     await page.waitForFunction(() => globalThis.__STORYBOOK_PREVIEW__, null, {

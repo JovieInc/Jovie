@@ -1,3 +1,4 @@
+import { syntheticBrowser } from './synthetic-browser.cjs';
 // Bound browser memory while overlapping independent story/viewport checks.
 export const LIVE_STORY_WORKERS = 2;
 
@@ -70,7 +71,7 @@ export async function collectStoryMatrix({
   const worker = async () => {
     let context;
     try {
-      context = await browser.newContext({ baseURL });
+      context = await browser.newContext(syntheticBrowser({ baseURL }));
       contexts.set(context, null);
       if (failed) return;
       const page = await context.newPage();

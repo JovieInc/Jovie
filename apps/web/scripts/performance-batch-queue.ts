@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import type { DevTestAuthPersona } from '@/lib/auth/dev-test-auth-types';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import {
   getPerfBatchById,
   getPerfBatchManifest,
@@ -505,10 +506,11 @@ async function collectDirectMetrics(
   networkIdleTimeoutMs = 30_000
 ): Promise<DirectMetricsResult> {
   const browser = await chromium.launch();
-
   try {
     const context = await browser.newContext(
-      authStatePath ? { storageState: authStatePath } : undefined
+      syntheticBrowser(
+        authStatePath ? { storageState: authStatePath } : undefined
+      )
     );
     const page = await context.newPage();
     let requests = 0;
@@ -518,7 +520,6 @@ async function collectDirectMetrics(
         requests += 1;
       }
     });
-
     await page.addInitScript(PERF_INIT_SCRIPT);
     await page.goto(new URL(path, `${baseUrl}/`).toString(), {
       timeout: 60_000,
@@ -528,7 +529,6 @@ async function collectDirectMetrics(
       .waitForLoadState('networkidle', { timeout: networkIdleTimeoutMs })
       .then(() => true)
       .catch(() => false);
-
     await page.waitForTimeout(250);
 
     const metrics = await page.evaluate(() => {

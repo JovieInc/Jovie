@@ -6,6 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { wcag22AaAxeOptions } from '../apps/web/lib/a11y-gates/wcag-standard.cjs';
 import { evaluateRenderedSnapshots } from './component-rendered-invariant-policy.mjs';
+import { syntheticBrowser } from './lib/synthetic-browser.cjs';
 
 /**
  * Browser globals used inside Playwright-evaluated callbacks. The scripts
@@ -764,7 +765,6 @@ export async function collectSnapshots(
         axeViolations: axe.violations.map(violation => violation.id),
       }
     );
-
     for (const variant of snapshot.variants) {
       if (!variant.interactive) continue;
       const wrapper = root.locator(variant.selector).first();
@@ -892,7 +892,6 @@ export async function collectSnapshots(
         };
       })
     );
-
   for (const snapshot of snapshots) {
     const zoom =
       zoomSnapshots.find(
@@ -935,12 +934,13 @@ async function main() {
       'No Storybook stories matched the requested components/story paths'
     );
   if (flags.captureDir) mkdirSync(flags.captureDir, { recursive: true });
-
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
-    baseURL: flags.storybookUrl,
-    reducedMotion: 'reduce',
-  });
+  const context = await browser.newContext(
+    syntheticBrowser({
+      baseURL: flags.storybookUrl,
+      reducedMotion: 'reduce',
+    })
+  );
   const snapshots = [];
   const missingContracts = [];
   try {

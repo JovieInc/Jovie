@@ -5,6 +5,7 @@ import { appendFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tsImport } from 'tsx/esm/api';
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 import { waitForProductionAuthOtp } from '../lib/synthetic-otp.mjs';
 import { installPassageRoute } from '../synthetic-passage-mint.mjs';
 import { guardCustomer } from './first-customer.mjs';
@@ -253,11 +254,13 @@ export async function checkHero(page, date, artist) {
 const context = { serviceWorkers: 'block', timezoneId: 'UTC', locale: 'en-US' };
 
 async function visit(browser, width, url, date, artist) {
-  const page = await browser.newPage({
-    ...context,
-    viewport: { width, height: width === 390 ? 844 : 900 },
-    extraHTTPHeaders: { 'x-synthetic-monitoring': 'prod-cert' },
-  });
+  const page = await browser.newPage(
+    syntheticBrowser({
+      ...context,
+      viewport: { width, height: width === 390 ? 844 : 900 },
+      extraHTTPHeaders: { 'x-synthetic-monitoring': 'prod-cert' },
+    })
+  );
   try {
     assert.deepEqual(await page.context().cookies(), []);
     await guardCustomer(page, origin);
@@ -316,10 +319,12 @@ async function journey(sql, env, runId) {
   assert(fresh);
   const browser = await web('playwright').chromium.launch();
   try {
-    const page = await browser.newPage({
-      ...context,
-      viewport: { width: 1440, height: 900 },
-    });
+    const page = await browser.newPage(
+      syntheticBrowser({
+        ...context,
+        viewport: { width: 1440, height: 900 },
+      })
+    );
     const handle = 'gpcount' + randomBytes(8).toString('hex');
     step('Signing up with the fresh test lease');
     const profile = await signup(page, env, handle);

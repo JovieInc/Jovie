@@ -20,6 +20,7 @@ import {
   isTrustedControllerRun,
   planDailyPublication,
 } from './lib/daily-changelog-publication.mjs';
+import { syntheticBrowser } from './lib/synthetic-browser.cjs';
 import { isStampAllowedBranch } from './version-fanout-guard.mjs';
 
 const option = name => process.argv[process.argv.indexOf(name) + 1];
@@ -247,7 +248,7 @@ if (plan.status === 'publish' && plan.result?.stories?.length) {
   const browser = await chromium.launch({ env: {} });
   try {
     const findings = await inspectDigestCopy(
-      await browser.newPage(),
+      await browser.newPage(syntheticBrowser()),
       plan.result.stories,
       overlay.entries
     );

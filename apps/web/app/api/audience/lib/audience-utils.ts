@@ -37,9 +37,21 @@ export function createFingerprint(
   return hash.digest('hex');
 }
 
-export function deriveIntentLevel(visits: number, actionCount: number) {
+export function trafficTags(result: {
+  isBot: boolean;
+  visitor?: string;
+}): string[] {
+  if (result.isBot) return ['bot'];
+  return result.visitor === 'unsure' ? ['unsure'] : [];
+}
+
+export function deriveIntentLevel(
+  visits: number,
+  actionCount: number,
+  tags: readonly string[] = []
+) {
   if (visits >= 3 || actionCount >= 2) {
-    return 'high' as const;
+    return tags.includes('unsure') ? ('medium' as const) : ('high' as const);
   }
   if (visits === 2 || actionCount === 1) {
     return 'medium' as const;

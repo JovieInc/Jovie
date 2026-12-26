@@ -1,10 +1,6 @@
 /**
  * Measure every declared interaction hot path and write a compact receipt.
- *
- * The page is a Playwright Chromium harness that implements each scenario's
- * declared selectors and interaction class. It is not the authenticated Jovie
- * app shell. Budgets in the manifest are scored as written.
- *
+ * This Chromium harness uses the manifest's selectors and budgets.
  *   pnpm --filter @jovie/web exec tsx scripts/run-interaction-latency-audit.ts
  *   pnpm --filter @jovie/web exec tsx scripts/run-interaction-latency-audit.ts --check
  */
@@ -14,6 +10,7 @@ import { cpus, platform, release } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from '@playwright/test';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 
 import { measureInteractionLatency } from '../tests/e2e/utils/interaction-latency-utils';
 import {
@@ -334,7 +331,9 @@ export async function measureAll() {
   });
   const samples: InteractionLatencySample[] = [];
   try {
-    const context = await browser.newContext({ viewport: VIEWPORT });
+    const context = await browser.newContext(
+      syntheticBrowser({ viewport: VIEWPORT })
+    );
     const page = await context.newPage();
     for (const scenario of scenarios) {
       await page.goto('about:blank');

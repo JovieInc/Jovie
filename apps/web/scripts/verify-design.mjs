@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import {
   DESIGN_VERIFY_OUTPUT_DIR,
   resetDesignVerifyOutputDirectory,
@@ -56,10 +57,12 @@ async function getTokensFromMain(page) {
 await resetDesignVerifyOutputDirectory();
 
 const browser = await chromium.launch();
-const context = await browser.newContext({
-  viewport: { width: 1440, height: 900 },
-  colorScheme: 'dark',
-});
+const context = await browser.newContext(
+  syntheticBrowser({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'dark',
+  })
+);
 const page = await context.newPage();
 
 // 1) shell-v1 — read tokens that include the inline override on the wrapper

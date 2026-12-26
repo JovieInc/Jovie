@@ -1,3 +1,4 @@
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 /**
  * Knowledge Canon — Fetch Script
  *
@@ -439,18 +440,17 @@ async function fetchSourceCPages(manifest: Manifest): Promise<number> {
     );
     return 0;
   }
-  const context = await browser.newContext({
-    userAgent:
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-  });
-
+  const context = await browser.newContext(
+    syntheticBrowser({
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    })
+  );
   let fetched = 0;
-
   try {
     // Start from the Academy Articles section
     const academyUrl =
       'https://help.awal.com/hc/en-us/sections/7404195356435--Academy-Articles';
-
     const page = await context.newPage();
 
     // Navigate to academy section to find article links

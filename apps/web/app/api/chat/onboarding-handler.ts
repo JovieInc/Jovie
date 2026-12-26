@@ -9,6 +9,7 @@ import {
 import { and, asc, desc, sql as drizzleSql, eq, isNull } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { classifyVisitor } from '@/lib/acquisition/synthetic-traffic';
 import { isAiGatewayAvailable } from '@/lib/ai/gateway-availability';
 import {
   classifyGatewayAlert,
@@ -237,15 +238,6 @@ function extractClientIp(req: Request): string {
   return extractClientIPFromRequest(req) || 'unknown';
 }
 
-function extractAsn(req: Request): string | null {
-  // Cloudflare exposes ip-asn; Vercel proxies sometimes do the same.
-  return (
-    req.headers.get('x-vercel-ip-asn')?.trim() ||
-    req.headers.get('cf-ip-asn')?.trim() ||
-    null
-  );
-}
-
 function extractRequestHostname(req: Request): string | null {
   const rawHost = req.headers.get('host');
   const normalized = rawHost?.split(',')[0]?.trim();
@@ -457,7 +449,12 @@ export async function tryHandleAnonymousOnboardingChat(
   }
 
   const ip = extractClientIp(req);
-  const asn = extractAsn(req);
+  // Only pool automated requests. A shared VPN must not exhaust a fan's quota.
+  const visitor = classifyVisitor(req.headers);
+  const asn =
+    visitor.visitor === 'machine' && visitor.network
+      ? 'cloud-' + visitor.network
+      : null;
 
   // Legacy rollback and QA challenge only.
   if (requiresTurnstile && !existingSessionId) {

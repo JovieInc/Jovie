@@ -43,6 +43,7 @@ import {
   deriveIntentLevel,
   getActionWeight,
   mergeAudienceTags,
+  trafficTags,
 } from '../lib/audience-utils';
 
 export const runtime = 'nodejs';
@@ -296,7 +297,7 @@ export async function POST(request: NextRequest) {
     const fingerprint = createFingerprint(resolvedIP, userAgent);
     const normalizedDevice = deviceType ?? 'unknown';
     const now = new Date();
-    const preliminaryAudienceTags: string[] = [];
+    const preliminaryAudienceTags = trafficTags(preliminaryBotDetection);
 
     // Encrypt IP address for storage (GDPR/CCPA compliance)
     const encryptedIP = encryptIP(resolvedIP);
@@ -367,7 +368,7 @@ export async function POST(request: NextRequest) {
         memberVisits: member.visits ?? 0,
         memberConversions: existingActionCount,
       });
-      const audienceTags = botDetection.isBot ? ['bot'] : [];
+      const audienceTags = trafficTags(botDetection);
       const actionCount = Math.min(existingActionCount + 1, 5);
       const weight = getActionWeight(linkType);
       const tags = mergeAudienceTags(member.tags, audienceTags);
@@ -377,7 +378,7 @@ export async function POST(request: NextRequest) {
         : (member.engagementScore ?? 0) + weight;
       const intentLevel = isBotMember
         ? 'low'
-        : deriveIntentLevel(member.visits ?? 0, actionCount);
+        : deriveIntentLevel(member.visits ?? 0, actionCount, tags);
 
       const metadataWithTipValue =
         linkType === 'tip'

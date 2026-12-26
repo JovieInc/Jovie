@@ -3,6 +3,7 @@ import { access, mkdir, readFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const HTML_PATH = path.join(ROOT, 'scripts/presence-photo-sync-evidence.html');
@@ -46,10 +47,12 @@ async function main() {
   try {
     for (const shot of SHOTS) {
       const url = `http://127.0.0.1:${port}/?state=${shot.state}`;
-      const desktop = await browser.newPage({
-        colorScheme: 'dark',
-        viewport: { width: 1280, height: 800 },
-      });
+      const desktop = await browser.newPage(
+        syntheticBrowser({
+          colorScheme: 'dark',
+          viewport: { width: 1280, height: 800 },
+        })
+      );
       await desktop.goto(url, { waitUntil: 'networkidle' });
       await desktop.waitForSelector('[data-testid="presence-photo-sync-rail"]');
       await desktop.screenshot({
@@ -58,10 +61,12 @@ async function main() {
       });
       await desktop.close();
 
-      const mobile = await browser.newPage({
-        colorScheme: 'dark',
-        viewport: { width: 390, height: 844 },
-      });
+      const mobile = await browser.newPage(
+        syntheticBrowser({
+          colorScheme: 'dark',
+          viewport: { width: 390, height: 844 },
+        })
+      );
       await mobile.goto(url, { waitUntil: 'networkidle' });
       await mobile.waitForSelector('[data-testid="presence-photo-sync-rail"]');
       await mobile.screenshot({

@@ -8,13 +8,16 @@ import {
   TEST_PERSONA_COOKIE,
   TEST_USER_ID_COOKIE,
 } from '@/lib/auth/test-mode-constants';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import { expectPendingDashboard } from '../tests/e2e/helpers/golden-path-pending-dashboard';
 
 export async function runPendingDashboard() {
   const origin = 'http://127.0.0.1:3157';
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({ baseURL: origin });
+    const context = await browser.newContext(
+      syntheticBrowser({ baseURL: origin })
+    );
     await context.route('**/*', route =>
       new URL(route.request().url()).origin === origin
         ? route.continue()

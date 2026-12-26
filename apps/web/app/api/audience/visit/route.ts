@@ -56,6 +56,7 @@ import {
   createFingerprint,
   deriveIntentLevel,
   mergeAudienceTags,
+  trafficTags,
   trimHistory,
 } from '../lib/audience-utils';
 
@@ -590,8 +591,7 @@ export async function POST(request: NextRequest) {
             memberVisits: existing?.visits ?? 0,
             memberConversions: actionCount,
           });
-          const effectiveAudienceTags =
-            botResult.isBot || velocityBotResult.isBot ? ['bot'] : [];
+          const effectiveAudienceTags = trafficTags(velocityBotResult);
           const mergedTags = mergeAudienceTags(
             existing?.tags,
             effectiveAudienceTags
@@ -602,7 +602,7 @@ export async function POST(request: NextRequest) {
             : (existing?.visits ?? 0) + 1;
           const updatedIntent = isBotAudienceMember
             ? 'low'
-            : deriveIntentLevel(updatedVisits, actionCount);
+            : deriveIntentLevel(updatedVisits, actionCount, mergedTags);
           const updatedScore = isBotAudienceMember
             ? (existing?.engagementScore ?? 0)
             : (existing?.engagementScore ?? 0) + 1;
@@ -748,7 +748,7 @@ export async function POST(request: NextRequest) {
                   : racedMember.engagementScore + 1;
                 const racedIntent = racedIsBot
                   ? 'low'
-                  : deriveIntentLevel(racedVisits, racedActionCount);
+                  : deriveIntentLevel(racedVisits, racedActionCount, racedTags);
                 const racedReferrers = Array.isArray(
                   racedMember.referrerHistory
                 )
