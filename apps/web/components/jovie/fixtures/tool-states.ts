@@ -1,4 +1,5 @@
 import type { PersistedToolEvent } from '@/lib/chat/tool-events';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { hydratePersistedMessageParts } from '../message-parts';
 import type { MessagePart } from '../types';
 import { TOOL_STATUS_EVENT, TOOL_STATUS_PARTS } from './tool-status';
@@ -69,8 +70,8 @@ export const TOOL_STATE_PARTS = {
       output: {
         success: true,
         locked: true,
-        reason: 'Album art requires the Max plan.',
-        plan_required: 'Max',
+        reason: `Album art requires the ${PRO_NAME} plan.`,
+        plan_required: PRO_NAME,
       },
     },
   ] satisfies readonly MessagePart[],

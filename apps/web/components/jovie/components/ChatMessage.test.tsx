@@ -3,7 +3,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { TOOL_STATE_PARTS } from '../fixtures/tool-states';
 import type { MessagePart } from '../types';
 import { getMessageText } from '../utils';
 import { ChatMessage } from './ChatMessage';
@@ -201,19 +203,7 @@ describe('ChatMessage', () => {
     const { container } = renderMessage({
       parts: [
         ...reply('I can draft cover art once album art is on.'),
-        {
-          type: 'dynamic-tool',
-          toolName: 'generateAlbumArt',
-          toolCallId: 'locked-album-art',
-          state: 'output-available',
-          input: {},
-          output: {
-            success: true,
-            locked: true,
-            reason: 'Album art requires the Max plan.',
-            plan_required: 'Max',
-          },
-        },
+        ...TOOL_STATE_PARTS.permissionDenied,
       ],
     });
 
@@ -223,7 +213,7 @@ describe('ChatMessage', () => {
     );
     expect(screen.getAllByTestId('chat-plan-upgrade-prompt')).toHaveLength(1);
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Max' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeInTheDocument();
     await settledMarkdown();
     await expectNoA11yViolations(container);

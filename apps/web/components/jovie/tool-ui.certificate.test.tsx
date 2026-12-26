@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { TOOL_STATE_PARTS } from './fixtures/tool-states';
 import { ToolPartsRenderer } from './tool-ui';
@@ -117,8 +118,12 @@ describe('ToolPartsRenderer states', () => {
       'data-tool-locked',
       'true'
     );
-    expect(screen.getByText('Album art is a Max feature')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Upgrade to Max' }));
+    expect(
+      screen.getByText(`Album art is a ${PRO_NAME} feature`)
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
+    );
     expect(upgrade).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);
   });

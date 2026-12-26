@@ -2,7 +2,11 @@ import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, within } from 'storybook/test';
-import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
+import {
+  ARTIST_VISIBILITY_OFFER,
+  PRO_PLAN_DISPLAY_NAME as PRO_NAME,
+  toCents,
+} from '@/lib/config/plan-prices';
 import { queryKeys } from '@/lib/queries/keys';
 import { TOOL_STATE_PARTS } from './fixtures/tool-states';
 import { ToolPartsRenderer } from './tool-ui';
@@ -126,7 +130,9 @@ export const PermissionDeniedLockedTool: Story = {
   decorators: seededPricingOptions,
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByRole('button', { name: 'Upgrade to Max' })
+      within(canvasElement).getByRole('button', {
+        name: `Upgrade to ${PRO_NAME}`,
+      })
     ).toBeVisible();
   },
 };

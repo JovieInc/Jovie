@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
+import { TOOL_STATE_PARTS } from '../fixtures/tool-states';
 import type { MessagePart } from '../types';
 import { ChatMessage } from './ChatMessage';
 
@@ -135,19 +136,7 @@ export const PermissionDeniedLockedTool: Story = {
     id: 'story-locked-message',
     parts: [
       { type: 'text', text: 'I can draft cover art once album art is on.' },
-      {
-        type: 'dynamic-tool',
-        toolName: 'generateAlbumArt',
-        toolCallId: 'story-locked-album-art',
-        state: 'output-available',
-        input: {},
-        output: {
-          success: true,
-          locked: true,
-          reason: 'Album art requires the Max plan.',
-          plan_required: 'Max',
-        },
-      },
+      ...TOOL_STATE_PARTS.permissionDenied,
     ],
   },
 };
