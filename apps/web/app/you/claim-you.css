@@ -281,7 +281,7 @@
   }
   .claim-you-wheel .claim-you-phone {
     width: min(100%, 334px);
-    aspect-ratio: 334 / 530;
+    aspect-ratio: 334 / 568;
   }
   .claim-you-wheel img {
     object-position: top;
