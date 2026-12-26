@@ -1,7 +1,11 @@
 'use client';
 
 import type { CommonDropdownItem, CommonDropdownSubmenu } from '@jovie/ui';
-import { INSET_PANEL_SECTION_LABEL, INSET_PANEL_SEPARATOR } from '@jovie/ui';
+import {
+  getInitials,
+  INSET_PANEL_SECTION_LABEL,
+  INSET_PANEL_SEPARATOR,
+} from '@jovie/ui';
 import {
   BookOpen,
   Cookie,
@@ -127,7 +131,15 @@ export function buildDropdownItems({
     {
       type: 'action',
       id: 'profile-card',
-      label: `Open profile for ${displayName}`,
+      label: [
+        'Open profile for',
+        !userImageUrl && getInitials(displayName || userInitials),
+        displayName,
+        billingStatus.isPro && 'Pro',
+        formattedUsername ?? contactEmail,
+      ]
+        .filter(Boolean)
+        .join(' '),
       onClick: handleProfile,
       className: ACCOUNT_MENU_HEADER_ROW_CLASS,
       content: (
@@ -160,6 +172,7 @@ export function buildDropdownItems({
       id: 'usage-menu',
       render: () => (
         <UsageMenuItem
+          role='menuitem'
           usageStatsUrl={usageStatsUrl}
           onUpgrade={handleUpgrade}
           upgradeLabel={upgradeLabel}

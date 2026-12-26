@@ -28,6 +28,7 @@ import { usePreviewPanelState } from '@/app/app/(shell)/dashboard/PreviewPanelCo
 import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { ReleaseTaskChecklist } from '@/components/features/dashboard/release-tasks/ReleaseTaskChecklist';
 import { CompactReleasePlanUpgradeCard } from '@/components/features/dashboard/tasks/TasksUpgradeInterstitial';
+import { formatLongDate as formatLongReleaseDate } from '@/components/jovie/components/entity-mappers';
 import {
   DrawerSection,
   EntityHeader,
@@ -600,7 +601,7 @@ function ChatReleaseEntityPanel({
   const { canAccessTasksWorkspace, isLoading: isTasksWorkspaceGateLoading } =
     usePlanGate();
   const [showTasksUpgrade, setShowTasksUpgrade] = useState(true);
-  const releaseDate = formatReleaseDate(release?.releaseDate);
+  const releaseDate = formatLongReleaseDate(release?.releaseDate);
   const visibleProviders = release?.providers.filter(provider => provider.url);
   const hasMedia =
     Boolean(release?.previewUrl) || Boolean(visibleProviders?.length);

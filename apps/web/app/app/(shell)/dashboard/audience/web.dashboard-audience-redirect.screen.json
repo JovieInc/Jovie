@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "audience",
   "sources": ["apps/web/app/app/(shell)/dashboard/audience/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

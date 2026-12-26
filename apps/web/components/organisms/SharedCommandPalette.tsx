@@ -264,6 +264,7 @@ export function PaletteList({
   showIndexedShortcuts = false,
 }: PaletteListProps) {
   if (sections.length === 0) {
+    if (emptyHint == null) return null;
     return (
       <div
         role='option'

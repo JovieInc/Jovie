@@ -277,22 +277,29 @@ describe('OnboardingSpotifyArtistPickerCard match guard', () => {
     mocks.artistSearch.results = [
       {
         id: 'hiphop',
-        name: 'Hiphop Tamizha',
+        name: 'Hip Hop Acadia',
         url: 'https://open.spotify.com/artist/hiphop',
         followers: 2_000_000,
         popularity: 55,
       },
       {
-        id: 'wayne',
-        name: 'Lil Wayne',
-        url: 'https://open.spotify.com/artist/wayne',
+        id: 'joined',
+        name: 'Hiphop Acadia',
+        url: 'https://open.spotify.com/artist/joined',
+        followers: 3_000_000,
+        popularity: 60,
+      },
+      {
+        id: 'milo',
+        name: 'Milo Fern',
+        url: 'https://open.spotify.com/artist/milo',
         followers: 40_000_000,
         popularity: 90,
       },
       {
-        id: 'drake',
-        name: 'Drake',
-        url: 'https://open.spotify.com/artist/drake',
+        id: 'rin',
+        name: 'Rin Calder',
+        url: 'https://open.spotify.com/artist/rin',
         followers: 90_000_000,
         popularity: 100,
       },
@@ -310,10 +317,11 @@ describe('OnboardingSpotifyArtistPickerCard match guard', () => {
     expect(
       screen.getByText(/Similar names only\. Check the photo before choosing/i)
     ).toBeDefined();
-    expect(screen.getByText('Hiphop Tamizha')).toBeDefined();
+    expect(screen.getByText('Hip Hop Acadia')).toBeDefined();
     expect(screen.getByText(/^Similar · /)).toBeDefined();
-    expect(screen.queryByText('Lil Wayne')).toBeNull();
-    expect(screen.queryByText('Drake')).toBeNull();
+    expect(screen.queryByText('Hiphop Acadia')).toBeNull();
+    expect(screen.queryByText('Milo Fern')).toBeNull();
+    expect(screen.queryByText('Rin Calder')).toBeNull();
     expect(screen.getByRole('button', { name: 'None of These' })).toBeDefined();
   });
 

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { and, desc, eq, inArray } from 'drizzle-orm';
+import { reportAdmissionState } from '@/lib/acquisition/admission-repair.server';
 import { signupAdmissionVerdict } from '@/lib/acquisition/eligibility';
 import { readCachedAcquisitionEligibility } from '@/lib/acquisition/eligibility.server';
 import {
@@ -137,6 +138,8 @@ export async function readGoldenPathTurnContext(
     readCapacityHold(),
     readLearningsHold(),
   ]);
+  reportAdmissionState('capacity', capacityHold ? [capacityHold] : []);
+  reportAdmissionState('learnings', learningsHold ? [learningsHold] : []);
   const dayIsFull = capacityHold === 'hold_capacity_full';
   return {
     verdict,

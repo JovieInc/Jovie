@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "admin-share-studio",
   "sources": ["apps/web/app/app/(shell)/admin/share-studio/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

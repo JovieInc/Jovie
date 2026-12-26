@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "screen.root",
   "sources": ["apps/web/app/app/(shell)/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

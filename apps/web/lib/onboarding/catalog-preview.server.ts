@@ -1,6 +1,19 @@
 import 'server-only';
-
+import { and, sql as drizzleSql, eq } from 'drizzle-orm';
+import { invalidateSocialLinksCache } from '@/lib/cache/profile';
+import type { DbOrTransaction } from '@/lib/db';
+import {
+  discogRecordings,
+  discogReleases,
+  discogReleaseTracks,
+  providerLinks,
+  providers,
+} from '@/lib/db/schema/content';
+import { socialLinks } from '@/lib/db/schema/links';
+import { slugify } from '@/lib/discography/slug-policy';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
+import { scheduleAfter } from '@/lib/next/schedule-after';
+import type { SpotifyTrack } from '@/lib/spotify';
 import { spotifyClient } from '@/lib/spotify/client';
 import { logger } from '@/lib/utils/logger';
 import { spotifyArtistIdSchema } from '@/lib/validation/schemas/spotify';
@@ -9,8 +22,10 @@ import {
   type CatalogPreviewSourceAlbum,
   ONBOARDING_CATALOG_PREVIEW_LIMIT,
   type OnboardingCatalogPreview,
+  type OnboardingCatalogPreviewRelease,
   readFirstReleaseYear,
 } from './catalog-preview';
+import { parseSocialLinkInput } from './social-link-parse';
 
 interface AlbumsPage {
   readonly items?: readonly CatalogPreviewSourceAlbum[];
@@ -101,4 +116,218 @@ export async function fetchOnboardingCatalogPreview(
     });
     return null;
   }
+}
+
+export type PrivateAlbum = OnboardingCatalogPreviewRelease & {
+  tracks?: readonly SpotifyTrack[];
+};
+
+// The caller locks the private profile. These copies must never reserve Work
+// identities, create collaborator profiles, publish, or update an owner's work.
+export async function savePrivateCatalog(
+  tx: DbOrTransaction,
+  profileId: string,
+  artistId: string,
+  albums: readonly PrivateAlbum[],
+  socialUrls?: readonly string[],
+  handle?: string
+) {
+  if (socialUrls) {
+    const links = [
+      {
+        platform: 'spotify',
+        url: 'https://open.spotify.com/artist/' + encodeURIComponent(artistId),
+      },
+      ...socialUrls.flatMap(url => {
+        const parsed = parseSocialLinkInput(url);
+        return parsed.ok && parsed.platform !== 'spotify' ? [parsed] : [];
+      }),
+    ];
+    await tx
+      .insert(socialLinks)
+      .values(
+        links.map(({ platform, url }) => ({
+          creatorProfileId: profileId,
+          platform,
+          platformType: platform === 'spotify' ? 'dsp' : 'social',
+          url,
+          sourceType: 'ingested' as const,
+          sourcePlatform: 'onboarding',
+          evidence: { sources: [artistId] },
+        }))
+      )
+      .onConflictDoNothing();
+    scheduleAfter(() => invalidateSocialLinksCache(profileId, handle));
+  }
+  if (!albums.length) return;
+  const releases = albums.map(album => {
+    const date = album.releaseDate ? new Date(album.releaseDate) : null;
+    return {
+      creatorProfileId: profileId,
+      title: album.title,
+      releaseType: album.releaseType,
+      slug:
+        (slugify(album.title, 35) || 'release') + '-' + slugify(album.id, 22),
+      releaseDate: date && Number.isFinite(date.getTime()) ? date : null,
+      artworkUrl: album.artworkUrl,
+      totalTracks: album.tracks?.length ?? 0,
+      sourceType: 'ingested' as const,
+      metadata: { spotifyId: album.id, privateArtist: artistId },
+    };
+  });
+  const created = await tx
+    .insert(discogReleases)
+    .values(releases)
+    .onConflictDoNothing()
+    .returning({ id: discogReleases.id, metadata: discogReleases.metadata });
+  if (created.length)
+    await tx
+      .insert(providers)
+      .values({
+        id: 'spotify',
+        displayName: 'Spotify',
+        baseUrl: 'https://open.spotify.com',
+      })
+      .onConflictDoNothing();
+  if (created.length)
+    await tx.insert(providerLinks).values(
+      created.map(row => ({
+        releaseId: row.id,
+        providerId: 'spotify',
+        ownerType: 'release' as const,
+        isPrimary: true,
+        url:
+          'https://open.spotify.com/album/' +
+          encodeURIComponent(String(row.metadata?.spotifyId)),
+        sourceType: 'ingested' as const,
+      }))
+    );
+  if (!albums.some(a => a.tracks?.length)) return;
+  const saved = await tx
+    .select({ id: discogReleases.id, metadata: discogReleases.metadata })
+    .from(discogReleases)
+    .where(
+      and(
+        eq(discogReleases.creatorProfileId, profileId),
+        drizzleSql`${discogReleases.metadata}->>'privateArtist' = ${artistId}`
+      )
+    );
+  const ids = new Map(saved.map(r => [r.metadata?.spotifyId, r.id]));
+  const tracks = albums.flatMap(a => {
+    const releaseId = ids.get(a.id);
+    return releaseId
+      ? (a.tracks ?? []).map(track => ({ releaseId, track }))
+      : [];
+  });
+  if (!tracks.length) return;
+  // Keep each bulk write below Postgres' parameter limit even at Spotify's catalog cap.
+  const batchSize = 500;
+  for (let i = 0; i < tracks.length; i += batchSize) {
+    await tx
+      .insert(discogRecordings)
+      .values(
+        tracks.slice(i, i + batchSize).map(({ track }) => ({
+          creatorProfileId: profileId,
+          title: track.name,
+          slug: slugify(track.name, 35) + '-' + slugify(track.id, 22),
+          durationMs: track.duration_ms,
+          isExplicit: track.explicit,
+          sourceType: 'ingested' as const,
+          metadata: { spotifyId: track.id, privateArtist: artistId },
+        }))
+      )
+      .onConflictDoNothing();
+  }
+  const recordings = await tx
+    .select({
+      id: discogRecordings.id,
+      metadata: discogRecordings.metadata,
+      slug: discogRecordings.slug,
+    })
+    .from(discogRecordings)
+    .where(
+      and(
+        eq(discogRecordings.creatorProfileId, profileId),
+        drizzleSql`${discogRecordings.metadata}->>'privateArtist' = ${artistId}`
+      )
+    );
+  const byId = new Map(recordings.map(r => [r.metadata?.spotifyId, r]));
+  const appearances = tracks.flatMap(({ releaseId, track }) => {
+    const recording = byId.get(track.id);
+    return recording
+      ? [
+          {
+            releaseId,
+            recordingId: recording.id,
+            slug: recording.slug,
+            title: track.name,
+            trackNumber: track.track_number,
+            discNumber: track.disc_number,
+            isExplicit: track.explicit,
+            sourceType: 'ingested' as const,
+            metadata: recording.metadata,
+          },
+        ]
+      : [];
+  });
+  for (let i = 0; i < appearances.length; i += batchSize) {
+    await tx
+      .insert(discogReleaseTracks)
+      .values(appearances.slice(i, i + batchSize))
+      .onConflictDoNothing();
+  }
+  await tx
+    .update(discogReleases)
+    .set({
+      totalTracks: drizzleSql<number>`(SELECT count(*)::int FROM ${discogReleaseTracks} WHERE ${discogReleaseTracks.releaseId} = ${discogReleases.id})`,
+    })
+    .where(
+      and(
+        eq(discogReleases.creatorProfileId, profileId),
+        eq(discogReleases.sourceType, 'ingested'),
+        eq(discogReleases.totalTracks, 0),
+        drizzleSql`${discogReleases.metadata}->>'privateArtist' = ${artistId}`
+      )
+    );
+}
+
+export async function removePrivateCatalog(
+  tx: DbOrTransaction,
+  profileId: string,
+  artistId: string,
+  handle: string
+) {
+  await tx
+    .delete(socialLinks)
+    .where(
+      and(
+        eq(socialLinks.creatorProfileId, profileId),
+        eq(socialLinks.sourceType, 'ingested'),
+        eq(socialLinks.sourcePlatform, 'onboarding'),
+        eq(socialLinks.version, 1),
+        drizzleSql`${socialLinks.evidence}->'sources'->>0 = ${artistId}`
+      )
+    );
+  await tx
+    .delete(discogReleases)
+    .where(
+      and(
+        eq(discogReleases.creatorProfileId, profileId),
+        eq(discogReleases.sourceType, 'ingested'),
+        drizzleSql`${discogReleases.metadata}->>'privateArtist' = ${artistId}`,
+        eq(discogReleases.createdAt, discogReleases.updatedAt)
+      )
+    );
+  await tx
+    .delete(discogRecordings)
+    .where(
+      and(
+        eq(discogRecordings.creatorProfileId, profileId),
+        eq(discogRecordings.sourceType, 'ingested'),
+        drizzleSql`${discogRecordings.metadata}->>'privateArtist' = ${artistId}`,
+        eq(discogRecordings.createdAt, discogRecordings.updatedAt),
+        drizzleSql`NOT EXISTS (SELECT 1 FROM ${discogReleaseTracks} WHERE ${discogReleaseTracks.recordingId} = ${discogRecordings.id})`
+      )
+    );
+  scheduleAfter(() => invalidateSocialLinksCache(profileId, handle));
 }

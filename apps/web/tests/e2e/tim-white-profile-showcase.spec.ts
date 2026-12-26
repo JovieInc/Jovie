@@ -93,7 +93,7 @@ test.describe('Tim White Profile Showcase', () => {
     await expect(
       page
         .getByTestId('homepage-phone-state-mock-home')
-        .getByTestId('profile-pac')
+        .getByTestId('profile-featured-shelf')
     ).toBeVisible();
   });
 });

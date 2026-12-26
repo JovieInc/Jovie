@@ -10,5 +10,6 @@
     "apps/web/app/(dynamic)/playlists/mood/[mood]/page.tsx",
     "apps/web/app/(dynamic)/playlists/[slug]/page.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

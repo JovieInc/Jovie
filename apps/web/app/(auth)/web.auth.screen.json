@@ -10,5 +10,25 @@
     "apps/web/app/mobile-auth-return/",
     "apps/web/components/features/auth/"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": {
+    "apps/web/app/(auth)/auth/ios/complete/page.tsx": "none",
+    "apps/web/app/(auth)/auth/macos/complete/page.tsx": "none",
+    "apps/web/app/(auth)/auth/native-complete/page.tsx": "none",
+    "apps/web/app/(auth)/auth/native-return/page.tsx": "none",
+    "apps/web/app/(auth)/error.tsx": "none",
+    "apps/web/app/(auth)/identity/page.tsx": "none",
+    "apps/web/app/(auth)/ovie/connect/page.tsx": "none",
+    "apps/web/app/(auth)/signin/error.tsx": "none",
+    "apps/web/app/(auth)/signin/loading.tsx": "none",
+    "apps/web/app/(auth)/signin/page.tsx": "none",
+    "apps/web/app/(auth)/signup/error.tsx": "none",
+    "apps/web/app/(auth)/signup/loading.tsx": "none",
+    "apps/web/app/(auth)/signup/page.tsx": "none",
+    "apps/web/app/@auth/(.)signin/page.tsx": "none",
+    "apps/web/app/@auth/(.)signup/page.tsx": "none",
+    "apps/web/app/auth-return/page.tsx": "none",
+    "apps/web/app/desktop-auth/page.tsx": "none",
+    "apps/web/app/mobile-auth-return/page.tsx": "none"
+  }
 }

@@ -22,7 +22,32 @@ vi.mock('@/hooks/useUserLocation', () => ({
   }),
 }));
 
+vi.mock('@/components/features/release/ReleaseCountdown', () => ({
+  ReleaseCountdown: ({ releaseDate }: { readonly releaseDate: Date }) => (
+    <time>{releaseDate.toISOString()}</time>
+  ),
+}));
+
 describe('ProfilePrimaryActionCard', () => {
+  it('targets UTC midnight for a date-only countdown', () => {
+    render(
+      <ProfilePrimaryActionCard
+        artist={PROFILE_STORY_ARTIST}
+        tourDates={[]}
+        hasPlayableDestinations={false}
+        latestRelease={{
+          title: 'Future Glow',
+          slug: 'future-glow',
+          artworkUrl: '/images/releases/neon-hearts.jpg',
+          releaseDate: '2026-01-17',
+          revealDate: '2026-01-01',
+          releaseType: 'single',
+        }}
+      />
+    );
+    expect(screen.getByText('2026-01-17T00:00:00.000Z')).toBeInTheDocument();
+  });
+
   it('renders the listen fallback card for an artist with playable destinations', () => {
     render(
       <ProfilePrimaryActionCard

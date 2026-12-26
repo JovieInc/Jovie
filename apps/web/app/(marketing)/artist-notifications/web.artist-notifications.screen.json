@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-artist-notifications",
   "sources": ["apps/web/app/(marketing)/artist-notifications/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }
