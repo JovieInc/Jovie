@@ -18,19 +18,17 @@ import {
   seedDogfoodArtists,
 } from './helpers/claim-dogfood-fixtures';
 import { ensureUserIsFree } from './helpers/ensure-user-is-free';
+import { completeClaimCheckout } from './helpers/hosted-checkout-claim';
 import { checkoutOrigin } from './helpers/hosted-checkout-emulator';
 import { enterProSignup } from './helpers/pricing-signup';
 import { PRO_AMOUNT, PRO_AMOUNT_CENTS } from './helpers/pro-offer';
 import {
   createCheckoutSession,
-  createSignedStripeWebhook,
   detachCustomerPaymentMethods,
   expireRunOwnedTestCheckoutSession,
   getBillingStatus,
   getRequiredStripeTestContext,
   interceptTrackingRoutes,
-  materializeTestCheckoutCompletion,
-  postStripeWebhook,
   sendSubscriptionWebhook,
 } from './helpers/stripe-helpers';
 
@@ -39,7 +37,7 @@ import {
  * /pricing → /claim → claim start → sign-in → Stripe test checkout →
  * signed webhook → Pro entitlement → claim success state.
  *
- * Runs only against Stripe test mode and requires valid fixtures in the PR workflow.
+ * Uses the local checkout or Stripe test mode with seeded fixtures.
  * Stripe forbids automating its hosted Checkout UI, so payment is completed
  * with Stripe's documented test PaymentMethod and the signed event goes
  * through the real webhook route.
@@ -111,15 +109,6 @@ test.describe('Self-serve artist profile checkout', () => {
     expect(session.success_url).toContain('/billing/success?session_id=');
     expect(session.cancel_url).toMatch(/\/claim\?state=checkout_canceled$/);
 
-    const appUserId = session.metadata?.clerk_user_id ?? '';
-    expect(appUserId).not.toBe('');
-    const customerId =
-      typeof session.customer === 'string'
-        ? session.customer
-        : (session.customer?.id ?? '');
-    const customer = await stripeClient.customers.retrieve(customerId);
-    const email = 'deleted' in customer ? '' : (customer.email ?? '');
-
     try {
       if (checkoutOrigin()) {
         await page.goto(`/billing/success?session_id=${sessionId}`, {
@@ -131,26 +120,7 @@ test.describe('Self-serve artist profile checkout', () => {
           }
         );
       }
-      const completed = await materializeTestCheckoutCompletion(stripeClient, {
-        sessionId,
-        priceId,
-        appUserId,
-        email,
-      });
-      if (checkoutOrigin()) {
-        expect(completed.session).toMatchObject({
-          amount_total: PRO_AMOUNT_CENTS,
-          currency: 'usd',
-        });
-      } else {
-        const webhook = createSignedStripeWebhook(
-          stripeClient,
-          'checkout.session.completed',
-          completed.session
-        );
-        expect((await postStripeWebhook(page, webhook)).ok()).toBeTruthy();
-      }
-
+      await completeClaimCheckout(page, stripeClient, session, priceId);
       await expect
         .poll(async () => (await getBillingStatus(page)).isPro, {
           timeout: 30_000,
@@ -371,34 +341,13 @@ test.describe('Claim checkout dogfood', () => {
       if (!checkoutOrigin())
         expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
       const appUserId = session.metadata?.clerk_user_id ?? '';
-      // The hosted session is never completed by automation; expire it so the
-      // next run gets a fresh one.
       openSession = { id: sessionId, appUserId };
-      const customerId =
-        typeof session.customer === 'string'
-          ? session.customer
-          : (session.customer?.id ?? '');
-      const customer = await stripeClient.customers.retrieve(customerId);
-      const email = 'deleted' in customer ? '' : (customer.email ?? '');
-      const completed = await materializeTestCheckoutCompletion(stripeClient, {
-        sessionId,
-        priceId,
-        appUserId,
-        email,
-      });
-      if (checkoutOrigin()) {
-        expect(completed.session).toMatchObject({
-          amount_total: PRO_AMOUNT_CENTS,
-          currency: 'usd',
-        });
-      } else {
-        const webhook = createSignedStripeWebhook(
-          stripeClient,
-          'checkout.session.completed',
-          completed.session
-        );
-        expect((await postStripeWebhook(page, webhook)).ok()).toBeTruthy();
-      }
+      const completed = await completeClaimCheckout(
+        page,
+        stripeClient,
+        session,
+        priceId
+      );
 
       // Webhook → pending_verification; the artist is still not linked.
       await expect
