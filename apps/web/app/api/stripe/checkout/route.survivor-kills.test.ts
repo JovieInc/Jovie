@@ -390,7 +390,9 @@ describe('checkout route survivor kills', () => {
       ).status
     ).toBe(200);
     const [onboardingCall] = mockCreateCheckoutSession.mock.calls.at(-1) ?? [];
-    expect(onboardingCall.successUrl).toContain('/chat?from=onboarding');
-    expect(onboardingCall.successUrl).toContain('upgrade=success');
+    expect(onboardingCall.cancelUrl).toContain('/chat?from=onboarding');
+    expect(onboardingCall.successUrl).toContain(
+      '/billing/success?session_id={CHECKOUT_SESSION_ID}'
+    );
   });
 });
