@@ -29,6 +29,22 @@ const baseRelease: ReleaseViewModel = {
 };
 
 describe('SmartLinkCell', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(<SmartLinkCell release={{ ...baseRelease, visitorBlocker }} />);
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
   it('names the canonical paid plan on the locked upsell', () => {
     render(<SmartLinkCell release={baseRelease} locked />);
 

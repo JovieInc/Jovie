@@ -84,6 +84,14 @@ export function getConnectionStatus(
   row: ProfileWorkspaceRow,
   providerAvailable = true
 ): ConnectionStatus {
+  if (row.rowType === 'surface' && row.visitorBlocker)
+    return {
+      label: 'Private',
+      tone: 'neutral',
+      needsAttention: true,
+      sortPriority: 0,
+      nextAction: row.visitorBlocker.message,
+    };
   if (row.rowType === 'connector') {
     if (row.status === 'connected' || row.status === 'syncing') {
       return {

@@ -1,8 +1,9 @@
 'use client';
 
-import type * as React from 'react';
+import * as React from 'react';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
+import { applyRootTitleTemplate } from '@/lib/seo/document-title';
 import { cn } from '@/lib/utils';
 
 export interface SettingsSectionProps {
@@ -30,6 +31,9 @@ export function SettingsSection({
   className,
   headerAction,
 }: SettingsSectionProps) {
+  React.useEffect(() => {
+    document.title = applyRootTitleTemplate(title);
+  }, [title]);
   const isDesktop = useIsElectronRuntime();
   return (
     <section

@@ -5,10 +5,12 @@ import { Check, ExternalLink, ShoppingBag, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { BASE_URL } from '@/constants/domains';
 import { isDemoRoutePath } from '@/constants/routes';
 import { DashboardCard } from '@/features/dashboard/atoms/DashboardCard';
 import { isShopifyDomain } from '@/lib/profile/shop-settings';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 
 type SaveState = 'idle' | 'saving' | 'success' | 'error';
 
@@ -135,6 +137,7 @@ function StoreSettings({ demo }: { readonly demo: boolean }) {
   }, []);
 
   const hasChanges = (url.trim() || null) !== savedUrl;
+  const blocker = profileVisitorBlocker(selectedProfile);
   const shopPageUrl = selectedProfile?.username
     ? `${BASE_URL}/${selectedProfile.username}/shop`
     : null;
@@ -232,16 +235,21 @@ function StoreSettings({ demo }: { readonly demo: boolean }) {
           )}
         </div>
 
-        {savedUrl && shopPageUrl && (
-          <a
-            href={shopPageUrl}
-            target='_blank'
-            rel='noopener noreferrer'
-            className='inline-flex items-center gap-1.5 rounded-lg border border-subtle bg-surface-0 px-2.5 py-1.5 text-xs font-caption text-secondary-token transition-[background-color,border-color,color] duration-subtle hover:bg-surface-1 hover:text-primary-token'
-          >
-            <ExternalLink className='h-3 w-3' />
-            Preview shop link
-          </a>
+        {savedUrl && blocker ? (
+          <VisitorNotice blocker={blocker} />
+        ) : (
+          savedUrl &&
+          shopPageUrl && (
+            <a
+              href={shopPageUrl}
+              target='_blank'
+              rel='noopener noreferrer'
+              className='inline-flex items-center gap-1.5 rounded-lg border border-subtle bg-surface-0 px-2.5 py-1.5 text-xs font-caption text-secondary-token transition-[background-color,border-color,color] duration-subtle hover:bg-surface-1 hover:text-primary-token'
+            >
+              <ExternalLink className='h-3 w-3' />
+              Preview shop link
+            </a>
+          )
         )}
       </div>
     </DashboardCard>

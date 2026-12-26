@@ -54,6 +54,30 @@ const release: ReleaseViewModel = {
 };
 
 describe('ShellReleaseRow', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={{ ...release, visitorBlocker }}
+          isSelected={false}
+          onSelect={() => undefined}
+        />
+      </ul>
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
   it('renders status as the quiet kit dot plus text, not a pill (JOV-17928)', () => {
     render(
       <ul>

@@ -25,6 +25,7 @@ import {
 } from './owned-profile';
 import type { ReleaseProfileContext } from './release-types';
 import { mapReleaseToViewModel } from './release-view-models';
+import { withVisitorLinks } from './visitor-links.server';
 
 async function requireProfile(profileId?: string): Promise<{
   id: string;
@@ -156,7 +157,11 @@ async function resolveReleaseMatrix(
     }
   )();
 
-  return mapReleaseMatrix(cached, profile.id, profile.handle);
+  return withVisitorLinks(
+    mapReleaseMatrix(cached, profile.id, profile.handle),
+    profile.id,
+    profile.handle
+  );
 }
 
 const loadReleaseMatrixCached = cache(resolveReleaseMatrix);
@@ -202,14 +207,20 @@ async function readReleaseEntity(
     }
   )();
 
-  return release
-    ? mapReleaseToViewModel(
+  if (!release) return null;
+  const [entity] = await withVisitorLinks(
+    [
+      mapReleaseToViewModel(
         release,
         buildProviderLabels(),
         profileId,
         profileHandle
-      )
-    : null;
+      ),
+    ],
+    profileId,
+    profileHandle
+  );
+  return entity ?? null;
 }
 
 const loadReleaseEntityCached = cache(resolveReleaseEntity);
@@ -250,7 +261,11 @@ export async function loadReleaseMatrixForProfile(
     }
   )();
 
-  return mapReleaseMatrix(cached, owned.profileId, owned.profileHandle);
+  return withVisitorLinks(
+    mapReleaseMatrix(cached, owned.profileId, owned.profileHandle),
+    owned.profileId,
+    owned.profileHandle
+  );
 }
 
 export async function loadArchivedReleaseMatrixForProfile(
@@ -267,5 +282,9 @@ export async function loadArchivedReleaseMatrixForProfile(
     }
   )();
 
-  return mapReleaseMatrix(cached, owned.profileId, owned.profileHandle);
+  return withVisitorLinks(
+    mapReleaseMatrix(cached, owned.profileId, owned.profileHandle),
+    owned.profileId,
+    owned.profileHandle
+  );
 }

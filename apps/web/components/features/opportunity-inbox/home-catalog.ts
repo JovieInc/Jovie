@@ -5,6 +5,7 @@ export interface HomeLeadRelease {
   readonly title: string;
   readonly artworkUrl?: string;
   readonly releaseDate?: string;
+  readonly visitorBlocker?: ReleaseViewModel['visitorBlocker'];
   readonly smartLinkPath: string;
   /** Non-bot smart-link clicks in the trailing 7 days; absent when none. */
   readonly weeklyClicks?: number;
@@ -62,7 +63,8 @@ export function selectHomeLeadRelease(
     title: lead.title,
     artworkUrl: lead.artworkUrl,
     releaseDate: lead.releaseDate,
-    smartLinkPath: lead.smartLinkPath,
+    visitorBlocker: lead.visitorBlocker,
+    smartLinkPath: lead.isPublicLink ? lead.smartLinkPath : '',
     weeklyClicks:
       lead.weeklyStreams && lead.weeklyStreams > 0
         ? lead.weeklyStreams

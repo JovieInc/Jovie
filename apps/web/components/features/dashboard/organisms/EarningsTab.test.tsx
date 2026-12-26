@@ -21,7 +21,12 @@ vi.mock('next/image', () => ({
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   useDashboardData: () => ({
-    selectedProfile: { usernameNormalized: 'artist', username: 'artist' },
+    selectedProfile: {
+      id: 'paper',
+      isPublic: true,
+      usernameNormalized: 'artist',
+      username: 'artist',
+    },
   }),
 }));
 

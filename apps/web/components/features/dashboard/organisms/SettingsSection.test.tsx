@@ -24,6 +24,7 @@ it.each([false, true])(
         <p>Account controls</p>
       </SettingsSection>
     );
+    expect(document.title).toBe('Account | Jovie');
     const headings = screen.getAllByRole('heading', { name: 'Account' });
     expect(headings).toHaveLength(1);
     expect(headings[0]?.tagName).toBe('H1');

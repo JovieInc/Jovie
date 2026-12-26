@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { ContentMetricRow } from '@/components/molecules/ContentMetricRow';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { APP_ROUTES } from '@/constants/routes';
 import { formatReleaseDate } from '@/lib/discography/formatting';
 import type { HomeCatalog, HomeRow, HomeStat } from './home-catalog';
@@ -173,11 +174,15 @@ export function HomeCatalogOverview({
             <Button asChild variant='primary' size='sm'>
               <Link href={chatHref(PLAN_NEXT_PROMPT)}>Plan the Next One</Link>
             </Button>
-            <Button asChild variant='secondary' size='sm'>
-              <a href={lead.smartLinkPath} target='_blank' rel='noreferrer'>
-                Open Page
-              </a>
-            </Button>
+            {lead.visitorBlocker ? (
+              <VisitorNotice blocker={lead.visitorBlocker} />
+            ) : lead.smartLinkPath ? (
+              <Button asChild variant='secondary' size='sm'>
+                <a href={lead.smartLinkPath} target='_blank' rel='noreferrer'>
+                  Open Page
+                </a>
+              </Button>
+            ) : null}
           </div>
         </div>
       </div>

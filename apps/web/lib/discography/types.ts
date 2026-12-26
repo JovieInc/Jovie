@@ -1,4 +1,5 @@
 import type { DspRegistryKey } from '@/lib/dsp-registry';
+import { type VisitorBlocker } from '@/lib/profile/visitor-link';
 import type { TrackTags } from './track-tags';
 
 /** Every registry key. Adding a provider is one DSP_REGISTRY entry, not a second union. */
@@ -101,6 +102,7 @@ export type { CanvasStatus } from '@/lib/services/canvas/types';
 export interface ReleaseViewModel {
   /** Only public addresses can be shared with tracking parameters. */
   isPublicLink?: boolean;
+  visitorBlocker?: VisitorBlocker | null;
   profileId: string;
   id: string;
   title: string;

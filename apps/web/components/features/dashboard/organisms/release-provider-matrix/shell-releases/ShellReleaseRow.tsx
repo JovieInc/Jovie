@@ -20,6 +20,7 @@ import { PlayIcon } from '@/components/atoms/PlayIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
 import type { TableActionMenuItem } from '@/components/atoms/table-action-menu/types';
 import { toast } from '@/components/feedback';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { useTrackAudioPlayer } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
 import {
   contextualAction,
@@ -226,6 +227,8 @@ const SmartLinkCell = memo(function SmartLinkCell({
   const isLocked = smartLinkLockReason !== null;
   const isScheduled = smartLinkLockReason === 'scheduled';
 
+  if (release.visitorBlocker)
+    return <VisitorNotice blocker={release.visitorBlocker} />;
   if (isLocked) {
     return (
       <span

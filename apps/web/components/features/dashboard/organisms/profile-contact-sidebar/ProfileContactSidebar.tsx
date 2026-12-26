@@ -39,6 +39,7 @@ import {
   beginPreviewPanelEdit,
   endPreviewPanelEdit,
 } from '@/lib/profile/preview-panel-optimistic';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 import {
   FetchError,
   fetchWithTimeout,
@@ -259,13 +260,7 @@ function getConflictVersion(error: unknown): number | undefined {
     : undefined;
 }
 
-/** Convert preview-panel links into the LegacySocialLink shape the public surface expects. */
-
-/**
- * Read-only "show off your profile" view: the shared phone-preview bento with a
- * Live badge, a More dropdown (open / copy / UTM builder), live view/click stats
- * + copy URL, and an Edit profile button that flips the rail into edit mode.
- */
+/** Keep the owner preview available regardless of publication. */
 export function ProfileContactSidebar({
   contextOccupied = false,
 }: {
@@ -1157,6 +1152,7 @@ export function ProfileContactSidebar({
   ]);
 
   // Header parts hook needs to be called unconditionally
+  const blocker = profileVisitorBlocker(selectedProfile);
   const { overflowActions: baseOverflowActions } = useProfileHeaderParts({
     username: previewData?.username ?? '',
     displayName: previewData?.displayName ?? '',
@@ -1186,11 +1182,12 @@ export function ProfileContactSidebar({
   );
   const { action: emailSignatureAction, modal: emailSignatureModal } =
     useEmailSignatureMenuAction(emailSignatureInput);
-  const overflowActions = useMemo(
+  const shareActions = useMemo(
     () => [...baseOverflowActions, emailSignatureAction],
     [baseOverflowActions, emailSignatureAction]
   );
 
+  const overflowActions = blocker ? [] : shareActions;
   // Show skeleton sidebar until preview data loads (prevents CLS)
   if (!previewData) {
     const failed = dashboardLoadError || previewTimedOut;
@@ -1253,6 +1250,7 @@ export function ProfileContactSidebar({
         {emailSignatureModal}
         <ProfileBentoView
           previewData={previewData}
+          blocker={blocker}
           profileUrl={profileUrl}
           onManageConnections={handleManageConnections}
           onEditProfile={() => setMode('edit')}
@@ -1270,6 +1268,7 @@ export function ProfileContactSidebar({
       entityHeader={
         <ProfileSidebarHeaderCard
           previewData={previewData}
+          blocker={blocker}
           profileUrl={profileUrl}
           onClose={close}
           onDone={leaveEditMode}
@@ -1338,6 +1337,7 @@ export function ProfileContactSidebar({
             {resolvedCategory === 'earnings' && monetizationSummary ? (
               <div className='mb-2.5'>
                 <ProfilePaySurface
+                  blocker={blocker}
                   summary={monetizationSummary}
                   variant='drawer'
                   onSetUsername={handleSetUsername}

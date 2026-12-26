@@ -143,7 +143,7 @@ export const CONNECTOR_REGISTRY = validateConnectorRegistry({
     transport: 'oauth',
     label: 'Spotify',
     description:
-      'Read and publish approved playlists. This is playlist OAuth, not Spotify for Artists analytics.',
+      'Read and publish approved playlists. Spotify for Artists numbers are not included.',
     iconKey: 'spotify',
     oauthBundle: 'spotify',
     artistProfile: DSP_PROFILE_CATALOG.spotify.artistProfile,
@@ -193,7 +193,7 @@ export const CONNECTOR_REGISTRY = validateConnectorRegistry({
     transport: 'oauth',
     label: 'YouTube',
     description:
-      'Import videos into Work and apply thumbnail changes you approve. Comment reply sending is disabled.',
+      'Import videos into Work and update thumbnails after you approve them. Reply to comments on YouTube.',
     iconKey: 'youtube',
     oauthBundle: 'youtube',
     artistProfile: DSP_PROFILE_CATALOG.youtube.artistProfile,

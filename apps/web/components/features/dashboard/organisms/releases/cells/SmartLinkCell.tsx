@@ -4,6 +4,7 @@ import { memo, useCallback } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { toast } from '@/components/feedback';
 import { CopyableUrlRow } from '@/components/molecules/CopyableUrlRow';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import type { ReleaseViewModel } from '@/lib/discography/types';
@@ -31,6 +32,8 @@ export const SmartLinkCell = memo(function SmartLinkCell({
     });
   }, [release.title, release.id]);
 
+  if (release.visitorBlocker)
+    return <VisitorNotice blocker={release.visitorBlocker} />;
   if (locked) {
     const isScheduled = lockReason === 'scheduled';
     return (
