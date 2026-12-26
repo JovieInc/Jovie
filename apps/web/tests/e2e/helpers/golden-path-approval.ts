@@ -1,7 +1,8 @@
-import { registerHooks } from 'node:module';
+import { fork } from 'node:child_process';
+import { once } from 'node:events';
+import { join } from 'node:path';
 import { neon } from '@neondatabase/serverless';
 import { type BrowserContext, expect } from '@playwright/test';
-import { require as tsxRequire } from 'tsx/cjs/api';
 import { readClaimVerification } from '@/lib/claim/claim-verification';
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import {
@@ -61,38 +62,15 @@ export async function applyApprovalAndRetryClaim({
     `;
   expect(scoped).toEqual([{ id: profileId }]);
 
-  // Playwright runs in Node. Resolve only the server-only marker as a server
-  // import, without switching React itself into component-server mode.
-  const hooks = registerHooks({
-    resolve(specifier, context, next) {
-      return specifier === 'server-only'
-        ? next(specifier, {
-            ...context,
-            conditions: [...context.conditions, 'react-server'],
-          })
-        : next(specifier, context);
-    },
+  // The importer uses dynamic server imports. Run the real decision under
+  // tsx in its own process so Playwright cannot transform the DB modules.
+  const operator = fork(join(__dirname, 'golden-path-operator.ts'), [], {
+    execArgv: ['--import', 'tsx'],
   });
-  try {
-    const {
-      decideClaimVerification,
-    }: typeof import('@/lib/claim/claim-verification-review.server') =
-      tsxRequire(
-        '../../../lib/claim/claim-verification-review.server.ts',
-        __filename
-      );
-    // The operator decision owns the identity lock, link and catalog import.
-    const decision = await decideClaimVerification({
-      profileId,
-      decision: 'approve',
-      decidedBy: null,
-      reason: 'Golden Path approval fixture',
-      fromCard: true,
-    });
-    expect(decision.outcome).toBe('decided');
-  } finally {
-    hooks.deregister();
-  }
+  const closed = once(operator, 'close');
+  operator.send(profileId);
+  const [code] = await closed;
+  expect(code, 'Golden Path operator approval failed').toBe(0);
 
   // The local billing walk explicitly revokes every session to test stale cookies.
   if (sessionsRevoked) {
