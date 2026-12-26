@@ -105,6 +105,9 @@ describe('ProfileCompactTemplate states', () => {
     unmount();
     renderTemplate({ embeddedPreview: true, showPreviewLabel: false });
     expect(screen.queryByTestId('profile-preview-label')).toBeNull();
+    const surface = screen.getByTestId('profile-compact-surface');
+    expect(surface).toHaveAttribute('data-presentation', 'embedded');
+    expect(surface).not.toHaveAttribute('data-public-phone');
   });
 
   it('never writes its profile URL into the page an embedded preview sits in', async () => {
