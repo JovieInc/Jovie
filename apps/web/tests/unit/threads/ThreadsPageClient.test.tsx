@@ -217,7 +217,7 @@ describe('ChatsPageClient', () => {
     });
     fireEvent.contextMenu(threadLink);
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Copy Session ID' })
+      await screen.findByRole('menuitem', { name: 'Copy session ID' })
     );
 
     expect(copySessionId).toHaveBeenCalledWith('thread-newer');

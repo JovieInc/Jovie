@@ -154,7 +154,7 @@ function ChatSidebarList({
       {Object.entries(groups).map(([label, chats]) =>
         chats.length ? (
           <section key={label} aria-label={label}>
-            <h3 className='flex h-(--app-shell-sidebar-row-height) items-center px-2 text-xs font-medium text-sidebar-muted'>
+            <h3 className='text-balance flex h-(--app-shell-sidebar-row-height) items-center px-2 text-xs font-medium text-sidebar-muted'>
               {label}
             </h3>
             {chats.map(row => (

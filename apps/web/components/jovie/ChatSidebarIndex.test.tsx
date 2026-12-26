@@ -160,3 +160,31 @@ it.each(['loaded', 'empty', 'loading', 'error', 'offline'] as const)(
     await expectNoA11yViolations(container);
   }
 );
+
+it('opens the first match with Enter and leaves a blank filter with Escape', async () => {
+  const user = userEvent.setup();
+  mount();
+  const filter = screen.getByRole('searchbox');
+  await user.type(filter, 'tour');
+  const link = screen.getByRole('link', { name: 'Tour' });
+  const activate = vi.fn((event: Event) => event.preventDefault());
+  link.addEventListener('click', activate);
+  await user.keyboard('{Enter}');
+  expect(activate).toHaveBeenCalledOnce();
+  await user.keyboard('{Escape}{Escape}');
+  expect(filter).not.toHaveFocus();
+  await user.type(filter, 'nonexistent');
+  expect(screen.getByRole('status')).toHaveTextContent('No matching chats');
+});
+it('opens row actions by keyboard and restores focus on Escape', async () => {
+  const user = userEvent.setup();
+  mount();
+  const trigger = screen.getByRole('button', { name: 'Chat options for Tour' });
+  trigger.focus();
+  await user.keyboard('{Enter}');
+  expect(
+    await screen.findByRole('menuitem', { name: 'Archive' })
+  ).toBeVisible();
+  await user.keyboard('{Escape}');
+  expect(trigger).toHaveFocus();
+});

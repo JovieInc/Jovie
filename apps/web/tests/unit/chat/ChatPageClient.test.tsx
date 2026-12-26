@@ -504,6 +504,8 @@ describe('ChatPageClient', () => {
       screen.getByRole('button', { name: 'New chat' })
     ).not.toHaveAttribute('aria-haspopup');
     expect(screen.queryByTestId('chat-history-trigger')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    expect(mockRouter.push).toHaveBeenCalledWith(APP_ROUTES.CHAT);
   });
 
   it('shows the profile when opened after moving from Work to Chat with cached links', () => {
