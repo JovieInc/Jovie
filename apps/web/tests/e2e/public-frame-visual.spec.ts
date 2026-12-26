@@ -143,3 +143,36 @@ test.describe('one public frame', () => {
     });
   }
 });
+
+/**
+ * No public page offers a native pre-save, because no button does one
+ * (JOV-16560). The line that says what the release page does instead is on
+ * screen and fits, on a phone and on a computer.
+ */
+const RELEASE_PAGE_LINES = [
+  { route: '/brand', line: /countdown pages, launch tasks/ },
+  {
+    route: '/product/pre-save',
+    line: /Nothing is saved to their Spotify or Apple Music library/,
+  },
+] as const;
+
+test.describe('what the release page does', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  for (const { route, line } of RELEASE_PAGE_LINES) {
+    for (const width of [390, 1440]) {
+      test(`${route} says it in full at ${width}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(route);
+        const text = page.getByText(line).first();
+        await text.scrollIntoViewIfNeeded();
+        await expect(text).toBeVisible();
+        const box = await text.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+      });
+    }
+  }
+});

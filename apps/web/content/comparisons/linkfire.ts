@@ -5,7 +5,7 @@ export const linkfireComparison: ComparisonData = {
   competitor: 'Linkfire',
   title: 'Jovie vs Linkfire',
   metaDescription:
-    'Compare Jovie and Linkfire for artist profiles, release smart links, pre-saves, audience capture, notifications, and analytics.',
+    'Compare Jovie and Linkfire for profiles, release smart links, audience capture, notifications, and analytics.',
   heroHeadline: 'Jovie vs Linkfire',
   heroSubheadline:
     'Both products support artists with music links, bio pages, audience capture, and analytics. Their access models and surrounding workflows differ.',
@@ -22,8 +22,9 @@ export const linkfireComparison: ComparisonData = {
     },
     {
       name: 'Pre-save links',
-      jovie: true,
+      jovie: false,
       competitor: true,
+      note: 'Jovie runs a countdown page where listeners sign up for updates, with no save to a streaming library',
       claimIds: ['jovie.pre-save', 'linkfire.pre-save'],
     },
     {
@@ -66,7 +67,7 @@ export const linkfireComparison: ComparisonData = {
     {
       question: 'Is Jovie a good alternative to Linkfire?',
       answer:
-        'It can be, depending on your workflow. Both support release links, pre-saves, an artist-facing profile or bio link, audience capture, and analytics. Jovie also provides an enrolled release-planning workspace; compare current access and plan details before switching.',
+        'It can be, depending on your workflow. Both support release links, a public profile or bio link, audience capture, and analytics. Before a release, Jovie counts down and takes sign-ups for updates, while Linkfire offers pre-save links to streaming libraries. Jovie also provides an enrolled release-planning workspace; compare current access and plan details before switching.',
       claimIds: [
         'jovie.smart-links',
         'jovie.pre-save',

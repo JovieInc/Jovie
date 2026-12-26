@@ -731,6 +731,11 @@ jobs:
         if: ${{ steps.head.outputs.is_current == 'true' }}
         uses: ./.github/actions/setup-playwright
 
+      - name: Require anonymous instant access on staging
+        if: ${{ steps.head.outputs.is_current == 'true' }}
+        timeout-minutes: 3
+        run: pnpm --filter=@jovie/web exec tsx scripts/check-staging-admission.ts
+
       - name: Verify aliased staging OAuth redirect URIs
         if: ${{ steps.head.outputs.is_current == 'true' }}
         env:

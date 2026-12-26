@@ -3,6 +3,7 @@
 import { Button } from '@jovie/ui';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
+import { CatalogPicker } from '@/components/features/library/CatalogPicker';
 import { toast } from '@/components/feedback';
 import type {
   LibraryRelationshipView,
@@ -29,6 +30,8 @@ function isMerchTag(
     (merchCardId === undefined || relationship.objectId === merchCardId)
   );
 }
+
+const merchPlaceholder = 'Choose merch';
 
 export function YouTubeMerchRelationshipEditor({
   profileId,
@@ -135,19 +138,17 @@ export function YouTubeMerchRelationshipEditor({
       )}
       {available.length > 0 ? (
         <div className='flex items-center gap-2'>
-          <select
-            className={`${COPY} h-8 min-w-0 flex-1 bg-surface-0 px-2 text-primary-token`}
+          <CatalogPicker
+            label={merchPlaceholder}
+            placeholder={merchPlaceholder}
             value={selectedMerchId}
             disabled={disabled || isSaving}
-            onChange={event => setSelectedMerchId(event.target.value)}
-          >
-            <option value=''>Choose merch</option>
-            {available.map(product => (
-              <option key={product.id} value={product.id}>
-                {product.title}
-              </option>
-            ))}
-          </select>
+            onValueChange={setSelectedMerchId}
+            options={available.map(product => ({
+              value: product.id,
+              label: product.title,
+            }))}
+          />
           <Button
             type='button'
             size='sm'
