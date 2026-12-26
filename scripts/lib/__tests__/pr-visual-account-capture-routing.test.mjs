@@ -29,3 +29,17 @@ describe('settings account visual capture routing', () => {
     });
   });
 });
+
+it('captures the large phone title where it renders and keeps Usage edits covered', () => {
+  const heading =
+    'apps/web/components/features/dashboard/organisms/SettingsSection.module.css';
+  const usage = 'apps/web/app/app/(shell)/settings/usage/page.tsx';
+  expect(routeChangedFiles([heading]).routes).toEqual([
+    '/app/settings/account',
+  ]);
+  expect(routeChangedFiles([usage]).routes).toEqual(['/app/settings/usage']);
+  expect(routeChangedFiles([heading, usage]).routes.sort()).toEqual([
+    '/app/settings/account',
+    '/app/settings/usage',
+  ]);
+});

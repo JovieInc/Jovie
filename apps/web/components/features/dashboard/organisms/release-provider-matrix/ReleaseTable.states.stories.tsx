@@ -133,7 +133,12 @@ export const LongContentTitles: Story = {
   decorators: [withNarrowColumn],
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const row = await canvas.findByTestId('release-row');
+    // On phones the first render loads the list chunk behind Suspense.
+    const row = await canvas.findByTestId(
+      'release-row',
+      {},
+      { timeout: 10_000 }
+    );
     await expect(row).toHaveTextContent(LONG_TITLE);
     await userEvent.click(within(row).getByText(LONG_TITLE));
     await expect(args.onEdit).toHaveBeenCalledTimes(1);

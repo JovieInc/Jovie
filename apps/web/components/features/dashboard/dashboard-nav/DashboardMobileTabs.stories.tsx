@@ -32,7 +32,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** Right-to-left: the tab bar and its More menu mirror without clipping. */
+/** Right-to-left: the four direct links mirror without clipping. */
 export const RtlTabs: Story = {
   render: args => (
     <div dir='rtl' lang='ar' className='flex min-h-screen items-end bg-base'>
@@ -41,4 +41,13 @@ export const RtlTabs: Story = {
       </div>
     </div>
   ),
+};
+
+export const Audience: Story = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: { pathname: APP_ROUTES.CONTACTS, query: { tab: 'audience' } },
+    },
+  },
 };

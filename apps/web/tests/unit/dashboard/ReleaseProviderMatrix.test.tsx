@@ -203,19 +203,21 @@ vi.mock(
   '@/features/dashboard/organisms/release-provider-matrix/ReleaseTable',
   () => ({
     ReleaseTable: ({
+      rowMode,
       onTrackClick,
       releases,
       onEdit,
       canGenerateAlbumArt,
       onGenerateAlbumArt,
     }: {
+      rowMode?: string;
       onTrackClick?: (track: { id: string; releaseId: string }) => void;
       releases: Array<{ id: string; title?: string }>;
       onEdit?: (release: { id: string; title?: string }) => void;
       canGenerateAlbumArt?: boolean;
       onGenerateAlbumArt?: (release: { id: string; title?: string }) => void;
     }) => (
-      <div data-testid='release-table'>
+      <div data-testid='release-table' data-mode={rowMode}>
         ids:{releases.map(release => release.id).join(',')}
         {releases.map(release => (
           <React.Fragment key={release.id}>
@@ -352,7 +354,6 @@ vi.mock(
   () => ({
     useReleaseTablePreferences: () => ({
       columnVisibility: {},
-      rowHeight: 'default',
       availableColumns: [],
       onColumnVisibilityChange: vi.fn(),
       resetToDefaults: vi.fn(),
@@ -621,7 +622,7 @@ describe('ReleaseProviderMatrix', () => {
           spotifyConnected={true}
         />
       );
-      expect(screen.getByTestId('release-table')).toBeInTheDocument();
+      expect(screen.getByTestId('release-table').dataset.mode).toBe('compact');
       expect(screen.getByTestId('release-subheader')).toBeInTheDocument();
       expect(screen.getByTestId('release-table-shell')).toBeInTheDocument();
     });

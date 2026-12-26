@@ -10,6 +10,7 @@ import { ContentMetricRow } from '@/components/molecules/ContentMetricRow';
 import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { APP_ROUTES } from '@/constants/routes';
 import { formatReleaseDate } from '@/lib/discography/formatting';
+import styles from './HomeCatalogOverview.module.css';
 import type { HomeCatalog, HomeRow, HomeStat } from './home-catalog';
 
 const numberFormatter = new Intl.NumberFormat();
@@ -101,7 +102,7 @@ export function HomeAskJovie() {
   return (
     <form
       onSubmit={submit}
-      className='sticky bottom-4 mt-auto pt-10'
+      className='sticky bottom-4 mt-auto pt-10 before:mask-t-from-0%'
       data-testid='home-ask-jovie'
     >
       <label htmlFor='home-ask-jovie-input' className='sr-only'>
@@ -148,7 +149,7 @@ export function HomeCatalogOverview({
   return (
     <section
       aria-labelledby='home-lead-heading'
-      className='mx-auto flex w-full max-w-xl flex-1 flex-col gap-10'
+      className={`${styles.catalog} mx-auto flex w-full max-w-xl flex-1 flex-col gap-10`}
       data-testid='opportunity-inbox-empty-state'
       data-home-setup='true'
       data-home-setup-state='complete'

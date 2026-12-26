@@ -86,3 +86,34 @@ it('keeps its action within the same header row as the title', () => {
     screen.getByRole('button', { name: 'View profile' })
   );
 });
+
+it('keeps the large mobile page heading outside the back bar', () => {
+  render(
+    <SettingsSection
+      id='account'
+      title='Account'
+      mobilePage={{
+        title: 'Settings',
+        backHref: '/app/presence',
+        backLabel: 'Back To Profile',
+      }}
+    >
+      Preferences
+    </SettingsSection>
+  );
+  const bar = screen.getByTestId('dashboard-header');
+  expect(bar).toHaveClass('h-(--app-shell-header-height)');
+  expect(bar).toContainElement(
+    screen.getByRole('link', { name: 'Back To Profile' })
+  );
+  expect(bar.nextElementSibling).toHaveAttribute(
+    'data-shell-large-title',
+    'true'
+  );
+  expect(screen.getByRole('heading', { name: 'Account' })).not.toHaveAttribute(
+    'data-shell-large-title'
+  );
+  expect(bar.nextElementSibling).toBe(
+    screen.getByRole('heading', { name: 'Settings' })
+  );
+});

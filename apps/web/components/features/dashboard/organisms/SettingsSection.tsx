@@ -1,10 +1,13 @@
 'use client';
 
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
 import * as React from 'react';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { applyRootTitleTemplate } from '@/lib/seo/document-title';
 import { cn } from '@/lib/utils';
+import styles from './SettingsSection.module.css';
 
 export interface SettingsSectionProps {
   readonly id: string;
@@ -13,6 +16,11 @@ export interface SettingsSectionProps {
   readonly children: React.ReactNode;
   readonly className?: string;
   readonly headerAction?: React.ReactNode;
+  readonly mobilePage?: {
+    readonly title: string;
+    readonly backHref: string;
+    readonly backLabel: string;
+  };
 }
 
 /**
@@ -30,12 +38,13 @@ export function SettingsSection({
   children,
   className,
   headerAction,
+  mobilePage,
 }: SettingsSectionProps) {
   React.useEffect(() => {
     document.title = applyRootTitleTemplate(title);
   }, [title]);
   const isDesktop = useIsElectronRuntime();
-  return (
+  const section = (
     <section
       id={id}
       aria-label={title}
@@ -86,5 +95,34 @@ export function SettingsSection({
         {children}
       </div>
     </section>
+  );
+
+  if (!mobilePage) return section;
+
+  return (
+    <>
+      <div className='px-3 pt-3 lg:hidden'>
+        <header
+          data-testid='dashboard-header'
+          data-top-spacing-owner='shell-header'
+          className='flex h-(--app-shell-header-height) items-center'
+        >
+          <Link
+            className='-ms-3 grid size-11 place-items-center'
+            href={mobilePage.backHref}
+            aria-label={mobilePage.backLabel}
+          >
+            <ArrowLeft size={21} aria-hidden />
+          </Link>
+        </header>
+        <h1
+          data-shell-large-title='true'
+          className={`truncate ${styles.heading}`}
+        >
+          {mobilePage.title}
+        </h1>
+      </div>
+      {section}
+    </>
   );
 }
