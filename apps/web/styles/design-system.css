@@ -3486,6 +3486,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     --duration-fast: 0ms;
     --duration-sidebar-shortcut-reveal: 0ms;
     --duration-normal: 0ms;
+    --duration-skeleton: 0ms;
     --duration-slow: 0ms;
     --duration-slower: 0ms;
     --duration-slowest: 0ms;
