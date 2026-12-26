@@ -157,8 +157,10 @@ function getToolStatusTitle(event: PersistedToolEvent): string {
   const config = getToolUiConfig(event.toolName);
 
   if (isLockedToolEvent(event)) {
-    if (isLegacyMax(event)) return `${config.label} is unavailable`;
-    return `${config.label} is a ${getLockedPlanRequired(event)} feature`;
+    const feature = config.label;
+    return isLegacyMax(event)
+      ? `${feature} is unavailable`
+      : `${feature} is a ${getLockedPlanRequired(event)} feature`;
   }
 
   switch (event.state) {
