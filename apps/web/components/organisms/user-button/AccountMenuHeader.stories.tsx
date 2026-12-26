@@ -14,8 +14,7 @@ const meta = {
     userInitials: 'TW',
     userImageUrl: undefined,
     formattedUsername: '@timwhite',
-    contactEmail: 'tim@example.com',
-    isPro: true,
+    planName: 'Jovie Pro',
   },
   decorators: [
     Story => (
@@ -36,25 +35,25 @@ const light = { themes: { themeOverride: 'light' } };
 /** Pro account with a handle. */
 export const ProWithHandle: Story = {};
 
-/** No Pro entitlement: the plan badge is withheld. */
-export const PermissionDeniedFreePlan: Story = { args: { isPro: false } };
+/** No Pro entitlement: the free plan is shown. */
+export const PermissionDeniedFreePlan: Story = { args: { planName: 'Free' } };
 
-/** No handle: the email takes the second line. */
+/** No handle: the plan takes the second line. */
 export const PartialEmailFallback: Story = {
   args: { formattedUsername: null },
 };
 
-/** Neither handle nor email: a single line, no empty spacer. */
+/** Neither handle nor plan: a single line, no empty spacer. */
 export const EmptySecondaryLine: Story = {
-  args: { formattedUsername: null, contactEmail: undefined },
+  args: { formattedUsername: null, planName: null },
 };
 
-/** A long name truncates before the badge. */
+/** A long name truncates within the row. */
 export const LongContentName: Story = {
   args: { displayName: 'Tim White And The Extremely Long Touring Band Name' },
 };
 
-/** Right-to-left with a long name: truncation and badge mirror. */
+/** Right-to-left with a long name: truncation mirrors. */
 export const RtlLongName: Story = {
   ...LongContentName,
   decorators: [

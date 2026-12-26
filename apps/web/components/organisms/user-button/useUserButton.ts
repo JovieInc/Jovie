@@ -26,6 +26,7 @@ export interface UseUserButtonProps {
 export interface BillingStatus {
   isPro: boolean;
   plan: string | null;
+  trialEndsAt?: string | null;
   hasStripeCustomer: boolean;
   loading: boolean;
   error: string | null;
@@ -117,6 +118,7 @@ export function useUserButton({
     () => ({
       isPro: isPassiveRuntime ? false : (data?.isPro ?? false),
       plan: isPassiveRuntime || isDemoRoute ? null : (data?.plan ?? null),
+      trialEndsAt: isPassiveRuntime || isDemoRoute ? null : data?.trialEndsAt,
       hasStripeCustomer: isPassiveRuntime
         ? false
         : (data?.hasStripeCustomer ?? false),

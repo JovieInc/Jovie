@@ -1,7 +1,25 @@
-/**
- * One row geometry for every icon + label row in the account menu: 32px tall
- * on the inset-panel gutter, matching the custom rows (usage, version) that
- * use INSET_PANEL_ROW_LAYOUT. The shared menu item base supplies the 8px gap
- * and the 16px leading icon column.
- */
-export const ACCOUNT_MENU_ROW_CLASS = 'h-8 px-(--space-2-5) py-0';
+import styles from './account-menu.module.css';
+
+export const ACCOUNT_MENU_ROW_CLASS = styles.row;
+
+// JOV-16959 uses sentence case on both account surfaces, with the legal page titles preserved.
+export const ACCOUNT_MENU_LABELS = {
+  switchWorkspace: 'Switch workspace',
+  helpCenter: 'Help center',
+  shortcuts: 'Keyboard shortcuts',
+  mac: 'Get the Mac app',
+  ios: 'Install iOS alpha',
+  terms: 'Terms of Service',
+  privacy: 'Privacy Policy',
+  cookies: 'Cookie Policy',
+  cookieSettings: 'Cookie settings',
+  legal: 'Privacy and terms',
+  feedback: 'Send feedback',
+  signOut: 'Sign out',
+  close: 'Close account menu',
+  hideEarnings: 'Hide earnings',
+  billing: 'Billing',
+  upgrade: 'Upgrade',
+  settings: 'Settings',
+  help: 'Help',
+} as const;

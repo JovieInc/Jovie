@@ -5,8 +5,9 @@ import {
   Switch,
 } from '@jovie/ui';
 import { EyeOff } from 'lucide-react';
+import { ACCOUNT_MENU_LABELS } from './account-menu-row';
 
-export const HIDE_EARNINGS_LABEL = 'Hide Earnings';
+export const HIDE_EARNINGS_LABEL = ACCOUNT_MENU_LABELS.hideEarnings;
 
 /**
  * Accessible name for the menu item that hosts the row. A menu item has no

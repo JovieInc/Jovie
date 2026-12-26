@@ -27,7 +27,7 @@ async function openAccount(page: Page, story: string) {
   const root = page.locator(`[id="${rootId}"]`);
   await expect(root).toBeVisible();
   await expect(root).toContainText('Casey Example');
-  const learn = root.getByRole('menuitem', { name: 'Learn More', exact: true });
+  const learn = root.getByRole('menuitem', { name: 'Help', exact: true });
   return { trigger, root, learn };
 }
 
@@ -182,7 +182,7 @@ test('account keyboard traversal opens, enters, leaves and dismisses the actual 
   const profile = root.getByRole('menuitem', { name: /Open profile for/ });
   await expect(profile).toBeFocused();
   await page.keyboard.press('End');
-  await expect(root.getByRole('menuitem', { name: /^Sign Out/ })).toBeFocused();
+  await expect(root.getByRole('menuitem', { name: /^Sign out/ })).toBeFocused();
   await learn.focus();
   await expect(learn).toBeFocused();
   await page.keyboard.press('ArrowRight');
@@ -191,6 +191,15 @@ test('account keyboard traversal opens, enters, leaves and dismisses the actual 
   await expect(items.first()).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(items.nth(1)).toBeFocused();
+  await page.keyboard.press('End');
+  const legal = page.getByRole('menuitem', { name: 'Privacy and terms' });
+  await expect(legal).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(
+    page.getByRole('menuitem', { name: 'Privacy Policy' })
+  ).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(legal).toBeFocused();
   await page.keyboard.press('ArrowLeft');
   await expect(learn).toBeFocused();
   await expect(submenu).toBeHidden();
@@ -200,63 +209,27 @@ test('account keyboard traversal opens, enters, leaves and dismisses the actual 
 });
 
 for (const width of [320, 390]) {
-  test(`account submenu keeps readable actions and keyboard return at ${width}px`, async ({
+  test(`account sheet keeps actions reachable at ${width}px`, async ({
     page,
-  }, testInfo) => {
+  }) => {
     await page.setViewportSize({ width, height: 640 });
-    // Both anchor edges, including the real account menu in a DOM
-    // RTL document. Its global Radix direction seam remains separate.
-    for (const story of ['left', 'account-rtl-document']) {
-      const { trigger, root, learn } = await openAccount(page, story);
-      await learn.focus();
-      await page.keyboard.press('ArrowRight');
-      const submenu = page.locator(submenuSelector);
-      await expect(submenu.getByRole('menuitem').first()).toBeFocused();
-      await expectInViewport(page, submenu);
-      await expect
-        .poll(async () => {
-          const geometry = await readGeometry(root, learn, submenu);
-          return (
-            geometry.surface.width >=
-            Math.min(geometry.row.width, width - 2 * OVERLAY_COLLISION_PADDING)
-          );
-        })
-        .toBe(true);
-      const geometry = await readGeometry(root, learn, submenu);
-      const labels = submenu
-        .getByRole('menuitem')
-        .locator(':scope > span.truncate');
-      await expect(labels).toHaveCount(5);
-      await expect
-        .poll(async () =>
-          labels.evaluateAll(nodes =>
-            nodes.every(node => node.scrollWidth <= node.clientWidth)
-          )
-        )
-        .toBe(true);
-      await expect(
-        submenu.getByText('Keyboard Shortcuts', { exact: true })
-      ).toBeVisible();
-      for (const label of [
-        'Keyboard Shortcuts',
-        'Privacy Policy',
-        'Terms Of Service',
-        'Cookie Policy',
-        'Cookie Settings',
-      ]) {
-        await expect(
-          submenu.getByText(label, { exact: true })
-        ).toBeInViewport();
-      }
-      await attachGeometry(testInfo, { story, ...geometry });
-      await page.keyboard.press('End');
-      await expect(submenu.getByRole('menuitem').last()).toBeFocused();
-      await page.keyboard.press('ArrowLeft');
-      await expect(learn).toBeFocused();
-      await expect(submenu).toBeHidden();
-      await page.keyboard.press('Escape');
-      await expect(trigger).toBeFocused();
-    }
+    await page.goto(`/iframe.html?id=${storyPrefix}left&viewMode=story`);
+    const trigger = page
+      .getByTestId('user-button-loaded')
+      .locator('button')
+      .first();
+    await trigger.click();
+    const sheet = page.getByRole('dialog', { name: 'Account' });
+    await expect(sheet).toHaveAttribute('data-side', 'bottom');
+    await expect(sheet.locator('kbd')).toHaveCount(0);
+    await expect(
+      sheet.getByRole('button', { name: 'Sign out' })
+    ).toBeInViewport();
+    await sheet.getByText('Help', { exact: true }).click();
+    await sheet.getByText('Privacy and terms').click();
+    await expect(sheet.getByText('Cookie Policy')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
   });
 }
 

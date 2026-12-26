@@ -1,0 +1,69 @@
+.surface.surface,
+:global([data-slot="common-dropdown-subcontent"]):has(.row) {
+  background: #232427;
+  border: 1px solid rgb(255 255 255 / 7%);
+  border-radius: 14px;
+  color: #f2f3f5;
+  padding: 6px;
+  color-scheme: dark;
+}
+.row.row,
+.header.header {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  width: 100%;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: #f2f3f5;
+  font-size: 13.5px;
+  font-weight: 400;
+}
+.header.header {
+  height: auto;
+  padding-block: 8px;
+}
+.row.row svg {
+  color: #9a9ca3;
+}
+.row.row > svg,
+.row.row > span:first-child > svg {
+  width: 16px;
+  height: 16px;
+}
+.row.row:is(:hover, [data-highlighted], [data-state="open"]),
+.header.header:is(:hover, [data-highlighted]) {
+  background: rgb(255 255 255 / 6%);
+}
+.row.row:focus-visible,
+.header.header:focus-visible {
+  outline: 2px solid #9a9ca3;
+  outline-offset: -2px;
+}
+.detail {
+  display: block;
+  color: #9a9ca3;
+  font-size: 12px;
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.help {
+  margin-top: 12px;
+}
+.surface.sheet {
+  border-radius: 22px 22px 0 0;
+  padding: 8px 10px max(12px, env(safe-area-inset-bottom));
+  max-height: 90dvh;
+  overflow-y: auto;
+  display: block;
+}
+.sheet .row {
+  font-size: 15.5px;
+}
+.disclosure[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}

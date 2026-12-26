@@ -23,8 +23,8 @@ function renderRow(hidden: boolean) {
 
 describe('HideEarningsMenuRow', () => {
   it.each([
-    [false, 'false', 'unchecked', 'Hide Earnings, Off'],
-    [true, 'true', 'checked', 'Hide Earnings, On'],
+    [false, 'false', 'unchecked', 'Hide earnings, Off'],
+    [true, 'true', 'checked', 'Hide earnings, On'],
   ])(
     'shows hidden=%s on the switch and in the accessible name',
     async (hidden, ariaChecked, state, name) => {

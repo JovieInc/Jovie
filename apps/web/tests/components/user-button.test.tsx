@@ -111,7 +111,7 @@ const mockUseDesktopUpdateContext = vi.mocked(useDesktopUpdateContext);
 
 const originalLocation = window.location;
 // No list-price fallback: no price until the person's own price loads.
-const UPGRADE_CTA = 'Get Verified';
+const UPGRADE_CTA = 'Upgrade';
 
 /** Billing resolved for an account on the free plan. */
 function mockFreeBilling(): void {
@@ -355,53 +355,11 @@ describe('UserButton billing actions', () => {
     );
   });
 
-  it('shows web build diagnostics in the account menu', async () => {
-    vi.stubEnv('NEXT_PUBLIC_APP_VERSION', '26.9.1');
-    vi.stubEnv('NEXT_PUBLIC_BUILD_SHA', 'abc1234');
+  it('keeps diagnostics in Settings', async () => {
     mockFreeBilling();
-
-    const user = userEvent.setup();
     render(<UserButton showUserInfo />);
-    await user.click(screen.getByText('Adele Adkins'));
-
-    const diagnostics = await screen.findByTestId('app-build-diagnostics');
-    expect(diagnostics).toHaveTextContent('Version 26.9.1 (abc1234)');
-    expect(diagnostics).toHaveClass(
-      'h-8',
-      'text-2xs',
-      'text-tertiary-token',
-      'select-none'
-    );
-    expect(
-      screen.queryByTestId('electron-release-identity')
-    ).not.toBeInTheDocument();
-    expect(diagnostics.closest('[role="menuitem"]')).toBeNull();
-    vi.unstubAllEnvs();
-  });
-
-  it('shows desktop release identity in account-menu diagnostics', async () => {
-    document.documentElement.dataset.desktopRuntime = 'electron';
-    mockFreeBilling();
-
-    const user = userEvent.setup();
-    render(<UserButton showUserInfo />);
-    await flushMicrotasks();
-    await user.click(screen.getByText('Adele Adkins'));
-
-    const diagnostics = await screen.findByTestId('app-build-diagnostics');
-    const desktopIdentity = await screen.findByTestId(
-      'electron-release-identity'
-    );
-    expect(diagnostics).toContainElement(desktopIdentity);
-    expect(desktopIdentity).toHaveTextContent(
-      'Desktop · Version Unknown · Unverified'
-    );
-    expect(desktopIdentity).toHaveAttribute('role', 'status');
-    expect(desktopIdentity).toHaveAttribute('data-provenance', 'unverified');
-    expect(desktopIdentity).toHaveAccessibleName(
-      'Desktop environment, version unknown, source revision unverified'
-    );
-    expect(screen.queryByText(/^Version /u)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Adele Adkins'));
+    expect(screen.queryByTestId('app-build-diagnostics')).toBeNull();
   });
 
   it('renders the compact trigger avatar on the canonical app frame size', () => {
@@ -574,7 +532,7 @@ describe('UserButton billing actions', () => {
     await user.click(screen.getByText('Adele Adkins'));
 
     // Wait for dropdown to render
-    const manageBillingButton = await screen.findByText('Manage Billing');
+    const manageBillingButton = await screen.findByText('Billing');
     await user.click(manageBillingButton);
 
     await flushMicrotasks();
@@ -615,7 +573,12 @@ describe('UserButton billing actions', () => {
     await flushMicrotasks();
 
     await user.click(screen.getByText('Adele Adkins'));
-    await user.click(await screen.findByText('Install iOS Alpha'));
+    screen.getByRole('menuitem', { name: 'Help' }).focus();
+    await user.keyboard('{ArrowRight}');
+    (
+      await screen.findByRole('menuitem', { name: 'Install iOS alpha' })
+    ).focus();
+    await user.keyboard('{Enter}');
 
     expect(openMock).toHaveBeenCalledWith(
       APP_ROUTES.DOWNLOAD,
@@ -842,7 +805,7 @@ describe('UserButton billing actions', () => {
     );
   });
 
-  it('only offers manual workspace lock inside Ovie', async () => {
+  it('keeps workspace lock out of both account menus', async () => {
     const user = userEvent.setup();
     mockFreeBilling();
     mockUsePathname.mockReturnValue('/app');
@@ -857,20 +820,14 @@ describe('UserButton billing actions', () => {
     mockFreeBilling();
     render(<UserButton showUserInfo />);
     await user.click(screen.getByText('Adele Adkins'));
-    expect(screen.getByTestId('ovie-privacy-control')).toBeInTheDocument();
+    expect(screen.queryByTestId('ovie-privacy-control')).toBeNull();
   });
 
-  it('shows an inline usage remaining row in the user menu', async () => {
+  it('omits usage below the warning threshold', async () => {
     mockFreeBilling();
-
-    const user = userEvent.setup();
     render(<UserButton showUserInfo />);
-
-    await user.click(screen.getByText('Adele Adkins'));
-
-    expect(screen.getByText('Usage Remaining')).toBeInTheDocument();
-    expect(screen.getByText('73%')).toBeInTheDocument();
-    expect(screen.queryByText('Usage Stats')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Adele Adkins'));
+    expect(screen.queryByText(/Usage remaining/i)).toBeNull();
   });
 
   it('shows the desktop update entry only when actionable and opens the modal from the menu', async () => {
@@ -898,7 +855,12 @@ describe('UserButton billing actions', () => {
     });
     render(<UserButton showUserInfo />);
     await user.click(screen.getByText('Adele Adkins'));
-    await user.click(await screen.findByText('Update to 26.9.16'));
+    screen.getByRole('menuitem', { name: 'Help' }).focus();
+    await user.keyboard('{ArrowRight}');
+    (
+      await screen.findByRole('menuitem', { name: 'Update to 26.9.16' })
+    ).focus();
+    await user.keyboard('{Enter}');
     expect(openModal).toHaveBeenCalledTimes(1);
   });
 
@@ -974,10 +936,10 @@ describe('UserButton billing actions', () => {
     );
     expect(menu).not.toHaveClass('w-80');
     const profileItem = within(menu).getByRole('menuitem', {
-      name: `Open profile for AE ${longDisplayName} Pro adele@example.com`,
+      name: `Open profile for AE ${longDisplayName} Jovie Pro`,
     });
     expect(profileItem.querySelector('button, a')).toBeNull();
-    expect(profileItem).toHaveClass('min-w-0');
+
     expect(within(profileItem).getByText(longDisplayName)).toHaveClass(
       'truncate'
     );
@@ -985,10 +947,7 @@ describe('UserButton billing actions', () => {
       'title',
       longDisplayName
     );
-    const proBadge = within(profileItem).getByText('Pro');
-    expect(proBadge).toHaveAttribute('data-variant', 'secondary');
-    expect(proBadge).toHaveAttribute('data-size', 'sm');
-
+    expect(within(profileItem).getByText('Jovie Pro')).toBeVisible();
     // Keep the viewport bound when matching the expanded sidebar trigger.
     expect(screen.getByRole('menu')).toHaveClass('max-w-[calc(100vw-1rem)]');
 
@@ -1000,7 +959,8 @@ describe('UserButton billing actions', () => {
     expect(screen.getByRole('menuitem', { name: /Settings/u })).toHaveFocus();
     await user.keyboard('Help');
     expect(helpItem).toHaveFocus();
-    await user.keyboard('{Enter}');
+    await user.keyboard('{ArrowRight}');
+    await user.click(await screen.findByText('Help center'));
     expect(openMock).toHaveBeenCalledWith(
       APP_ROUTES.SUPPORT,
       '_blank',
@@ -1009,45 +969,12 @@ describe('UserButton billing actions', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('groups account actions with three restrained hairlines', async () => {
-    mockUseBillingStatusQuery.mockReturnValue({
-      data: { isPro: true, plan: 'pro', hasStripeCustomer: true },
-      isLoading: false,
-      error: null,
-    } as any);
-    const user = userEvent.setup();
-
+  it('keeps the menu free of dividers', async () => {
+    mockFreeBilling();
     render(<UserButton showUserInfo />);
-    await user.click(screen.getByRole('button', { name: /Adele Adkins/i }));
-
-    const separators = screen.getAllByRole('separator');
-    expect(separators).toHaveLength(3);
-    for (const separator of separators) {
-      expect(separator).toHaveClass(
-        'border-0',
-        'h-px',
-        'mx-(--space-2-5)',
-        'bg-subtle'
-      );
-      expect(separator).not.toHaveClass('h-2');
-    }
-    const signOut = screen.getByRole('menuitem', { name: /Sign Out/ });
-    const diagnostics = screen.getByTestId('app-build-diagnostics');
-    expect(
-      signOut.compareDocumentPosition(diagnostics) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-
-    for (const menuItem of screen.getAllByRole('menuitem')) {
-      if (menuItem.getAttribute('aria-label')?.startsWith('Open profile for')) {
-        // The header hugs its content (name + handle or email); it never
-        // reserves a fixed height for a line that may be absent.
-        expect(menuItem).toHaveClass('h-auto', 'min-h-8');
-        expect(menuItem).not.toHaveClass('min-h-12');
-      } else {
-        expect(menuItem).toHaveClass('min-h-8', 'h-8');
-      }
-    }
+    await userEvent.click(screen.getByText('Adele Adkins'));
+    expect(screen.queryByRole('separator')).toBeNull();
+    expect(screen.getByRole('menuitem', { name: /Sign out/ })).toBeVisible();
   });
 
   it('preserves trigger keyboard and escape-to-close menu semantics', async () => {
@@ -1105,14 +1032,15 @@ describe('UserButton billing actions', () => {
     );
   });
 
-  it('uses distinct semantic icons for the Learn More menu items', async () => {
+  it('uses distinct semantic icons for the Privacy and terms menu items', async () => {
     mockFreeBilling();
     const user = userEvent.setup();
 
     render(<UserButton showUserInfo />);
 
     await user.click(screen.getByRole('button', { name: /Adele Adkins/i }));
-    await user.hover(screen.getByRole('menuitem', { name: 'Learn More' }));
+    screen.getByRole('menuitem', { name: 'Help' }).focus();
+    await user.keyboard('{ArrowRight}{End}{ArrowRight}');
 
     await waitFor(() => {
       expect(
@@ -1127,7 +1055,7 @@ describe('UserButton billing actions', () => {
     ).toContain('lucide-shield');
     expect(
       screen
-        .getByRole('menuitem', { name: 'Terms Of Service' })
+        .getByRole('menuitem', { name: 'Terms of Service' })
         .querySelector('svg')?.className.baseVal
     ).toContain('lucide-file-check-corner');
     expect(

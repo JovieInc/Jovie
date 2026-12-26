@@ -69,6 +69,9 @@ describe('AccountSettingsSection', () => {
 
     render(<AccountSettingsSection />);
 
+    expect(screen.getByTestId('app-build-diagnostics')).toHaveTextContent(
+      'Version'
+    );
     const identitySummary = screen.getByTestId('account-identity-summary');
     expect(identitySummary).toHaveClass('min-h-32');
 

@@ -281,6 +281,8 @@ export interface CommonDropdownProps {
    * Enable search/filter functionality
    */
   readonly searchable?: boolean;
+  /** Keep nested menus navigable when depth alone would trigger a flat search. */
+  readonly preserveHierarchy?: boolean;
 
   /**
    * Search placeholder text

@@ -78,7 +78,9 @@ export function CommonDropdown(props: CommonDropdownProps) {
     scrollBody,
     children,
   } = props;
-  const deepMenu = menuSubmenuDepth(items) > MENU_MAX_SUBMENU_DEPTH;
+  const deepMenu =
+    !props.preserveHierarchy &&
+    menuSubmenuDepth(items) > MENU_MAX_SUBMENU_DEPTH;
   const searchable = requestedSearchable || deepMenu || menuNeedsSearch(items);
 
   const [searchQuery, setSearchQuery] = React.useState('');

@@ -29,7 +29,9 @@ describe('UserButton browser chunk diet (JOV-12023)', () => {
       );
     }
     expect(source).toMatch(/from '@\/lib\/desktop\/electron-runtime'/);
-    expect(dropdownSource).toMatch(/from '\.\/desktop-release-identity\.lazy'/);
+    expect(dropdownSource).not.toMatch(
+      /from '\.\/desktop-release-identity\.lazy'/
+    );
     expect(lazySource).toMatch(
       /import\('@\/components\/organisms\/DesktopTitlebar'/
     );

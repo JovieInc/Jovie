@@ -9,6 +9,7 @@ import {
 } from '@/lib/app-shell/workspaces';
 import { queryKeys } from '@/lib/queries/keys';
 import type { ChatUsageData } from '@/lib/queries/useChatUsageQuery';
+import styles from './account-menu.module.css';
 import {
   type BuildDropdownItemsParams,
   buildDropdownItems,
@@ -41,21 +42,17 @@ function UserButtonDropdownItems(params: Partial<BuildDropdownItemsParams>) {
     displayName: 'Tim White',
     userInitials: 'TW',
     formattedUsername: '@timwhite',
-    contactEmail: 'tim@jov.ie',
     handleProfile: fn(),
     handleHelp: fn(),
     handleSettings: fn(),
     iosAlphaAccess: { hasAccess: false, installUrl: null },
-    usageStatsUrl: APP_ROUTES.SETTINGS_USAGE,
     handleManageBilling: fn(),
     handleUpgrade: fn(),
-    upgradeLabel: 'Upgrade',
     handleSignOut: fn(),
     setIsFeedbackOpen: fn(),
     handleOpenShortcuts: fn(),
     isElectronRuntime: false,
     moneyHidden: false,
-    showWorkspaceLock: false,
     permittedWorkspaces: getPermittedAppShellWorkspaces({ isAdmin: true }),
     pathname: APP_ROUTES.DASHBOARD,
     ...params,
@@ -64,11 +61,12 @@ function UserButtonDropdownItems(params: Partial<BuildDropdownItemsParams>) {
   return (
     <CommonDropdown
       items={items}
+      preserveHierarchy
       open
       modal={false}
       onOpenChange={() => undefined}
       trigger={<Button type='button'>Account menu</Button>}
-      contentClassName='w-80'
+      contentClassName={`w-80 ${styles.surface}`}
       maxHeight={480}
     />
   );
@@ -112,7 +110,6 @@ export const LoadingBillingStatus: Story = {
 export const PartialWithoutAvatar: Story = {
   args: {
     formattedUsername: null,
-    contactEmail: undefined,
     userImageUrl: undefined,
   },
 };
@@ -154,7 +151,7 @@ export const CreatorShell: Story = {
     const menu = canvasElement.querySelector('[role="menu"]');
     if (menu) {
       const text = menu.textContent ?? '';
-      if (text.includes('Switch Workspace')) {
+      if (text.includes('Switch workspace')) {
         throw new Error('Creator menu must not show workspace switch');
       }
     }

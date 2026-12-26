@@ -2,7 +2,10 @@ import type { CommonDropdownItem } from '@jovie/ui';
 import { LayoutGrid } from 'lucide-react';
 import type { CanonicalAppShellWorkspace } from '@/lib/app-shell/workspaces';
 import { getCurrentAppShellWorkspace } from '@/lib/app-shell/workspaces';
-import { ACCOUNT_MENU_ROW_CLASS } from './account-menu-row';
+import {
+  ACCOUNT_MENU_LABELS,
+  ACCOUNT_MENU_ROW_CLASS,
+} from './account-menu-row';
 
 export function buildWorkspaceSwitcherSubmenu(input: {
   readonly permittedWorkspaces: readonly CanonicalAppShellWorkspace[];
@@ -15,7 +18,7 @@ export function buildWorkspaceSwitcherSubmenu(input: {
   return {
     type: 'submenu',
     id: 'switch-workspace',
-    label: 'Switch Workspace',
+    label: ACCOUNT_MENU_LABELS.switchWorkspace,
     icon: LayoutGrid,
     className: ACCOUNT_MENU_ROW_CLASS,
     items: input.permittedWorkspaces.map(workspace => {

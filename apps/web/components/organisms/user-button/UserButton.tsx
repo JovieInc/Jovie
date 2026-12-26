@@ -8,17 +8,17 @@ import { DashboardDataContext } from '@/app/app/(shell)/dashboard/DashboardDataC
 import { Tooltip } from '@/components/shell/Tooltip';
 import { APP_ROUTES } from '@/constants/routes';
 import { useKeyboardShortcutsSafe } from '@/contexts/KeyboardShortcutsContext';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { track } from '@/lib/analytics';
-import {
-  getCurrentAppShellWorkspace,
-  getPermittedAppShellWorkspaces,
-} from '@/lib/app-shell/workspaces';
+import { getPermittedAppShellWorkspaces } from '@/lib/app-shell/workspaces';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import { useFeedbackMutation } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 import { isMoneyHidden } from '@/lib/workspace-lock/workspace-lock';
 import { Avatar } from '../../molecules/Avatar/Avatar';
 import { useDesktopUpdateContext } from '../desktop-update/DesktopUpdateProvider';
+import { AccountMenuSheet } from './AccountMenuSheet';
+import styles from './account-menu.module.css';
 import { ACCOUNT_MENU_ROW_CLASS } from './account-menu-row';
 import type { UserButtonProps } from './types';
 import {
@@ -70,7 +70,7 @@ export function UserButton({
       }),
     [dashboardData?.isAdmin]
   );
-  const showWorkspaceLock = getCurrentAppShellWorkspace(pathname).id === 'ov';
+  const phone = useMediaQuery('(width < 640px)');
   const keyboardShortcuts = useKeyboardShortcutsSafe();
   const isElectronRuntime = useIsElectronRuntime();
   const desktopUpdate = useDesktopUpdateContext();
@@ -124,13 +124,8 @@ export function UserButton({
     loading,
   } = menuActions;
 
-  const {
-    userImageUrl,
-    displayName,
-    userInitials,
-    formattedUsername,
-    contactEmail,
-  } = userInfo;
+  const { userImageUrl, displayName, userInitials, formattedUsername } =
+    userInfo;
 
   const handleHelp = useCallback(() => {
     window.open(APP_ROUTES.SUPPORT, '_blank', 'noopener,noreferrer');
@@ -220,21 +215,17 @@ export function UserButton({
     displayName,
     userInitials,
     formattedUsername,
-    contactEmail,
     handleProfile,
     handleHelp,
     handleSettings,
     iosAlphaAccess,
-    usageStatsUrl: APP_ROUTES.SETTINGS_USAGE,
     handleManageBilling,
     handleUpgrade,
-    upgradeLabel: menuActions.upgradeLabel,
     handleSignOut,
     setIsFeedbackOpen,
     handleOpenShortcuts: keyboardShortcuts?.open,
     isElectronRuntime,
     moneyHidden,
-    showWorkspaceLock,
     permittedWorkspaces,
     pathname,
     desktopUpdate,
@@ -242,16 +233,18 @@ export function UserButton({
 
   if (footerStatus?.update?.href) {
     const { label, href } = footerStatus.update;
-    dropdownItems.unshift({
-      type: 'action',
-      id: 'sidebar-presence-update',
-      label,
-      icon: Sparkles,
-      onClick: () => {
-        router.push(href);
-      },
-      className: ACCOUNT_MENU_ROW_CLASS,
-    });
+    const help = dropdownItems.find(item => item.id === 'help');
+    if (help?.type === 'submenu')
+      help.items.splice(1, 0, {
+        type: 'action',
+        id: 'sidebar-presence-update',
+        label,
+        icon: Sparkles,
+        onClick: () => {
+          router.push(href);
+        },
+        className: ACCOUNT_MENU_ROW_CLASS,
+      });
   }
 
   const triggerElement =
@@ -295,18 +288,27 @@ export function UserButton({
     ));
 
   const isSidebarRow = showUserInfo && !trigger;
-  const dropdown = (
+  const dropdown = phone ? (
+    <AccountMenuSheet
+      trigger={triggerElement}
+      open={isMenuOpen}
+      onOpenChange={setIsMenuOpen}
+      items={dropdownItems}
+    />
+  ) : (
     <CommonDropdown
       variant='dropdown'
       items={dropdownItems}
+      preserveHierarchy
       trigger={triggerElement}
       align={trigger || showUserInfo ? 'start' : 'end'}
       side={isSidebarRow ? 'top' : 'bottom'}
       open={isMenuOpen}
       onOpenChange={setIsMenuOpen}
-      contentClassName={
+      contentClassName={cn(
+        styles.surface,
         isSidebarRow ? USER_MENU_SIDEBAR_CONTENT_CLASS : USER_MENU_CONTENT_CLASS
-      }
+      )}
       maxHeight={USER_MENU_MAX_HEIGHT}
     />
   );

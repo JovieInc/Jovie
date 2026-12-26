@@ -24,11 +24,14 @@ const usageFixture: ChatUsageData = {
   isNearLimit: false,
 };
 
-function renderMenu(params: Partial<BuildDropdownItemsParams> = {}) {
+function renderMenu(
+  params: Partial<BuildDropdownItemsParams> = {},
+  usage = usageFixture
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  queryClient.setQueryData(queryKeys.chat.usage(), usageFixture);
+  queryClient.setQueryData(queryKeys.chat.usage(), usage);
 
   const handleSettings = vi.fn();
   const items = buildDropdownItems({
@@ -38,20 +41,16 @@ function renderMenu(params: Partial<BuildDropdownItemsParams> = {}) {
     displayName: 'Test User',
     userInitials: 'TU',
     formattedUsername: '@test',
-    contactEmail: 'test@example.com',
     handleProfile: vi.fn(),
     handleHelp: vi.fn(),
     handleSettings,
     iosAlphaAccess: { hasAccess: false, installUrl: null },
-    usageStatsUrl: APP_ROUTES.SETTINGS_USAGE,
     handleManageBilling: vi.fn(),
     handleUpgrade: vi.fn(),
-    upgradeLabel: 'Upgrade',
     handleSignOut: vi.fn(),
     setIsFeedbackOpen: vi.fn(),
     isElectronRuntime: false,
     moneyHidden: false,
-    showWorkspaceLock: false,
     permittedWorkspaces: getPermittedAppShellWorkspaces({ isAdmin: true }),
     pathname: APP_ROUTES.DASHBOARD,
     ...params,
@@ -61,6 +60,7 @@ function renderMenu(params: Partial<BuildDropdownItemsParams> = {}) {
     <QueryClientProvider client={queryClient}>
       <CommonDropdown
         items={items}
+        preserveHierarchy
         open
         onOpenChange={() => undefined}
         trigger={<Button type='button'>Open menu</Button>}
@@ -78,9 +78,9 @@ describe('buildDropdownItems menu', () => {
     renderMenu();
     expect(
       screen.getByRole('menuitem', {
-        name: 'Open profile for TU Test User Pro @test',
+        name: 'Open profile for TU Test User @test · Jovie Pro',
       })
-    ).toHaveTextContent('TU Test User Pro @test');
+    ).toHaveTextContent(/Test User\s*@test · Jovie Pro/);
   });
 
   it('invokes settings when the Settings row is activated', async () => {
@@ -110,18 +110,71 @@ describe('buildDropdownItems menu', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('keeps the build/version line decorative so it is not a bare menu child', async () => {
-    renderMenu();
-    const diagnostic = document.querySelector(
-      '[data-testid="app-build-diagnostics"]'
+  it('shows an active trial even when billing reports the free entitlement', () => {
+    renderMenu({
+      billingStatus: {
+        loading: false,
+        isPro: false,
+        plan: 'free',
+        trialEndsAt: '2099-01-01T00:00:00Z',
+      },
+    });
+    expect(screen.getByText('@test · Jovie Pro Trial')).toBeVisible();
+  });
+  for (const plan of ['free', 'trial', 'pro', 'max']) {
+    it.each([false, true])(
+      `keeps Sign out last on ${plan} with admin=%s`,
+      isAdmin => {
+        renderMenu({
+          billingStatus: {
+            loading: false,
+            isPro: plan === 'pro' || plan === 'max',
+            plan,
+          },
+          permittedWorkspaces: getPermittedAppShellWorkspaces({ isAdmin }),
+        });
+        const rows = screen.getAllByRole('menuitem');
+        expect(rows.at(-1)).toHaveAccessibleName(/^Sign out/);
+        expect(rows[2]).toHaveAccessibleName(
+          plan === 'pro' || plan === 'max' ? 'Billing' : 'Upgrade'
+        );
+        expect(Boolean(screen.queryByText('Switch workspace'))).toBe(isAdmin);
+      }
     );
-    expect(diagnostic).not.toBeNull();
-    // A menu may only own menuitems and separators; the version stamp is
-    // metadata, so it is hidden from assistive technology instead of
-    // counted as a menu child.
-    expect(diagnostic).toHaveAttribute('aria-hidden', 'true');
-    expect(document.querySelector('[role="menu"]')?.textContent).toContain(
-      'Version'
-    );
+  }
+  it.each([79, 80, 81, 100])(
+    'warns only above the threshold at %i percent',
+    used => {
+      renderMenu(
+        {},
+        { ...usageFixture, weeklyLimit: 100, used, remaining: 100 - used }
+      );
+      expect(Boolean(screen.queryByText(/Usage remaining/))).toBe(used > 80);
+    }
+  );
+  it('opens Help and legal links from the keyboard', async () => {
+    const user = userEvent.setup();
+    renderMenu({
+      handleOpenShortcuts: vi.fn(),
+      iosAlphaAccess: { hasAccess: true, installUrl: null },
+    });
+    const help = screen.getByRole('menuitem', { name: 'Help' });
+    help.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(await screen.findByText('Help center')).toBeVisible();
+    for (const label of [
+      'Keyboard shortcuts',
+      'Get the Mac app',
+      'Install iOS alpha',
+      'Send feedback',
+      'Privacy and terms',
+    ])
+      expect(screen.getByText(label)).toBeVisible();
+    await user.keyboard('{End}{ArrowRight}');
+    expect(await screen.findByText('Privacy Policy')).toBeVisible();
+    expect(screen.getByText('Terms of Service')).toBeVisible();
+    expect(screen.getByText('Cookie Policy')).toBeVisible();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(help).toHaveFocus();
   });
 });

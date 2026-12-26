@@ -263,10 +263,11 @@ describe('UserButton cookie settings access', () => {
         const user = userEvent.setup();
         render(<UserButton showUserInfo />);
         await user.click(screen.getByRole('button', { name: /Adele Adkins/i }));
-        await user.hover(screen.getByRole('menuitem', { name: 'Learn More' }));
+        screen.getByRole('menuitem', { name: 'Help' }).focus();
+        await user.keyboard('{ArrowRight}{End}{ArrowRight}');
         await screen.findByRole('menuitem', { name: 'Cookie Policy' });
         expect(
-          screen.queryByRole('menuitem', { name: 'Cookie Settings' }) !== null
+          screen.queryByRole('menuitem', { name: 'Cookie settings' }) !== null
         ).toBe(visible);
       } finally {
         cookieRead.mockRestore();
@@ -275,10 +276,6 @@ describe('UserButton cookie settings access', () => {
   );
 });
 
-// State and accessibility coverage for the trigger states. axe runs on each
-// trigger; the open menu is not axe-clean yet because UsageMenuItem nests its
-// disclosure button directly in role=menu (aria-required-children), so the
-// open-menu test asserts behaviour only.
 describe('UserButton states', () => {
   const FREE_BILLING = {
     data: { isPro: false, plan: null, hasStripeCustomer: false },
@@ -421,54 +418,20 @@ describe('UserButton account surface layout', () => {
   it('keeps every menu entry reachable by role and name', async () => {
     const { menu } = await openMenu();
     for (const name of [
-      'Open profile for AA Adele Adkins adele@example.com',
+      'Open profile for AA Adele Adkins Free',
       'Help',
       /^Settings/,
-      /^Send Feedback/,
+      /^Sign out/,
     ]) {
       expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
     }
-    expect(
-      within(menu).getByRole('menuitem', { name: /Usage Remaining/ })
-    ).toBeInTheDocument();
-    expect(within(menu).getAllByRole('separator').length).toBeGreaterThan(2);
+    expect(within(menu).queryByRole('separator')).toBeNull();
+    expect(within(menu).queryByTestId('app-build-diagnostics')).toBeNull();
+    expect(within(menu).queryByText(/Usage remaining/i)).toBeNull();
   });
 
-  it('aligns the custom rows to the shared gutter and icon column', async () => {
-    const { menu, trigger } = await openMenu(true);
-
-    // The header avatar and name share the menu grid.
-    const profile = within(menu).getByRole('menuitem', {
-      name: 'Open profile for AA Adele Adkins adele@example.com',
-    });
-    expect(profile).toHaveClass('gap-2', 'px-(--space-2-5)');
-    const avatarColumn = profile.firstElementChild as HTMLElement;
-    expect(avatarColumn).toHaveClass('w-4', 'shrink-0', 'justify-center');
-
-    const help = within(menu).getByRole('menuitem', { name: 'Help' });
-    expect(help).toHaveClass('h-8', 'px-(--space-2-5)');
-    expect(help).not.toHaveClass('px-2', 'px-2.5');
-
-    // Header and footer dividers are hairlines that stop at the gutter.
-    const separators = within(menu).getAllByRole('separator');
-    for (const separator of separators) {
-      expect(separator).toHaveClass('mx-(--space-2-5)', 'h-px', 'bg-subtle');
-      expect(separator).not.toHaveClass('h-2');
-    }
-
-    // Version reads as a muted section label on the same gutter.
-    expect(within(menu).getByTestId('app-build-diagnostics')).toHaveClass(
-      'h-8',
-      'px-(--space-2-5)',
-      'text-tertiary-token'
-    );
-
-    const usage = within(menu).getByRole('menuitem', {
-      name: /Usage Remaining/,
-    });
-    expect(usage).not.toHaveClass('rounded-none');
-    expect(usage).toHaveClass('h-8', 'px-(--space-2-5)');
-
+  it('keeps the sidebar trigger aligned', async () => {
+    const { trigger } = await openMenu(true);
     // Sidebar account row: avatar centred on the nav icon column.
     expect(trigger).toHaveClass('px-0', 'gap-2');
     expect(trigger.querySelector('[data-user-button-icon-column]')).toHaveClass(

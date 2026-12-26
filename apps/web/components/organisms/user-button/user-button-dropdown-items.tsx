@@ -1,11 +1,7 @@
 'use client';
 
 import type { CommonDropdownItem, CommonDropdownSubmenu } from '@jovie/ui';
-import {
-  getInitials,
-  INSET_PANEL_SECTION_LABEL,
-  INSET_PANEL_SEPARATOR,
-} from '@jovie/ui';
+import { getInitials } from '@jovie/ui';
 import {
   BookOpen,
   Cookie,
@@ -23,9 +19,16 @@ import {
 } from 'lucide-react';
 import { APP_ROUTES } from '@/constants/routes';
 import type { CanonicalAppShellWorkspace } from '@/lib/app-shell/workspaces';
+import { getWeeklyUsageModel } from '@/lib/chat-usage/metrics';
 import { isCookieBannerRequiredFromCookieString } from '@/lib/cookies/consent-regions';
 import type { DesktopUpdateViewState } from '@/lib/desktop/desktop-updates';
+import {
+  getEffectivePlan,
+  getPlanDisplayName,
+} from '@/lib/entitlements/registry';
+import { env } from '@/lib/env-client';
 import { GLYPH_CMD, GLYPH_OPT, GLYPH_SHIFT } from '@/lib/keyboard-shortcuts';
+import { useChatUsageQuery } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 import { setMoneyHidden } from '@/lib/workspace-lock/workspace-lock';
 import {
@@ -33,16 +36,16 @@ import {
   AccountMenuHeader,
 } from './AccountMenuHeader';
 import { AccountMenuShortcut } from './AccountMenuShortcut';
-import { ACCOUNT_MENU_ROW_CLASS } from './account-menu-row';
+import styles from './account-menu.module.css';
+import {
+  ACCOUNT_MENU_LABELS,
+  ACCOUNT_MENU_ROW_CLASS,
+} from './account-menu-row';
 import { buildWorkspaceSwitcherSubmenu } from './account-menu-workspace-switcher';
-import { DesktopReleaseIdentity } from './desktop-release-identity.lazy';
 import {
   HideEarningsMenuRow,
   hideEarningsAccessibleName,
 } from './HideEarningsMenuRow';
-import { OviePrivacyLockControl } from './OviePrivacyLockControl';
-import { ensurePrivacyLockCanBeEnabled } from './privacy-lock-readiness.lazy';
-import { UsageMenuItem } from './UsageMenuItem';
 import { BillingLoadingRow } from './UserButtonLoading';
 import { buildDesktopUpdateMenuItem } from './user-button-desktop-update-menu';
 
@@ -50,6 +53,8 @@ export interface BuildDropdownItemsParams {
   billingStatus: {
     loading: boolean;
     isPro: boolean;
+    plan?: string | null;
+    trialEndsAt?: string | null;
   };
   loading: {
     manageBilling: boolean;
@@ -60,7 +65,6 @@ export interface BuildDropdownItemsParams {
   displayName: string;
   userInitials: string;
   formattedUsername: string | null;
-  contactEmail: string | undefined;
   handleProfile: () => void;
   handleHelp: () => void;
   handleSettings: () => void;
@@ -68,16 +72,13 @@ export interface BuildDropdownItemsParams {
     hasAccess: boolean;
     installUrl: string | null;
   };
-  usageStatsUrl: string;
   handleManageBilling: () => void;
   handleUpgrade: () => void;
-  upgradeLabel: string;
   handleSignOut: () => void;
   setIsFeedbackOpen: (open: boolean) => void;
   handleOpenShortcuts?: () => void;
   isElectronRuntime: boolean;
   moneyHidden: boolean;
-  showWorkspaceLock: boolean;
   permittedWorkspaces: readonly CanonicalAppShellWorkspace[];
   pathname: string | null;
   desktopUpdate?: {
@@ -97,6 +98,18 @@ export function sanitizeInstallUrl(value: unknown): string | null {
   }
 }
 
+function UsageWarning() {
+  const { data, error } = useChatUsageQuery({ enabled: !env.IS_E2E });
+  const usage =
+    data && !data._stale && !error ? getWeeklyUsageModel(data) : null;
+  if (!usage || usage.used <= usage.limit * 0.8) return null;
+  return (
+    <div className={cn(styles.detail, 'ps-8.5 pb-1')}>
+      Usage remaining · {usage.remainingPercent}%
+    </div>
+  );
+}
+
 export function buildDropdownItems({
   billingStatus,
   loading,
@@ -104,21 +117,17 @@ export function buildDropdownItems({
   displayName,
   userInitials,
   formattedUsername,
-  contactEmail,
   handleProfile,
   handleHelp,
   handleSettings,
   iosAlphaAccess,
-  usageStatsUrl,
   handleManageBilling,
   handleUpgrade,
-  upgradeLabel,
   handleSignOut,
   setIsFeedbackOpen,
   handleOpenShortcuts,
   isElectronRuntime,
   moneyHidden,
-  showWorkspaceLock,
   permittedWorkspaces,
   pathname,
   desktopUpdate,
@@ -126,8 +135,18 @@ export function buildDropdownItems({
   const updateItems = desktopUpdate
     ? buildDesktopUpdateMenuItem(desktopUpdate.state, desktopUpdate.openModal)
     : [];
+  const activeTrial =
+    !billingStatus.isPro &&
+    billingStatus.trialEndsAt &&
+    Date.parse(billingStatus.trialEndsAt) > Date.now();
+  const planName = billingStatus.loading
+    ? null
+    : getPlanDisplayName(
+        activeTrial
+          ? 'trial'
+          : getEffectivePlan(billingStatus.plan ?? 'pro', billingStatus.isPro)
+      );
   const items: CommonDropdownItem[] = [
-    ...updateItems,
     {
       type: 'action',
       id: 'profile-card',
@@ -135,8 +154,7 @@ export function buildDropdownItems({
         'Open profile for',
         !userImageUrl && getInitials(displayName || userInitials),
         displayName,
-        billingStatus.isPro && 'Pro',
-        formattedUsername ?? contactEmail,
+        [formattedUsername, planName].filter(Boolean).join(' · '),
       ]
         .filter(Boolean)
         .join(' '),
@@ -148,146 +166,20 @@ export function buildDropdownItems({
           userInitials={userInitials}
           userImageUrl={userImageUrl}
           formattedUsername={formattedUsername}
-          contactEmail={contactEmail}
-          isPro={billingStatus.isPro}
+          planName={planName}
         />
       ),
     },
     {
-      type: 'separator',
-      id: 'sep-1',
-      className: INSET_PANEL_SEPARATOR,
-    },
-    {
       type: 'action',
       id: 'settings',
-      label: 'Settings',
+      label: ACCOUNT_MENU_LABELS.settings,
       icon: Settings,
       onClick: handleSettings,
       className: ACCOUNT_MENU_ROW_CLASS,
       trailing: <AccountMenuShortcut keys={['G', 'S']} />,
     },
-    {
-      type: 'custom',
-      id: 'usage-menu',
-      render: () => (
-        <UsageMenuItem
-          role='menuitem'
-          usageStatsUrl={usageStatsUrl}
-          onUpgrade={handleUpgrade}
-          upgradeLabel={upgradeLabel}
-          isUpgradeLoading={loading.upgrade}
-        />
-      ),
-    },
   ];
-
-  const workspaceSwitcher = buildWorkspaceSwitcherSubmenu({
-    permittedWorkspaces,
-    pathname,
-  });
-  if (workspaceSwitcher) {
-    items.push(workspaceSwitcher);
-  }
-
-  if (iosAlphaAccess.hasAccess) {
-    items.push({
-      type: 'action',
-      id: 'download-ios',
-      label: 'Install iOS Alpha',
-      icon: Smartphone,
-      onClick: () => {
-        const href =
-          sanitizeInstallUrl(iosAlphaAccess.installUrl) ?? APP_ROUTES.DOWNLOAD;
-        window.open(href, '_blank', 'noopener,noreferrer');
-      },
-      className: ACCOUNT_MENU_ROW_CLASS,
-    });
-  }
-
-  if (!isElectronRuntime) {
-    items.push({
-      type: 'action' as const,
-      id: 'download-desktop',
-      label: 'Download Desktop App',
-      icon: Monitor,
-      onClick: () => {
-        window.open(APP_ROUTES.DOWNLOAD, '_blank', 'noopener,noreferrer');
-      },
-      className: ACCOUNT_MENU_ROW_CLASS,
-    });
-  }
-
-  // Add "Learn More" submenu with keyboard shortcuts and legal links
-  const learnMoreItems: CommonDropdownItem[] = [];
-
-  if (handleOpenShortcuts) {
-    learnMoreItems.push({
-      type: 'action',
-      id: 'keyboard-shortcuts',
-      label: 'Keyboard Shortcuts',
-      icon: Keyboard,
-      onClick: handleOpenShortcuts,
-      trailing: <AccountMenuShortcut keys={[GLYPH_CMD, '/']} />,
-    });
-  }
-
-  // Add legal page links
-  learnMoreItems.push(
-    {
-      type: 'action',
-      id: 'privacy-policy',
-      label: 'Privacy Policy',
-      icon: Shield,
-      onClick: () =>
-        window.open(APP_ROUTES.LEGAL_PRIVACY, '_blank', 'noopener,noreferrer'),
-    },
-    {
-      type: 'action',
-      id: 'terms-of-service',
-      label: 'Terms Of Service',
-      icon: FileCheck2,
-      onClick: () =>
-        window.open(APP_ROUTES.LEGAL_TERMS, '_blank', 'noopener,noreferrer'),
-    },
-    {
-      type: 'action',
-      id: 'cookie-policy',
-      label: 'Cookie Policy',
-      icon: Cookie,
-      onClick: () =>
-        window.open(APP_ROUTES.LEGAL_COOKIES, '_blank', 'noopener,noreferrer'),
-    }
-  );
-
-  // Only show Cookie Settings in GDPR-regulated regions, matching footer behavior
-  const ccRequired =
-    typeof document !== 'undefined' &&
-    isCookieBannerRequiredFromCookieString(document.cookie);
-  if (ccRequired) {
-    learnMoreItems.push({
-      type: 'action',
-      id: 'cookie-settings',
-      label: 'Cookie Settings',
-      icon: Settings,
-      onClick: () =>
-        globalThis.dispatchEvent(new CustomEvent('jv:cookie:open')),
-    });
-  }
-
-  const learnMoreSubmenu: CommonDropdownSubmenu = {
-    type: 'submenu',
-    id: 'learn-more',
-    label: 'Learn More',
-    icon: BookOpen,
-    className: ACCOUNT_MENU_ROW_CLASS,
-    items: learnMoreItems.map(item =>
-      item.type === 'action'
-        ? { ...item, className: ACCOUNT_MENU_ROW_CLASS }
-        : item
-    ),
-  };
-
   // Add billing item based on status
   if (billingStatus.loading) {
     items.push({
@@ -299,7 +191,7 @@ export function buildDropdownItems({
     items.push({
       type: 'action',
       id: 'manage-billing',
-      label: loading.manageBilling ? 'Opening…' : 'Manage Billing',
+      label: loading.manageBilling ? 'Opening…' : ACCOUNT_MENU_LABELS.billing,
       icon: CreditCard,
       onClick: handleManageBilling,
       disabled: loading.manageBilling,
@@ -312,7 +204,7 @@ export function buildDropdownItems({
     items.push({
       type: 'action',
       id: 'upgrade',
-      label: loading.upgrade ? 'Opening…' : upgradeLabel,
+      label: loading.upgrade ? 'Opening…' : ACCOUNT_MENU_LABELS.upgrade,
       icon: Sparkles,
       onClick: handleUpgrade,
       disabled: loading.upgrade,
@@ -323,66 +215,161 @@ export function buildDropdownItems({
     });
   }
 
-  // Ovie privacy lock is opt-in and server-owned; money visibility remains a
-  // separate customer preference.
-  items.push(
-    ...(showWorkspaceLock
-      ? [
-          {
-            type: 'custom' as const,
-            id: 'ovie-privacy-lock' as const,
-            render: () => (
-              <OviePrivacyLockControl
-                ensurePrivacyLockCanBeEnabled={ensurePrivacyLockCanBeEnabled}
-              />
-            ),
-          },
-        ]
-      : []),
-    {
-      type: 'action',
-      id: 'toggle-money',
-      label: hideEarningsAccessibleName(moneyHidden),
-      onClick: () => setMoneyHidden(!moneyHidden),
-      className: ACCOUNT_MENU_ROW_CLASS,
-      content: <HideEarningsMenuRow hidden={moneyHidden} />,
-    }
-  );
+  if (!billingStatus.loading)
+    items.push({
+      type: 'custom',
+      id: 'usage-warning',
+      render: () => <UsageWarning />,
+    });
+  items.push({
+    type: 'action',
+    id: 'toggle-money',
+    label: hideEarningsAccessibleName(moneyHidden),
+    onClick: () => setMoneyHidden(!moneyHidden),
+    className: ACCOUNT_MENU_ROW_CLASS,
+    content: <HideEarningsMenuRow hidden={moneyHidden} />,
+  });
 
-  // Add feedback, version info, and sign out.
-  // Version is now shown to all users (moved from admin-only sidebar footer).
-  items.push(
-    {
-      type: 'separator',
-      id: 'sep-support',
-      className: INSET_PANEL_SEPARATOR,
-    },
+  const workspaceSwitcher = buildWorkspaceSwitcherSubmenu({
+    permittedWorkspaces,
+    pathname,
+  });
+  if (workspaceSwitcher) {
+    items.push(workspaceSwitcher);
+  }
+
+  const help: CommonDropdownItem[] = [
     {
       type: 'action',
-      id: 'help',
-      label: 'Help',
+      id: 'help-center',
+      label: ACCOUNT_MENU_LABELS.helpCenter,
       icon: LifeBuoy,
       onClick: handleHelp,
       className: ACCOUNT_MENU_ROW_CLASS,
     },
-    learnMoreSubmenu,
+    ...updateItems.filter(item => item.type !== 'separator'),
+  ];
+  if (handleOpenShortcuts) {
+    help.push({
+      type: 'action',
+      id: 'keyboard-shortcuts',
+      label: ACCOUNT_MENU_LABELS.shortcuts,
+      icon: Keyboard,
+      className: ACCOUNT_MENU_ROW_CLASS,
+      onClick: handleOpenShortcuts,
+      trailing: <AccountMenuShortcut keys={[GLYPH_CMD, '/']} />,
+    });
+  }
+
+  if (!isElectronRuntime) {
+    help.push({
+      type: 'action' as const,
+      id: 'download-desktop',
+      label: ACCOUNT_MENU_LABELS.mac,
+      icon: Monitor,
+      onClick: () => {
+        window.open(APP_ROUTES.DOWNLOAD, '_blank', 'noopener,noreferrer');
+      },
+      className: ACCOUNT_MENU_ROW_CLASS,
+    });
+  }
+
+  if (iosAlphaAccess.hasAccess) {
+    help.push({
+      type: 'action',
+      id: 'download-ios',
+      label: ACCOUNT_MENU_LABELS.ios,
+      icon: Smartphone,
+      onClick: () => {
+        const href =
+          sanitizeInstallUrl(iosAlphaAccess.installUrl) ?? APP_ROUTES.DOWNLOAD;
+        window.open(href, '_blank', 'noopener,noreferrer');
+      },
+      className: ACCOUNT_MENU_ROW_CLASS,
+    });
+  }
+
+  const legal: CommonDropdownItem[] = [];
+  // Add legal page links
+  legal.push(
+    {
+      type: 'action',
+      id: 'privacy-policy',
+      label: ACCOUNT_MENU_LABELS.privacy,
+      icon: Shield,
+      onClick: () =>
+        window.open(APP_ROUTES.LEGAL_PRIVACY, '_blank', 'noopener,noreferrer'),
+    },
+    {
+      type: 'action',
+      id: 'terms-of-service',
+      label: ACCOUNT_MENU_LABELS.terms,
+      icon: FileCheck2,
+      onClick: () =>
+        window.open(APP_ROUTES.LEGAL_TERMS, '_blank', 'noopener,noreferrer'),
+    },
+    {
+      type: 'action',
+      id: 'cookie-policy',
+      label: ACCOUNT_MENU_LABELS.cookies,
+      icon: Cookie,
+      onClick: () =>
+        window.open(APP_ROUTES.LEGAL_COOKIES, '_blank', 'noopener,noreferrer'),
+    }
+  );
+
+  // Only show Cookie settings in GDPR-regulated regions, matching footer behavior
+  const ccRequired =
+    typeof document !== 'undefined' &&
+    isCookieBannerRequiredFromCookieString(document.cookie);
+  if (ccRequired) {
+    legal.push({
+      type: 'action',
+      id: 'cookie-settings',
+      label: ACCOUNT_MENU_LABELS.cookieSettings,
+      icon: Settings,
+      onClick: () =>
+        globalThis.dispatchEvent(new CustomEvent('jv:cookie:open')),
+    });
+  }
+
+  const privacy: CommonDropdownSubmenu = {
+    type: 'submenu',
+    id: 'privacy-and-terms',
+    label: ACCOUNT_MENU_LABELS.legal,
+    icon: BookOpen,
+    className: ACCOUNT_MENU_ROW_CLASS,
+    items: legal.map(item =>
+      item.type === 'action'
+        ? { ...item, className: ACCOUNT_MENU_ROW_CLASS }
+        : item
+    ),
+  };
+
+  help.push(
     {
       type: 'action',
       id: 'feedback',
-      label: 'Send Feedback',
+      label: ACCOUNT_MENU_LABELS.feedback,
       icon: MessageSquare,
       onClick: () => setIsFeedbackOpen(true),
       className: ACCOUNT_MENU_ROW_CLASS,
     },
+    privacy
+  );
+  items.push(
     {
-      type: 'separator',
-      id: 'sep-2',
-      className: INSET_PANEL_SEPARATOR,
+      type: 'submenu',
+      id: 'help',
+      label: ACCOUNT_MENU_LABELS.help,
+      icon: LifeBuoy,
+      items: help,
+      className: cn(ACCOUNT_MENU_ROW_CLASS, styles.help),
     },
     {
       type: 'action',
       id: 'sign-out',
-      label: loading.signOut ? 'Signing Out…' : 'Sign Out',
+      label: loading.signOut ? 'Signing out…' : ACCOUNT_MENU_LABELS.signOut,
       icon: LogOut,
       onClick: handleSignOut,
       disabled: loading.signOut,
@@ -391,28 +378,6 @@ export function buildDropdownItems({
         'disabled:cursor-not-allowed disabled:opacity-60'
       ),
       trailing: <AccountMenuShortcut keys={[GLYPH_OPT, GLYPH_SHIFT, 'Q']} />,
-    },
-    {
-      type: 'custom',
-      id: 'version',
-      render: () => (
-        <div
-          className={cn(INSET_PANEL_SECTION_LABEL, 'select-none font-normal')}
-          data-testid='app-build-diagnostics'
-          aria-hidden='true'
-        >
-          {isElectronRuntime ? (
-            <DesktopReleaseIdentity />
-          ) : (
-            <span className='truncate'>
-              Version {process.env.NEXT_PUBLIC_APP_VERSION ?? '0.0.0'}
-              {process.env.NEXT_PUBLIC_BUILD_SHA
-                ? ` (${process.env.NEXT_PUBLIC_BUILD_SHA})`
-                : ''}
-            </span>
-          )}
-        </div>
-      ),
     }
   );
 

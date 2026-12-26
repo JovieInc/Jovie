@@ -43,9 +43,9 @@ for (const [viewportName, viewport] of VIEWPORTS) {
         .getByRole('button')
         .first();
       await trigger.click();
-      const menu = page.getByRole('menu');
+      const menu = page.getByRole(viewport.width < 640 ? 'dialog' : 'menu');
       await expect(menu).toBeVisible();
-      await expect(menu.getByRole('menuitem').first()).toBeVisible();
+      await expect(menu.getByText('Settings', { exact: true })).toBeVisible();
 
       await capture(page, `account-menu-${viewportName}-${theme}`, testInfo);
 
@@ -241,47 +241,42 @@ for (const [viewportName, viewport] of VIEWPORTS) {
           .first();
         await trigger.focus();
         await page.keyboard.press('Enter');
-        const menu = page.getByRole('menu');
+        const menu = page.getByRole(viewport.width < 640 ? 'dialog' : 'menu');
         await expect(menu).toBeVisible();
+        if (viewport.width < 640) {
+          await expect(
+            menu.getByRole('button', { name: 'Sign out' })
+          ).toBeInViewport();
+          await capture(
+            page,
+            `mac-account-${viewportName}-${theme}${state}`,
+            testInfo
+          );
+          await page.keyboard.press('Escape');
+          await expect(trigger).toBeFocused();
+          continue;
+        }
         const profile = menu.getByRole('menuitem', {
           name: /Open profile for/,
         });
-        await expect(profile.getByText('Pro', { exact: true })).toBeVisible();
+        await expect(profile).toContainText('Jovie Pro');
         await expect(
-          menu.getByRole('menuitem', { name: 'Install iOS Alpha' })
+          menu.getByRole('menuitem', { name: 'Billing' })
         ).toBeVisible();
-        await expect(
-          menu.getByRole('menuitem', { name: 'Manage Billing' })
-        ).toBeVisible();
-        await expect(
-          menu.getByTestId('electron-release-identity')
-        ).toBeVisible();
-        const usage = menu.getByRole('button', { name: /Usage Remaining/ });
-        const usageArrow = await usage.locator('svg').last().boundingBox();
-        const supportArrow = await menu
-          .getByRole('menuitem', { name: 'Learn More' })
-          .locator('svg')
-          .last()
-          .boundingBox();
-        expect(
-          Math.abs(
-            usageArrow!.x +
-              usageArrow!.width -
-              supportArrow!.x -
-              supportArrow!.width
-          )
-        ).toBeLessThanOrEqual(2);
-        const name = profile.locator('span[title]');
+        await expect(menu.getByTestId('electron-release-identity')).toHaveCount(
+          0
+        );
+        const name = profile.locator('span[title]').first();
         await expect(name).toBeVisible();
         const fits = await name.evaluate(
           node => node.scrollWidth <= node.clientWidth
         );
         expect(fits).toBe(state !== '-long-name');
-        // Second line: the handle, or the account email when there is none.
+        // Second line: the plan remains when the handle is absent.
         // It is never an empty spacer row.
         if (state === '-no-username') {
           await expect(profile).not.toContainText('@timwhite');
-          await expect(profile).toContainText('tim@example.com');
+          await expect(profile).not.toContainText('tim@example.com');
         }
         const geometry = await menu.evaluate(node => ({
           width: node.getBoundingClientRect().width,
@@ -292,15 +287,11 @@ for (const [viewportName, viewport] of VIEWPORTS) {
         }));
         expect(geometry.width).toBeLessThanOrEqual(240);
         expect(geometry.overflow).toBe(false);
-        expect(geometry.separators.every(height => height <= 1)).toBe(true);
-        const signOut = menu.getByRole('menuitem', { name: /Sign Out/ });
+        expect(geometry.separators).toHaveLength(0);
+        const signOut = menu.getByRole('menuitem', { name: /Sign out/ });
         await expect(signOut).toBeInViewport();
-        const signOutBox = await signOut.boundingBox();
-        const diagnosticsBox = await menu
-          .getByTestId('app-build-diagnostics')
-          .boundingBox();
-        expect(signOutBox!.y + signOutBox!.height).toBeLessThanOrEqual(
-          diagnosticsBox!.y
+        await expect(menu.getByRole('menuitem').last()).toHaveAccessibleName(
+          /^Sign out/
         );
         await page.keyboard.press('End');
         await expect(signOut).toBeFocused();

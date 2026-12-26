@@ -11,9 +11,11 @@
  */
 import { LoadingSkeleton } from '@/components/molecules/LoadingSkeleton';
 import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
+import { DesktopReleaseIdentity } from '@/components/organisms/user-button/desktop-release-identity.lazy';
 import { SettingsAppearanceSection } from '@/features/dashboard/organisms/SettingsAppearanceSection';
 import { SettingsNotificationsSection } from '@/features/dashboard/organisms/SettingsNotificationsSection';
 import { useSessionSafe, useUserSafe } from '@/hooks/useJovieAuth';
+import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 
 import {
   SessionManagementCard,
@@ -106,6 +108,7 @@ interface AccountSettingsSectionProps {
 export function AccountSettingsSection({
   isGrowth = false,
 }: AccountSettingsSectionProps) {
+  const desktop = useIsElectronRuntime();
   const { isLoaded, isSignedIn, session } = useSessionSafe();
 
   return (
@@ -130,6 +133,23 @@ export function AccountSettingsSection({
       )}
       <SettingsAppearanceSection />
       <SettingsNotificationsSection isGrowth={isGrowth} />
+      <SettingsPanel title='About'>
+        <div
+          className='px-3 py-2 text-sm text-secondary-token'
+          data-testid='app-build-diagnostics'
+        >
+          {desktop ? (
+            <DesktopReleaseIdentity />
+          ) : (
+            <>
+              Version {process.env.NEXT_PUBLIC_APP_VERSION ?? '0.0.0'}
+              {process.env.NEXT_PUBLIC_BUILD_SHA
+                ? ` (${process.env.NEXT_PUBLIC_BUILD_SHA})`
+                : ''}
+            </>
+          )}
+        </div>
+      </SettingsPanel>
     </div>
   );
 }

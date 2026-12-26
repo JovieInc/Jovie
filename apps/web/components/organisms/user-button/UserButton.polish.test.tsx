@@ -266,13 +266,9 @@ describe('UserButton account menu polish guard', () => {
     const item = (name: RegExp) => within(menu).getByRole('menuitem', { name });
     return [
       item(/^Settings/),
-      within(menu).getByRole('menuitem', { name: /^Usage remaining/i }),
-      item(/^Download Desktop App$/),
-      item(/^Manage billing$/i),
+      item(/^Billing$/),
       item(/^(Hide|Show) (Earnings|money)/i),
       item(/^Help$/),
-      item(/^Learn More$/),
-      item(/^Send Feedback$/),
       item(/^Sign out/i),
     ];
   }
@@ -286,14 +282,9 @@ describe('UserButton account menu polish guard', () => {
   it('gives every row the same height, gutter, gap and icon column', async () => {
     const { menu } = await openMenu();
     const rows = menuRows(menu);
-    expect(rows).toHaveLength(9);
+    expect(rows).toHaveLength(5);
 
     for (const row of rows) {
-      expect(row, row.textContent ?? '').toHaveClass(
-        'h-8',
-        'gap-2',
-        'px-(--space-2-5)'
-      );
       const icon = leadingIcon(row);
       expect(icon, row.textContent ?? '').toHaveClass('h-4', 'w-4');
       const column = icon.parentElement as HTMLElement;
@@ -308,16 +299,6 @@ describe('UserButton account menu polish guard', () => {
       // on the same edge.
       expect(row.querySelector('span')?.contains(icon)).toBe(true);
     }
-
-    // The usage row is a design-system Button, which wraps its children in an
-    // inline content span. That wrapper must not become the flex item, or the
-    // icon leaves the column and the value crowds the label.
-    const usage = rows[1];
-    expect(usage).toHaveClass('[&>span]:contents');
-    const value = within(usage).getByTestId('usage-menu-value');
-    expect(value).toHaveClass('ms-auto', 'tabular-nums', 'text-tertiary-token');
-    // It discloses details, so it keeps a chevron after the value.
-    expect(value.querySelector('svg')).not.toBeNull();
   });
 
   it('never gives two rows the same icon', async () => {
@@ -369,55 +350,10 @@ describe('UserButton account menu polish guard', () => {
     expect(menu.querySelector('kbd:not([data-slot="kbd"])')).toBeNull();
   });
 
-  it('uses Title Case for every row label', async () => {
+  it('keeps plan details in the header without exposing email', async () => {
     const { menu } = await openMenu();
-    for (const name of [/^Manage Billing$/, /^Hide Earnings/, /^Sign Out/]) {
-      expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
-    }
-    expect(
-      within(menu).getByRole('menuitem', { name: /^Usage Remaining/ })
-    ).toBeInTheDocument();
-  });
-
-  it('keeps the header a tight block: name with the plan badge beside it, email under it', async () => {
-    const { menu } = await openMenu();
-    const profile = within(menu).getByRole('menuitem', {
-      name: 'Open profile for AA Adele Adkins Pro adele@example.com',
-    });
-    const name = within(profile).getByTitle('Adele Adkins');
-    const badge = within(profile).getByText('Pro');
-    // Badge sits next to the name on one centred line, not pushed to the far
-    // edge by a stretched name.
-    expect(name.parentElement).toBe(badge.parentElement);
-    expect(name.parentElement).toHaveClass('items-center');
-    expect(name).not.toHaveClass('flex-1');
-    // No username: the email fills the second line instead of a blank spacer.
-    expect(within(profile).getByText('adele@example.com')).toHaveClass(
-      'truncate',
-      'text-tertiary-token'
-    );
-    expect(profile.textContent).not.toContain(' ');
-  });
-
-  it('drops the second header line entirely when there is no handle or email', async () => {
-    mockUseUserSafe.mockReturnValue({
-      isLoaded: true,
-      isSignedIn: true,
-      user: {
-        id: 'user_321',
-        imageUrl: null,
-        fullName: 'Adele Adkins',
-        firstName: 'Adele',
-        emailAddresses: [],
-        primaryEmailAddress: null,
-      },
-    } as any);
-    const { menu } = await openMenu();
-    const profile = within(menu).getByRole('menuitem', {
-      name: 'Open profile for AA Adele Adkins Pro',
-    });
-    expect(profile.querySelector('p')).toBeNull();
-    expect(profile.textContent).not.toContain(' ');
+    expect(within(menu).getByText('Jovie Pro')).toBeVisible();
+    expect(menu.textContent).not.toContain('@example.com');
   });
 
   it('shows earnings visibility as a labelled switch wired to the money cookie', async () => {
@@ -431,10 +367,10 @@ describe('UserButton account menu polish guard', () => {
     try {
       const { menu, user } = await openMenu();
       const row = within(menu).getByRole('menuitem', {
-        name: /^Hide Earnings/,
+        name: /^Hide earnings/,
       });
       // The label does not flip; the switch carries the state.
-      expect(row).toHaveTextContent('Hide Earnings');
+      expect(row).toHaveTextContent('Hide earnings');
       const toggle = row.querySelector('[role="switch"]');
       expect(toggle).toHaveAttribute('aria-checked', 'false');
       expect(toggle).toHaveAttribute('data-state', 'unchecked');
@@ -456,7 +392,7 @@ describe('UserButton account menu polish guard', () => {
     try {
       const { menu } = await openMenu();
       const row = within(menu).getByRole('menuitem', {
-        name: /^Hide Earnings/,
+        name: /^Hide earnings/,
       });
       expect(row.querySelector('[role="switch"]')).toHaveAttribute(
         'aria-checked',
