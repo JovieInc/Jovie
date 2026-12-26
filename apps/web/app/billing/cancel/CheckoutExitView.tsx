@@ -43,9 +43,7 @@ export function CheckoutExitView({
         />
 
         <div className='space-y-5 px-5 py-5 text-center sm:px-6'>
-          <div className='mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-subtle bg-surface-1'>
-            <Icon className='h-7 w-7 text-secondary-token' />
-          </div>
+          <Icon className='mx-auto size-7 text-secondary-token' />
 
           <div className='flex flex-col gap-2 sm:flex-row'>
             {status === 'expired' ? (
