@@ -55,6 +55,49 @@ test('both visual suites start independently and finish before the gate returns'
   }
 });
 
+test('each concurrent suite gets its own Playwright transform cache', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'visual-pair-cache-'));
+  try {
+    const result = spawnSync(
+      'bash',
+      [
+        '-e',
+        '-c',
+        `
+          source "$1"
+          first() {
+            printf 'first-cache=%s\\n' "$PWTEST_CACHE_DIR"
+            test -d "$PWTEST_CACHE_DIR"
+          }
+          second() {
+            printf 'second-cache=%s\\n' "$PWTEST_CACHE_DIR"
+            test -d "$PWTEST_CACHE_DIR"
+          }
+          run_pr_visual_pair first second
+        `,
+        'fixture',
+        helper,
+      ],
+      {
+        cwd,
+        encoding: 'utf8',
+        timeout: 10_000,
+        env: { ...process.env, PWTEST_CACHE_DIR: join(cwd, 'shared-cache') },
+      }
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const first = result.stdout.match(/^first-cache=(.+)$/m)?.[1];
+    const second = result.stdout.match(/^second-cache=(.+)$/m)?.[1];
+    assert.ok(first, result.stdout);
+    assert.ok(second, result.stdout);
+    assert.notEqual(first, second);
+    assert.match(first, /shared-cache-pair-1$/);
+    assert.match(second, /shared-cache-pair-2$/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
 test('either visual suite can fail the gate without dropping its sibling', () => {
   for (const failing of ['first', 'second']) {
     const result = spawnSync(

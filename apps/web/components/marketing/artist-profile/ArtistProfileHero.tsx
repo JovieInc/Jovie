@@ -1,6 +1,7 @@
 import { Button } from '@jovie/ui';
 import { HomepageTrackedLink } from '@/components/homepage/HomepageTrackedLink';
 import { MarketingFeatureHero } from '@/components/marketing/MarketingFeatureHero';
+import { MarketingFeatureHeroBackdrop } from '@/components/marketing/MarketingFeatureHeroBackdrop';
 import type { ArtistProfileLandingCopy } from '@/data/artistProfileCopy';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
@@ -38,6 +39,7 @@ export function ArtistProfileHero({ hero }: Readonly<ArtistProfileHeroProps>) {
       }
       quietLink={{ href: '#adaptive', label: hero.secondaryCtaLabel }}
       mediaTestId='artist-profile-hero-product'
+      backdrop={<MarketingFeatureHeroBackdrop picture='white-building' />}
     >
       <ArtistProfileHeroProfile label={hero.productLabel} />
     </MarketingFeatureHero>

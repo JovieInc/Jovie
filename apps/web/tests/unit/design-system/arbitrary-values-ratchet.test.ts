@@ -204,7 +204,10 @@ describe('off-scale numeric step ratchet', () => {
       mergedWhenBehind()
     ).newIdentities.filter(key => key.includes('\toff-scale-step\t'));
     expect(added, `${OFF_SCALE_HINT}\n${added.join('\n')}`).toEqual([]);
-  });
+    // The scan merges the branch onto main and reads the component tree.
+    // Under the full pre-push suite that git work can outlast the local 5s
+    // default; the sibling arbitrary-value scan in this file already uses 30s.
+  }, 60_000);
 });
 
 describe('arbitrary-value source prefilter', () => {
