@@ -3,6 +3,7 @@ paths: ["**/*.test.*", "**/*.spec.*", "**/tests/**", "**/test_*.py", "**/vitest.
 ---
 
 # Hermetic CI contract
+Use apps/web/tests/emulate/kit.ts for per-test loopback services and always close them in teardown. Keep live certification and canaries on real providers.
 
 A CI verdict depends on the commit and nothing else: not the date, not another host's uptime, not what the runner image shipped this week, not test order. Each invariant below has a gate that fails the PR. This is a contract, not a convention.
 

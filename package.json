@@ -144,6 +144,8 @@
     }
   },
   "scripts": {
+    "emulate": "node scripts/emulate.mjs",
+    "dev:emulate": "node scripts/dev-emulate.mjs",
     "agent-readiness:receipt": "node scripts/weekly-agent-readiness.mjs receipt",
     "dev": "bash scripts/dev-web-fast.sh",
     "dev:all": "turbo dev",
@@ -459,6 +461,7 @@
     "commitizen": "^4.3.2",
     "csv-parse": "^7.0.3",
     "cz-conventional-changelog": "^3.3.0",
+    "emulate": "0.15.0",
     "js-yaml": "5.5.0",
     "knip": "^6.44.2",
     "lint-staged": "^17.5.1",
