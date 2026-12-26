@@ -239,10 +239,9 @@ function ThesisSection() {
           <p className={prose}>
             The wedge is the public profile: a high-conversion surface for
             links, releases, audience capture, payments, and calls to action.
-            The expansion is the release system: presaves, notifications, launch
-            tasks, analytics, and an AI assistant. The compounding layer is the
-            closed loop: every release teaches the system how to route the next
-            one.
+            The expansion is the release system: countdown pages, launch tasks,
+            analytics, and an AI assistant. The compounding layer is the closed
+            loop: every release teaches the system how to route the next one.
           </p>
           <p className={prose}>
             Jovie is infrastructure for a career run as a company.
@@ -491,9 +490,8 @@ function TypeSection() {
           ))}
         </div>
         <p className={prose}>
-          Jovie brings public profiles, smart links, presaves, audience capture,
-          payments, release planning, and an AI assistant into one closed-loop
-          workspace.
+          Jovie brings public profiles, smart links, audience capture, payments,
+          release planning, and an AI assistant into one closed-loop workspace.
         </p>
       </div>
     </section>

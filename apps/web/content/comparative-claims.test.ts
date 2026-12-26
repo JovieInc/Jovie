@@ -88,6 +88,10 @@ describe('comparative claims registry', () => {
     ).toBe(false);
   });
 
+  it('keeps the retired pinch zoom claim unpublished: both pages allow it', () => {
+    expect(renderedComparativeClaims().join(' ')).not.toMatch(/pinch/iu);
+  });
+
   it('never rounds a published figure above the measurement', () => {
     const tbt = COMPARATIVE_CLAIMS.find(c => c.metric === 'tbt-ms');
     const published = Number(
@@ -160,14 +164,17 @@ describe('comparative claims registry', () => {
   it('is a current publish-safe receipt set with the method beside the figures', () => {
     const ids = COMPARATIVE_CLAIMS.map(claim => claim.id);
     expect(
-      validatePublishedClaimReceipts(ids, new Date('2026-11-01T00:00:00Z'))
+      validatePublishedClaimReceipts(
+        ids,
+        new Date(`${COMPARATIVE_BENCHMARK.measuredAt}T00:00:00Z`)
+      )
     ).toEqual([]);
     expect(Object.keys(COMPARATIVE_CLAIM_RECEIPTS).sort()).toEqual(
       [...ids].sort()
     );
     const answer = comparativeAnswer();
     expect(answer).toContain(COMPARATIVE_BENCHMARK.measuredAt);
-    expect(answer).toContain('five alternating runs');
+    expect(answer).toContain('three alternating runs');
     expect(answer).toContain(COMPARATIVE_BENCHMARK.buildSha.slice(0, 10));
   });
 
@@ -175,7 +182,10 @@ describe('comparative claims registry', () => {
     const ids = COMPARATIVE_CLAIMS.map(claim => claim.id);
     const issues = validatePublishedClaimReceipts(
       ids,
-      new Date('2026-11-26T00:00:00Z')
+      new Date(
+        Date.parse(`${COMPARATIVE_BENCHMARK.reviewAfter}T00:00:00Z`) +
+          86_400_000
+      )
     );
     expect(issues.map(issue => issue.code)).toContain('expired');
   });
