@@ -57,7 +57,7 @@ export const ORDINARY_RUN_PUBLICATION_ALLOWED_SQL = sql`(
     then not ${launchPassScope} and exists (
       select 1 from test_account_leases l
       where ${signupOwner} and l.purpose = 'walk'
-        and l.run_id ~ '^signup-[0-9]+-(390|1440)$'
+        and l.run_id ~ '^signup-([0-9]+)-(390|1440)$'
         and l.email = users.email
         and users.account_class = 'internal' and users.is_admin is false
         and users.deleted_at is null
