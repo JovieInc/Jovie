@@ -412,7 +412,7 @@ export function EarningsTab() {
                 >
                   <QrCode className='h-3.5 w-3.5 text-accent' />
                 </div>
-                <h2 className='text-app font-caption text-primary-token'>
+                <h2 className='text-balance text-app font-caption text-primary-token'>
                   Tip QR Code
                 </h2>
               </div>
@@ -432,7 +432,7 @@ export function EarningsTab() {
                     <p className='text-app font-caption text-primary-token'>
                       Share your tip page
                     </p>
-                    <p className='mt-1 text-app leading-5 text-secondary-token'>
+                    <p className='mt-1 text-pretty text-app leading-5 text-secondary-token'>
                       Download this QR code to print on merch, flyers, or
                       display at shows. The high-res version is 1024px for crisp
                       output.
