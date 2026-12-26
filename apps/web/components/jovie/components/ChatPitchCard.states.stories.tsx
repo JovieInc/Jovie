@@ -99,3 +99,18 @@ export const Offline: Story = {
     await canvas.findByRole('alert');
   },
 };
+
+export const PermissionDenied: Story = {
+  ...Offline,
+  beforeEach: () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      if (input === '/api/chat/pitch')
+        return new Response(null, { status: 403 });
+      return original(input, init);
+    };
+    return () => {
+      globalThis.fetch = original;
+    };
+  },
+};

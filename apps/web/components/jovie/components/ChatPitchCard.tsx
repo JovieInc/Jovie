@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, Button, PlainButton } from '@jovie/ui';
+import { Badge, Button, HostDrawnTextarea, PlainButton } from '@jovie/ui';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DspBadge, getDspLabel } from '@/components/atoms/DspBadge';
 import {
@@ -156,7 +156,7 @@ function PitchEditor({
         className='system-b-chat-pitch-content'
       >
         <div className='flex flex-wrap items-start gap-2'>
-          <textarea
+          <HostDrawnTextarea
             ref={title}
             rows={1}
             dir='auto'
@@ -172,7 +172,7 @@ function PitchEditor({
             {services}
           </fieldset>
         </div>
-        <textarea
+        <HostDrawnTextarea
           ref={bodyField}
           aria-label='Pitch'
           dir='auto'
