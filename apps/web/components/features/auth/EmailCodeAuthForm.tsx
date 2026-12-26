@@ -296,6 +296,7 @@ export function EmailCodeAuthForm({
         <Button
           type='button'
           size='lg'
+          className='min-w-32'
           disabled={!session.expired}
           onClick={session.retry}
         >

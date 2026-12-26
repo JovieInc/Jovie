@@ -69,6 +69,7 @@
   );
 }
 
+[data-onboarding-save][data-onboarding-step="session"] button,
 [data-onboarding-save] form button {
   min-height: 2.75rem;
 }
