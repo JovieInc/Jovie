@@ -690,6 +690,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      id-token: write # GitHub OIDC for the fleet ledger only (JOV-17527).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -720,6 +721,22 @@ jobs:
             -H "Authorization: Bearer ${CRON_SECRET}" https://jov.ie/api/cron/dogfood-truth > "$RUNNER_TEMP/dogfood-truth.json"
           DOGFOOD_TRUTH_JSON="$(cat "$RUNNER_TEMP/dogfood-truth.json")" \
             node scripts/dogfood-truth-intake.mjs
+      - name: Record the clock attempt in the fleet ledger
+        if: ${{ always() && github.event_name == 'repository_dispatch' }}
+        run: |
+          node --input-type=module <<'JS'
+          import { startFleetRun } from './scripts/lib/fleet-ledger-client.mjs';
+          const { GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT } = process.env;
+          const key = `gh:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}`;
+          const run = await startFleetRun({
+            agent: 'lanes-clock:dogfood-truth',
+            idempotencyKey: key,
+            runKey: key,
+            triggerKind: 'repository_dispatch',
+            deadlineMs: 5 * 60_000,
+          });
+          await run.finish('${{ job.status }}' === 'success' ? 'succeeded' : 'failed');
+          JS
 
   chat-outcome-judge:
     # Daily chat outcome judge: real artist asks (make merch, create a task,
