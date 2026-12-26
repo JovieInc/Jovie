@@ -205,14 +205,15 @@ function renderDesktopSurface(
   props: Partial<React.ComponentProps<typeof ProfileDesktopSurface>> = {},
   after?: React.ReactNode
 ) {
+  const pay = props.activeMode === 'pay';
   return render(
     <>
       <ProfileDesktopSurface
         artist={artist}
         socialLinks={[]}
         contacts={contacts}
-        drawerOpen={false}
-        drawerView='menu'
+        drawerOpen={pay}
+        drawerView={pay ? 'pay' : 'menu'}
         activeMode='profile'
         onDrawerOpenChange={vi.fn()}
         onDrawerViewChange={vi.fn()}
@@ -298,13 +299,7 @@ describe('ProfileDesktopSurface', () => {
   it.each(['profile', 'listen', 'tour', 'about', 'pay'] as const)(
     'hides the loose Back control on %s for logged-out visitors',
     activeMode => {
-      const pay = activeMode === 'pay';
-      renderDesktopSurface({
-        activeMode,
-        onBack: vi.fn(),
-        drawerOpen: pay,
-        drawerView: pay ? 'pay' : 'menu',
-      });
+      renderDesktopSurface({ activeMode, onBack: vi.fn() });
       expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     }
   );
