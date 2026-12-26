@@ -6,7 +6,7 @@
  * Configurable via ANALYTICS_RETENTION_DAYS environment variable.
  *
  * Uses batched deletes to avoid locking tables or timing out the cron window.
- * The cron will chip away at large backlogs over multiple daily runs.
+ * The cron will chip away at large backlogs over multiple Sunday runs.
  *
  * Compliance: GDPR Article 5(1)(e), CCPA data minimization
  */
@@ -184,10 +184,36 @@ async function cleanupNotificationSubscriptions(
   cutoffDate: Date,
   dryRun: boolean
 ): Promise<number> {
-  // An active subscription survives the analytics window.
-  const { createdAt, confirmedAt, unsubscribedAt } = notificationSubscriptions;
-  const condition = drizzleSql`${lt(createdAt, cutoffDate)}
-    AND (${confirmedAt} IS NULL OR ${unsubscribedAt} IS NOT NULL)`;
+  const sub = notificationSubscriptions;
+  const staleActivity = drizzleSql`GREATEST(
+    ${sub.confirmationSentAt}, ${sub.emailOtpLastSentAt}, ${sub.emailOtpExpiresAt},
+    ${sub.unsubscribedAt}, ${sub.artistEmailOptOutAt}
+  ) < ${sqlTimestamp(cutoffDate)}`;
+  const staleRevocation = drizzleSql`${sub.unsubscribedAt} IS NOT NULL
+    AND (${sub.confirmedAt} IS NULL OR ${sub.confirmedAt} < ${sub.unsubscribedAt})`;
+  const unansweredChallenge = drizzleSql`${sub.unsubscribedAt} IS NULL
+    AND ${sub.confirmedAt} IS NULL AND ${sub.channel} = 'email'
+    AND (
+      (${sub.confirmationToken} IS NOT NULL AND ${sub.confirmationSentAt} IS NOT NULL)
+      OR (${sub.emailOtpHash} IS NOT NULL AND ${sub.emailOtpLastSentAt} IS NOT NULL
+        AND ${sub.emailOtpExpiresAt} IS NOT NULL)
+    )`;
+  const preservesExportRevocations = drizzleSql`(
+    (${sub.unsubscribedAt} IS NULL AND ${sub.artistEmailOptOutAt} IS NULL)
+    OR NOT EXISTS (
+      SELECT 1 FROM ${sub} AS sibling
+      WHERE sibling.creator_profile_id = ${sub.creatorProfileId}
+        AND sibling.id <> ${sub.id}
+        AND sibling.channel = 'email'
+        AND lower(trim(sibling.email)) = lower(trim(${sub.email}))
+    )
+  )`;
+  const condition = drizzleSql`${lt(sub.createdAt, cutoffDate)}
+    AND ${staleActivity}
+    AND ${sub.smsConsentAt} IS NULL
+    AND (${sub.artistEmailOptInAt} IS NULL OR ${sub.artistEmailOptInAt} <= ${sub.artistEmailOptOutAt})
+    AND ((${staleRevocation}) OR (${unansweredChallenge}))
+    AND ${preservesExportRevocations}`;
   return dryRun
     ? countRows(notificationSubscriptions, condition)
     : batchDelete(notificationSubscriptions, condition);
