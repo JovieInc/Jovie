@@ -105,6 +105,13 @@ it('keeps the large mobile page heading outside the back bar', () => {
   expect(bar).toContainElement(
     screen.getByRole('link', { name: 'Back To Profile' })
   );
+  expect(bar.nextElementSibling).toHaveAttribute(
+    'data-shell-large-title',
+    'true'
+  );
+  expect(screen.getByRole('heading', { name: 'Account' })).not.toHaveAttribute(
+    'data-shell-large-title'
+  );
   expect(bar.nextElementSibling).toBe(
     screen.getByRole('heading', { name: 'Settings' })
   );

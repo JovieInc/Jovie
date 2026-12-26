@@ -111,7 +111,12 @@ export function SettingsSection({
             <ArrowLeft size={21} aria-hidden />
           </Link>
         </header>
-        <h1 className={`truncate ${styles.heading}`}>{mobilePage.title}</h1>
+        <h1
+          data-shell-large-title='true'
+          className={`truncate ${styles.heading}`}
+        >
+          {mobilePage.title}
+        </h1>
       </div>
       {section}
     </>

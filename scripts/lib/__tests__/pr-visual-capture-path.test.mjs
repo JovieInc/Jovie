@@ -138,6 +138,56 @@ describe('PR visual shell geometry', () => {
     expect(await measureContent(8, 264)).toBe(264);
   });
 
+  it.each([true, false])(
+    'classifies the measured title by the explicit large marker (%s)',
+    async marked => {
+      const title = {
+        getClientRects: () => [{}],
+        checkVisibility: () => true,
+        getBoundingClientRect: () => ({
+          x: 20,
+          y: 56,
+          width: 350,
+          height: 40,
+          right: 370,
+          left: 20,
+        }),
+        getAttribute: key =>
+          marked && key === 'data-shell-large-title' ? 'true' : null,
+        insertBefore: () => {},
+      };
+      const frame = {
+        ...title,
+        querySelectorAll: selector =>
+          selector.includes('settings-shell-content') ? [title] : [],
+      };
+      const page = {
+        evaluate: (callback, selectors) =>
+          runInNewContext(`(${callback.toString()})(selectors)`, {
+            selectors,
+            window: { innerWidth: 390 },
+            NodeFilter: { SHOW_TEXT: 4 },
+            document: {
+              fonts: { ready: Promise.resolve() },
+              querySelectorAll: () => [frame],
+              createTreeWalker: () => ({
+                nextNode: () => true,
+                currentNode: { textContent: 'Settings', parentElement: title },
+              }),
+              createElement: () => ({
+                style: {},
+                getBoundingClientRect: () => ({ bottom: 86 }),
+                remove: () => {},
+              }),
+            },
+          }),
+      };
+      const measured = await measureShellGeometry(page);
+      expect(measured.titleBaseline).toBe(marked ? null : 86);
+      expect(measured.largeTitleBaseline).toBe(marked ? 86 : undefined);
+    }
+  );
+
   it('passes matching screens and accepts at most one pixel of cross-screen drift', () => {
     expect(
       compareShellGeometry([screen('/app/chat'), screen('/app/tasks')])
@@ -274,6 +324,7 @@ describe('shell geometry ratchet gate (JOV-16595)', () => {
     headerHeight: 0,
     sidebarWidth: 0,
     titleBaseline: 0,
+    largeTitleBaseline: 0,
     'coverage.desktop': null,
     'coverage.mobile': null,
   };
@@ -281,6 +332,54 @@ describe('shell geometry ratchet gate (JOV-16595)', () => {
     schema: 'jovie.shell-geometry/v1',
     enforcement: 'ratchet',
     ...compareShellGeometry(screens),
+  });
+
+  const phone = (route, baseline = 28) => ({
+    ...screen(route, 44),
+    viewport: 'mobile',
+    titleBaseline: baseline,
+  });
+  const large = (route, baseline) => ({
+    ...phone(route, null),
+    largeTitleBaseline: baseline,
+  });
+  const checkTitles = (...screens) =>
+    evaluateShellGeometry({ report: report(screens), baseline: zeroFloors() });
+
+  it('keeps an unmarked low title in the bar comparison', () => {
+    expect(
+      checkTitles(phone('/app/chat'), phone('/app/settings', 86)).failures
+    ).toEqual(['titleBaseline: 1 drift finding(s) > floor 0']);
+  });
+
+  it('rejects a misplaced unmarked title when the only peer is large', () => {
+    expect(
+      checkTitles(phone('/app/chat', 86), large('/app/settings', 86)).ok
+    ).toBe(false);
+  });
+
+  it('rejects a marked desktop title even at the normal baseline', () => {
+    expect(
+      checkTitles(screen('/app/chat', 44), {
+        ...large('/app/settings', 28),
+        viewport: 'desktop',
+      }).failures
+    ).toEqual(['largeTitleBaseline: 1 drift finding(s) > floor 0']);
+  });
+
+  it('compares large titles to each other with the same one-pixel tolerance', () => {
+    const check = y =>
+      checkTitles(phone('/app/chat'), large('/app/a', 86), large('/app/b', y));
+    expect(check(87).ok).toBe(true);
+    expect(check(88).failures).toEqual([
+      'largeTitleBaseline: 1 drift finding(s) > floor 0',
+    ]);
+  });
+
+  it('rejects an unreadable marked heading', () => {
+    expect(
+      checkTitles(phone('/app/chat'), large('/app/settings', null)).ok
+    ).toBe(false);
   });
 
   it('fails a report whose 4px-taller fixture header exceeds the floor and passes the matching one', () => {
