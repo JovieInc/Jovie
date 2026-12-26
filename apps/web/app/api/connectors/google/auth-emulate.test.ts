@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { loadFreshGoogleAccessToken } from '@/lib/connectors/google-calendar/access-token';
 import { type Emulators, startEmulators } from '@/tests/emulate/kit';

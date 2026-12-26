@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { randomInt } from 'node:crypto';
 import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
