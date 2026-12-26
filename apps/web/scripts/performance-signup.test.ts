@@ -105,6 +105,7 @@ it('assigns each paint to the screen that produced it', async () => {
     addInitScript: vi.fn(),
     getByTestId: locator,
     getByText: locator,
+    getByLabel: locator,
     getByRole: locator,
     locator,
     goto: (path: string) => {
@@ -129,11 +130,11 @@ it('assigns each paint to the screen that produced it', async () => {
     artist: 2,
     address: 3,
     save: 4,
-    email: 4,
-    code: 5,
-    live: 6,
-    held: 7,
-    checkout: 8,
-    paid: 9,
+    email: 5,
+    code: 6,
+    live: 7,
+    held: 8,
+    checkout: 9,
+    paid: 10,
   });
 });

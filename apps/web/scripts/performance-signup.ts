@@ -141,18 +141,20 @@ export async function walk(page: Page) {
   await confirm.waitFor();
   await measure(
     'save',
-    page.getByRole('heading', { name: new RegExp(handle) }),
+    page.getByRole('heading', { name: 'Save your page' }),
     confirm
   );
-  const email = page.locator('#auth-email');
-  await email.waitFor();
-  // The current form renders email in Save your page, in the same paint.
-  rows.set('email', await page.evaluate(read));
+  const email = page.getByLabel('Email', { exact: true });
+  await measure(
+    'email',
+    email,
+    page.getByRole('button', { name: 'Continue with email' })
+  );
   await email.fill('lumen@example.test');
   await measure(
     'code',
-    page.locator('input[autocomplete=one-time-code]').first(),
-    page.getByRole('button', { name: 'Send sign-in code' })
+    page.getByLabel('Digit 1 of 6'),
+    page.getByRole('button', { name: 'Send Code' })
   );
   await measure(
     'live',
