@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { APP_ROUTES } from '@/constants/routes';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 import { VisitorNotice } from './VisitorNotice';
@@ -28,4 +29,30 @@ export const Private: Story = {
     });
     return blocker ? <VisitorNotice blocker={blocker} /> : null;
   },
+};
+
+export const LongContent: Story = {
+  render: () => (
+    <div className='w-40'>
+      <VisitorNotice
+        blocker={{
+          message: 'Profile private. Contact support to publish.',
+          href: APP_ROUTES.SUPPORT,
+        }}
+      />
+    </div>
+  ),
+};
+
+export const Rtl: Story = {
+  render: () => (
+    <div dir='rtl' lang='ar' className='w-40'>
+      <VisitorNotice
+        blocker={{
+          message: 'ملفك الشخصي خاص. تحقّق من طلبك.',
+          href: CLAIM_STATUS_HREF,
+        }}
+      />
+    </div>
+  ),
 };
