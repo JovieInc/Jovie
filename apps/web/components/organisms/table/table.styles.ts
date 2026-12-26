@@ -4,7 +4,7 @@ import {
   TABLE_CANONICAL_ROW_MODE,
   TABLE_ROW_MODES,
   type TableRowMode,
-} from '@/lib/constants/table-row-geometry';
+} from '@/lib/constants/layout';
 
 export {
   PHONE_LIST_ROW,
@@ -12,7 +12,7 @@ export {
   TABLE_CANONICAL_ROW_MODE,
   TABLE_ROW_MODES,
   type TableRowMode,
-} from '@/lib/constants/table-row-geometry';
+} from '@/lib/constants/layout';
 
 const COMPACT_TABLE_ROW = TABLE_ROW_MODES[TABLE_CANONICAL_ROW_MODE];
 const TABLE_ROW_HEIGHT = `${COMPACT_TABLE_ROW.rowHeight}px` as const;

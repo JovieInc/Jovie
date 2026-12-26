@@ -18,7 +18,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TABLE_ROW_MODES } from '../apps/web/lib/constants/table-row-geometry.ts';
+import { TABLE_ROW_MODES } from '../apps/web/lib/constants/layout.ts';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_PATH = join(

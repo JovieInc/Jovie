@@ -7,7 +7,7 @@ import {
   resolveTableRowHeightPx,
   TABLE_ROW_MODES,
   type TableRowMode,
-} from '@/lib/constants/table-row-geometry';
+} from '@/lib/constants/layout';
 import type { ProviderKey } from '@/lib/discography/types';
 import { createMockRelease } from '@/tests/test-utils/factories';
 

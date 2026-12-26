@@ -150,7 +150,7 @@ export async function auditOvieAppShell(repoRoot = defaultRepoRoot) {
       'UnifiedTable must own full width and resolve the canonical row height',
     ],
     tableGeometry: [
-      'apps/web/lib/constants/table-row-geometry.ts',
+      'apps/web/lib/constants/layout.ts',
       text =>
         text.includes("TABLE_CANONICAL_ROW_MODE = 'compact'") &&
         text.includes('rowHeight: 40') &&

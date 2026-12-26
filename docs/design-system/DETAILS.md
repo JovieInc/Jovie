@@ -1045,7 +1045,7 @@ playback footer whose 44px row puts the account mark and 28px artwork at x32.
 | Hover | `oklch(96.2% 0.003 260)` | `rgba(255,255,255,0.022)` |
 | Selected | `oklch(94.8% 0.006 260)` | `rgba(255,255,255,0.048)` |
 
-**Geometry (Drift DRI-21 / taste #7, 2026-11-21):** one table row height and one header treatment. Rows use `VirtualizedTableRow` / `presets.tableRow` at **`rowMode='compact'` (40px row / 32px cell content)** across the app and admin. Loading rows and scroll estimates share the dimensions in `lib/constants/table-row-geometry.ts`. Phone lists use 48px rows with two lines of text. Headers use `UnifiedTableHeader` / `TableHeaderRow` at **`presets.tableHeaderRow` (`h-8` / 32px)** with `presets.tableHeaderCell`. Do not add parallel densities, pixel `rowHeight={N}` callsites, or one-off header row height classes. Owner: `apps/web/components/organisms/table` (not `@jovie/ui`).
+**Geometry (Drift DRI-21 / taste #7, 2026-11-21):** one table row height and one header treatment. Rows use `VirtualizedTableRow` / `presets.tableRow` at **`rowMode='compact'` (40px row / 32px cell content)** across the app and admin. Loading rows and scroll estimates share the dimensions in `lib/constants/layout.ts`. Phone lists use 48px rows with two lines of text. Headers use `UnifiedTableHeader` / `TableHeaderRow` at **`presets.tableHeaderRow` (`h-8` / 32px)** with `presets.tableHeaderCell`. Do not add parallel densities, pixel `rowHeight={N}` callsites, or one-off header row height classes. Owner: `apps/web/components/organisms/table` (not `@jovie/ui`).
 
 ### Chat Agent Activity (Tool-Call Rows)
 

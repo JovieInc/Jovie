@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ColumnVisibility, Density } from '@/components/organisms/table';
-import { resolveTableRowHeightPx } from '@/lib/constants/table-row-geometry';
+import { resolveTableRowHeightPx } from '@/lib/constants/layout';
 
 const STORAGE_KEY = 'jovie:releases-table-preferences';
 

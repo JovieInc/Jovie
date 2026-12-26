@@ -11,8 +11,7 @@ import React, {
   useState,
 } from 'react';
 import { Icon } from '@/components/atoms/Icon';
-import { TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
-import { PHONE_LIST_ROW } from '@/lib/constants/table-row-geometry';
+import { PHONE_LIST_ROW, TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
 import {
   type ColumnDef,
   type ColumnPinningState,

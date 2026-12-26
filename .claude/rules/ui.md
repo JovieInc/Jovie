@@ -443,7 +443,7 @@ tertiary, ghost, or `PageToolbarActionButton` treatment.
 
 Measured against Linear's list (40px rows, 13px medium titles, tertiary meta, dot-or-icon status, hairline label pills, no row numbers, no empty columns).
 
-- Row height: use `rowMode='compact'` for every table, including admin. The shared geometry in `apps/web/lib/constants/table-row-geometry.ts` sets 40px for loaded rows, skeletons and scroll estimates. Headers stay 32px. Phone lists use 48px rows with two lines of text.
+- Row height: use `rowMode='compact'` for every table, including admin. The shared geometry in `apps/web/lib/constants/layout.ts` sets 40px for loaded rows, skeletons and scroll estimates. Headers stay 32px. Phone lists use 48px rows with two lines of text.
 - Type: primary cell text is `system-b-table-primary-text` (13px) `font-medium text-primary-token`; secondary and meta text is `text-app` (12px) `text-tertiary-token`. Row-mode custom properties own row height; cells set horizontal padding only.
 - Status is quiet: a dot or icon plus text (`StatusCell`), never a filled pill. Pills are for labels and tags only: hairline, no fill, at most 20px tall (`TableBadge`). Keep semantic color on the dot/icon/text.
 - No row-number column on user-facing tables. `rowNumber` is for admin/debug tables only.

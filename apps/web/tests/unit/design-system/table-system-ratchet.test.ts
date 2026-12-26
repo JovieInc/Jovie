@@ -6,7 +6,7 @@ import {
   TABLE_CANONICAL_ROW_MODE,
   TABLE_ROW_MODES,
   type TableRowMode,
-} from '@/lib/constants/table-row-geometry';
+} from '@/lib/constants/layout';
 import {
   type Baseline,
   type Counts,
