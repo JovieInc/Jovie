@@ -19,6 +19,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { approvalRecordProblems } from './lib/homepage-approval-record.mjs';
+
 export const RECEIPT_SCHEMA = 'jovie-homepage-baseline-approval/v1';
 export const RECEIPT_PATH =
   'docs/design-system/approvals/homepage-visual-approval.json';
@@ -90,35 +92,7 @@ export function receiptProblems(receipt, digest) {
     return ['receipt is not an object'];
   if (receipt.schema !== RECEIPT_SCHEMA)
     problems.push(`schema must be ${RECEIPT_SCHEMA}`);
-  for (const field of [
-    'approvedBy',
-    'approvedAt',
-    'approvalRecord',
-    'answer',
-  ]) {
-    if (typeof receipt[field] !== 'string' || !receipt[field].trim())
-      problems.push(`${field} is required`);
-  }
-  // Only the issue and record date may reach the public baseline commit.
-  if (
-    typeof receipt.approvalRecord === 'string' &&
-    receipt.approvalRecord.trim()
-  ) {
-    const date = /^JOV-[1-9]\d*, approval recorded (\d{4}-\d{2}-\d{2})$/.exec(
-      receipt.approvalRecord
-    )?.[1];
-    if (
-      !date ||
-      !Number.isFinite(Date.parse(date)) ||
-      new Date(date).toISOString().slice(0, 10) !== date
-    ) {
-      problems.push(
-        'approvalRecord must be JOV-<number>, approval recorded YYYY-MM-DD'
-      );
-    }
-  }
-  if (receipt.approvedAt && Number.isNaN(Date.parse(receipt.approvedAt)))
-    problems.push('approvedAt must be an ISO time');
+  problems.push(...approvalRecordProblems(receipt));
   if (receipt.sourcesDigest !== digest)
     problems.push(
       `homepage sources changed since approval (receipt ${receipt.sourcesDigest ?? 'none'}, branch ${digest}); get a new approval`
