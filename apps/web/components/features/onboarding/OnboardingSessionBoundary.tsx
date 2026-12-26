@@ -12,6 +12,11 @@ import {
 } from '@/lib/auth/auth-shell-offer';
 import { OnboardingShell, type OnboardingShellProps } from './OnboardingShell';
 import { OnboardingStepFrame } from './OnboardingStepFrame';
+import { restoreOnboardingStep } from './onboardingChatHelpers';
+import {
+  CONTEXT_CHANGED,
+  onboardingRequest,
+} from './onboardingChatTransport.request';
 
 export interface OnboardingSessionSnapshot {
   readonly identityId: string | null;
@@ -38,12 +43,6 @@ export interface OnboardingSessionBoundaryProps
 
 /** Cold restore / account switch — keep the nightly stall window tight. */
 const RESTORE_TIMEOUT_MS = 10_000;
-/**
- * Anonymous → account link after Keep → OTP. Matches claim hang budget so a
- * slow restore does not falsely abort mid-handoff (ONB-52 / JOV-14959).
- */
-const LINK_RESTORE_TIMEOUT_MS = 20_000;
-
 const LINK_RESTORE_FAIL_COPY =
   'We could not link this conversation to your account. Try again.';
 
@@ -78,9 +77,10 @@ export function OnboardingSessionBoundary({
     if (offerHandoff) persistAuthOfferHandoff(offerHandoff);
   }, [offerHandoff]);
   const { isLoaded, isSignedIn, userId, signOut } = useJovieAuth();
+  const [authExpired, setAuthExpired] = useState(false);
   const identity = isLoaded
     ? (userId ?? 'anonymous')
-    : initialSnapshot
+    : initialSnapshot || authExpired
       ? 'anonymous'
       : null;
   const [revision, setRevision] = useState(0);
@@ -125,20 +125,76 @@ export function OnboardingSessionBoundary({
   }, [identity]);
   const initialIdentity = useRef<string | null>(null);
 
+  const draft = useRef<{ owner: string | null; value: string } | null>(null);
   useEffect(() => {
-    if (!identity) return;
+    const invalidate = (event: Event) => {
+      const value = (event as CustomEvent<unknown>).detail;
+      draft.current = {
+        owner: identity,
+        value: typeof value === 'string' ? value : '',
+      };
+      setLoaded(null);
+      setFailure(null);
+      setRevision(current => current + 1);
+    };
+    window.addEventListener(CONTEXT_CHANGED, invalidate);
+    return () => window.removeEventListener(CONTEXT_CHANGED, invalidate);
+  }, [identity]);
+
+  const restoring =
+    !identity || loaded?.identity !== identity || loaded.revision !== revision;
+  const linking =
+    identity !== null &&
+    identity !== 'anonymous' &&
+    loaded?.identity === 'anonymous' &&
+    loaded.revision === revision &&
+    (loaded.linkedAccount === null || loaded.linkedAccount === identity);
+  const failed =
+    failure?.identity === identity &&
+    failure.revision === revision &&
+    failure.attempt === restoreAttempt;
+  const cold = restoring && !linking && !failed;
+  // One clock for the whole visible wait, including auth initialization.
+  // The identity can arrive partway through without buying another ten seconds.
+  useLayoutEffect(() => {
+    if (!cold) return;
+    const paint =
+      revision === 0 && restoreAttempt === 0 && !initialSnapshot && !loaded
+        ? performance.getEntriesByName?.('first-contentful-paint')[0]?.startTime
+        : undefined;
+    const elapsed = paint === undefined ? 0 : performance.now() - paint;
+    const timer = setTimeout(
+      () => {
+        const owner = actionIdentity.current ?? 'anonymous';
+        setAuthExpired(true);
+        setFailure(null);
+        setLoaded({
+          identity: owner,
+          revision,
+          allowHandoff: false,
+          linkedAccount: null,
+          snapshot: {
+            identityId: owner === 'anonymous' ? null : owner,
+            conversationId: null,
+            owned: false,
+            messages: restoreOnboardingStep(
+              [],
+              draft.current?.owner === owner ? draft.current.value : ''
+            ),
+          },
+        });
+        draft.current = null;
+      },
+      Math.max(0, RESTORE_TIMEOUT_MS - elapsed)
+    );
+    return () => clearTimeout(timer);
+  }, [cold, revision, restoreAttempt, initialSnapshot, loaded]);
+
+  useEffect(() => {
+    if (!identity || !restoring) return;
     initialIdentity.current ??= identity;
-    // The server already resolved this exact identity and revision.
     const seeded = loadedRef.current;
-    if (seeded?.identity === identity && seeded.revision === revision) return;
-    // Sign-up in this tab: give the link restore the claim-hang budget so a
-    // slow OTP→account handoff does not tear down the frozen Keep at 10s.
-    const linkingFromAnonymous =
-      identity !== 'anonymous' &&
-      seeded?.identity === 'anonymous' &&
-      seeded.revision === revision &&
-      (seeded.linkedAccount === null || seeded.linkedAccount === identity);
-    if (linkingFromAnonymous && seeded.linkedAccount === null) {
+    if (linking && seeded?.linkedAccount === null) {
       // Bind the in-tab handoff once. A different account must never inherit
       // the frozen conversation while the first account's request is pending.
       setLoaded(current =>
@@ -148,10 +204,6 @@ export function OnboardingSessionBoundary({
       );
     }
     const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      linkingFromAnonymous ? LINK_RESTORE_TIMEOUT_MS : RESTORE_TIMEOUT_MS
-    );
     let cancelled = false;
     void (async () => {
       // Distinct failure codes feed data-restore-error so the nightly
@@ -163,10 +215,13 @@ export function OnboardingSessionBoundary({
           setFailure({ identity, revision, attempt: restoreAttempt, code });
       };
       try {
-        const response = await fetch('/api/onboarding/conversation', {
-          cache: 'no-store',
-          signal: controller.signal,
-        });
+        const response = await onboardingRequest(
+          '/api/onboarding/conversation',
+          {
+            cache: 'no-store',
+            signal: controller.signal,
+          }
+        );
         if (response.status === 403) {
           const body: unknown = await response.json().catch(() => null);
           const destination = restoreDestination(body, identity);
@@ -178,6 +233,15 @@ export function OnboardingSessionBoundary({
         if (!response.ok) throw new Error(`restore-status:${response.status}`);
         const snapshot: Snapshot = await response.json();
         if (
+          draft.current &&
+          (snapshot.identityId ?? 'anonymous') !== identity
+        ) {
+          // Auth changed in a different tab. Reinitialize the provider and
+          // server props together. Never mount another owner's history.
+          if (!cancelled) window.location.replace(APP_ROUTES.START);
+          return;
+        }
+        if (
           (snapshot.identityId ?? 'anonymous') !== identity ||
           !Array.isArray(snapshot.messages) ||
           typeof snapshot.owned !== 'boolean' ||
@@ -186,11 +250,17 @@ export function OnboardingSessionBoundary({
         )
           throw new Error('restore-invalid-restore');
         if (!cancelled) {
+          const value =
+            draft.current?.owner === identity ? draft.current.value : '';
+          draft.current = null;
           setFailure(null);
           setLoaded({
             identity,
             revision,
-            snapshot,
+            snapshot: {
+              ...snapshot,
+              messages: restoreOnboardingStep(snapshot.messages, value),
+            },
             linkedAccount: null,
             allowHandoff:
               revision === 0 &&
@@ -202,7 +272,8 @@ export function OnboardingSessionBoundary({
       } catch (error) {
         if (cancelled) return;
         const code =
-          error instanceof DOMException && error.name === 'AbortError'
+          error instanceof DOMException &&
+          (error.name === 'AbortError' || error.name === 'TimeoutError')
             ? 'restore-abort'
             : error instanceof TypeError
               ? 'restore-network'
@@ -211,16 +282,14 @@ export function OnboardingSessionBoundary({
                 ? error.message.slice('restore-'.length)
                 : 'restore-body';
         fail(code);
-      } finally {
-        clearTimeout(timeout);
       }
     })();
     return () => {
       cancelled = true;
-      clearTimeout(timeout);
+
       controller.abort();
     };
-  }, [identity, revision, restoreAttempt, router]);
+  }, [identity, revision, restoreAttempt, router, restoring, linking]);
 
   const retryRestore = () => {
     setFailure(null);
@@ -231,7 +300,7 @@ export function OnboardingSessionBoundary({
     if (actionPending || chatBusy || !identity) return;
     const owner = identity;
     const postAction = (conversationId: string | null) =>
-      fetch('/api/onboarding/conversation', {
+      onboardingRequest('/api/onboarding/conversation', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -239,7 +308,6 @@ export function OnboardingSessionBoundary({
           identityId: userId,
           conversationId,
         }),
-        signal: AbortSignal.timeout(10_000),
       });
     setActionPending(true);
     setActionError(null);
@@ -254,10 +322,12 @@ export function OnboardingSessionBoundary({
       // second click. Refresh the snapshot once and retry with the live id.
       let actionResponse = response;
       if (action === 'restart' && response.status === 409) {
-        const refreshed = await fetch('/api/onboarding/conversation', {
-          cache: 'no-store',
-          signal: AbortSignal.timeout(10_000),
-        });
+        const refreshed = await onboardingRequest(
+          '/api/onboarding/conversation',
+          {
+            cache: 'no-store',
+          }
+        );
         if (refreshed.ok) {
           const fresh: Snapshot = await refreshed.json();
           if ((fresh.identityId ?? 'anonymous') !== identity)
@@ -285,33 +355,11 @@ export function OnboardingSessionBoundary({
     }
   };
 
-  if (
-    !identity ||
-    loaded?.identity !== identity ||
-    loaded.revision !== revision
-  ) {
-    const failed =
-      failure?.identity === identity &&
-      failure.revision === revision &&
-      failure.attempt === restoreAttempt;
+  if (restoring) {
     const failureCode = failed ? failure.code : null;
-    // Sign-up inside this tab (anonymous -> account): keep the conversation
-    // the visitor is looking at, frozen, while the linked copy loads. It is
-    // the same person's in-tab history, so nothing new is exposed; unmounting
-    // it flashed a blank "Restoring your conversation…" screen right after
-    // the code was entered (2026-10-31 golden-path walk). Account-to-account
-    // switches still hide history immediately.
-    //
-    // A transient restore failure must not tear that freeze down into the cold
-    // "could not be restored" screen (ONB-52 / JOV-14959) — Keep stays, with
-    // honest link-fail copy + Try Again that retries restore.
-    if (
-      identity &&
-      identity !== 'anonymous' &&
-      loaded?.identity === 'anonymous' &&
-      loaded.revision === revision &&
-      (loaded.linkedAccount === null || loaded.linkedAccount === identity)
-    ) {
+    // Freeze this tab's anonymous handoff during linking. Never keep the
+    // previous account on screen during an account-to-account switch.
+    if (linking && loaded) {
       const linkFailed =
         failed &&
         (failureCode === 'restore-abort' ||

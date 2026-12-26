@@ -90,6 +90,10 @@ import {
   createRateLimitHeaders,
   rateLimitDenialStatus,
 } from '@/lib/rate-limit';
+import {
+  type OnboardingStep,
+  onboardingStep,
+} from '@/lib/rate-limit/onboarding-step';
 import { isLocalDevelopmentAutomationHostname } from '@/lib/security/development-only';
 import { resolveSyntheticPassage } from '@/lib/synthetic/passage.server';
 import { resolveSyntheticPassageToken } from '@/lib/synthetic/passage-token.server';
@@ -548,6 +552,34 @@ export async function tryHandleAnonymousOnboardingChat(
   }
 
   // --- Rate limits: IP + ASN + session ---
+  // --- Validate and shape the UIMessage payload ---
+  const rawMessages = (parsed.data.messages ?? []) as unknown[];
+  const messagesError = validateOnboardingMessages(rawMessages);
+  if (messagesError) {
+    return NextResponse.json(
+      {
+        error: messagesError,
+        errorCode: 'INVALID_MESSAGES',
+        requestId,
+      },
+      { status: 400, headers: { ...corsHeaders, 'x-request-id': requestId } }
+    );
+  }
+  const clientMessages = rawMessages as UIMessage[];
+  const latestUserMessage = getLatestUserMessage(clientMessages);
+  if (!latestUserMessage) {
+    return NextResponse.json(
+      {
+        error: 'messages array must include a user message',
+        errorCode: 'INVALID_MESSAGES',
+        requestId,
+      },
+      { status: 400, headers: { ...corsHeaders, 'x-request-id': requestId } }
+    );
+  }
+  const step = onboardingStep(clientMessages.at(-1));
+  const anonymousStep = !signedInSession && step !== null;
+
   // E2E exemption (same triple-guard shape as the OTP rule in
   // lib/auth/rate-limit-rules.ts): these limiters are requireRedis and FAIL
   // CLOSED (success:false) when Redis is absent, and their IP key collapses to
@@ -556,7 +588,7 @@ export async function tryHandleAnonymousOnboardingChat(
   // either way, so the guard skips the check entirely. Never on production.
   const skipAnonymousChatRateLimit =
     env.E2E_TEST_MODE === '1' && env.VERCEL_ENV !== 'production';
-  if (!skipAnonymousChatRateLimit) {
+  if (!skipAnonymousChatRateLimit && !anonymousStep) {
     // `!existingSessionId` means this request minted a fresh session: the
     // visitor's first message. It draws on the durable first-touch budget
     // instead of the sustained IP/ASN pools
@@ -606,31 +638,6 @@ export async function tryHandleAnonymousOnboardingChat(
     }
   }
 
-  // --- Validate and shape the UIMessage payload ---
-  const rawMessages = (parsed.data.messages ?? []) as unknown[];
-  const messagesError = validateOnboardingMessages(rawMessages);
-  if (messagesError) {
-    return NextResponse.json(
-      {
-        error: messagesError,
-        errorCode: 'INVALID_MESSAGES',
-        requestId,
-      },
-      { status: 400, headers: { ...corsHeaders, 'x-request-id': requestId } }
-    );
-  }
-  const clientMessages = rawMessages as UIMessage[];
-  const latestUserMessage = getLatestUserMessage(clientMessages);
-  if (!latestUserMessage) {
-    return NextResponse.json(
-      {
-        error: 'messages array must include a user message',
-        errorCode: 'INVALID_MESSAGES',
-        requestId,
-      },
-      { status: 400, headers: { ...corsHeaders, 'x-request-id': requestId } }
-    );
-  }
   const clientTurnCount = clientMessages.filter(m => m.role === 'user').length;
   const accessControlled = await isWaitlistGateEnabled().catch(error => {
     // Fail closed: a settings outage must never grant anonymous instant access.
@@ -661,13 +668,14 @@ export async function tryHandleAnonymousOnboardingChat(
     conversationId = await reserveAnonymousOnboardingConversation({
       sessionId,
       latestUserMessage,
+      step,
       ownedConversationId: ownedConversation?.id,
     });
     // Customer voice: complaints and price pushback in onboarding chat reach
     // Tim by iMessage with a drafted reply (lib/customer-voice). Signed-in
     // visitors get the reply at their account email; anonymous ones are an
     // FYI with nothing to send.
-    if (isFeedbackTurn(latestUserMessage.text)) {
+    if (!step && isFeedbackTurn(latestUserMessage.text)) {
       const text = latestUserMessage.text;
       const email = signedInSession?.user.email ?? null;
       runAfterResponse(async () => {
@@ -712,9 +720,25 @@ export async function tryHandleAnonymousOnboardingChat(
   const serverToolHistory = await loadServerToolHistory(conversationId);
   // A reload or new tab sends only the newest message; the server transcript
   // is the conversation of record, so the turn never restarts at the opener.
+  const persisted = await loadPersistedTranscript(conversationId);
+  // A lost response can leave the finished turn on the server. Restore the
+  // current conversation instead of advancing the script a second time.
+  if (
+    step &&
+    persisted.some(
+      row =>
+        row.role === 'assistant' &&
+        row.clientMessageId === `assistant:${latestUserMessage.clientMessageId}`
+    )
+  ) {
+    return NextResponse.json(
+      { errorCode: 'ONBOARDING_CONTEXT_CHANGED', requestId },
+      { status: 409, headers: corsHeaders }
+    );
+  }
   const uiMessages = resumeOnboardingTranscript({
     clientMessages,
-    persisted: await loadPersistedTranscript(conversationId),
+    persisted,
     latestClientMessageId: latestUserMessage.clientMessageId,
   });
   const turnCount = uiMessages.filter(m => m.role === 'user').length;
@@ -1049,7 +1073,7 @@ export async function tryHandleAnonymousOnboardingChat(
       return await serveScriptedFallback(forcedFallbackReason);
     }
 
-    if (useScript) {
+    if (useScript || anonymousStep) {
       const routed = await routeOnboardingTurn({
         uiMessages,
         state: onboardingState,
@@ -1325,10 +1349,12 @@ async function loadPersistedTranscript(
 async function reserveAnonymousOnboardingConversation({
   sessionId,
   latestUserMessage,
+  step,
   ownedConversationId,
 }: {
   readonly sessionId: string;
   readonly latestUserMessage: LatestUserMessage;
+  readonly step: OnboardingStep | null;
   readonly ownedConversationId?: string;
 }): Promise<string> {
   const now = new Date();
@@ -1372,6 +1398,9 @@ async function reserveAnonymousOnboardingConversation({
       clientMessageId: latestUserMessage.clientMessageId,
       role: 'user',
       content: latestUserMessage.text,
+      // A user row holds only whitelisted button data. Only assistant rows
+      // are ever decoded as server tool calls.
+      ...(step ? { toolCalls: { onboardingStep: step } } : {}),
       createdAt: now,
     })
     .onConflictDoNothing({

@@ -1921,6 +1921,63 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       mockSuccessfulModelReply();
     }
 
+    it('keeps scripted choices usable on an exhausted carrier without exempting typed text', async () => {
+      vi.stubEnv('E2E_TEST_MODE', '');
+      vi.stubEnv('ONBOARDING_SYSTEM1_ENGINE', '');
+      mockRateLimitExceeded();
+      const { tryHandleAnonymousOnboardingChat } = await import(
+        '@/app/api/chat/onboarding-handler'
+      );
+      const messages = [
+        {
+          ...userMessage('Selected: Mira Quill'),
+          metadata: { spotifyArtistId: '1234567890123456789012' },
+        },
+        {
+          ...userMessage('Continue Without Spotify'),
+          metadata: {
+            onboardingEvent: 'artist_none_of_these',
+            scratchName: 'Mira Quill',
+          },
+        },
+        {
+          ...userMessage('Confirmed handle @miraquill'),
+          metadata: {
+            onboardingEvent: 'handle_confirmed',
+            handle: 'miraquill',
+          },
+        },
+      ];
+      const send = (message: unknown) =>
+        tryHandleAnonymousOnboardingChat(
+          makeRequest(
+            { mode: 'onboarding', messages: [message] },
+            'jovie_onboarding_session=valid-session.00112233-4455-6677-8899-aabbccddeeff'
+          ),
+          'req-step'
+        );
+      for (const message of messages) {
+        const result = await send(message);
+        expect(result?.status).toBe(200);
+        await result?.text();
+      }
+      expect(hoisted.checkAnonymousChatRateLimitMock).not.toHaveBeenCalled();
+      expect(hoisted.executeChatTurnMock).not.toHaveBeenCalled();
+      for (const message of messages) {
+        expect(
+          (
+            await send({
+              ...userMessage('What is the price?'),
+              metadata: message.metadata,
+            })
+          )?.status
+        ).toBe(429);
+      }
+      expect(
+        (await send(userMessage('Continue Without Spotify')))?.status
+      ).toBe(429);
+    });
+
     it('still 429s when the limiter trips and the E2E guard is off', async () => {
       stubRuntimeEnv();
       vi.stubEnv('E2E_TEST_MODE', '');

@@ -17,6 +17,11 @@ import {
   readPostKeepEnrichmentNotes,
 } from '@/lib/onboarding/post-keep-enrichment-notes';
 
+import {
+  ONBOARDING_REQUEST_MS,
+  onboardingRequest,
+} from './onboardingChatTransport.request';
+
 /**
  * Auto-claim the anonymous onboarding conversation when the visitor
  * authenticates mid-flow (JOV-2132 PR 4).
@@ -86,7 +91,7 @@ interface ClaimResponse {
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 1_500;
 /** Bound hung claim fetches so Keep card can settle to error recovery (ONB-42). */
-export const CLAIM_TIMEOUT_MS = 20_000;
+export const CLAIM_TIMEOUT_MS = ONBOARDING_REQUEST_MS;
 
 /**
  * Wait until the next paint(s) so Keep handoff can commit idle preparing
@@ -134,6 +139,7 @@ export function useOnboardingClaim(
     inflightTriggers.add(claimTrigger);
 
     let cancelled = false;
+    const controller = new AbortController();
     let retryTimerId: ReturnType<typeof setTimeout> | null = null;
     const markTriggerCompleted = () => {
       completedTriggers.add(claimTrigger);
@@ -157,13 +163,13 @@ export function useOnboardingClaim(
       let response: Response;
       try {
         const enrichment = readPostKeepEnrichmentNotes();
-        response = await fetch('/api/onboarding/claim', {
+        response = await onboardingRequest('/api/onboarding/claim', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(enrichment ? { enrichment } : {}),
           // ONB-42: hung claim must not leave forever-receipt / Linking with
           // no recovery. Abort settles to existing error Keep-card copy.
-          signal: AbortSignal.timeout(CLAIM_TIMEOUT_MS),
+          signal: controller.signal,
         });
       } catch {
         if (!cancelled) {
@@ -326,6 +332,7 @@ export function useOnboardingClaim(
 
     return () => {
       cancelled = true;
+      controller.abort();
       if (retryTimerId !== null) {
         clearTimeout(retryTimerId);
         retryTimerId = null;
