@@ -1700,7 +1700,7 @@ jobs:
 
       # Pre-promotion journey gate (JOV-5937). Grades the full range from the
       # live production SHA to this candidate. Every promotion requires the
-      # latest successful main run and both receipts from that exact build.
+      # latest main attempt and two passing receipts from that exact build.
       # Missing base SHA, range, or evidence blocks. Post-deploy smoke is separate.
       # Inspect JSON has no commit field. Keep it on disk (the builds payload
       # blows the shell limit) and bind its deployment id to build-info.

@@ -64,6 +64,18 @@ const run = (evidence, r = range({ billing: true }), extra = {}) =>
   evaluatePromotion({ range: r, evidence, now: NOW, ...extra });
 
 describe('promotion journey gate: valid evidence passes', () => {
+  it('admits the new Pro price only with both candidate receipts when live probes still see the old price', () => {
+    const priceChange = range(
+      { billing: true },
+      { paths: ['apps/web/lib/config/plan-prices.ts'] }
+    );
+    expect(run(set(), priceChange).decision).toBe('pass');
+    for (const journey of ['billing', 'auth']) {
+      expect(
+        run(set({ [journey]: { conclusion: 'failure' } }), priceChange).decision
+      ).toBe('blocked');
+    }
+  });
   it('passes with exact-candidate, fresh, executed auth+billing evidence', () => {
     expect(run(set()).decision).toBe('pass');
   });

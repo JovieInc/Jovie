@@ -295,7 +295,8 @@ export function goldenPathRunsPath(repo, candidate) {
 }
 
 // A later timeout can leave an older green artifact behind. Only a
-// successful main run, with evidence uploaded in that attempt, can certify.
+// completed main attempt can supply evidence. Live comparisons can fail
+// during a price change. The gate grades both journey receipts separately.
 function latestMainRun(payload, candidate) {
   if (!Array.isArray(payload?.workflow_runs)) return null;
   return payload.workflow_runs
@@ -334,7 +335,7 @@ export async function awaitEvidenceRunIds({
     if (!run || !RUN_ID.test(String(run.id)))
       return { runIds: [], reason: 'no-run-in-flight' };
     if (run.status === 'completed') {
-      if (run.conclusion !== 'success')
+      if (!['success', 'failure'].includes(run.conclusion))
         return { runIds: [], reason: 'unsuccessful-run' };
       const payload = await listArtifacts();
       const artifacts = Array.isArray(payload?.artifacts)

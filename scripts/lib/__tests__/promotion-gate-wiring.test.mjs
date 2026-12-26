@@ -287,7 +287,7 @@ const OLD_CLI_SHA256 =
 const CURRENT_MAIN = 'ce8fb43d5d9e89e3226ed1de5cad1bab16f4e087';
 // sha256 of scripts/promotion-gate-ci.mjs as it ships (JOV-17681 bounded build-info read).
 const CURRENT_CLI_SHA256 =
-  '190656c36b99c6f17013c0ff4a55e5a07d7c17e01b54cd3a37135b67522b2787';
+  '8caccdb8922496035f1cda3b25c79a97636e5192616a08d7451fe084c5dc032d';
 const OLD_USAGE = 'usage: promotion-gate-ci.mjs range|fetch-evidence ...';
 const OLD_CLI = readFileSync(
   join(root, 'scripts/lib/__tests__/fixtures/promotion-gate-ci.e806124.mjs'),

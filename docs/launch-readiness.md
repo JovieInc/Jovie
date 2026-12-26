@@ -8,8 +8,9 @@ Last audited: 2026-10-24. Owner of the audit: the golden-path blocking stream (l
 
 Every production promotion requires a passing staging walk (surface,
 signup-shell and claim-checkout) bound to the staging deployment. The latest
-Golden Path run on main for the exact candidate SHA must also succeed, with
-both real-auth and Stripe test receipts from that run. The controller rejects
+Golden Path attempt on main for the exact candidate SHA must supply passing
+real-auth and Stripe test receipts. Live price comparisons can fail while the
+previous price is still served. These report separately. The controller rejects
 missing, timed-out, red and bypassed evidence, including on repair releases.
 The release reporter uses the same Golden Path incident as the main run.
 

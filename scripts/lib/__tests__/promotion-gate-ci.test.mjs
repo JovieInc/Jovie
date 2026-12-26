@@ -359,6 +359,18 @@ describe('bounded wait for Golden Path evidence (JOV-16161)', () => {
     }
   );
 
+  it('fetches both receipts for grading when live price probes fail after the journeys (51893659752)', async () => {
+    const result = await awaitEvidenceRunIds({
+      candidate: CANDIDATE,
+      waitMs: 0,
+      listRuns: async () => ({
+        workflow_runs: [{ ...main, conclusion: 'failure' }],
+      }),
+      listArtifacts: async () => evidence(main.id),
+    });
+    expect(result.runIds).toEqual(['77']);
+  });
+
   it('waits while the run is in flight, then returns its evidence', async () => {
     const c = clock();
     const lists = [running, running, { workflow_runs: [main] }];
