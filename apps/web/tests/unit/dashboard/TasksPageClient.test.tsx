@@ -186,6 +186,7 @@ const mockUpdateTaskAsync = vi.fn();
 const mockMoveTask = vi.fn();
 let mockIsXlUp = true;
 let mockIs2xlUp = true;
+let mockOpenCount: number | undefined;
 let mockWaitingCount: number | undefined;
 let mockTasksData: TaskView[] = [mockTask, mockTaskTwo];
 let mockListQueryData: TaskView[] | undefined | null = null;
@@ -300,6 +301,12 @@ vi.mock('@/components/molecules/drawer/EntitySidebarShell', () => ({
 }));
 
 vi.mock('@/lib/queries/useTasksQuery', () => ({
+  useTaskStatsQuery: () => ({
+    data:
+      mockOpenCount === undefined
+        ? undefined
+        : { activeTodoCount: mockOpenCount },
+  }),
   useTasksQuery: (
     profileId: string | undefined,
     filters: unknown,
@@ -568,6 +575,7 @@ describe('TasksPageClient', () => {
     mockIsXlUp = true;
     mockIs2xlUp = true;
     mockWaitingCount = undefined;
+    mockOpenCount = undefined;
     mockTasksData = [mockTask, mockTaskTwo];
     mockListQueryData = null;
     mockListQueryIsLoading = false;
@@ -829,6 +837,75 @@ describe('TasksPageClient', () => {
     expect(mockRouterPush).toHaveBeenCalledWith(APP_ROUTES.RELEASES);
   });
 
+  it.each([0, 1, 132])('uses uncapped stats for %i open tasks', count => {
+    mockWaitingCount = 7;
+    mockOpenCount = count;
+    renderPage();
+    expect(
+      screen.getByText(`${count} Open Task${count === 1 ? '' : 's'}`)
+    ).toBeVisible();
+  });
+
+  it('keeps idle assignments separate from live work', () => {
+    mockTasksData = [{ ...mockJovieTask, agentStatus: 'idle' }];
+    renderPage();
+    expect(
+      screen.getByRole('heading', { name: 'Assigned to Jovie, 1' })
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/Jovie working|In hand|Jovie is doing/)
+    ).toBeNull();
+  });
+
+  it('counts only matching open rows under an assignee filter', () => {
+    mockOpenCount = 132;
+    mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
+    renderPage();
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /Jovie/ }));
+    expect(screen.getByText('1 Open Task')).toBeVisible();
+  });
+
+  it('shows Done once in the task properties', () => {
+    renderPage();
+    openTask(mockTask);
+    const properties = screen.getByRole('button', {
+      name: /^Change Task Status/,
+    }).parentElement!;
+    // The test menu double keeps even closed menus mounted.
+    expect(
+      within(properties)
+        .getAllByText('Done')
+        .filter(label => !label.closest('[role=menu]'))
+    ).toHaveLength(1);
+  });
+
+  it('fits a 120-character title measured at phone width without scrolling', () => {
+    mockIsXlUp = false;
+    const task = { ...mockTaskTwo, title: 'Paper skies '.repeat(10) };
+    mockTasksData = [task];
+    const height = vi
+      .spyOn(Element.prototype, 'scrollHeight', 'get')
+      .mockReturnValue(226);
+    try {
+      renderPage();
+      openTask(task);
+      expect(screen.getByLabelText('Task Title')).toHaveStyle({
+        height: '226px',
+        overflowY: 'hidden',
+      });
+    } finally {
+      height.mockRestore();
+    }
+  });
+
+  it('hides the empty list action while creating', () => {
+    mockTasksData = [];
+    renderPage();
+    fireEvent.click(screen.getAllByRole('button', { name: 'New Task' })[0]);
+    expect(screen.getByLabelText('New Task Name')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'New Task' })).toBeNull();
+  });
+
   it('says Jovie has the work instead of calling the list empty', () => {
     mockTasksData = [mockJovieTask];
     mockListQueryData = [mockJovieTask];
@@ -876,7 +953,7 @@ describe('TasksPageClient', () => {
     );
   });
 
-  it('keeps the shared count and assignee chip on a board with both assignees', () => {
+  it('counts both owners independently of the bell and assignee chip on a board with both assignees', () => {
     mockViewMode = 'board';
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
@@ -884,7 +961,7 @@ describe('TasksPageClient', () => {
     renderPage();
 
     const header = screen.getByTestId('tasks-workspace-subheader');
-    expect(within(header).getByText('1 Open Task')).toBeInTheDocument();
+    expect(within(header).getByText('2 Open Tasks')).toBeInTheDocument();
 
     expect(screen.getByTestId('tasks-board')).toHaveAttribute(
       'data-show-assignee-chip',
@@ -1083,7 +1160,7 @@ describe('TasksPageClient', () => {
     expect(getRenderedTaskIds()).toEqual(['task-2']);
     const releaseLine = screen.getByTestId('task-older-release-release-old');
     expect(releaseLine).toHaveTextContent('Paper Satellites');
-    expect(releaseLine).toHaveTextContent('2 May 2024');
+    expect(releaseLine).toHaveTextContent('May 2, 2024');
     expect(releaseLine).toHaveTextContent('2 left');
     expect(releaseLine).toHaveAttribute('aria-expanded', 'false');
 

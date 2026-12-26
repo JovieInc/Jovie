@@ -57,8 +57,18 @@ export function untouchedLaunchTaskOfReleasedMusic(): SQL {
 
 /** Every task list and count reads through this filter. */
 export function visibleTaskCondition(): SQL {
+  // Chat reserves a task id for every conversation. A missing source must
+  // still pass the filter, including rows with NULL metadata.
+  const untouchedChat = drizzleSql`(
+    (${tasks.metadata} ->> 'source') IS NOT DISTINCT FROM 'chat_conversation'
+    AND ${tasks.status} = 'todo'
+    AND ${tasks.agentStatus} = 'idle'
+    AND ${tasks.startedAt} IS NULL
+    AND ${tasks.completedAt} IS NULL
+    AND ${tasks.mutationVersion} <= 1
+  )`;
   // Older welcome chats also left searchable work records for interviews.
-  return drizzleSql`NOT ${untouchedLaunchTaskOfReleasedMusic()} AND NOT EXISTS (
+  return drizzleSql`NOT ${untouchedChat} AND NOT ${untouchedLaunchTaskOfReleasedMusic()} AND NOT EXISTS (
     SELECT 1 FROM ${chatConversations}
     WHERE ${chatConversations.id} = ${tasks.conversationId}
       AND ${chatConversations.sessionId} IS NOT NULL

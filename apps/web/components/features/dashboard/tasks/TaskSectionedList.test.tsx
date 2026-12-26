@@ -57,7 +57,10 @@ describe('TaskSectionedList', () => {
       screen.getByRole('heading', { name: 'Yours, 4' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Jovie is doing, 3' })
+      screen.getByRole('heading', { name: 'Assigned to Jovie, 1' })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Jovie is doing, 2' })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', {
@@ -68,7 +71,7 @@ describe('TaskSectionedList', () => {
 
     const lowSun = screen.getByTestId('task-older-release-release-low-sun');
     expect(lowSun).toHaveTextContent('Low Sun');
-    expect(lowSun).toHaveTextContent('14 March 2019');
+    expect(lowSun).toHaveTextContent('March 14, 2019');
     expect(lowSun).toHaveTextContent('12 left');
     expect(lowSun.lastElementChild).toHaveAttribute('aria-hidden', 'true');
     expect(lowSun.lastElementChild).toHaveClass('w-6');
@@ -94,7 +97,7 @@ describe('TaskSectionedList', () => {
       );
       expect(
         screen.getByTestId('task-older-release-release-paper-satellites')
-      ).toHaveTextContent('2 May 2024');
+      ).toHaveTextContent('May 2, 2024');
     } finally {
       process.env.TZ = tz;
     }
@@ -165,7 +168,7 @@ describe('TaskSectionedList', () => {
 
     const lowSun = screen.getByTestId('task-older-release-release-low-sun');
     expect(lowSun).toHaveTextContent('12 left');
-    expect(lowSun).not.toHaveTextContent('14 March 2019');
+    expect(lowSun).not.toHaveTextContent('March 14, 2019');
     expect(lowSun.querySelector('.w-6')).toBeNull();
     expect(screen.getByTestId('task-line-row-yours-pitch')).toHaveTextContent(
       /^Approve the pitch for First Frost$/

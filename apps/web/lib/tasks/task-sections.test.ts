@@ -30,8 +30,10 @@ describe('buildTaskSections', () => {
       'yours-set-time',
       'yours-reply',
     ]);
-    expect(sections.jovie.map(task => task.id)).toEqual([
+    expect(sections.assignedToJovie.map(task => task.id)).toEqual([
       'jovie-clip',
+    ]);
+    expect(sections.jovie.map(task => task.id)).toEqual([
       'jovie-credits',
       'jovie-tidal',
     ]);
@@ -71,6 +73,16 @@ describe('buildTaskSections', () => {
     expect(sections.olderReleases.map(group => group.releaseId)).toEqual([
       'release-old',
     ]);
+  });
+
+  it('keeps in-progress assignments live even with an idle agent', () => {
+    const task = createDemoTask({
+      id: 'mix',
+      title: 'Mix a demo',
+      assigneeKind: 'jovie',
+      status: 'in_progress',
+    });
+    expect(buildTaskSections([task], now).jovie).toEqual([task]);
   });
 
   it('never mixes an old release with this week, even for Jovie tasks', () => {
@@ -147,7 +159,7 @@ describe('filterTasksByQuery', () => {
 
 describe('task day labels', () => {
   it('shows the stored release day in every time zone', () => {
-    expect(formatReleaseDay('2024-05-02T00:00:00.000Z')).toBe('2 May 2024');
+    expect(formatReleaseDay('2024-05-02T00:00:00.000Z')).toBe('May 2, 2024');
     expect(formatReleaseDay(null)).toBeNull();
   });
 
@@ -165,10 +177,10 @@ describe('task day labels', () => {
     );
     expect(formatTaskWhen(null, now)).toBeNull();
     expect(formatTaskDay(new Date('2024-05-02T12:00:00.000Z'), now)).toBe(
-      '2 May 2024'
+      'May 2, 2024'
     );
     expect(formatTaskDay(new Date('2027-01-16T12:00:00.000Z'), now)).toBe(
-      '16 January'
+      'January 16'
     );
   });
 

@@ -19,6 +19,7 @@ export interface OlderReleaseTaskGroup {
 
 export interface TaskSections {
   readonly yours: readonly TaskView[];
+  readonly assignedToJovie: readonly TaskView[];
   readonly jovie: readonly TaskView[];
   readonly olderReleases: readonly OlderReleaseTaskGroup[];
   readonly done: readonly TaskView[];
@@ -26,6 +27,15 @@ export interface TaskSections {
 
 export function isTaskClosed(task: Readonly<Pick<TaskView, 'status'>>) {
   return task.status === 'done' || task.status === 'cancelled';
+}
+
+export function isJovieActive(
+  task: Pick<TaskView, 'assigneeKind' | 'agentStatus' | 'status'>
+) {
+  return (
+    task.assigneeKind === 'jovie' &&
+    (task.agentStatus !== 'idle' || task.status === 'in_progress')
+  );
 }
 
 function toDate(value: Date | string | null | undefined): Date | null {
@@ -78,6 +88,7 @@ export function buildTaskSections(
   now: Date = new Date()
 ): TaskSections {
   const yours: TaskView[] = [];
+  const assignedToJovie: TaskView[] = [];
   const jovie: TaskView[] = [];
   const done: TaskView[] = [];
   const olderByRelease = new Map<string, TaskView[]>();
@@ -90,7 +101,8 @@ export function buildTaskSections(
       group.push(task);
       olderByRelease.set(task.releaseId, group);
     } else if (task.assigneeKind === 'jovie') {
-      jovie.push(task);
+      if (isJovieActive(task)) jovie.push(task);
+      else assignedToJovie.push(task);
     } else {
       yours.push(task);
     }
@@ -115,6 +127,7 @@ export function buildTaskSections(
 
   return {
     yours: yours.sort(compareByDueThenBoardOrder),
+    assignedToJovie: assignedToJovie.sort(compareByDueThenBoardOrder),
     jovie: jovie.sort(compareByDueThenBoardOrder),
     olderReleases,
     done: done.sort(compareByMostRecentlyClosed),
@@ -153,6 +166,7 @@ export function flattenTaskSections(
     : sections.yours.slice(0, YOURS_VISIBLE_LIMIT);
   return [
     ...yours,
+    ...sections.assignedToJovie,
     ...sections.jovie,
     ...sections.olderReleases.flatMap(group =>
       options.openReleaseIds.has(group.releaseId) ? group.tasks : []
@@ -161,25 +175,25 @@ export function flattenTaskSections(
   ];
 }
 
-const WEEKDAY_FORMAT = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
-const DAY_MONTH_FORMAT = new Intl.DateTimeFormat('en-GB', {
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
+const DAY_MONTH_FORMAT = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'long',
 });
-const DAY_MONTH_YEAR_FORMAT = new Intl.DateTimeFormat('en-GB', {
+const DAY_MONTH_YEAR_FORMAT = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
 });
 
-const RELEASE_DAY_FORMAT = new Intl.DateTimeFormat('en-GB', {
+const RELEASE_DAY_FORMAT = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
 });
 
-/** "2 May 2024", or "16 January" within the current year. */
+/** "May 2, 2024", or "January 16" within the current year. */
 export function formatTaskDay(
   value: Date | string | null | undefined,
   now: Date = new Date()

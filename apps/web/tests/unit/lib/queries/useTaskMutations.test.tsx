@@ -341,6 +341,10 @@ describe('useTaskMutations', () => {
     await waitFor(() => {
       expect(result.current.isSuccess).toBe(true);
     });
+    expect(
+      queryClient.getQueryState(queryKeys.tasks.stats('profile-1'))
+        ?.isInvalidated
+    ).toBe(true);
   });
 
   it('updates profile-scoped detail caches optimistically', async () => {

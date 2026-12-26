@@ -210,3 +210,17 @@ describe('visibleTaskCondition', () => {
     expect(count).toBe(15);
   });
 });
+
+it('hides only untouched chat records and reveals an edit on the next read', async () => {
+  await h.client.exec(`
+    INSERT INTO tasks (id, title, metadata, agent_status)
+    VALUES ('question', 'What is next?', '{"source":"chat_conversation"}', 'idle'),
+           ('draft', 'Draft a note', '{"source":"chat_conversation"}', 'drafting');
+  `);
+  expect(await visibleIds()).toContain('draft');
+  expect(await visibleIds()).not.toContain('question');
+  await h.client.exec(
+    "UPDATE tasks SET mutation_version = 2 WHERE id = 'question'"
+  );
+  expect(await visibleIds()).toContain('question');
+});

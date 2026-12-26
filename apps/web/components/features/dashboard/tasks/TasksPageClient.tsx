@@ -84,6 +84,7 @@ import {
 import {
   useTaskBoardQuery,
   useTaskQuery,
+  useTaskStatsQuery,
   useTasksQuery,
 } from '@/lib/queries/useTasksQuery';
 import { DEFAULT_RELEASE_TASK_TEMPLATE } from '@/lib/release-tasks/default-template';
@@ -569,7 +570,7 @@ function TaskDocumentPanel({
   }, [description, descriptionHelper]);
 
   const hasRelease = Boolean(task.releaseId && task.releaseTitle);
-  const whenLabel = isTaskClosed(task) ? 'Done' : formatTaskWhen(task.dueAt);
+  const whenLabel = isTaskClosed(task) ? null : formatTaskWhen(task.dueAt);
   const agentPreview = readAgentOutputPreview(task.agentOutput);
   const primaryAction = getTaskPanelPrimaryAction(task);
 
@@ -805,13 +806,12 @@ function TaskTitleEditor({
   onChange: (value: string) => void;
 }>) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const { measuredHeight, isAtMaxHeight, containerRef, hiddenDivRef } =
-    useTextareaAutosize({
-      value,
-      minHeight: 48,
-      maxHeight: 176,
-      textareaRef,
-    });
+  const { measuredHeight, containerRef, hiddenDivRef } = useTextareaAutosize({
+    value,
+    minHeight: 48,
+    maxHeight: Number.POSITIVE_INFINITY,
+    textareaRef,
+  });
 
   return (
     <div ref={containerRef} className='relative min-w-0'>
@@ -826,7 +826,7 @@ function TaskTitleEditor({
         className='w-full resize-none rounded-md border-0 bg-transparent px-0 py-0 text-[1.75rem] font-semibold leading-[1.15] tracking-normal text-primary-token outline-none placeholder:text-[color-mix(in_oklab,var(--text-tertiary)_80%,transparent)] transition-colors duration-fast focus:outline-none! focus-visible:ring-0! focus:shadow-none! focus-visible:bg-[color-mix(in_oklab,var(--linear-border-focus)_16%,transparent)]'
         style={{
           height: measuredHeight,
-          overflowY: isAtMaxHeight ? 'auto' : 'hidden',
+          overflowY: 'hidden',
           boxShadow: 'none',
         }}
       />
@@ -837,7 +837,7 @@ function TaskTitleEditor({
           ...HIDDEN_DIV_STYLES,
           fontSize: '1.75rem',
           lineHeight: '1.15',
-          fontWeight: 620,
+          fontWeight: 600,
           letterSpacing: '0',
           padding: '0',
         }}
@@ -868,8 +868,8 @@ function TaskEmptyState({
         heading='Nothing Needs You Right Now'
         description={
           jovieTaskCount === 1
-            ? 'Jovie has 1 task in hand.'
-            : `Jovie has ${jovieTaskCount} tasks in hand.`
+            ? '1 task is assigned to Jovie.'
+            : `${jovieTaskCount} tasks are assigned to Jovie.`
         }
         className='min-h-90'
         action={{ label: 'See Jovie Tasks', onClick: onShowJovieTasks }}
@@ -1067,7 +1067,7 @@ function useTaskActions({
 
 export function TasksPageClient() {
   const router = useRouter();
-  const { selectedProfile, inboxNavigation } = useDashboardData();
+  const { selectedProfile } = useDashboardData();
   const isDesktopTaskLayout = useBreakpoint('lg');
   const [hasResolvedResponsiveLayout, setHasResolvedResponsiveLayout] =
     useState(false);
@@ -1234,7 +1234,7 @@ export function TasksPageClient() {
     }
   }, [recentTaskKey]);
 
-  const listedTasks = data?.tasks ?? boardTasks;
+  const listedTasks = isBoardMode ? boardTasks : (data?.tasks ?? boardTasks);
   // A filter change can leave the previous query's rows on screen until refetch.
   const awaitingList =
     createdTask &&
@@ -1261,8 +1261,9 @@ export function TasksPageClient() {
   const jovieTaskCount = useMemo(
     () =>
       assigneeFilter === 'human'
-        ? taskSubviewBaseTasks.filter(task => task.assigneeKind === 'jovie')
-            .length
+        ? taskSubviewBaseTasks.filter(
+            task => task.assigneeKind === 'jovie' && !isTaskClosed(task)
+          ).length
         : 0,
     [assigneeFilter, taskSubviewBaseTasks]
   );
@@ -1289,8 +1290,6 @@ export function TasksPageClient() {
       }),
     [openReleaseIds, showAllYours, showDone, taskSections]
   );
-  const openTaskCount =
-    inboxNavigation?.pendingCount ?? tasks.length - taskSections.done.length;
   const showAllYoursTasks = useCallback(() => setShowAllYours(true), []);
   const toggleDoneTasks = useCallback(
     () => setShowDone(current => !current),
@@ -1322,6 +1321,15 @@ export function TasksPageClient() {
     statusFilter !== 'all' ||
     priorityFilter !== 'all' ||
     assigneeFilter !== 'all';
+  const { data: stats } = useTaskStatsQuery(profileId);
+  const openTaskCount =
+    !hasFilters && stats
+      ? stats.activeTodoCount
+      : tasks.filter(
+          task =>
+            !isTaskClosed(task) &&
+            (statusFilter === 'all' || task.status === statusFilter)
+        ).length;
   const isResolvingProfile = !profileId;
   const hasActiveTaskData = isBoardMode
     ? boardData !== undefined
@@ -2023,16 +2031,17 @@ export function TasksPageClient() {
     );
   };
 
-  const taskEmptyState = (
-    <TaskEmptyState
-      hasFilters={hasFilters}
-      jovieTaskCount={jovieTaskCount}
-      onClearFilters={clearFilters}
-      onShowJovieTasks={showJovieTasks}
-      onOpenComposer={() => setHeaderMode('create')}
-      onOpenReleases={openReleases}
-    />
-  );
+  const taskEmptyState =
+    headerMode === 'create' ? null : (
+      <TaskEmptyState
+        hasFilters={hasFilters}
+        jovieTaskCount={jovieTaskCount}
+        onClearFilters={clearFilters}
+        onShowJovieTasks={showJovieTasks}
+        onOpenComposer={() => setHeaderMode('create')}
+        onOpenReleases={openReleases}
+      />
+    );
   const isActiveLoading =
     isResolvingProfile ||
     (isBoardMode ? isActiveBoardLoading : isActiveListLoading);

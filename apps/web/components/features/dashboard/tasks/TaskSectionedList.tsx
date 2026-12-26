@@ -6,6 +6,7 @@ import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { ShellListRowButton } from '@/components/organisms/table';
 import {
   formatReleaseDay,
+  isJovieActive,
   type OlderReleaseTaskGroup,
   type TaskSections,
   YOURS_VISIBLE_LIMIT,
@@ -40,7 +41,7 @@ const SECTION_HEADING_CLASSNAME =
 
 function variantForTask(task: TaskView): TaskLineRowVariant {
   if (task.status === 'done' || task.status === 'cancelled') return 'done';
-  return task.assigneeKind === 'jovie' ? 'jovie' : 'yours';
+  return isJovieActive(task) ? 'jovie' : 'yours';
 }
 
 function TaskRows({
@@ -223,6 +224,19 @@ export function TaskSectionedList({
         </TaskSection>
       ) : null}
 
+      {sections.assignedToJovie.length > 0 ? (
+        <TaskSection
+          title={`Assigned to Jovie, ${sections.assignedToJovie.length}`}
+          testId='task-section-assigned-to-jovie'
+        >
+          <TaskRows
+            tasks={sections.assignedToJovie}
+            variant='yours'
+            {...rowProps}
+          />
+        </TaskSection>
+      ) : null}
+
       {sections.jovie.length > 0 ? (
         <TaskSection
           title={`Jovie is doing, ${sections.jovie.length}`}
@@ -287,6 +301,7 @@ export function TaskSidebarIndexList({
   const { sections } = listProps;
   const isEmpty =
     sections.yours.length +
+      sections.assignedToJovie.length +
       sections.jovie.length +
       sections.olderReleases.length +
       sections.done.length ===
