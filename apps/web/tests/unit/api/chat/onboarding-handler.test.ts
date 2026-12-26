@@ -1,3 +1,5 @@
+// Initialize the real in-memory step counters before bot tests simulate production.
+import '@/lib/rate-limit/onboarding-step.server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   carrierScenario,
@@ -89,15 +91,6 @@ vi.mock('@/lib/db', () => ({
     insert: hoisted.dbInsertMock,
     update: hoisted.dbUpdateMock,
   },
-}));
-
-// The bot-check cases simulate production. Keep step counters local throughout.
-vi.mock(import('@/lib/redis-store'), async original => ({
-  ...(await original()),
-  selectRedisStore: () => ({
-    kind: 'memory' as const,
-    blockProductionUpstash: true,
-  }),
 }));
 
 vi.mock('@/lib/rate-limit', () => ({
