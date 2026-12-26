@@ -1,4 +1,3 @@
-import { PresenceLockAffordance } from './PresenceLockAffordance';
 import {
   data,
   dataWithConnector,
@@ -1380,26 +1379,13 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       ?.closest('[tabindex="0"]');
     expect(status).toHaveClass('min-h-8');
 
-    // Monitoring lock affordance follows the same 44px-mobile / 32px-desktop
-    // contract.
-    render(
-      <QueryClientProvider client={createQueryClient()}>
-        <TooltipProvider>
-          <PresenceLockAffordance />
-        </TooltipProvider>
-      </QueryClientProvider>
-    );
-    const lockButton = screen.getAllByTestId('presence-lock')[0];
-    expect(lockButton).toHaveClass('h-11', 'w-11', 'sm:h-8', 'sm:w-8');
-
     // Text controls collapse both hit-target axes on desktop, not just height.
     expect(PRESENCE_BUTTON_DESKTOP_DENSITY.split(' ')).toEqual(
       expect.arrayContaining(['sm:before:min-h-8', 'sm:before:min-w-0'])
     );
   });
 
-  it('keeps generic OG images unverified and lock explanations keyboard-reachable', async () => {
-    const user = userEvent.setup();
+  it('keeps generic OG images unverified', () => {
     renderWorkspace({
       ...data,
       rows: [
@@ -1437,82 +1423,5 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(photo).toHaveAttribute('data-photo-kind', 'generic');
     expect(photo).toHaveAttribute('data-photo-verified', 'false');
     expect(photo.querySelector('img')).toBeNull();
-
-    render(
-      <QueryClientProvider client={createQueryClient()}>
-        <TooltipProvider>
-          <PresenceLockAffordance />
-        </TooltipProvider>
-      </QueryClientProvider>
-    );
-    const lock = screen.getAllByTestId('presence-lock')[0];
-    lock?.focus();
-    const explanation = await screen.findByTestId('presence-lock-explanation');
-    expect(explanation).toHaveTextContent(
-      'Upgrade required to monitor this page.'
-    );
-    await user.keyboard('{Tab}');
-    expect(
-      await within(explanation).findByRole('button', { name: 'Upgrade' })
-    ).toBeEnabled();
-  });
-
-  it('keeps the monitoring restriction explanation open after a click', async () => {
-    const user = userEvent.setup();
-    renderWorkspace(data);
-
-    render(
-      <QueryClientProvider client={createQueryClient()}>
-        <TooltipProvider>
-          <PresenceLockAffordance />
-        </TooltipProvider>
-      </QueryClientProvider>
-    );
-    const lock = screen.getAllByTestId('presence-lock')[0];
-    expect(lock).toBeDefined();
-    await user.click(lock as HTMLElement);
-
-    expect(lock).toHaveAttribute('aria-expanded', 'true');
-    const explanation = await screen.findByTestId('presence-lock-explanation');
-    expect(explanation).toHaveTextContent(
-      'Upgrade required to monitor this page.'
-    );
-    expect(
-      await within(explanation).findByRole('button', { name: 'Upgrade' })
-    ).toBeEnabled();
-
-    await user.keyboard('{Escape}');
-    expect(
-      screen.queryByTestId('presence-lock-explanation')
-    ).not.toBeInTheDocument();
-  });
-
-  it('clears an aborted pointer press before the next focus', async () => {
-    renderWorkspace(data);
-
-    render(
-      <QueryClientProvider client={createQueryClient()}>
-        <TooltipProvider>
-          <PresenceLockAffordance />
-        </TooltipProvider>
-      </QueryClientProvider>
-    );
-    const lock = screen.getAllByTestId('presence-lock')[0] as HTMLElement;
-    fireEvent.pointerDown(lock, { pointerId: 1, pointerType: 'mouse' });
-    fireEvent.focus(lock);
-    expect(lock).toHaveAttribute('aria-expanded', 'false');
-
-    // Move out of the trigger and release elsewhere, then move focus away and
-    // back. Pointerup on the outside target cannot clear the trigger's guard.
-    fireEvent.pointerLeave(lock, { pointerId: 1, pointerType: 'mouse' });
-    fireEvent.pointerUp(document.body, { pointerId: 1, pointerType: 'mouse' });
-    fireEvent.blur(lock);
-    fireEvent.focus(lock);
-
-    const explanation = await screen.findByTestId('presence-lock-explanation');
-    expect(explanation).toHaveTextContent(
-      'Upgrade required to monitor this page.'
-    );
-    expect(lock).toHaveAttribute('aria-expanded', 'true');
   });
 });

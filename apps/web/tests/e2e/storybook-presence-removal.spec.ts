@@ -55,27 +55,25 @@ for (const width of [1440, 390, 320]) {
     });
     const root = page.locator('#storybook-root');
     const rows = root.getByRole('row');
-    await expect(rows).toHaveCount(3);
-    // Canonical row stays first and never offers removal.
-    await rows
+    await expect(rows).toHaveCount(2);
+    // The canonical identity is outside the removable inventory.
+    await expect(
+      root.getByRole('link', { name: 'Edit', exact: true })
+    ).toHaveAttribute('href', '/app/profile');
+    await expect(
+      root.getByRole('heading', { name: 'Fixture Artist' })
+    ).toBeVisible();
+    const menu = rows
       .nth(1)
-      .getByRole('button', { name: 'Actions for Fixture Artist' })
-      .click();
+      .getByRole('button', { name: 'Actions for Fixture Artist' });
+    await menu.focus();
+    await page.keyboard.press('Enter');
     const animation = await page
       .getByRole('menu')
       .evaluate(element => getComputedStyle(element).animationDuration);
     expect(animation.split(',').some(value => parseFloat(value) > 0)).toBe(
       true
     );
-    await expect(
-      page.getByRole('menuitem', { name: 'Remove From Jovie Profile' })
-    ).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    const menu = rows
-      .nth(2)
-      .getByRole('button', { name: 'Actions for Fixture Artist' });
-    await menu.focus();
-    await page.keyboard.press('Enter');
     await page
       .getByRole('menuitem', { name: 'Remove From Jovie Profile' })
       .click();
@@ -96,14 +94,14 @@ for (const width of [1440, 390, 320]) {
     await expect(dialog).toBeHidden();
     expect(await deletes()).toEqual([]);
     await expect(menu).toBeFocused();
-    await rows.nth(2).click({ button: 'right' });
+    await rows.nth(1).click({ button: 'right' });
     await page
       .getByRole('menuitem', { name: 'Remove From Jovie Profile' })
       .click();
     {
       await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
       await expect(menu).toBeFocused();
-      await rows.nth(2).click();
+      await rows.nth(1).click();
       await page
         .getByRole('button', { name: 'More actions', exact: true })
         .click();
@@ -124,7 +122,7 @@ for (const width of [1440, 390, 320]) {
         exact: true,
       });
       await expect(menu).toBeFocused();
-      await rows.nth(2).click();
+      await rows.nth(1).click();
       await inspectorMenu.click();
       await page
         .getByRole('menuitem', { name: 'Remove From Jovie Profile' })
@@ -145,7 +143,7 @@ for (const width of [1440, 390, 320]) {
     // All initiation paths finish at the same current row action trigger.
     await expect(menu).toBeFocused();
     // The source removal does not pretend to delete retained Identity evidence.
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(2);
     await page.screenshot({
       path: test.info().outputPath(`presence-removal-${width}.png`),
     });

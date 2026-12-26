@@ -28,7 +28,7 @@ test('uses all the table space beside the rail and keeps a large suggestion queu
     .toBeLessThanOrEqual(1);
 
   await workspace
-    .getByRole('button', { name: 'Review Suggestions (24)' })
+    .getByRole('button', { name: 'Review suggestions (24)' })
     .click();
   const queue = page.getByTestId('suggested-connections-review').locator('..');
   await expect(queue).toBeVisible();
@@ -60,11 +60,11 @@ test('uses all the table space beside the rail and keeps a large suggestion queu
     page.getByLabel('Presence details', { exact: true })
   ).toBeVisible();
 
-  await workspace.getByRole('button', { name: 'Close Suggestions' }).click();
-  await workspace.getByRole('button', { name: 'Add Profile Or Site' }).click();
+  await workspace.getByRole('button', { name: 'Close suggestions' }).click();
+  await workspace.getByRole('button', { name: 'Add profile' }).click();
   await page
     .getByRole('complementary', { name: 'Add Profile Or Site' })
-    .getByRole('button', { name: /Review Suggestions/ })
+    .getByRole('button', { name: /Review suggestions/ })
     .click();
   await expect(page.getByTestId('suggested-connections-review')).toBeFocused();
 });
@@ -78,20 +78,20 @@ test('edits the Jovie contact in place and shows a fix action for observed conta
   );
   const workspace = page.getByTestId('profiles-workspace');
   const details = page.getByRole('complementary', { name: 'Presence details' });
-  await workspace.getByRole('button', { name: 'Edit Jovie Profile' }).click();
-  await expect(details.getByRole('textbox', { name: 'Bio' })).toHaveValue(
-    'Artist and producer.'
-  );
+  await workspace.getByRole('button', { name: 'Edit Jovie profile' }).click();
   await expect(
-    details.getByRole('textbox', { name: 'Display name' })
-  ).toBeEditable();
+    details.getByRole('button', { name: /^Edit Bio:.*Artist and producer/ })
+  ).toBeEnabled();
   await expect(
-    details.getByRole('button', { name: 'Fix With Jovie' })
+    details.getByRole('button', { name: /^Edit Display Name:/ })
+  ).toBeEnabled();
+  await expect(
+    details.getByRole('button', { name: 'Fix with Jovie' })
   ).toHaveCount(0);
 
   await workspace.getByRole('row', { name: /SoundCloud/ }).click();
   await expect(
-    details.getByRole('button', { name: 'Fix With Jovie' })
+    details.getByRole('button', { name: 'Fix with Jovie' })
   ).toBeVisible();
   await expect(details.getByRole('textbox')).toHaveCount(0);
 });

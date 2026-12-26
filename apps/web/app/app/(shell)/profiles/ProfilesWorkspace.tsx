@@ -220,6 +220,8 @@ const MONITORING_LABELS = {
   unavailable: 'Unavailable',
 } as const;
 
+type ObservedIdentityField = 'display name' | 'profile photo';
+
 function ConnectionRail({
   data,
   row,
@@ -1390,6 +1392,7 @@ function ProfilesWorkspaceContent({
           row.rowType === 'surface' ? (
             <PresenceIdentityPhoto
               size='sm'
+              className={styles.profilePhoto}
               subject={row}
               artistName={artistName ?? row.label}
             />
@@ -1658,7 +1661,7 @@ function ProfilesWorkspaceContent({
               <h2
                 tabIndex={-1}
                 ref={inventoryTitleRef}
-                className='text-app font-semibold'
+                className='text-balance text-app font-semibold'
               >
                 {PROFILE_LABELS.connected}
                 {savedProfileCount ? (

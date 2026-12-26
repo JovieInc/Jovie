@@ -308,7 +308,8 @@ async function preparePresenceConnections(page, timeout) {
   );
   await fixture.waitFor({ state: 'visible', timeout });
   await fixture
-    .getByRole('heading', { name: 'Vale Orchard' })
+    .locator('h1')
+    .filter({ hasText: 'Vale Orchard' })
     .waitFor({ state: 'visible', timeout });
   const titles = fixture.locator('tbody tr td:nth-child(2) span.truncate');
   await visible(titles).waitFor({ state: 'visible', timeout });

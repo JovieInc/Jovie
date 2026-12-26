@@ -32,49 +32,40 @@ const sources = [
   {
     platform: 'soundcloud',
     kind: 'dsp',
-    handle: '@itstimwhite',
-    url: 'https://soundcloud.com/itstimwhite',
-    image: new URL(
-      '../../../assets/profile-source-review/soundcloud.jpg',
-      import.meta.url
-    ).href,
+    handle: '@valeorchard',
+    url: 'https://example.invalid/soundcloud.com/vale-orchard',
+    image: '/img/demo-artists/ivo-lindqvist/night-ferry.webp',
     status: 'available',
   },
   {
     platform: 'youtube',
     kind: 'social',
-    handle: '@timwhite',
-    url: 'https://www.youtube.com/@timwhite',
-    image: new URL(
-      '../../../assets/profile-source-review/youtube.jpg',
-      import.meta.url
-    ).href,
+    handle: '@valeorchard',
+    url: 'https://example.invalid/www.youtube.com/vale-orchard',
+    image: '/img/demo-artists/ivo-lindqvist/night-ferry.webp',
     status: 'available',
   },
   {
     platform: 'deezer',
     kind: 'dsp',
     handle: null,
-    url: 'https://www.deezer.com/artist/1672092',
-    image: new URL(
-      '../../../assets/profile-source-review/deezer.jpg',
-      import.meta.url
-    ).href,
+    url: 'https://example.invalid/www.deezer.com/vale-orchard',
+    image: '/img/demo-artists/ivo-lindqvist/night-ferry.webp',
     status: 'available',
   },
   {
     platform: 'tidal',
     kind: 'dsp',
     handle: null,
-    url: 'https://tidal.com/artist/4978855',
+    url: 'https://example.invalid/tidal.com/vale-orchard',
     image: null,
     status: 'available',
   },
   {
     platform: 'instagram',
     kind: 'social',
-    handle: '@timwhite',
-    url: 'https://instagram.com/timwhite',
+    handle: '@valeorchard',
+    url: 'https://example.invalid/instagram.com/vale-orchard',
     image: null,
     status: 'unsupported',
   },
@@ -85,7 +76,7 @@ const rows: ProfileWorkspaceSurfaceRow[] = sources.map(source => ({
   rowType: 'surface',
   kind: source.kind,
   platform: source.platform,
-  label: 'Tim White',
+  label: 'Vale Orchard',
   handle: source.handle,
   url: source.url,
   trackedUrl: null,
@@ -110,8 +101,8 @@ const rows: ProfileWorkspaceSurfaceRow[] = sources.map(source => ({
 const data: ProfilesWorkspaceData = {
   profileId: '', // No authenticated suggestion API calls in this public fixture.
   artist: {
-    name: 'Tim White',
-    username: 'tim',
+    name: 'Vale Orchard',
+    username: 'vale-orchard',
     avatarUrl: null,
     isPublic: true,
   },
@@ -188,7 +179,7 @@ function PublicSourcesFixture({
             kind: 'jovie' as const,
             platform: 'jovie',
             label: 'Jovie Profile',
-            url: 'https://jov.ie/tim',
+            url: 'https://example.invalid/vale-orchard',
             qualificationStatus: 'qualified' as const,
           },
         ],
@@ -213,13 +204,13 @@ function PublicSourcesFixture({
     sources.forEach((source, index) => {
       const identity: SourceIdentity = {
         status: source.status,
-        displayName: source.image ? 'Tim White' : null,
-        pageTitle: source.platform === 'tidal' ? 'Tim White' : null,
+        displayName: source.image ? 'Vale Orchard' : null,
+        pageTitle: source.platform === 'tidal' ? 'Vale Orchard' : null,
         sourceUrl: source.url,
         photo:
           source.platform === 'tidal'
             ? {
-                url: 'https://resources.tidal.com/images/0d033893/1532/4f1f/ba5d/9b9ec1f26cc2/750x750.jpg',
+                url: '/img/demo-artists/ivo-lindqvist/glass-coast.webp',
                 source: 'public_metadata',
                 kind: 'generic',
                 verified: false,
@@ -252,11 +243,8 @@ function PublicSourcesFixture({
               <strong className='block text-primary-token'>
                 Public source photo fixture · October 7, 2026
               </strong>
-              Browser-observed SoundCloud, YouTube and Deezer portraits. Tidal
-              is artwork; Instagram automatic inspection is unsupported. Review
-              and monitoring states are simulated; this is not account ownership
-              or production proof. Select a row to compare its source. Hover or
-              keyboard-focus a row to inspect avatar emphasis.
+              Simulated portraits, artwork and missing photos. Select a service
+              to compare its source.
             </div>
             <div className='relative flex h-160 min-w-0 overflow-hidden border border-subtle bg-surface-0'>
               <ProfilesWorkspace

@@ -47,7 +47,7 @@
   align-items: start;
   gap: 1rem;
   padding: 1.5rem 0.75rem 1rem;
-  background: linear-gradient(to bottom, var(--color-surface-1), transparent);
+  background: var(--profile-panel-gradient);
 }
 .artistPhoto {
   position: relative;
@@ -106,7 +106,7 @@
     width: 60px !important;
   }
   .identityContainer .identityStatusColumn {
-    width: 108px !important;
+    width: 136px !important;
   }
   .identityContainer .identityActionsColumn {
     width: 40px !important;
@@ -125,4 +125,10 @@
     opacity: 0;
     pointer-events: none;
   }
+}
+
+/* Keep the empty ring fully opaque in every row state. */
+.profilePhoto[data-photo-kind="missing"],
+.profilePhoto[data-photo-kind="generic"] {
+  opacity: 1;
 }

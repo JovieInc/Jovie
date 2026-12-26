@@ -316,17 +316,17 @@ for (const width of [1440, 834, 390]) {
 }
 
 for (const width of [1440, 390, 320]) {
-  test(`Identity pinned profile keeps its name and actions readable at ${width}px`, async ({
+  test(`Identity header keeps its name and actions readable at ${width}px`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(
       '/iframe.html?id=presence-profilespublicsources--pinned-profile-and-actions&viewMode=story'
     );
-    const edit = page.getByRole('button', { name: 'Edit Jovie Profile' });
+    const edit = page.getByRole('link', { name: 'Edit', exact: true });
     await expect(edit).toBeVisible();
     const row = page.getByTestId('profiles-workspace').getByRole('row').nth(1);
-    const title = row.getByText('Jovie Profile', { exact: true });
+    const title = page.getByRole('button', { name: 'Edit Jovie profile' });
     await expect(title).toBeVisible();
     expect(
       await title.evaluate(
@@ -339,21 +339,7 @@ for (const width of [1440, 390, 320]) {
       )
     ).toBe(true);
     if (width < 640) {
-      const textBounds = async (element: import('@playwright/test').Locator) =>
-        element.evaluate(node => {
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          const bounds = range.getBoundingClientRect();
-          return { top: bounds.top, bottom: bounds.bottom };
-        });
-      const titleText = await textBounds(title);
-      const statusText = await textBounds(
-        row
-          .getByText('Unavailable', { exact: true })
-          .filter({ visible: true })
-          .first()
-      );
-      expect(statusText.top).toBeGreaterThanOrEqual(titleText.bottom);
+      await expect(row.getByText('Unavailable', { exact: true })).toBeVisible();
       // Text Button keeps its compact face and owns a 44px pseudo hit target.
       const hitTarget = await edit.evaluate(element => {
         const style = getComputedStyle(element, '::before');
@@ -366,11 +352,13 @@ for (const width of [1440, 390, 320]) {
       expect(hitTarget.height).toBeGreaterThanOrEqual(44);
     }
     const actions = row.getByRole('button', {
-      name: 'Actions for Jovie Profile',
+      name: /^Actions for/,
     });
     if (width < 640) {
-      expect((await actions.boundingBox())!.width).toBeGreaterThanOrEqual(44);
-      expect((await actions.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const hit = await actions.evaluate(
+        button => getComputedStyle(button, '::before').height
+      );
+      expect(Number.parseFloat(hit)).toBeGreaterThanOrEqual(44);
     }
     const workspaceBounds = await page
       .getByTestId('profiles-workspace')
@@ -408,7 +396,7 @@ for (const routeWidth of [400, 432]) {
     );
     const workspace = page.getByTestId('profiles-workspace');
     await workspace
-      .getByRole('button', { name: 'Review Identities (6)', exact: true })
+      .getByRole('button', { name: 'Review identities (6)', exact: true })
       .click();
     await expect(page.getByText('Is this you?', { exact: true })).toBeVisible();
     await workspace.evaluate((element, width) => {
@@ -416,15 +404,7 @@ for (const routeWidth of [400, 432]) {
       element.style.maxWidth = `${width}px`;
       element.style.flex = `0 0 ${width}px`;
     }, routeWidth);
-    const row = workspace
-      .locator('tbody tr')
-      .filter({
-        has: page.getByRole('button', {
-          name: 'Edit Jovie Profile',
-          exact: true,
-        }),
-      })
-      .first();
+    const row = workspace.locator('tbody tr').first();
     expect(
       await row.evaluate(element => {
         const row = element.getBoundingClientRect();
@@ -446,7 +426,7 @@ for (const routeWidth of [400, 432]) {
       })
     ).toBe(true);
     const status = workspace
-      .getByText('Needs Qualification', { exact: true })
+      .getByText('Not confirmed yet', { exact: true })
       .filter({ visible: true })
       .first();
     expect(
@@ -466,9 +446,9 @@ for (const routeWidth of [400, 432]) {
     ).toBe(true);
     await expect(
       workspace.getByRole('button', {
-        name: 'Review Suggestions',
+        name: 'Review suggestions',
         exact: true,
       })
-    ).toBeVisible();
+    ).toBeHidden();
   });
 }

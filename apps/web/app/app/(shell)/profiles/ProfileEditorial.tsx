@@ -142,7 +142,10 @@ export function ProfileEditorial({
         ) : null}
         <div className='min-w-0'>
           {name ? (
-            <h1 className='break-words font-bold leading-tight tracking-tight'>
+            <h1
+              aria-label={name}
+              className='text-balance break-words font-bold leading-tight tracking-tight'
+            >
               {onEdit ? (
                 <button
                   type='button'
