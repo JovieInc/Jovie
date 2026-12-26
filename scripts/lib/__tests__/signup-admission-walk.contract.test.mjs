@@ -308,17 +308,17 @@ describe('manual first-customer pictures', () => {
       'handle confirmed',
       'signup otp step',
       'signed in',
-      'profile live',
       'app filled',
       'audience',
       'pricing',
       'monthly offer',
       'stripe checkout',
+      'profile live',
     ].map(title => ({ title, url: TOKEN }));
     expect(customerReport(steps, 0).passed).toBe(true);
     expect(customerReport(steps.slice(1), 0).passed).toBe(false);
     expect(customerReport(steps, 1).passed).toBe(false);
-    steps[6].title = 'page still private';
+    steps.at(-1).title = 'page still private';
     const report = customerReport([...steps, { title: EMAIL, url: CODE }], 0);
     expect(report.passed).toBe(true);
     expect(report.result).toBe('page still private');

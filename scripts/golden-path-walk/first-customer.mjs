@@ -18,14 +18,14 @@ const stops = [
   'signup otp step',
   'admission decided',
   'signed in',
-  'profile live',
-  'page still private',
   'app filled',
   'audience',
   'pricing',
   'pricing destination',
   'monthly offer',
   'stripe checkout',
+  'profile live',
+  'page still private',
 ];
 
 // The repository is public, so a stop is named from these fixed lists only.
@@ -475,8 +475,6 @@ export async function finishCustomer({
     url => url.origin === live && !['/start', '/signin'].includes(url.pathname)
   );
   await snap('signed in');
-  at('public page');
-  await guestProfile(page.viewportSize(), snap, handle, artist, publicPage);
   at('release list');
   await page.goto(live + '/app/releases', { waitUntil: 'domcontentloaded' });
   const release = page
@@ -490,4 +488,7 @@ export async function finishCustomer({
   await snap('app filled');
   await audience(page, sql, profileId, snap);
   await checkout(page, snap);
+  // Last, in its own browser: a page fault must not hide whether people can buy.
+  at('public page');
+  await guestProfile(page.viewportSize(), snap, handle, artist, publicPage);
 }
