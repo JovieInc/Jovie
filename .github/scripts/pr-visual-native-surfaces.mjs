@@ -65,6 +65,15 @@ export const nativeVisualSurfaces = {
     test: 'LoginUITests/testLoginRestingScreenOffersEveryMethod',
     attachment: 'login-rest',
   },
+  'ios-public-profile': {
+    files: [
+      'Dashboard/PublicProfileBrowserView.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    testFiles: ['apps/ios/JovieUITests/JovieUITests.swift'],
+    test: 'JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser',
+    attachment: 'public-profile-browser',
+  },
   'ios-calendar': {
     files: ['Calendar/CalendarSurfaceView.swift'],
     test: 'JovieUITests/testCalendarLaunchShowsSurface',
@@ -164,6 +173,7 @@ export function nativeVisualSurfacesForFile(file) {
     if (surface.platform === 'macos' || file.startsWith('apps/ios/Packages/'))
       return surface.files.includes(file);
     return (
+      surface.testFiles?.includes(file) ||
       surface.files.includes(iosPath) ||
       surface.files.includes(legacyFeaturePath)
     );

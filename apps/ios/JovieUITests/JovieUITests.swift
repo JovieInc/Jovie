@@ -140,27 +140,25 @@ final class JovieUITests: XCTestCase {
       app.buttons["Close Public Profile"].waitForExistence(timeout: 3),
       "Embedded public-profile browser did not open.\n\(app.debugDescription)"
     )
-    let actionsMenu = app.buttons["public-profile-browser-actions"]
-    XCTAssertTrue(
-      actionsMenu.exists,
-      "Public Profile browser must expose exactly one trailing Actions menu.\n\(app.debugDescription)"
-    )
-    actionsMenu.tap()
-    XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 3))
-    XCTAssertTrue(app.buttons["Forward"].exists)
-    XCTAssertTrue(app.buttons["Reload"].exists)
-    app.buttons["Reload"].tap()
-    // Hermetic (JOV-7763): under -ui-testing-ready the browser loads a local
-    // HTML string (no network); assert the deterministic SwiftUI ready marker
-    // the harness exposes, never the WKWebView's accessibility tree (which
-    // timed out on device — TestFlight run 38396385722).
+    let arrow = app.buttons["public-profile-browser-close"]
+    XCTAssertEqual(arrow.frame.width, 44, accuracy: 1)
+    XCTAssertEqual(arrow.frame.height, 44, accuracy: 1)
+    XCTAssertEqual(arrow.frame.minX, 20, accuracy: 1)
+    XCTAssertFalse(app.buttons["public-profile-browser-actions"].exists)
+    XCTAssertFalse(app.buttons["public-profile-browser-forward"].exists)
+    XCTAssertFalse(app.buttons["public-profile-browser-reload"].exists)
+    // Use the local ready marker because WKWebView text is unreliable in XCTest.
     XCTAssertTrue(
       app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 3),
       "Embedded public-profile content did not finish loading.\n\(app.debugDescription)"
     )
     attachScreenshot(named: "public-profile-browser", app: app)
 
-    app.buttons["Close Public Profile"].tap()
+    app.swipeUp()
+    XCTAssertEqual(arrow.frame.minX, 20, accuracy: 1)
+    attachScreenshot(named: "public-profile-scrolled", app: app)
+    app.swipeDown()
+    arrow.tap()
     XCTAssertTrue(app.buttons["Open Public Profile"].waitForExistence(timeout: 3))
   }
 
