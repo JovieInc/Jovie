@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
 import * as checkoutClaim from '@/lib/claim/checkout-claim-state.server';
 
+import * as sessions from '@/lib/stripe/checkout-sessions';
+import * as contract from '@/lib/stripe/price-contract';
+
 /**
  * Sets what checkout learns about the buyer's artist claim. The real read is
  * covered by checkout-claim-state.server.test.ts.
@@ -19,6 +22,3 @@ export function stubCheckoutClaimState(
     .spyOn(checkoutClaim, 'readCheckoutClaimState')
     .mockResolvedValue(state);
 }
-
-import * as sessions from '@/lib/stripe/checkout-sessions';
-import * as contract from '@/lib/stripe/price-contract';

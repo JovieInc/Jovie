@@ -10,6 +10,8 @@
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { createElement, useEffect } from 'react';
+import { toast } from '@/components/feedback';
 import { startCheckout } from '@/lib/billing/start-checkout';
 import { captureError } from '@/lib/error-tracking';
 import { fetchWithTimeout } from './fetch';
@@ -47,9 +49,7 @@ export interface PortalResponse {
 /**
  * Create a Stripe checkout session via POST.
  */
-async function createCheckoutSession(
-  input: CheckoutInput
-): Promise<CheckoutResponse> {
+async function createCheckoutSession(input: CheckoutInput) {
   return startCheckout({ ...input, humanConfirmed: true });
 }
 
@@ -87,7 +87,7 @@ async function createPortalSession(): Promise<PortalResponse> {
 export function useCheckoutMutation() {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: createCheckoutSession,
     retry: false,
 
@@ -105,6 +105,38 @@ export function useCheckoutMutation() {
       handleMutationError(error, 'Failed to start checkout');
     },
   });
+  const answer = mutation.data;
+  useEffect(() => {
+    if (!answer) return;
+    let notice: string | number | undefined;
+    const timer = setTimeout(() => {
+      if (document.visibilityState !== 'visible') return;
+      answer.slowRedirect();
+      notice = toast.info('Stripe is taking a while to open.', {
+        duration: Infinity,
+        description: createElement(
+          'a',
+          { href: answer.url, className: 'underline' },
+          'Continue to Stripe'
+        ),
+      });
+    }, 8000);
+    const reset = () => {
+      clearTimeout(timer);
+      if (notice !== undefined) toast.dismiss(notice);
+    };
+    const resume = (event: PageTransitionEvent) => {
+      if (event.persisted) reset();
+    };
+    globalThis.addEventListener('pagehide', reset);
+    globalThis.addEventListener('pageshow', resume);
+    return () => {
+      reset();
+      globalThis.removeEventListener('pagehide', reset);
+      globalThis.removeEventListener('pageshow', resume);
+    };
+  }, [answer]);
+  return mutation;
 }
 
 /**

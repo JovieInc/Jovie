@@ -400,7 +400,7 @@ export async function POST(request: NextRequest) {
       const priceCheck = withStripeRetry('checkoutPrice', () =>
         assertCheckoutPriceContract(
           chargedPriceId,
-          id => stripe.prices.retrieve(id, options()),
+          id => stripe.prices.retrieve(id, {}, options()),
           lockedExpectation
         )
       );

@@ -99,11 +99,12 @@ export function startCheckout(
     let pending = 0;
     const hedge = schedule(run, 4000);
     const deadline = schedule(() => fail('timeout'), 16000);
-    function finish() {
+    function finish(winner?: AbortController) {
       settled = true;
       cancel(hedge);
       cancel(deadline);
-      for (const controller of controllers) controller.abort();
+      for (const controller of controllers)
+        if (controller !== winner) controller.abort();
     }
     function fail(reason: Reason, status = 0, code?: unknown) {
       if (settled) return;
@@ -147,7 +148,7 @@ export function startCheckout(
         const data: unknown = await response.json().catch(() => null);
         if (settled) return;
         if (!validAnswer(data, origin)) return missed('bad_answer');
-        finish();
+        finish(controller);
         if (controllers.length === 2) record('recovered');
         resolve({ ...data, slowRedirect: () => record('slow_redirect') });
       } catch {

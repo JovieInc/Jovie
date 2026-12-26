@@ -72,7 +72,7 @@ async function validateExistingStripeCustomer(
   let existing: Awaited<ReturnType<typeof stripe.customers.retrieve>>;
   try {
     existing = options
-      ? await stripe.customers.retrieve(stripeCustomerId, options())
+      ? await stripe.customers.retrieve(stripeCustomerId, {}, options())
       : await stripe.customers.retrieve(stripeCustomerId);
   } catch (error) {
     if (!isStripeResourceMissingError(error)) {

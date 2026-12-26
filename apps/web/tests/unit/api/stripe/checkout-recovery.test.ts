@@ -210,3 +210,19 @@ it('accepts only signed-in, rate-limited, typed failure reports', async () => {
     })
   );
 });
+
+it.each([true, false])(
+  'bounds real retry backoff after Stripe 503 (recovers %s)',
+  async recovers => {
+    const down = Object.assign(new Error('unavailable'), { statusCode: 503 });
+    if (recovers) create.mockRejectedValueOnce(down);
+    else create.mockRejectedValue(down);
+    const response = post({ ...input, attemptId: crypto.randomUUID() });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect((await response).status).toBe(recovers ? 200 : 503);
+    expect(create).toHaveBeenCalledTimes(recovers ? 2 : 3);
+    expect(
+      new Set(create.mock.calls.map(([args]) => args.idempotencyKey)).size
+    ).toBe(1);
+  }
+);
