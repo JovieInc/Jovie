@@ -1669,6 +1669,7 @@
   "tests/unit/lib/ai/",
   "tests/unit/lib/analytics-range-clamp.test.ts",
   "tests/unit/lib/analytics/daily-profile-views.test.ts",
+  "tests/unit/lib/analytics/data-retention-subscriptions.test.ts",
   "tests/unit/lib/analytics/self-exclusion.test.ts",
   "tests/unit/lib/analytics/signup-replay-budget.test.ts",
   "tests/unit/lib/api/with-dashboard-route.test.ts",

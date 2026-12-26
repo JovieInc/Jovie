@@ -184,7 +184,10 @@ async function cleanupNotificationSubscriptions(
   cutoffDate: Date,
   dryRun: boolean
 ): Promise<number> {
-  const condition = lt(notificationSubscriptions.createdAt, cutoffDate);
+  // An active subscription survives the analytics window.
+  const { createdAt, confirmedAt, unsubscribedAt } = notificationSubscriptions;
+  const condition = drizzleSql`${lt(createdAt, cutoffDate)}
+    AND (${confirmedAt} IS NULL OR ${unsubscribedAt} IS NOT NULL)`;
   return dryRun
     ? countRows(notificationSubscriptions, condition)
     : batchDelete(notificationSubscriptions, condition);
