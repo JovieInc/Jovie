@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { Approval } from './approval';
 import { SwipeReview } from './SwipeReview';
 
@@ -95,4 +96,9 @@ describe('approval swipe', () => {
     advance(4000);
     expect(decide).not.toHaveBeenCalled();
   });
+});
+
+it('keeps an accessible decision button for touch users', async () => {
+  const { view } = setup();
+  await expectNoA11yViolations(view.container);
 });

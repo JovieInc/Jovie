@@ -25,3 +25,41 @@ export const Review: StoryObj<typeof SwipeReview> = {
     </ApprovalBar>
   ),
 };
+
+type Scenario = StoryObj<typeof SwipeReview>;
+export const Loading: Scenario = {
+  args: { ...Review.args, disabled: true, children: 'Saving decision' },
+};
+export const LongContent: Scenario = {
+  ...Review,
+  args: {
+    ...Review.args,
+    item: { ...item, name: 'North Window live at Riverside '.repeat(6) },
+  },
+};
+export const Offline: Scenario = {
+  ...Review,
+  args: {
+    ...Review.args,
+    onDecision: () => {
+      throw new Error('Offline');
+    },
+  },
+};
+export const PermissionDenied: Scenario = {
+  args: {
+    ...Review.args,
+    disabled: true,
+    children: 'Only the owner can approve',
+  },
+};
+export const RtlOverflow: Scenario = {
+  ...LongContent,
+  decorators: [
+    Story => (
+      <div dir='rtl'>
+        <Story />
+      </div>
+    ),
+  ],
+};
