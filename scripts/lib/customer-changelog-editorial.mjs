@@ -66,7 +66,13 @@ export function checkEditorialOverlay({ markdown, overlay, migrations }) {
     if (edit?.hide === true) {
       if (!edit.reason)
         errors.push(`${entryId}: a hidden entry needs a reason.`);
-      if (edit.headline || edit.lead || edit.media || edit.audience)
+      if (
+        edit.headline ||
+        edit.lead ||
+        edit.media ||
+        edit.fallback ||
+        edit.audience
+      )
         errors.push(`${entryId}: a hidden entry carries only its reason.`);
       continue;
     }
@@ -191,4 +197,38 @@ export function renderedCustomerEntries({
       };
     })
     .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Freeze pre-card receipts by identity, including backdated publications in the check. */
+export function checkChangelogPictures({
+  markdown,
+  migrations,
+  overlay,
+  legacyIds,
+  exists,
+}) {
+  const legacy = new Set(legacyIds);
+  const errors = [];
+  for (const { entryId } of publishedEntries(markdown, migrations)) {
+    const edit = overlay?.entries?.[entryId];
+    if (edit?.hide || (legacy.has(entryId) && !edit?.media && !edit?.fallback))
+      continue;
+    const image = edit?.media;
+    if (!image && edit?.fallback === 'sidebar-announcement') continue;
+    if (
+      image?.kind === 'image' &&
+      !edit.fallback &&
+      /^\/images\/changelog\/[a-z0-9][a-z0-9/_-]*\.(?:png|jpg|webp|avif)$/.test(
+        image.src
+      ) &&
+      typeof image.alt === 'string' &&
+      image.alt.trim() &&
+      exists(image.src)
+    )
+      continue;
+    errors.push(
+      `${entryId}: add an existing changelog image with alt text or set fallback to "sidebar-announcement".`
+    );
+  }
+  return errors;
 }

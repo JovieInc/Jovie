@@ -1,6 +1,6 @@
 import '../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fireEvent, fn } from 'storybook/test';
 import { DesktopUpdateControl } from '@/components/organisms/desktop-update/DesktopUpdateControl';
 import type { DesktopUpdateControlState } from '@/lib/desktop/desktop-update-control-state';
 import {
@@ -67,7 +67,7 @@ export const WhatsNew: Story = {
   ),
 };
 
-/** A long release title truncates to one line before its action. */
+/** Long copy wraps above the action. */
 export const LongContentWhatsNew: Story = {
   render: () => (
     <DockWhatsNewCard
@@ -91,8 +91,8 @@ export const Install: Story = {
 export const PartialInstallIOS: Story = {
   render: () => <DockInstallCard isIOS onInstall={fn()} onDismiss={fn()} />,
 };
-/** Every card stays one line on the sidebar surface: no fill, no border. */
-export const OneLineOnSidebarSurface: Story = {
+/** Entries without a screenshot keep the approved artwork. */
+export const FallbackArtwork: Story = {
   render: () => (
     <DockWhatsNewCard
       title='Start from an old waitlist link'
@@ -101,14 +101,39 @@ export const OneLineOnSidebarSurface: Story = {
     />
   ),
   play: async ({ canvas }) => {
-    const card = canvas.getByRole('region', { name: "What's New" });
-    const style = getComputedStyle(card);
-    await expect(style.backgroundImage).toBe('none');
-    await expect(style.borderTopWidth).toBe('0px');
-    await expect(card.getBoundingClientRect().height).toBeLessThanOrEqual(36);
+    const card = canvas.getByRole('region', { name: 'What’s new' });
+    await expect(card.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
+    );
+    await expect(card.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+      156
+    );
     await expect(
       canvas.getByRole('link', { name: /Read update/ })
     ).toHaveAttribute('href', '/changelog');
+  },
+};
+export const ErrorLoadingPicture: Story = {
+  render: () => (
+    <DockWhatsNewCard
+      title='Keep your Spotify link during setup'
+      deck='December 25, 2026'
+      picture='/images/hero/changelog-version.webp'
+      onOpen={fn()}
+      onDismiss={fn()}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole('region', { name: 'What’s new' });
+    const image = card.querySelector('img');
+    if (!image) throw new Error('Missing update picture');
+    await fireEvent.error(image);
+    await expect(card.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
+    );
+    await expect(canvas.getByRole('link')).toBeVisible();
   },
 };
 export const Stacked: Story = {

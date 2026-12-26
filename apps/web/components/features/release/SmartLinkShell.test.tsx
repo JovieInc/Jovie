@@ -5,10 +5,10 @@ import {
   PublicSurfaceShell,
   PublicSurfaceStage,
 } from '@/components/organisms/public-surface';
+import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   SMART_LINK_MENU_ICON_CLASS,
-  SMART_LINK_MENU_ITEM_CLASS,
   SmartLinkShell,
   useSmartLinkShare,
 } from './SmartLinkShell';
@@ -229,10 +229,13 @@ describe('SmartLinkShell', () => {
     expect(container.querySelector('svg.lucide-disc-3')).toBeNull();
   });
 
-  it('keeps the menu and brand mark on the fixed on-media white over the noir stage', () => {
-    expect(SMART_LINK_MENU_ITEM_CLASS).toContain('text-on-media/88');
-    expect(SMART_LINK_MENU_ITEM_CLASS).toContain('active:bg-on-media/[0.06]');
-    expect(SMART_LINK_MENU_ICON_CLASS).toContain('text-on-media/40');
+  it('uses the shared menu tokens and keeps the brand mark white over the noir stage', () => {
+    expect(PROFILE_DRAWER_MENU_ITEM_CLASS).toContain('text-primary-token');
+    expect(PROFILE_DRAWER_MENU_ITEM_CLASS).toContain(
+      'active:bg-interactive-active'
+    );
+    expect(SMART_LINK_MENU_ICON_CLASS).toContain('text-secondary-token');
+    expect(SMART_LINK_MENU_ICON_CLASS).toContain('size-5');
     render(
       <SmartLinkShell artworkUrl={null} showMenuButton={false}>
         Listen
