@@ -164,15 +164,14 @@ const modes = [
 
 for (const [mode, state] of modes) {
   test(`${mode} measures the real row boxes before certifying desktop coverage`, async () => {
-    const rowMode = 'compact';
-    const fixture = pageFixture({ rowMode });
+    const fixture = pageFixture();
     const observed = await preparePeopleCapture(
       fixture.page,
       PEOPLE_CAPTURE_ROUTES[mode]
     );
     assert.deepEqual(observed, {
       state,
-      rowMode,
+      rowMode: 'compact',
       rowHeights: [40, 40],
     });
     assert.equal(

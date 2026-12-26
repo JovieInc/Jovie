@@ -131,10 +131,7 @@ import {
   convertToCommonDropdownItems,
   TableContextMenu,
 } from '@/components/organisms/table/molecules/TableContextMenu';
-import {
-  alignment,
-  type TableRowMode,
-} from '@/components/organisms/table/table.styles';
+import { alignment } from '@/components/organisms/table/table.styles';
 import {
   isFormElement,
   isInteractiveOverlayTarget,
@@ -189,9 +186,7 @@ import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
 import { buildLibraryAddOptions, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
   LIBRARY_ACTION_CELL_CLASS,
-  LIBRARY_CATALOG_ROW_MODE,
   LIBRARY_CATALOG_SKELETON_CONFIG,
-  LIBRARY_LIST_ROW_MODE,
   LIBRARY_TABLE_MIN_WIDTH,
   LIBRARY_TABLE_SKELETON_CONFIG,
 } from './LibraryLoadingState';
@@ -1781,7 +1776,6 @@ function LibraryReleaseTable({
   columns,
   hideHeader,
   rowTestIdPrefix,
-  rowMode,
   playingPreviewId,
   onSelect,
   onCursor,
@@ -1794,7 +1788,6 @@ function LibraryReleaseTable({
   readonly columns: ColumnDef<LibraryReleaseAsset, unknown>[];
   readonly hideHeader?: boolean;
   readonly rowTestIdPrefix: 'library-release-row' | 'library-catalog-row';
-  readonly rowMode: TableRowMode;
   readonly playingPreviewId?: string | null;
   readonly onSelect: (id: string) => void;
   /** Keyboard focus moved to a row; selection (and an open inspector) follows. */
@@ -1846,7 +1839,6 @@ function LibraryReleaseTable({
       columnSnap={false}
       enableVirtualization={assets.length >= 20}
       phoneList={phone}
-      rowMode={rowMode}
       minWidth={LIBRARY_TABLE_MIN_WIDTH}
       hideHeader={hideHeader}
       className='system-b-library-table'
@@ -3836,7 +3828,6 @@ export function LibrarySurface({
                     : LIBRARY_CATALOG_SCAN_COLUMNS
                 }
                 rowTestIdPrefix='library-catalog-row'
-                rowMode={LIBRARY_CATALOG_ROW_MODE}
                 onSelect={openAsset}
                 onCursor={setSelectedId}
                 onRowToggle={handleTogglePreview}
@@ -3849,7 +3840,6 @@ export function LibrarySurface({
                 columns={LIBRARY_TABLE_COLUMNS}
                 hideHeader
                 rowTestIdPrefix='library-release-row'
-                rowMode={LIBRARY_LIST_ROW_MODE}
                 playingPreviewId={playingPreviewId}
                 onSelect={openAsset}
                 onCursor={setSelectedId}

@@ -5,10 +5,7 @@ import { columnPrioritySpecsFromDefs } from '@/components/organisms/table/column
 import { useColumnPriorityLayout } from '@/components/organisms/table/hooks/useColumnPriorityLayout';
 import { PageToolbar } from '@/components/organisms/table/molecules/PageToolbar';
 import { UnifiedTableSkeleton } from '@/components/organisms/table/organisms/UnifiedTableSkeleton';
-import {
-  alignment,
-  TABLE_CANONICAL_ROW_MODE,
-} from '@/components/organisms/table/table.styles';
+import { alignment } from '@/components/organisms/table/table.styles';
 import { WorkspacePage } from '@/components/organisms/WorkspacePage';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { SKELETON_ROW_COUNT } from '@/lib/constants/layout';
@@ -28,11 +25,8 @@ import type { LibraryReleaseAsset } from './library-data';
  */
 
 /**
- * Library list + catalog share compact 40px rows. Truncate secondary
- * lines in cells; do not fork row height for two-line content.
+ * The catalog and list inherit shared row geometry and fit the workspace.
  */
-export const LIBRARY_LIST_ROW_MODE = TABLE_CANONICAL_ROW_MODE;
-export const LIBRARY_CATALOG_ROW_MODE = TABLE_CANONICAL_ROW_MODE;
 export const LIBRARY_TABLE_MIN_WIDTH = '0';
 
 export const LIBRARY_STAGE_CHIP_KEYS = [
@@ -257,7 +251,6 @@ export function LibraryLoadingState() {
         <UnifiedTableSkeleton<LibraryReleaseAsset>
           columns={columns}
           phoneList={phone}
-          rowMode={LIBRARY_CATALOG_ROW_MODE}
           minWidth={LIBRARY_TABLE_MIN_WIDTH}
           skeletonRows={SKELETON_ROW_COUNT.TABLE}
           skeletonColumnConfig={config}
