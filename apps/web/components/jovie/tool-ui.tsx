@@ -2,7 +2,7 @@
 
 import { StatusGlyph } from '@jovie/ui/atoms/status-glyph';
 import type { OperationStatus } from '@jovie/ui/lib/utils';
-import { Lock } from 'lucide-react';
+import { Info, Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
 import {
@@ -143,15 +143,21 @@ function isLockedToolEvent(event: PersistedToolEvent): boolean {
   return event.state === 'succeeded' && isLockedToolOutput(event.output);
 }
 
+// Older transcripts may refer to Max, which is no longer sold.
+function isLegacyMax(event: PersistedToolEvent): boolean {
+  return event.output?.plan_required === 'Max';
+}
+
 function getLockedPlanRequired(event: PersistedToolEvent): string {
   const plan = event.output?.plan_required;
-  return plan === 'Max' || plan === 'Enterprise' ? plan : PRO_PLAN_DISPLAY_NAME;
+  return plan === 'Enterprise' ? plan : PRO_PLAN_DISPLAY_NAME;
 }
 
 function getToolStatusTitle(event: PersistedToolEvent): string {
   const config = getToolUiConfig(event.toolName);
 
   if (isLockedToolEvent(event)) {
+    if (isLegacyMax(event)) return `${config.label} is unavailable`;
     return `${config.label} is a ${getLockedPlanRequired(event)} feature`;
   }
 
@@ -173,6 +179,7 @@ function getToolStatusTitle(event: PersistedToolEvent): string {
 
 function getToolStatusBody(event: PersistedToolEvent): string | undefined {
   if (isLockedToolEvent(event)) {
+    if (isLegacyMax(event)) return undefined;
     const feature = getToolUiConfig(event.toolName).label;
     return `${feature} requires the ${getLockedPlanRequired(event)} plan.`;
   }
@@ -267,6 +274,7 @@ function ToolActivityRow({
   const nextStep = getToolStatusNextStep(event);
   const isError = event.state === 'failed' || event.state === 'denied';
   const isLocked = isLockedToolEvent(event);
+  const LockedIcon = isLegacyMax(event) ? Info : Lock;
   const iconState =
     status === 'succeeded'
       ? 'success'
@@ -294,7 +302,7 @@ function ToolActivityRow({
       ) : null}
       <span className='system-b-chat-activity-icon' data-state={iconState}>
         {isLocked ? (
-          <Lock aria-hidden='true' />
+          <LockedIcon aria-hidden='true' />
         ) : (
           <StatusGlyph state={status} size='sm' aria-hidden='true' />
         )}
@@ -840,7 +848,9 @@ function renderToolActivityGroups({
 
   // One upgrade prompt per message, never stacked — even when the model
   // touched multiple locked tools (GH #13304).
-  const firstLocked = events.find(isLockedToolEvent);
+  const firstLocked = events.find(
+    event => isLockedToolEvent(event) && !isLegacyMax(event)
+  );
   if (firstLocked) {
     const planRequired = getLockedPlanRequired(firstLocked);
     elements.push(

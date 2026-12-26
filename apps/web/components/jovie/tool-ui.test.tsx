@@ -229,7 +229,7 @@ describe('ToolPartsRenderer ops data cards', () => {
 });
 
 describe('ToolPartsRenderer locked tool output', () => {
-  it('renders the upgrade state through the client-safe lock contract', () => {
+  it('does not offer legacy Max from a saved tool result', () => {
     render(
       <ToolPartsRenderer
         variant='chat'
@@ -256,13 +256,11 @@ describe('ToolPartsRenderer locked tool output', () => {
       'data-tool-locked',
       'true'
     );
-    expect(screen.getByText('Album art is a Max feature')).toBeInTheDocument();
+    expect(screen.getByText('Album art is unavailable')).toBeVisible();
+    expect(screen.queryByText(/Max/)).not.toBeInTheDocument();
     expect(
-      screen.getByText('Album art requires the Max plan.')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Upgrade to Max' })
-    ).toBeInTheDocument();
+      screen.queryByTestId('chat-plan-upgrade-prompt')
+    ).not.toBeInTheDocument();
   });
 
   it('falls back to the canonical paid plan when plan_required is absent', () => {

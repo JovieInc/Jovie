@@ -81,31 +81,41 @@ describe('SettingsBillingSection', () => {
     expect(screen.queryByText(/Jovie Pro/)).not.toBeInTheDocument();
   });
 
-  it('labels an active trial as a trial with its end date, never Free', () => {
-    // Golden-path cert 2026-10-31 pm: "Jovie Pro Trial plan" carried a
-    // "Free" badge and no end date.
-    billingQueryState.data = {
-      isPro: false,
-      // The status API reports the effective plan: `free` for an unpaid trial.
-      plan: 'free',
-      hasStripeCustomer: false,
-      stripeSubscriptionId: null,
-      stale: false,
-      staleReason: null,
-      trialEndsAt: '2026-11-03T10:38:56Z',
-    };
-    vi.setSystemTime(new Date('2026-10-31T18:00:00Z'));
+  it.each([true, false])(
+    'offers plans during a trial with hasStripeCustomer=%s',
+    hasStripeCustomer => {
+      // Golden-path cert 2026-10-31 pm: "Jovie Pro Trial plan" carried a
+      // "Free" badge and no end date.
+      billingQueryState.data = {
+        isPro: false,
+        // The status API reports the effective plan: `free` for an unpaid trial.
+        plan: 'free',
+        hasStripeCustomer,
+        stripeSubscriptionId: null,
+        stale: false,
+        staleReason: null,
+        trialEndsAt: '2026-11-03T10:38:56Z',
+      };
+      vi.setSystemTime(new Date('2026-10-31T18:00:00Z'));
 
-    render(<SettingsBillingSection />);
-    vi.useRealTimers();
+      render(<SettingsBillingSection />);
+      vi.useRealTimers();
 
-    expect(screen.getByText('Jovie Pro Trial plan')).toBeInTheDocument();
-    expect(screen.getByText('Trial', { selector: 'span' })).toBeInTheDocument();
-    expect(
-      screen.queryByText('Free', { selector: 'span' })
-    ).not.toBeInTheDocument();
-    expect(screen.getByText(/Your trial ends Nov 3/)).toBeInTheDocument();
-  });
+      expect(screen.getByText('Jovie Pro Trial plan')).toBeInTheDocument();
+      expect(
+        screen.getByText('Trial', { selector: 'span' })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('Free', { selector: 'span' })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/Your trial ends Nov 3. Compare plans/)
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Compare plans' }));
+      expect(pushMock).toHaveBeenCalledWith(APP_ROUTES.BILLING);
+      expect(mutateMock).not.toHaveBeenCalled();
+    }
+  );
 
   it('shows Free once the trial has ended', () => {
     billingQueryState.data = {
@@ -222,7 +232,7 @@ describe('SettingsBillingSection', () => {
     expect(manage.closest('.px-4')).toBeNull();
   });
 
-  it('opens the billing portal for users who still have a Stripe customer record', () => {
+  it('keeps invoice access secondary for free customers', () => {
     billingQueryState.data = {
       isPro: false,
       plan: null,
@@ -234,10 +244,14 @@ describe('SettingsBillingSection', () => {
 
     render(<SettingsBillingSection />);
 
-    fireEvent.click(screen.getByRole('button', { name: /manage in stripe/i }));
-
+    const [upgrade, invoices] = screen.getAllByRole('button');
+    expect(upgrade).toHaveAccessibleName('Compare plans');
+    expect(invoices).toHaveAccessibleName('Manage in Stripe');
+    fireEvent.click(upgrade);
+    expect(pushMock).toHaveBeenCalledWith(APP_ROUTES.BILLING);
+    expect(mutateMock).not.toHaveBeenCalled();
+    fireEvent.click(invoices);
     expect(mutateMock).toHaveBeenCalledTimes(1);
-    expect(pushMock).not.toHaveBeenCalled();
   });
 
   it('routes new free users to the billing dashboard instead of the portal', () => {

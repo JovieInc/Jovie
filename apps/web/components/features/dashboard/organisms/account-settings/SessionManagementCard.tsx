@@ -328,7 +328,9 @@ export function SessionManagementCard({
                   ) : null}
                 </div>
                 <p className='mt-0.5 text-2xs text-secondary-token'>
-                  Last active {formatRelativeDate(session.updatedAt)}
+                  {isCurrent
+                    ? 'Active now'
+                    : `Last active ${formatRelativeDate(session.updatedAt)}`}
                 </p>
               </div>
 

@@ -20,6 +20,8 @@ import {
 } from '@/lib/entitlements/registry';
 import { useBillingStatusQuery, usePortalMutation } from '@/lib/queries';
 
+const MANAGE_LABEL = 'Manage in Stripe';
+
 function resolvePlanLabel(
   plan: string | null | undefined,
   isPro: boolean
@@ -33,7 +35,6 @@ function resolveBadgeLabel(ctx: {
   isStale: boolean;
   isPro: boolean;
   isTrial: boolean;
-  canOpenPortal: boolean;
 }): string {
   if (ctx.billingUnavailable) return 'Unavailable';
   if (ctx.billingLoading) return 'Syncing';
@@ -41,7 +42,6 @@ function resolveBadgeLabel(ctx: {
   if (ctx.isPro) return 'Active';
   // A trial is not the Free plan; "Trial plan · Free" read as bad data.
   if (ctx.isTrial) return 'Trial';
-  if (ctx.canOpenPortal) return 'Manageable';
   return 'Free';
 }
 
@@ -73,21 +73,18 @@ function formatTrialEnd(trialEndsAt: string | null | undefined): string | null {
 function resolveSummaryDescription(ctx: {
   billingLoading: boolean;
   billingUnavailable: boolean;
-  isPro: boolean;
+  manageSubscription: boolean;
   isTrial: boolean;
   trialEndsAt: string | null | undefined;
-  canOpenPortal: boolean;
 }): string {
   if (ctx.billingUnavailable) return "We couldn't load your plan. Try again.";
   if (ctx.billingLoading)
     return 'Checking your subscription and billing access.';
-  if (ctx.isPro)
+  if (ctx.manageSubscription)
     return 'Open Stripe to manage invoices, payment methods, and subscription details.';
   if (ctx.isTrial) {
     return trialStatusLine(formatTrialEnd(ctx.trialEndsAt));
   }
-  if (ctx.canOpenPortal)
-    return 'Open Stripe to review invoices, payment details, or reactivate your plan.';
   return 'Compare plans and upgrade when you are ready.';
 }
 
@@ -122,14 +119,20 @@ export function SettingsBillingSection() {
   const planLabel = isTrial
     ? getPlanDisplayName('trial')
     : resolvePlanLabel(billingData?.plan, isPro);
-  const canOpenPortal = hasStripeCustomer;
+  // A customer record can outlive a subscription or predate a trial.
+  const manageSubscription = isPro && hasStripeCustomer;
+  const showInvoiceAccess =
+    !billingUnavailable &&
+    !billingLoading &&
+    !isPro &&
+    !isTrial &&
+    hasStripeCustomer;
   const badgeLabel = resolveBadgeLabel({
     billingLoading,
     billingUnavailable,
     isStale,
     isPro,
     isTrial,
-    canOpenPortal,
   });
   const badgeVariant = resolveBadgeVariant({
     billingLoading,
@@ -145,16 +148,23 @@ export function SettingsBillingSection() {
   const summaryDescription = resolveSummaryDescription({
     billingLoading,
     billingUnavailable,
-    isPro,
+    manageSubscription,
     isTrial,
     trialEndsAt,
-    canOpenPortal,
   });
   const primaryActionLabel = billingUnavailable
     ? 'Retry billing'
-    : canOpenPortal
-      ? 'Manage in Stripe'
+    : manageSubscription
+      ? MANAGE_LABEL
       : 'Compare plans';
+
+  const openPortal = () => {
+    portalMutation.mutate(undefined, {
+      onSuccess: data => {
+        globalThis.location.href = data.url;
+      },
+    });
+  };
 
   const handleBilling = async () => {
     if (billingLoading || retryPending) {
@@ -171,12 +181,8 @@ export function SettingsBillingSection() {
       return;
     }
 
-    if (canOpenPortal) {
-      portalMutation.mutate(undefined, {
-        onSuccess: data => {
-          globalThis.location.href = data.url;
-        },
-      });
+    if (manageSubscription) {
+      openPortal();
     } else {
       router.push(APP_ROUTES.BILLING);
     }
@@ -186,7 +192,7 @@ export function SettingsBillingSection() {
     <SettingsPanel>
       <SettingsActionRow
         icon={
-          canOpenPortal ? (
+          manageSubscription ? (
             <CreditCard className='h-4 w-4' aria-hidden />
           ) : (
             <Sparkles className='h-4 w-4' aria-hidden />
@@ -226,34 +232,47 @@ export function SettingsBillingSection() {
           </span>
         }
         action={
-          <Button
-            onClick={handleBilling}
-            loading={
-              portalMutation.isPending ||
-              (billingLoading && !retryPending) ||
-              undefined
-            }
-            aria-disabled={retryPending || undefined}
-            aria-busy={retryPending || undefined}
-            variant='secondary'
-            size='sm'
-          >
-            <span className='grid'>
-              <span
-                aria-hidden
-                className='invisible col-start-1 row-start-1 inline-flex items-center gap-1.5'
+          <div className='flex flex-col items-start gap-1 sm:items-end'>
+            <Button
+              onClick={handleBilling}
+              loading={
+                (manageSubscription && portalMutation.isPending) ||
+                (billingLoading && !retryPending) ||
+                undefined
+              }
+              aria-disabled={retryPending || undefined}
+              aria-busy={retryPending || undefined}
+              variant='primary'
+              size='sm'
+            >
+              <span className='grid'>
+                <span
+                  aria-hidden
+                  className='invisible col-start-1 row-start-1 inline-flex items-center gap-1.5'
+                >
+                  {MANAGE_LABEL}
+                  <ArrowUpRight className='h-3.5 w-3.5' />
+                </span>
+                <span className='col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5'>
+                  {primaryActionLabel}
+                  {billingLoading || billingUnavailable ? null : (
+                    <ArrowUpRight className='h-3.5 w-3.5' aria-hidden />
+                  )}
+                </span>
+              </span>
+            </Button>
+            {showInvoiceAccess ? (
+              <Button
+                variant='ghost'
+                size='sm'
+                loading={portalMutation.isPending}
+                onClick={openPortal}
               >
-                Manage in Stripe
-                <ArrowUpRight className='h-3.5 w-3.5' />
-              </span>
-              <span className='col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5'>
-                {primaryActionLabel}
-                {billingLoading || billingUnavailable ? null : (
-                  <ArrowUpRight className='h-3.5 w-3.5' aria-hidden />
-                )}
-              </span>
-            </span>
-          </Button>
+                {MANAGE_LABEL}
+                <ArrowUpRight className='h-3.5 w-3.5' aria-hidden />
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

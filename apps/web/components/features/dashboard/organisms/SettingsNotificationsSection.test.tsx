@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SettingsNotificationsSection } from './SettingsNotificationsSection';
 
-const { dashboard, mutation, track } = vi.hoisted(() => ({
+const { dashboard, mutation } = vi.hoisted(() => ({
   dashboard: {
     selectedProfile: {
       id: 'profile-1',
@@ -14,7 +14,6 @@ const { dashboard, mutation, track } = vi.hoisted(() => ({
     updateSelectedProfileSettings: vi.fn(),
   },
   mutation: { updateNotificationsAsync: vi.fn(), isPending: false },
-  track: vi.fn(),
 }));
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
@@ -23,7 +22,6 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
 vi.mock('@/lib/queries', () => ({
   useNotificationSettingsMutation: () => mutation,
 }));
-vi.mock('@/lib/analytics', () => ({ track }));
 
 const SWITCH = { name: 'Double Opt-in Verification' };
 
@@ -45,7 +43,6 @@ beforeEach(() => {
   dashboard.updateSelectedProfileSettings.mockReset();
   mutation.updateNotificationsAsync.mockReset();
   mutation.isPending = false;
-  track.mockReset();
 });
 
 describe('SettingsNotificationsSection certificate', () => {
@@ -105,17 +102,11 @@ describe('SettingsNotificationsSection certificate', () => {
     expect(screen.getByRole('switch', SWITCH)).toBeDisabled();
   });
 
-  it('shows the Max upgrade gate instead of the switch below Growth', async () => {
-    const user = userEvent.setup();
+  it('explains email confirmation without offering an unavailable upgrade', async () => {
     const { container } = renderSection(false);
-
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-    const upgrade = screen.getByRole('link', { name: 'Upgrade to Max' });
-    await user.click(upgrade);
-    expect(track).toHaveBeenCalledWith('upgrade_nudge_clicked', {
-      feature: 'Double opt-in confirmation',
-      plan_required: 'Max',
-    });
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText(/New fans confirm their email/)).toBeVisible();
     await expectNoA11yViolations(container);
   });
 

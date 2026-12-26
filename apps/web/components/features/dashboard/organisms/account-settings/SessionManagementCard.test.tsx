@@ -18,6 +18,8 @@ import {
   SessionManagementSkeleton,
 } from './SessionManagementCard';
 
+import { formatRelativeDate } from './utils';
+
 const listSessions = vi.fn();
 const signOut = vi.fn();
 vi.mock('@/hooks/useJovieAuth', () => ({
@@ -247,6 +249,22 @@ describe('SessionManagementCard', () => {
     expect(
       screen.queryByRole('button', { name: 'Sign out other sessions' })
     ).not.toBeInTheDocument();
+  });
+
+  it('uses stored activity only for other devices', async () => {
+    listSessions.mockResolvedValue({
+      data: [otherSession, currentSession],
+      error: null,
+    });
+    render(<SessionManagementCard activeSessionId='session-current' />);
+    expect(await screen.findByText('This device')).toBeVisible();
+    expect(screen.getByText('Active now')).toBeVisible();
+    expect(screen.getAllByText(/^Last active /)).toHaveLength(1);
+    expect(
+      screen.getByText(
+        `Last active ${formatRelativeDate(otherSession.updatedAt)}`
+      )
+    ).toBeVisible();
   });
 
   it('ends a single other session after confirming', async () => {

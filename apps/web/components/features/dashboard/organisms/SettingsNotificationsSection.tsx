@@ -3,6 +3,7 @@
 import { ShieldCheck } from 'lucide-react';
 import { useEffect } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import { SettingsActionRow } from '@/components/molecules/settings/SettingsActionRow';
 import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
 import { SettingsToggleRow } from '@/components/molecules/settings/SettingsToggleRow';
 import { useOptimisticToggle } from '@/features/dashboard/hooks/useOptimisticToggle';
@@ -12,9 +13,8 @@ interface SettingsNotificationsSectionProps {
   readonly isGrowth?: boolean;
 }
 
-// ui-casing-allow: Max is a plan name
 const DOUBLE_OPT_IN_DESCRIPTION =
-  'New fans verify their email before notifications begin. This prevents spam signups and protects your deliverability. On Max, you can disable this.';
+  'New fans confirm their email before they receive notifications.';
 
 export function SettingsNotificationsSection({
   isGrowth = false,
@@ -53,7 +53,11 @@ export function SettingsNotificationsSection({
     <SettingsPanel
       id='settings-notifications'
       title='Verification'
-      description='Choose how email confirmation works before fan notifications begin.'
+      description={
+        isGrowth
+          ? 'Choose whether new fans need to confirm their email.'
+          : undefined
+      }
     >
       {isGrowth ? (
         <SettingsToggleRow
@@ -66,13 +70,10 @@ export function SettingsNotificationsSection({
           ariaLabel='Toggle double opt-in email confirmation'
         />
       ) : (
-        <SettingsToggleRow
-          gated
+        <SettingsActionRow
           icon={<ShieldCheck className='h-4 w-4' aria-hidden />}
           title='Double Opt-in Verification'
           description={DOUBLE_OPT_IN_DESCRIPTION}
-          gatePlanName='Max'
-          gateFeatureContext='Double opt-in confirmation'
         />
       )}
     </SettingsPanel>

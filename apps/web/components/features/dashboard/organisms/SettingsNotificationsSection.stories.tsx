@@ -105,14 +105,14 @@ export const ErrorSaveFailed: Story = {
   },
 };
 
-/** Permission denied: below Growth the switch is replaced by the Max gate. */
+/** Permission denied: below Growth confirmation is read-only. */
 export const PermissionDeniedBelowGrowth: Story = {
   args: { isGrowth: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole('switch')).toBeNull();
     await expect(
-      canvas.getByRole('link', { name: 'Upgrade to Max' })
+      canvas.getByText(/New fans confirm their email/)
     ).toBeVisible();
   },
 };
