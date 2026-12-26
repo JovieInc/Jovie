@@ -3,7 +3,8 @@ set -euo pipefail
 # Picture check: build main beside the change, so the two can be rendered side
 # by side. Expects the change's build in apps/web/.next/standalone and puts it
 # back there; main's build ends up in $RUNNER_TEMP/picture-before. The change
-# stays checked out afterwards. Uses the same build env as the change's build.
+# stays checked out afterwards. The workflow fetches main first, through the
+# retrying fetch. Uses the same build env as the change's build.
 # One function, so bash has read all of it before the checkout swaps this file.
 build_before() {
   BASE_SHA="$PICTURE_CHECK_BASE_SHA"
@@ -11,6 +12,7 @@ build_before() {
     echo "::error::PICTURE_CHECK_BASE_SHA must name the main commit to compare with."
     exit 1
   }
+  git cat-file -e "$BASE_SHA^{commit}"
   test -f apps/web/.next/standalone/apps/web/server.js
   HEAD_NOW="$(git rev-parse --verify 'HEAD^{commit}')"
   AFTER="$RUNNER_TEMP/picture-after"
@@ -18,7 +20,6 @@ build_before() {
   rm -rf "$AFTER" "$BEFORE"
   mv apps/web/.next/standalone "$AFTER"
 
-  git fetch --no-tags --depth=1 origin "$BASE_SHA"
   # Turbo and the LFS pull can touch tracked files; the build output is ignored.
   git checkout --force --quiet --detach "$BASE_SHA"
   pnpm install --frozen-lockfile --prefer-offline

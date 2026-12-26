@@ -9,11 +9,6 @@ import {
   test,
 } from '@playwright/test';
 import {
-  RECEIPT_PATH,
-  receiptProblems,
-  sourcesDigest,
-} from '../../../../scripts/homepage-baseline-approval.mjs';
-import {
   type Capture,
   type Defect,
   isApproved,
@@ -240,7 +235,11 @@ async function capture(
   return { defects: [...seen, ...defects], shots };
 }
 
-function readReceipt(): boolean {
+async function readReceipt(): Promise<boolean> {
+  // Playwright compiles this file to CommonJS, so an ES module loads this way.
+  const { RECEIPT_PATH, receiptProblems, sourcesDigest } = await import(
+    '../../../../scripts/homepage-baseline-approval.mjs'
+  );
   const path = resolve(REPO_ROOT, RECEIPT_PATH);
   const inChange = existsSync(path) ? readFileSync(path, 'utf8') : null;
   const main = spawnSync('git', ['show', `${BASE_SHA}:${RECEIPT_PATH}`], {
@@ -290,7 +289,7 @@ test.describe('homepage picture check', () => {
           testInfo.outputPath(`homepage-${screen.width}-${side}.png`),
           shots[0]
         );
-      const verdict = await judge(main, change, readReceipt());
+      const verdict = await judge(main, change, await readReceipt());
       const message = verdictMessage(`${screen.width}px`, verdict);
       console.log(message);
       expect(verdict.kind, message).toBe('pass');

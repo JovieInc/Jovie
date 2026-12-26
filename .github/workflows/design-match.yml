@@ -266,6 +266,18 @@ jobs:
           E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
           E2E_TEST_AUTH_PERSONA: creator-ready
           E2E_CLERK_USER_ID: user_test
+      - name: Fetch main to compare with
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          stage: fetch-picture-base
+          budget-seconds: '120'
+          token: ${{ github.token }}
+          args: |
+            fetch
+            --no-tags
+            --depth=1
+            origin
+            ${{ env.PICTURE_CHECK_BASE_SHA }}
       - name: Build main to compare with
         run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/build-picture-before.sh"
         env:
@@ -303,7 +315,7 @@ jobs:
           done
           node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
             pnpm exec playwright test tests/e2e/picture-check.spec.ts \
-            --config=playwright.config.ts --project=chromium --reporter=line,json
+            --config=playwright.config.ts --project=chromium --no-deps --reporter=line,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/homepage-visual-report.json
           BASE_URL: http://localhost:3230
