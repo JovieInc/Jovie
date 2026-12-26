@@ -292,7 +292,10 @@ describe('manual first-customer pictures', () => {
   it('accepts only a live hosted checkout URL', () => {
     const live = 'https://checkout.stripe.com/c/pay/cs_live_fixture';
     expect(isLiveCheckout(new URL(live))).toBe(true);
+    // Seen on jov.ie on 2026-12-26: a paying page the walk called a failure.
+    expect(isLiveCheckout(new URL(live.replace('/c/', '/g/')))).toBe(true);
     for (const other of [
+      live.replace('/c/', '/x/'),
       live.replace('live', 'test'),
       live.replace('.com/', '.com.example/'),
       live + '/confirm',

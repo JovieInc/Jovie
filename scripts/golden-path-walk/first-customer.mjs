@@ -389,10 +389,11 @@ async function checkout(page, snap) {
   await snap('stripe checkout');
 }
 
+// Stripe opens the same hosted page at /c/pay or /g/pay, its choice per session.
 export function isLiveCheckout(url) {
   return (
     url.origin === stripe &&
-    /^\/c\/pay\/cs_live_[A-Za-z0-9]+$/u.test(url.pathname)
+    /^\/[cg]\/pay\/cs_live_[A-Za-z0-9]+$/u.test(url.pathname)
   );
 }
 
