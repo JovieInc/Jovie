@@ -137,6 +137,24 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testFilmTogether',
     attachment: 'pr-visual-film-together',
   },
+  'ios-empty-work': {
+    files: [
+      'Library/LibrarySurfaceView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testWorkEmpty',
+    attachment: 'pr-visual-empty-work',
+  },
+  'ios-search-miss': {
+    files: [
+      'Library/LibrarySurfaceView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testSearchMiss',
+    attachment: 'pr-visual-search-miss',
+  },
   'ios-calendar': {
     files: ['Calendar/CalendarSurfaceView.swift'],
     test: 'JovieUITests/testCalendarLaunchShowsSurface',

@@ -87,6 +87,10 @@ enum LaunchFixtures {
     arguments: [String] = ProcessInfo.processInfo.arguments
   ) -> [LibraryAsset]? {
     guard !launchMode.usesLiveAuth, !arguments.contains(noCatalogArgument) else { return nil }
+    if launchMode == .uiTestingLibrary {
+      if arguments.contains("-empty-work") { return [] }
+      if arguments.contains("-search-miss") { return Array(LibraryFeed.previewAssets.prefix(1)) }
+    }
     if launchMode == .uiTestingStorefrontReleases {
       return LibraryFeed.storefrontReleaseAssets
     }

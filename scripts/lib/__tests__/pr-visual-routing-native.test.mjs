@@ -300,10 +300,12 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
+    'ios-empty-work',
     'ios-library',
     'ios-library-item',
     'ios-library-no-catalog',
     'ios-library-photos',
+    'ios-search-miss',
     'ios-shell',
   ]);
   assert.equal(result.missingCoverage, undefined);
@@ -319,6 +321,7 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'ios-empty-audience',
     'ios-empty-calendar',
     'ios-empty-inbox',
+    'ios-empty-work',
     'ios-entity-rail',
     'ios-failed-calendar',
     'ios-film-failed',
@@ -326,6 +329,7 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'ios-library-no-catalog',
     'ios-locked',
     'ios-microphone-off',
+    'ios-search-miss',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });

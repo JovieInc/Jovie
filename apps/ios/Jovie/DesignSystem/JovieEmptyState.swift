@@ -4,6 +4,7 @@ struct JovieEmptyState: View {
   enum Artwork {
     case date(dimmed: Bool)
     case microphone, lock, phones, code(String)
+    case rings, search
     case zero
     case beams
   }
@@ -24,7 +25,7 @@ struct JovieEmptyState: View {
 
   let artwork: Artwork
   let title: String
-  let detail: String
+  var detail: String? = nil
   var action: Action?
   var filled = true
   var footer: Action?
@@ -37,6 +38,24 @@ struct JovieEmptyState: View {
   @State private var top: CGFloat = 0
 
   var body: some View {
+    if case .search = artwork {
+      Text(verbatim: title)
+        .font(JovieFont.body(size: searchSize))
+        .foregroundStyle(JovieColor.textPrimary)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+        .truncationMode(.middle)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, JovieSpacing.large)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    } else {
+      illustratedContent
+    }
+  }
+
+  @ScaledMetric private var searchSize: CGFloat = 17
+
+  @ViewBuilder
+  private var illustratedContent: some View {
     let height = UIScreen.main.bounds.height
     let space = max(0, height * 0.597 - top)
     VStack(spacing: 0) {
@@ -55,10 +74,12 @@ struct JovieEmptyState: View {
         .tracking(-0.032 * titleSize)
         .foregroundStyle(JovieColor.textPrimary)
         .accessibilityAddTraits(.isHeader)
-      Text(detail)
-        .font(JovieFont.body(size: detailSize))
-        .foregroundStyle(JovieColor.textSecondary)
-        .padding(.top, 8)
+      if let detail {
+        Text(detail)
+          .font(JovieFont.body(size: detailSize))
+          .foregroundStyle(JovieColor.textSecondary)
+          .padding(.top, JovieSpacing.small)
+      }
 
       if let action {
         Button(action: action.perform) {
@@ -146,6 +167,25 @@ struct JovieEmptyState: View {
                                          startPoint: .top, endPoint: .bottom))
         .accessibilityLabel(code.map { String($0) }.joined(separator: " "))
         .offset(y: 42)
+    case .search:
+      EmptyView()
+    case .rings:
+      ZStack {
+        ForEach(0..<5, id: \.self) { index in
+          let diameter = CGFloat(244 - index * 34)
+          Circle()
+            .strokeBorder(
+              RadialGradient(
+                colors: [.clear, .white.opacity(0.19)],
+                center: .center, startRadius: diameter / 2 - 17, endRadius: diameter / 2
+              ),
+              lineWidth: 17
+            )
+            .overlay { Circle().strokeBorder(JovieColor.textPrimary.opacity(0.3), lineWidth: 1) }
+            .frame(width: diameter, height: diameter)
+            .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .center))
+        }
+      }
     case .zero:
       numeral("0")
     case .beams:

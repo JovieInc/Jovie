@@ -35,7 +35,7 @@ final class PRVisualUITests: XCTestCase {
     XCTAssertTrue(collections.isSelected)
     XCTAssertFalse(app.buttons["library-home-catalog"].exists)
     XCTAssertFalse(app.staticTexts["Midnight Drive"].exists)
-    XCTAssertTrue(app.staticTexts["No collections yet."].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Bring in your work"].waitForExistence(timeout: 5))
     capture("pr-visual-library-no-catalog", app: app)
   }
 
@@ -164,6 +164,26 @@ final class PRVisualUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Film together"].waitForExistence(timeout: 8))
     XCTAssertTrue(app.buttons["film-join"].isHittable)
     capture("pr-visual-film-together", app: app)
+  }
+
+  func testWorkEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-library", "-empty-work"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Bring in your work"].waitForExistence(timeout: 8))
+    capture("pr-visual-empty-work", app: app)
+  }
+
+  func testSearchMiss() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-library", "-search-miss"]
+    app.launch()
+    let search = app.textFields["library-search"]
+    XCTAssertTrue(search.waitForExistence(timeout: 8))
+    search.tap()
+    search.typeText("fery")
+    XCTAssertTrue(app.staticTexts["Nothing matches “fery”"].waitForExistence(timeout: 8))
+    capture("pr-visual-search-miss", app: app)
   }
 
   func testSettings() {

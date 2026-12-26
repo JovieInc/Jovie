@@ -1686,16 +1686,16 @@ final class JovieUITests: XCTestCase {
   func testLibraryEmptyLaunchShowsEmptyFilterCopy() {
     let app = launchMockApp(
       launchArgument: "-ui-testing-library-empty",
-      expectedElementDescription: "\"No assets in this filter.\""
+      expectedElementDescription: "\"Bring in your work\""
     ) {
-      $0.staticTexts["No assets in this filter."]
+      $0.staticTexts["Bring in your work"]
     }
 
     XCTAssertTrue(
       app.descendants(matching: .any)["library-surface"].exists,
       "Empty library launch did not expose library-surface.\n\(app.debugDescription)"
     )
-    XCTAssertTrue(app.staticTexts["No assets in this filter."].exists)
+    XCTAssertTrue(app.staticTexts["Bring in your work"].exists)
     XCTAssertFalse(
       app.descendants(matching: .any)["library-asset-lib-release-midnight"].exists,
       "Empty library fixture unexpectedly rendered a preview asset card.\n\(app.debugDescription)"
