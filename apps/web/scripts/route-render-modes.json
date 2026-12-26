@@ -230,7 +230,6 @@
     "/artist-notifications": "static html=146693",
     "/artist-profile": "static html=208381",
     "/artist-profiles": "static html=212991",
-    "/artist-selection": "dynamic",
     "/artists": "dynamic",
     "/auth-return": "static html=24404",
     "/auth/ios/complete": "dynamic",
