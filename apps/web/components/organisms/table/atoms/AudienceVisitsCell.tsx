@@ -17,11 +17,11 @@ export function AudienceVisitsCell({
   className,
 }: AudienceVisitsCellProps) {
   const reading = readProfileVisits(visits);
-  if (reading.state !== 'measured')
-    return <AudienceIntentBadge intentLevel={intentLevel} />;
   return (
     <div className={cn('flex items-center gap-1.5 text-app', className)}>
-      <span className='font-caption'>{visits}</span>
+      {reading.state === 'measured' && (
+        <span className='font-caption'>{reading.value}</span>
+      )}
       <AudienceIntentBadge intentLevel={intentLevel} />
     </div>
   );

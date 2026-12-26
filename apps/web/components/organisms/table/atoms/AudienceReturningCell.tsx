@@ -1,7 +1,7 @@
 'use client';
 
 import { SimpleTooltip } from '@jovie/ui';
-import { ArrowLeftRight, Sparkles, Star } from 'lucide-react';
+import { ArrowLeftRight, Star } from 'lucide-react';
 import {
   meetsVisitThreshold,
   readProfileVisits,
@@ -23,31 +23,15 @@ const RETURNING_ICON = (
 const FIRST_ICON = (
   <Star className='h-3.5 w-3.5 shrink-0 text-warning' aria-hidden='true' />
 );
-const NEW_ICON = (
-  <Sparkles className='h-3.5 w-3.5 shrink-0 text-success' aria-hidden='true' />
-);
-
 export function AudienceReturningCell({
   visits,
   className,
 }: AudienceReturningCellProps) {
   const reading = readProfileVisits(visits);
-  const isReturning = meetsVisitThreshold(reading, 'returning');
-  const isFirst = reading.state === 'measured' && reading.value === 1;
-
-  let icon: React.ReactElement;
-  let label: string;
-
-  if (isReturning) {
-    icon = RETURNING_ICON;
-    label = 'Returning';
-  } else if (isFirst) {
-    icon = FIRST_ICON;
-    label = 'First visit';
-  } else {
-    icon = NEW_ICON;
-    label = 'New';
-  }
+  if (reading.state !== 'measured') return null;
+  const returning = meetsVisitThreshold(reading, 'returning');
+  const icon = returning ? RETURNING_ICON : FIRST_ICON;
+  const label = returning ? 'Returning' : 'First visit';
 
   return (
     <SimpleTooltip content={label} side='top'>
