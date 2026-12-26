@@ -13,7 +13,6 @@ import {
   evidenceArtifactName,
   evidenceListPath,
   goldenPathRunsPath,
-  inFlightGoldenPathRuns,
   projectInspectDeployment,
   RATE_LIMIT_WAIT_MS,
   readBuildInfoOnce,
@@ -303,14 +302,24 @@ describe('bounded wait for Golden Path evidence (JOV-16161)', () => {
   const evidence = id => ({
     artifacts: [
       {
+        name: evidenceArtifactName(CANDIDATE),
         expired: false,
         created_at: '2026-11-29T08:00:00Z',
         workflow_run: { id, head_sha: CANDIDATE },
       },
     ],
   });
+  const main = {
+    id: 77,
+    head_sha: CANDIDATE,
+    head_branch: 'main',
+    event: 'push',
+    run_started_at: '2026-11-29T07:50:00Z',
+    status: 'completed',
+    conclusion: 'success',
+  };
   const running = {
-    workflow_runs: [{ id: 77, head_sha: CANDIDATE, status: 'in_progress' }],
+    workflow_runs: [{ ...main, status: 'in_progress', conclusion: null }],
   };
   const clock = () => {
     let t = 0;
@@ -324,32 +333,41 @@ describe('bounded wait for Golden Path evidence (JOV-16161)', () => {
 
   it('reads only Golden Path runs for the exact candidate', () => {
     expect(goldenPathRunsPath('JovieInc/Jovie', CANDIDATE)).toBe(
-      `repos/JovieInc/Jovie/actions/workflows/golden-path.yml/runs?head_sha=${CANDIDATE}&per_page=10`
+      `repos/JovieInc/Jovie/actions/workflows/golden-path.yml/runs?branch=main&head_sha=${CANDIDATE}&per_page=100`
     );
     expect(goldenPathRunsPath('JovieInc/Jovie', 'nope')).toBeNull();
-    expect(
-      inFlightGoldenPathRuns(
-        {
-          workflow_runs: [
-            { id: 1, head_sha: CANDIDATE, status: 'completed' },
-            { id: 2, head_sha: BASE, status: 'queued' },
-            { id: 3, head_sha: CANDIDATE, status: 'queued' },
-          ],
-        },
-        CANDIDATE
-      )
-    ).toEqual([{ id: '3', status: 'queued' }]);
   });
+
+  it.each([
+    [],
+    [{ ...main, head_sha: BASE }],
+    [{ ...main, head_branch: 'repair' }],
+    [{ ...main, conclusion: 'timed_out' }],
+    [{ ...main, conclusion: 'cancelled' }],
+    [{ ...main, run_started_at: '2026-11-29T09:00:00Z' }],
+    [main, { ...main, id: 78, conclusion: 'failure' }],
+  ])(
+    'never reuses evidence for missing or unsuccessful main attempts %j',
+    async (...runs) => {
+      const result = await awaitEvidenceRunIds({
+        candidate: CANDIDATE,
+        waitMs: 0,
+        listArtifacts: async () => evidence(77),
+        listRuns: async () => ({ workflow_runs: runs }),
+      });
+      expect(result.runIds).toEqual([]);
+    }
+  );
 
   it('waits while the run is in flight, then returns its evidence', async () => {
     const c = clock();
-    const lists = [{ artifacts: [] }, { artifacts: [] }, evidence(77)];
+    const lists = [running, running, { workflow_runs: [main] }];
     const logs = [];
     const result = await awaitEvidenceRunIds({
       candidate: CANDIDATE,
       waitMs: 900_000,
-      listArtifacts: async () => lists.shift(),
-      listRuns: async () => running,
+      listArtifacts: async () => evidence(77),
+      listRuns: async () => lists.shift(),
       ...c,
       log: m => logs.push(m),
     });
@@ -406,7 +424,7 @@ describe('bounded wait for Golden Path evidence (JOV-16161)', () => {
       log: () => {},
     });
     expect(result.reason).toBe('wait-budget-spent');
-    expect(runReads).toBe(0);
+    expect(runReads).toBe(1);
   });
 
   it('defers a spent wait-0 budget only while Golden Path is in flight', async () => {
@@ -439,7 +457,7 @@ describe('bounded wait for Golden Path evidence (JOV-16161)', () => {
       ...clock(),
       log: () => {},
     });
-    expect(idle).toEqual({ runIds: [], reason: 'wait-budget-spent' });
+    expect(idle).toEqual({ runIds: [], reason: 'no-run-in-flight' });
     expect(runReads).toBe(1);
   });
 

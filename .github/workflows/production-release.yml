@@ -35,11 +35,6 @@ on:
         required: false
         default: ''
         type: string
-      promotion_journey_override:
-        description: Optional manual recovery override receipt (JSON, jovie.promotion-recovery-override/v1) for the pre-promotion journey gate.
-        required: false
-        default: ''
-        type: string
     outputs:
       staging_eligible:
         description: Whether this generation remained exact-main through staging mutation.
@@ -1038,7 +1033,6 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           CANDIDATE_SHA: ${{ inputs.expected_sha }}
-          PROMOTION_JOURNEY_OVERRIDE: ${{ inputs.promotion_journey_override }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           REPO: ${{ github.repository }}
         run: |
@@ -1070,10 +1064,6 @@ jobs:
           fi
           args=(--range "$gate_dir/range.json" --out "$gate_dir/decision.json")
           while IFS= read -r f; do args+=(--evidence "$f"); done < <(find "$gate_dir/evidence" -name 'journey-evidence-*.json' 2>/dev/null | sort)
-          if [ -n "$PROMOTION_JOURNEY_OVERRIDE" ]; then
-            printf '%s' "$PROMOTION_JOURNEY_OVERRIDE" > "$gate_dir/override.json"
-            args+=(--override "$gate_dir/override.json")
-          fi
           if ! node "$gate_tools/scripts/promotion-journey-gate.mjs" "${args[@]}"; then
             echo "::error::Promotion blocked by the fail-fast auth/billing journey preflight (see decision above)."
             echo "failure_subtype=journey_gate_blocked" >> "$GITHUB_OUTPUT"
@@ -1709,10 +1699,8 @@ jobs:
           permission-contents: read
 
       # Pre-promotion journey gate (JOV-5937). Grades the full range from the
-      # live production SHA to this candidate; a range touching auth/billing (or
-      # unknown) needs exact-SHA Golden Path evidence from a run that really
-      # executed the journeys, or an audited manual override receipt. The
-      # evidence is keyed by the candidate SHA, so it never ages out.
+      # live production SHA to this candidate. Every promotion requires the
+      # latest successful main run and both receipts from that exact build.
       # Missing base SHA, range, or evidence blocks. Post-deploy smoke is separate.
       # Inspect JSON has no commit field. Keep it on disk (the builds payload
       # blows the shell limit) and bind its deployment id to build-info.
@@ -1757,7 +1745,6 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           CANDIDATE_SHA: ${{ inputs.expected_sha }}
-          PROMOTION_JOURNEY_OVERRIDE: ${{ inputs.promotion_journey_override }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           REPO: ${{ github.repository }}
         run: |
@@ -1782,10 +1769,6 @@ jobs:
           node "$gate_tools/scripts/promotion-gate-ci.mjs" fetch-evidence --repo "$REPO" --candidate "$CANDIDATE_SHA" --out-dir "$gate_dir/evidence" --range "$gate_dir/range.json" --wait-seconds 900
           args=(--range "$gate_dir/range.json" --out "$gate_dir/decision.json")
           while IFS= read -r f; do args+=(--evidence "$f"); done < <(find "$gate_dir/evidence" -name 'journey-evidence-*.json' 2>/dev/null | sort)
-          if [ -n "$PROMOTION_JOURNEY_OVERRIDE" ]; then
-            printf '%s' "$PROMOTION_JOURNEY_OVERRIDE" > "$gate_dir/override.json"
-            args+=(--override "$gate_dir/override.json")
-          fi
           if ! node "$gate_tools/scripts/promotion-journey-gate.mjs" "${args[@]}"; then
             echo "::error::Promotion blocked by the auth/billing journey gate (see decision above)."
             echo "failure_subtype=journey_gate_blocked" >> "$GITHUB_OUTPUT"
@@ -2842,7 +2825,19 @@ jobs:
           ref: ${{ inputs.expected_sha }}
           fetch-depth: 1
           persist-credentials: false
+      # The main producer and this fallback share a single incident label.
+      # A missing or timed-out run may never have reached its own reporter.
+      - name: Report blocked Golden Path once
+        if: ${{ needs.promote-production.outputs.failure_subtype == 'journey_gate_blocked' }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
+          GOLDEN_PATH_RESULT: failure
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MAIN_SHA: ${{ inputs.expected_sha }}
+        run: node scripts/golden-path-nightly-intake.mjs
       - name: File or resolve production-monitor-vercel-deploy
+        if: ${{ needs.promote-production.outputs.failure_subtype != 'journey_gate_blocked' }}
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

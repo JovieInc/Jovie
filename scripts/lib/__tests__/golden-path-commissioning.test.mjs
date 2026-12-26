@@ -13,16 +13,14 @@ import {
   readCommissioningPolicy,
 } from '../golden-path-commissioning.mjs';
 import { decideGate, WALK_SCHEMA } from '../golden-path-staging-gate.mjs';
-import {
-  blockingJourneyEvidenceRequired,
-  evaluatePromotion,
-} from '../promotion-journey-evidence.mjs';
+import { evaluatePromotion } from '../promotion-journey-evidence.mjs';
 import { gradeReleaseRange } from '../release-range-risk.mjs';
 import {
   acceptedBaseline,
   commissioned,
   uncommissioned,
 } from './fixtures/golden-path-commissioning.mjs';
+import { controllerAccepts as acceptsReceipt } from './fixtures/staging-receipt.mjs';
 
 const sha = 'b'.repeat(40);
 const deploymentId = 'dpl_fixture';
@@ -109,7 +107,7 @@ describe('whole-flow commissioning is explicit and monotonic', () => {
   });
 });
 
-describe('pre-MVP failures report without freezing staging or production', () => {
+describe('pre-MVP staging reports failures and production blocks them', () => {
   it('admits the failed same-SHA unfinished checkout and keeps its red outcome', () => {
     const decision = decideGate({
       sha,
@@ -163,11 +161,11 @@ describe('pre-MVP failures report without freezing staging or production', () =>
     ).toBe('blocked');
   });
 
-  it('reports missing/red combined journey evidence without waiting for a blocking result', () => {
+  it('blocks a release with missing journey evidence before product acceptance', () => {
     const result = evaluatePromotion({ range, commissioning: uncommissioned });
     expect(result).toMatchObject({
-      decision: 'uncommissioned',
-      required: false,
+      decision: 'blocked',
+      required: true,
       qualificationState: 'uncommissioned',
     });
     expect(result.perJourney).toEqual({
@@ -175,8 +173,6 @@ describe('pre-MVP failures report without freezing staging or production', () =>
       billing: ['no evidence'],
     });
     expect(result.reasons).toHaveLength(2);
-    expect(blockingJourneyEvidenceRequired(range, uncommissioned)).toBe(false);
-    expect(blockingJourneyEvidenceRequired(range, commissioned)).toBe(true);
   });
 
   it('does not waive exact production release identity', () => {
@@ -333,41 +329,13 @@ function recordWalk(raw, exitCode = '1') {
   }
 }
 
-function controllerAccepts(receipt, policy = uncommissioned) {
-  const controller = /** @type {any} */ (
-    yamlLoad(source('.github/workflows/production-controller.yml'))
+const controllerAccepts = receipt =>
+  acceptsReceipt(
+    yamlLoad(source('.github/workflows/production-controller.yml')),
+    receipt,
+    sha,
+    deploymentId
   );
-  const script = controller.jobs['authorize-production'].steps.find(
-    step => step.id === 'authorize'
-  ).run;
-  const start = script.indexOf('jq -e --arg sha "$staging_receipt_sha"');
-  const firstQuote = script.indexOf("'", start);
-  const lastQuote = script.indexOf(
-    '\' "$staging_receipt_dir/staging-deployment-receipt.json"',
-    firstQuote
-  );
-  const query = script.slice(firstQuote + 1, lastQuote);
-  expect(start).toBeGreaterThan(0);
-  expect(lastQuote).toBeGreaterThan(firstQuote);
-  const result = spawnSync(
-    'jq',
-    [
-      '-e',
-      '--arg',
-      'sha',
-      sha,
-      '--arg',
-      'deployment',
-      deploymentId,
-      '--argjson',
-      'uncommissionedAllowed',
-      String(qualificationIsUncommissioned(policy)),
-      query,
-    ],
-    { input: JSON.stringify(receipt), encoding: 'utf8' }
-  );
-  return result.status === 0;
-}
 
 function stagingReceipt(walk) {
   const decision = decideGate({
@@ -402,7 +370,7 @@ function stagingReceipt(walk) {
 }
 
 describe('actual raw receipt producer to production authorization consumer', () => {
-  it('preserves a real failed walk and unavailable fixture as separate admitted outcomes', () => {
+  it('blocks failed and unavailable walks even when staging admitted them', () => {
     const unavailable = {
       ...failed,
       state: 'unavailable',
@@ -410,9 +378,41 @@ describe('actual raw receipt producer to production authorization consumer', () 
     };
     expect(recordWalk(failed).state).toBe('failed');
     expect(recordWalk(unavailable, '0').state).toBe('unavailable');
-    expect(controllerAccepts(stagingReceipt(failed))).toBe(true);
-    expect(controllerAccepts(stagingReceipt(unavailable))).toBe(true);
-    expect(controllerAccepts(stagingReceipt(failed), commissioned)).toBe(false);
+    expect(controllerAccepts(stagingReceipt(failed))).toBe(false);
+    expect(controllerAccepts(stagingReceipt(unavailable))).toBe(false);
+  });
+
+  it('requires both steps and a measured pass for the same staging deployment', () => {
+    const green = stagingReceipt({
+      ...failed,
+      state: 'passed',
+      failingStep: '',
+      steps: ['surface', 'signup-shell', 'claim-checkout'],
+    });
+    expect(controllerAccepts(green)).toBe(true);
+    expect(
+      controllerAccepts(
+        stagingReceipt({
+          ...failed,
+          failingStep: 'signup-shell',
+          steps: ['surface'],
+        })
+      )
+    ).toBe(false);
+    for (const change of [
+      { decision: 'bypass', repairIssue: 'JOV-17814' },
+      { walkState: 'unavailable' },
+      { walkState: 'failed' },
+      { deploymentId: 'dpl_other' },
+      { failingStep: 'claim-checkout' },
+      { surface: 'unknown' },
+    ])
+      expect(
+        controllerAccepts({
+          ...green,
+          goldenPath: { ...green.goldenPath, ...change },
+        })
+      ).toBe(false);
   });
 
   it('rejects skipped, missing, forged and output-injecting walk fields', () => {

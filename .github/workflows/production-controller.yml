@@ -827,13 +827,8 @@ jobs:
               mkdir -p "$staging_receipt_dir"
               gh api "repos/$REPOSITORY/actions/artifacts/$staging_artifact_id/zip" > "$staging_receipt_dir/receipt.zip"
               unzip -q "$staging_receipt_dir/receipt.zip" -d "$staging_receipt_dir"
-              # The receipt cannot declare its own exemption: read the trusted
-              # workflow revision's commissioning policy at this consumer too.
-              uncommissioned_allowed="$(node --input-type=module -e '
-                import { readCommissioningPolicy, qualificationIsUncommissioned } from "./.rate-limit-hold/scripts/lib/golden-path-commissioning.mjs";
-                process.stdout.write(JSON.stringify(qualificationIsUncommissioned(readCommissioningPolicy())));
-              ')"
-              jq -e --arg sha "$staging_receipt_sha" --arg deployment "$staging_deployment_id" --argjson uncommissionedAllowed "$uncommissioned_allowed" '
+              # Staging can report an unfinished walk. Promotion requires its actual pass.
+              jq -e --arg sha "$staging_receipt_sha" --arg deployment "$staging_deployment_id" '
                 .schema == "jovie-staging-deployment/v1" and
                 .terminal == true and
                 (.state == "current" or .state == "superseded_after_mutation") and
@@ -846,16 +841,14 @@ jobs:
                 .exactIdentity == "passed" and
                 .routeSmoke == "passed" and
                 .goldenPath.sha == $sha and
-                (.goldenPath.decision == "pass" or
-                  ($uncommissionedAllowed and .goldenPath.decision == "uncommissioned" and
-                    .goldenPath.qualification == "golden-path-end-to-end" and .goldenPath.qualificationState == "uncommissioned" and
-                    (.goldenPath.walkState == "failed" or (.goldenPath.walkState == "unavailable" and (.goldenPath.unavailableReason | type == "string" and test("^[a-z][a-z0-9-]+$")))) and
-                    .goldenPath.surface == "passed" and .goldenPath.deploymentId == .deploymentId and
-                    (.goldenPath.failingStep | IN("signup-shell", "claim-checkout"))) or
-                  (.goldenPath.decision == "bypass" and
-                    (.goldenPath.repairIssue | type == "string" and test("^JOV-[1-9][0-9]*$"))))
+                .goldenPath.decision == "pass" and
+                .goldenPath.qualification == "golden-path-end-to-end" and
+                .goldenPath.walkState == "passed" and
+                .goldenPath.surface == "passed" and
+                .goldenPath.deploymentId == .deploymentId and
+                .goldenPath.failingStep == "" and .goldenPath.unavailableReason == ""
               ' "$staging_receipt_dir/staging-deployment-receipt.json" >/dev/null || {
-                echo "::error::Exact staging receipt is missing or ambiguous. Next: rerun Staging Controller for $staging_receipt_sha. Proof: artifact $staging_artifact_id."
+                echo "::error::Golden Path needs a passing signup-shell and claim-checkout on $staging_receipt_sha. Inspect the staging walk and rerun after recovery or merge a tested repair. Proof: artifact $staging_artifact_id."
                 exit 1
               }
               echo "staging_verified=true" >> "$GITHUB_OUTPUT"
