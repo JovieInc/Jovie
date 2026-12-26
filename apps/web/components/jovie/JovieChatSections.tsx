@@ -3,6 +3,7 @@
 import { Button } from '@jovie/ui';
 import type { VirtualItem } from '@tanstack/react-virtual';
 import { memo, type ReactNode, type RefCallback } from 'react';
+import { ApprovalSlot } from '@/components/jovie/approval/ApprovalSlot';
 import { PageComposerHost } from '@/components/organisms/o-presence/PageComposerHost';
 import { useDesktopChatWorkState } from '@/lib/desktop/chat-work-state';
 import { composerPlaceholderForChatMode } from './chat-composer-copy';
@@ -182,11 +183,13 @@ export function ChatComposerSurface({
       <PageComposerHost
         replyPending={chatInputProps.isLoading || chatInputProps.isSubmitting}
       >
-        <ChatInput
-          {...chatInputProps}
-          placeholder={composerPlaceholderForChatMode(chatMode)}
-          variant={showThreadView ? 'compact' : 'hero'}
-        />
+        <ApprovalSlot disabled={chatMode === 'ov'}>
+          <ChatInput
+            {...chatInputProps}
+            placeholder={composerPlaceholderForChatMode(chatMode)}
+            variant={showThreadView ? 'compact' : 'hero'}
+          />
+        </ApprovalSlot>
       </PageComposerHost>
     </div>
   );

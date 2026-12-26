@@ -644,7 +644,8 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
                 kind: 'action' as const,
                 action: {
                   id: 'attach-files',
-                  label: 'Attach Files',
+                  // eslint-disable-next-line @jovie/canonical-ui-label-casing -- JOV-16959 uses sentence case throughout Ask Jovie.
+                  label: 'Add files',
                   description: 'Drop or browse',
                   icon: Paperclip,
                   onSelect: () => {
@@ -1422,7 +1423,9 @@ function InputRow({
           )}
         >
           <div className='flex min-w-0 items-center gap-2'>
-            {useHeroPill ? null : <ChatInputLeadingSlot placement='field' />}
+            {useHeroPill || attachButton ? null : (
+              <ChatInputLeadingSlot placement='field' />
+            )}
             {useHeroPill ? null : attachButton}
           </div>
 

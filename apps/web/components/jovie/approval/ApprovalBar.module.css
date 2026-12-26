@@ -1,0 +1,150 @@
+.bar {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.5rem;
+  border: 1px solid rgb(255 255 255 / 7%);
+  border-radius: 9999px;
+  background: #1a1b1e;
+  color: white;
+  padding: 5px 8px;
+  gap: 4px;
+}
+.bar button {
+  flex: none;
+  border-radius: 9999px;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  height: 2.5rem;
+  padding-inline: 0.625rem;
+}
+.bar button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.bar .ask {
+  width: 2.5rem;
+  padding: 0;
+}
+.bar .yes {
+  background: white;
+  color: #1a1b1e;
+  min-width: 5.25rem;
+}
+.copy {
+  flex: 1;
+  min-width: 0;
+}
+.title,
+.detail {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.detail {
+  font-size: 0.78125rem;
+  line-height: 1.125rem;
+  color: rgb(255 255 255 / 65%);
+}
+.slot {
+  position: relative;
+  width: 100%;
+}
+.outgoing,
+.fold {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 9999px;
+}
+.fold {
+  display: grid;
+  place-items: center;
+  background: #1a1b1e;
+  color: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar > button,
+  .copy {
+    animation: rise var(--duration-cinematic) var(--ease-drawer);
+  }
+  .outgoing {
+    animation: leave var(--duration-slow) var(--ease-drawer) both;
+  }
+  .opening {
+    animation: reveal calc(2 * var(--duration-cinematic)) var(--ease-drawer)
+      both;
+  }
+  .fold {
+    animation: compact calc(2 * var(--duration-cinematic)) var(--ease-drawer)
+      both;
+  }
+  .fold > span {
+    animation: turn calc(2 * var(--duration-cinematic)) var(--ease-drawer) both;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@keyframes leave {
+  to {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+}
+@keyframes compact {
+  0%,
+  100% {
+    clip-path: inset(0 round 999px);
+  }
+  35%,
+  60% {
+    clip-path: inset(0 calc(50% - 1.75rem) round 999px);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes turn {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+    transform: rotate(0);
+  }
+  69% {
+    opacity: 1;
+    transform: rotate(-360deg);
+  }
+  100% {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes reveal {
+  0%,
+  60% {
+    clip-path: inset(0 calc(50% - 1.75rem) round 999px);
+    opacity: 0;
+  }
+  100% {
+    clip-path: inset(0 round 999px);
+    opacity: 1;
+  }
+}

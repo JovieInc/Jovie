@@ -1,0 +1,111 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { ApprovalBar } from './ApprovalBar';
+import { type Approval } from './approval';
+
+const first: Approval = {
+  kind: 'task',
+  version: 1,
+  id: 'first',
+  name: 'North Window',
+  detail: 'Ready for January 15',
+  deadline: 1,
+};
+
+function setup(items: Approval[], save = vi.fn().mockResolvedValue(undefined)) {
+  function Harness() {
+    const [queue, setQueue] = useState(items);
+    return (
+      <ApprovalBar
+        items={queue}
+        onDecision={async (item, choice, reason) => {
+          await save(item, choice, reason);
+          setQueue(rows => rows.filter(row => row.id !== item.id));
+        }}
+      >
+        <input aria-label='Ask' />
+      </ApprovalBar>
+    );
+  }
+  render(<Harness />);
+  return userEvent.setup();
+}
+
+describe('Approval takeover', () => {
+  it('holds until the last decision, earliest first, with no dismissal', async () => {
+    const user = setup([
+      { ...first, id: 'last', name: 'Last', deadline: undefined },
+      { ...first, id: 'middle', name: 'Middle', deadline: 2, show: true },
+      first,
+    ]);
+    expect(screen.getByText(/^1 of 3/)).toBeVisible();
+    expect(screen.getAllByRole('button')).toHaveLength(3);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await user.click(
+      screen.getByRole('button', { name: 'Approve North Window' })
+    );
+    expect(screen.getByText(/^1 of 2/)).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Confirm Middle' })
+    ).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Reject Middle' }));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Approve Last' }));
+    expect(screen.getByRole('textbox')).toBeVisible();
+  });
+  it('borrows the slot for one question without consuming the approval', async () => {
+    const user = setup([first]);
+    await user.click(screen.getByRole('button', { name: 'Ask Jovie' }));
+    expect(screen.getByRole('textbox')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.getByText(first.name)).toBeVisible();
+  });
+  it('announces the full title, tooltip and keyboard actions', async () => {
+    const name = 'North Window '.repeat(14).trim();
+    const save = vi.fn().mockResolvedValue(undefined);
+    const user = setup([{ ...first, name }], save);
+    expect(screen.getByTitle(name)).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      `Approval waiting: ${name}. ${first.detail}`
+    );
+    for (const label of ['Ask Jovie', `Reject ${name}`, `Approve ${name}`]) {
+      await user.tab();
+      expect(screen.getByRole('button', { name: label })).toHaveFocus();
+    }
+    await user.keyboard('{Enter}');
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ name }),
+      'approve',
+      ''
+    );
+  });
+  it.each(['Reject', 'Approve'])(
+    'locks during %s and retries that decision on failure',
+    async label => {
+      const pending = Promise.withResolvers<void>();
+      const save = vi
+        .fn()
+        .mockReturnValueOnce(pending.promise)
+        .mockResolvedValue(undefined);
+      const user = setup([first], save);
+      const pressed = screen.getByRole('button', {
+        name: `${label} North Window`,
+      });
+      await user.click(pressed);
+      expect(pressed).toHaveAttribute('aria-busy', 'true');
+      for (const button of screen.getAllByRole('button'))
+        expect(button).toBeDisabled();
+      pending.reject(new Error('offline'));
+      await waitFor(() =>
+        expect(screen.getByText('Couldn’t save')).toBeVisible()
+      );
+      expect(screen.queryByRole('textbox')).toBeNull();
+      await user.click(screen.getByRole('button', { name: /Try again/ }));
+      expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
+      expect(screen.getByRole('textbox')).toBeVisible();
+    }
+  );
+});

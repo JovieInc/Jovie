@@ -50,3 +50,35 @@
     animation: none;
   }
 }
+
+.composer-add:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.composer-add:where(:has([data-o-anchor]:not([data-o-vacant]))) .composer-plus {
+  position: absolute;
+  opacity: 0;
+}
+.composer-add:has([data-o-vacant]) > span:has([data-o-anchor]) {
+  display: none;
+}
+.composer-add:is(:focus-visible, [aria-expanded="true"]) .composer-plus {
+  opacity: 1;
+}
+.composer-add:is(:focus-visible, [aria-expanded="true"]) [data-o-anchor] {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .composer-add:hover .composer-plus {
+    opacity: 1;
+  }
+  .composer-add:hover [data-o-anchor] {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .composer-add :is(.composer-plus, [data-o-anchor]) {
+    transition: opacity var(--duration-cinematic) var(--ease-drawer);
+  }
+}

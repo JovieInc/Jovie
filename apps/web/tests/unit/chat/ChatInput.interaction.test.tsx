@@ -4,8 +4,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-
 import { ChatInput } from '@/components/jovie/components/ChatInput';
+import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
+import { PageComposerHost } from '@/components/organisms/o-presence/PageComposerHost';
 
 vi.mock('@/lib/queries/useReleasesQuery', () => ({
   useReleasesQuery: () => ({ data: [], isLoading: false }),
@@ -107,6 +108,36 @@ function withProviders(ui: ReactNode) {
 }
 
 describe('ChatInput attachment menu interaction', () => {
+  it.each(['hover', 'keyboard', 'touch'])(
+    'opens Add files first via %s on the single mark',
+    async path => {
+      const user = userEvent.setup();
+      render(
+        withProviders(
+          <OPresenceProvider>
+            <PageComposerHost>
+              <ControlledComposer variant='hero' onFileAttach={vi.fn()} />
+            </PageComposerHost>
+          </OPresenceProvider>
+        )
+      );
+      const button = screen.getByRole('button', { name: 'Add files and more' });
+      expect(button.querySelector('[data-o-glyph]')).toBeTruthy();
+      expect(button.querySelector('.composer-plus')).toBeTruthy();
+      if (path === 'keyboard') {
+        await user.tab();
+        expect(button).toHaveFocus();
+        await user.keyboard('{Enter}');
+      } else if (path === 'touch') {
+        await user.pointer([{ keys: '[TouchA]', target: button }]);
+      } else {
+        await user.hover(button);
+        await user.click(button);
+      }
+      expect(screen.getAllByRole('option')[0]).toHaveTextContent('Add files');
+    }
+  );
+
   it('labels the attach trigger as options while keeping file upload as a menu item', async () => {
     const user = userEvent.setup();
     const onFileAttach = vi.fn();
@@ -125,17 +156,17 @@ describe('ChatInput attachment menu interaction', () => {
     );
 
     const attachTrigger = screen.getByRole('button', {
-      name: 'Attachment options',
+      name: 'Add files and more',
     });
     expect(attachTrigger).toHaveAttribute('aria-haspopup', 'listbox');
     expect(
-      screen.queryByRole('button', { name: /Attach Files/i })
+      screen.queryByRole('button', { name: /^Add files$/i })
     ).not.toBeInTheDocument();
 
     await user.click(attachTrigger);
 
     expect(
-      screen.getByRole('option', { name: /Attach Files/i })
+      screen.getByRole('option', { name: /Add files/i })
     ).toBeInTheDocument();
   });
 });
@@ -176,12 +207,10 @@ describe('shared composer palette', () => {
       });
       if (entry === 'plus')
         await user.click(
-          screen.getByRole('button', { name: 'Attachment options' })
+          screen.getByRole('button', { name: 'Add files and more' })
         );
       else await user.type(textarea, '/');
-      expect(screen.getAllByRole('option')[0]).toHaveTextContent(
-        'Attach Files'
-      );
+      expect(screen.getAllByRole('option')[0]).toHaveTextContent('Add files');
       expect(screen.getByText('Skills')).toBeInTheDocument();
       const filter =
         entry === 'plus'
@@ -192,7 +221,7 @@ describe('shared composer palette', () => {
       expect(
         screen.getByRole('option', { name: /Upload audio/ })
       ).toBeInTheDocument();
-      expect(screen.queryByRole('option', { name: /Attach Files/ })).toBeNull();
+      expect(screen.queryByRole('option', { name: /Add files/ })).toBeNull();
       await user.keyboard('{Enter}');
       expect(audio).toHaveBeenCalledOnce();
       expect(file).not.toHaveBeenCalled();
@@ -215,7 +244,7 @@ describe('shared composer palette', () => {
     textarea.focus();
     textarea.setSelectionRange(5, 5);
     await user.click(
-      screen.getByRole('button', { name: 'Attachment options' })
+      screen.getByRole('button', { name: 'Add files and more' })
     );
     await user.type(
       screen.getByLabelText('Filter Commands And References'),
@@ -237,14 +266,14 @@ describe('shared composer palette', () => {
       )
     );
     expect(
-      screen.getByRole('button', { name: 'Attachment options' })
+      screen.getByRole('button', { name: 'Add files and more' })
     ).toBeDisabled();
     await user.type(
       screen.getByRole('textbox', { name: /chat message input/i }),
       '/'
     );
     expect(
-      screen.queryByRole('option', { name: /Attach Files|Upload audio/ })
+      screen.queryByRole('option', { name: /Add files|Upload audio/ })
     ).toBeNull();
   });
 });

@@ -888,7 +888,7 @@ test.describe('Production Auth Smoke @production-smoke', () => {
         // JOV-9625 outcome cert: the two local toolbar contracts, measured on
         // the composer's own attach toolbar — press feedback (button state
         // flips) and the local selector opening (palette becomes visible).
-        const attach = page.getByRole('button', { name: 'Attachment options' });
+        const attach = page.getByRole('button', { name: 'Add files and more' });
         await expect(attach).toBeVisible({
           timeout: SMOKE_TIMEOUTS.VISIBILITY,
         });
@@ -1068,7 +1068,7 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     const pathname = () => new URL(page.url()).pathname;
     const otpPath = pathname();
     const onboarding = page.getByTestId('onboarding-chat');
-    const attach = page.getByRole('button', { name: 'Attachment options' });
+    const attach = page.getByRole('button', { name: 'Add files and more' });
     const composer = page.getByRole('textbox', { name: /chat message input/i });
     const landing = await certStep(
       'chat',

@@ -1,6 +1,5 @@
 'use client';
 
-import { SimpleTooltip } from '@jovie/ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import {
@@ -60,7 +59,7 @@ function useBreath(pending: boolean, owned: boolean) {
   return [breathing, () => setBreathing(false)] as const;
 }
 
-function ComposerOAnchor() {
+export function ComposerOAnchor() {
   const replyPending = usePageComposerReplyPending();
   const hostId = usePageComposerId();
   const { state, pageComposerId } = useOPresence();
@@ -82,23 +81,19 @@ function ComposerOAnchor() {
   ) : null;
   return (
     <span className='flex size-8 shrink-0 items-center justify-center'>
-      <SimpleTooltip content='Jovie'>
-        {/* Decorative for assistive tech, so it must never be a focus stop:
-          SimpleTooltip would otherwise make this aria-hidden span tabbable. */}
-        <span
-          aria-hidden='true'
-          tabIndex={-1}
-          data-o-anchor='composer'
-          data-o-host={hostId}
-          data-o-vacant={owned ? undefined : 'true'}
-          className={cn(
-            'flex size-7 shrink-0 items-center justify-center',
-            !owned && 'invisible'
-          )}
-        >
-          {glyph}
-        </span>
-      </SimpleTooltip>
+      <span
+        aria-hidden='true'
+        tabIndex={-1}
+        data-o-anchor='composer'
+        data-o-host={hostId}
+        data-o-vacant={owned ? undefined : 'true'}
+        className={cn(
+          'flex size-7 shrink-0 items-center justify-center',
+          !owned && 'invisible'
+        )}
+      >
+        {glyph}
+      </span>
     </span>
   );
 }
@@ -109,15 +104,10 @@ interface ChatInputLeadingSlotProps {
   readonly attach?: ReactNode;
 }
 
-/** What leads the chat input's row: the O's anchor, then the pill's attach button. */
+/** What leads the chat input's row: the standalone mark or the single attachment control. */
 export function ChatInputLeadingSlot({
   placement,
   attach = null,
 }: ChatInputLeadingSlotProps) {
-  return (
-    <>
-      <ComposerOAnchor />
-      {placement === 'pill' ? attach : null}
-    </>
-  );
+  return placement === 'pill' && attach ? attach : <ComposerOAnchor />;
 }

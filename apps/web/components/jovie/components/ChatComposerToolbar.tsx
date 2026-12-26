@@ -4,13 +4,13 @@ import { Button, PlainButton, SimpleTooltip } from '@jovie/ui';
 import { ArrowUp, Loader2, Mic, MicOff, Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useRef } from 'react';
-
 import { cn } from '@/lib/utils';
 import {
   CHAT_COMPOSER_ATTACH_ARIA_LABEL,
   CHAT_COMPOSER_SEND_ARIA_LABEL,
   CHAT_COMPOSER_STOP_ARIA_LABEL,
 } from '../chat-composer-copy';
+import { ComposerOAnchor } from './ChatInputLeadingSlot';
 import { TRANSITION_FAST } from './chat-motion';
 
 /**
@@ -152,7 +152,7 @@ export function ComposerAttachButton({
         onClick={() => onOpenChange(!plusMenuOpen)}
         disabled={isProcessing}
         className={cn(
-          'h-9 w-9 shrink-0 border border-transparent bg-surface-0 text-tertiary-token hover:border-subtle hover:bg-surface-1 hover:text-primary-token',
+          'composer-add h-9 w-9 shrink-0 rounded-full border border-transparent bg-transparent text-tertiary-token hover:border-subtle hover:bg-surface-1 hover:text-primary-token',
           plusMenuOpen && 'border-subtle bg-surface-1 text-primary-token',
           'disabled:cursor-not-allowed disabled:opacity-50'
         )}
@@ -163,7 +163,14 @@ export function ComposerAttachButton({
         {isProcessing ? (
           <Loader2 className='h-4 w-4 animate-spin' strokeWidth={2.25} />
         ) : (
-          <Plus className='h-4 w-4' strokeWidth={2.25} />
+          <>
+            <ComposerOAnchor />
+            <Plus
+              aria-hidden
+              className='composer-plus h-4 w-4'
+              strokeWidth={2.25}
+            />
+          </>
         )}
       </Button>
     </SimpleTooltip>
