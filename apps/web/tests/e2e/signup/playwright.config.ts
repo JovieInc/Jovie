@@ -8,7 +8,7 @@ export default defineConfig({
   fullyParallel: true,
   retries: 0,
   reporter: [['line'], ['./required.ts']],
-  workers: 3,
+  workers: 2,
   webServer: {
     command: 'node tests/e2e/signup/build.mjs',
     cwd: __dirname + '/../../..',

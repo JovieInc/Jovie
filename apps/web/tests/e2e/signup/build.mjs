@@ -41,7 +41,7 @@ await build({
   },
   build: {
     outDir: 'test-results/signup-bundle',
-    minify: false,
+    minify: true,
     reportCompressedSize: false,
     lib: {
       entry: fixture('entry.tsx'),
