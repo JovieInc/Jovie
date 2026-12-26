@@ -1,5 +1,5 @@
 {
-  "total": 344,
+  "total": 341,
   "pages": [
     "apps/web/app/(auth)/auth/ios/complete/page.tsx",
     "apps/web/app/(auth)/auth/macos/complete/page.tsx",
@@ -259,9 +259,6 @@
     "apps/web/app/app/loading.tsx",
     "apps/web/app/app/money/page.tsx",
     "apps/web/app/app/not-found.tsx",
-    "apps/web/app/artist-selection/error.tsx",
-    "apps/web/app/artist-selection/loading.tsx",
-    "apps/web/app/artist-selection/page.tsx",
     "apps/web/app/artists/page.tsx",
     "apps/web/app/auth-return/page.tsx",
     "apps/web/app/billing/cancel/loading.tsx",

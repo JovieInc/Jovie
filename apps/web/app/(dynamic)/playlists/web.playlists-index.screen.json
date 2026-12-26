@@ -11,5 +11,11 @@
     "apps/web/app/(dynamic)/playlists/[slug]/page.tsx"
   ],
   "viewports": ["desktop", "mobile"],
-  "design": "none"
+  "design": {
+    "apps/web/app/(dynamic)/playlists/[slug]/page.tsx": "none",
+    "apps/web/app/(dynamic)/playlists/error.tsx": "message",
+    "apps/web/app/(dynamic)/playlists/genre/[genre]/page.tsx": "none",
+    "apps/web/app/(dynamic)/playlists/mood/[mood]/page.tsx": "none",
+    "apps/web/app/(dynamic)/playlists/page.tsx": "none"
+  }
 }
