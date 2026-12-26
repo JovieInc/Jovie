@@ -497,7 +497,7 @@ jobs:
         working-directory: apps/web
         run: |
           pnpm exec vitest run --config tests/e2e/signup/vitest.config.mts
-          timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts
+          node ../../.github/scripts/guard-playwright-artifacts.mjs --run -- timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts
       - name: Verify pending artist dashboard in Chromium
         if: (matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')
         timeout-minutes: 5

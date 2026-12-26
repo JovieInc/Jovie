@@ -22,7 +22,7 @@ export function requireSignupProof(steps) {
     name: 'Exercise signup on desktop, phone and Instagram',
     if: "matrix.lane == 'components' && steps.signup.outputs.walk == 'true'",
     'working-directory': 'apps/web',
-    run: 'pnpm exec vitest run --config tests/e2e/signup/vitest.config.mts\ntimeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts\n',
+    run: 'pnpm exec vitest run --config tests/e2e/signup/vitest.config.mts\nnode ../../.github/scripts/guard-playwright-artifacts.mjs --run -- timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts\n',
   };
   steps.splice(
     setup,

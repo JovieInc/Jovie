@@ -6,7 +6,7 @@ export default defineConfig({
   testMatch: 'signup-no-dead-ends.spec.ts',
   // Playwright otherwise fetches the PR base with --depth=1 for report
   // metadata, breaking merge-base checks later in this shared job.
-  captureGitInfo: { diff: false },
+  captureGitInfo: { commit: false, diff: false },
   forbidOnly: true,
   fullyParallel: true,
   retries: 0,
@@ -19,6 +19,9 @@ export default defineConfig({
   },
   use: {
     baseURL,
+    trace: 'off',
+    video: 'off',
+    screenshot: 'off',
     serviceWorkers: 'block',
     actionTimeout: 3000,
     navigationTimeout: 3000,

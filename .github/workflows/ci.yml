@@ -2285,7 +2285,7 @@ jobs:
       - name: Walk signup on desktop, phone and Instagram
         if: github.event_name == 'merge_group' && matrix.shard == 3
         working-directory: apps/web
-        run: timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts
+        run: node ../../.github/scripts/guard-playwright-artifacts.mjs --run -- timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts
       # Runs while the background cheap lanes finish instead of after them
       # (~55-105s of idle await in merge groups). Fail-fast is kept: a non-zero
       # cheap-lane status stops new structural commands (web reads its own web
