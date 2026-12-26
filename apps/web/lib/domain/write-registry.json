@@ -202,6 +202,13 @@
       "tables": ["tourDates"]
     },
     {
+      "id": "tour-dates.review",
+      "entity": "tour date decision",
+      "module": "apps/web/lib/tour-dates/event-review.server.ts",
+      "exports": ["reviewEvent"],
+      "tables": ["tourDates"]
+    },
+    {
       "id": "audience.signup",
       "entity": "audience member",
       "module": "apps/web/lib/audience/fan-identity.ts",
