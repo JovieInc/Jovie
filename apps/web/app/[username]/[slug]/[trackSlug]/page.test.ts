@@ -10,6 +10,7 @@ import {
 } from 'vitest';
 import { PreferredDspRedirect } from '@/app/[username]/[slug]/PreferredDspRedirect';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
+import { generateMetadata as releaseMetadata } from '../page';
 
 const hoisted = vi.hoisted(() => ({
   getCreatorByUsername: vi.fn(),
@@ -224,9 +225,11 @@ describe('published track metadata and access', () => {
         displayName: 'GP Example +clerk test',
         settings: {},
       });
-      const page =
-        kind === 'track' ? await import('./page') : await import('../page');
-      const metadata = await page.generateMetadata({
+      const generateMetadata =
+        kind === 'track'
+          ? (await import('./page')).generateMetadata
+          : releaseMetadata;
+      const metadata = await generateMetadata({
         params: Promise.resolve({
           username: 'tmobr1gr5g156yo',
           slug: 'album',

@@ -139,17 +139,30 @@ export function ReleaseCountdown({
     const segments = getCompactCountdownSegments(timeLeft);
 
     return (
-      <div className='flex items-baseline gap-2.5 tabular-nums'>
-        {segments.map(segment => (
-          <span key={segment.label}>
-            <span className='text-xl font-bold tracking-tight text-(--color-text-tooltip)'>
-              {segment.value}
+      <div className='flex flex-col items-center gap-1'>
+        <time
+          dateTime={releaseDate.toISOString().slice(0, 10)}
+          className='text-xs text-secondary-token'
+        >
+          {releaseDate.toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'UTC',
+          })}
+        </time>
+        <div className='flex items-baseline gap-2.5 tabular-nums'>
+          {segments.map(segment => (
+            <span key={segment.label}>
+              <span className='text-xl font-bold tracking-tight text-(--color-text-tooltip)'>
+                {segment.value}
+              </span>
+              <span className='ml-0.5 text-3xs font-semibold tracking-widest text-secondary-token'>
+                {segment.label}
+              </span>
             </span>
-            <span className='ml-0.5 text-3xs font-semibold tracking-widest text-secondary-token'>
-              {segment.label}
-            </span>
-          </span>
-        ))}
+          ))}
+        </div>
       </div>
     );
   }

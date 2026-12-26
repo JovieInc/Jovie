@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { readProfilePublished } from '@/lib/profile/publication-read';
+import { isSignupCountdown } from '@/lib/profile/signup-countdown';
 import {
   isReservedUsername,
   USERNAME_MAX_LENGTH,
@@ -21,7 +22,7 @@ import { STATIC_TOP_LEVEL_ROUTE_SEGMENTS } from './static-top-level-route-segmen
  * the cached body; a failed or slow decision gets a 503. A cached success can
  * therefore never authorize a later request.
  *
- * Only single-segment, username-shaped paths that are not reserved and not a
+ * Besides the leased countdown, only single-segment, username-shaped paths that are not reserved and not a
  * real top-level route are gated (STATIC_TOP_LEVEL_ROUTE_SEGMENTS is held equal
  * to the app directory by its guard test).
  */
@@ -68,6 +69,21 @@ export function getGatedProfileHandle(pathname: string): string | null {
     return null;
   }
   return isProfilePublicationCandidate(segment) ? segment.toLowerCase() : null;
+}
+
+// The countdown uses ISR too. Recheck the lease before any cached
+// document, prefetch or RSC response can leave after withdrawal.
+function countdownHandle(pathname: string) {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts.length !== 2) return null;
+  try {
+    const handle = decodeURIComponent(parts[0]).toLowerCase();
+    return isSignupCountdown(handle, decodeURIComponent(parts[1]))
+      ? handle
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function unavailableResponse(): NextResponse {
@@ -199,7 +215,9 @@ export async function gateProfilePublicationAtEdge(
   ) {
     return null;
   }
-  const handle = getGatedProfileHandle(request.nextUrl.pathname);
+  const handle =
+    getGatedProfileHandle(request.nextUrl.pathname) ??
+    countdownHandle(request.nextUrl.pathname);
   if (!handle) return null;
   if (FIXTURE_RENDERED_HANDLES.has(handle) && isFixtureRuntime()) return null;
   try {
