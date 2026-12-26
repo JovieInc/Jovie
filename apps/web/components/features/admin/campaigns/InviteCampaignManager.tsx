@@ -19,6 +19,7 @@ import { Icon } from '@/components/atoms/Icon';
 import { ContentMetricCard } from '@/components/molecules/ContentMetricCard';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { MeasuredValue } from '@/components/molecules/MeasuredValue';
 import { TableEmptyState } from '@/components/organisms/table';
 import { APP_ROUTES } from '@/constants/routes';
 import { AdminDataTable } from '@/features/admin/table/AdminDataTable';
@@ -166,7 +167,7 @@ function CampaignMetric({
   return (
     <ContentMetricCard
       label={label}
-      value={value}
+      value={value ?? <MeasuredValue state='unknown' source='Invite stats' />}
       subtitle={subtitle}
       className='h-full bg-surface-0 shadow-none'
       labelClassName='tracking-[0.06em]'
@@ -267,7 +268,6 @@ export function InviteCampaignManager({
     limit,
   });
 
-  // TanStack Query for campaign stats
   const { data: stats, isLoading: isLoadingStats } = useCampaignStatsQuery();
 
   const { data: inviteList, isLoading: isLoadingInvites } =
@@ -275,7 +275,6 @@ export function InviteCampaignManager({
 
   const { data: campaignOverview } = useCampaignOverviewQuery();
 
-  // TanStack Query mutation for sending invites
   const sendInvitesMutation = useSendCampaignInvitesMutation();
   const { mutateAsync: sendInvites } = sendInvitesMutation;
 
@@ -329,7 +328,7 @@ export function InviteCampaignManager({
     (stats?.jobQueue?.processing ?? 0) > 0;
 
   const rate = campaignOverview?.conversion.claimRate;
-  const claimRateLabel = rate == null ? '—' : `${rate.toFixed(1)}%`;
+  const claimRateLabel = rate == null ? undefined : `${rate.toFixed(1)}%`;
   return (
     <div className='space-y-4' data-testid='admin-campaigns-content'>
       <CampaignSection
@@ -461,17 +460,17 @@ export function InviteCampaignManager({
         <div className='grid gap-3 md:grid-cols-4'>
           <CampaignMetric
             label='Invites Sent'
-            value={campaignOverview?.invites.sent ?? '—'}
+            value={campaignOverview?.invites.sent}
             subtitle='Total delivered'
           />
           <CampaignMetric
             label='Unique Click-throughs'
-            value={campaignOverview?.engagement.uniqueClicks ?? '—'}
+            value={campaignOverview?.engagement.uniqueClicks}
             subtitle='Visitors who engaged'
           />
           <CampaignMetric
             label='Profiles Claimed'
-            value={campaignOverview?.conversion.profilesClaimed ?? '—'}
+            value={campaignOverview?.conversion.profilesClaimed}
             subtitle='Successful conversions'
           />
           <CampaignMetric

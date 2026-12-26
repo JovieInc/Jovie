@@ -66,13 +66,19 @@ export function SidebarInboxLink({
     availability?.state === 'available' &&
     typeof pendingCount === 'number' &&
     pendingCount > 0;
+  const partial =
+    availability?.state === 'available' &&
+    availability.minimumPendingCount !== undefined &&
+    availability.minimumPendingCount > 0;
   const label = pending
     ? `Home — ${formatInboxPendingWorkLabel(pendingCount)}`
-    : availability?.state === 'empty'
-      ? 'Home — all caught up'
-      : qualified
-        ? 'Home: notifications'
-        : 'Home';
+    : partial
+      ? 'Home — Items Need Attention'
+      : availability?.state === 'empty'
+        ? 'Home — all caught up'
+        : qualified
+          ? 'Home: notifications'
+          : 'Home';
 
   const handlePointerDown = (event: PointerEvent<HTMLAnchorElement>) => {
     if (!isPlainPrimaryClick(event) || inboxIsCurrent) return;
@@ -109,7 +115,7 @@ export function SidebarInboxLink({
         data-navigation-item-id={INBOX_NAVIGATION_ITEM_ID}
         data-navigation-pending={navigationPending || undefined}
         data-inbox-attention={
-          pending
+          pending || partial
             ? 'available'
             : availability?.state === 'empty'
               ? 'empty'
@@ -120,7 +126,7 @@ export function SidebarInboxLink({
         onClick={handleClick}
       >
         <Bell className={SIDEBAR_HEADER_ICON_CLASS} aria-hidden='true' />
-        {pending ? (
+        {pending || partial ? (
           <span
             data-inbox-unread='true'
             aria-hidden='true'

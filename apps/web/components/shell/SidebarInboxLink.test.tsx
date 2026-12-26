@@ -52,6 +52,22 @@ describe('central Inbox bell', () => {
     expect(link.querySelector('span')).toBeNull();
   });
 
+  it('keeps the dot without announcing an exact total while tasks load', () => {
+    render(
+      <SidebarInboxLink
+        availability={{
+          state: 'available',
+          pendingCount: null,
+          minimumPendingCount: 3,
+        }}
+      />
+    );
+    const link = screen.getByRole('link', {
+      name: 'Home — Items Need Attention',
+    });
+    expect(link.querySelector('[data-inbox-unread]')).not.toBeNull();
+  });
+
   it.each([
     [1, 'Home — 1 Item Needs Attention'],
     [2, 'Home — 2 Items Need Attention'],

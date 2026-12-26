@@ -80,11 +80,9 @@ export function combineWaitingCounts(
   const taskCount = measuredValue(task);
   if (reviewCount === undefined || taskCount === undefined) {
     // Keep confirmed outstanding work reachable without claiming a combined total.
-    if (
-      (reviewCount !== undefined && reviewCount > 0) ||
-      (taskCount !== undefined && taskCount > 0)
-    )
-      return { state: 'available', pendingCount: null };
+    const minimumPendingCount = reviewCount ?? taskCount;
+    if (minimumPendingCount !== undefined && minimumPendingCount > 0)
+      return { state: 'available', pendingCount: null, minimumPendingCount };
     return UNKNOWN_INBOX_NAVIGATION_AVAILABILITY;
   }
   return resolveWaitingAvailability(reviewCount, taskCount);

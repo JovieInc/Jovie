@@ -13,6 +13,8 @@
 export interface InboxNavigationAvailability {
   readonly state: 'available' | 'empty' | 'unknown';
   readonly pendingCount: number | null;
+  /** Confirmed items while another source is still unmeasured. */
+  readonly minimumPendingCount?: number;
 }
 
 export const UNKNOWN_INBOX_NAVIGATION_AVAILABILITY: InboxNavigationAvailability =

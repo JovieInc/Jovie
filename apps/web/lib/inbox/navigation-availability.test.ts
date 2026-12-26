@@ -71,10 +71,12 @@ describe('Home and the attention bell', () => {
     expect(combineWaitingCounts(some, undefined)).toEqual({
       state: 'available',
       pendingCount: null,
+      minimumPendingCount: 3,
     });
     expect(combineWaitingCounts(undefined, 4)).toEqual({
       state: 'available',
       pendingCount: null,
+      minimumPendingCount: 4,
     });
     expect(combineWaitingCounts(some, 4)).toEqual({
       state: 'available',
