@@ -95,19 +95,6 @@ export function buildTaskActionMenuItems({
   }
 
   if (surface !== 'detail') {
-    if (
-      surface === 'overflow' &&
-      task.agentStatus !== 'awaiting_review' &&
-      task.status !== 'done' &&
-      task.status !== 'cancelled'
-    ) {
-      items.push({
-        id: 'mark-done',
-        label: 'Mark Done',
-        icon: visuals.status('done'),
-        onClick: () => handlers.onUpdateStatus(task.id, 'done'),
-      });
-    }
     withSeparator(items, [
       {
         id: 'change-status',

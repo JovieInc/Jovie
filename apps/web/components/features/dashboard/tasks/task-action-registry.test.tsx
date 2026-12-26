@@ -18,12 +18,9 @@ function itemIds(items: readonly ContextMenuItemType[]): string[] {
   return items.flatMap(item => ('id' in item ? [item.id] : []));
 }
 
-function renderActions(
-  surface: 'context' | 'overflow' | 'detail',
-  row: TaskView = task
-) {
+function renderActions(surface: 'context' | 'overflow' | 'detail') {
   return buildTaskActionMenuItems({
-    task: row,
+    task,
     surface,
     canGeneratePitch: true,
     handlers: {
@@ -48,17 +45,6 @@ function renderActions(
 }
 
 describe('buildTaskActionMenuItems', () => {
-  it('offers Mark Done only for open work outside approval', () => {
-    expect(itemIds(renderActions('overflow'))).toContain('mark-done');
-    expect(
-      itemIds(
-        renderActions('overflow', { ...task, agentStatus: 'awaiting_review' })
-      )
-    ).not.toContain('mark-done');
-    expect(
-      itemIds(renderActions('overflow', { ...task, status: 'done' }))
-    ).not.toContain('mark-done');
-  });
   it('keeps Open Task exclusive to the context menu while preserving core mutations in overflow', () => {
     expect(itemIds(renderActions('context'))).toEqual(
       expect.arrayContaining([

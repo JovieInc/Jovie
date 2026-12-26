@@ -2016,12 +2016,24 @@ export function TasksPageClient() {
   const renderTaskRowActions = useCallback(
     (task: TaskView) => (
       <TaskRowActionMenu
-        items={getTaskOverflowMenuItems(task)}
+        items={
+          canFinish(task)
+            ? [
+                {
+                  id: 'mark-done',
+                  label: 'Mark Done',
+                  onClick: () => completion.finish(task),
+                },
+                { type: 'separator' },
+                ...getTaskOverflowMenuItems(task),
+              ]
+            : getTaskOverflowMenuItems(task)
+        }
         selected={task.id === effectiveSelectedTaskId}
         visibility='hover'
       />
     ),
-    [effectiveSelectedTaskId, getTaskOverflowMenuItems]
+    [completion, effectiveSelectedTaskId, getTaskOverflowMenuItems]
   );
   const sectionedTaskList = (
     <TaskSectionedList
