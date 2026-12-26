@@ -73,7 +73,7 @@ export const LongContentWhatsNew: Story = {
     <DockWhatsNewCard
       title='Your plan carries over to signup'
       deck='December 26, 2026'
-      picture='/images/changelog/pricing-signup-plan.webp'
+      picture='/images/changelog/pricing-signup-plan-v2.webp'
       onOpen={fn()}
       onDismiss={fn()}
     />

@@ -333,13 +333,20 @@ test('captures require the actual state and reject stale selectable artists', as
     prepareOnboardingCapture(capturePage({ stale: true }), recovery),
     /unverified account actions/
   );
-  await assert.rejects(
-    prepareOnboardingCapture(
-      capturePage({ missing: 'Your handle is reserved.' }),
-      '/renders/onboarding/waitlist-reserved'
-    ),
-    /Missing Your handle is reserved/
-  );
+  for (const missing of [
+    'Your address is saved',
+    'jov.ie/alexrivers',
+    'Check Again',
+    'Sign Out',
+  ]) {
+    await assert.rejects(
+      prepareOnboardingCapture(
+        capturePage({ missing }),
+        '/renders/onboarding/waitlist-reserved'
+      ),
+      { message: 'Missing ' + missing }
+    );
+  }
   await assert.rejects(
     prepareOnboardingCapture(
       capturePage({ stale: true }),
