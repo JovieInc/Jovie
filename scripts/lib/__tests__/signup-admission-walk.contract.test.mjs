@@ -8,6 +8,7 @@ import {
   customerWidth,
   isLiveCheckout,
   openLiveCheckout,
+  steady,
 } from '../../golden-path-walk/first-customer.mjs';
 import flow, {
   classifyClaim,
@@ -394,6 +395,17 @@ describe('first-customer stops', () => {
     const report = customerReport([{ title: 'monthly offer' }, failure], 1);
     expect(report.passed).toBe(false);
     expect(report.lines).toContain(`Stopped at: ${stage} (${kind})`);
+  });
+  it('acts again when a streamed page swapped, and only then', async () => {
+    const swapped = new Error('Element is not attached to the DOM');
+    const once = vi.fn().mockRejectedValueOnce(swapped).mockResolvedValue('ok');
+    await expect(steady(once)).resolves.toBe('ok');
+    const always = vi.fn().mockRejectedValue(swapped);
+    await expect(steady(always)).rejects.toBe(swapped);
+    expect(always).toHaveBeenCalledTimes(3);
+    const slow = vi.fn().mockRejectedValue(new Error('Timeout 30000ms'));
+    await expect(steady(slow)).rejects.toThrow('Timeout');
+    expect(slow).toHaveBeenCalledOnce();
   });
   it('never prints words from the error or an unknown stop', () => {
     const lines = customerReport(
