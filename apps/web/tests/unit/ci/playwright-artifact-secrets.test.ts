@@ -146,6 +146,7 @@ const imageAllowedJobs = new Set([
   // Manual public-profile CTA identity captures only (dispatch-gated flag).
   'e2e-full-matrix.yml:e2e-full-matrix',
   'golden-path.yml:ci-golden-path',
+  'golden-path.yml:live-artist-probes',
   // Signed-in /app crawl screenshots (COV-01): crawl run only, email-masked.
   'postdeploy-probes.yml:product-crawl',
   'product-crawl.yml:crawl',
@@ -170,6 +171,7 @@ const markdownAllowedJobs = new Set([
   'ci.yml:ci-visual-marketing-routes',
   'e2e-full-matrix.yml:e2e-full-matrix',
   'golden-path.yml:ci-golden-path',
+  'golden-path.yml:live-artist-probes',
   'nightly-testing-agent.yml:report',
   'postdeploy-probes.yml:auth-smoke',
   'staging-checkout-certification.yml:preview-certification',

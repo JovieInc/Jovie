@@ -17,6 +17,7 @@ export const producerStageRequired = [
   'design-match.yml:homepage-snapshot',
   'e2e-full-matrix.yml:e2e-full-matrix',
   'golden-path.yml:ci-golden-path',
+  'golden-path.yml:live-artist-probes',
   'nightly-tests.yml:e2e-tests',
   'nightly-testing-agent.yml:deterministic',
   'nightly-testing-agent.yml:report',

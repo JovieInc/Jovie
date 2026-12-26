@@ -28,13 +28,12 @@ const goldenPathJobs = workflow('golden-path.yml').jobs;
 const reportJob = goldenPathJobs['ci-golden-path-report'];
 
 it('keeps scanned Playwright Markdown through Golden Path evidence upload', () => {
-  const job = goldenPathJobs['ci-golden-path'];
-  expect(job.env.PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE).toBe('true');
-  expect(job.env.PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN).toBe('true');
-  for (const artifact of [
-    'canonical-artist-site-navigation-',
-    'golden-path-report-',
+  for (const [job, artifact] of [
+    [goldenPathJobs['live-artist-probes'], 'canonical-artist-site-navigation-'],
+    [goldenPathJobs['ci-golden-path'], 'golden-path-report-'],
   ]) {
+    expect(job.env.PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE).toBe('true');
+    expect(job.env.PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN).toBe('true');
     const upload = job.steps.find(step =>
       step.with?.name?.startsWith(artifact)
     );
@@ -130,7 +129,7 @@ describe('Golden Path nightly dispatches and exits (JOV-INV-042)', () => {
   });
 
   it('reports from every main run once the Golden Path job ends', () => {
-    expect(reportJob.needs).toEqual(['ci-golden-path']);
+    expect(reportJob.needs).toEqual(['ci-golden-path', 'live-artist-probes']);
     expect(reportJob.if).toContain('always()');
     expect(reportJob.if).not.toContain('github.event_name');
     expect(reportJob.if).toContain("github.ref == 'refs/heads/main'");

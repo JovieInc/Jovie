@@ -16,7 +16,7 @@ const workflow =
   /** @type {{jobs: Record<string, {steps: {id?: string, run: string}[]}>}} */ (
     load(readFileSync(join(root, '.github/workflows/golden-path.yml'), 'utf8'))
   );
-const profile = workflow.jobs['ci-golden-path'].steps.find(
+const profile = workflow.jobs['live-artist-probes'].steps.find(
   step => step.id === 'canonical_profile'
 );
 const navigation = readFileSync(
