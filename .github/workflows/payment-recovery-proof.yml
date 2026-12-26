@@ -1,0 +1,72 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Summer
+# necessary-trust-boundary: Manual main-only Stripe sandbox proof. Fixed test account, no user inputs, guarded pictures only.
+# removal-trigger: Remove when the shared paid certification exercises recovery.
+name: Payment recovery proof
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: payment-recovery-proof
+  cancel-in-progress: false
+
+jobs:
+  recovery:
+    if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
+    environment: Preview – jovie
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+      PLAYWRIGHT_ARTIFACT_PATHS: apps/web/test-results/payment-recovery/*.png
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: ./.github/actions/setup-playwright
+      - name: Start the screen renderer without Stripe credentials
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          pnpm exec storybook dev -p 6017 --host 127.0.0.1 --exact-port --ci --no-open >"$RUNNER_TEMP/screens.log" 2>&1 &
+          curl -fs --max-time 30 --retry-max-time 300 --retry 150 --retry-connrefused --retry-delay 2 http://127.0.0.1:6017/index.json -o /dev/null
+      - name: Exercise payments and verify cancellation, refund and duplicate alert
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
+          FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'
+        run: |
+          set -euo pipefail
+          if [[ "$STRIPE_SECRET_KEY" != sk_test_?* ]]; then
+            echo "::error::Stripe test credentials required"
+            exit 1
+          fi
+          node .github/scripts/guard-playwright-artifacts.mjs --run -- \
+            pnpm --filter @jovie/web exec vitest run tests/unit/billing/payment-recovery.test.ts \
+            >"$RUNNER_TEMP/payment-proof.log" 2>&1
+          grep -Fxq 'Payment recovery checks complete.' "$GITHUB_STEP_SUMMARY"
+          for screen in cancel refund; do
+            for width in 390 1440; do
+              test -s "apps/web/test-results/payment-recovery/$screen-$width.png"
+            done
+          done
+      - uses: ./.github/actions/upload-safe-playwright-artifact
+        if: ${{ !cancelled() && hashFiles('apps/web/test-results/payment-recovery/*.png') != '' }}
+        with:
+          name: payment-recovery-${{ github.sha }}
+          path: ${{ env.PLAYWRIGHT_ARTIFACT_PATHS }}
+          allow-images: 'true'
+          public-images: 'true'
+          if-no-files-found: error
+      - name: Report the limits of the email evidence
+        run: |
+          echo "::warning::Refund email content and delivery unproven. The Stripe test customer has no receiving inbox. Only invoice and receipt addressing can be checked."
