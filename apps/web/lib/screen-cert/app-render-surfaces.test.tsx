@@ -58,7 +58,7 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     render(<LibraryCatalogRenderFixture />);
     const fixture = screen.getByTestId('library-catalog-render-fixture');
     for (const title of ['Night Ferry', 'Harbour Static', 'Paper Satellites'])
-      expect(within(fixture).getByText(title)).toBeInTheDocument();
+      expect(within(fixture).getByText(title).textContent).toBe(title);
     expect(
       within(fixture).queryByRole('columnheader', {
         name: /^(?:BPM|Key|Energy|Rating)$/,

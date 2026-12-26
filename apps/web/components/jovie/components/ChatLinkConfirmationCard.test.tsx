@@ -67,7 +67,7 @@ describe('ChatLinkConfirmationCard', () => {
       })
     );
   });
-  it('keeps the dismissed Undo action at the canonical 28px visible / 44px hit geometry', async () => {
+  it('keeps the dismissed Undo action at the canonical 32px visible / 44px hit geometry', async () => {
     const user = userEvent.setup();
     render(
       <ChatLinkConfirmationCard
@@ -89,7 +89,7 @@ describe('ChatLinkConfirmationCard', () => {
 
     expect(screen.getByTestId('chat-link-dismiss-undo')).toHaveClass(
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'before:h-full',
       'before:min-h-11',
       'before:min-w-11'
