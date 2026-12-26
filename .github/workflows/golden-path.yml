@@ -22,6 +22,11 @@ on:
         required: false
         default: false
         type: boolean
+      skip_visual_review:
+        description: Skip the paid keyframe review; golden-path-pr-proof.yml sets it for packaging proofs on PR branches.
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -344,10 +349,14 @@ jobs:
       - name: Detect UI changes for the paid visual review
         id: ui_diff
         if: ${{ !cancelled() && steps.canonical_journey.outcome == 'success' }}
+        env:
+          SKIP_VISUAL_REVIEW: ${{ inputs.skip_visual_review == true }}
         run: |
           set -euo pipefail
           no_ui_diff=false
-          if [ "$GITHUB_EVENT_NAME" = push ] && jq -se '
+          if [ "$SKIP_VISUAL_REVIEW" = true ]; then
+            no_ui_diff=true
+          elif [ "$GITHUB_EVENT_NAME" = push ] && jq -se '
             length == 1 and (.[0].commits |
               type == "array" and length > 0 and length < 20 and
               (map(.added, .modified, .removed) |

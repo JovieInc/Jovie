@@ -2699,6 +2699,7 @@ function planAffectedTests(
   const hasFocusedLane =
     hasSelectedTests &&
     (relatedFiles.length > 0 ||
+      fixtureProducers.length > 0 ||
       hasCiCancellationHealerChange ||
       hasHomepageSystemBGuardInput ||
       hasAppScreenCanvasGuardInput ||

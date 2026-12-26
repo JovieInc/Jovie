@@ -71,6 +71,7 @@ jobs:
             scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
+            scripts/lib/vercel-build-source-test-producers.mjs
             scripts/lib/git-base-ref.mjs
             scripts/lib/trusted-test-planner-snapshot.mjs
             scripts/lib/test-planner-contract-tests.mjs
@@ -603,6 +604,7 @@ jobs:
             scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
+            scripts/lib/vercel-build-source-test-producers.mjs
             scripts/lib/git-base-ref.mjs
             scripts/lib/trusted-test-planner-snapshot.mjs
             scripts/lib/test-planner-contract-tests.mjs
@@ -972,6 +974,7 @@ jobs:
             scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
+            scripts/lib/vercel-build-source-test-producers.mjs
             scripts/lib/git-base-ref.mjs
             scripts/lib/trusted-test-planner-snapshot.mjs
             scripts/lib/test-planner-contract-tests.mjs
@@ -1095,6 +1098,7 @@ jobs:
             scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
+            scripts/lib/vercel-build-source-test-producers.mjs
             scripts/lib/git-base-ref.mjs
             scripts/lib/trusted-test-planner-snapshot.mjs
             scripts/lib/test-planner-contract-tests.mjs

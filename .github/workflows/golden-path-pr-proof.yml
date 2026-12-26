@@ -1,0 +1,121 @@
+name: Golden Path PR Proof
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# necessary-trust-boundary: A same-repo pull request that changes standalone packaging or the Golden Path journey dispatches the existing golden-path.yml lane on its own head branch (actions: write only) and exits. It holds no Stripe, auth, database or deploy credentials; golden-path.yml keeps its environment and secrets.
+# removal-trigger: Remove when golden-path.yml runs the real-auth Golden Path journey on pull_request or merge_group by itself.
+# github-token-budget: 4 calls/run - lists this branch's Golden Path runs, cancels at most two superseded ones, dispatches one
+#
+# JOV-17307: PR #29286 bumped workflow 4.8.16 -> 5.13.0; the relocated
+# standalone server then failed its first POST /api/chat and Golden Path went
+# 0 of 20 on main, because golden-path.yml runs only after merge. This lane
+# proves packaging and journey changes on the PR branch before they merge.
+#
+# Bounds, so one PR never spawns repeat runs:
+# - Paths: only packaging inputs and the Golden Path journey itself.
+# - Same-repo PRs only, drafts included, so the proof exists before the PR is
+#   ready (ready_for_review is reserved for green-enroll, JOV-INV-029). Forks
+#   and Dependabot get a read-only token, so they are skipped with a visible
+#   notice instead of a failed dispatch.
+# - One Golden Path run per head SHA: any existing run for this SHA, live or
+#   finished, means no new dispatch. Retries stay manual.
+# - A new push cancels this branch's live Golden Path runs for older SHAs.
+# - The dispatched run skips the paid keyframe review (skip_visual_review);
+#   a packaging proof needs the journey verdict, not a visual one.
+#
+# Report-only like golden-path.yml: it is not a required check. Readers of
+# the main 20-run window filter by branch=main, so PR-branch runs never count.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    branches: [main]
+    paths:
+      - pnpm-lock.yaml
+      - apps/web/package.json
+      - apps/web/next.config.js
+      - .vercelignore
+      - apps/web/scripts/sync-standalone-assets.mjs
+      - apps/web/scripts/standalone-alias-hydration.mjs
+      - apps/web/scripts/resolve-package-json.mjs
+      - apps/web/tests/e2e/golden-path.spec.ts
+      - apps/web/tests/e2e/helpers/golden-path-*
+      - .github/workflows/golden-path.yml
+      - .github/workflows/golden-path-pr-proof.yml
+
+permissions: {}
+
+concurrency:
+  group: golden-path-pr-proof-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dispatch:
+    name: Dispatch Golden Path on this branch
+    if: >-
+      ${{ github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_API_HOLD_BUDGET_SECONDS: '180'
+      REPO: ${{ github.repository }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .github/scripts/gh-api-hold.sh
+          sparse-checkout: |
+            .github/scripts/gh-api-hold.sh
+
+      - name: Dispatch once per head SHA
+        run: |
+          set -euo pipefail
+          hold() { bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" "$@"; }
+          runs="$(hold api -X GET "repos/$REPO/actions/workflows/golden-path.yml/runs" \
+            -f branch="$HEAD_REF" -F per_page=20 \
+            --jq '[.workflow_runs[] | {id, head_sha, status}]')"
+          existing="$(jq -r --arg sha "$HEAD_SHA" '[.[] | select(.head_sha == $sha)][0].id // empty' <<<"$runs")"
+          for run in $(jq -r --arg sha "$HEAD_SHA" '[.[] | select(.head_sha != $sha and .status != "completed") | .id][:2][]' <<<"$runs"); do
+            if hold api -X POST "repos/$REPO/actions/runs/$run/cancel" --silent; then
+              echo "Cancelled superseded Golden Path run $run."
+            else
+              echo "::notice::Run $run had already finished."
+            fi
+          done
+          if [ -n "$existing" ]; then
+            echo "::notice::Golden Path run $existing already covers $HEAD_SHA; not dispatching again."
+            echo "Golden Path run $existing already covers \`$HEAD_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! out="$(hold api -X POST "repos/$REPO/actions/workflows/golden-path.yml/dispatches" \
+            -f ref="$HEAD_REF" -f 'inputs[skip_visual_review]=true' 2>&1)"; then
+            # A branch older than the skip_visual_review input rejects it; its
+            # own golden-path.yml then runs with the advisory review.
+            grep -q 'Unexpected inputs' <<<"$out" || { echo "$out" >&2; exit 1; }
+            echo "::notice::This branch predates skip_visual_review; dispatching with the advisory keyframe review."
+            hold api -X POST "repos/$REPO/actions/workflows/golden-path.yml/dispatches" -f ref="$HEAD_REF"
+          fi
+          echo "Dispatched Golden Path on \`$HEAD_REF\` at \`$HEAD_SHA\`; it reports on that branch's runs." >> "$GITHUB_STEP_SUMMARY"
+
+  skipped:
+    name: Note why no Golden Path proof ran
+    if: >-
+      ${{ github.event.pull_request.head.repo.full_name != github.repository ||
+      github.event.pull_request.user.login == 'dependabot[bot]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Explain the skip
+        run: |
+          msg="Golden Path PR proof skipped: fork and Dependabot pull requests get a read-only token. A maintainer can dispatch golden-path.yml on a same-repo branch with this change."
+          echo "::notice::$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"

@@ -1,4 +1,5 @@
 import { PRODUCT_SHOT_TEST_PRODUCERS } from './product-shot-test-producers.mjs';
+import { VERCEL_BUILD_SOURCE_TEST_PRODUCERS } from './vercel-build-source-test-producers.mjs';
 
 /** Exact onboarding/waitlist producers; flags and unknown neighbors remain global. */
 /** @type {Array<[string, string[]]>} */
@@ -35,4 +36,5 @@ export const ONBOARDING_TEST_PRODUCERS = [
 export const KNOWN_VITEST_FIXTURE_PRODUCERS = [
   ...ONBOARDING_TEST_PRODUCERS,
   ...PRODUCT_SHOT_TEST_PRODUCERS,
+  ...VERCEL_BUILD_SOURCE_TEST_PRODUCERS,
 ];
