@@ -2,7 +2,7 @@
   "schema": "jovie-homepage-baseline-approval/v1",
   "approvedBy": "tim",
   "approvedAt": "2026-11-14T05:45:11Z",
-  "approvalMessage": "cmsg_01AgKv1abQyxVAdD8PvqKyxsSvwzNkzDj5vSS1uyLXyjY7",
+  "approvalRecord": "JOV-18182, approval recorded 2026-11-14",
   "question": "Fix the image framing (the fan-facing release page leads instead of the app's release table) and draft 2-3 headline options?",
   "answer": "Do both",
   "evidence": [
