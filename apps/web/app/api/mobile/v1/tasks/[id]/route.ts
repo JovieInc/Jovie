@@ -8,6 +8,7 @@ import {
   TaskMutationConflictError,
 } from '@/lib/tasks/errors';
 import { updateTaskInTransaction } from '@/lib/tasks/mutations.server';
+import { OPEN_TASK_STATUS } from '@/lib/tasks/task-board';
 
 export const runtime = 'nodejs';
 
@@ -17,7 +18,7 @@ export const PATCH = defineRoute(
     access: mobileTaskAccess,
     body: {
       schema: z.strictObject({
-        status: z.enum(['done', 'todo']),
+        status: z.enum(['done', OPEN_TASK_STATUS]),
         expectedMutationVersion: z.int().positive(),
       }),
       maxBodySize: 1024,
