@@ -205,6 +205,25 @@ test('mobile needs owned populated Dashboard Tabs, not a label or hidden links',
   }
 });
 
+test('Usage requires its loaded section and visible navigation at both sizes', async () => {
+  for (const mobile of [false, true]) {
+    const fixture = shellFixture(mobile);
+    const route = '/app/settings/usage';
+    const { elements, page } = fixture;
+    elements.get('header').shown = false;
+    elements.get('settings').shown = true;
+    await assertRejectedByBoth(fixture, route);
+    elements.get('account').attrs.id = 'usage';
+    await assertRejectedByBoth(fixture, route);
+    elements.get('account-title').text = 'Usage stats';
+    await waitForAuthenticatedShell(page, route);
+    await assertAuthenticatedShell(page, route);
+    await assertRejectedByBoth(fixture, ACCOUNT_CAPTURE_ROUTE);
+    elements.get(mobile ? 'mobile' : 'desktop').shown = false;
+    await assertRejectedByBoth(fixture, route);
+  }
+});
+
 test('registered Account uses its exact SettingsSection without a dashboard header', async () => {
   for (const mobile of [false, true]) {
     const fixture = shellFixture(mobile);

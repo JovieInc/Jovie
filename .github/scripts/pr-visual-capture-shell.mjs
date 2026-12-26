@@ -11,16 +11,21 @@ const HYDRATION_POLL_MS = 50;
 const visible = locator => locator.filter({ visible: true });
 
 function authenticatedShell(page, route) {
-  // Settings intentionally has no DashboardHeader. Only the registered
-  // account route may prove its exact loaded SettingsSection instead.
-  const header =
-    route === ACCOUNT_CAPTURE_ROUTE
-      ? page
-          .getByTestId('settings-shell-content')
-          .locator('section[id="account"]')
-          .locator('h1')
-          .filter({ hasText: /^Account$/ })
-      : page.locator('[data-testid="dashboard-header"]');
+  // Settings has no dashboard header. Require the exact loaded section
+  // for each supported route, never the generic Settings placeholder.
+  const settings = page.getByTestId('settings-shell-content');
+  let header = page.locator('[data-testid="dashboard-header"]');
+  if (route === ACCOUNT_CAPTURE_ROUTE) {
+    header = settings
+      .locator('section[id="account"]')
+      .locator('h1')
+      .filter({ hasText: /^Account$/ });
+  } else if (route === '/app/settings/usage') {
+    header = settings
+      .locator('section[id="usage"]')
+      .locator('h1')
+      .filter({ hasText: /^Usage stats$/ });
+  }
   // AppShellFrame deliberately omits this marker from streamed placeholders.
   // Scope the header and navigation to the same visible, live frame.
   const frame = visible(page.locator('[data-app-shell-frame="true"]')).filter({
