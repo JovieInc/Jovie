@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import type { AudienceMember } from '@/types';
 import { AudienceMemberSidebar } from './AudienceMemberSidebar';
 
@@ -138,4 +139,12 @@ describe('AudienceMemberSidebar certificate', () => {
     expect(screen.getByText('سارة المعجبة')).toBeInTheDocument();
     await expectNoA11yViolations(rtl.container);
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/dashboard/organisms/audience-member-sidebar/AudienceMemberSidebar.tsx'
+    )
+  ).toEqual(['member?.id']);
 });

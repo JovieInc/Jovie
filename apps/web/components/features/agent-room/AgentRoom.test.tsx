@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { AgentRoom, roomTimeAgo } from './AgentRoom';
 import { fleetRoomFixtureView } from './fixtures';
 
@@ -125,4 +126,10 @@ describe('AgentRoom', () => {
     const feed = within(room).getByTestId('agent-room-feed');
     expect(feed).not.toContainElement(screen.getByTestId('slot-composer'));
   });
+});
+
+it('keeps agent marks out of person fallback rendering', () => {
+  expect(
+    avatarBindings('components/features/agent-room/AgentRoom.tsx')
+  ).toEqual(['agent']);
 });

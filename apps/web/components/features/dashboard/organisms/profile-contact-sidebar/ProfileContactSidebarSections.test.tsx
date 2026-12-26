@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PreviewPanelData } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { APP_ROUTES } from '@/constants/routes';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import {
   PROFILE_SUMMARY_CLASSNAME,
   ProfileBentoView,
@@ -346,4 +347,12 @@ describe('ProfileBentoView layout', () => {
     expect(screen.queryByTestId('profile-rail-links')).toBeNull();
     expect(screen.getByTestId('profile-rail-activity')).toBeInTheDocument();
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/dashboard/organisms/profile-contact-sidebar/ProfileContactSidebarSections.tsx'
+    )
+  ).toEqual(['seed', 'seed']);
 });

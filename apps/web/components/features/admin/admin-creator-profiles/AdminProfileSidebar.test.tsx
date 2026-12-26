@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { AdminProfileSidebar } from './AdminProfileSidebar';
 import {
   partialEnrichment,
@@ -99,4 +100,12 @@ describe('AdminProfileSidebar certificate', () => {
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/admin/admin-creator-profiles/AdminProfileSidebar.tsx'
+    )
+  ).toEqual(['profile.id']);
 });

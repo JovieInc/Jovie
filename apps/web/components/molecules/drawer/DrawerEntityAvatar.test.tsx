@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { DrawerEntityAvatar } from './DrawerEntityAvatar';
 
 describe('DrawerEntityAvatar', () => {
@@ -32,4 +33,10 @@ describe('DrawerEntityAvatar', () => {
     fireEvent.error(image as HTMLImageElement);
     expect(screen.getByTestId('entity-avatar')).toHaveTextContent('JR');
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/molecules/drawer/DrawerEntityAvatar.tsx')
+  ).toEqual(['seed']);
 });

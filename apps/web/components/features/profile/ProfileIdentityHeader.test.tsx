@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import type { LegacySocialLink } from '@/types/db';
 import {
   CompactArtistIdentity,
@@ -394,4 +395,10 @@ describe('ProfileIdentityHeader states', () => {
     expect(within(row).getAllByRole('link')).toHaveLength(1);
     await expectNoA11yViolations(container);
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/profile/ProfileIdentityHeader.tsx')
+  ).toEqual(['seed', 'seed', 'seed']);
 });

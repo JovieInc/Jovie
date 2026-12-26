@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminLead } from '@/lib/queries';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { LeadTable } from './LeadTable';
 
 const leadsQuery = vi.fn();
@@ -332,4 +333,10 @@ describe('LeadTable', () => {
     expect(screen.getByLabelText('Search leads')).toHaveValue('northern');
     expect(screen.queryByText('Test Artist')).toBeNull();
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/admin/leads/LeadTable.tsx')
+  ).toEqual(['lead.id']);
 });

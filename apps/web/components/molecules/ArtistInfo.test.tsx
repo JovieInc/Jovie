@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import type { Artist } from '@/types/db';
 import { ArtistInfo } from './ArtistInfo';
 
@@ -103,4 +104,10 @@ describe('ArtistInfo', () => {
       "Go to Jordan Lee's profile — JL"
     );
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(avatarBindings('components/molecules/ArtistInfo.tsx')).toEqual([
+    'artist.id',
+  ]);
 });

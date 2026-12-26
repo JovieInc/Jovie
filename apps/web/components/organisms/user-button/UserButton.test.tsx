@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 
 vi.mock('@/lib/queries', () => ({
   useBillingStatusQuery: vi.fn(),
@@ -495,4 +496,10 @@ describe('UserButton account surface layout', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(trigger).toHaveFocus();
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/organisms/user-button/UserButton.tsx')
+  ).toEqual(['user?.id']);
 });

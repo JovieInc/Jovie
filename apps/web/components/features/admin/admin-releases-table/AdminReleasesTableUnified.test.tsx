@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminReleaseRow } from '@/lib/admin/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { AdminReleasesTableUnified } from './AdminReleasesTableUnified';
 
 const { mockStartImpersonation, mockUseAdminReleasesInfiniteQuery } =
@@ -312,4 +313,12 @@ describe('AdminReleasesTableUnified artist identity rows', () => {
     expect(source).toContain('width={36}');
     expect(source).toContain('height={36}');
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/admin/admin-releases-table/AdminReleasesTableUnified.tsx'
+    )
+  ).toEqual(['release.creatorProfileId']);
 });

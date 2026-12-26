@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ListMember } from '@/lib/ovie/lists/model';
 import type { ListDetail } from '@/lib/ovie/lists/types';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 
 const mocks = vi.hoisted(() => ({
   detail: {} as Record<string, unknown>,
@@ -121,4 +122,10 @@ describe('OvieListWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Suggest More' }));
     expect(mocks.info).toHaveBeenCalledTimes(1);
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/admin/lists/OvieListWorkspace.tsx')
+  ).toEqual(['group/muted', 'creator.id']);
 });

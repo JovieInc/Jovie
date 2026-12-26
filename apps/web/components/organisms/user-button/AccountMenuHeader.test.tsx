@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import {
   ACCOUNT_MENU_HEADER_ROW_CLASS,
   AccountMenuHeader,
@@ -81,4 +82,10 @@ describe('AccountMenuHeader', () => {
       'justify-center'
     );
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/organisms/user-button/AccountMenuHeader.tsx')
+  ).toEqual(['seed']);
 });

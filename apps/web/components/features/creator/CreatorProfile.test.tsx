@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCreator } from '@/hooks/useCreator';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { CreatorProfile } from './CreatorProfile';
 
 vi.mock('@/hooks/useCreator', () => ({ useCreator: vi.fn() }));
@@ -75,4 +76,10 @@ describe('CreatorProfile', () => {
     ).toBeVisible();
     expect(screen.queryByText('Audio unavailable')).toBeNull();
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/creator/CreatorProfile.tsx')
+  ).toEqual(['creator.id']);
 });

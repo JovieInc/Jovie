@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ComponentProps, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { DspPresenceSidebar } from './DspPresenceSidebar';
 
 const { mockUseDashboardData, mockUseDspMatchActions } = vi.hoisted(() => ({
@@ -211,4 +212,12 @@ describe('DspPresenceSidebar certificate', () => {
     expect(screen.queryByText('View On Spotify')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/dashboard/organisms/dsp-presence/DspPresenceSidebar.tsx'
+    )
+  ).toEqual(['selectedProfile?.id']);
 });

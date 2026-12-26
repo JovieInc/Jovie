@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { OutboundNameCell } from './OutboundNameCell';
 import { outboundFixtureRow } from './outbound-fixtures';
 
@@ -45,4 +46,10 @@ describe('OutboundNameCell', () => {
       screen.queryByTestId('outbound-flag-existing-relationship')
     ).toBeNull();
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/admin/outbound/OutboundNameCell.tsx')
+  ).toEqual(['row.leadId']);
 });

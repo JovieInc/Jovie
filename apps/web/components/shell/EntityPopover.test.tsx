@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { fastRender } from '@/tests/utils/fast-render';
 import {
   EntityHoverLink,
@@ -510,4 +511,10 @@ describe('EntityPopover positioning', () => {
       fixture.dispose();
     }
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(avatarBindings('components/shell/EntityPopover.tsx')).toEqual([
+    'entity.id',
+  ]);
 });

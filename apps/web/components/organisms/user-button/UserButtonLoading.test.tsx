@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { ACCOUNT_LOADING_FILL } from './account-loading-fill';
 import {
   BillingLoadingRow,
@@ -148,4 +149,10 @@ it('shows the brand mark instead of the avatar when the footer passes one', () =
       '.sidebar-footer-mark-slot [data-testid="brand-mark"]'
     )
   ).toBeInTheDocument();
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/organisms/user-button/UserButtonLoading.tsx')
+  ).toEqual(['seed', 'seed', 'seed']);
 });

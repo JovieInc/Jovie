@@ -19,6 +19,7 @@ import {
   TIKTOK_PROFILE_LINK as tiktokLink,
 } from '@/tests/fixtures/profile-destinations';
 import { mockReleases } from '@/tests/unit/profile/fixtures/profile-compact-template';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 
@@ -718,4 +719,12 @@ describe('ProfileCompactSurface', () => {
     expect(source).toContain('onOpenReleaseCredits={onOpenReleaseCredits}');
     expect(source.includes('IconButton')).toBe(true); // T2.1
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/profile/templates/ProfileCompactSurface.tsx'
+    )
+  ).toEqual(['artist.id', 'artist.id']);
 });

@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { AgentRoster } from './AgentRoster';
 import { fleetRoomFixtureView } from './fixtures';
 
@@ -63,4 +64,10 @@ describe('AgentRoster', () => {
     expect(screen.getByTestId('agent-roster')).toBeInTheDocument();
     expect(screen.queryByTestId('agent-room-agent')).toBeNull();
   });
+});
+
+it('keeps agent marks out of person fallback rendering', () => {
+  expect(
+    avatarBindings('components/features/agent-room/AgentRoster.tsx')
+  ).toEqual(['agent']);
 });

@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { EntityRef } from '@/lib/commands/entities';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { fastRender } from '@/tests/utils/fast-render';
 import { EntityPreviewPane } from './EntityPreviewPane';
 
@@ -168,4 +169,10 @@ describe('EntityPreviewPane certificate states', () => {
     expect(screen.getByText('Release · Album')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/jovie/components/EntityPreviewPane.tsx')
+  ).toEqual(['entity.id']);
 });

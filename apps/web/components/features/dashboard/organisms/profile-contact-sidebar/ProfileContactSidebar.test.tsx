@@ -17,6 +17,7 @@ import { FetchError } from '@/lib/queries/fetch';
 import { queryKeys } from '@/lib/queries/keys';
 import type { DetectedLink } from '@/lib/utils/platform-detection';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { expectFlatState } from '@/tests/utils/flat-state';
 import { ProfileContactSidebar } from './ProfileContactSidebar';
 
@@ -1134,4 +1135,12 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     expect(screen.getByTestId('bio-value').parentElement).toBe(aboutContent);
     expect(status).toHaveClass('h-7', 'shrink-0', 'overflow-hidden');
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/dashboard/organisms/profile-contact-sidebar/ProfileContactSidebar.tsx'
+    )
+  ).toEqual(['selectedProfile?.id', 'selectedProfile?.id']);
 });

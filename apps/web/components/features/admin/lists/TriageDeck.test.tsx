@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ListMember } from '@/lib/ovie/lists/model';
 import type { ListCreator } from '@/lib/ovie/lists/types';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { decisionForKey, TriageDeck, triageActions } from './TriageDeck';
 
 const NOW = '2026-10-04T03:00:00.000Z';
@@ -127,4 +128,10 @@ describe('TriageDeck scale tokens', () => {
     expect(source).not.toMatch(/(?<![\w-])text-lg\b/);
     expect(source).toContain('text-base');
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/admin/lists/TriageDeck.tsx')
+  ).toEqual(['current.creatorId']);
 });

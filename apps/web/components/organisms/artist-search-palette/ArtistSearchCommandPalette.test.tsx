@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { requireDspDisplayName } from '@/lib/dsp-registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { ArtistSearchCommandPalette } from './ArtistSearchCommandPalette';
 
 const searchState = vi.hoisted(() => ({ value: 'idle' }));
@@ -121,4 +122,12 @@ describe('ArtistSearchCommandPalette manual link', () => {
     );
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/organisms/artist-search-palette/ArtistSearchCommandPalette.tsx'
+    )
+  ).toEqual(['seed', 'group/muted', 'artist.id']);
 });

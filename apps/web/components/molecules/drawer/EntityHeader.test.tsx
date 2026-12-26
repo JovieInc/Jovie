@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { CheckCircle2 } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import {
   EntityHeader,
   EntityHeaderStatusGlyph,
@@ -419,4 +420,10 @@ describe('entity identity semantics across states and densities', () => {
       screen.getByRole('img', { name: 'Verified Jovie Profile' })
     ).toBeInTheDocument();
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/molecules/drawer/EntityHeader.tsx')
+  ).toEqual(['seed']);
 });

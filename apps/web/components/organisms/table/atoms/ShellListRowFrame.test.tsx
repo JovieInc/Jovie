@@ -19,6 +19,7 @@ describe('ShellListRowFrame', () => {
     });
 
     expect(className).toContain('system-b-table-row-shell');
+    expect(className).toContain('group/muted');
     expect(className).toContain('min-h-11');
     expect(className).toContain('py-1.5');
     expect(className).toContain('cursor-pointer');

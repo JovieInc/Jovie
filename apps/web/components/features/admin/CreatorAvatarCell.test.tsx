@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { CreatorAvatarCell } from './CreatorAvatarCell';
 
 const notifications = vi.hoisted(() => ({
@@ -95,4 +96,10 @@ describe('CreatorAvatarCell', () => {
       'Failed to upload avatar. Please try again.'
     );
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/admin/CreatorAvatarCell.tsx')
+  ).toEqual(['profileId']);
 });

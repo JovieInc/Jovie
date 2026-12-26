@@ -1,6 +1,7 @@
 import { IconButton } from '@jovie/ui';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { AvatarCell } from './AvatarCell';
 
 describe('AvatarCell', () => {
@@ -117,4 +118,10 @@ describe('AvatarCell featured star token', () => {
     expect(star).toHaveClass('text-warning');
     expect(container.innerHTML).not.toMatch(/yellow-/);
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/organisms/table/atoms/AvatarCell.tsx')
+  ).toEqual(['profileId']);
 });

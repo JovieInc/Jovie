@@ -9,6 +9,7 @@ import {
 } from '@/lib/tasks/fixtures/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import {
   TaskLineDensityContext,
   TaskLineRow,
@@ -193,4 +194,12 @@ describe('TaskLineRow', () => {
     expect(row).toHaveClass('h-(--app-shell-sidebar-row-height)');
     expect(row).not.toHaveClass('h-9');
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/dashboard/tasks/TaskListRow.tsx')
+  ).toEqual([
+    'agent ? undefined : (task.assigneeUserId ?? task.creatorProfileId)',
+  ]);
 });

@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { EditableContact } from '@/features/dashboard/hooks/useContactsManager';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { ContactDetailSidebar } from './ContactDetailSidebar';
 
 vi.mock('@/lib/hooks/useNotifications', () => ({
@@ -189,4 +190,12 @@ describe('ContactDetailSidebar', () => {
     expect(screen.getAllByText(longName).length).toBeGreaterThan(0);
     await expectNoA11yViolations(container);
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/dashboard/organisms/contacts-table/ContactDetailSidebar.tsx'
+    )
+  ).toEqual(['contact?.id']);
 });

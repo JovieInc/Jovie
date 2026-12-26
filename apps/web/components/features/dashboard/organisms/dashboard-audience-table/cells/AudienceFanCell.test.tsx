@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import type { AudienceMember } from '@/types';
 import { AudienceFanCell } from './AudienceFanCell';
 
@@ -109,4 +110,12 @@ describe('AudienceFanCell certificate', () => {
     expect(screen.getByText('Anonymous visitor')).toBeInTheDocument();
     expect(screen.queryByText('Berlin, DE')).not.toBeInTheDocument();
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/dashboard/organisms/dashboard-audience-table/cells/AudienceFanCell.tsx'
+    )
+  ).toEqual(['member.id']);
 });

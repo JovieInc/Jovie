@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { getTaskBoardGridTemplate, TaskBoard } from './TaskBoard';
 
 const visibleStatuses: TaskStatus[] = ['backlog', 'todo', 'in_progress'];
@@ -150,4 +151,10 @@ describe('TaskBoard interactions', () => {
     expect(screen.getByTestId('tasks-board-skeleton')).toBeInTheDocument();
     await expectNoA11yViolations(loading.container);
   });
+});
+
+it('owns the muted state for avatars in this row', () => {
+  expect(
+    avatarBindings('components/features/dashboard/tasks/TaskBoard.tsx')
+  ).toEqual(['group/muted']);
 });

@@ -17,6 +17,7 @@ import {
 } from '@/contexts/RightPanelContext';
 import { AdminPeopleRightPanelProvider } from '@/features/admin/AdminPeopleRightPanelProvider';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import type {
   AdminContactRow,
   AdminContactStageMetrics,
@@ -463,4 +464,14 @@ describe('AdminContactsTable', () => {
     expect(search.className).toContain('border-subtle');
     expect(search.className).toContain('sm:h-7');
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/admin/contacts-table/AdminContactsTable.tsx'
+    )
+  ).toEqual([
+    'row.original.creatorProfileId ?? row.original.userId ?? row.original.leadId ?? row.original.waitlistEntryId',
+  ]);
 });

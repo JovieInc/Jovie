@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { AdminUserDetailDrawer } from './AdminUserDetailDrawer';
 import { adminUser, longContentUser, rtlUser } from './adminUser.test-fixtures';
 
@@ -259,4 +260,12 @@ describe('AdminUserDetailDrawer', () => {
     expect(header.parentElement).toHaveClass('pt-6');
     expect(header.parentElement).not.toHaveClass('pt-3');
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/admin/admin-users-table/AdminUserDetailDrawer.tsx'
+    )
+  ).toEqual(['user.id']);
 });

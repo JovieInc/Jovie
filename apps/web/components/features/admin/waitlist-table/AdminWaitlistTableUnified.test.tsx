@@ -80,6 +80,10 @@ describe('AdminWaitlistTableUnified', () => {
   it('shows a row per entry with its contact, platform, status and date', async () => {
     const { container } = renderTable();
     expect(screen.getByText('Ari Lane')).toBeInTheDocument();
+    expect(container.querySelector('tbody canvas')).toHaveAttribute(
+      'width',
+      '64'
+    );
     expect(
       screen.getByRole('link', { name: 'ari@example.com' })
     ).toHaveAttribute('href', 'mailto:ari@example.com');

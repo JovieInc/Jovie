@@ -7,6 +7,7 @@ import {
 } from '@headlessui/react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { ComboboxOptionItem } from './ComboboxOptionItem';
 
 vi.unmock('@headlessui/react');
@@ -64,4 +65,10 @@ describe('ComboboxOptionItem', () => {
       expect(document.getElementById(row.id)).toBe(row);
     }
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/organisms/combobox/ComboboxOptionItem.tsx')
+  ).toEqual(['seed', 'group/muted', 'option.id']);
 });

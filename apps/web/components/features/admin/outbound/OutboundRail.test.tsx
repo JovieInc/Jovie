@@ -2,6 +2,7 @@ import { TooltipProvider } from '@jovie/ui';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContactCertificationInspection } from '@/lib/contacts/certification';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { OutboundRail, type OutboundRailProps } from './OutboundRail';
 import { outboundFixtureRow } from './outbound-fixtures';
 import { sendOutboundRailCommand } from './outbound-keys';
@@ -409,4 +410,10 @@ describe('OutboundRail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh Evidence' }));
     expect(props.onRefreshEvidence).toHaveBeenCalledOnce();
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/admin/outbound/OutboundRail.tsx')
+  ).toEqual(['row.leadId']);
 });

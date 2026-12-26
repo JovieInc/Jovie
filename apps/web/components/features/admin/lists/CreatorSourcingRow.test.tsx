@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ListMember } from '@/lib/ovie/lists/model';
 import type { ListCreator } from '@/lib/ovie/lists/types';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { CreatorSourcingRow, creatorFacts } from './CreatorSourcingRow';
 
 const CREATOR: ListCreator = {
@@ -89,4 +90,10 @@ describe('CreatorSourcingRow', () => {
     expect(onAccept).toHaveBeenCalledTimes(1);
     expect(onReject).toHaveBeenCalledTimes(1);
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/admin/lists/CreatorSourcingRow.tsx')
+  ).toEqual(['group/muted', 'member.creatorId']);
 });

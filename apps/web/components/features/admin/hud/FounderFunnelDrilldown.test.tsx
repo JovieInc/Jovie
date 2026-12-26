@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { FounderFunnelStageRows } from '@/lib/admin/types';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { FounderFunnelDrilldown } from './FounderFunnelDrilldown';
 
 const baseResult: FounderFunnelStageRows = {
@@ -170,4 +171,10 @@ describe('FounderFunnelDrilldown', () => {
     expect(screen.getByText('stage query failed')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/admin/hud/FounderFunnelDrilldown.tsx')
+  ).toEqual(['row.original.id']);
 });

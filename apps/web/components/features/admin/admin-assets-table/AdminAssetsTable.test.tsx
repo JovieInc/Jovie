@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminAssetRow } from '@/lib/admin/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { AdminAssetsTable } from './AdminAssetsTable';
 import { assets as storyAssets } from './story-fixtures';
 
@@ -324,4 +325,12 @@ describe('AdminAssetsTable', () => {
     expect(source).toContain('TableIssueSummary');
     expect(source).toContain("rowMode='compact'");
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/admin/admin-assets-table/AdminAssetsTable.tsx'
+    )
+  ).toEqual(['asset.ownerUserId ?? undefined']);
 });

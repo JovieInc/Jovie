@@ -11,6 +11,7 @@ import {
 import { APP_ROUTES } from '@/constants/routes';
 import { TASK_BOARD_STATUSES } from '@/lib/tasks/task-board';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import {
   mockHelperTask,
   mockJovieTask,
@@ -2380,4 +2381,10 @@ describe('TasksPageClient metadata controls (JOV-12567)', () => {
     expect(source).toContain('sm:before:h-7 sm:before:min-w-0');
     expect(source).not.toContain('-mx-1 relative inline-flex h-8');
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings('components/features/dashboard/tasks/TasksPageClient.tsx')
+  ).toEqual(['assigneeSeed', 'assigneeSeed']);
 });

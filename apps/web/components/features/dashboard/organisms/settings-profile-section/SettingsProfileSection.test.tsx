@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import type { Artist } from '@/types/db';
 import { SettingsProfileSection } from './SettingsProfileSection';
 
@@ -253,4 +254,12 @@ describe('SettingsProfileSection behaviour', () => {
     expect(notice.parentElement?.className).not.toContain('amber');
     await expectNoA11yViolations(container);
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/features/dashboard/organisms/settings-profile-section/SettingsProfileSection.tsx'
+    )
+  ).toEqual(['artist.id']);
 });

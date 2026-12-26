@@ -8,6 +8,7 @@ import { getPermittedAppShellWorkspaces } from '@/lib/app-shell/workspaces';
 import { queryKeys } from '@/lib/queries/keys';
 import type { ChatUsageData } from '@/lib/queries/useChatUsageQuery';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import {
   type BuildDropdownItemsParams,
   buildDropdownItems,
@@ -124,4 +125,12 @@ describe('buildDropdownItems menu', () => {
       'Version'
     );
   });
+});
+
+it('forwards the stable person identity to avatar fallbacks', () => {
+  expect(
+    avatarBindings(
+      'components/organisms/user-button/user-button-dropdown-items.tsx'
+    )
+  ).toEqual(['seed']);
 });
