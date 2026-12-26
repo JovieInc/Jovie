@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryApprovalQueueStore } from '@/lib/approvals/__tests__/queue.test-utils';
-import { createApprovalQueue } from '@/lib/approvals/queue';
+import {
+  actionEvent,
+  approvalQueueKey,
+  createApprovalQueue,
+  OVIE_FOUNDER_QUEUE,
+} from '@/lib/approvals/queue';
 import { projectSummerInbox } from './inbox';
 import { readOvieInbox, recordOvieInboxDecision } from './inbox.server';
 import {
@@ -87,6 +92,20 @@ beforeEach(() => {
 });
 
 describe('Inbox is Summer-only, served from the approval queue', () => {
+  it('recovers a missed action delivery on the next inbox read', async () => {
+    const event = actionEvent(
+      approvalQueueKey(OVIE_FOUNDER_QUEUE),
+      'summer:old',
+      null,
+      'reject'
+    );
+    await memory.store.appendEvents([event]);
+    mocks.cards.mockResolvedValue([card('next')]);
+    const result = await readOvieInbox();
+    expect(result.cases.map(item => item.id)).toEqual(['summer-card:next']);
+    expect(memory.events.get(event.id)?.refilledAt).toBeTruthy();
+  });
+
   it('asks only for pending Summer cards and returns them in Summer order', async () => {
     mocks.cards.mockResolvedValue([
       card('late', { decideBy: '2026-10-25T00:00:00.000Z' }),

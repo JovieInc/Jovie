@@ -170,3 +170,10 @@ export const approvalQueueEvents = pgTable(
 );
 
 export type ApprovalQueueEventRow = typeof approvalQueueEvents.$inferSelect;
+
+/** One short-lived owner per inbox, including forced reads without events. */
+export const approvalRefillLeases = pgTable('approval_refill_leases', {
+  queueKey: text('queue_key').primaryKey(),
+  owner: uuid('owner').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});

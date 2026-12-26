@@ -1,10 +1,12 @@
 import { APPROVAL_CONTRACT } from '../contract';
 import {
+  APPROVAL_LEASE_MS,
   type ApprovalQueueEvent,
   type ApprovalQueueStore,
   closedEvent,
   openedEvent,
   type QueuedApproval,
+  type RefillLease,
 } from '../queue';
 
 interface StoredEvent extends ApprovalQueueEvent {
@@ -17,6 +19,19 @@ interface StoredEvent extends ApprovalQueueEvent {
  * idempotent event ids. Tests only.
  */
 export function createMemoryApprovalQueueStore() {
+  const leases = new Map<string, { owner: string; until: number }>();
+  function checkLease(lease?: RefillLease) {
+    if (lease && leases.get(lease.key)?.owner !== lease.owner)
+      throw new Error('Refill lease lost');
+  }
+  function pending(key: string) {
+    return [...events.values()].filter(
+      event =>
+        event.queueKey === key &&
+        event.type === 'ovie.queue.action' &&
+        !event.refilledAt
+    );
+  }
   const items = new Map<string, QueuedApproval>();
   const events = new Map<string, StoredEvent>();
 
@@ -73,7 +88,8 @@ export function createMemoryApprovalQueueStore() {
             a.id.localeCompare(b.id)
         );
     },
-    async open(item, now) {
+    async open(item, now, lease) {
+      checkLease(lease);
       const superseded: QueuedApproval[] = [];
       for (const current of items.values()) {
         if (
@@ -105,7 +121,8 @@ export function createMemoryApprovalQueueStore() {
       ]);
       return { inserted: !taken, superseded };
     },
-    async close(id, close, extra, guard) {
+    async close(id, close, extra, guard, lease) {
+      checkLease(lease);
       const current = items.get(id);
       if (!current || current.state !== 'open') return null;
       if (
@@ -168,19 +185,26 @@ export function createMemoryApprovalQueueStore() {
     async appendEvents(list) {
       return append(list);
     },
-    async takePendingActions(queueKey, now) {
-      let taken = 0;
-      for (const event of events.values()) {
-        if (
-          event.queueKey === queueKey &&
-          event.type === 'ovie.queue.action' &&
-          event.refilledAt === null
-        ) {
-          event.refilledAt = now;
-          taken += 1;
-        }
+    async claimRefill({ key, owner }, now) {
+      const current = leases.get(key);
+      if (current && current.until > Date.parse(now)) return null;
+      leases.set(key, {
+        owner,
+        until: Date.parse(now) + APPROVAL_LEASE_MS.default,
+      });
+      return pending(key).map(event => event.id);
+    },
+    async finishRefill({ key, owner }, completed, now) {
+      const current = leases.get(key);
+      if (current?.owner !== owner || current.until <= Date.parse(now))
+        return false;
+      leases.delete(key);
+      if (!completed) return false;
+      for (const id of completed) {
+        const event = events.get(id);
+        if (event) event.refilledAt = now;
       }
-      return taken;
+      return pending(key).length > 0;
     },
   };
 

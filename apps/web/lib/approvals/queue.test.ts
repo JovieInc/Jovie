@@ -1,83 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createMemoryApprovalQueueStore } from './__tests__/queue.test-utils';
+import { ask, fakeProducer, KEY, setup, T0 } from './__tests__/queue-harness';
 import { approvalDedupeKey } from './contract';
-import {
-  type ApprovalProducer,
-  actionEvent,
-  approvalQueueKey,
-  createApprovalQueue,
-  OVIE_FOUNDER_QUEUE,
-  type ProducedApproval,
-} from './queue';
-
-const T0 = Date.parse('2026-12-06T12:00:00.000Z');
-const KEY = approvalQueueKey(OVIE_FOUNDER_QUEUE);
-
-function ask(ref: string, revision = 'r1'): ProducedApproval {
-  return {
-    sourceRef: ref,
-    revision,
-    title: `Ship ${ref}?`,
-    recommendation: 'Ship it',
-    facts: ['One fact'],
-    risk: 'low',
-    screenshotUrl: null,
-    decisionDefault: null,
-    rank: 2,
-    createdAt: '2026-12-01T00:00:00.000Z',
-    payload: { ref, revision },
-  };
-}
-
-/** A producer whose pending asks the test changes between refills. */
-function fakeProducer(initial: ProducedApproval[]) {
-  let pending = initial;
-  let failing = false;
-  const produce = vi.fn(async () => {
-    if (failing) throw new Error('source down');
-    return pending;
-  });
-  const producer: ApprovalProducer = {
-    source: 'summer',
-    workspace: 'ov',
-    unavailableIssue: 'Summer could not be read.',
-    produce,
-  };
-  return {
-    producer,
-    produce,
-    set(next: ProducedApproval[]) {
-      pending = next;
-    },
-    fail(value: boolean) {
-      failing = value;
-    },
-  };
-}
-
-function setup(initial: ProducedApproval[] = []) {
-  const memory = createMemoryApprovalQueueStore();
-  const source = fakeProducer(initial);
-  let now = T0;
-  let ids = 0;
-  const queue = createApprovalQueue({
-    store: memory.store,
-    producers: [source.producer],
-    clock: () => new Date(now),
-    newId: () => {
-      ids += 1;
-      return `00000000-0000-4000-8000-${String(ids).padStart(12, '0')}`;
-    },
-  });
-  return {
-    memory,
-    source,
-    queue,
-    advance(ms: number) {
-      now += ms;
-    },
-  };
-}
+import { actionEvent, createApprovalQueue, OVIE_FOUNDER_QUEUE } from './queue';
 
 describe('approval queue: producers and dedupe', () => {
   it('opens one item per pending ask and re-producing is a no-op', async () => {
@@ -204,23 +129,21 @@ describe('approval queue: action -> event -> refill', () => {
     expect(closed.map(event => event.itemId)).toEqual([first!.id]);
   });
 
-  it('coalesces a burst of N actions into 1..N refills, never 0', async () => {
+  it('coalesces five concurrent rejects into one refill back to ten', async () => {
     const refs = ['a', 'b', 'c', 'd', 'e'];
     const { queue, source } = setup(refs.map(ref => ask(ref)));
     await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
     source.produce.mockClear();
     const open = await queue.listOpen(OVIE_FOUNDER_QUEUE);
-    source.set([]);
+    source.set(Array.from({ length: 10 }, (_, i) => ask('next-' + i)));
     const outcomes = await Promise.all(
       open.map(item =>
         queue.recordAction({ itemId: item.id, decision: 'reject', via: 'web' })
       )
     );
     expect(outcomes.every(entry => entry.outcome === 'recorded')).toBe(true);
-    const runs = source.produce.mock.calls.length;
-    expect(runs).toBeGreaterThanOrEqual(1);
-    expect(runs).toBeLessThanOrEqual(refs.length);
-    expect(runs).toBeLessThan(refs.length);
+    expect(source.produce).toHaveBeenCalledTimes(1);
+    expect(await queue.listOpen(OVIE_FOUNDER_QUEUE)).toHaveLength(10);
   });
 
   it('refills once for a duplicate delivery of the same event', async () => {

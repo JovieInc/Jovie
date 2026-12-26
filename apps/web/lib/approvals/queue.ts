@@ -1,18 +1,9 @@
 /**
  * One durable approval queue (`jovie.approval/v1`, JOV-16598).
  *
- * Sources are producers: each reports the complete set of asks it has pending
- * for a queue, idempotent on (source, ref, revision). Any session works the
- * queue: read the head, claim an item with a short lease, record a decision.
- *
- * Action -> event -> refill, no polling: a recorded decision appends one
- * `ovie.queue.action` event and asks for a refill. The refill coalesces on
- * the queue's identity (`.claude/rules/event-driven.md`): a run consumes every
- * pending action event for the queue, and a request that arrives while a run
- * is in flight joins it and gets one more run. N actions in a burst cause
- * between 1 and N producer runs, never 0, and a duplicate delivery of the
- * same event inserts nothing and causes none. Every Inbox read runs the same
- * refill (forced), which is the backstop for a missed event.
+ * Decisions append durable actions. Refill joins local callers and leases
+ * the queue across processes. Only successful snapshots are acknowledged.
+ * Forced Inbox reads recover missed deliveries without polling.
  *
  * Storage is behind `ApprovalQueueStore` (Postgres in `queue-store.server.ts`)
  * so this module stays pure and the evals run without a database.
@@ -46,6 +37,7 @@ import {
   approvalQueueKey,
   type ProducedApproval,
   type QueuedApproval,
+  type RefillLease,
 } from './queue-types';
 
 export * from './queue-types';
@@ -187,7 +179,8 @@ export function createApprovalQueue(options: {
   /** Run every producer of the queue's workspace once and reconcile. */
   async function produceAll(
     identity: ApprovalQueueIdentity,
-    now: Date
+    now: Date,
+    lease: RefillLease
   ): Promise<ApprovalRefillResult> {
     const at = now.toISOString();
     const issues: string[] = [];
@@ -217,7 +210,9 @@ export function createApprovalQueue(options: {
             traceparent: null,
           },
         },
-        []
+        [],
+        undefined,
+        lease
       );
       if (expired) closed += 1;
     }
@@ -244,7 +239,7 @@ export function createApprovalQueue(options: {
       );
       for (const item of candidates) {
         if (existing.has(item.dedupeKey)) continue;
-        const result = await store.open(item, at);
+        const result = await store.open(item, at, lease);
         if (result.inserted) opened += 1;
         closed += result.superseded.length;
       }
@@ -260,7 +255,8 @@ export function createApprovalQueue(options: {
           item.id,
           { state: 'expired', decision: null, decidedVia: null, decidedAt: at },
           [],
-          { holder: null, now: at }
+          { holder: null, now: at },
+          lease
         );
         if (expired) closed += 1;
       }
@@ -275,18 +271,32 @@ export function createApprovalQueue(options: {
     const now = clock();
     const at = now.toISOString();
     const key = approvalQueueKey(identity);
-    const taken = await store.takePendingActions(key, at);
-    await store.releaseLapsedLeases(identity, at);
-    if (!force && taken === 0) return IDLE;
-    return produceAll(identity, now);
+    const lease = { key, owner: crypto.randomUUID() };
+    const pending = await store.claimRefill(lease, at);
+    if (!pending) return IDLE;
+
+    let result = IDLE;
+    let completed: string[] | null = null;
+    try {
+      await store.releaseLapsedLeases(identity, at);
+      if (force || pending.length)
+        result = await produceAll(identity, now, lease);
+      if (!result.failedSources.length) completed = pending;
+    } finally {
+      // A contender on another server may have appended an action while
+      // producers ran. Check under the same lock that releases ownership.
+      const more = await store.finishRefill(
+        lease,
+        completed,
+        clock().toISOString()
+      );
+      const run = running.get(key);
+      if (more && run) run.again = true;
+    }
+    return result;
   }
 
-  /**
-   * Coalesced on the queue identity: a call while a run is in flight joins it
-   * and the run repeats once more, so the caller sees a refill that started
-   * after its own event. `force` runs the producers even with no pending
-   * action (Inbox reads, the backstop for a missed event).
-   */
+  /** Join local contenders. Forced reads also recover missed deliveries. */
   function refill(
     identity: ApprovalQueueIdentity,
     { force = false }: { readonly force?: boolean } = {}
@@ -309,7 +319,8 @@ export function createApprovalQueue(options: {
         const forced = run.force;
         run.again = false;
         run.force = false;
-        result = await refillOnce(identity, forced);
+        const next = await refillOnce(identity, forced);
+        if (next.ran) result = next;
       } while (run.again);
       return result;
     })().finally(() => running.delete(key));

@@ -192,6 +192,11 @@ export interface ApprovalCloseGuard {
   readonly now: string;
 }
 
+export interface RefillLease {
+  readonly key: string;
+  readonly owner: string;
+}
+
 export interface ApprovalQueueStore {
   get(id: string): Promise<QueuedApproval | null>;
   /** Dedupe keys that already have an item in any state. */
@@ -211,7 +216,8 @@ export interface ApprovalQueueStore {
    */
   open(
     item: QueuedApproval,
-    now: string
+    now: string,
+    lease?: RefillLease
   ): Promise<{
     readonly inserted: boolean;
     readonly superseded: readonly QueuedApproval[];
@@ -226,7 +232,8 @@ export interface ApprovalQueueStore {
     id: string,
     close: ApprovalClose,
     events: readonly ApprovalQueueEvent[],
-    guard?: ApprovalCloseGuard
+    guard?: ApprovalCloseGuard,
+    lease?: RefillLease
   ): Promise<QueuedApproval | null>;
   /**
    * One conditional write: the item is open and unleased, its lease lapsed,
@@ -246,8 +253,14 @@ export interface ApprovalQueueStore {
   ): Promise<number>;
   /** Ids of the events actually inserted (duplicates are skipped). */
   appendEvents(events: readonly ApprovalQueueEvent[]): Promise<string[]>;
-  /** Mark every pending action event of the queue consumed; their count. */
-  takePendingActions(queueKey: string, now: string): Promise<number>;
+  /** Snapshot action ids without consuming them. Null means another owner. */
+  claimRefill(lease: RefillLease, now: string): Promise<string[] | null>;
+  /** Release and acknowledge only this snapshot. True if new work arrived. */
+  finishRefill(
+    lease: RefillLease,
+    completed: string[] | null,
+    now: string
+  ): Promise<boolean>;
 }
 
 export interface ApprovalRefillResult {

@@ -38,6 +38,7 @@ import {
   openedEvent,
   type QueuedApproval,
 } from './queue';
+import { claimRefill, fenceRefill, finishRefill } from './queue-refill.server';
 
 /** Queue writes are system work the caller has already authorized. */
 const QUEUE_ACTOR = 'system:approval-queue';
@@ -212,9 +213,10 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
     return rows.map(toQueued);
   },
 
-  open(item, now) {
+  open(item, now, lease) {
     const at = new Date(now);
     return runAtomicDbOperation(async tx => {
+      if (lease) await fenceRefill(tx, lease);
       if (item.source === 'profile-approval') {
         // Lock in the same order as a source decision. A producer snapshot
         // taken just before a legacy decision must never reopen that request.
@@ -310,7 +312,7 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
     }, atomic);
   },
 
-  close(id, close, events, guard) {
+  close(id, close, events, guard, lease) {
     if (!UUID.test(id)) return Promise.resolve(null);
     const at = new Date(close.decidedAt);
     // The lease check rides in the same conditional UPDATE as the open check,
@@ -326,6 +328,7 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
         )
       : undefined;
     return runAtomicDbOperation(async tx => {
+      if (lease) await fenceRefill(tx, lease);
       const [row] = await tx
         .update(approvalQueueItems)
         .set({
@@ -425,18 +428,14 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
     return inserted.map(row => row.id);
   },
 
-  async takePendingActions(queueKey, now) {
-    const taken = await db
-      .update(approvalQueueEvents)
-      .set({ refilledAt: new Date(now) })
-      .where(
-        and(
-          eq(approvalQueueEvents.queueKey, queueKey),
-          eq(approvalQueueEvents.type, 'ovie.queue.action'),
-          isNull(approvalQueueEvents.refilledAt)
-        )
-      )
-      .returning({ id: approvalQueueEvents.id });
-    return taken.length;
+  claimRefill(lease) {
+    return runAtomicDbOperation(tx => claimRefill(tx, lease), atomic);
+  },
+
+  finishRefill(lease, completed) {
+    return runAtomicDbOperation(
+      tx => finishRefill(tx, lease, completed),
+      atomic
+    );
   },
 };
