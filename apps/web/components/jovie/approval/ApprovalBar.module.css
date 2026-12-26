@@ -126,11 +126,6 @@
     animation: leave 110ms var(--standard) both;
   }
   .fold {
-    mask-image: conic-gradient(
-      from calc(360deg - var(--approval-arc)),
-      black var(--approval-arc),
-      transparent 0
-    );
     animation:
       turn 450ms var(--enter) both,
       fadeIn 60ms 50ms backwards,
@@ -290,23 +285,24 @@
     transform: scale(0.5) rotate(70deg);
   }
 }
-@property --approval-arc {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 360deg;
-}
 @keyframes turn {
   from {
-    --approval-arc: 0deg;
+    clip-path: path(
+      "M20 20 L20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 Z"
+    );
     transform: rotate(200deg) scale(0.5);
   }
   53.33% {
-    --approval-arc: 360deg;
+    clip-path: path(
+      "M20 20 L20 0 A20 20 0 0 0 0 20 A20 20 0 0 0 20 40 A20 20 0 0 0 40 20 A20 20 0 0 0 20 0 Z"
+    );
     transform: rotate(0deg) scale(1);
     animation-timing-function: var(--standard);
   }
   to {
-    --approval-arc: 0deg;
+    clip-path: path(
+      "M20 20 L20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 Z"
+    );
     transform: rotate(-200deg) scale(0.375);
   }
 }
