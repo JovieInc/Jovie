@@ -5,15 +5,23 @@ export type SpotifyAlbumType = 'album' | 'single' | 'compilation';
 const EP_MIN_TRACKS = 4;
 const EP_MAX_TRACKS = 6;
 
+export function isEpTitle(title?: string): boolean {
+  return /(?:^|[\s-])EP$/i.test(title?.trim() ?? '');
+}
+
 /**
  * Spotify reports EPs as album_type="single". We infer EP classification from
- * track count for those records.
+ * track count or an explicit EP suffix.
  */
 export function classifySpotifyReleaseType(
   albumType: SpotifyAlbumType,
-  totalTracks: number
+  totalTracks: number,
+  title?: string
 ): ReleaseType {
-  if (albumType === 'single' && isEpTrackCount(totalTracks)) {
+  if (
+    albumType === 'single' &&
+    (isEpTrackCount(totalTracks) || isEpTitle(title))
+  ) {
     return 'ep';
   }
 

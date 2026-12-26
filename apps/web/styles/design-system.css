@@ -73,14 +73,11 @@
   --profile-shelf-title-long-size: 1.1875rem;
   --profile-shelf-meta-size: 0.875rem;
   --profile-shelf-listen-height: 40px;
+  --profile-shelf-listen-bg: #f2f2f3;
   --profile-song-row-min-height: 58px;
+  --profile-row-fade-start: calc(100% - 56px);
   --profile-song-title-size: 1rem;
   --profile-song-type-size: 0.8125rem;
-  --profile-shelf-cover-edge: color-mix(
-    in srgb,
-    var(--color-on-media) 22%,
-    transparent
-  );
   --profile-desktop-max-width: 1280px;
   --profile-desktop-min-height: 720px;
   --profile-shell-header-max-width: 38rem;
@@ -550,6 +547,14 @@
   flex: 1 1 auto;
 }
 
+/* Keep Music's service list in view on tall screens. Smaller windows
+   retain the existing scrollable pane. */
+.public-profile-layout-desktop-shell:has(
+  [data-testid="profile-listen-desktop-grid"]
+) {
+  height: calc(100dvh - 48px);
+}
+
 /* A React element can render null. Only rendered banner content participates
    in flex sizing; the surface uses the remaining space, never a guessed 68px. */
 [data-testid="profile-desktop-banner"]:empty,
@@ -766,7 +771,7 @@
    the row's 44px cover, so row height does not change when a row is skipped. */
 .profile-release-row {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 2.75rem;
+  contain-intrinsic-block-size: auto var(--profile-song-row-min-height);
 }
 
 :where(.profile-content-scroll-region) {
@@ -4514,7 +4519,6 @@ html:not(.dark) .smart-link-powered-by {
   justify-content: center;
   overflow: hidden;
   border-radius: var(--profile-shelf-cover-radius);
-  box-shadow: 0 0 0 1px var(--profile-shelf-cover-edge);
 }
 
 .profile-featured-shelf-cover img {
@@ -4562,8 +4566,8 @@ html:not(.dark) .smart-link-powered-by {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: var(--color-btn-primary-bg);
-  color: var(--color-btn-primary-fg);
+  background: var(--profile-shelf-listen-bg);
+  color: var(--profile-stage-bg);
   padding-inline: var(--space-5);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -4693,15 +4697,47 @@ html:not(.dark) .smart-link-powered-by {
     }
   }
 
+  .profile-compact-artist {
+    font-weight: 600;
+  }
+
+  [data-public-phone] .profile-cover-chrome {
+    padding-top: max(env(safe-area-inset-top), 6px);
+    padding-bottom: 6px;
+
+    &::before {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      content: "";
+      background: var(--profile-tab-strip-bg);
+    }
+
+    &::before,
+    & .profile-compact-artist {
+      opacity: var(--profile-compact-opacity, 0);
+    }
+  }
+
   /* Keep the resting gap in the pane, so it survives folding the header. */
   [data-public-phone] .profile-tab-strip {
+    --profile-tab-strip-top: calc(max(env(safe-area-inset-top), 6px) + 50px);
     padding-bottom: 0;
+
+    /* Raise the artwork without moving the 44px touch targets. */
+    &[data-stuck="true"] .profile-tab-strip__icon {
+      translate: 0 -8px;
+    }
+
+    &[data-stuck="true"] .profile-tab-strip__lens {
+      bottom: 10px;
+    }
 
     &[data-stuck="true"]::after {
       position: absolute;
       inset-inline: 0;
       top: 100%;
-      height: var(--space-4);
+      height: 18px;
       content: "";
       pointer-events: none;
       background: var(--profile-tab-strip-bg);
@@ -4722,11 +4758,16 @@ html:not(.dark) .smart-link-powered-by {
     }
   }
 
-  /* Cap even a pure white image, then fade it out completely above the tabs. */
+  /* Keep the name readable even over white artwork. */
   .profile-phone-backdrop {
     pointer-events: none;
     position: absolute;
-    inset: 0 calc(-1 * var(--page-pad));
+    inset: 0 calc(-1 * var(--page-pad)) auto;
+    height: 386px;
+    /* Alpha at 0, 175, 304 and 386px keeps text legible over bright photos. */
+    mask:
+      url("/assets/profile/header-alpha-gradient.svg") center / 100% 100%
+      no-repeat;
     z-index: -1;
     overflow: hidden;
     background: var(--profile-stage-bg);
@@ -4738,7 +4779,7 @@ html:not(.dark) .smart-link-powered-by {
     & > div {
       filter: blur(32px);
       transform: scale(1.4);
-      opacity: 0.32;
+      opacity: 0.62;
     }
   }
 }

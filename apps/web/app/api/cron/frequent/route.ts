@@ -26,7 +26,10 @@ import {
   getAuthSignupOnboardingCanaryStatus,
   getPublicProfileCanaryStatus,
 } from '@/lib/admin/ops-queries';
-import { runBillingSyncRemediation } from '@/lib/billing/sync-remediation';
+import {
+  runBillingSyncRemediation,
+  runPaidAccessSweep,
+} from '@/lib/billing/sync-remediation';
 import { uploadCleanupCronJobs } from '@/lib/blob/upload-cleanup-cron';
 import { assertCanaryReceiptsFresh } from '@/lib/canaries/receipt-freshness';
 import {
@@ -100,6 +103,30 @@ export async function GET(request: Request) {
     const pingStart = Date.now();
     await db.execute(drizzleSql`SELECT 1`);
     return { latencyMs: Date.now() - pingStart };
+  });
+
+  const paidAccess = runSubJob('paidAccess', async () => {
+    const sweep = await runPaidAccessSweep();
+    const count = sweep.fixed + sweep.errors.length;
+    if (count || sweep.truncated) {
+      const { captureWarning } = await import('@/lib/error-tracking');
+      await captureWarning(
+        'Paid subscriptions without plan access',
+        undefined,
+        {
+          count,
+          fixed: sweep.fixed,
+          failed: sweep.errors.length,
+          truncated: sweep.truncated,
+        }
+      );
+    }
+    return {
+      count,
+      fixed: sweep.fixed,
+      failed: sweep.errors.length,
+      truncated: sweep.truncated,
+    };
   });
 
   // 15-minute detector. Database only; it does not call /api/billing/health.
@@ -450,6 +477,7 @@ export async function GET(request: Request) {
     results.ingestionFallback = { success: true, skipped: true };
   }
 
+  results.paidAccess = await paidAccess;
   const duration = Date.now() - startTime;
   const allSuccessful = Object.values(results).every(r => r.success);
 

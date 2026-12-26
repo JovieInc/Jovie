@@ -31,6 +31,19 @@ describe('UpgradeScreen', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('keeps the action usable after a preview error', () => {
+    function FailedPreview(): never {
+      throw new Error('Preview unavailable');
+    }
+    render(
+      <UpgradeScreen preview={<FailedPreview />}>
+        <button type='button'>Continue</button>
+      </UpgradeScreen>
+    );
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+  });
+
   it('leaves out the back slot and preview when there are none', () => {
     render(
       <UpgradeScreen>

@@ -34,10 +34,45 @@ const releases: PublicRelease[] = [
 describe('ProfileSongRows', () => {
   beforeEach(() => track.mockClear());
 
+  it('omits the owner and artists credited in the title', () => {
+    render(
+      <ProfileSongRows
+        artistName='Ivo Lindqvist'
+        artistId='demo'
+        artistHandle='artist'
+        releases={releases.map(r => ({
+          ...r,
+          artistNames: ['IVO LINDQVIST', 'Harbour Lights'],
+        }))}
+      />
+    );
+    expect(screen.getByText('Single with Harbour Lights')).toBeVisible();
+    expect(screen.getByText('EP')).toBeVisible();
+  });
+
+  it('keeps a short credit inside a longer word and recognises an EP stored as a single', () => {
+    render(
+      <ProfileSongRows
+        artistName='Ivo Lindqvist'
+        artistId='demo'
+        artistHandle='artist'
+        releases={[
+          {
+            ...releases[0]!,
+            title: 'Slow Weather EP',
+            artistNames: ['Ivo Lindqvist', 'Low'],
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText('EP with Low')).toBeVisible();
+  });
+
   it('renders word rows with type and year, newest first', async () => {
     const { container } = render(
       <ProfileSongRows
         releases={releases}
+        artistName='Ivo Lindqvist'
         artistId='demo-profile'
         artistHandle='artist'
       />
@@ -55,6 +90,7 @@ describe('ProfileSongRows', () => {
     const { container } = render(
       <ProfileSongRows
         releases={[{ ...releases[0], slug: '' }]}
+        artistName='Ivo Lindqvist'
         artistId='demo-profile'
         artistHandle='artist'
       />
@@ -69,6 +105,7 @@ describe('ProfileSongRows', () => {
     render(
       <ProfileSongRows
         releases={releases}
+        artistName='Ivo Lindqvist'
         artistId='demo-profile'
         artistHandle='artist'
         routeTab='home'

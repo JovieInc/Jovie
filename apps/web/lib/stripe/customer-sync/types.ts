@@ -206,6 +206,8 @@ interface UpdateBillingStatusBase {
   stripeCustomerId?: string;
   stripeSubscriptionId?: string | null;
   expectedSubscriptionId?: string;
+  /** A repair is valid only for the exact Free account read before the Stripe check. */
+  repairFreeAccount?: { id: string; billingVersion: number };
   stripePriceId?: string | null;
   stripeEventId?: string;
   stripeEventTimestamp?: Date;

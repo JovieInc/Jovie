@@ -401,11 +401,11 @@
       "$type": "dimension"
     },
     "row.dense": {
-      "$value": "32px",
+      "$value": "40px",
       "$type": "dimension"
     },
     "rowContent.dense": {
-      "$value": "24px",
+      "$value": "32px",
       "$type": "dimension"
     },
     "row.compact": {
@@ -417,11 +417,11 @@
       "$type": "dimension"
     },
     "row.list": {
-      "$value": "44px",
+      "$value": "40px",
       "$type": "dimension"
     },
     "rowContent.list": {
-      "$value": "36px",
+      "$value": "32px",
       "$type": "dimension"
     }
   }

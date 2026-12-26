@@ -942,7 +942,7 @@ export const DashboardAudienceTableUnified = memo(
                       getRowId={row => row.id}
                       enableVirtualization={true}
                       enableKeyboardNavigation={true}
-                      rowMode='list'
+                      rowMode='compact'
                       rowSelection={rowSelectionState}
                       onToggleRowSelection={toggleMemberSelection}
                       onSelectRowRange={selectRows}

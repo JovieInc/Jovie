@@ -75,15 +75,15 @@ describe('UnifiedTable states', () => {
     expect(viewport).not.toHaveAttribute('role');
   });
 
-  it('defaults to the canonical dense row mode', () => {
+  it('defaults to the canonical compact row mode', () => {
     render(table(RELEASES));
     expect(screen.getByRole('table')).toHaveAttribute(
       'data-table-row-mode',
-      'dense'
+      'compact'
     );
     expect(
       screen.getByRole('table').style.getPropertyValue('--table-row-height')
-    ).toBe('32px');
+    ).toBe('40px');
   });
 
   it('shows the sort order without a divider when columns have no header', () => {

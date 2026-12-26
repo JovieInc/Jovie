@@ -7,8 +7,8 @@ import {
 } from './button-contract';
 
 describe('ACTION_BUTTON_PRESET', () => {
-  it('locks web ActionButton geometry at 28 visible / 44 hit', () => {
-    expect(ACTION_BUTTON_VISIBLE_HEIGHT_PX).toBe(28);
+  it('separates the 32px standard from the 28px header face', () => {
+    expect(ACTION_BUTTON_VISIBLE_HEIGHT_PX).toBe(32);
     expect(ACTION_BUTTON_FACE_CLASSNAME).toBe('h-7');
     expect(ACTION_BUTTON_PRESET).toEqual({
       size: CTA_BUTTON_SIZE,

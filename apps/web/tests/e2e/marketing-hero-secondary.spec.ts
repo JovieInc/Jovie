@@ -38,7 +38,7 @@ async function assertAction(
 ) {
   await secondary.scrollIntoViewIfNeeded();
   const target = await targetGeometry(secondary);
-  expect(target.faceHeight).toBeGreaterThanOrEqual(grown ? 40 : 28);
+  expect(target.faceHeight).toBeGreaterThanOrEqual(grown ? 40 : 32);
   if (!grown) expect(target.faceHeight).toBeLessThan(29);
   expect(target.height).toBeGreaterThanOrEqual(44);
   expect(target.width).toBeGreaterThanOrEqual(44);

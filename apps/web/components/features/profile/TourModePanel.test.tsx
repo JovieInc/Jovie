@@ -281,9 +281,11 @@ describe('TourEventAlertsAction', () => {
       />
     );
 
-    expect(
-      screen.getByRole('button', { name: 'Turn on event alerts' })
-    ).toBeDisabled();
+    const preview = screen.getByRole('button', {
+      name: 'Turn on event alerts',
+    });
+    expect(preview).toBeDisabled();
+    expect(preview).toHaveClass('min-h-8', 'before:min-h-11');
     expect(screen.queryByTestId('mock-event-alerts-cta')).toBeNull();
   });
 });

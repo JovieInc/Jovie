@@ -12,17 +12,6 @@
 export const SIDEBAR_WIDTH = 360; // px
 
 /**
- * Fallback table row height (px) for tables that name no `rowMode`.
- * Equals dense 32 (DRI-21 / taste #7); prefer `rowMode='dense'` /
- * `TABLE_CANONICAL_ROW_MODE` over raw pixels. The row-mode custom property is
- * the single source of truth when a mode is set.
- */
-export const TABLE_ROW_HEIGHTS = {
-  COMPACT: 32,
-  STANDARD: 32,
-} as const;
-
-/**
  * Table minimum widths by column count
  *
  * These values ensure tables remain readable and columns don't become too squished.
@@ -62,3 +51,25 @@ export const RELEASE_TABLE_WIDTHS = {
   BASE: 56 + 200 + 200, // Checkbox + Release min + Meta min
   PROVIDER_COLUMN: 100, // Width per provider column
 } as const;
+
+const COMPACT_TABLE_ROW = { rowHeight: 40, contentHeight: 32 } as const;
+
+// Two lines in a phone list. This is not a selectable table density.
+export const PHONE_LIST_ROW = { rowHeight: 48, contentHeight: 40 } as const;
+
+export const TABLE_CANONICAL_ROW_MODE = 'compact' as const;
+
+export const TABLE_ROW_MODES = {
+  dense: COMPACT_TABLE_ROW,
+  compact: COMPACT_TABLE_ROW,
+  list: COMPACT_TABLE_ROW,
+} as const;
+
+export type TableRowMode = keyof typeof TABLE_ROW_MODES;
+
+export function resolveTableRowHeightPx(
+  _rowMode?: TableRowMode,
+  _rowHeight?: number
+): number {
+  return COMPACT_TABLE_ROW.rowHeight;
+}

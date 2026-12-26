@@ -1,3 +1,4 @@
+import { isEpTitle } from '@/lib/discography/release-type';
 import type { PublicRelease } from './releases/types';
 
 function releaseTime({ releaseDate }: PublicRelease) {
@@ -9,14 +10,13 @@ export function newestReleaseFirst(left: PublicRelease, right: PublicRelease) {
   return releaseTime(right) - releaseTime(left);
 }
 
-/** Copy helpers for the phone featured shelf (JOV-17949). */
-
 export function formatShelfReleaseType(
-  type: string | null | undefined
+  type: string | null | undefined,
+  title?: string
 ): string {
   switch (type) {
     case 'single':
-      return 'Single';
+      return isEpTitle(title) ? 'EP' : 'Single';
     case 'ep':
       return 'EP';
     case 'album':
@@ -34,12 +34,14 @@ export function formatShelfReleaseType(
   }
 }
 
-/** "Single, December 12" — type plus month and day, no year. */
+/** Keep the day this year and the year otherwise. */
 export function formatShelfReleaseMeta(
   releaseType: string | null | undefined,
-  releaseDate: string | Date | null | undefined
+  releaseDate: string | Date | null | undefined,
+  now = new Date(),
+  title?: string
 ): string {
-  const type = formatShelfReleaseType(releaseType);
+  const type = formatShelfReleaseType(releaseType, title);
   if (!releaseDate) return type;
   const date =
     releaseDate instanceof Date ? releaseDate : new Date(releaseDate);
@@ -48,7 +50,8 @@ export function formatShelfReleaseMeta(
     month: 'long',
     timeZone: 'UTC',
   });
-  return `${type}, ${month} ${date.getUTCDate()}`;
+  const year = date.getUTCFullYear();
+  return `${type}, ${month} ${year === now.getUTCFullYear() ? date.getUTCDate() : year}`;
 }
 
 export function formatSongReleaseYear(
@@ -65,13 +68,20 @@ export function isLongShelfTitle(title: string): boolean {
   return title.trim().length > 18;
 }
 
+// Catalog dates are UTC calendar days, regardless of the supplied hour.
+export function shelfReleaseDay(value: string | Date | null | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  date.setUTCHours(0, 0, 0, 0);
+  return date;
+}
+
 /** True when the release date is still ahead. Missing dates are not upcoming. */
 export function isShelfReleaseUpcoming(
   releaseDate: Date | string | null | undefined,
   now: Date = new Date()
 ): boolean {
-  if (!releaseDate) return false;
-  const date =
-    releaseDate instanceof Date ? releaseDate : new Date(releaseDate);
-  return !Number.isNaN(date.getTime()) && date.getTime() > now.getTime();
+  const day = shelfReleaseDay(releaseDate);
+  return day !== null && day > now;
 }
