@@ -78,6 +78,12 @@ vi.mock('@/lib/error-tracking', () => ({
   captureWarning: mockCaptureWarning,
 }));
 
+function authorizedRequest() {
+  return new Request('http://localhost/api/cron/billing-reconciliation', {
+    headers: { Authorization: 'Bearer test-secret' },
+  });
+}
+
 const selectRows = (rows: unknown[]) => ({
   from: () => ({
     where: () => ({
@@ -204,13 +210,7 @@ describe('GET /api/cron/billing-reconciliation', () => {
       .mockReturnValueOnce(selectRows([]));
 
     const { GET } = await import('@/app/api/cron/billing-reconciliation/route');
-    const prefix = 'Bear' + 'er';
-    const request = new Request(
-      'http://localhost/api/cron/billing-reconciliation',
-      {
-        headers: { Authorization: `${prefix} test-secret` },
-      }
-    );
+    const request = authorizedRequest();
 
     const response = await GET(request);
     const data = await response.json();
@@ -272,12 +272,7 @@ describe('GET /api/cron/billing-reconciliation', () => {
       .mockReturnValueOnce(selectRows([]));
 
     const { GET } = await import('@/app/api/cron/billing-reconciliation/route');
-    const request = new Request(
-      'http://localhost/api/cron/billing-reconciliation',
-      {
-        headers: { Authorization: 'Bearer test-secret' },
-      }
-    );
+    const request = authorizedRequest();
 
     const response = await GET(request);
     const data = await response.json();
@@ -383,12 +378,7 @@ describe('GET /api/cron/billing-reconciliation', () => {
       .mockReturnValueOnce(selectRows([]));
 
     const { GET } = await import('@/app/api/cron/billing-reconciliation/route');
-    const request = new Request(
-      'http://localhost/api/cron/billing-reconciliation',
-      {
-        headers: { Authorization: 'Bearer test-secret' },
-      }
-    );
+    const request = authorizedRequest();
 
     const response = await GET(request);
     const data = await response.json();
@@ -451,12 +441,7 @@ describe('GET /api/cron/billing-reconciliation', () => {
       .mockReturnValueOnce(selectRows([]));
 
     const { GET } = await import('@/app/api/cron/billing-reconciliation/route');
-    const request = new Request(
-      'http://localhost/api/cron/billing-reconciliation',
-      {
-        headers: { Authorization: 'Bearer test-secret' },
-      }
-    );
+    const request = authorizedRequest();
 
     const response = await GET(request);
     const data = await response.json();
@@ -486,13 +471,7 @@ describe('GET /api/cron/billing-reconciliation', () => {
     });
 
     const { GET } = await import('@/app/api/cron/billing-reconciliation/route');
-    const prefix = 'Bear' + 'er';
-    const request = new Request(
-      'http://localhost/api/cron/billing-reconciliation',
-      {
-        headers: { Authorization: `${prefix} test-secret` },
-      }
-    );
+    const request = authorizedRequest();
 
     const response = await GET(request);
     const data = await response.json();
