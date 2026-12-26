@@ -93,7 +93,7 @@ export default async function ClaimPage({
   const state = parseClaimPageState(query.state);
   // Explicit artist search and claim status/checkout callbacks still own
   // this route. Generic entry and saved pricing links use normal signup.
-  if (!state && query.claim !== '1') {
+  if (!query.state && query.claim !== '1') {
     const offer = [FREE_CLAIM, PRO_CLAIM].find(
       candidate => candidate.selfService && candidate.plan === query.plan
     );
