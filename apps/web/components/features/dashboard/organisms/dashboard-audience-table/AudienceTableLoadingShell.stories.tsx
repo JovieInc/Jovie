@@ -24,7 +24,7 @@ export const Default: Story = {
     const rows = canvasElement.querySelectorAll('tbody tr');
     await expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
-      await expect(row.getBoundingClientRect().height).toBeCloseTo(44, 0);
+      await expect(row.getBoundingClientRect().height).toBeCloseTo(40, 0);
     }
   },
 };

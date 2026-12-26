@@ -98,6 +98,7 @@ describe('ReleaseCell', () => {
     );
 
     expect(screen.getByText('Skyline Dreams')).toBeInTheDocument();
+    expect(container.querySelector('[style*="--table-row-height"]')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
     await expectNoA11yViolations(container);
   });
