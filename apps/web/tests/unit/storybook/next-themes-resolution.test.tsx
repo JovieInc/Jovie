@@ -70,6 +70,10 @@ describe('Storybook next-themes resolution', () => {
       },
       {
         directory: '../app/app',
+        files: '[(]shell[)]/admin/investors/page.states.stories.tsx',
+      },
+      {
+        directory: '../app/app',
         files: '[(]shell[)]/chat/ChatEntityRightPanelHost.stories.tsx',
       },
       {
@@ -117,6 +121,12 @@ describe('Storybook next-themes resolution', () => {
     );
     const indexedFiles = matches.flatMap(([, files]) => Object.keys(files));
     expect(indexedFiles).not.toContain(barrel);
+    expect(indexedFiles).toContain(
+      resolve(
+        workingDir,
+        'app/app/(shell)/admin/investors/page.states.stories.tsx'
+      )
+    );
 
     const releaseStoryExports = {
       'ReleaseLandingPage.stories.tsx': ['Web196LegacyFallback'],
