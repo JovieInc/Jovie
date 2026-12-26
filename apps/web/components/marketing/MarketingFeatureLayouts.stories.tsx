@@ -30,3 +30,30 @@ export const PublicProfile: Story = {
     </MarketingFeatureWide>
   ),
 };
+
+export const Partial: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole('searchbox'), 'Ivo');
+  },
+};
+export const ErrorRequired: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button'));
+  },
+};
+export const LongContent: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      canvas.getByRole('searchbox'),
+      'Ivo Lindqvist '.repeat(5)
+    );
+  },
+};
+export const RtlOverflow: Story = {
+  render: () => (
+    <div dir='rtl'>
+      <MarketingArtistClose />
+    </div>
+  ),
+  play: LongContent.play,
+};

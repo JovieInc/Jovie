@@ -42,6 +42,7 @@
     }
   ],
   "allow": [
+    { "path": "apps/web/components/homepage/HomepageSpecSections.tsx", "rules": { "writer-imperative": ["9718d3e815dd5168"] }, "reason": "JOV-17979 approved audience heading, Keep the people who listen., describes the artist retaining their fan list." },
     { "path": "apps/web/app/(dynamic)/playlists/page.tsx", "rules": { "coming-soon": ["63a6373720bb487a"] }, "reason": "Truthful unreleased music or unavailable capability state; never claims that a shipped offer is available." },
     { "path": "apps/web/app/(marketing)/blog/components/BlogRelatedPosts.tsx", "rules": { "writer-imperative": ["b4b02d9f43fff131"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },
     { "path": "apps/web/app/(marketing)/changelog/ChangelogEmailSignup.tsx", "rules": { "writer-imperative": ["9558701ea945b39a"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },

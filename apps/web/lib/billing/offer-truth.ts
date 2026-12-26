@@ -36,8 +36,8 @@ export const PRO_TRIAL_DURATION_DAYS = 14;
 
 // Approved short form for the free-profile path (JOV-17979).
 export const HOMEPAGE_OFFER = {
-  note: 'Free. No card.',
-  support: `Your first ${PRO_TRIAL_DURATION_DAYS === 14 ? 'two weeks' : PRO_TRIAL_DURATION_DAYS + ' days'} include ${ARTIST_VISIBILITY_OFFER.pro.displayName.replace(/^Jovie /, '')}, with no card. Keep it, or go back to free.`,
+  note: claims(['trial.home_note']),
+  support: claims(['trial.home_support']),
 } as const;
 
 export type BillingInterval = 'month' | 'year';

@@ -1,5 +1,5 @@
 .home-story {
-  --story-blue: hsl(from var(--color-accent) calc(h + 11) s l);
+  --story-blue: var(--color-accent-blue);
   background: var(--color-bg-base);
   color: var(--color-text-primary-token);
   letter-spacing: normal;
@@ -13,11 +13,12 @@
   display: block;
 }
 .home-intro {
+  --color-accent-blue: color-mix(in srgb, var(--story-blue) 24%, transparent);
   text-align: center;
   padding: 48px 16px 110px;
   background: radial-gradient(
     ellipse max(700px, 55vw) 470px at 50% 48%,
-    color-mix(in srgb, var(--story-blue) 24%, transparent),
+    var(--color-accent-blue),
     transparent
   );
 }
@@ -31,11 +32,8 @@
   height: 44px;
   min-width: 162px;
   margin-top: 16px;
-  background: linear-gradient(
-      var(--color-text-primary-token),
-      var(--color-text-primary-token)
-    )
-    padding-box;
+  background: var(--color-text-primary-token);
+  background-clip: padding-box;
   border-block: 6px solid transparent;
   border-radius: 32px;
   color: var(--color-bg-base);
@@ -66,12 +64,14 @@
   width: min(372px, 100%);
   aspect-ratio: 372 / 592;
   margin-top: 32px;
-  mask-image: linear-gradient(black 80%, transparent);
+  --color-accent-blue: var(--story-blue);
+  mask-image: linear-gradient(var(--color-accent-blue) 80%, transparent);
 }
 .home-story .story-wide {
+  --color-accent-blue: color-mix(in srgb, var(--story-blue) 18%, transparent);
   background: radial-gradient(
     ellipse max(800px, 60vw) 48% at 50% 49%,
-    color-mix(in srgb, var(--story-blue) 18%, transparent),
+    var(--color-accent-blue),
     transparent
   );
   padding-bottom: 150px;
@@ -90,7 +90,8 @@
 }
 .home-library {
   aspect-ratio: 1248 / 570;
-  mask-image: linear-gradient(black 66%, transparent);
+  --color-accent-blue: var(--story-blue);
+  mask-image: linear-gradient(var(--color-accent-blue) 66%, transparent);
 }
 .home-story
   :is(
@@ -142,20 +143,22 @@
   border-radius: 24px 24px 0 0;
 }
 .home-offer {
+  --color-accent-blue: color-mix(in srgb, var(--story-blue) 17%, transparent);
   padding: 40px 16px 200px;
   background: radial-gradient(
     ellipse max(660px, 55vw) 49% at 50% 50%,
-    color-mix(in srgb, var(--story-blue) 17%, transparent),
+    var(--color-accent-blue),
     transparent
   );
 }
 .home-plan {
+  --color-accent-blue: color-mix(in srgb, var(--story-blue) 44%, transparent);
   margin: 44px auto 0;
   max-width: 500px;
   background:
     radial-gradient(
       ellipse 85% 110% at 4% -6%,
-      color-mix(in srgb, var(--story-blue) 44%, transparent),
+      var(--color-accent-blue),
       transparent
     ),
     var(--color-bg-surface-1);
@@ -231,7 +234,8 @@
   .home-signup {
     width: min(358px, 100%);
     aspect-ratio: 358 / 465;
-    mask-image: linear-gradient(transparent, black 20%);
+    --color-accent-blue: var(--story-blue);
+    mask-image: linear-gradient(transparent, var(--color-accent-blue) 20%);
     border-radius: 40px;
   }
   .home-signup [data-real-capture="signup"] {
@@ -267,30 +271,13 @@
   padding: 20px;
 }
 .home-profile {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--story-blue) 12%, transparent),
-    color-mix(in srgb, var(--story-blue) 12%, transparent) 32%,
-    color-mix(in srgb, var(--story-blue) 12%, transparent) 55%,
-    var(--color-bg-base) 74%
-  );
+  background: color-mix(in srgb, var(--story-blue) 12%, transparent);
 }
 .home-profile .imagery-stage__img {
   mix-blend-mode: screen;
 }
 .home-story .home-profile {
   padding-top: 4px;
-}
-.home-story .home-profile img,
-.home-links img,
-.home-signup img {
-  filter: hue-rotate(25deg);
-}
-.home-links [data-real-capture="paperSatellites"] {
-  filter: hue-rotate(-44deg);
-}
-.home-links [data-real-capture="glassCoast"] {
-  filter: hue-rotate(32deg);
 }
 .home-story .home-links .story-phone {
   background: var(--color-bg-base);
@@ -301,34 +288,11 @@
 .home-story .home-library {
   position: relative;
 }
-.home-story .home-library img {
-  filter: saturate(0.56) hue-rotate(30deg);
-}
 .home-story .story-wide:has(.home-links) {
   padding-bottom: 180px;
 }
 .home-story .home-offer {
   padding-bottom: 193px;
-}
-.home-story .story-close {
-  background-image:
-    radial-gradient(
-      ellipse 104px 33px at calc(50% + 520px) 60%,
-      color-mix(in srgb, var(--color-text-primary-token) 55%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 110% 44% at 50% 62%,
-      color-mix(in srgb, var(--story-blue) 17%, transparent),
-      transparent
-    ),
-    linear-gradient(
-      transparent 31%,
-      color-mix(in srgb, var(--story-blue) 12%, transparent) 52%,
-      color-mix(in srgb, var(--story-blue) 22%, transparent) 60%,
-      color-mix(in srgb, var(--story-blue) 16%, transparent) 69%,
-      transparent
-    );
 }
 @media (max-width: 700px) {
   .home-story .home-links .story-phone img {
@@ -370,11 +334,9 @@
 .home-story .home-chart img {
   position: static;
 }
-.home-story .home-signup img {
-  filter: saturate(0.45);
-}
 .home-story .home-links img {
-  mask-image: linear-gradient(black 88%, transparent);
+  --color-accent-blue: var(--story-blue);
+  mask-image: linear-gradient(var(--color-accent-blue) 88%, transparent);
 }
 
 @media (max-width: 700px) {

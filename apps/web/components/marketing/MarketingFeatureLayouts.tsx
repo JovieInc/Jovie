@@ -1,4 +1,4 @@
-import { Button } from '@jovie/ui';
+import { Button, Input } from '@jovie/ui';
 import { Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
@@ -91,7 +91,7 @@ export function MarketingArtistClose() {
         >
           <Search aria-hidden size={20} />
         </Button>
-        <input
+        <Input
           name='artist_name'
           type='search'
           enterKeyHint='search'

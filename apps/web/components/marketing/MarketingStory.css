@@ -51,19 +51,32 @@
   text-align: center;
   padding: 128px 20px 330px;
   color: color-mix(in srgb, var(--color-text-primary-token) 84%, transparent);
-  background:
-    radial-gradient(
-      ellipse 110% 44% at 50% 62%,
-      color-mix(in srgb, var(--color-accent) 17%, transparent),
-      transparent
-    ),
-    linear-gradient(
-      transparent 31%,
-      color-mix(in srgb, var(--color-accent) 12%, transparent) 52%,
-      color-mix(in srgb, var(--color-accent) 29%, transparent) 60%,
-      color-mix(in srgb, var(--color-accent) 16%, transparent) 69%,
-      transparent
-    );
+  --color-accent-blue: color-mix(
+    in srgb,
+    var(--story-blue, var(--color-accent)) 33%,
+    transparent
+  );
+  position: relative;
+  overflow: clip;
+  background: radial-gradient(
+    ellipse 135% 41% at 50% 60%,
+    var(--color-accent-blue),
+    transparent
+  );
+}
+.story-close::after {
+  content: "";
+  position: absolute;
+  top: 60%;
+  left: calc(50% + 520px);
+  width: 160px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  background: var(--color-text-primary-token);
+  opacity: 0.35;
+  filter: blur(18px);
+  border-radius: 50%;
+  pointer-events: none;
 }
 .story-close .story-words h2 {
   font-size: 52px;
@@ -91,7 +104,15 @@
   height: 44px;
   cursor: pointer;
 }
+.story-close form > div {
+  flex: 1;
+  min-width: 0;
+  margin-inline-end: 16px;
+}
 .story-close input {
+  border: 0;
+  box-shadow: none;
+  padding-inline: 0;
   flex: 1;
   min-width: 0;
   margin-right: 16px;
