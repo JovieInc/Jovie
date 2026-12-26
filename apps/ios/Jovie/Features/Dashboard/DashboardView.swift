@@ -36,17 +36,25 @@ private struct LightAvatarView: View {
     _image = State(initialValue: renderer.cachedImage())
   }
 
+  private var accent: Color {
+    switch renderer.hue {
+    case .blue: JovieColor.accentBlue
+    case .purple: JovieColor.accentPurple
+    case .pink: JovieColor.accentPink
+    }
+  }
+
   var body: some View {
     ZStack {
       if let image {
         Image(uiImage: image).resizable()
       } else {
-        Color(uiColor: renderer.darkColor)
+        accent.mix(with: JovieColor.backgroundBase, by: 0.75, in: .perceptual)
       }
       if let initials {
         Text(initials)
           .font(JovieFont.body(size: 11, weight: .semibold))
-          .foregroundStyle(.white)
+          .foregroundStyle(JovieColor.imageForeground)
           .lineLimit(1)
           .minimumScaleFactor(0.7)
       }

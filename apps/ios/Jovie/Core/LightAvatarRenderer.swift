@@ -200,12 +200,6 @@ extension LightAvatarRenderer {
 
   private var key: NSString { "\(hashValue32):\(underInitials)" as NSString }
 
-  var darkColor: UIColor {
-    let rgb = hue.color(0)
-    return UIColor(red: CGFloat(rgb.x) / 255, green: CGFloat(rgb.y) / 255,
-                   blue: CGFloat(rgb.z) / 255, alpha: 1)
-  }
-
   func cachedImage() -> UIImage? { Self.cache.object(forKey: key) }
 
   func imageAsync() async -> UIImage? {
