@@ -352,7 +352,7 @@ describe('AuthShell canonical wiring', () => {
     ).not.toBeInTheDocument();
 
     const customerRender = screen.getByTestId('app-shell-frame');
-    expect(customerRender).toHaveAttribute('data-content-class', 'lg:pb-6');
+    expect(customerRender).not.toHaveAttribute('data-content-class');
 
     unmount();
     renderOvAuthShell();
@@ -363,9 +363,8 @@ describe('AuthShell canonical wiring', () => {
     expect(
       screen.queryByRole('navigation', { name: 'Dashboard Tabs' })
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId('app-shell-frame')).toHaveAttribute(
-      'data-content-class',
-      'lg:pb-6'
+    expect(screen.getByTestId('app-shell-frame')).not.toHaveAttribute(
+      'data-content-class'
     );
   });
 

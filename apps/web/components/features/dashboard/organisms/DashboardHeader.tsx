@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
 import { VerticalDivider } from '../atoms/VerticalDivider';
+import { HeaderActions } from './HeaderActions';
 
 export interface DashboardHeaderProps {
   readonly breadcrumbs: DashboardBreadcrumbItem[];
@@ -191,15 +192,7 @@ export function DashboardHeader({
             </div>
           </div>
           {action ? (
-            <div
-              data-shell-primary-action=''
-              className={cn(
-                'ml-auto flex shrink-0 items-center gap-1',
-                'max-sm:[&_button]:h-app-control-sm max-sm:[&_button]:max-h-app-control-sm max-sm:[&_button]:rounded-full max-sm:[&_button]:shadow-none max-sm:[&_button>svg]:h-3.5 max-sm:[&_button>svg]:w-3.5'
-              )}
-            >
-              {action}
-            </div>
+            <HeaderActions>{action}</HeaderActions>
           ) : searchSurface ? null : (
             <div className='flex items-center gap-2 sm:hidden'>
               {mobileProfileSlot}

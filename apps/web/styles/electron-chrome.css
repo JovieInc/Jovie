@@ -4,11 +4,10 @@ html[data-desktop-runtime="electron"] {
      their centers sit on the row's icon centerline (15px in-band). */
   --chrome-title-row-height: 44px;
   --chrome-traffic-lights-leading: 12px;
-  --chrome-traffic-lights-reserve: 76px;
   --electron-titlebar-height: var(--chrome-title-row-height);
-  /* Controls end at x=168; +8 keeps the title 20px past the arrows
-     (8 + the 12px header padding) instead of a 44px dead span. */
-  --electron-controls-width: 176px;
+  /* Window coordinates: lights end at 66, toggle at 78, history at 116. */
+  --electron-controls-width: 166px;
+  --electron-panel-padding: 16px;
   --electron-traffic-light-x: var(--chrome-traffic-lights-leading);
   /* JOV-8974: the titlebar band sits one shell gap below the window top, so
      the native lights ride down with it (15px in-band + the top gutter). */
@@ -34,10 +33,8 @@ html[data-desktop-runtime="electron"] {
    owns the window's top-left with no dead gap, while the 44pt title row
    above the sidebar keeps its height. */
 html[data-desktop-runtime="electron"][data-electron-fullscreen="true"] {
-  --electron-traffic-light-safe-width: calc(
-    var(--chrome-traffic-lights-reserve) *
-    0
-  );
-  /* Full-screen controls end at x=110; same 20px rhythm. */
-  --electron-controls-width: 118px;
+  --electron-traffic-light-safe-width: 0px;
+  --electron-traffic-light-toggle-gap: var(--electron-panel-padding);
+  /* 8 gutter + 16 inset + 28 toggle + 10 gap + 50 history. */
+  --electron-controls-width: 112px;
 }

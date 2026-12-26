@@ -38,13 +38,20 @@ export async function gotoShellRoute(
   const authEntryUrl = `/api/dev/test-auth/enter?persona=${persona}&redirect=${encodeURIComponent(
     route
   )}`;
-  const routePattern = new RegExp(route.replaceAll('/', '\\/'));
+  const destination = new URL(route, 'https://example.invalid');
 
   await page.goto(authEntryUrl, {
     timeout: 120_000,
     waitUntil: 'domcontentloaded',
   });
-  await page.waitForURL(routePattern, { timeout: 60_000 });
+  await page.waitForURL(
+    url =>
+      url.pathname === destination.pathname &&
+      Array.from(destination.searchParams).every(
+        ([key, value]) => url.searchParams.get(key) === value
+      ),
+    { timeout: 60_000 }
+  );
   await waitForSettledShell(page);
   await forceElectronRuntime(page);
 }

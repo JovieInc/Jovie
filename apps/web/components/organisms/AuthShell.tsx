@@ -82,11 +82,6 @@ function getSwipePane({
   return previewPanelState.isOpen ? 'rail' : 'main';
 }
 
-function getContentClassName(showMobileTabs: boolean, isTableRoute: boolean) {
-  if (!showMobileTabs) return undefined;
-  return isTableRoute ? undefined : 'lg:pb-6';
-}
-
 function AuthShellInner({
   section,
   breadcrumbs,
@@ -235,7 +230,6 @@ function AuthShellInner({
   const showBottomTabs =
     showCustomerMobileTabs &&
     !(isInSettings && pathname === APP_ROUTES.SETTINGS_ACCOUNT);
-  const hasMobileBottomNav = section === 'ov' || showCustomerMobileTabs;
 
   // Memoize the sidebar so it doesn't re-render on breadcrumb/header changes.
   // The sidebar only depends on `section` — it shouldn't remount when
@@ -343,7 +337,9 @@ function AuthShellInner({
           <AppShellFrame
             brandVariant={section === 'ov' ? 'ov' : 'jovie'}
             containerClassName={
-              showCustomerMobileTabs ? 'customer-phone-shell' : undefined
+              showCustomerMobileTabs && !isElectron
+                ? 'customer-phone-shell'
+                : undefined
             }
             placeholder={framePlaceholder}
             sidebar={sidebar}
@@ -372,11 +368,7 @@ function AuthShellInner({
               )
             }
             audioPlayer={audioPlayer}
-            mobileBottomNav={mobileBottomNav}
-            contentClassName={getContentClassName(
-              hasMobileBottomNav,
-              isTableRoute
-            )}
+            mobileBottomNav={isElectron ? null : mobileBottomNav}
             composerFocusActive={isComposerFocused && !isMobile}
           />
         </div>

@@ -6,6 +6,7 @@ import type * as React from 'react';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { cn } from '@/lib/utils';
+import { HeaderActions } from './HeaderActions';
 import styles from './SettingsSection.module.css';
 
 export interface SettingsSectionProps {
@@ -50,21 +51,22 @@ export function SettingsSection({
       {isDesktop ? (
         <div
           data-testid='settings-titlebar'
-          data-top-spacing-owner='shell-header'
           data-electron-drag-region='true'
+          data-top-spacing-owner='shell-header'
         >
           {/* The 44px child row IS the native band (globals.css pins its
               height to --electron-titlebar-height): centering the title in it
               puts the title on the traffic-light row instead of one band
               below it. Buttons inside are no-drag via the drag-region CSS. */}
-          <div className='flex items-center justify-between gap-3 px-4 sm:px-(--app-shell-header-padding-x)'>
+          <div
+            data-electron-drag-region='true'
+            className='flex items-center justify-between gap-3 px-4 sm:px-(--app-shell-header-padding-x)'
+          >
             <h1 className='min-w-0 truncate text-xl font-medium text-primary-token'>
               {title}
             </h1>
             {headerAction ? (
-              <div className='flex shrink-0 items-center gap-2'>
-                {headerAction}
-              </div>
+              <HeaderActions>{headerAction}</HeaderActions>
             ) : null}
           </div>
         </div>
@@ -93,7 +95,7 @@ export function SettingsSection({
     </section>
   );
 
-  if (!mobilePage) return section;
+  if (!mobilePage || isDesktop) return section;
 
   return (
     <>

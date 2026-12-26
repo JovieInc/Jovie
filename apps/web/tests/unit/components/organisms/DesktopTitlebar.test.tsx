@@ -96,8 +96,8 @@ describe('DesktopTitlebar', () => {
     expect(
       screen.getByTestId('electron-titlebar-sidebar-cell')
     ).toContainElement(screen.getByTestId('electron-traffic-light-safe-area'));
-    expect(screen.getByTestId('electron-titlebar-sidebar-cell')).toHaveClass(
-      'gap-(--electron-traffic-light-toggle-gap)'
+    expect(screen.getByTestId('electron-traffic-light-safe-area')).toHaveClass(
+      'me-(--electron-traffic-light-toggle-gap)'
     );
     expect(
       screen.getByTestId('electron-titlebar-sidebar-cell')

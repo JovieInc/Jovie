@@ -16,6 +16,7 @@ import {
   SIDEBAR_KEYBOARD_SHORTCUT,
   useSidebarKeyboardShortcut,
 } from '@/hooks/useSidebarKeyboardShortcut';
+import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import { cn } from '@/lib/utils';
 
 export {
@@ -45,7 +46,8 @@ export const SidebarProvider = React.forwardRef<
     ref
   ) => {
     const pathname = usePathname();
-    const isMobile = useBreakpointDown('lg');
+    const desktop = useIsElectronRuntime();
+    const isMobile = useBreakpointDown(desktop ? 'md' : 'lg');
     const [openMobile, setOpenMobile] = React.useState(false);
     const { open, setOpen } = useSidebarCookieState({
       defaultOpen,
