@@ -3,9 +3,14 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { runGh } from '../../packages/api-client/gh.ts';
 
-// Publish only a digest as a PR Ready step name. Bind the event base AND the
-// base actually resolved after queueing. Never infer either from today's PR API.
-export function binding(pr, live) {
+// Publish only a digest as a PR Ready step name. It binds what the earlier run
+// judged about the PR: head, target branch, title, labels and body. Never infer
+// them from today's PR API. Base commits stay out on purpose: main moved during
+// 73-92% of busy-hour footer edits (JOV-17306). GitHub never re-runs a PR's
+// checks just because main moved, so a PR whose own text and code are unchanged
+// keeps its verdict here too. PR Ready still re-reads live fleet-rule evidence,
+// and the merge queue validates the combined tree.
+export function binding(pr) {
   return createHash('sha256')
     .update(
       JSON.stringify([
@@ -13,8 +18,6 @@ export function binding(pr, live) {
         pr.head.sha,
         pr.head.ref,
         pr.base.ref,
-        pr.base.sha,
-        live,
         pr.title,
         pr.labels.map(label => label.name).sort(),
         pr.body ?? '',
@@ -25,13 +28,24 @@ export function binding(pr, live) {
 
 const start = '<!-- codesmith:footer -->';
 const end = '<!-- /codesmith:footer -->';
-const assets =
-  'https://pr-comments-assets.blacksmith.sh/codesmith/proof-show-it-working-v2';
-function footer(number, query) {
+const assets = 'https://pr-comments-assets.blacksmith.sh/codesmith/proof';
+// Every run-proof button codesmith renders today; an unknown one forces a full
+// run until it is added here with a fixture from a real body.
+const buttons = {
+  show_it_working: { slug: 'show-it-working', alt: 'Show it working', w: 140 },
+  prove_it_works: { slug: 'prove-it-works', alt: 'Prove it works', w: 129 },
+};
+// codesmith leaves the button out of most footers (56 of 59 PRs, Dec 25).
+function footer(number, query, variant) {
+  let button = '';
+  if (query !== undefined) {
+    const { slug, alt, w } = buttons[variant];
+    const image = `${assets}-${slug}-v2`;
+    button = `<a href="https://dashboardbackend.blacksmith.sh/track/run-proof?${query}"><picture><source media="(prefers-color-scheme: dark)" srcset="${image}-dark.svg"><source media="(prefers-color-scheme: light)" srcset="${image}-light.svg"><img alt="${alt}" src="${image}-dark-3x.png" width="${w}" height="28"></picture></a>\n`;
+  }
   return `${start}
 ---
-<a href="https://dashboardbackend.blacksmith.sh/track/run-proof?${query}"><picture><source media="(prefers-color-scheme: dark)" srcset="${assets}-dark.svg"><source media="(prefers-color-scheme: light)" srcset="${assets}-light.svg"><img alt="Show it working" src="https://pr-comments-assets.blacksmith.sh/codesmith/proof-show-it-working-v2-dark-3x.png" width="140" height="28"></picture></a>
-<sup><a href="https://app.blacksmith.sh/JovieInc/codesmith/Jovie/pr/${number}?autoLogin=true&ref=codesmith_pr_footer">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>
+${button}<sup><a href="https://app.blacksmith.sh/JovieInc/codesmith/Jovie/pr/${number}?autoLogin=true&ref=codesmith_pr_footer">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>
 
 <!-- codesmith:autofix:disabled -->
 ${end}`;
@@ -47,9 +61,14 @@ function outside(body, number) {
   const prefix = body.slice(0, index);
   if (prefix.includes(end) || (prefix && !prefix.endsWith('\n\n'))) return null;
   const block = body.slice(index);
+  if (block === footer(number)) return prefix.slice(0, -2);
   const query = block.match(/run-proof\?([^"]+)"/)?.[1];
-  if (!query || block !== footer(number, query)) return null;
+  if (!query) return null;
   const fields = new URLSearchParams(query);
+  // The first renderer wrote no variant field; it was the "Show it working" one.
+  const variant = fields.get('variant') ?? 'show_it_working';
+  if (!Object.hasOwn(buttons, variant)) return null;
+  if (block !== footer(number, query, variant)) return null;
   if (fields.size !== new Set(fields.keys()).size) return null;
   const allowed = {
     expires: /^\d+$/,
@@ -58,7 +77,7 @@ function outside(body, number) {
     ref: 'codesmith_pr_footer',
     repository: 'JovieInc/Jovie',
     return_to: `https://github.com/JovieInc/Jovie/pull/${number}`,
-    variant: 'show_it_working',
+    variant,
     signature: /^[a-f0-9]+$/,
   };
   if (
@@ -84,7 +103,6 @@ export async function metadataReuse({ payload, repo, runId }, live, read) {
     sender?.type !== 'Bot' ||
     sender.login !== 'blacksmith-sh[bot]' ||
     Object.keys(changes ?? {}).join() !== 'body' ||
-    pr.base.sha !== live ||
     !/^[a-f0-9]{40}$/.test(live) ||
     !/^[a-f0-9]{40}$/.test(pr.head.sha) ||
     !Number.isSafeInteger(runId) ||
@@ -123,7 +141,7 @@ export async function metadataReuse({ payload, repo, runId }, live, read) {
     );
     const ready = jobs.filter(job => job.name === 'PR Ready');
     const [job] = ready;
-    const marker = 'Source inputs ' + binding({ ...pr, body: from }, live);
+    const marker = 'Source inputs ' + binding({ ...pr, body: from });
     if (
       jobs.length !== total_count ||
       ready.length !== 1 ||
@@ -166,7 +184,7 @@ if (import.meta.main) {
     live,
     readActions
   );
-  const inputs = binding(payload.pull_request, live);
+  const inputs = binding(payload.pull_request);
   appendFileSync(
     process.env.GITHUB_OUTPUT,
     `inputs=${inputs}\nverdict=${verdict}\n`
