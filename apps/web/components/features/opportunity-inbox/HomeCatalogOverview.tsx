@@ -36,8 +36,12 @@ function HomeGroup({
   if (!rows.length) return null;
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className='h-6 text-sm font-medium text-primary-token'>
-        {heading} <span className='text-secondary-token'>{rows.length}</span>
+      <h2
+        id={id}
+        className='h-6 text-balance text-sm font-medium text-primary-token'
+      >
+        {heading}{' '}
+        <span className='tabular-nums text-secondary-token'>{rows.length}</span>
       </h2>
       <ul>
         {rows.map(row => (
@@ -66,7 +70,7 @@ function HomeActivity({ stats }: { readonly stats: readonly HomeStat[] }) {
     <section aria-labelledby='home-activity'>
       <h2
         id='home-activity'
-        className='h-6 text-sm font-medium text-primary-token'
+        className='h-6 text-balance text-sm font-medium text-primary-token'
       >
         {HOME_ACTIVITY.heading}
       </h2>
@@ -75,7 +79,7 @@ function HomeActivity({ stats }: { readonly stats: readonly HomeStat[] }) {
           key={stat.id}
           className={`${styles.row} text-sm text-primary-token`}
         >
-          <span>{stat.label}</span>
+          <span className='tabular-nums'>{stat.label}</span>
           <span className='tabular-nums text-secondary-token'>
             {numberFormatter.format(stat.value)}
           </span>
