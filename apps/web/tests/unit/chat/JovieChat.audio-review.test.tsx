@@ -43,6 +43,7 @@ const mockFns = vi.hoisted(() => ({
 // ── Module mocks ───────────────────────────────────────────────────────────────
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
+  useOptionalDashboardData: () => null,
   DashboardDataContext: {
     Provider: ({ children }: { children: React.ReactNode }) => children,
     Consumer: () => null,
