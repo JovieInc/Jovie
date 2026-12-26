@@ -443,7 +443,9 @@ test('mobile history keeps direct creation access in a short drawer', async ({
     'href',
     '/app/chat'
   );
-  await expect(nav.getByRole('button', { name: 'Chat History' })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Chat History' })).toHaveCount(
+    0
+  );
   await create.focus();
   await expect(create).toBeFocused();
   const box = await create.boundingBox();

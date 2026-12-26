@@ -37,7 +37,7 @@ describe('buildChatHistoryRows', () => {
     vi.useRealTimers();
   });
 
-  it('orders rows newest first with compact ages', () => {
+  it('orders rows newest first', () => {
     const rows = buildChatHistoryRows(
       [
         conversation('old', '2026-08-01T20:00:00Z'),
@@ -47,11 +47,7 @@ describe('buildChatHistoryRows', () => {
       { activeId: null, readAtById: {} }
     );
 
-    expect(rows.map(row => [row.id, row.age])).toEqual([
-      ['new', '5m'],
-      ['mid', '3w'],
-      ['old', '3mo'],
-    ]);
+    expect(rows.map(row => row.id)).toEqual(['new', 'mid', 'old']);
   });
 
   it('links each row to its thread and marks the current one active', () => {

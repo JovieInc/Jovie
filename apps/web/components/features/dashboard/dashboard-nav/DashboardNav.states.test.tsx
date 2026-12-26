@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
@@ -58,11 +58,17 @@ describe('DashboardNav states', () => {
     mockUseChatConversationsQuery.mockReturnValue(
       conversationsResult({ isLoading: true })
     );
-    const { container } = renderDashboardNav({ renderFn: render });
+    const { container } = renderDashboardNav({
+      penRail: true,
+      headerOwnsInbox: true,
+      renderFn: render,
+    });
 
     expect(nav().querySelector('.skeleton')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Chat History' }));
-    expect(nav().querySelector('.skeleton')).not.toBeNull();
+    fireEvent.keyDown(screen.getByRole('link', { name: 'Chat' }), {
+      key: 'ArrowRight',
+    });
+    expect(document.querySelector('.skeleton')).not.toBeNull();
     expect(screen.queryByText('Conversations unavailable')).toBeNull();
     await expectNoA11yViolations(container);
   });
@@ -71,9 +77,15 @@ describe('DashboardNav states', () => {
     mockUseChatConversationsQuery.mockReturnValue(
       conversationsResult({ data: [] })
     );
-    const { container } = renderDashboardNav({ renderFn: render });
+    const { container } = renderDashboardNav({
+      penRail: true,
+      headerOwnsInbox: true,
+      renderFn: render,
+    });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Chat History' }));
+    fireEvent.keyDown(screen.getByRole('link', { name: 'Chat' }), {
+      key: 'ArrowRight',
+    });
     expect(screen.getByText('No chats yet')).toBeInTheDocument();
     expect(nav().querySelector('[data-sidebar-history-header]')).toBeNull();
     expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
@@ -85,9 +97,15 @@ describe('DashboardNav states', () => {
     mockUseChatConversationsQuery.mockReturnValue(
       conversationsResult({ isError: true, refetch })
     );
-    const { container } = renderDashboardNav({ renderFn: render });
+    const { container } = renderDashboardNav({
+      penRail: true,
+      headerOwnsInbox: true,
+      renderFn: render,
+    });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Chat History' }));
+    fireEvent.keyDown(screen.getByRole('link', { name: 'Chat' }), {
+      key: 'ArrowRight',
+    });
     expect(screen.getByText('Conversations unavailable')).toBeInTheDocument();
     await expectNoA11yViolations(container);
 
@@ -102,9 +120,15 @@ describe('DashboardNav states', () => {
     mockUseChatConversationsQuery.mockReturnValue(
       conversationsResult({ isError: true, refetch })
     );
-    const { container } = renderDashboardNav({ renderFn: render });
+    const { container } = renderDashboardNav({
+      penRail: true,
+      headerOwnsInbox: true,
+      renderFn: render,
+    });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Chat History' }));
+    fireEvent.keyDown(screen.getByRole('link', { name: 'Chat' }), {
+      key: 'ArrowRight',
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Retry Chats' }));
     fireEvent.click(screen.getByRole('button', { name: 'Retry Chats' }));
     expect(refetch).toHaveBeenCalledTimes(2);
@@ -118,10 +142,16 @@ describe('DashboardNav states', () => {
     mockUseChatConversationsQuery.mockReturnValue(
       conversationsResult({ data: [chat('long', title)] })
     );
-    const { container } = renderDashboardNav({ renderFn: render });
+    const { container } = renderDashboardNav({
+      penRail: true,
+      headerOwnsInbox: true,
+      renderFn: render,
+    });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Chat History' }));
-    expect(within(nav()).getAllByText(title).length).toBeGreaterThan(0);
+    fireEvent.keyDown(screen.getByRole('link', { name: 'Chat' }), {
+      key: 'ArrowRight',
+    });
+    expect(screen.getAllByText(title).length).toBeGreaterThan(0);
     await expectNoA11yViolations(container);
   });
 
@@ -131,16 +161,20 @@ describe('DashboardNav states', () => {
       conversationsResult({ data: [chat('rtl', title)] })
     );
     const { container } = renderDashboardNav({
+      penRail: true,
+      headerOwnsInbox: true,
       renderFn: ui => render(<div dir='rtl'>{ui}</div>),
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Chat History' }));
-    expect(within(nav()).getAllByText(title).length).toBeGreaterThan(0);
+    fireEvent.keyDown(screen.getByRole('link', { name: 'Chat' }), {
+      key: 'ArrowRight',
+    });
+    expect(screen.getAllByText(title).length).toBeGreaterThan(0);
     await expectNoA11yViolations(container);
   });
 });
 
-describe('Chat routes with header-owned history', () => {
+describe('Chat routes with contextual history', () => {
   afterEach(() => {
     resetDashboardNavTestMocks();
   });

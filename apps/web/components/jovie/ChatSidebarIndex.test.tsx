@@ -1,0 +1,141 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { SidebarProvider } from '@/components/organisms/sidebar';
+import { SidebarContextualIndex } from '@/components/shell/SidebarContextualIndex';
+import {
+  readThreadReadState,
+  THREAD_READ_STORAGE_KEY,
+} from '@/components/shell/sidebar-thread-status';
+import {
+  ShellSidebarOverrideProvider,
+  useShellContextualIndex,
+} from '@/contexts/ShellSidebarOverrideContext';
+import { useChatSidebarIndex } from './ChatSidebarIndex';
+
+const state = vi.hoisted(() => ({
+  chats: ['Spring release', 'Tour', 'Press'].map((title, i) => ({
+    id: String(i),
+    title,
+    latestMessageRole: 'assistant',
+    updatedAt: new Date(
+      Date.parse('2026-04-06T12:00:00Z') - i * 86400000
+    ).toISOString(),
+  })),
+  path: '/app/chat',
+  empty: false,
+  error: false,
+  retry: vi.fn(),
+}));
+vi.mock('next/navigation', () => ({
+  usePathname: () => state.path,
+  useRouter: () => ({}),
+}));
+vi.mock('@/components/shell/useChatThreadContextMenu', () => ({
+  useChatThreadContextMenu: () => ({
+    buildMenuItems: () => [{ label: 'Archive', onSelect: vi.fn() }],
+  }),
+}));
+vi.mock('@/lib/queries/useChatConversationsQuery', () => ({
+  useChatConversationsQuery: () => ({
+    data: state.error ? undefined : state.empty ? [] : state.chats,
+    isError: state.error,
+    refetch: state.retry,
+  }),
+}));
+function Page() {
+  useChatSidebarIndex(null);
+  return null;
+}
+function Host() {
+  const index = useShellContextualIndex();
+  return index ? (
+    <SidebarContextualIndex search={index.search} nav={null}>
+      {index.content}
+    </SidebarContextualIndex>
+  ) : null;
+}
+function mount() {
+  render(
+    <SidebarProvider defaultOpen>
+      <ShellSidebarOverrideProvider>
+        <Page />
+        <Host />
+      </ShellSidebarOverrideProvider>
+    </SidebarProvider>
+  );
+}
+afterEach(() => {
+  vi.useRealTimers();
+});
+beforeEach(() => {
+  vi.setSystemTime(new Date('2026-04-06T12:00:00Z'));
+  state.empty = false;
+  state.error = false;
+  state.path = '/app/chat';
+  localStorage.clear();
+});
+it.each(['/app/chat', '/app/chat/1'])(
+  'filters the contextual list and reaches every chat by keyboard on %s',
+  async path => {
+    state.path = path;
+    const user = userEvent.setup();
+    mount();
+    const filter = await screen.findByRole('searchbox', {
+      name: 'Filter chats',
+    });
+    expect(screen.queryByTestId('chat-history-trigger')).toBeNull();
+    expect(screen.getByText('Today')).toBeVisible();
+    expect(screen.getByText('Earlier')).toBeVisible();
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(3);
+    expect(links[1].getAttribute('aria-current')).toBe(
+      path.endsWith('/1') ? 'page' : null
+    );
+    filter.focus();
+    for (const link of links) {
+      await user.tab();
+      expect(link).toHaveFocus();
+      await user.tab();
+      expect(document.activeElement).toHaveAttribute(
+        'aria-label',
+        expect.stringContaining('Chat options')
+      );
+    }
+    await user.type(filter, 'release SPR');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    await user.keyboard('{Escape}{ArrowUp}');
+    expect(links[2].getAttribute('href')).toBe('/app/chat/2');
+    expect(screen.getByRole('link', { name: 'Press' })).toHaveFocus();
+  }
+);
+it('keeps a single quiet empty line', () => {
+  state.empty = true;
+  mount();
+  expect(screen.getByRole('status')).toHaveTextContent('No chats yet');
+  expect(screen.queryByText('Today')).toBeNull();
+});
+it('offers a retry when history fails', async () => {
+  state.error = true;
+  mount();
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(state.retry).toHaveBeenCalled();
+});
+
+it('marks only the selected conversation read', async () => {
+  state.path = '/app/chat/1';
+  localStorage.setItem(
+    THREAD_READ_STORAGE_KEY,
+    JSON.stringify({ '0': '2020-01-01', '1': '2020-01-01' })
+  );
+  mount();
+  expect(
+    await screen.findByRole('link', { name: 'Spring release, unread' })
+  ).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Tour' })).toHaveAttribute(
+    'aria-current',
+    'page'
+  );
+  expect(readThreadReadState()['1']).toBe(state.chats[1].updatedAt);
+  expect(readThreadReadState()['0']).toBe('2020-01-01');
+});

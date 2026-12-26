@@ -103,13 +103,13 @@ describe('useChatThreadContextMenu', () => {
     await expectNoA11yViolations(container);
 
     expect(
-      screen.getByRole('menuitem', { name: 'Copy Session ID' })
+      screen.getByRole('menuitem', { name: 'Copy session ID' })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('menuitem', { name: 'Archive' })
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy Session ID' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy session ID' }));
     expect(copySessionId).toHaveBeenCalledWith('conv-123');
 
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
@@ -171,7 +171,7 @@ describe('useChatThreadContextMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
 
     await screen.findAllByRole('menuitem');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy Session ID' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy session ID' }));
     expect(copySessionId).toHaveBeenCalledWith('conv-rtl');
     await expectNoA11yViolations(container);
   });

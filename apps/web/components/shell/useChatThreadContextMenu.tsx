@@ -5,12 +5,13 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { type MouseEvent, useCallback, useState } from 'react';
 import type {
-  ContextMenuItem,
+  ContextMenuItemAction,
   ContextMenuState,
 } from '@/components/shell/context-menu.types';
 import type { SidebarThread } from '@/components/shell/SidebarThreadsSection';
 import { APP_ROUTES } from '@/constants/routes';
 import { useClipboard } from '@/hooks/useClipboard';
+import { requestNewChat } from '@/lib/chat/new-chat-intent';
 import { useNotifications } from '@/lib/hooks/useNotifications';
 import { useDeleteConversationMutation } from '@/lib/queries';
 
@@ -24,6 +25,7 @@ const ContextMenuOverlay = dynamic(
   { ssr: false }
 );
 
+const COPY_SESSION_LABEL = 'Copy session ID';
 type ThreadContextMenuState = ContextMenuState;
 
 export type UseChatThreadContextMenuOptions = {
@@ -54,6 +56,7 @@ export function useChatThreadContextMenu(
         await deleteConversation.mutateAsync({ conversationId: threadId });
         notifications.success('Chat archived');
         if (options.activeThreadId === threadId) {
+          requestNewChat();
           router.push(APP_ROUTES.CHAT);
         }
       } catch {
@@ -64,9 +67,9 @@ export function useChatThreadContextMenu(
   );
 
   const buildMenuItems = useCallback(
-    (thread: SidebarThread): ContextMenuItem[] => [
+    (thread: Pick<SidebarThread, 'id'>): ContextMenuItemAction[] => [
       {
-        label: 'Copy Session ID',
+        label: COPY_SESSION_LABEL,
         icon: Copy,
         onSelect: () => {
           void copySessionId(thread.id);
@@ -102,6 +105,7 @@ export function useChatThreadContextMenu(
   ) : null;
 
   return {
+    buildMenuItems,
     onThreadContextMenu,
     contextMenuOverlay,
   };

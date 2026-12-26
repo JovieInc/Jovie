@@ -78,7 +78,7 @@ export function DashboardNav({
       ),
     [workspace, doorVisibility]
   );
-  const { isMobile, openMobile, state: sidebarState } = useSidebar();
+  const { isMobile, state: sidebarState } = useSidebar();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentNavigationHref = useMemo(() => {
@@ -109,13 +109,15 @@ export function DashboardNav({
   );
   const isInSettings = pathname.startsWith(APP_ROUTES.SETTINGS);
 
-  // Chat's header already owns the conversation picker on new and saved chats.
+  // Chat routes supply their own contextual index.
   const threadsVisible =
     workspace === 'customer' &&
     !isDemo &&
     !isInSettings &&
     !isChatThreadSurfacePath(pathname) &&
-    (isMobile ? openMobile : sidebarState === 'open');
+    penRail &&
+    !isMobile &&
+    sidebarState === 'open';
   const {
     data: conversations,
     isError: conversationsError,
@@ -494,18 +496,6 @@ export function DashboardNav({
               </SidebarGroupContent>
             </SidebarGroup>
           )}
-
-          {threadsVisible && !penRail ? (
-            <SidebarCollapsibleGroup
-              label='Chat History'
-              className='pt-5'
-              defaultOpen={false}
-              dismissOnEscape
-              unmountWhenClosed
-            >
-              {recentChats}
-            </SidebarCollapsibleGroup>
-          ) : null}
         </nav>
         {operatorLists ? (
           <div className='mt-4 shrink-0' data-shell-sidebar-slot='groups'>

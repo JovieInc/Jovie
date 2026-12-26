@@ -1,14 +1,8 @@
 'use client';
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  IconButton,
-} from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { Archive, Check, Copy, Ellipsis } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChatEntityPanelProvider } from '@/app/app/(shell)/chat/ChatEntityPanelContext';
@@ -30,17 +24,16 @@ import {
   usePreviewPanelState,
 } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
-import { ChatHistorySwitcher } from '@/components/jovie/ChatHistorySwitcher';
+import { useChatSidebarIndex } from '@/components/jovie/ChatSidebarIndex';
 import { ChatWorkspaceSurface } from '@/components/jovie/ChatWorkspaceSurface';
+import { NEW_CHAT_LABEL } from '@/components/jovie/chat-history-switcher';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { ErrorBoundary } from '@/components/providers/ErrorBoundary';
 import { APP_ROUTES } from '@/constants/routes';
 import { useFounderDoor } from '@/contexts/FounderDoorContext';
 import { useSetHeaderActions } from '@/contexts/HeaderActionsContext';
-import { DASHBOARD_HEADER_ACTION_ICON_BUTTON_CLASS } from '@/features/dashboard/atoms/DashboardHeaderActionButton';
 import { RECOVERY_COPY } from '@/features/feedback/recovery-contract';
-import { useClipboard } from '@/hooks/useClipboard';
 import { usePreviewDataHydration } from '@/hooks/usePreviewDataHydration';
 import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
@@ -50,17 +43,12 @@ import {
   syncChatThreadUrlWithoutNavigation,
 } from '@/lib/chat/sync-chat-thread-url';
 import { env } from '@/lib/env-client';
-import { useNotifications } from '@/lib/hooks/useNotifications';
 import {
   ONBOARDING_PREVIEW_SNAPSHOT_KEY,
   ONBOARDING_WELCOME_REPLY_KEY,
 } from '@/lib/onboarding/session-keys';
 import { useOnboardingCheckoutReturn } from '@/lib/onboarding/use-onboarding-checkout-return';
-import {
-  queryKeys,
-  useDashboardSocialLinksQuery,
-  useDeleteConversationMutation,
-} from '@/lib/queries';
+import { queryKeys, useDashboardSocialLinksQuery } from '@/lib/queries';
 import { addBreadcrumb, captureMessage } from '@/lib/sentry/client-lite';
 
 const E2E_CHAT_FALLBACK_PROFILE = {
@@ -220,7 +208,6 @@ export function ChatPageClient({
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const notifications = useNotifications();
   const [initialQueryHandled, setInitialQueryHandled] = useState(false);
   const { setHeaderBadge, setHeaderActions } = useSetHeaderActions();
   const { chatMode } = useFounderDoor();
@@ -350,74 +337,31 @@ export function ChatPageClient({
     dspConnections
   );
 
-  const { copy: copySessionId, isSuccess: sessionIdCopied } = useClipboard({
-    onSuccess: () => notifications.success('Session ID copied'),
-    onError: () => notifications.error('Could not copy session ID'),
-  });
+  useChatSidebarIndex(currentConversationId);
 
-  const deleteConversation = useDeleteConversationMutation();
-
-  const handleCopyConversationId = useCallback(async () => {
-    if (!currentConversationId) {
-      notifications.error(
-        'Session ID is only available after your first message.'
-      );
-      return;
-    }
-    copySessionId(currentConversationId);
-  }, [currentConversationId, notifications, copySessionId]);
-
-  const handleArchive = useCallback(async () => {
-    if (!currentConversationId) return;
-    await deleteConversation.mutateAsync({
-      conversationId: currentConversationId,
-    });
-    requestNewChat();
-    router.push(APP_ROUTES.CHAT);
-    notifications.success('Thread archived');
-  }, [currentConversationId, deleteConversation, router, notifications]);
-
-  const headerActions = useMemo(() => {
-    if (!currentConversationId) {
-      return null;
-    }
-
-    return (
+  const headerActions = useMemo(
+    () => (
       <div className='flex items-center gap-1'>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <IconButton
-              variant='control'
-              ariaLabel='Thread options'
-              className={DASHBOARD_HEADER_ACTION_ICON_BUTTON_CLASS}
-              size='sm'
-            >
-              <Ellipsis aria-hidden='true' className='size-4' />
-            </IconButton>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='end'>
-            <DropdownMenuItem onClick={handleCopyConversationId}>
-              {sessionIdCopied ? (
-                <Check aria-hidden='true' className='size-3.5' />
-              ) : (
-                <Copy aria-hidden='true' className='size-3.5' />
-              )}
-              {sessionIdCopied ? 'Copied!' : 'Copy Session ID'}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleArchive}>
-              <Archive aria-hidden='true' className='size-3.5' />
-              Archive
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Link
+          href={APP_ROUTES.CHATS}
+          className='press text-sm text-secondary-token md:hidden'
+        >
+          Chats
+        </Link>
+        <Button
+          variant='ghost'
+          size='sm'
+          onClick={() => {
+            requestNewChat();
+            router.push(APP_ROUTES.CHAT);
+          }}
+        >
+          {NEW_CHAT_LABEL}
+        </Button>
       </div>
-    );
-  }, [
-    currentConversationId,
-    sessionIdCopied,
-    handleCopyConversationId,
-    handleArchive,
-  ]);
+    ),
+    [router]
+  );
 
   const handleConversationCreate = useCallback(
     (
@@ -446,13 +390,17 @@ export function ChatPageClient({
   );
 
   useEffect(() => {
-    // The breadcrumb is the chat switcher: current title (or "New Chat")
-    // that opens chat history. Rendered inside DashboardHeader's title slot.
     setHeaderBadge(
-      <ChatHistorySwitcher
-        title={currentThreadTitle}
-        activeConversationId={currentConversationId}
-      />
+      currentConversationId ? (
+        <span
+          title={currentThreadTitle ?? undefined}
+          className='block max-w-full truncate'
+        >
+          {currentThreadTitle?.trim() || 'Chat'}
+        </span>
+      ) : (
+        'Chat'
+      )
     );
 
     return () => {

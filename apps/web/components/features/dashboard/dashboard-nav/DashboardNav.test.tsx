@@ -113,7 +113,7 @@ describe('DashboardNav route warming', () => {
     resetDashboardNavTestMocks();
   });
 
-  it('does not fetch sidebar history when the Chat header owns history', () => {
+  it('does not fetch sidebar history when the Chat index owns history', () => {
     mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
     renderDashboardNav({ renderFn: render });
     expect(mockUseChatConversationsQuery).toHaveBeenCalledWith({
@@ -122,16 +122,14 @@ describe('DashboardNav route warming', () => {
     });
   });
 
-  it('keeps history out of Settings and on Work without a sidebar chat row', () => {
+  it('keeps history out of Settings and Work without a sidebar chat row', () => {
     mockUsePathname.mockReturnValue(APP_ROUTES.SETTINGS);
     const settings = renderDashboardNav({ renderFn: render });
     expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
     settings.unmount();
     mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
     renderDashboardNav({ renderFn: render });
-    expect(
-      screen.getByRole('button', { name: 'Chat History' })
-    ).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
   });
 

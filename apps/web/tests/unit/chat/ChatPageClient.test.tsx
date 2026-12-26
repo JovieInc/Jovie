@@ -410,8 +410,8 @@ describe('ChatPageClient', () => {
 
     rerender(chatWithData(baseDashboardData));
 
-    expect(mockSetHeaderBadge.mock.lastCall?.[0]?.props.title).toBeNull();
-    expect(mockSetHeaderActions).toHaveBeenLastCalledWith(null);
+    expect(mockSetHeaderBadge.mock.lastCall?.[0]).toBe('Chat');
+    expect(mockSetHeaderActions.mock.lastCall?.[0]).not.toBeNull();
     expect(document.title).toBe('New Chat | Jovie');
   });
 
@@ -448,8 +448,8 @@ describe('ChatPageClient', () => {
     act(() => requestNewChat());
 
     expect(screen.getByTestId('jovie-chat')).not.toBe(previousChat);
-    expect(mockSetHeaderBadge.mock.lastCall?.[0]?.props.title).toBeNull();
-    expect(mockSetHeaderActions).toHaveBeenLastCalledWith(null);
+    expect(mockSetHeaderBadge.mock.lastCall?.[0]).toBe('Chat');
+    expect(mockSetHeaderActions.mock.lastCall?.[0]).not.toBeNull();
     expect(document.title).toBe('New Chat | Jovie');
   });
 
@@ -495,11 +495,15 @@ describe('ChatPageClient', () => {
     );
   });
 
-  it('leaves the new-chat header action slot clear for the shell-owned rail toggle', () => {
+  it('offers New chat without a history trigger', () => {
     renderChatPage();
 
     const headerActions = mockSetHeaderActions.mock.calls.at(-1)?.[0];
-    expect(headerActions).toBeNull();
+    fastRender(headerActions);
+    expect(
+      screen.getByRole('button', { name: 'New chat' })
+    ).not.toHaveAttribute('aria-haspopup');
+    expect(screen.queryByTestId('chat-history-trigger')).toBeNull();
   });
 
   it('shows the profile when opened after moving from Work to Chat with cached links', () => {

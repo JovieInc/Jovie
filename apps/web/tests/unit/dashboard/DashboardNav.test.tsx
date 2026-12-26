@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fireEvent, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { DashboardHeader } from '@/components/features/dashboard/organisms/DashboardHeader';
@@ -258,10 +258,7 @@ describe('DashboardNav', () => {
     expect(
       container.querySelector('[data-nav-section="shell"] [aria-expanded]')
     ).toBeNull();
-    expect(getByRole('button', { name: 'Chat History' })).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
+    expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
     expect(getByRole('link', { name: 'Profile' })).toHaveAttribute(
       'href',
       APP_ROUTES.PRESENCE
@@ -321,53 +318,6 @@ describe('DashboardNav', () => {
     expect(title).toBe('New Chat');
     expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
     expect(getAllByRole('heading', { name: title, level: 1 })).toHaveLength(1);
-  });
-
-  it('maps real conversation metadata into unread and running thread rows', () => {
-    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
-    localStorage.setItem(
-      'jovie:sidebar-thread-read-at',
-      JSON.stringify({
-        'conv-unread': '2026-05-22T08:00:00.000Z',
-        'conv-running': '2026-05-22T09:00:00.000Z',
-      })
-    );
-    mockUseChatConversationsQuery.mockReturnValue({
-      data: [
-        {
-          id: 'conv-unread',
-          title: 'Unread answer',
-          createdAt: '2026-05-22T07:00:00.000Z',
-          updatedAt: '2026-05-22T10:00:00.000Z',
-          latestMessageRole: 'assistant',
-          latestTurnStatus: 'completed',
-        },
-        {
-          id: 'conv-running',
-          title: 'Running task',
-          createdAt: '2026-05-22T07:00:00.000Z',
-          updatedAt: '2026-05-22T10:30:00.000Z',
-          latestMessageRole: 'user',
-          latestTurnStatus: 'streaming',
-        },
-      ],
-      isError: false,
-      isLoading: false,
-      refetch: vi.fn(),
-    });
-
-    const { container, getByRole } = renderDashboardNav({
-      renderFn: fastRender,
-    });
-
-    fireEvent.click(getByRole('button', { name: 'Chat History' }));
-    expect(getByRole('link', { name: 'Unread answer, Unread' })).toHaveClass(
-      'text-primary-token'
-    );
-    expect(
-      getByRole('link', { name: 'Running task, Running' })
-    ).toHaveAttribute('href', `${APP_ROUTES.CHAT}/conv-running`);
-    expect(container.querySelector('.anim-calm-breath')).toBeTruthy();
   });
 
   it('handles collapsed state without changing the canonical rows', () => {

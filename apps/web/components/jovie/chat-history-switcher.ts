@@ -2,27 +2,25 @@ import { toSidebarThread } from '@/components/shell/SidebarThreadsSection';
 import { APP_ROUTES } from '@/constants/routes';
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
 import type { ChatConversation } from '@/lib/queries/useChatConversationsQuery';
-import { formatTimeAgoCompact } from '@/lib/utils/date-formatting';
 
-/** Breadcrumb label before a chat has a title. */
-export const NEW_CHAT_LABEL = 'New Chat';
-export const CHAT_HISTORY_SEARCH_PLACEHOLDER = 'Chat History';
-export const CHAT_HISTORY_EMPTY = 'No Chats Yet';
-export const CHAT_HISTORY_NO_MATCH = 'No Matching Chats';
-export const CHAT_HISTORY_ERROR = "Couldn't Load Chats";
+// JOV-16959 uses sentence case across the chat header and contextual rail.
+export const NEW_CHAT_LABEL = 'New chat';
+export const FILTER_CHATS_LABEL = 'Filter chats';
+export const CHAT_HISTORY_EMPTY = 'No chats yet';
+export const CHAT_HISTORY_NO_MATCH = 'No matching chats';
+export const CHAT_HISTORY_ERROR = "Couldn't load chats";
 
 export interface ChatHistoryRow {
   readonly id: string;
   readonly title: string;
   readonly href: string;
-  readonly age: string;
   readonly updatedAt: string;
   readonly unread: boolean;
   readonly active: boolean;
 }
 
 /**
- * Map conversations into switcher rows, newest first. A row is unread only
+ * Map conversations into sidebar rows, newest first. A row is unread only
  * when this browser has a read baseline (the sidebar seeds one), so a first
  * visit never paints every row with a dot.
  */
@@ -50,7 +48,6 @@ export function buildChatHistoryRows(
         id: thread.id,
         title: thread.title || COPY_FALLBACKS.conversation,
         href: thread.href ?? '',
-        age: formatTimeAgoCompact(thread.updatedAt),
         updatedAt: thread.updatedAt,
         unread: hasReadBaseline && Boolean(thread.unread),
         active: thread.id === activeId,
