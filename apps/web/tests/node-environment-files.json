@@ -824,7 +824,6 @@
   "lib/retargeting/package/render.test.ts",
   "lib/rider/access.test.ts",
   "lib/rider/render.test.ts",
-  "lib/routing/claim-alias-redirect.test.ts",
   "lib/routing/legacy-profile-alias-redirects.test.ts",
   "lib/routing/legacy-root-path-redirects.test.ts",
   "lib/screenshots/product-shots.manifest.test.ts",

@@ -1,0 +1,12 @@
+{
+  "id": "web.claim-you",
+  "platform": "web",
+  "owner": "artist-claim-checkout",
+  "sources": [
+    "apps/web/app/you/page.tsx",
+    "apps/web/app/you/ClaimYouPage.tsx",
+    "apps/web/app/you/claim-you-copy.ts",
+    "apps/web/app/you/claim-you.css"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

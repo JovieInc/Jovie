@@ -1,7 +1,16 @@
 {
   "schema": "jovie.door-registry/v1",
   "note": "Hand-edited door registry (JOV-17792). `doors` lists doors added after the availability baseline froze: each resolves hidden until the certification ledger certifies it. `withheldListings` lists grandfathered marketing routes kept out of navigation and the sitemap; data/marketing/withheldRoutes.ts is generated from it.",
-  "doors": {},
+  "doors": {
+    "route:/u": {
+      "issue": "JOV-18097",
+      "note": "Parked claim page alias. Hidden until the certification ledger certifies it."
+    },
+    "route:/you": {
+      "issue": "JOV-18097",
+      "note": "Parked claim page. Hidden until the certification ledger certifies it."
+    }
+  },
   "withheldListings": {
     "route:/voice": {
       "reason": "Voice cloning is not built, so the page redirects home.",

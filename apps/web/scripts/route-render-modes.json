@@ -352,6 +352,7 @@
     "/spinner-test": "static html=21326",
     "/start": "dynamic",
     "/support": "static html=64833",
+    "/u": "static html=23590",
     "/ui": "static html=21429",
     "/ui/avatars": "static html=33863",
     "/ui/badges": "static html=38608",
@@ -370,6 +371,7 @@
     "/voice": "static html=70546",
     "/waitlist": "dynamic",
     "/waitlist/invite": "dynamic",
+    "/you": "static html=23594",
     "/youtube-thumbnails": "static html=68535"
   }
 }

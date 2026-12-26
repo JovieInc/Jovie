@@ -1,8 +1,8 @@
 /**
- * Temporary `/you` and `/u` hops to the live claim page (JOV-17949).
+ * `/you` and `/u` serve the parked claim page. They must not hop to `/claim`.
  *
  * @see apps/web/proxy.ts
- * @see apps/web/lib/routing/claim-alias-redirect.ts
+ * @see apps/web/app/you/page.tsx
  */
 import type { NextFetchEvent, NextResponse } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -27,7 +27,7 @@ async function request(
   return (await middleware(req, fetchEvent)) as NextResponse | undefined;
 }
 
-describe('proxy claim alias redirects', () => {
+describe('proxy claim page routes', () => {
   it.each([
     ['/you', undefined],
     ['/u', undefined],
@@ -35,37 +35,13 @@ describe('proxy claim alias redirects', () => {
     ['/U', undefined],
     ['/you', { plan: 'pro', utm_source: 'ig' }],
     ['/u', { plan: 'pro', utm_source: 'ig' }],
-    ['/YOU', { plan: 'pro' }],
-    ['/U', { plan: 'pro' }],
   ] as const)(
-    'temporarily redirects %s to /claim and keeps the query string',
+    'does not redirect %s to /claim',
     async (pathname, searchParams) => {
       const res = await request(
         pathname,
         searchParams ? { ...searchParams } : undefined
       );
-
-      expect(res?.status).toBe(307);
-      expect(res && isRedirectTo(res, '/claim')).toBe(true);
-      const redirectUrl = new URL(
-        res?.headers.get('location') ?? '',
-        'https://jov.ie'
-      );
-      expect(redirectUrl.pathname).toBe('/claim');
-      if (searchParams) {
-        for (const [key, value] of Object.entries(searchParams)) {
-          expect(redirectUrl.searchParams.get(key)).toBe(value);
-        }
-      } else {
-        expect(redirectUrl.search).toBe('');
-      }
-    }
-  );
-
-  it.each(['/x', '/tim'])(
-    'leaves other one-letter paths and artist pages on their existing route (%s)',
-    async pathname => {
-      const res = await request(pathname);
 
       expect(res?.status).not.toBe(307);
       expect(res && isRedirectTo(res, '/claim')).toBeFalsy();
