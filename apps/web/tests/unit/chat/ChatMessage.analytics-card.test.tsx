@@ -144,7 +144,7 @@ describe('ChatMessage analytics cards', () => {
     expect(screen.getByText('growth')).toBeTruthy();
   });
 
-  it('renders a compact error row for unknown failed tools', () => {
+  it('keeps unregistered tool names and errors out of chat', () => {
     const messageProps = {
       id: 'assistant-3',
       role: 'assistant' as const,
@@ -162,10 +162,7 @@ describe('ChatMessage analytics cards', () => {
 
     fastRender(<ChatMessage {...messageProps} />);
 
-    const statusRow = screen.getByTestId('tool-status-row');
-    expect(statusRow.getAttribute('role')).toBe('alert');
-    expect(statusRow.getAttribute('data-tool-name')).toBe('unknownTool');
-    expect(screen.getByText("Couldn't finish unknown tool")).toBeTruthy();
-    expect(screen.getByText('Something broke')).toBeTruthy();
+    expect(screen.queryByTestId('tool-status-row')).toBeNull();
+    expect(screen.queryByText(/unknown tool|Something broke/i)).toBeNull();
   });
 });
