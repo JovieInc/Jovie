@@ -129,7 +129,7 @@ vi.mock('./OperatorMobileNavigation', () => ({
     <nav aria-label='OV Mobile Navigation'>OV</nav>
   ),
 }));
-vi.mock('@/features/dashboard/organisms/DashboardMobileTabs', () => ({
+vi.mock('@/features/dashboard/dashboard-nav/DashboardMobileTabs', () => ({
   DashboardMobileTabs: () => <nav aria-label='Dashboard Tabs'>Tabs</nav>,
 }));
 vi.mock('@/features/dashboard/organisms/MobileProfileDrawer', () => ({

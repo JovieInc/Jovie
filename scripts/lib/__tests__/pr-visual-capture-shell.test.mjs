@@ -37,6 +37,16 @@ function shellFixture(mobile = false, beforeWait = () => {}) {
     { 'data-testid': 'settings-shell-content' },
     false
   );
+  add(
+    'profile-link',
+    'settings',
+    'a',
+    {
+      href: '/app/presence',
+      'aria-label': 'Back To Profile',
+    },
+    mobile
+  );
   add('account', 'settings', 'section', { id: 'account' });
   add('account-title', 'account', 'h1', {}, true, 'Account');
   const isDescendant = (child, ancestor) => {
@@ -200,12 +210,16 @@ test('registered Account uses its exact SettingsSection without a dashboard head
     const fixture = shellFixture(mobile);
     fixture.elements.get('header').shown = false;
     fixture.elements.get('settings').shown = true;
+    fixture.elements.get('mobile').shown = false;
     await waitForAuthenticatedShell(fixture.page, ACCOUNT_CAPTURE_ROUTE);
     await assertAuthenticatedShell(fixture.page, ACCOUNT_CAPTURE_ROUTE);
     assert.deepEqual(fixture.waits[0], {
       ids: ['account-title'],
       timeout: 30_000,
     });
+    assert.deepEqual(fixture.waits[1].ids, [
+      mobile ? 'profile-link' : 'desktop-link',
+    ]);
     fixture.elements.get('frame').attrs['aria-hidden'] = 'true';
     await assertAuthenticatedShell(fixture.page, ACCOUNT_CAPTURE_ROUTE);
     for (const route of [
@@ -215,6 +229,28 @@ test('registered Account uses its exact SettingsSection without a dashboard head
     ]) {
       await assertRejectedByBoth(fixture, route);
     }
+  }
+});
+
+test('Account rejects missing, hidden, misdirected or unowned phone navigation even if tabs remain', async () => {
+  for (const change of [
+    link => {
+      link.shown = false;
+    },
+    link => {
+      link.attrs.href = '/app';
+    },
+    link => {
+      link.attrs['aria-label'] = 'Other';
+    },
+    link => {
+      link.parent = 'frame';
+    },
+  ]) {
+    const fixture = shellFixture(true);
+    fixture.elements.get('settings').shown = true;
+    change(fixture.elements.get('profile-link'));
+    await assertRejectedByBoth(fixture, ACCOUNT_CAPTURE_ROUTE);
   }
 });
 

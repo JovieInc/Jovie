@@ -63,7 +63,7 @@
     border-radius: 1px;
   }
 
-  :global(.system-b-app-mobile-bottom-surface):has(> .tabs) {
+  :global(.system-b-app-mobile-bottom-surface):has(.tabs) {
     border: none;
     background: transparent;
     box-shadow: none;

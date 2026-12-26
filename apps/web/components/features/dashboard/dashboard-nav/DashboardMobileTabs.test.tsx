@@ -40,6 +40,10 @@ describe('DashboardMobileTabs', () => {
     expect(
       screen.getByRole('navigation', { name: 'Dashboard Tabs' })
     ).toBeInTheDocument();
+    expect(screen.getByRole('navigation').parentElement).toHaveAttribute(
+      'data-mobile-navigation',
+      'true'
+    );
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getAllByRole('link')).toHaveLength(4);
     await expectNoA11yViolations(container);

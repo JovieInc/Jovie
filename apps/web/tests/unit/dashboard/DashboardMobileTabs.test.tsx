@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DashboardMobileTabs } from '@/components/features/dashboard/organisms/DashboardMobileTabs';
+import { DashboardMobileTabs } from '@/components/features/dashboard/dashboard-nav/DashboardMobileTabs';
 import { APP_ROUTES } from '@/constants/routes';
 
 const {

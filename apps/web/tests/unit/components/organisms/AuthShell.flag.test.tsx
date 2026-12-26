@@ -120,7 +120,7 @@ vi.mock('@/features/dashboard/organisms/DashboardHeader', () => ({
   ),
 }));
 
-vi.mock('@/features/dashboard/organisms/DashboardMobileTabs', () => ({
+vi.mock('@/features/dashboard/dashboard-nav/DashboardMobileTabs', () => ({
   DashboardMobileTabs: () => <nav aria-label='Dashboard Tabs'>Mobile Tabs</nav>,
 }));
 

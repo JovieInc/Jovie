@@ -27,10 +27,18 @@ function authenticatedShell(page, route) {
     has: visible(header),
   });
   const desktop = frame.locator('[data-sidebar="sidebar"]').locator('a[href]');
-  const mobile = frame
-    .locator('[data-mobile-navigation="true"]')
-    .locator('nav[aria-label="Dashboard Tabs"]')
-    .locator('a[href]');
+  // Account replaces the phone tab bar with one route back to Profile.
+  // Require that exact link in the loaded Settings surface for this route.
+  const mobile =
+    route === ACCOUNT_CAPTURE_ROUTE
+      ? frame
+          .getByTestId('settings-shell-content')
+          .locator('a[href="/app/presence"]')
+          .and(page.locator('a[aria-label="Back To Profile"]'))
+      : frame
+          .locator('[data-mobile-navigation="true"]')
+          .locator('nav[aria-label="Dashboard Tabs"]')
+          .locator('a[href]');
   const operatorMobile = frame
     .and(page.locator('[data-app-shell-workspace="ov"]'))
     .locator('[data-mobile-navigation="true"]')

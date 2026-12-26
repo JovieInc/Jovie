@@ -16,11 +16,11 @@ import { UnifiedSidebar } from '@/components/organisms/UnifiedSidebar';
 import { RuntimeUpdateProvider } from '@/components/shell/RuntimeUpdateProvider';
 import { APP_ROUTES } from '@/constants/routes';
 import { useRightPanel } from '@/contexts/RightPanelContext';
-import { DashboardHeader } from '@/features/dashboard/organisms/DashboardHeader';
 import {
   DashboardMobileTabs,
   MobileProfileLinks,
-} from '@/features/dashboard/organisms/DashboardMobileTabs';
+} from '@/features/dashboard/dashboard-nav/DashboardMobileTabs';
+import { DashboardHeader } from '@/features/dashboard/organisms/DashboardHeader';
 import { MobileProfileDrawer } from '@/features/dashboard/organisms/MobileProfileDrawer';
 import { HeaderSearchFieldLazy } from '@/lib/app-shell/HeaderSearchFieldLazy';
 import { allowsMobileShellSwipe } from '@/lib/app-shell/mobile-swipe-target';

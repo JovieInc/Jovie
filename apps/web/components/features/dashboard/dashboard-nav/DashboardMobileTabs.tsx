@@ -4,11 +4,6 @@ import { ExternalLink, Settings, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
-import {
-  getNavigationLinkProps,
-  mobilePrimaryNavigation,
-  settingsNavItem,
-} from '@/features/dashboard/dashboard-nav';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useProfileData } from '@/hooks/useProfileData';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
@@ -19,7 +14,9 @@ import {
   trackNavigationImpressions,
 } from '@/lib/tracking/navigation-telemetry';
 import { cn } from '@/lib/utils';
+import { mobilePrimaryNavigation, settingsNavItem } from './config';
 import styles from './DashboardMobileTabs.module.css';
+import { getNavigationLinkProps } from './navigation-state';
 
 export function MobileProfileLinks() {
   const pathname = usePathname();
@@ -77,41 +74,47 @@ export function DashboardMobileTabs({
   }, [isMobile, pathname, context]);
 
   return (
-    <nav
-      aria-label='Dashboard Tabs'
-      data-layout='in-flow'
-      className={cn(styles.tabs, 'before:mask-t-from-0% lg:hidden', className)}
-    >
-      {mobilePrimaryNavigation.map(item => {
-        const Icon = item.id === 'audience' ? Users : item.icon;
-        return (
-          <Link
-            key={item.id}
-            {...getNavigationLinkProps(item, pathname, searchParams)}
-            className='min-w-11 min-h-11'
-            onClick={event => {
-              if (
-                event.button !== 0 ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey
-              )
-                return;
-              startNavigationTelemetry({
-                itemId: item.id,
-                sourcePathname: query ? `${pathname}?${query}` : pathname,
-                destinationHref: item.href,
-                inputMethod: navigationInputMethodFromClick(event.detail),
-                context,
-              });
-            }}
-          >
-            <Icon width={22} height={22} strokeWidth={1.5} aria-hidden />
-            <span className='sr-only'>{item.name}</span>
-          </Link>
-        );
-      })}
-    </nav>
+    <div data-mobile-navigation='true'>
+      <nav
+        aria-label='Dashboard Tabs'
+        data-layout='in-flow'
+        className={cn(
+          styles.tabs,
+          'before:mask-t-from-0% lg:hidden',
+          className
+        )}
+      >
+        {mobilePrimaryNavigation.map(item => {
+          const Icon = item.id === 'audience' ? Users : item.icon;
+          return (
+            <Link
+              key={item.id}
+              {...getNavigationLinkProps(item, pathname, searchParams)}
+              className='min-w-11 min-h-11'
+              onClick={event => {
+                if (
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                startNavigationTelemetry({
+                  itemId: item.id,
+                  sourcePathname: query ? `${pathname}?${query}` : pathname,
+                  destinationHref: item.href,
+                  inputMethod: navigationInputMethodFromClick(event.detail),
+                  context,
+                });
+              }}
+            >
+              <Icon width={22} height={22} strokeWidth={1.5} aria-hidden />
+              <span className='sr-only'>{item.name}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
