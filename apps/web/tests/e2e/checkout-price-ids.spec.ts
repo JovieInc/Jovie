@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { STRIPE_PRICE_ENV_KEYS } from '@/lib/stripe/price-id-mapping';
+import { checkoutOrigin } from './helpers/hosted-checkout-emulator';
 import { getRequiredStripeTestContext } from './helpers/stripe-helpers';
 
-if (process.env.CLAIM_DOGFOOD === '1') {
+if (process.env.CLAIM_DOGFOOD === '1' || checkoutOrigin()) {
   test('checkout/price-ids-resolve', async () => {
     // This validates the test key, account and Artist Visibility price.
     const { stripeClient, priceId: verifiedPriceId } =

@@ -3185,21 +3185,23 @@ describe('CI E2E smoke workflow', () => {
     expect(goldenPathStep).toContain('export CHAT_LLM_FAILURE_INJECTION=1');
     expect(goldenPathStep).toContain('export PUBLIC_NOAUTH_SMOKE=1');
     expect(goldenPathStep).not.toContain('E2E_USE_TEST_AUTH_BYPASS');
-    expect(goldenPathStep).toContain(
-      'STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}'
+    expect(getJobBlock(goldenPathSource, 'ci-golden-path')).not.toMatch(
+      /secrets\.STRIPE_/u
     );
-    expect(goldenPathStep).toContain(
-      'STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}'
+    expect(goldenPathStep).toContain('golden-path-emulate.ts {0}');
+    const runner = readFileSync(
+      resolve(repoRoot, 'apps/web/tests/e2e/helpers/golden-path-emulate.ts'),
+      'utf8'
     );
+    expect(runner).toContain("services: ['stripe', 'resend']");
+    expect(runner).toContain('...kit.env');
     expect(goldenPathStep).toContain(
-      'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}'
+      'JOVIE_EMULATE_STRIPE_ORIGIN="$GOLDEN_PATH_DELIVERIES"'
     );
     expect(getJobBlock(goldenPathSource, 'ci-golden-path')).toContain(
       "FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'"
     );
-    expect(goldenPathStep).toContain(
-      'STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv'
-    );
+    expect(goldenPathStep).not.toContain('acct_1T1DV0ASl9B9udHv');
     expect(goldenPathStep).not.toContain(
       'STRIPE_PRICE_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_PRO_MONTHLY }}'
     );
@@ -3324,34 +3326,40 @@ describe('CI E2E smoke workflow', () => {
     expect(billingHelper).toContain("'checkout.session.completed'");
     expect(billingHelper).toContain('duplicateCheckoutResponse');
     expect(billingHelper).toContain('invalidResponse.status()).toBe(400)');
-    expect(billingHelper).not.toContain('billingPortal.sessions.retrieve(');
-    expect(billingHelper).toContain('stripeClient.events.list(');
-    expect(billingHelper).toContain("type: 'billing_portal.session.created'");
-    expect(billingHelper).toContain(
+    expect(billingHelper).toContain('await provePortal(');
+    const portalHelper = readFileSync(
+      resolve(repoRoot, 'apps/web/tests/e2e/helpers/golden-path-portal.ts'),
+      'utf8'
+    );
+    expect(portalHelper).toContain(
+      "readReceipt('/portal/' + portalBody.sessionId)"
+    );
+    expect(portalHelper).not.toContain('billingPortal.sessions.retrieve(');
+    expect(portalHelper).toContain('stripeClient.events.list(');
+    expect(portalHelper).toContain("type: 'billing_portal.session.created'");
+    expect(portalHelper).toContain(
       "candidate.type === 'billing_portal.session.created'"
     );
-    expect(billingHelper).toContain(
+    expect(portalHelper).toContain(
       "candidate.data.object.object === 'billing_portal.session'"
     );
-    expect(billingHelper).toContain(
+    expect(portalHelper).toContain(
       'candidate.data.object.id === portalBody.sessionId'
     );
-    expect(billingHelper).toContain(
+    expect(portalHelper).toContain(
       'customerMatches: session.customer === customerId'
     );
-    expect(billingHelper).toMatch(
+    expect(portalHelper).toMatch(
       /returnUrlMatches:\s*session\.return_url === expectedPortalReturnUrl/
     );
-    expect(billingHelper).toContain(
+    expect(portalHelper).toContain(
       'urlMatches: session.url === portalBody.url'
     );
-    expect(billingHelper).toContain(
-      'eventIsTestMode: event.livemode === false'
-    );
-    expect(billingHelper).toContain(
+    expect(portalHelper).toContain('eventIsTestMode: event.livemode === false');
+    expect(portalHelper).toContain(
       'sessionIsTestMode: session.livemode === false'
     );
-    const portalProofAssertion = billingHelper.match(
+    const portalProofAssertion = portalHelper.match(
       /expect\(portalProof\)\.toEqual\(\{([\s\S]*?)\}\);/
     )?.[1];
     expect(portalProofAssertion).toBeDefined();

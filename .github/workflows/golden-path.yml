@@ -2,14 +2,14 @@ name: Golden Path
 # accountable-writer: Gem
 # outcome-owner: the Golden Path Report job below files or resolves the fingerprinted Linear issue (scripts/golden-path-nightly-intake.mjs) on every main run.
 #
-# The real-auth + Stripe test-mode Golden Path lane (JOV-3758), moved out of
+# The real-auth + local Stripe and Resend Golden Path lane (JOV-3758), moved out of
 # ci.yml (JOV-16161). It used to hold every main CI run open for about 12
 # minutes, and the Staging Controller waits for the whole CI run, so each
 # merge reached staging that much later. It now runs beside CI and staging.
 #
 # Report-only: nothing here blocks a merge or staging. Its exact-SHA
 # journey-evidence-<sha> artifact is what production's pre-promotion journey
-# gate reads (scripts/promotion-gate-ci.mjs fetch-evidence), unchanged.
+# gate reads. Emulated billing cannot certify a real Stripe payment.
 # golden-path-nightly.yml dispatches this workflow on quiet days.
 
 on:
@@ -63,10 +63,7 @@ jobs:
       # into a red job (runs 40548451564, 40643816453). It is not a secret
       # finding: markdown is still redacted and credential-scanned.
       PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
-      # Preview – jovie secret STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY names
-      # a test-mode price of this offer; a retired one resolves to its successor
-      # (lib/stripe/price-id-mapping.ts). The assertion stays
-      # fail-closed; true reports a contract breach instead of a missing secret.
+      # The kit seeds the offer. Validate its account and price in the journey.
       FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'
       # This job proves the admitted journey from /start to billing. Closed public
       # signup redirects anonymous /start to /waitlist, and that handoff has its
@@ -90,13 +87,6 @@ jobs:
       # Stripe TEST account only: creates the offer's test price once when the
       # amount in plan-prices.ts moves, and fails before the long journey when
       # the app would not resolve to that exact price.
-      - name: Make sure the Stripe test price matches the offer
-        run: node scripts/stripe-test-offer-price.mjs
-        env:
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
-          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
-
       - name: Create ephemeral Neon database branch (with retry)
         id: neon-branch
         uses: ./.github/actions/neon-create-branch-with-retry
@@ -170,7 +160,7 @@ jobs:
             ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
             ${{ runner.os }}-next-build-web-v1-
 
-      - name: Build real-Clerk golden-path artifact
+      - name: Build Better Auth golden-path artifact
         # NEXT_PUBLIC_* values are compile-time inputs. Do not reuse the
         # bypass artifact consumed by smoke/mobile jobs.
         run: pnpm turbo build --filter=@jovie/web --force
@@ -192,6 +182,8 @@ jobs:
 
       - name: Run Golden Path (Chromium, Better Auth)
         id: canonical_journey
+        # Hold signed KIT deliveries until the journey tests each webhook boundary.
+        shell: node --import tsx apps/web/tests/e2e/helpers/golden-path-emulate.ts {0}
         run: |
           mkdir -p "${{ runner.temp }}/journey-evidence"
           cd apps/web
@@ -201,14 +193,14 @@ jobs:
             exit 1
           fi
 
-          # Standalone production server (not next dev) to avoid CI OOM/timeouts.
+          # The KIT startup guard deliberately refuses production builds.
           # Real Better Auth signup: no test-auth bypass is permitted here.
           export DATABASE_URL="${{ env.DATABASE_URL }}"
           export NODE_ENV=test
           export CI=true
           export VERCEL_ENV=development
-          # Enables Better Auth's deterministic OTP only for the golden path's
-          # canonical +e2e test address; production hard-blocks this switch.
+          # The invitation fixture requires the isolated E2E identity.
+          # Read its code from the local Resend inbox.
           export E2E_TEST_MODE=1
           # Keep the real hosted Spotify import bounded to one release while
           # preserving the production importer, ownership, tracks, and links.
@@ -240,11 +232,18 @@ jobs:
           # The loopback-IP shared-bucket OTP race is handled app-side instead —
           # deterministic +e2e test emails are exempt from the OTP send limit.
 
-          PORT=3250 node .next/standalone/apps/web/server.js &
+          JOVIE_EMULATE_STRIPE_ORIGIN="$GOLDEN_PATH_DELIVERIES" NODE_ENV=development \
+            node node_modules/next/dist/bin/next dev --hostname localhost --port 3250 &
           SERVER_PID=$!
           # Only the controlled provider cases need the fallback engine that
           # mounts Turnstile. Keep real signup and starter sends on the default.
-          ONBOARDING_SYSTEM1_ENGINE=off PORT=3251 node .next/standalone/apps/web/server.js &
+          # The verification-only artifact never receives emulator settings.
+          env -u JOVIE_EMULATE -u JOVIE_EMULATE_STRIPE_ORIGIN -u RESEND_BASE_URL \
+            -u RESEND_API_KEY -u STRIPE_SECRET_KEY -u STRIPE_WEBHOOK_SECRET \
+            -u STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY -u STRIPE_PRICE_PRO_MONTHLY \
+            -u STRIPE_PRICE_MAX_MONTHLY -u NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY \
+            -u STRIPE_TEST_ACCOUNT_ID -u GOLDEN_PATH_DELIVERIES \
+            ONBOARDING_SYSTEM1_ENGINE=off PORT=3251 node .next/standalone/apps/web/server.js &
           VERIFICATION_PID=$!
           trap 'kill "$SERVER_PID" "$VERIFICATION_PID" 2>/dev/null || true' EXIT
 
@@ -303,6 +302,12 @@ jobs:
           DATABASE_URL: ${{ env.DATABASE_URL }}
           E2E_TEST_MODE: '1'
           E2E_FAST_ONBOARDING: '1'
+          TSX_TSCONFIG_PATH: ${{ github.workspace }}/apps/web/tsconfig.json
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+          NEXT_PUBLIC_APP_URL: http://localhost:3250
+          BASE_URL: http://localhost:3250
+          # Reserved for signed plan-change events on the isolated server.
+          STRIPE_PRICE_MAX_MONTHLY: price_emulate_max_monthly
           GOLDEN_PATH_REQUIRED: '1'
           BETTER_AUTH_URL: http://localhost:3250
           NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3250
@@ -311,10 +316,6 @@ jobs:
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
           MUSICFETCH_API_TOKEN: ${{ secrets.MUSICFETCH_API_TOKEN }}
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
-          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
-          STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
 
       # The signed-in journey records page.url() after checking the Home
       # composer at each viewport. This only qualifies tracker recovery.
@@ -423,15 +424,23 @@ jobs:
       - name: Emit journey evidence (jovie.journey-evidence/v1)
         if: ${{ always() }}
         env:
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           JOURNEY_OUTCOME: ${{ steps.canonical_journey.outcome || 'skipped' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          # Never classify a kit key by its sk_test_ prefix as real Stripe evidence.
           node scripts/emit-journey-evidence.mjs \
             --report "${{ runner.temp }}/journey-evidence/playwright-report.json" \
             --out-dir "${{ runner.temp }}/journey-evidence" \
             --sha "${{ github.sha }}" --run-id "${{ github.run_id }}" \
             --run-url "$RUN_URL" --outcome "$JOURNEY_OUTCOME"
+          node --input-type=module - "${{ runner.temp }}/journey-evidence/journey-evidence-billing.json" <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const file = process.argv[2];
+          const evidence = JSON.parse(readFileSync(file, 'utf8'));
+          evidence.mocked = true;
+          evidence.providers.find(provider => provider.name === 'stripe').mode = 'emulated';
+          writeFileSync(file, JSON.stringify(evidence, null, 2) + '\n');
+          NODE
 
       - name: Upload journey evidence
         if: ${{ always() }}

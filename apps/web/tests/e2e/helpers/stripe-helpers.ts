@@ -4,17 +4,23 @@
 
 import type { APIResponse, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import Stripe from 'stripe';
+import type Stripe from 'stripe';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 import {
   assertArtistVisibilityStripeTestPrice,
   assertStripeTestAccount,
   getRequiredStripeTestConfig,
 } from '@/lib/stripe/test-price-contract';
+import { price as kitPrice } from '../../emulate/stripe/billing';
 import {
   isNavigatedHttpPage,
   vercelProtectionBypassHeaders,
 } from './billing-status';
+import {
+  checkoutOrigin,
+  completeLocalSession,
+  testStripeClient,
+} from './hosted-checkout-emulator';
 
 export type { BillingStatus } from './billing-status';
 export {
@@ -99,11 +105,16 @@ export async function getRequiredStripeTestContext(): Promise<{
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
   });
-  const stripeClient = new Stripe(secretKey);
+  const stripeClient = testStripeClient(secretKey);
   const account = await stripeClient.accounts.retrieve(null);
   assertStripeTestAccount(account.id, accountId);
   const price = await stripeClient.prices.retrieve(priceId);
-  assertArtistVisibilityStripeTestPrice(price);
+  if (checkoutOrigin()) {
+    expect(price).toMatchObject(kitPrice);
+    expect(price.id).toBe(priceId);
+  } else {
+    assertArtistVisibilityStripeTestPrice(price);
+  }
 
   return { stripeClient, priceId };
 }
@@ -133,7 +144,8 @@ export function createSignedStripeWebhook(
   stripeClient: Stripe,
   eventType: Stripe.Event.Type,
   object: Stripe.Event.Data.Object,
-  eventId = `evt_jovie_e2e_${Date.now()}`
+  eventId = `evt_jovie_e2e_${crypto.randomUUID()}`,
+  created = Math.floor(Date.now() / 1000)
 ): SignedStripeWebhook {
   const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!stripeWebhookSecret) {
@@ -143,7 +155,7 @@ export function createSignedStripeWebhook(
     id: eventId,
     object: 'event',
     type: eventType,
-    created: Math.floor(Date.now() / 1000),
+    created,
     livemode: false,
     data: { object },
   });
@@ -277,7 +289,8 @@ export async function fetchSubscriptionBySession(
 }
 
 /**
- * Synthetic webhook integration control. Creates a separate TEST subscription
+ * The kit completes the original hosted Session. Real Stripe uses a
+ * synthetic webhook integration control. Creates a separate TEST subscription
  * and a Session-shaped copy; it DOES NOT complete the original hosted Session.
  * Never use this output for a completed-purchase or activation certificate.
  * Genuine original-session proof lives in original-checkout-proof.ts.
@@ -320,6 +333,21 @@ export async function materializeTestCheckoutCompletion(
     customer.metadata.clerk_user_id !== options.appUserId
   ) {
     throw new Error('Checkout customer is not owned by this test run');
+  }
+
+  if (checkoutOrigin()) {
+    const result = await completeLocalSession(
+      stripeClient,
+      session.id,
+      session.url ?? ''
+    );
+    expect(result.customerId).toBe(customerId);
+    const paid = await stripeClient.subscriptions.retrieve(
+      result.subscriptionId
+    );
+    expect(paid.status).toBe('active');
+    expect(paid.items.data[0]?.price.id).toBe(options.priceId);
+    return result;
   }
 
   const paymentMethod = await stripeClient.paymentMethods.attach(

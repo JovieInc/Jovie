@@ -1,41 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
-import { ensureSignedInUser } from '../helpers/auth';
-import { hasRealAuthE2eEnv } from './helpers/e2e-auth-env';
-
-/**
- * Billing Checkout E2E — Money-path regression coverage
- *
- * Checkout is a post-activation upgrade path under the reverse-trial model
- * (no card at signup) — kept as money-path regression coverage,
- * intentionally NOT part of the new-artist golden path (JOV-3757). The
- * golden path's "first value" moment is a live public profile, not a
- * paywall; see golden-path.spec.ts for that journey.
- *
- * Uses the standing E2E test user (via ensureSignedInUser) rather than
- * fresh-signup machinery, since this test only exercises the authenticated
- * checkout API surface.
- */
-
-/* ------------------------------------------------------------------ */
-/*  Environment gates                                                   */
-/* ------------------------------------------------------------------ */
-
-const IS_LOCAL_AUTH_BYPASS =
-  process.env.NEXT_PUBLIC_AUTH_MOCK === '1' ||
-  process.env.NEXT_PUBLIC_AUTH_PROXY_DISABLED === '1';
-
-/** Block fire-and-forget tracking calls that trigger slow Turbopack cascades. */
-async function interceptTrackingCalls(page: Page) {
-  await page.route('**/api/profile/view', r =>
-    r.fulfill({ status: 200, body: '{}' })
-  );
-  await page.route('**/api/audience/visit', r =>
-    r.fulfill({ status: 200, body: '{}' })
-  );
-  await page.route('**/api/track', r => r.fulfill({ status: 200, body: '{}' }));
-}
+import { ensureSignedInUser, setTestAuthBypassSession } from '../helpers/auth';
+import { checkoutOrigin } from './helpers/hosted-checkout-emulator';
+import { interceptTrackingRoutes } from './helpers/stripe-helpers';
 
 interface CheckoutAttempt {
   readonly status: number;
@@ -90,14 +58,7 @@ test.describe('Billing Checkout: Stripe checkout session creation', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test.beforeEach(async ({ page }) => {
-    if (IS_LOCAL_AUTH_BYPASS) {
-      test.skip(true, 'Billing checkout requires real Clerk auth');
-    }
-    if (!hasRealAuthE2eEnv()) {
-      test.skip(true, 'Real Clerk/DB env vars not configured');
-    }
-
-    await interceptTrackingCalls(page);
+    await interceptTrackingRoutes(page);
   });
 
   test('creates a Stripe checkout session for the Pro monthly plan', async ({
@@ -105,7 +66,14 @@ test.describe('Billing Checkout: Stripe checkout session creation', () => {
   }) => {
     test.setTimeout(180_000);
 
-    await ensureSignedInUser(page);
+    const origin = checkoutOrigin();
+    if (origin) {
+      await setTestAuthBypassSession(page, 'creator');
+      await page.goto('/billing', { waitUntil: 'domcontentloaded' });
+    } else {
+      await ensureSignedInUser(page);
+    }
+    const expectedOrigin = origin ?? 'https://checkout.stripe.com';
 
     // Get available pricing. Local Next can restart under memory pressure,
     // so retry request-level ECONNRESET failures.
@@ -198,18 +166,14 @@ test.describe('Billing Checkout: Stripe checkout session creation', () => {
             }
 
             checkoutUrl = checkoutAttempt.url;
-            return checkoutUrl ?? 'missing-url';
+            return checkoutUrl ? new URL(checkoutUrl).origin : 'missing-url';
           } catch {
             return 'request-error';
           }
         },
         { timeout: 180_000, intervals: [2_000, 5_000, 10_000] }
       )
-      .toMatch(/^https:\/\/checkout\.stripe\.com\//);
-
-    expect(
-      checkoutUrl,
-      'Stripe checkout URL missing — checkout session not created'
-    ).toMatch(/^https:\/\/checkout\.stripe\.com\//);
+      .toBe(expectedOrigin);
+    expect(checkoutUrl).toBeTruthy();
   });
 });

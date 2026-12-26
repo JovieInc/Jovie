@@ -18,6 +18,7 @@ import {
   seedDogfoodArtists,
 } from './helpers/claim-dogfood-fixtures';
 import { ensureUserIsFree } from './helpers/ensure-user-is-free';
+import { checkoutOrigin } from './helpers/hosted-checkout-emulator';
 import { enterProSignup } from './helpers/pricing-signup';
 import { PRO_AMOUNT, PRO_AMOUNT_CENTS } from './helpers/pro-offer';
 import {
@@ -27,18 +28,11 @@ import {
   expireRunOwnedTestCheckoutSession,
   getBillingStatus,
   getRequiredStripeTestContext,
-  getStripeContextOrSkip,
   interceptTrackingRoutes,
   materializeTestCheckoutCompletion,
   postStripeWebhook,
   sendSubscriptionWebhook,
 } from './helpers/stripe-helpers';
-
-function getClaimCheckoutStripeContext() {
-  return process.env.CLAIM_CHECKOUT_REQUIRE_STRIPE === '1'
-    ? getRequiredStripeTestContext()
-    : getStripeContextOrSkip();
-}
 
 /**
  * Self-serve Jovie Pro (EVENT: Tim, 2026-10-20):
@@ -75,7 +69,7 @@ test.describe('Self-serve artist profile checkout', () => {
     page,
   }) => {
     test.setTimeout(180_000);
-    const { stripeClient, priceId } = await getClaimCheckoutStripeContext();
+    const { stripeClient, priceId } = await getRequiredStripeTestContext();
     await interceptTrackingRoutes(page);
     await setTestAuthBypassSession(page, 'creator');
     await ensureUserIsFree(
@@ -110,8 +104,10 @@ test.describe('Self-serve artist profile checkout', () => {
 
     const session = await stripeClient.checkout.sessions.retrieve(sessionId);
     expect(session.livemode).toBe(false);
-    expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
-    expect(session.currency).toBe('usd');
+    if (!checkoutOrigin()) {
+      expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
+      expect(session.currency).toBe('usd');
+    }
     expect(session.success_url).toContain('/billing/success?session_id=');
     expect(session.cancel_url).toMatch(/\/claim\?state=checkout_canceled$/);
 
@@ -125,18 +121,35 @@ test.describe('Self-serve artist profile checkout', () => {
     const email = 'deleted' in customer ? '' : (customer.email ?? '');
 
     try {
+      if (checkoutOrigin()) {
+        await page.goto(`/billing/success?session_id=${sessionId}`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await expect(page.getByTestId('checkout-success-recovery')).toBeVisible(
+          {
+            timeout: 30_000,
+          }
+        );
+      }
       const completed = await materializeTestCheckoutCompletion(stripeClient, {
         sessionId,
         priceId,
         appUserId,
         email,
       });
-      const webhook = createSignedStripeWebhook(
-        stripeClient,
-        'checkout.session.completed',
-        completed.session
-      );
-      expect((await postStripeWebhook(page, webhook)).ok()).toBeTruthy();
+      if (checkoutOrigin()) {
+        expect(completed.session).toMatchObject({
+          amount_total: PRO_AMOUNT_CENTS,
+          currency: 'usd',
+        });
+      } else {
+        const webhook = createSignedStripeWebhook(
+          stripeClient,
+          'checkout.session.completed',
+          completed.session
+        );
+        expect((await postStripeWebhook(page, webhook)).ok()).toBeTruthy();
+      }
 
       await expect
         .poll(async () => (await getBillingStatus(page)).isPro, {
@@ -145,15 +158,22 @@ test.describe('Self-serve artist profile checkout', () => {
         .toBe(true);
       expect((await getBillingStatus(page)).plan).toBe('pro');
 
+      // The emulator completes the original Session. The real test-mode
+      // control deliberately leaves it open, so check recovery before paying
+      // locally as well as after payment with no receipt.
       // An open Stripe session and a direct visit without that session both
       // stay on recovery. Paid success requires the session receipt and the
       // current entitlement together.
-      await page.goto(`/billing/success?session_id=${sessionId}`, {
-        waitUntil: 'domcontentloaded',
-      });
-      await expect(page.getByTestId('checkout-success-recovery')).toBeVisible({
-        timeout: 30_000,
-      });
+      if (!checkoutOrigin()) {
+        await page.goto(`/billing/success?session_id=${sessionId}`, {
+          waitUntil: 'domcontentloaded',
+        });
+        await expect(page.getByTestId('checkout-success-recovery')).toBeVisible(
+          {
+            timeout: 30_000,
+          }
+        );
+      }
 
       await page.goto('/billing/success', {
         waitUntil: 'domcontentloaded',
@@ -301,7 +321,7 @@ test.describe('Claim checkout dogfood', () => {
     baseURL,
   }) => {
     test.setTimeout(300_000);
-    const { stripeClient, priceId } = await getClaimCheckoutStripeContext();
+    const { stripeClient, priceId } = await getRequiredStripeTestContext();
     await seedDogfoodArtists();
     const artist = DOGFOOD_HIGH_REACH_ARTIST;
     const buyerEmail = DEFAULT_DEV_TEST_AUTH_EMAILS['creator-ready'];
@@ -348,7 +368,8 @@ test.describe('Claim checkout dogfood', () => {
       });
       const session = await stripeClient.checkout.sessions.retrieve(sessionId);
       expect(session.livemode).toBe(false);
-      expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
+      if (!checkoutOrigin())
+        expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
       const appUserId = session.metadata?.clerk_user_id ?? '';
       // The hosted session is never completed by automation; expire it so the
       // next run gets a fresh one.
@@ -365,12 +386,19 @@ test.describe('Claim checkout dogfood', () => {
         appUserId,
         email,
       });
-      const webhook = createSignedStripeWebhook(
-        stripeClient,
-        'checkout.session.completed',
-        completed.session
-      );
-      expect((await postStripeWebhook(page, webhook)).ok()).toBeTruthy();
+      if (checkoutOrigin()) {
+        expect(completed.session).toMatchObject({
+          amount_total: PRO_AMOUNT_CENTS,
+          currency: 'usd',
+        });
+      } else {
+        const webhook = createSignedStripeWebhook(
+          stripeClient,
+          'checkout.session.completed',
+          completed.session
+        );
+        expect((await postStripeWebhook(page, webhook)).ok()).toBeTruthy();
+      }
 
       // Webhook → pending_verification; the artist is still not linked.
       await expect

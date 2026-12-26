@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './helpers/golden-path-paid-persona';
 
-// UI-only fixture: payment correctness stays in claim-checkout.spec.ts.
+// Against the kit, delay the real receipt response without replacing it.
 // Hold the existing checkout read until pending geometry has been measured.
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -10,22 +11,29 @@ for (const viewport of [
 ]) {
   test(`billing confirmation stays anchored at ${viewport.width}px`, async ({
     page,
+    paidSessionId,
   }) => {
     await page.setViewportSize(viewport);
-    const auth = await page.request.get(
-      '/api/dev/test-auth/enter?persona=creator&redirect=/billing/success',
-      { maxRedirects: 0 }
-    );
-    expect(auth.status()).toBe(303);
-    await page.route('**/api/billing/status', route =>
-      route.fulfill({ json: { isPro: false, plan: 'free' } })
-    );
+    if (!paidSessionId) {
+      const auth = await page.request.get(
+        '/api/dev/test-auth/enter?persona=creator&redirect=/billing/success',
+        { maxRedirects: 0 }
+      );
+      expect(auth.status()).toBe(303);
+      await page.route('**/api/billing/status', route =>
+        route.fulfill({ json: { isPro: false, plan: 'free' } })
+      );
+    }
     let releaseCheckout!: () => void;
     const checkoutReady = new Promise<void>(resolve => {
       releaseCheckout = resolve;
     });
     await page.route('**/api/billing/checkout-session**', async route => {
       await checkoutReady;
+      if (paidSessionId) {
+        await route.continue();
+        return;
+      }
       await route.fulfill({
         json: {
           status: 'confirmed',
@@ -39,9 +47,12 @@ for (const viewport of [
     });
 
     try {
-      await page.goto('/billing/success?session_id=cs_test_layout', {
-        waitUntil: 'domcontentloaded',
-      });
+      await page.goto(
+        `/billing/success?session_id=${paidSessionId || 'cs_test_layout'}`,
+        {
+          waitUntil: 'domcontentloaded',
+        }
+      );
       const pending = page.getByTestId('checkout-success-pending');
       await expect(pending).toBeVisible();
       await page.evaluate(() => document.fonts.ready);

@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { setTestAuthBypassSession } from '../helpers/auth';
+import { checkoutOrigin } from './helpers/hosted-checkout-emulator';
 import {
   assertNoCriticalErrors,
   assertValidPageState,
@@ -7,8 +9,6 @@ import {
   smokeNavigate,
   waitForUrlStable,
 } from './utils/smoke-test-utils';
-
-const IS_FAST_ITERATION = process.env.E2E_FAST_ITERATION === '1';
 
 /**
  * Billing Route Tests
@@ -20,10 +20,9 @@ const IS_FAST_ITERATION = process.env.E2E_FAST_ITERATION === '1';
  * They add ~30-60s to smoke tests without catching critical regressions.
  */
 test.describe('Billing Routes', () => {
-  test.skip(
-    IS_FAST_ITERATION,
-    'Billing route health is covered by the faster dashboard and golden-path lanes'
-  );
+  test.beforeEach(async ({ page }) => {
+    if (checkoutOrigin()) await setTestAuthBypassSession(page, 'creator');
+  });
 
   test('/billing redirects or loads without errors', async ({
     page,
@@ -52,10 +51,9 @@ test.describe('Billing Routes', () => {
 
       const { isOnAuthPage } = await assertValidPageState(page, {
         expectedPaths: ['/billing'],
-        allowAuthRedirect: true,
+        allowAuthRedirect: !checkoutOrigin(),
       });
 
-      // In mock Clerk mode, redirect to sign-in is sufficient
       if (isOnAuthPage) {
         await expect(page.locator('body')).toBeVisible();
         return;
@@ -105,7 +103,7 @@ test.describe('Billing Routes', () => {
 
       const { isOnAuthPage } = await assertValidPageState(page, {
         expectedPaths: ['/account', '/app/settings/account'],
-        allowAuthRedirect: true,
+        allowAuthRedirect: !checkoutOrigin(),
       });
 
       if (isOnAuthPage) {
@@ -129,11 +127,6 @@ test.describe('Billing Routes', () => {
   test('/billing/success redirects or loads without errors', async ({
     page,
   }, testInfo) => {
-    test.skip(
-      IS_FAST_ITERATION,
-      'Stripe success callback coverage runs in the slower billing and golden-path lanes'
-    );
-
     const { getContext, cleanup } = setupPageMonitoring(page);
 
     try {
@@ -160,7 +153,7 @@ test.describe('Billing Routes', () => {
         page,
         {
           expectedPaths: ['/billing/success'],
-          allowAuthRedirect: true,
+          allowAuthRedirect: !checkoutOrigin(),
         }
       );
 
@@ -189,11 +182,6 @@ test.describe('Billing Routes', () => {
   test('/billing/cancel redirects or loads without errors', async ({
     page,
   }, testInfo) => {
-    test.skip(
-      IS_FAST_ITERATION,
-      'Stripe cancel callback coverage runs in the slower billing and golden-path lanes'
-    );
-
     const { getContext, cleanup } = setupPageMonitoring(page);
 
     try {
@@ -220,7 +208,7 @@ test.describe('Billing Routes', () => {
         page,
         {
           expectedPaths: ['/billing/cancel'],
-          allowAuthRedirect: true,
+          allowAuthRedirect: !checkoutOrigin(),
         }
       );
 

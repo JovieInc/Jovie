@@ -31,6 +31,7 @@ import {
   recordPlaywrightSensitiveValues,
   requireExactNavigationOrigin,
 } from '../../helpers/vercel-preview';
+import { checkoutOrigin, localOrigin } from './hosted-checkout-emulator';
 
 export function isPreviewCertification(env: GuardEnv = process.env): boolean {
   return env.GOLDEN_PATH_PREVIEW_CERTIFICATION === '1';
@@ -205,13 +206,54 @@ export async function preparePreviewOnboarding(page: Page): Promise<void> {
   });
 }
 
-/** Same rendered email flow; deployed Preview reads its fresh, scoped real OTP. */
+/** Match the exact addressee and request, including a returning sign-in. */
+async function readLocalOtp({
+  email,
+  startedAtMs,
+  timeoutMs,
+}: Parameters<NonNullable<BetterAuthEmailOtpOptions['resolveOtp']>>[0]) {
+  const origin = localOrigin(process.env.RESEND_BASE_URL);
+  if (!process.env.RESEND_API_KEY?.startsWith('re_emulate_'))
+    throw new Error('Expected the local Resend key');
+  let code: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const response = await fetch(new URL('/emails', origin), {
+          redirect: 'error',
+          headers: { authorization: 'Bearer ' + process.env.RESEND_API_KEY },
+        });
+        if (!response.ok) throw new Error('Unable to read local Resend inbox');
+        const { data } = (await response.json()) as {
+          data: Array<{ to: string[]; created_at: string; text: string }>;
+        };
+        const message = data
+          .filter(
+            row =>
+              row.to.includes(email) &&
+              Date.parse(row.created_at) >= startedAtMs
+          )
+          .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+          .find(row => row.text?.includes('Jovie verification code'));
+        code = message?.text.match(/\b\d{6}\b/u)?.[0];
+        return Boolean(code);
+      },
+      { timeout: timeoutMs }
+    )
+    .toBe(true);
+  if (!code) throw new Error('No fresh local sign-in code');
+  return code;
+}
+
 export async function prepareGoldenPathEmailOtp(
   page: Page,
   options: BetterAuthEmailOtpOptions
 ): Promise<BetterAuthEmailOtpPreparation> {
   if (!isPreviewCertification()) {
-    return prepareBetterAuthEmailOtp(page, options);
+    return prepareBetterAuthEmailOtp(
+      page,
+      checkoutOrigin() ? { ...options, resolveOtp: readLocalOtp } : options
+    );
   }
   const origin = requirePreviewEnvironment();
   if (

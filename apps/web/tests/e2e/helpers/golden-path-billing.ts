@@ -1,14 +1,18 @@
 import { neon } from '@neondatabase/serverless';
 import { type Browser, expect, type Page } from '@playwright/test';
-import type Stripe from 'stripe';
-import { prepareBetterAuthEmailOtp } from '../../helpers/auth';
+import {
+  exerciseBillingEvents,
+  providerEvent,
+} from './golden-path-billing-events';
 import {
   endPublishedTrial,
   readMoneyUser as readMoneyUserRow,
 } from './golden-path-money-user';
+import { provePortal } from './golden-path-portal';
+import { prepareGoldenPathEmailOtp } from './golden-path-preview';
+import { checkoutOrigin } from './hosted-checkout-emulator';
 import {
   createCheckoutSession,
-  createSignedStripeWebhook,
   deleteRunOwnedStripeCustomer,
   expireRunOwnedTestCheckoutSession,
   findRunOwnedStripeCustomerIds,
@@ -213,8 +217,9 @@ export async function completeGoldenPathBillingJourney({
       '/app/chat?from=onboarding&panel=profile&upgrade=cancel'
     );
     const checkoutUrl = new URL(checkout.url);
-    expect(checkoutUrl.protocol).toBe('https:');
-    expect(checkoutUrl.hostname).toBe('checkout.stripe.com');
+    expect(checkoutUrl.origin).toBe(
+      checkoutOrigin() ?? 'https://checkout.stripe.com'
+    );
     customerId =
       typeof createdSession.customer === 'string'
         ? createdSession.customer
@@ -240,7 +245,7 @@ export async function completeGoldenPathBillingJourney({
       stripeSubscriptionId: null,
     });
 
-    const webhook = createSignedStripeWebhook(
+    const webhook = await providerEvent(
       stripeClient,
       'checkout.session.completed',
       completed.session,
@@ -347,7 +352,7 @@ export async function completeGoldenPathBillingJourney({
       baseURL: process.env.BASE_URL ?? 'http://localhost:3250',
     });
     const returningPage = await returningContext.newPage();
-    const preparedSignin = await prepareBetterAuthEmailOtp(returningPage, {
+    const preparedSignin = await prepareGoldenPathEmailOtp(returningPage, {
       email,
       entryPath: '/signin',
     });
@@ -376,98 +381,7 @@ export async function completeGoldenPathBillingJourney({
     });
     await expectJourneyContext();
 
-    const portalCreatedAfter = Math.floor(Date.now() / 1000) - 60;
-    const portalResponse =
-      await returningPage.request.post('/api/stripe/portal');
-    expect(portalResponse.ok()).toBeTruthy();
-    expect(
-      portalResponse
-        .headers()
-        ['cache-control']?.split(',')
-        .map(directive => directive.trim().toLowerCase())
-    ).toContain('no-store');
-    const portalBody = (await portalResponse.json()) as {
-      sessionId: string;
-      url: string;
-    };
-    expect(new URL(portalBody.url).hostname).toBe('billing.stripe.com');
-    expect(
-      typeof portalBody.sessionId === 'string' &&
-        portalBody.sessionId.length > 0
-    ).toBe(true);
-    const expectedPortalReturnUrl = `${process.env.BASE_URL ?? 'http://localhost:3250'}/app`;
-    let portalProof: {
-      customerMatches: boolean;
-      returnUrlMatches: boolean;
-      urlMatches: boolean;
-      eventIsTestMode: boolean;
-      sessionIsTestMode: boolean;
-    } | null = null;
-    const portalEvidenceDeadline = Date.now() + 30_000;
-    // Read the original portal creation event without logging bearer URLs.
-    await expect
-      .poll(
-        async () => {
-          let startingAfter: string | undefined;
-          for (let batch = 0; batch < 3; batch++) {
-            const remaining = portalEvidenceDeadline - Date.now();
-            if (remaining <= 0)
-              throw new Error(
-                'Portal creation evidence lookup deadline elapsed'
-              );
-            const events = await stripeClient.events.list(
-              {
-                type: 'billing_portal.session.created',
-                created: { gte: portalCreatedAfter },
-                limit: 100,
-                ...(startingAfter ? { starting_after: startingAfter } : {}),
-              },
-              { timeout: Math.min(5000, remaining), maxNetworkRetries: 0 }
-            );
-            const event = events.data.find(
-              (
-                candidate
-              ): candidate is Stripe.BillingPortalSessionCreatedEvent =>
-                candidate.type === 'billing_portal.session.created' &&
-                candidate.data.object.object === 'billing_portal.session' &&
-                candidate.data.object.id === portalBody.sessionId
-            );
-            if (event) {
-              const session = event.data.object;
-              portalProof = {
-                customerMatches: session.customer === customerId,
-                returnUrlMatches:
-                  session.return_url === expectedPortalReturnUrl,
-                urlMatches: session.url === portalBody.url,
-                eventIsTestMode: event.livemode === false,
-                sessionIsTestMode: session.livemode === false,
-              };
-              return true;
-            }
-            if (!events.has_more) return false;
-            startingAfter = events.data.at(-1)?.id;
-            if (!startingAfter || batch === 2) {
-              throw new Error(
-                'Portal creation evidence truncated after bounded event lookup'
-              );
-            }
-          }
-          return false;
-        },
-        {
-          message: 'Original test-mode portal creation evidence is required',
-          timeout: 30_000,
-          intervals: [500, 1000, 2000],
-        }
-      )
-      .toBe(true);
-    expect(portalProof).toEqual({
-      customerMatches: true,
-      returnUrlMatches: true,
-      urlMatches: true,
-      eventIsTestMode: true,
-      sessionIsTestMode: true,
-    });
+    await provePortal(returningPage, stripeClient, completed.customerId);
 
     const paidSubscription = await stripeClient.subscriptions.retrieve(
       completed.subscriptionId
@@ -484,8 +398,26 @@ export async function completeGoldenPathBillingJourney({
     expect(paidInvoice.status).toBe('paid');
     expect(paidInvoice.amount_paid).toBeGreaterThan(0);
     await afterPayment();
+    if (checkoutOrigin()) {
+      const created = await providerEvent(
+        stripeClient,
+        'customer.subscription.created',
+        paidSubscription,
+        ''
+      );
+      stripeEventIds.push(created.eventId);
+      expect((await postStripeWebhook(page, created)).status()).toBe(200);
+      await exerciseBillingEvents({
+        page,
+        stripeClient,
+        subscription: paidSubscription,
+        invoice: paidInvoice,
+        readUser: readMoneyUser,
+        eventIds: stripeEventIds,
+      });
+    }
 
-    const paymentWebhook = createSignedStripeWebhook(
+    const paymentWebhook = await providerEvent(
       stripeClient,
       'invoice.payment_succeeded',
       paidInvoice,
@@ -547,7 +479,7 @@ export async function completeGoldenPathBillingJourney({
     expect(partiallyRefundedCharge.amount_refunded).toBe(partialAmount);
     expect(partiallyRefundedCharge.refunded).toBe(false);
 
-    const partialRefundWebhook = createSignedStripeWebhook(
+    const partialRefundWebhook = await providerEvent(
       stripeClient,
       'charge.refunded',
       partiallyRefundedCharge,
@@ -595,7 +527,7 @@ export async function completeGoldenPathBillingJourney({
       fullyRefundedCharge.amount
     );
 
-    const fullRefundWebhook = createSignedStripeWebhook(
+    const fullRefundWebhook = await providerEvent(
       stripeClient,
       'charge.refunded',
       fullyRefundedCharge,
@@ -638,6 +570,16 @@ export async function completeGoldenPathBillingJourney({
       status: 'canceled',
     });
 
+    if (checkoutOrigin()) {
+      const cancellation = await providerEvent(
+        stripeClient,
+        'customer.subscription.deleted',
+        paidSubscription,
+        ''
+      );
+      stripeEventIds.push(cancellation.eventId);
+      expect((await postStripeWebhook(page, cancellation)).status()).toBe(200);
+    }
     const fullDuplicateResponse = await postStripeWebhook(
       page,
       fullRefundWebhook
