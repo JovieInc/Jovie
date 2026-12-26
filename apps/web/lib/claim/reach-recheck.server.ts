@@ -1,30 +1,11 @@
 import 'server-only';
 
-/**
- * Finishes claims held because Spotify could not confirm reach (JOV-16140).
- * See `reach-hold.ts` for why a claim is held. This module owns the hold's
- * retry job and the writes that end a hold:
- *
- * - Large artist (at or over the threshold): the hold becomes the ordinary
- *   verification request, as if Spotify had answered at claim time.
- * - Anyone else, on a claimed profile with no other holder of that Spotify
- *   identity: the identity is linked exactly like the self-serve connect step
- *   (identity lock, private-until-proven claim proof, catalog import).
- * - Anything less certain (unclaimed profile, the identity taken meanwhile):
- *   the hold becomes a request for an operator to decide. It never links.
- *
- * While Spotify still fails the job throws `ClaimReachStillUnknownError`, which
- * backs off like a rate limit; the queue drain's sweep re-queues holds that
- * outlast the job's attempts, for up to a week.
- */
-
+// Recheck the publication decision, never attach a Spotify identity. A
+// pre-policy private account needs owner consent even after reach resolves.
 import { and, sql as drizzleSql, eq, gte } from 'drizzle-orm';
 import { z } from 'zod';
-import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { type DbOrTransaction, db } from '@/lib/db';
-import { isUniqueViolation } from '@/lib/db/errors';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
-import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
   IngestionRetryLaterError,
@@ -32,16 +13,8 @@ import {
   RETRY_SWEEP_BATCH,
   RETRY_SWEEP_WINDOW_MS,
 } from '@/lib/ingestion/jobs/open-retry-job';
-import {
-  enqueueSpotifyImportRetry,
-  markSpotifyImportFailed,
-  reportSafely,
-} from '@/lib/onboarding/spotify-import-retry';
-import {
-  assertSpotifyProfileIdentityAvailable,
-  lockSpotifyProfileIdentity,
-  SpotifyProfileIdentityConflictError,
-} from '@/lib/profile/spotify-profile-identity';
+import { reportSafely } from '@/lib/onboarding/spotify-import-retry';
+import { profilePublication } from '@/lib/profile/publication';
 import {
   CLAIM_VERIFICATION_SETTINGS_KEY,
   type ClaimVerificationRecord,
@@ -53,10 +26,10 @@ import { lookupArtistReach } from './claim-verification.server';
 import {
   CLAIM_REACH_RECHECK_JOB_TYPE,
   isReachHold,
+  signupMatch,
   withoutReachHold,
 } from './reach-hold';
 import { enqueueClaimReachRecheck } from './reach-recheck-queue.server';
-import { prepareSelfServeClaimProof } from './self-serve-claim-proof.server';
 
 /** Thrown while Spotify still cannot confirm reach, so the job backs off. */
 class ClaimReachStillUnknownError extends IngestionRetryLaterError {
@@ -79,14 +52,9 @@ type HeldProfile = {
   readonly spotifyId: string | null;
   readonly isClaimed: boolean | null;
   readonly userId: string | null;
-  readonly isAdmin: boolean | null;
 };
 
-type ClaimReachRecheckOutcome =
-  | 'skipped'
-  | 'verification'
-  | 'review'
-  | 'linked';
+type ClaimReachRecheckOutcome = 'skipped' | 'verification' | 'resolved';
 
 /** The verification request the claim would have become at claim time. */
 function toVerificationRequest(
@@ -109,6 +77,8 @@ async function readCurrentHold(tx: DbOrTransaction, expected: HeldProfile) {
     .select({
       id: creatorProfiles.id,
       handle: creatorProfiles.usernameNormalized,
+      ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
+      isPublic: creatorProfiles.isPublic,
       settings: creatorProfiles.settings,
       spotifyId: creatorProfiles.spotifyId,
       isClaimed: creatorProfiles.isClaimed,
@@ -124,6 +94,7 @@ async function readCurrentHold(tx: DbOrTransaction, expected: HeldProfile) {
     !profile ||
     !hold ||
     !previous ||
+    'decisionLease' in hold ||
     !isReachHold(hold) ||
     hold.spotifyArtistId !== previous?.spotifyArtistId ||
     hold.requestedAt !== previous.requestedAt ||
@@ -150,20 +121,50 @@ async function storeRequest(
             ...withoutReachHold(current.hold),
             reach: { ...current.hold.reach, value: followers },
           };
+      const { profile: locked } = current;
+      const match = signupMatch(locked.settings);
+      const signup =
+        match?.id === record.spotifyArtistId &&
+        locked.isClaimed &&
+        locked.userId &&
+        !locked.spotifyId;
+      const settings = withClaimVerification(locked.settings, record);
+      if (signup) {
+        settings.signupMatch = { id: record.spotifyArtistId, followers };
+        if (!verification) {
+          delete settings.claimVerification;
+          if (record.paidAt || record.proofSentAt)
+            settings.previousReachHold = record;
+        }
+      }
       await tx
         .update(creatorProfiles)
         .set({
-          settings: withClaimVerification(current.profile.settings, record),
+          settings,
+          ...(signup
+            ? {
+                spotifyFollowers: followers,
+                ...(await profilePublication({
+                  current: locked,
+                  settings,
+                  tx,
+                })),
+              }
+            : {}),
           updatedAt: new Date(),
         })
         .where(eq(creatorProfiles.id, profile.id));
-      return { record, handle: current.profile.handle };
+      return { record, handle: locked.handle, signup };
     },
     { actorId: 'claim-reach-recheck', system: true, retry: 'never' }
   );
   if (!applied) return false;
   const { record, handle } = applied;
-  if (record.status !== 'pending_verification') return true;
+  if (applied.signup) {
+    const { invalidateProfileCache } = await import('@/lib/cache/profile');
+    await invalidateProfileCache(handle, null, { privacyChanged: true });
+  }
+  if (!verification || record.status !== 'pending_verification') return true;
   const review = await import('./claim-verification-review.server');
   await review.fileClaimVerificationCard({
     profileId: profile.id,
@@ -173,88 +174,7 @@ async function storeRequest(
   return true;
 }
 
-/** Same writes as the onboarding connect step's self-serve link. */
-async function linkHeldArtist(
-  profile: HeldProfile,
-  hold: ClaimVerificationRecord,
-  followers: number
-): Promise<boolean> {
-  const proof = await runAtomicDbOperation(
-    async tx => {
-      // Match the ordinary connect lock order: artist identity, then target row.
-      await lockSpotifyProfileIdentity(tx, hold.spotifyArtistId);
-      const current = await readCurrentHold(tx, profile);
-      if (!current) return null;
-      const [owner] = current.profile.userId
-        ? await tx
-            .select({ isAdmin: effectiveIsAdmin })
-            .from(users)
-            .where(eq(users.id, current.profile.userId))
-            .limit(1)
-        : [];
-      const base = withClaimVerification(current.profile.settings, {
-        ...withoutReachHold(current.hold),
-        reach: { ...current.hold.reach, value: followers },
-      });
-      const prepared = prepareSelfServeClaimProof({
-        profile: { ...current.profile, isAdmin: owner?.isAdmin ?? false },
-        settings: base,
-        spotifyArtistId: current.hold.spotifyArtistId,
-        artistName: current.hold.artistName,
-        directClaim: false,
-        followers,
-        source: 'claim_reach_recheck',
-      });
-      await assertSpotifyProfileIdentityAvailable(
-        tx,
-        current.hold.spotifyArtistId,
-        profile.id
-      );
-      await tx
-        .update(creatorProfiles)
-        .set({
-          spotifyId: hold.spotifyArtistId,
-          spotifyUrl: `https://open.spotify.com/artist/${hold.spotifyArtistId}`,
-          settings: prepared.apply({
-            ...base,
-            spotifyArtistName:
-              current.hold.artistName ?? base.spotifyArtistName,
-            spotifyImportStatus: 'importing',
-            spotifyImportTotal: 0,
-          }),
-          updatedAt: new Date(),
-        })
-        .where(eq(creatorProfiles.id, profile.id));
-      await prepared.recordCreated(tx);
-      return prepared;
-    },
-    { actorId: 'claim-reach-recheck', system: true, retry: 'never' }
-  );
-  if (!proof) return false;
-  proof.scheduleReview();
-  try {
-    await enqueueSpotifyImportRetry({
-      creatorProfileId: profile.id,
-      spotifyArtistId: hold.spotifyArtistId,
-    });
-  } catch (error) {
-    // The link is committed. A failed status lets the import sweep retry it.
-    await markSpotifyImportFailed(profile.id);
-    await reportSafely('Failed to queue import after held claim link', error, {
-      creatorProfileId: profile.id,
-    });
-  }
-  return true;
-}
-
-function isIdentityTaken(error: unknown): boolean {
-  return (
-    error instanceof SpotifyProfileIdentityConflictError ||
-    isUniqueViolation(error, 'creator_profiles_spotify_id_unique')
-  );
-}
-
-/** The `claim_reach_recheck` ingestion job. Throws while Spotify still fails. */
+/** Only a verified claim can acquire the identity. */
 export async function processClaimReachRecheckJob(
   rawPayload: unknown
 ): Promise<{
@@ -270,14 +190,15 @@ export async function processClaimReachRecheckJob(
     .select({
       id: creatorProfiles.id,
       handle: creatorProfiles.usernameNormalized,
+      ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
+      isPublic: creatorProfiles.isPublic,
       settings: creatorProfiles.settings,
       spotifyId: creatorProfiles.spotifyId,
       isClaimed: creatorProfiles.isClaimed,
       userId: creatorProfiles.userId,
-      isAdmin: effectiveIsAdmin,
     })
     .from(creatorProfiles)
-    .leftJoin(users, eq(users.id, creatorProfiles.userId))
+
     .where(eq(creatorProfiles.id, payload.creatorProfileId))
     .limit(1);
   const hold = profile ? readClaimVerification(profile.settings) : null;
@@ -285,6 +206,7 @@ export async function processClaimReachRecheckJob(
   if (
     !profile ||
     !hold ||
+    'decisionLease' in hold ||
     !isReachHold(hold) ||
     hold.spotifyArtistId !== payload.spotifyArtistId
   ) {
@@ -292,38 +214,15 @@ export async function processClaimReachRecheckJob(
   }
 
   const { followers } = await lookupArtistReach(hold.spotifyArtistId);
-  if (followers === null) {
+  if (followers == null || !Number.isSafeInteger(followers) || followers < 0) {
     throw new ClaimReachStillUnknownError(
       `Spotify still cannot confirm reach for held claim ${profile.id}`
     );
   }
 
-  if (requiresClaimVerification(followers)) {
-    return result(
-      (await storeRequest(profile, followers, true))
-        ? 'verification'
-        : 'skipped'
-    );
-  }
-  if (
-    profile.isClaimed !== true ||
-    !profile.userId ||
-    (profile.spotifyId !== null && profile.spotifyId !== hold.spotifyArtistId)
-  ) {
-    return result(
-      (await storeRequest(profile, followers, false)) ? 'review' : 'skipped'
-    );
-  }
-  try {
-    if (!(await linkHeldArtist(profile, hold, followers)))
-      return result('skipped');
-  } catch (error) {
-    if (!isIdentityTaken(error)) throw error;
-    return result(
-      (await storeRequest(profile, followers, false)) ? 'review' : 'skipped'
-    );
-  }
-  return result('linked');
+  const high = requiresClaimVerification(followers);
+  if (!(await storeRequest(profile, followers, high))) return result('skipped');
+  return result(high ? 'verification' : 'resolved');
 }
 
 /**

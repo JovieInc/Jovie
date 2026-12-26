@@ -86,9 +86,9 @@ import {
 } from './claim-verification-review.server';
 
 const admitted = buildClaimVerificationRequest({
-  spotifyArtistId: '06HL4z0CvFAxyc27GXpf02',
-  artistName: 'Mid Artist',
-  reach: 3_200,
+  spotifyArtistId: 'FictionalSun0000000001',
+  artistName: 'Fictional Sun',
+  reach: 50_000,
   paid: false,
   proofOnly: true,
   now: new Date('2026-12-21T08:00:00.000Z'),

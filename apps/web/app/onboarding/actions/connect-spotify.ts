@@ -96,7 +96,6 @@ export interface ConnectOnboardingSpotifyArtistResult {
    * was not linked and a verification request was stored instead.
    */
   verificationPending?: boolean;
-  /** Identity linked and catalog imported; page private until proof. */
   proofPending?: boolean;
 }
 
@@ -264,12 +263,24 @@ export async function connectOnboardingSpotifyArtist(
     profile.id
   );
 
-  // Claim integrity: a high-reach artist is never attached self-serve, even with an
-  // exact Spotify-ID match. A verification request goes on the requester's own profile
-  // instead; payment still moves it to pending_verification (lib/claim/claim-verification.ts).
   const claimedElsewhere = existingClaims.some(
     existing => existing.isClaimed === true
   );
+  if (
+    !existingClaims.length &&
+    profile.isClaimed &&
+    !profile.isAdmin &&
+    !profile.spotifyId
+  ) {
+    const { selectAccountArtist } = await import(
+      '@/lib/onboarding/catalog-import.server'
+    );
+    return selectAccountArtist(
+      profile.id,
+      profile.dbUserId,
+      params.spotifyArtistId
+    );
+  }
   if (!claimedElsewhere && profile.spotifyId !== params.spotifyArtistId) {
     const reach = await getClaimVerificationReach(params.spotifyArtistId);
     if (reach !== null) {
@@ -279,8 +290,12 @@ export async function connectOnboardingSpotifyArtist(
         spotifyArtistId: params.spotifyArtistId,
         artistName: params.artistName || null,
         reach,
+        proofOnly: true,
         paid: entitlements.isPro && !entitlements.isTrialing,
         acquisitionId: (await cookies()).get(ACQUISITION_COOKIE_NAME)?.value,
+      });
+      await invalidateProfileCache(profile.handle, null, {
+        privacyChanged: true,
       });
       return {
         success: false,
@@ -430,8 +445,6 @@ export async function connectOnboardingSpotifyArtist(
 
   claimProof.scheduleReview();
 
-  // The direct claim is now persisted. Also reconcile on retry when the
-  // profile is already claimed but the attribution cookie survived a failure.
   try {
     await attributeLeadSignupFromAppUserId(userId);
   } catch (error) {

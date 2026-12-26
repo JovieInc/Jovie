@@ -140,7 +140,11 @@ export async function updateExistingProfile(
         usernameNormalized: normalizedUsername,
         displayName: nextDisplayName,
         onboardingCompletedAt: profile.onboardingCompletedAt ?? new Date(),
-        ...(await profilePublication({ current: profile, tx })),
+        ...(await profilePublication({
+          current: profile,
+          tx,
+          displayName: nextDisplayName,
+        })),
         isClaimed: true,
         claimedAt: profile.claimedAt ?? new Date(),
         updatedAt: new Date(),

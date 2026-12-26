@@ -34,6 +34,8 @@ async function applyProfileUpdate(
     .select({
       userId: creatorProfiles.userId,
       spotifyId: creatorProfiles.spotifyId,
+      displayName: creatorProfiles.displayName,
+      creatorType: creatorProfiles.creatorType,
       spotifyFollowers: creatorProfiles.spotifyFollowers,
       isPublic: creatorProfiles.isPublic,
       id: creatorProfiles.id,
@@ -48,11 +50,14 @@ async function applyProfileUpdate(
     .limit(1);
 
   if (!existingProfile) return null;
-  const visibility = publish
-    ? await profilePublication({ current: existingProfile })
-    : isPublic === false
-      ? { isPublic: false }
-      : {};
+  const visibility = {
+    ...(isPublic === false ? { isPublic: false } : {}),
+    ...(await profilePublication({
+      current: existingProfile,
+      displayName: updates.displayName,
+      editOnly: !publish,
+    })),
+  };
   const mergedTheme =
     updates.theme &&
     typeof updates.theme === 'object' &&

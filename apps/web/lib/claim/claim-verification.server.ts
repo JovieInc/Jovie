@@ -80,7 +80,7 @@ export async function lookupArtistReach(
   try {
     const artist = await spotifyClient.getArtist(spotifyArtistId);
     return {
-      followers: artist.followerCount,
+      followers: artist.reachKnown === false ? null : artist.followerCount,
       name: stored?.name ?? artist.name ?? null,
     };
   } catch (error) {
@@ -199,6 +199,7 @@ export async function requestClaimVerification(input: {
   readonly paid: boolean;
   /** Admission proof request: open for review now, private page, no payment. */
   readonly proofOnly?: boolean;
+  readonly expectedRequest?: string;
   /** Consented journey id; records `pending-verification` when paid. */
   readonly acquisitionId?: string | null;
   readonly now?: Date;
@@ -216,6 +217,13 @@ export async function requestClaimVerification(input: {
   if (!row) throw new Error('Profile not found');
 
   const existing = readClaimVerification(row.settings);
+  if (
+    input.expectedRequest &&
+    (existing?.requestedAt !== input.expectedRequest ||
+      existing.spotifyArtistId !== input.spotifyArtistId)
+  ) {
+    throw new Error('Claim changed before review');
+  }
   // A different artist never overwrites a request that is open or paid: that
   // would wipe a payment timestamp and its refund path.
   if (

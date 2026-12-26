@@ -347,6 +347,14 @@ export function buildSelfServeClaimProof(input: {
       proofCode: existing.proofCode ?? input.proofCode,
     };
   }
+  if (
+    !existing &&
+    input.followers !== null &&
+    Number.isSafeInteger(input.followers) &&
+    input.followers >= 0 &&
+    !requiresClaimVerification(input.followers)
+  )
+    return null;
   return buildClaimVerificationRequest({
     spotifyArtistId: input.spotifyArtistId,
     artistName: input.artistName,

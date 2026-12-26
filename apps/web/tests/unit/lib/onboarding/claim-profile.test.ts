@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/cache/profile', () => ({ invalidateProfileCache: vi.fn() }));
+
 import {
   advanceOnboardingProfileDraft,
   emptyOnboardingProfileDraft,
@@ -11,6 +14,7 @@ const claimVerification = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/claim/claim-verification.server', () => ({
   getClaimVerificationReach: claimVerification.getReach,
+  lookupArtistReach: async () => ({ followers: 50000, name: null }),
   requestClaimVerification: claimVerification.request,
 }));
 vi.mock('@/lib/observability/revenue-spine', () => ({
@@ -166,10 +170,6 @@ vi.mock('@/lib/dsp-enrichment/providers/musicfetch', () => ({
   fetchArtistBySpotifyUrl: mockFetchArtistBySpotifyUrl,
 }));
 
-vi.mock('@/lib/error-tracking', () => ({
-  captureError: vi.fn(),
-}));
-
 vi.mock('@/lib/onboarding/claimed-state', () => ({
   deriveClaimedOnboardingStateFromMessageRows:
     mockDeriveClaimedOnboardingStateFromMessageRows,
@@ -189,7 +189,7 @@ vi.mock('@/lib/tasks/chat-work-record', () => ({
   ensureChatWorkRecord: vi.fn().mockResolvedValue(null),
 }));
 
-import { captureError } from '@/lib/error-tracking';
+import * as tracking from '@/lib/error-tracking';
 import { materializeClaimedOnboardingProfile } from '@/lib/onboarding/claim-profile';
 
 const HANDLE_UNIQUE_VIOLATION = new Error(
@@ -623,6 +623,7 @@ describe('materializeClaimedOnboardingProfile', () => {
   });
 
   it('finishes the claim with Spotify fields when MusicFetch is vendor-unavailable', async () => {
+    const captureError = vi.spyOn(tracking, 'captureError');
     mockDeriveClaimedOnboardingStateFromMessageRows.mockReturnValue({
       artist: {
         id: 'spotify_1',
@@ -975,7 +976,7 @@ describe('materializeClaimedOnboardingProfile — unproven admission (private un
     mockFetchArtistBySpotifyUrl.mockResolvedValue(null);
   });
 
-  it('keeps a fresh self-serve claim private by default and opens a proof request', async () => {
+  it('holds the server threshold even when the visitor supplied 3200', async () => {
     setupOwnedConversationAndMessages();
     setupExistingProfileSelect(null);
     const [insertValues] = queueProfileInsert({ id: 'profile_unproven' });
@@ -997,7 +998,7 @@ describe('materializeClaimedOnboardingProfile — unproven admission (private un
     expect(claimVerification.request).toHaveBeenCalledWith(
       expect.objectContaining({
         spotifyArtistId: '4Uwpa6zW3zzCSQvooQNksm',
-        reach: 3_200,
+        reach: 50000,
         paid: false,
         proofOnly: true,
       })

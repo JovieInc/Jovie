@@ -136,6 +136,7 @@ export async function completeMobileProfile(
       const now = new Date();
       const publication = await profilePublication({
         current: existingProfile,
+        displayName: validated.displayName,
         userId: user.id,
         tx,
       });

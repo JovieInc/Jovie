@@ -314,10 +314,11 @@ async function linkVerifiedArtist(input: {
   readonly seen: ClaimVerificationRecord;
 }): Promise<string[]> {
   const { next } = input;
-  const { privateCatalog: _receipt, ...base } = input.settings as Record<
-    string,
-    unknown
-  >;
+  const {
+    privateCatalog: _receipt,
+    signupMatch: _match,
+    ...base
+  } = input.settings as Record<string, unknown>;
   return withSystemIngestionSession(async tx => {
     const released = await releasePrebuiltSpotifyIdentity(tx, {
       spotifyArtistId: next.spotifyArtistId,
