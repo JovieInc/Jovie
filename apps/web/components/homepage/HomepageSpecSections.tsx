@@ -27,7 +27,7 @@ function Audience() {
       section='capture'
       headingId='home-audience'
       owner={owner}
-      title={HOMEPAGE_EDITORIAL_COPY.audienceTitle}
+      title={HOMEPAGE_EDITORIAL_COPY.audienceFeeling}
       support='They leave an email, and you see your audience grow.'
     >
       <div className='public-container home-audience'>

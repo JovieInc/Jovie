@@ -194,7 +194,7 @@ export const MARKETING_RECIPES: readonly MarketingRecipe[] = [
       },
       {
         beat: 'proof',
-        feeling: HOME.audienceTitle,
+        feeling: HOME.audienceFeeling,
         section: 'capture',
       },
       { beat: 'tiers', feeling: HOME.freeTitle, section: 'pricing' },

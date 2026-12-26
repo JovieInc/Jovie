@@ -1,53 +1,24 @@
-/** Source bindings for the homepage and the editorial fallback. */
+const page = 'apps/web/components/homepage/HomepageSpecSections.tsx';
+const editorial = 'apps/web/components/homepage/HomepageEditorial.tsx';
+const layouts = 'apps/web/components/marketing/MarketingFeatureLayouts.tsx';
+
+function proof<T extends string>(
+  variantId: T,
+  componentPath: string,
+  rootBinding = `data-marketing-variant='${variantId}'`
+) {
+  return { variantId, componentPath, rootBinding };
+}
+
 export const homepageProofs = {
-  hero: {
-    variantId: 'left-none',
-    componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-    rootBinding: 'data-marketing-variant={entry.variant}',
-  },
-  editorialHero: {
-    variantId: 'left-none',
-    componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-    rootBinding: "data-marketing-variant='left-none'",
-  },
-  library: {
-    variantId: 'phone-right',
-    componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-    rootBinding: "headingId='home-library'",
-  },
-  editorialLibrary: {
-    variantId: 'phone-right',
-    componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-    rootBinding: "data-marketing-variant='phone-right'",
-  },
-  pricing: {
-    variantId: 'tier-cards-recommended',
-    componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-    rootBinding: "data-marketing-variant='tier-cards-recommended'",
-  },
-  close: {
-    variantId: 'final-single-claim',
-    componentPath: 'apps/web/components/marketing/MarketingFeatureLayouts.tsx',
-    rootBinding: "data-marketing-variant='final-single-claim'",
-  },
-  editorialClose: {
-    variantId: 'final-single-claim',
-    componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-    rootBinding: "data-marketing-variant='final-single-claim'",
-  },
-  releases: {
-    variantId: 'release-rail',
-    componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-    rootBinding: "headingId='home-links'",
-  },
-  editorialReleases: {
-    variantId: 'release-rail',
-    componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-    rootBinding: "data-marketing-variant='release-rail'",
-  },
-  audience: {
-    variantId: 'product-demo',
-    componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-    rootBinding: "headingId='home-audience'",
-  },
+  hero: proof('left-none', page, 'data-marketing-variant={entry.variant}'),
+  editorialHero: proof('left-none', editorial),
+  library: proof('phone-right', page, "headingId='home-library'"),
+  editorialLibrary: proof('phone-right', editorial),
+  pricing: proof('tier-cards-recommended', page),
+  close: proof('final-single-claim', layouts),
+  editorialClose: proof('final-single-claim', editorial),
+  releases: proof('release-rail', page, "headingId='home-links'"),
+  editorialReleases: proof('release-rail', editorial),
+  audience: proof('product-demo', page, "headingId='home-audience'"),
 } as const;

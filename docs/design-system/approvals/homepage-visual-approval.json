@@ -1,20 +1,14 @@
 {
   "schema": "jovie-homepage-baseline-approval/v1",
   "approvedBy": "tim",
-  "approvedAt": "2026-11-14T05:45:11Z",
-  "approvalMessage": "cmsg_01AgKv1abQyxVAdD8PvqKyxsSvwzNkzDj5vSS1uyLXyjY7",
-  "question": "Fix the image framing (the fan-facing release page leads instead of the app's release table) and draft 2-3 headline options?",
-  "answer": "Do both",
+  "approvedAt": "2026-12-26T19:08Z",
+  "approvalMessage": "JOV-17979 Codex thread, screenshot approval of 84086558bf (time approximate)",
+  "answer": "84086558bf matches the pictures. Nothing more to change on the look: open the PR as soon as preflight is through, arm merge on green, and carry on until it has merged.",
   "evidence": [
-    "Builds on the hero Tim approved for #24671 and the Claim your profile switch in #25255",
-    "Standing rule (Tim, 2026-11-21): design and marketing changes ship on green, screenshots after",
-    "Before: production hero at 1440x900, 2026-11-28T19:33Z (release table leads, fan page cut off at the fold)",
-    "Change: the fan release page stands whole in the right column beside the headline, straight on; the app window drops below the buttons. Headline copy unchanged",
-    "Preview checked at 1512x945, 1440x900 and 1024x768 on 2026-11-28T19:53Z",
-    "After screenshot goes to Tim once the change is live, with the headline options",
-    "Re-pinned after merging main: #27020 moved the five release covers under apps/web/public/img/releases/ to Git LFS (same images, pointer blobs), so only the digest changed"
+    "Tim subsequently requested matching the Pro card and closing glow to pricing blue. The updated renders are at https://linear.app/jovie/issue/JOV-17979#comment-a23be6d8-689d-4445-9b46-127aa61feab3",
+    "The digest includes the billing cadence, shared copy and registry fixes, equivalent radius tokens and requested glow edits after the reviewed commit."
   ],
-  "pr": 27008,
-  "reviewedCommit": "a82d2ef69fc4544a1c2ee9ce4ea93a30297715db",
-  "sourcesDigest": "9c1a7ddce9fa98bb1a7bd695874dd5120687855ba0e5b176d3dfe0c87656582c"
+  "pr": 29979,
+  "reviewedCommit": "84086558bfa210959926e2e975941fcc8dea0d6c",
+  "sourcesDigest": "aae2a0dc53d6f22ccf9650956e46904d1a3cd6a3fd0f4ab7d0a9c717985c92cf"
 }

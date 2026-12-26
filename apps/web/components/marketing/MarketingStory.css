@@ -91,7 +91,7 @@
   width: min(440px, 100%);
   border: 1px solid
     color-mix(in srgb, var(--color-text-primary-token) 19%, transparent);
-  border-radius: 28px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-bg-base) 86%, transparent);
 }
 .story-close form:focus-within {
