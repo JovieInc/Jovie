@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
+import type { ClaimRefundStatus } from '@/lib/stripe/claim-rejection-refund';
 import {
   type ArtistProofStage,
   activeProofCode,
@@ -27,6 +28,7 @@ export interface ArtistProof {
   readonly handle: string;
   readonly record: ClaimVerificationRecord;
   readonly stage: ArtistProofStage;
+  readonly refundStatus?: ClaimRefundStatus | undefined;
 }
 
 /** The signed-in artist's own claim: the undecided one first, then the newest. */
@@ -58,10 +60,12 @@ export async function readArtistProof(
     const { readClaimRefundStatus } = await import(
       '@/lib/stripe/claim-rejection-refund'
     );
-    if ((await readClaimRefundStatus(refundId)) !== 'succeeded') {
-      // The status screen uses the presence of this ID as confirmation.
-      return { ...claim, record: { ...claim.record, refundId: null } };
-    }
+    const refundStatus = await readClaimRefundStatus(refundId);
+    const record =
+      refundStatus === 'succeeded'
+        ? claim.record
+        : { ...claim.record, refundId: null };
+    return { ...claim, record, refundStatus };
   }
   return claim ?? null;
 }

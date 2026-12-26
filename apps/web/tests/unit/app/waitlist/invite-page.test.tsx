@@ -66,7 +66,9 @@ describe('WaitlistInvitePage', () => {
   it.each([undefined, '', ' ', ['one', 'two']].map(token => ({ token })))(
     'hands off to Pro claim without a usable invite token ($token)',
     async ({ token }) => {
-      await expect(page(token)).rejects.toThrow('REDIRECT:/claim?plan=pro');
+      await expect(page(token)).rejects.toThrow(
+        'REDIRECT:/start?plan=pro&interval=month'
+      );
       expect(mocks.auth).not.toHaveBeenCalled();
       expect(mocks.opened).not.toHaveBeenCalled();
       expect(mocks.redeem).not.toHaveBeenCalled();

@@ -135,7 +135,21 @@ describe('AuthLayout', () => {
     render(<UserCreationFailedPage />);
 
     expect(screen.getAllByRole('main')).toHaveLength(1);
-    expect(screen.getByRole('main')).toHaveTextContent('Account setup error');
+    expect(screen.getByRole('main')).toHaveTextContent(
+      "Your account isn't ready"
+    );
+    expect(screen.getByText('Nothing you typed is lost')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Try Again' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
+    expect(screen.getByRole('link', { name: 'Get Help' })).toHaveAttribute(
+      'href',
+      'mailto:support@jov.ie'
+    );
+    expect(screen.getByRole('main')).not.toHaveTextContent(
+      /USER_CREATION_FAILED|error code/i
+    );
   });
 
   it('keeps one main landmark while standalone account recovery loads', () => {

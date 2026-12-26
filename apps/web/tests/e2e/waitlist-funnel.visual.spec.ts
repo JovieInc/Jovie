@@ -11,11 +11,9 @@ for (const route of ['/waitlist', '/waitlist/invite']) {
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       await expect(page).toHaveURL(
         url =>
-          url.pathname === '/claim' && url.searchParams.get('plan') === 'pro'
+          url.pathname === '/start' && url.searchParams.get('plan') === 'pro'
       );
-      await expect(
-        page.getByRole('heading', { name: 'Claim Your Artist Profile' })
-      ).toBeVisible();
+      await expect(page.getByTestId('onboarding-chat')).toBeVisible();
       await expect(page.getByRole('main')).toHaveCount(1);
       await testInfo.attach('pro-claim', {
         body: await page.screenshot(),
