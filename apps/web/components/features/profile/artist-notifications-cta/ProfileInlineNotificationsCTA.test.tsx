@@ -88,7 +88,7 @@ describe('ProfileInlineNotificationsCTA accessibility', () => {
       id: DEMO_PROFILE_ID,
       theme: {
         profileAccent: {
-          version: 1,
+          version: 1 as const,
           primaryHex: '#dc4522',
           sourceUrl: 'https://example.invalid/cover.jpg',
         },
