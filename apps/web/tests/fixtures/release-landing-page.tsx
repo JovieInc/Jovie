@@ -158,7 +158,6 @@ vi.mock('@/features/release/SmartLinkShell', () => ({
   ),
   useSmartLinkShare: () => shareSpy,
   SMART_LINK_MENU_ICON_CLASS: 'menu-icon',
-  SMART_LINK_MENU_ITEM_CLASS: 'menu-item',
 }));
 
 vi.mock('@/lib/discography/types', () => ({}));

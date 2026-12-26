@@ -304,13 +304,14 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
       });
       const editor = documentEditor(page);
       await editor.getByRole('button', { name: 'Change Release' }).click();
-      const releaseSelect = editor.getByRole('combobox', {
-        name: 'Release',
+      const releaseSelect = editor.getByRole('button', {
+        name: /^Release,/,
       });
       await expect(
         releaseSelect,
-        'oracle: "Change Release" opens the release picker combobox'
+        'oracle: "Change Release" opens the release picker'
       ).toBeVisible({ timeout: 30_000 });
+      await releaseSelect.click();
       const [moveResponse] = await Promise.all([
         page.waitForResponse(
           response =>
@@ -318,7 +319,9 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
               '/api/library/documents/releases' &&
             response.request().method() === 'PATCH'
         ),
-        releaseSelect.selectOption({ label: releaseBTitle }),
+        page
+          .getByRole('menuitemradio', { name: releaseBTitle, exact: true })
+          .click(),
       ]);
       expect(moveResponse.ok(), 'oracle: the release move was saved').toBe(
         true
@@ -332,14 +335,11 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
       await documentEditor(page)
         .getByRole('button', { name: 'Change Release' })
         .click();
-      const persisted = documentEditor(page).getByRole('combobox', {
-        name: 'Release',
+      const persisted = documentEditor(page).getByRole('button', {
+        name: /^Release,/,
       });
       await expect(persisted).toBeVisible({ timeout: 30_000 });
-      const value = await persisted.inputValue();
-      const selectedLabel = await persisted
-        .locator(`option[value="${value}"]`)
-        .textContent();
+      const selectedLabel = await persisted.textContent();
       expect(
         selectedLabel?.trim(),
         'oracle: after reload the document is still attached to the target release'

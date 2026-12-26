@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaySection } from '@/components/organisms/PaySection';
 
 const mockToast = vi.hoisted(() => ({
@@ -34,15 +34,12 @@ describe('TipSection', () => {
   const mockOnStripePayment = vi.fn();
   const mockOnVenmoPayment = vi.fn();
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   beforeEach(() => {
-    // Reduced motion snaps the dial instantly, so these flows are deterministic.
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('reduce'),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
     vi.clearAllMocks();
-    globalThis.localStorage.removeItem('jovie:pay:method');
+    vi.stubGlobal('open', vi.fn().mockReturnValue({}));
   });
 
   it('leaves naming the recipient to its host instead of repeating it', () => {
@@ -56,10 +53,10 @@ describe('TipSection', () => {
 
     expect(screen.queryByText('Pay timwhite')).toBeNull();
     expect(
-      screen.getByText('Choose an amount and a payment method')
-    ).toBeDefined();
-    // The Venmo hint names the amount to send; no retype instruction.
-    expect(screen.getByText(/^Send \$\d+ in Venmo\.$/)).toBeInTheDocument();
+      screen.queryByText('Choose an amount and a payment method')
+    ).toBeNull();
+
+    expect(screen.queryByText(/^Send \$\d+ in Venmo\.$/)).toBeNull();
     expect(screen.queryByText(/Enter the amount in Venmo/)).toBeNull();
   });
 
@@ -74,9 +71,7 @@ describe('TipSection', () => {
       screen.getByRole('button', { name: 'Select $5 payment amount' })
     );
     expect(mockOnStripePayment).not.toHaveBeenCalled();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Pay $5 with Apple Pay / Card' })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Pay $5' }));
 
     await waitFor(() => {
       expect(mockOnStripePayment).toHaveBeenCalledWith(5);
@@ -94,9 +89,7 @@ describe('TipSection', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Select $5 payment amount' })
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Pay $5 with Apple Pay / Card' })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Pay $5' }));
 
     await waitFor(() => {
       expect(mockOnStripePayment).toHaveBeenCalledWith(5);
@@ -107,7 +100,7 @@ describe('TipSection', () => {
     });
   });
 
-  it('renders the shared dial when both Stripe and Venmo are available', () => {
+  it('shows both actions together and follows the custom amount without opening a picker', async () => {
     render(
       <PaySection
         handle='artist123'
@@ -116,42 +109,47 @@ describe('TipSection', () => {
         onVenmoPayment={mockOnVenmoPayment}
       />
     );
-
-    expect(
-      screen.getByRole('group', { name: 'Choose a payment method' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Pay $10 with Apple Pay / Card' })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Venmo' })).toBeInTheDocument();
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.queryByText('Choose a payment method')).toBeNull();
+    const card = screen.getByRole('button', { name: 'Pay $10' });
+    const venmo = screen.getByRole('button', { name: 'Pay $10 with Venmo' });
+    expect(card.querySelector('svg')).toBeNull();
+    expect(card).toHaveClass('h-12', 'bg-(--profile-pearl-primary-bg)');
+    expect(venmo).toHaveClass('h-12', 'bg-on-media/10');
+    expect(card.parentElement).toHaveClass('gap-2');
+    fireEvent.click(screen.getByRole('button', { name: 'Other' }));
+    expect(card).toBeDisabled();
+    expect(venmo).toBeDisabled();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Custom Amount' }), {
+      target: { value: '12.50' },
+    });
+    expect(venmo).toHaveTextContent('Pay $12.50 with Venmo');
+    expect(card).toHaveTextContent('Pay $12.50');
+    expect(mockOnStripePayment).not.toHaveBeenCalled();
+    expect(mockOnVenmoPayment).not.toHaveBeenCalled();
+    fireEvent.click(card);
+    await waitFor(() => expect(card).toBeEnabled());
+    expect(mockOnStripePayment).toHaveBeenCalledWith(12.5);
+    expect(mockOnVenmoPayment).not.toHaveBeenCalled();
   });
 
-  it('keeps the payment action neutral with provider color only on the logo', async () => {
+  it('marks the card action on devices that offer Apple Pay', () => {
+    vi.stubGlobal('ApplePaySession', { canMakePayments: () => true });
     render(
       <PaySection
         handle='artist123'
         onStripePayment={mockOnStripePayment}
         venmoLink='https://venmo.com/user'
-        onVenmoPayment={mockOnVenmoPayment}
       />
     );
-
-    fireEvent.click(screen.getByRole('option', { name: 'Venmo' }));
-    const venmoButton = await screen.findByRole('button', {
-      name: 'Continue with Venmo',
-    });
-    const activeIcon = venmoButton.querySelector(
-      '[data-testid="action-dial-icon-venmo"]'
-    );
-    const venmoLogoClass = activeIcon
-      ?.querySelector('svg')
-      ?.getAttribute('class');
-
-    expect(venmoButton).toHaveAttribute('data-dsp-provider', 'venmo');
-    expect(activeIcon).toHaveStyle({ transform: 'translate3d(0, 0%, 0)' });
-    expect(venmoButton.className).toContain('bg-btn-primary');
-    expect(venmoButton.className).not.toContain('bg-[#008CFF]');
-    expect(venmoLogoClass).toContain('text-brand-venmo');
+    expect(
+      screen.getByRole('button', { name: 'Pay $10' }).querySelector('svg')
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getByRole('button', { name: 'Pay $10 with Venmo' })
+        .querySelector('svg')
+    ).toBeNull();
   });
 
   it('calls onVenmoPayment only after Pay is pressed with the chosen amount', async () => {
@@ -167,10 +165,6 @@ describe('TipSection', () => {
       />
     );
 
-    const venmoMethodButton = screen.getByRole('option', {
-      name: 'Venmo',
-    });
-    fireEvent.click(venmoMethodButton);
     expect(mockOnVenmoPayment).not.toHaveBeenCalled();
 
     const amountButton = screen.getByRole('button', {
@@ -179,13 +173,15 @@ describe('TipSection', () => {
     fireEvent.click(amountButton);
 
     const continueButton = await screen.findByRole('button', {
-      name: 'Continue with Venmo',
+      name: 'Pay $5 with Venmo',
     });
     fireEvent.click(continueButton);
 
     expect(mockOnVenmoPayment).toHaveBeenCalledTimes(1);
     const urlArg = mockOnVenmoPayment.mock.calls[0][0];
 
+    expect(mockOnStripePayment).not.toHaveBeenCalled();
+    expect(new URL(urlArg).searchParams.get('amount')).toBe('5');
     expect(urlArg).toContain(venmoBaseLink);
     expect(urlArg).toContain('utm_amount=5');
   });
@@ -195,45 +191,6 @@ describe('TipSection', () => {
     expect(
       screen.getByText('Payments are not available for this artist yet.')
     ).toBeInTheDocument();
-  });
-
-  it('can switch back to Stripe without leaving the amount and method view', async () => {
-    render(
-      <PaySection
-        handle='artist123'
-        onStripePayment={mockOnStripePayment}
-        venmoLink='https://venmo.com/user'
-        onVenmoPayment={mockOnVenmoPayment}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('option', { name: 'Venmo' }));
-    await screen.findByRole('button', { name: 'Continue with Venmo' });
-    fireEvent.click(screen.getByRole('option', { name: 'Apple Pay / Card' }));
-    expect(
-      await screen.findByRole('button', {
-        name: 'Pay $10 with Apple Pay / Card',
-      })
-    ).toBeInTheDocument();
-    expect(mockOnStripePayment).not.toHaveBeenCalled();
-  });
-
-  it('remembers the chosen method on this device without starting a payment', async () => {
-    render(
-      <PaySection
-        handle='artist123'
-        onStripePayment={mockOnStripePayment}
-        venmoLink='https://venmo.com/user'
-        onVenmoPayment={mockOnVenmoPayment}
-      />
-    );
-    fireEvent.click(screen.getByRole('option', { name: 'Venmo' }));
-    await screen.findByRole('button', { name: 'Continue with Venmo' });
-    await waitFor(() =>
-      expect(globalThis.localStorage.getItem('jovie:pay:method')).toBe('venmo')
-    );
-    expect(mockOnVenmoPayment).not.toHaveBeenCalled();
-    expect(mockOnStripePayment).not.toHaveBeenCalled();
   });
 
   it('renders Venmo payment flow directly when only Venmo is available', () => {
@@ -246,14 +203,14 @@ describe('TipSection', () => {
     );
 
     expect(
-      screen.getByRole('group', { name: 'Choose a payment method' })
-    ).toBeInTheDocument();
+      screen.queryByRole('group', { name: 'Choose a payment method' })
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Continue with Venmo' })
+      screen.getByRole('button', { name: 'Pay $10 with Venmo' })
     ).toBeInTheDocument();
   });
 
-  it('keeps custom amounts in the live dial without paying on edit', () => {
+  it('keeps custom amounts in the button without paying on edit', () => {
     render(
       <PaySection
         handle='artist123'
@@ -261,13 +218,13 @@ describe('TipSection', () => {
         onVenmoPayment={mockOnVenmoPayment}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Custom Amount' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Other' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Custom Amount' }), {
       target: { value: '12.50' },
     });
     expect(mockOnVenmoPayment).not.toHaveBeenCalled();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Continue with Venmo' })
+      screen.getByRole('button', { name: 'Pay $12.50 with Venmo' })
     );
     expect(mockOnVenmoPayment).toHaveBeenCalledWith(
       expect.stringContaining('utm_amount=12.5')

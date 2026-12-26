@@ -299,7 +299,9 @@
       [data-static="true"],
       [aria-busy="true"]
     ) {
-    scale: var(--scale-press);
+    &:not([data-press-scale="none"]) {
+      scale: var(--scale-press);
+    }
     filter: brightness(var(--press-brightness));
     transition-duration: 0s;
   }

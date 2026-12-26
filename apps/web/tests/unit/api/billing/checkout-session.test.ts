@@ -307,6 +307,7 @@ describe('GET /api/billing/checkout-session', () => {
     const body = await (await GET(request())).json();
     expect(body).toEqual({
       status: 'pending',
+      paymentStatus: 'paid',
       plan: null,
       priceId: 'price_pro',
     });

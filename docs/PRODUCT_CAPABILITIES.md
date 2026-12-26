@@ -104,11 +104,11 @@ plan names, prices, and eligibility. The plan labels below describe feature acce
 - **Docs page:** /docs/build-your-presence/releases-and-smart-links
 
 ### Pre-Release & Countdown Pages
-- **One-line:** Landing pages for upcoming releases with countdown timers and pre-save buttons.
+- **One-line:** Landing pages for upcoming releases with countdown timers and a sign-up for updates.
 - **Plan:** Pro+
 - **Problem it solves:** Artists need to build anticipation and capture interest before a release drops.
-- **How it works:** Create a landing page for an upcoming release with a countdown timer to the release date. Fans can pre-save on Spotify and Apple Music. Jovie handles the OAuth flow and automatically saves the release on launch day.
-- **Key benefits:** Pre-release hype building, pre-save capture, automatic release-day saves
+- **How it works:** Create a landing page for an upcoming release with a countdown timer to the release date. Fans sign up for updates from the page. The artist sees an email only when that fan shares it. There is no native Spotify or Apple Music pre-save, by decision (Dec 26, 2026).
+- **Key benefits:** A reason to come back on release day, and the same link before and after
 - **Dashboard route:** /app/dashboard/releases
 - **Docs page:** /docs/build-your-presence/releases-and-smart-links
 

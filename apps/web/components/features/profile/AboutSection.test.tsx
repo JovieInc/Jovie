@@ -36,6 +36,7 @@ describe('AboutSection', () => {
           },
           { type: 'text', text: '".' },
         ]}
+        genres={['Folk']}
         contacts={[bookingContact]}
       />
     );
@@ -43,6 +44,7 @@ describe('AboutSection', () => {
     expect(screen.queryByTestId('profile-about-credits')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Guest Vocalist' })).toBeNull();
 
+    expect(screen.getByText('Folk')).toHaveClass('profile-genre');
     const contacts = screen.getByTestId('profile-about-contacts');
     expect(contacts).toBeVisible();
     expect(screen.getByRole('link', { name: /Booking/ })).toHaveAttribute(

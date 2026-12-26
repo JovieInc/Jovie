@@ -83,7 +83,23 @@ export function UpgradeConfirmation({
           </div>
         ) : null}
 
-        {kind === 'recovery' ? (
+        {kind === 'recovery' && primary ? (
+          <div className='mt-6 flex flex-wrap items-center justify-center gap-3'>
+            <PrimaryAction href={primary.href} label={primary.label} />
+            {onCheckAgain ? (
+              <Button
+                type='button'
+                variant='tertiary'
+                size='lg'
+                data-testid='checkout-check-again'
+                onClick={onCheckAgain}
+              >
+                Try Again
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        {kind === 'recovery' && !primary ? (
           <div className='mt-6 flex flex-wrap items-center justify-center gap-3'>
             {openCheckoutUrl ? (
               <PrimaryAction

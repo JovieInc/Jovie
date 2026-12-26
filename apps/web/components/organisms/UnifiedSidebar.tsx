@@ -167,11 +167,11 @@ export function UnifiedSidebar({
   } = useDashboardData();
   const sidebarOverride = useShellSidebarOverride();
   const registeredIndex = useShellContextualIndex();
-  const { state: sidebarState, isMobile } = useSidebar();
+  const { state, railPhase = state, isMobile } = useSidebar();
   // A contextual index needs the open desktop sidebar; folded or on a phone
   // the ordinary rail shows and the page keeps its own list.
   const contextualIndex =
-    registeredIndex && !isMobile && sidebarState === 'open'
+    registeredIndex && !isMobile && railPhase !== 'closed'
       ? registeredIndex
       : null;
   const pathname = usePathname();
@@ -198,7 +198,7 @@ export function UnifiedSidebar({
   });
 
   const { profileHref } = useProfileData(section !== 'ov');
-  const isSidebarCollapsed = sidebarState === 'closed';
+  const isSidebarCollapsed = railPhase === 'closed';
   // JOV-8137: the completion widget persists on every page's sidebar until
   // the profile hits 100%, then disappears. Missing data reads as complete.
   const showCreatorCards =

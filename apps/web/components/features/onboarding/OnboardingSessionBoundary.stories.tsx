@@ -142,7 +142,7 @@ function failHistoryRead(fail: () => Promise<Response>) {
 async function expectRestoreFailure(canvasElement: HTMLElement, code: string) {
   const canvas = within(canvasElement);
   await expect(
-    await canvas.findByText('Your conversation could not be restored.')
+    await canvas.findByText('Let’s pick up where you left off')
   ).toBeVisible();
   await expect(canvas.getByRole('button', { name: 'Try Again' })).toBeVisible();
   await expect(
@@ -221,18 +221,19 @@ export const HistoryUnavailable: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      await canvas.findByText('Your conversation could not be restored.')
+      await canvas.findByText('Let’s pick up where you left off')
     ).toBeVisible();
     await expect(
       canvas.getByRole('button', { name: 'Try Again' })
     ).toBeVisible();
     await expect(
-      canvas.getByRole('link', { name: 'Open Jovie' })
-    ).toHaveAttribute('href', '/app');
-    await expect(
-      canvas.getByText(/Retrying will not reset your conversation/)
+      canvas.getByRole('button', { name: 'Start Over' })
     ).toBeVisible();
-    await expect(canvas.getByRole('button', { name: 'Log Out' })).toBeVisible();
+    await expect(canvas.queryByRole('link', { name: 'Open Jovie' })).toBeNull();
+    await expect(
+      canvas.getByText(/We couldn’t load your last step/)
+    ).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: 'Log Out' })).toBeNull();
   },
 };
 

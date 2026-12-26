@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 import './ProfileDrawerShell.surface.css';
 
 /**
- * root: the menu (handle + title). secondary: a view reached from another
+ * root: the menu (title + close). secondary: a view reached from another
  * sheet (back + title + close). direct: a task sheet opened on its own
  * (title + close, no back, since there is nowhere to go back to).
  */
@@ -41,8 +41,6 @@ interface ProfileDrawerShellProps {
   readonly bodyClassName?: string;
   readonly dataTestId?: string;
   readonly presentation?: ProfileSurfacePresentation;
-  /** Center short task titles between the existing equal 44px controls. */
-  readonly centerTitle?: boolean;
   /**
    * Float the sheet above the bottom safe area with all corners rounded, so
    * a short task sheet ends on its own edge instead of the screen's.
@@ -68,7 +66,6 @@ export function ProfileDrawerShell({
   bodyClassName, // NOSONAR -- deprecated prop kept for backward compat; used internally to apply caller overrides
   dataTestId,
   presentation = 'standalone',
-  centerTitle = false,
   floating = false,
   anchorRef,
 }: ProfileDrawerShellProps) {
@@ -114,11 +111,9 @@ export function ProfileDrawerShell({
     const anchor = anchorRef?.current;
     if (anchor?.isConnected) anchor.focus({ preventScroll: true });
   }, [anchorRef]);
-  const subtitleId = useId();
   const accessibleDescriptionId = useId();
   const accessibleDescription = subtitle ?? 'Profile menu and actions.';
   const isSecondaryHeader = navigationLevel === 'secondary' && Boolean(onBack);
-  const isDirectHeader = navigationLevel === 'direct';
   const handleDismiss = useCallback(() => onOpenChange(false), [onOpenChange]);
   useModalFocusBoundary(modalRef, open, {
     restoreFocus: true,
@@ -126,164 +121,114 @@ export function ProfileDrawerShell({
     lockScroll: presentation === 'embedded' || presentation === 'modal',
     instanceKey: presentation,
   });
-  // The drawer uses one capped envelope across releases, pay, tour, and
-  // subscribe so desktop preview shells never jump when swapping views.
-  // `--profile-drawer-height-max` is intentionally shorter than the full phone
-  // height to match the reference mock's exposed hero area.
-  // Tablet/embedded cards always float: they size to their content and clear
-  // the bottom tab bar (Tim, jov.ie/tim at 1000px: the menu card ran the full
-  // envelope height and slid under the tabs).
   const floatingCard = floating || presentation === 'embedded';
   const drawerHeightStyle = {
     ['--profile-drawer-height-max' as string]: 'min(472px, 62dvh)',
-    ['--profile-drawer-header' as string]: '72px',
+    ['--profile-drawer-header' as string]: '76px',
   } as React.CSSProperties;
   const contentClasses = cn(
-    'profile-drawer-shell-surface relative flex max-h-(--profile-drawer-height-max) w-full flex-col overflow-hidden rounded-t-(--profile-drawer-radius-mobile) border-t bg-[color:var(--profile-drawer-bg)] text-primary-token md:max-w-(--profile-shell-max-width) md:rounded-t-(--profile-drawer-radius-desktop)',
+    'profile-drawer-shell-surface relative flex max-h-(--profile-drawer-height-max) w-full flex-col overflow-hidden rounded-t-(--profile-drawer-radius-mobile) bg-[color:var(--profile-drawer-bg)] text-primary-token md:max-w-(--profile-shell-max-width) md:rounded-t-(--profile-drawer-radius-desktop)',
     floatingCard && 'profile-drawer-floating',
     contentClassName
   );
-  // Fixed height (not min-h) so overflow-y-auto activates on overflow; min-h
-  // lets the body grow past the parent's max-h and get clipped by overflow-hidden.
-  // Docked sheets keep one fixed body height so switching views never jumps.
-  // A floating task sheet sizes to its content (capped at the same height),
-  // so a short list ends on the sheet's edge instead of empty space.
-  const bodyHeightClass = floatingCard
-    ? 'profile-drawer-floating-body'
-    : 'h-[calc(var(--profile-drawer-height-max)_-_var(--profile-drawer-header))]';
-  const bodyClasses = `relative z-10 ${bodyHeightClass} overflow-y-auto overscroll-contain [touch-action:pan-y] [will-change:scroll-position] px-5 ${floatingCard ? '' : 'pb-[calc(1.25rem_+_env(safe-area-inset-bottom))]'} pt-3 ${bodyClassName ?? ''}`;
+  const [bodyNode, setBodyNode] = useState<HTMLDivElement | null>(null);
+  // Animate between measured natural heights, then let flexbox take over again.
+  useLayoutEffect(() => {
+    const body = bodyNode;
+    if (
+      !open ||
+      !body ||
+      typeof ResizeObserver === 'undefined' ||
+      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    let previous = body.offsetHeight;
+    let animation: Animation | undefined;
+    const observer = new ResizeObserver(() => {
+      const next = body.offsetHeight;
+      if (next === previous || animation?.playState === 'running') return;
+      animation = body.animate?.(
+        [{ height: previous + 'px' }, { height: next + 'px' }],
+        { duration: 200, easing: 'ease-out' }
+      );
+      previous = next;
+    });
+    observer.observe(body);
+    return () => {
+      observer.disconnect();
+      animation?.cancel();
+    };
+  }, [open, bodyNode]);
 
+  const control =
+    'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary-token focus-visible:ring-2 focus-visible:ring-focus';
+  // 44px targets surround the 40px visible circles.
   const header = (
-    <>
-      <div className='profile-drawer-shell-hairline pointer-events-none absolute inset-x-0 top-0 h-px' />
-
-      <div className='relative z-10 shrink-0 px-5 pb-2.5 pt-3'>
-        <div className='absolute inset-x-0 top-3 flex justify-center'>
-          <div className='profile-drawer-shell-handle h-1 w-10 rounded-full' />
-        </div>
-
+    <div
+      className='relative z-10 shrink-0 px-5 pt-6 pb-3'
+      data-testid={`profile-drawer-${navigationLevel}-header`}
+    >
+      {!anchorRef && (
+        <div
+          aria-hidden='true'
+          className='profile-drawer-shell-handle absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full'
+        />
+      )}
+      <div className='flex h-10 items-center justify-center px-12'>
         {isSecondaryHeader ? (
-          <div className='grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2.5 pt-5'>
-            <PlainButton
-              onClick={onBack}
-              className='flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-bg-hover)] text-tertiary-token transition-colors duration-subtle ease-subtle hover:bg-interactive-active hover:text-secondary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
-              aria-label='Back'
-              data-testid='profile-drawer-back-button'
-            >
-              <ChevronLeft className='h-4 w-4' aria-hidden='true' />
-            </PlainButton>
-
-            <div
-              className='flex min-h-[2.625rem] min-w-0 flex-col justify-center py-px'
-              data-testid='profile-drawer-title-slot'
-            >
-              <h2
-                id={titleId}
-                className={cn(
-                  'truncate text-mid font-semibold leading-[1.08] tracking-[-0.018em] text-primary-token',
-                  centerTitle && 'text-center'
-                )}
-              >
-                {title}
-              </h2>
-              <div className='mt-0.5 min-h-[0.9rem]'>
-                {subtitle ? (
-                  <p
-                    id={subtitleId}
-                    className={cn(
-                      'truncate text-2xs font-[440] leading-[1.1] tracking-tight text-tertiary-token',
-                      centerTitle && 'text-center'
-                    )}
-                  >
-                    {subtitle}
-                  </p>
-                ) : (
-                  <span
-                    aria-hidden='true'
-                    className='block h-[0.9rem] w-full'
-                    data-testid='profile-drawer-subtitle-placeholder'
-                  />
-                )}
-              </div>
-            </div>
-
-            <PlainButton
-              onClick={handleDismiss}
-              className='flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-bg-hover)] text-tertiary-token transition-colors duration-subtle ease-subtle hover:bg-interactive-active hover:text-secondary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
-              aria-label='Close'
-              data-testid='profile-drawer-close-button'
-            >
-              <X className='h-4 w-4' aria-hidden='true' />
-            </PlainButton>
-          </div>
-        ) : isDirectHeader ? (
-          <div
-            className='flex items-center gap-3 pt-5'
-            data-testid='profile-drawer-direct-header'
+          <PlainButton
+            onClick={onBack}
+            className={cn(control, 'absolute left-5 top-6 -m-0.5')}
+            aria-label='Back'
+            data-testid='profile-drawer-back-button'
           >
-            <div
-              className='flex min-h-[2.625rem] min-w-0 flex-1 flex-col justify-center py-px'
-              data-testid='profile-drawer-title-slot'
-            >
-              <h2
-                id={titleId}
-                className='truncate text-mid font-semibold leading-[1.08] tracking-[-0.018em] text-primary-token'
-              >
-                {title}
-              </h2>
-              {subtitle ? (
-                <p
-                  id={subtitleId}
-                  className='mt-0.5 truncate text-2xs font-[440] leading-[1.1] tracking-tight text-tertiary-token'
-                >
-                  {subtitle}
-                </p>
-              ) : null}
-            </div>
-            <PlainButton
-              onClick={handleDismiss}
-              className='flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-bg-hover)] text-tertiary-token transition-colors duration-subtle ease-subtle hover:bg-interactive-active hover:text-secondary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
-              aria-label='Close'
-              data-testid='profile-drawer-close-button'
-            >
-              <X className='h-4 w-4' aria-hidden='true' />
-            </PlainButton>
-          </div>
-        ) : (
-          <div className='pt-5' data-testid='profile-drawer-root-header'>
-            <div
-              className='min-h-8 min-w-0'
-              data-testid='profile-drawer-title-slot'
-            >
-              <h2
-                id={titleId}
-                className='truncate text-mid font-semibold leading-[1.08] tracking-[-0.018em] text-primary-token'
-              >
-                {title}
-              </h2>
-              {subtitle ? (
-                <p
-                  id={subtitleId}
-                  className='mt-1 truncate text-2xs font-[440] leading-[1.1] tracking-tight text-tertiary-token'
-                >
-                  {subtitle}
-                </p>
-              ) : null}
-            </div>
-          </div>
-        )}
+            <span className='profile-drawer-control'>
+              <ChevronLeft className='size-5' aria-hidden='true' />
+            </span>
+          </PlainButton>
+        ) : null}
+        <div
+          className='flex w-full min-w-0 flex-col justify-center'
+          data-testid='profile-drawer-title-slot'
+        >
+          <h2
+            id={titleId}
+            className='profile-drawer-heading truncate text-center font-semibold leading-tight text-primary-token'
+          >
+            {title}
+          </h2>
+        </div>
+        <PlainButton
+          onClick={handleDismiss}
+          className={cn(control, 'absolute right-5 top-6 -m-0.5')}
+          aria-label='Close'
+          data-testid='profile-drawer-close-button'
+        >
+          <span className='profile-drawer-control'>
+            <X className='size-5' aria-hidden='true' />
+          </span>
+        </PlainButton>
       </div>
-
-      {isSecondaryHeader || isDirectHeader ? (
-        <div className='mx-5 h-px bg-[color:var(--color-border-subtle)]' />
-      ) : null}
-    </>
+    </div>
   );
 
-  const body = <div className={bodyClasses}>{children}</div>;
+  const body = (
+    <div
+      ref={setBodyNode}
+      data-testid='profile-drawer-body'
+      className={cn(
+        'relative z-10 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-5',
+        floatingCard
+          ? 'profile-drawer-floating-body'
+          : 'profile-drawer-docked-body',
+        bodyClassName
+      )}
+    >
+      {children}
+    </div>
+  );
 
   if (anchorRef) {
-    const showHeader = isSecondaryHeader || isDirectHeader;
     return (
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverAnchor virtualRef={anchorRef as React.RefObject<HTMLElement>} />
@@ -293,6 +238,7 @@ export function ProfileDrawerShell({
           sideOffset={8}
           testId={dataTestId}
           aria-labelledby={titleId}
+          aria-describedby={accessibleDescriptionId}
           className='w-80 max-w-80'
           onCloseAutoFocus={event => {
             event.preventDefault();
@@ -307,40 +253,15 @@ export function ProfileDrawerShell({
             }
           }}
         >
-          <h2 id={titleId} className='sr-only'>
-            {title}
-          </h2>
-          {showHeader ? (
-            <div
-              className='flex items-center gap-1 px-1 pb-1.5 pt-0.5'
-              data-testid='profile-popover-header'
-            >
-              {isSecondaryHeader ? (
-                <PlainButton
-                  onClick={onBack}
-                  className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-tertiary-token transition-colors duration-subtle hover:bg-interactive-hover hover:text-secondary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
-                  aria-label='Back'
-                  data-testid='profile-drawer-back-button'
-                >
-                  <ChevronLeft className='h-4 w-4' aria-hidden='true' />
-                </PlainButton>
-              ) : null}
-              <p
-                aria-hidden='true'
-                className={cn(
-                  'truncate text-sm font-semibold tracking-tight text-primary-token',
-                  !isSecondaryHeader && 'pl-2.5'
-                )}
-              >
-                {title}
-              </p>
-            </div>
-          ) : null}
+          <span id={accessibleDescriptionId} className='sr-only'>
+            {accessibleDescription}
+          </span>
           <div
-            className='max-h-96 overflow-y-auto overscroll-contain px-0.5'
-            data-testid='profile-popover-body'
+            style={drawerHeightStyle}
+            className='profile-drawer-popover -m-1 flex max-h-(--profile-drawer-height-max) flex-col overflow-hidden'
           >
-            {children}
+            {header}
+            {body}
           </div>
         </PopoverContent>
       </Popover>
