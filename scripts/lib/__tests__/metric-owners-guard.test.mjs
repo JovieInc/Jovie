@@ -323,40 +323,58 @@ import {
   measuredValue,
   SCREEN_PAIRS,
   screenPair,
-} from '../../../apps/web/lib/analytics/invariants';
+} from '../../../apps/web/lib/analytics/invariants.ts';
 
-describe.each(Object.entries(SCREEN_PAIRS))(
-  '%s display pair',
-  (name, [left, right]) => {
-    it.each(['loading', 'zero', 'partial', 'one', 'many'])(
-      'preserves %s and an independently absent peer',
-      state => {
-        const n = state === 'zero' ? 0 : state === 'many' ? 7 : 1;
-        const value = name === 'billing' ? (n ? 'trial' : 'free') : n;
-        const peer = name === 'billing' ? false : n + 1;
-        const reading = displayReading(
-          value,
+const screens = /** @type {Array<keyof typeof SCREEN_PAIRS>} */ (
+  Object.keys(SCREEN_PAIRS)
+);
+describe.each(screens)('%s display pair', name => {
+  it.each(['loading', 'zero', 'partial', 'one', 'many'])(
+    'preserves %s independently of the peer',
+    state => {
+      const n = state === 'zero' ? 0 : state === 'many' ? 7 : 1;
+      const value = displayReading(n, state === 'loading', state === 'partial');
+      const peer = displayReading(n + 1, false);
+      const readings = {
+        visits: value,
+        latestActions: peer,
+        streamingClicks: peer,
+        profile_views: value,
+        unique_users: peer,
+        total_clicks: value,
+        listen_clicks: peer,
+        tip_link_visits: peer,
+        activeTodoCount: value,
+        waitingTaskCount: peer,
+        pendingCount: value,
+        totalClicks: value,
+        last7DaysClicks: peer,
+        plan: displayReading(
+          n ? 'trial' : 'free',
           state === 'loading',
           state === 'partial'
-        );
-        const [first, second] = screenPair(name, {
-          [left]: reading,
-          [right]: displayReading(peer, false),
-        });
-        expect(first.state).toBe(
-          ['loading', 'partial'].includes(state) ? state : 'measured'
-        );
-        expect(measuredValue(first)).toBe(
-          ['loading', 'partial'].includes(state) ? undefined : value
-        );
-        expect(measuredValue(second)).toBe(peer);
-        expect(
-          screenPair(name, {
-            [left]: reading,
-            [right]: displayReading(undefined, false),
-          })[1].state
-        ).toBe('unreported');
-      }
-    );
-  }
-);
+        ),
+        isPro: displayReading(false, false),
+        used: value,
+        limit: peer,
+      };
+      const [left, right] = SCREEN_PAIRS[name];
+      const [first, second] = screenPair(name, readings);
+      expect(first).toEqual(readings[left]);
+      expect(second).toEqual(readings[right]);
+      expect(first.state).toBe(
+        ['loading', 'partial'].includes(state) ? state : 'measured'
+      );
+      expect(measuredValue(value)).toBe(
+        ['loading', 'partial'].includes(state) ? undefined : n
+      );
+      expect(measuredValue(readings.isPro)).toBe(false);
+      expect(
+        screenPair(name, {
+          ...readings,
+          [right]: displayReading(undefined, false),
+        })[1].state
+      ).toBe('unreported');
+    }
+  );
+});

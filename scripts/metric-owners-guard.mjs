@@ -1,32 +1,16 @@
 #!/usr/bin/env node
-/**
- * node scripts/metric-owners-guard.mjs [--check]        fail on a new metric recomputation
- * node scripts/metric-owners-guard.mjs --write-baseline lower the baseline to today's counts (never raises it)
- * node scripts/metric-owners-guard.mjs --base-ref REF   also reject baseline growth relative to REF
- *
- * Every company metric has ONE computing module, declared in canon/metrics.json
- * (JOV-16610). This ratchet scans tracked source files and counts, per file:
- *   metric:<id>         a registry signature, or a computed write of a registered
- *                       output name (`runwayMonths: a / b`), outside that metric's
- *                       owner and mirrors. A plain read (`x: y.runwayMonths`) passes.
- *   constant:<id>       a copied registry constant (e.g. BASELINE_BURN_USD = 5_000).
- *   percentile-helper   a local percentile/quantile helper outside the shared one
- *                       (scripts/lib/stats.mjs).
- * Today's offenders live in scripts/company-guards/metric-owners-baseline.json
- * (file -> rule -> count, no line numbers). Jovie keeps company-guard baselines
- * under scripts/company-guards/ because the repo root allowlist keeps
- * .company-guards/ out of the tree; a consumer checkout's .company-guards/ copy
- * is read when the scripts/ one is absent. The guard fails only on a file/rule
- * not in the baseline or a count above it, and says when the baseline can
- * shrink. Paying offenders down is JOV-16611, not this guard.
- * @queue-drift-baseline {"baseline":"scripts/company-guards/metric-owners-baseline.json","semantic":"shrink-only","id":"metric-owners","check":"node scripts/metric-owners-guard.mjs (per file and rule counts can only fall, so two green PRs combine safely)"}
- * Exit codes: 0 ok, 1 new violations (or a refused baseline growth), 2 malformed
- * registry or baseline.
- */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+/**
+ * Ratchet company calculations against metric-owners-baseline.json (JOV-16610)
+ * and counter/display hits against trusted base blobs (--list-screen-hits).
+ * --write-baseline can only shrink the JSON budget. --base-ref REF verifies it.
+ * @queue-drift-baseline {"baseline":"scripts/company-guards/metric-owners-baseline.json","semantic":"shrink-only","id":"metric-owners","check":"node scripts/metric-owners-guard.mjs (per file and rule counts can only fall, so two green PRs combine safely)"}
+ * Exit codes: 0 ok, 1 violations, 2 malformed inputs.
+ */
+import { screenBaseline, screenHits } from './lib/metric-owner-screens.mjs';
 
 export const REGISTRY_PATH = 'canon/metrics.json';
 export const REGISTRY_SCHEMA = 'jovie.company-metrics/v1';
@@ -208,106 +192,6 @@ export function computedWrites(writer, text) {
   return n;
 }
 
-// Counter entry points and storage owners from docs/analytics/METRIC_WRITERS.md.
-// Match imports as well as calls so aliases cannot create another route.
-const COUNTER_WRITES = [
-  [
-    'profile-view',
-    'app/api/audience/visit/route.ts',
-    /\b(?:writeDailyProfileViews|incrementProfileViews)\b/gu,
-  ],
-  [
-    'arrival',
-    'app/l/[code]/page.tsx',
-    /\b(?:recordSmartLinkArrival|recordSmartLinkClick)\b/gu,
-  ],
-  [
-    'daily',
-    'lib/analytics/daily-profile-views.ts',
-    /\.(?:insert|update)\(\s*dailyProfileViews\b|\b(?:insert\s+into|update)\s+"?daily_profile_views\b/giu,
-  ],
-  [
-    'arrival-count',
-    'lib/smart-link-mvp/store.ts',
-    /smartLinks\.clickCount\s*\}?\s*\+|click_count\s*=\s*click_count\s*\+/gu,
-  ],
-  [
-    'social',
-    'app/api/track/route.ts',
-    /socialLinks\.clicks\s*\}?\s*\+|clicks\s*=\s*clicks\s*\+/gu,
-  ],
-  [
-    'visits',
-    'app/api/audience/visit/route.ts',
-    /\bvisits\s*\}?\s*\+|\.insert\(\s*audienceMembers\s*\)[^;]{0,800}\bvisits\s*:\s*1\b/gu,
-  ],
-  [
-    'clicks',
-    'app/api/track/route.ts',
-    /\.insert\(\s*clickEvents\b|\binsert\s+into\s+"?click_events\b/giu,
-  ],
-  [
-    'link-view',
-    'app/l/[code]/page.tsx',
-    /\btrackServerEvent\(\s*['"]smart_link_viewed['"]/gu,
-  ],
-  [
-    'link-tap',
-    'app/api/track/smart-link.ts',
-    /\btrackServerEvent\(\s*['"]smart_link_destination_clicked['"]/gu,
-  ],
-];
-
-const DISPLAY_FIELD =
-  /(?:Count|Clicks|Views|Visits|Followers|Streams|Subscribers|CreditsUsed|Usage|Limit|Plan|_clicks|_views|_visits)$|^(?:count|total|visits|views|clicks|usage|used|remaining|subscribers|unique_users|identified_users|capture_rate|plan|planId|tier|isPro|isPaid|isTrial|isSubscribed|hasSubscription|canAccess\w+)$/u;
-const DISPLAY_LIST =
-  /^(?:tasks|visitors|members|releases|actions|plans|entitlements|subscribers|audience|inbox)$/u;
-const FALLBACK =
-  /\b([\w$]+)(?:\?*\.length)?\s*(?:\?\?|\|\|)\s*(0\b|false\b|\[\s*\]|['"](?:free)?['"])/gu;
-
-function screenHits(path, source, add) {
-  if (
-    !/^apps\/web\/(?:components|app|lib|hooks)\//u.test(path) ||
-    /\.test-fixtures\./u.test(path)
-  )
-    return;
-  const file = path.slice('apps/web/'.length);
-  const code = source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gmu, ' ');
-  for (const [name, owner, pattern] of COUNTER_WRITES) {
-    if (file === owner) continue;
-    if (
-      name === 'profile-view' &&
-      file === 'lib/analytics/daily-profile-views.ts'
-    )
-      continue;
-    if (name === 'arrival' && file === 'lib/smart-link-mvp/store.ts') continue;
-    add('counter:' + name, count(pattern, code));
-  }
-  if (
-    !/\.[jt]sx$|^(?:components|hooks|lib\/(?:app-shell|inbox|queries))\/|^lib\/analytics\/(?:authorized-read|metric-definitions)\.ts$/u.test(
-      file
-    )
-  )
-    return;
-  for (const match of code.matchAll(
-    /\?\s*(?:[\w$]+\??\.)*([\w$]+)\s*:\s*(?:0\b|false\b|\[\s*\]|['"](?:free)?['"])/gu
-  )) {
-    if (DISPLAY_FIELD.test(match[1]) || DISPLAY_LIST.test(match[1]))
-      add('display:' + match[1], 1);
-  }
-  for (const [expression, field, fallback] of code.matchAll(FALLBACK)) {
-    if (
-      (DISPLAY_FIELD.test(field) &&
-        (!fallback.startsWith('[') || /plan|usage/iu.test(field))) ||
-      /^(?:rows|items|links|messages|events)\?*\.length/u.test(expression) ||
-      (DISPLAY_LIST.test(field) &&
-        (fallback.startsWith('[') || expression.includes('.length')))
-    ) {
-      add('display:' + field, 1);
-    }
-  }
-}
-
 /** Per-rule hit counts in one file's text. */
 export function scanText(path, text, rules) {
   const hits = {};
@@ -433,30 +317,6 @@ function readBaseBaseline(root, ref, baselineRel) {
   }
 }
 
-// The JSON budget is shrink-only. For new screen rules derive the same
-// file/rule counts from the trusted base, never from the proposed checkout.
-// Once a hit disappears on main there is no stale allowance to reuse.
-function screenBaseline(root, ref, counts, baseline) {
-  const result = { ...baseline };
-  for (const [file, entries] of Object.entries(counts)) {
-    if (!Object.keys(entries).some(rule => /^(counter|display):/u.test(rule)))
-      continue;
-    const blob = spawnSync(
-      'git',
-      ['show', '--end-of-options', ref + ':' + file],
-      { cwd: root, encoding: 'utf8', maxBuffer: 1 << 24 }
-    );
-    // A new file (or unreadable base) gets zero allowances.
-    if (blob.status !== 0) continue;
-    const existing = {};
-    screenHits(file, blob.stdout, (rule, n) => {
-      if (n > 0) existing[rule] = (existing[rule] ?? 0) + n;
-    });
-    result[file] = { ...baseline[file], ...existing };
-  }
-  return result;
-}
-
 function trackedFiles(cwd) {
   const out = spawnSync('git', ['ls-files', '-z'], {
     cwd,
@@ -476,11 +336,9 @@ const readJson = (path, what) => {
 
 const describeRule = (rule, rules) => {
   if (rule.startsWith('display:'))
-    return (
-      rule + ' preserve loading and unmeasured states (analytics/invariants.ts)'
-    );
+    return 'preserve loading and unmeasured states';
   if (rule.startsWith('counter:'))
-    return rule + ' use the sole writer in docs/analytics/METRIC_WRITERS.md';
+    return 'see docs/analytics/METRIC_WRITERS.md';
   if (rule === PERCENTILE_RULE)
     return `import percentile from ${rules.registry.percentile.owner.split('#')[0]} (${rules.registry.percentile.method})`;
   const metric = rules.metrics.find(m => rule === m.rule);
@@ -565,21 +423,14 @@ export function main(argv = process.argv.slice(2), io = {}) {
         }
       });
     const counts = scan(io.files ?? trackedFiles(root), rules, read);
-    if (argv.includes('--list-screen-hits')) {
-      for (const [file, hits] of Object.entries(counts)) {
-        for (const [rule, n] of Object.entries(hits)) {
-          if (/^(counter|display):/u.test(rule))
-            log(file + ' ' + rule + ' ' + n);
-        }
-      }
-    }
     const bad = violations(
       counts,
       screenBaseline(
         root,
         baseRef ?? process.env.SOURCE_GUARD_TRUSTED_REF ?? 'origin/main',
         counts,
-        baseline
+        baseline,
+        argv.includes('--list-screen-hits') ? log : undefined
       )
     );
 
