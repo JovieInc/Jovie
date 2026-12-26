@@ -47,9 +47,10 @@ const STORIES: readonly {
     name: 'banned-surface-1-on-surface-1-no-border',
     surfaces: ['lost', 'lost'],
   },
-  { name: 'banned-surface-1-translucent', surfaces: ['lost', 'lost'] },
+  // A see-through surface token paints nothing at all, so only its parent counts.
+  { name: 'banned-surface-1-translucent', surfaces: ['lost'] },
   { name: 'banned-card-stripped-elevation', surfaces: ['lost', 'lost'] },
-  { name: 'banned-surface-0-translucent', surfaces: ['edge', 'fill'] },
+  { name: 'banned-surface-0-translucent', surfaces: ['edge'] },
   { name: 'banned-content-surface-card', surfaces: ['lost'] },
 ];
 const storyId = (name: string) => `design-system-elevation-matrix--${name}`;

@@ -58,6 +58,9 @@ export async function surfaceStandings(
   const count = await canvas.evaluate((root, probe) => {
     const see = (color: string) =>
       color !== 'transparent' && !/(?:,|\/)\s*0(?:\.0+)?\)$/.test(color);
+    // `shadow-none` can compute to a list of fully transparent shadows.
+    const shadowed = (shadow: string) =>
+      (shadow.match(/[a-z-]+\([^)]*\)|#[\da-f]+/gi) ?? []).some(see);
     let found = 0;
     for (const element of root.querySelectorAll('*')) {
       const box = element.getBoundingClientRect();
@@ -66,7 +69,7 @@ export async function surfaceStandings(
       const painted =
         see(style.backgroundColor) ||
         Number.parseFloat(style.borderTopWidth) > 0 ||
-        style.boxShadow !== 'none';
+        shadowed(style.boxShadow);
       if (painted) element.setAttribute(probe, String(found++));
     }
     return found;

@@ -5,6 +5,7 @@ import {
   changedShare,
   type Defect,
   differenceMap,
+  differentParts,
   isApproved,
   isBlank,
   judge,
@@ -121,6 +122,9 @@ describe('homepage picture check', () => {
     expect(map.split('\n')).toHaveLength(10);
     expect(map.split('\n')[2]).toBe('.......#..');
     expect(map.match(/#/g)).toHaveLength(1);
+    expect(differentParts('.#\n##', ['h1', 'img a', 'img b', 'img a'])).toEqual(
+      ['img a', 'img b']
+    );
   });
 
   it('counts a different screen size as fully changed', async () => {
