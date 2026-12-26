@@ -128,9 +128,6 @@ vi.mock('./PersistentAudioBar', () => ({
 vi.mock('@/components/shell/RuntimeUpdateProvider', () => ({
   RuntimeUpdateProvider: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock('@/contexts/RightPanelContext', () => ({
-  useRightPanel: () => null,
-}));
 vi.mock('./OperatorMobileNavigation', () => ({
   OperatorMobileNavigation: () => (
     <nav aria-label='OV Mobile Navigation'>OV</nav>
