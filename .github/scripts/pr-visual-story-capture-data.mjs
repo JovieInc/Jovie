@@ -195,6 +195,15 @@ export const stories = [
 
 // Stories outside components/features, keyed by repository path.
 export const pageStories = [
+  // The live room is privacy locked. Render its sending state with fixture data.
+  [
+    'apps/web/app/app/(shell)/admin/room/page.tsx',
+    'features-agentroom-agentroom--choose-recipient',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/room/RoomComposer.tsx',
+    'features-agentroom-agentroom--choose-recipient',
+  ],
   // The legacy public grant lands on the keyed preview. A revoked token
   // renders the private route's unavailable page before any preview.
   [

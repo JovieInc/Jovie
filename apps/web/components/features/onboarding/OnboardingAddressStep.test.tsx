@@ -139,6 +139,7 @@ describe('OnboardingAddressStep', () => {
       await userEvent.click(next());
       expect(onConfirm).not.toHaveBeenCalled();
       await userEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+      expect(field()).toHaveValue('ivo');
       expect(check.refetch).toHaveBeenCalledOnce();
     }
   );

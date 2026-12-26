@@ -5,7 +5,8 @@ import { memo, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 
 interface AmountSelectorProps {
-  readonly amount: number;
+  readonly amount: number | 'Other';
+  readonly compact?: boolean;
   readonly isSelected: boolean;
   readonly onClick: (index: number) => void;
   readonly index: number;
@@ -16,6 +17,7 @@ interface AmountSelectorProps {
 
 export const AmountSelector = memo(function AmountSelector({
   amount,
+  compact,
   isSelected,
   onClick,
   index,
@@ -27,6 +29,23 @@ export const AmountSelector = memo(function AmountSelector({
     onClick(index);
   }, [onClick, index]);
 
+  if (compact || amount === 'Other') {
+    return (
+      <PlainButton
+        onClick={handleClick}
+        disabled={disabled}
+        aria-pressed={isSelected}
+        aria-label={ariaLabel}
+        data-selected={isSelected}
+        className={cn(
+          'flex h-11 min-w-0 items-center justify-center rounded-full bg-on-media/[0.075] text-base font-semibold text-(--profile-amount-fg,var(--color-text-secondary-token)) aria-pressed:bg-on-media/[0.22] aria-pressed:text-primary-token',
+          className
+        )}
+      >
+        {amount === 'Other' ? amount : `$${amount}`}
+      </PlainButton>
+    );
+  }
   return (
     <PlainButton
       type='button'

@@ -203,6 +203,15 @@ async function runEmailGoldenPath(
     });
     try {
       await interceptAnalyticsOnly(fresh);
+      let attempts = 0;
+      fresh.on('request', request => {
+        if (
+          request.url().endsWith('/api/notifications/confirm') &&
+          request.method() === 'POST' &&
+          request.postDataJSON().action === 'confirm'
+        )
+          attempts++;
+      });
       await fresh.goto(
         new URL(
           `/${TEST_PROFILES.DUALIPA}#confirm-updates=${token}`,
@@ -210,10 +219,11 @@ async function runEmailGoldenPath(
         ).href
       );
       const notice = fresh.getByTestId('subscription-confirmed-banner');
-      await notice
-        .getByRole('button', { name: 'Confirm', exact: true })
-        .click();
       await expect(notice).toContainText('Notifications on!');
+      await expect(
+        notice.getByRole('button', { name: 'Confirm', exact: true })
+      ).toHaveCount(0);
+      expect(attempts).toBe(1);
     } finally {
       await fresh.close();
     }

@@ -256,10 +256,27 @@ export async function GET(request: NextRequest) {
       (lineItemPriceId
         ? resolvePaidPlan(getPriceMappingDetails(lineItemPriceId)?.plan ?? null)
         : null) ?? resolvePaidPlan(session.metadata?.plan ?? null);
-    const [entitlement, billing] = await Promise.all([
+    // An internal read can fail after Stripe has already acknowledged payment.
+    const settled = NextResponse.json(
+      {
+        status: 'pending',
+        paymentStatus: session.payment_status,
+        plan: null,
+        priceId: lineItemPriceId,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
+    const access = await Promise.all([
       getCurrentUserEntitlements({ session: 'fresh' }),
       getUserBillingInfo(),
-    ]);
+    ]).catch(async error => {
+      await captureError('Checkout access read failed', error, {
+        route: '/api/billing/checkout-session',
+      });
+      return null;
+    });
+    if (!access) return settled;
+    const [entitlement, billing] = access;
     const entitlementPlan = resolvePaidPlan(entitlement.plan);
     const confirmedPlan =
       entitlementPlan === 'trial' && subscription.status === 'trialing'
@@ -283,10 +300,7 @@ export async function GET(request: NextRequest) {
       billingData?.stripeCustomerId === customerId;
 
     if (!currentSubscriptionMatches) {
-      return NextResponse.json(
-        { status: 'pending', plan: null, priceId: lineItemPriceId },
-        { headers: NO_STORE_HEADERS }
-      );
+      return settled;
     }
 
     const needsProfile = profileState.needsProfile;

@@ -15,7 +15,6 @@ import {
   getCaptureDismissalStatus,
   handleCaptureDismissalResponse,
 } from '@/lib/profile/capture-dismissal-client';
-import { readProfileAccentTheme } from '@/lib/profile/profile-theme';
 import {
   useUpdateContentPreferencesMutation,
   useUpdateSubscriberBirthdayMutation,
@@ -247,8 +246,6 @@ export function ProfileInlineNotificationsCTA({
 
   const isInline = presentation === 'inline';
   const artistEmailReady = readArtistEmailReadyFromSettings(artist.settings);
-  const accentHex =
-    readProfileAccentTheme(artist.theme)?.primaryHex ?? 'var(--color-accent)';
   const hasEmailContact = Boolean(
     subscriptionDetails.email || emailInput.trim()
   );
@@ -886,7 +883,6 @@ export function ProfileInlineNotificationsCTA({
         smsEnabled={smsEnabled}
         country={country}
         step={step}
-        accentHex={accentHex}
         portalContainer={portalContainer}
         emailInput={emailInput}
         phoneInput={phoneInput}

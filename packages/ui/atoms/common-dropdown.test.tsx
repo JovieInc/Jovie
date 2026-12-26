@@ -190,6 +190,14 @@ describe('CommonDropdown', () => {
   });
 
   describe('Default Trigger', () => {
+    it('displays the selected label in the default select trigger', () => {
+      const props = {
+        defaultTriggerType: 'select',
+        selectTriggerLabel: 'Wild Iris',
+      } as const;
+      render(<CommonDropdown items={basicItems} {...props} />);
+      expect(screen.getByRole('button')).toHaveTextContent('Wild Iris');
+    });
     it.each([
       ['default button', {}, 'More actions'],
       ['select-style', { defaultTriggerType: 'select' }, 'Open dropdown'],

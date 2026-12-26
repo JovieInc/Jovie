@@ -683,15 +683,18 @@ export async function listConsentedSmsRecipientPhones(
     .filter((phone): phone is string => Boolean(phone));
 }
 
-/** Export candidates on the caller's authorized RLS transaction; retain revoked
- * duplicates so consent chronology is resolved before exporting any email. */
+export const hasConfirmedSubscriber =
+  () => drizzleSql`exists (select 1 from ${notificationSubscriptions}
+  where ${notificationSubscriptions.creatorProfileId} = ${creatorProfiles.id}
+    and ${notificationSubscriptions.confirmedAt} is not null
+    and ${notificationSubscriptions.unsubscribedAt} is null)`;
+
+/** Preserve revoked duplicates for consent chronology on the authorized RLS transaction. */
 export async function listEmailSubscriberExportCandidates(
   tx: DbOrTransaction,
   profileId: string,
   selectedIds?: string[]
 ) {
-  // Resolve selected identities within this profile, then load their latest
-  // state including revoked duplicates before intersecting immutable IDs.
   const selected = selectedIds
     ? await tx
         .select({ email: notificationSubscriptions.email })
@@ -704,18 +707,11 @@ export async function listEmailSubscriberExportCandidates(
           )
         )
     : null;
-  const selectedEmails = selected
-    ? [
-        ...new Set(
-          selected.flatMap(row =>
-            row.email ? [row.email.trim().toLowerCase()] : []
-          )
-        ),
-      ]
-    : null;
-  if (selectedEmails?.length === 0) {
-    return [];
-  }
+  const emails = selected?.flatMap(({ email }) =>
+    email ? [email.trim().toLowerCase()] : []
+  );
+  const selectedEmails = emails ? [...new Set(emails)] : null;
+  if (selectedEmails?.length === 0) return [];
   return tx
     .select({
       id: notificationSubscriptions.id,
