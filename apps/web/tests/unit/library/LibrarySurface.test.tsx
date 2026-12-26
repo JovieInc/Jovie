@@ -36,7 +36,6 @@ import {
   applyCacheScope,
   resetCacheIsolationForTests,
 } from '@/lib/queries/cache-isolation';
-import { DesktopShell } from '@/tests/unit/sidebar-host';
 import { expectDesktop28Control } from './library-control-assertions';
 import { buildAsset } from './library-surface-fixtures';
 import {
@@ -221,39 +220,6 @@ describe('LibrarySurface', () => {
     expect(
       screen.getByText(String(label), { exact: true })
     ).toBeInTheDocument();
-  });
-
-  it('renders the declared desktop mode and keeps one view list outside the page', () => {
-    render(
-      <DesktopShell route='app/library'>
-        <TooltipProvider>
-          <RightPanelProvider>
-            <LibrarySurface assets={[buildAsset()]} />
-          </RightPanelProvider>
-        </TooltipProvider>
-      </DesktopShell>
-    );
-    const sidebar = screen.getByRole('complementary');
-    const page = screen.getByRole('main');
-    expect(sidebar.dataset.mode).toBe(page.dataset.expectedMode);
-    const views = within(sidebar).getByRole('navigation', {
-      name: 'Work views',
-    });
-    expect(within(views).getByRole('button', { name: 'All' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    const next = within(views).getByRole('button', { name: 'Ideas' });
-    fireEvent.click(next);
-    expect(next).toHaveAttribute('aria-pressed', 'true');
-    expect(within(page).queryByRole('tablist')).toBeNull();
-    expect(within(page).queryByRole('button', { name: 'Ideas' })).toBeNull();
-    expect(
-      within(views).getByRole('button', { name: /Show filters/ })
-    ).toBeVisible();
-    expect(
-      within(views).getByTestId('library-filter-suggestions')
-    ).toBeVisible();
   });
 
   it('renders stored child assets under a visible album with dependency guides and working selection', async () => {

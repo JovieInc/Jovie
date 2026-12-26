@@ -12,7 +12,6 @@ import {
 } from 'react';
 import { toast } from '@/components/feedback';
 import { APP_ROUTES } from '@/constants/routes';
-import { usePageViewIndex } from '@/contexts/ShellSidebarOverrideContext';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
@@ -31,6 +30,7 @@ import type { LibraryMerchCard } from '@/lib/merch/types';
 import type { TeleprompterTakeSummary } from '@/lib/teleprompter/takes/contract';
 import type { PublicVideoListItem } from '@/lib/youtube-library/queries';
 import { ReleaseCatalogPageClient } from '../dashboard/releases/ReleaseCatalogPageClient';
+import { useWorkViews } from './useWorkViews';
 
 /**
  * The documents workspace (and the Tiptap editor under it) only renders when a
@@ -238,15 +238,10 @@ export function LibraryPageClient({
       }
     });
   };
-  const indexed = usePageViewIndex({
+  const { indexed } = useWorkViews({
     enabled: Boolean(documentId),
-    page: 'Work',
     selected: stage,
     onSelect: setMode,
-    views: STAGE_TABS.map(id => ({
-      id,
-      label: id === 'in_progress' ? 'In progress' : LIBRARY_STAGE_LABELS[id],
-    })),
   });
   const stageTabs = (
     <div
