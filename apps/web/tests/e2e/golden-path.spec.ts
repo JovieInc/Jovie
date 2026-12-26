@@ -9,6 +9,7 @@ import {
   getAdminCredentials,
   hasAdminCredentials,
 } from '../helpers/auth';
+import { checkoutViewport } from './helpers/checkout-pairs';
 import {
   assertNoForeignImportResidue,
   selectGoldenPathArtist,
@@ -104,6 +105,7 @@ const IS_REQUIRED_GOLDEN_PATH = process.env.GOLDEN_PATH_REQUIRED === '1';
 // With a fixture Insight but no finished work, Home shows only the greeting
 // and composer. The session and artist identity come from the real journey.
 async function verifyHomeWelcome(page: Page) {
+  const originalViewport = page.viewportSize();
   let chatPosts = 0;
   const watchPosts = (request: import('@playwright/test').Request) => {
     if (
@@ -244,7 +246,7 @@ async function verifyHomeWelcome(page: Page) {
     navigation.dispose();
     page.off('request', watchPosts);
     await page.unroute('**/api/insights/summary');
-    await page.setViewportSize({ width: 1280, height: 720 });
+    if (originalViewport) await page.setViewportSize(originalViewport);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   }
 }
@@ -739,6 +741,8 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
   // Fresh browser — no inherited auth state
   test.use({ storageState: { cookies: [], origins: [] } });
   test.use({ colorScheme: 'dark' });
+  const viewport = checkoutViewport(process.env.GOLDEN_PATH_CHECKOUT_VIEWPORT);
+  if (viewport) test.use({ viewport });
   test.afterEach(() => finishStoryboard());
 
   // Teardown: release only the bindings of identities this run created. The
