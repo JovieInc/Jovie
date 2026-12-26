@@ -11,10 +11,8 @@ import {
   vi,
 } from 'vitest';
 import { feedbackItems } from '@/lib/db/schema/feedback';
-import {
-  captureCustomerVoice,
-  recordCustomerVoiceStage,
-} from './capture.server';
+import { captureCustomerVoice } from './capture.server';
+import { recordCustomerVoiceStage } from './record.server';
 import { remindUnansweredSupportMail } from './support-follow-up.server';
 
 const mocks = vi.hoisted(() => ({
