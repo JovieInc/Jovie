@@ -242,8 +242,9 @@ export const DATA_CLASSES: DataClass[] = [
       'ios_push_devices',
     ],
     retention:
-      'Only unconfirmed or unsubscribed notification_subscriptions rows expire after the analytics ' +
-      'retention window; SMS intents are cleaned by the sms-intents cron; ' +
+      'Only expired unanswered email challenges and stale unsubscribes in notification_subscriptions ' +
+      'age out after the analytics window since last activity. Keep consent records and revocations ' +
+      'that block duplicate exports. SMS intents are cleaned by the sms-intents cron; ' +
       'iOS registrations are removed on sign-out, account deletion, or invalid-token response.',
     deletion: [
       'account-delete-route',

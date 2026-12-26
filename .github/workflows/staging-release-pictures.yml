@@ -1,6 +1,6 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Manual main-only staging proof or a bounded jov.ie walk using a new lease per viewport, guarded pictures only. No caller-supplied target, identity or command.
+# necessary-trust-boundary: Manual main-only staging proof or a bounded jov.ie walk using a fresh lease per job, guarded pictures only. No caller-supplied target, identity or command.
 # removal-trigger: Remove when the signed-in release design review is complete.
 name: Staging release pictures
 
@@ -8,11 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       journey:
-        description: The live walk opens Stripe Checkout and stops before payment
+        description: Only the first customer walk opens Checkout. No journey pays.
         required: true
         type: choice
         default: staging-releases
-        options: [staging-releases, live-first-customer]
+        options: [staging-releases, live-first-customer, live-countdown]
 
 permissions:
   contents: read
@@ -28,8 +28,8 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        width: ${{ fromJSON(inputs.journey == 'live-first-customer' && '[390,1440]' || '[1470]') }}
-    environment: ${{ inputs.journey == 'live-first-customer' && 'Production – jovie' || 'Preview – jovie' }}
+        width: ${{ fromJSON(inputs.journey == 'live-first-customer' && '[390,1440]' || inputs.journey == 'live-countdown' && '[390]' || '[1470]') }}
+    environment: ${{ (inputs.journey == 'live-first-customer' || inputs.journey == 'live-countdown') && 'Production – jovie' || 'Preview – jovie' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -40,7 +40,7 @@ jobs:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
       PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
-      PLAYWRIGHT_ARTIFACT_PATHS: ${{ inputs.journey == 'live-first-customer' && 'apps/web/test-results/first-customer/*.png' || 'apps/web/test-results/release-pictures/{panel-menu-1470,release-details-1470,row-menu-1470,unreleased-access-1470,unreleased-access-390,visitor-private-390,visitor-public-390}.png' }}
+      PLAYWRIGHT_ARTIFACT_PATHS: ${{ inputs.journey == 'live-countdown' && 'apps/web/test-results/countdown/{countdown-390,countdown-1440}.png' || inputs.journey == 'live-first-customer' && 'apps/web/test-results/first-customer/*.png' || 'apps/web/test-results/release-pictures/{panel-menu-1470,release-details-1470,row-menu-1470,unreleased-access-1470,unreleased-access-390,visitor-private-390,visitor-public-390}.png' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -113,6 +113,40 @@ jobs:
           set -euo pipefail
           curl -fsS --max-time 20 https://jov.ie/api/health/build-info |
             jq -e '.environment=="production" and .commitSha==env.EXPECTED_COMMIT_SHA'
+      - name: Verify the live build includes the countdown date
+        if: inputs.journey == 'live-countdown'
+        run: |
+          set -euo pipefail
+          sha=$(curl -fs --max-time 20 https://jov.ie/api/health/build-info |
+            jq -er 'select(.environment=="production") | .commitSha')
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          git show "$sha:apps/web/components/features/release/ReleaseCountdown.tsx" | grep -F '<time' >/dev/null
+          echo "EXPECTED_COMMIT_SHA=$sha" >> "$GITHUB_ENV"
+      - name: Check the same trial release signed out on mobile and desktop
+        if: inputs.journey == 'live-countdown'
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          PLAYWRIGHT_DYNAMIC_SECRETS_FILE: ${{ runner.temp }}/playwright-dynamic-cookie-values
+        run: |
+          set -euo pipefail
+          if ! doppler run --project jovie-web --config prd \
+            --only-secrets=DATABASE_URL,CRON_SECRET,BETTER_AUTH_SECRET \
+            --no-fallback -- env -u DOPPLER_TOKEN \
+              node .github/scripts/guard-playwright-artifacts.mjs --run -- \
+              node scripts/golden-path-walk/countdown.mjs >/dev/null 2>&1; then
+            echo '::error::Countdown proof failed. See the last checkpoint in the summary.'
+            exit 1
+          fi
+          curl -fs --max-time 20 https://jov.ie/api/health/build-info |
+            jq -e '.environment=="production" and .commitSha==env.EXPECTED_COMMIT_SHA' >/dev/null
+      - uses: ./.github/actions/upload-safe-playwright-artifact
+        if: success() && inputs.journey == 'live-countdown'
+        with:
+          name: live-countdown-mobile-and-desktop
+          path: ${{ env.PLAYWRIGHT_ARTIFACT_PATHS }}
+          allow-images: 'true'
+          public-images: 'true'
+          if-no-files-found: error
       - uses: ./.github/actions/upload-safe-playwright-artifact
         if: ${{ !cancelled() && (steps.live.outcome == 'success' || (success() && inputs.journey == 'staging-releases')) }}
         with:

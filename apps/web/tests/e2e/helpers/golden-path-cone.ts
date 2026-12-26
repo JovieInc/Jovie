@@ -74,18 +74,51 @@ export function assertImportedReleasesLocation(url: string, origin: string) {
   );
 }
 
+function welcomeRoute(id: string) {
+  return `${APP_ROUTES.CHAT}/${encodeURIComponent(id)}?panel=profile&from=onboarding`;
+}
+
 export function isOwnedWelcomeChatLocation(
   url: URL,
   origin: string,
-  conversationId: string
+  id: string
 ) {
-  return (
-    url.href ===
-    new URL(
-      `${APP_ROUTES.CHAT}/${encodeURIComponent(conversationId)}?panel=profile&from=onboarding`,
-      origin
-    ).href
-  );
+  return url.href === new URL(welcomeRoute(id), origin).href;
+}
+
+export async function proveWelcomeChat(
+  sql: ReturnType<typeof neon<false, false>>,
+  origin: string,
+  context: Pick<
+    ConeContext,
+    'page' | 'appUserId' | 'profileId' | 'conversationId'
+  >
+) {
+  const { page, appUserId, profileId, conversationId } = context;
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      r =>
+        r.url() === `${origin}/api/onboarding/welcome-chat` &&
+        r.request().method() === 'POST' &&
+        r.ok()
+    ),
+    page.getByTestId('onboarding-live-done').click(),
+  ]);
+  const welcome = await response.json();
+  expect(welcome.success).toBe(true);
+  const id = z.uuid().parse(welcome.conversationId);
+  expect(id).not.toBe(conversationId);
+  expect(welcome.route).toBe(welcomeRoute(id));
+  const threads = await sql`
+    SELECT user_id = ${appUserId} AS "sameUser",
+      creator_profile_id = ${profileId} AS "sameProfile",
+      session_id IS NULL AS "noSession"
+    FROM chat_conversations WHERE id = ${id}
+  `;
+  expect(threads).toEqual([
+    { sameUser: true, sameProfile: true, noSession: true },
+  ]);
+  await page.waitForURL(url => isOwnedWelcomeChatLocation(url, origin, id));
 }
 
 export async function proveAnonymousTranscriptReadback(
@@ -314,10 +347,7 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       artistName
     );
     await captureBranch(page, 'page-live');
-    await page.getByTestId('onboarding-live-done').click();
-    await page.waitForURL(url =>
-      isOwnedWelcomeChatLocation(url, origin, conversationId)
-    );
+    await proveWelcomeChat(sql, origin, context);
     expect(await readOwnership()).toMatchObject(owned);
   });
   await certStep(

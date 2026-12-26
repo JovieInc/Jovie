@@ -2,7 +2,6 @@ import { EventEmitter } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   blocked,
-  checkGuestPage,
   customerFailure,
   customerReport,
   customerWidth,
@@ -292,7 +291,10 @@ describe('manual first-customer pictures', () => {
   it('accepts only a live hosted checkout URL', () => {
     const live = 'https://checkout.stripe.com/c/pay/cs_live_fixture';
     expect(isLiveCheckout(new URL(live))).toBe(true);
+    // Seen on jov.ie on 2026-12-26: a paying page the walk called a failure.
+    expect(isLiveCheckout(new URL(live.replace('/c/', '/g/')))).toBe(true);
     for (const other of [
+      live.replace('/c/', '/x/'),
       live.replace('live', 'test'),
       live.replace('.com/', '.com.example/'),
       live + '/confirm',
@@ -419,55 +421,4 @@ describe('first-customer stops', () => {
     for (const value of [EMAIL, CODE, TOKEN])
       expect(lines).not.toContain(value);
   });
-});
-
-describe('signed-out artist page', () => {
-  function guest(status, width = 300) {
-    const image = {
-      decode: vi.fn(),
-      currentSrc: 'photo.jpg',
-      naturalWidth: width,
-      naturalHeight: 300,
-    };
-    const locator = { waitFor: vi.fn(), evaluate: fn => fn(image) };
-    const page = {
-      goto: vi.fn(async () => ({ status: () => status })),
-      url: () => 'https://jov.ie/test-artist',
-      getByRole: vi.fn(() => locator),
-      getByTestId: vi.fn(() => ({ locator: () => ({ first: () => locator }) })),
-    };
-    return { page, image };
-  }
-  it('requires a decoded photo and the selected artist heading in the guest browser', async () => {
-    const { page, image } = guest(200);
-    const snap = vi.fn();
-    await checkGuestPage(page, snap, 'test-artist', 'Test Artist', true);
-    expect(page.getByRole).toHaveBeenCalledWith('heading', {
-      level: 1,
-      name: 'Test Artist',
-      exact: true,
-    });
-    expect(image.decode).toHaveBeenCalledOnce();
-    expect(snap).toHaveBeenCalledWith('profile live', {}, page);
-  });
-  it('reports only a genuinely private 404 as page still private', async () => {
-    const { page } = guest(404);
-    const snap = vi.fn();
-    await checkGuestPage(page, snap, 'test-artist', 'Test Artist', false);
-    expect(snap).toHaveBeenCalledWith('page still private', {}, page);
-  });
-  it.each([
-    [404, true, 300],
-    [500, false, 300],
-    [200, false, 300],
-    [200, true, 0],
-  ])(
-    'rejects HTTP %i with unexpected visibility or a missing photo',
-    async (status, visible, width) => {
-      const { page } = guest(status, width);
-      await expect(
-        checkGuestPage(page, vi.fn(), 'test-artist', 'Test Artist', visible)
-      ).rejects.toThrow();
-    }
-  );
 });

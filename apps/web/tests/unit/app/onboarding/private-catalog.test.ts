@@ -25,9 +25,13 @@ import { users } from '@/lib/db/schema/auth';
 import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
 import { discogReleases, discogReleaseTracks } from '@/lib/db/schema/content';
 import { ingestionJobs } from '@/lib/db/schema/ingestion';
+import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import { socialLinks } from '@/lib/db/schema/links';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
-import { getReleasesForProfile } from '@/lib/discography/queries';
+import {
+  getReleasesForProfile,
+  getReleasesForProfileLite,
+} from '@/lib/discography/queries';
 import { processSpotifyImportRetryJob } from '@/lib/ingestion/jobs/spotify-import-retry';
 import { completeMobileProfile } from '@/lib/mobile/complete-profile';
 import {
@@ -39,6 +43,7 @@ import { calculateRequiredProfileCompletion } from '@/lib/profile/completion';
 import { profilePublication } from '@/lib/profile/publication';
 import { readProfilePublished } from '@/lib/profile/publication-read';
 import { mapReleaseToViewModel } from '@/lib/releases/release-view-models';
+import { album, artist, song } from './private-catalog.fixture';
 
 vi.unmock('next/navigation');
 vi.hoisted(() => {
@@ -81,46 +86,6 @@ vi.mock('@/lib/spotify', async actual => ({
   getSpotifyAlbums: async () => [album],
   getSpotifyTracks: async () => [],
 }));
-const artist = {
-  id: 'FictionalSun0000000001',
-  name: 'Fictional Sun',
-  url: 'https://open.spotify.com/artist/FictionalSun0000000001',
-  imageUrl: 'https://i.scdn.co/image/fictionalsun',
-  genres: ['ambient'],
-  followers: 600,
-};
-const song = {
-  id: 'TestMoon00000000000001',
-  title: 'Invented Moon',
-  releaseType: 'single',
-  releaseDate: '2025-01-02',
-  artworkUrl: 'https://i.scdn.co/image/inventedmoon',
-  spotifyUrl: 'https://open.spotify.com/album/TestMoon00000000000001',
-};
-const album = {
-  id: song.id,
-  name: song.title,
-  release_date: song.releaseDate,
-  release_date_precision: 'day',
-  total_tracks: 1,
-  album_type: 'single',
-  external_urls: { spotify: song.spotifyUrl },
-  artists: [artist],
-  images: [{ url: song.artworkUrl }],
-  tracks: {
-    items: [
-      {
-        id: 'TestTrack0000000000001',
-        name: song.title,
-        disc_number: 1,
-        track_number: 1,
-        explicit: false,
-        duration_ms: 120000,
-        artists: [artist],
-      },
-    ],
-  },
-};
 beforeAll(async () => {
   const dir = path.join(process.cwd(), 'drizzle', 'migrations');
   const journal = JSON.parse(
@@ -398,6 +363,8 @@ it('keeps profile, release, smart link, previews, search, sitemap and API privat
   expect(await readProfilePublished(username)).toBe(false);
   const [release] = await releasesOf(profileId);
   const { slug } = release;
+  // The songs are ready to show, so only the held page keeps them private.
+  expect(await getReleasesForProfileLite(profileId)).toHaveLength(1);
   const [stranger] = await h.db
     .insert(users)
     .values({ email: 'observer@example.test', userStatus: 'waitlist_approved' })
@@ -443,7 +410,15 @@ it('opens the signed-out page immediately at 49999 despite a forged high count, 
     status: 'ok',
     profile: { display_name: artist.name },
   });
+  // The live page opens with the songs the checkout preview promised, before
+  // the background import finishes. A song the artist hides stays hidden.
+  const songs = () => getReleasesForProfileLite(profileId);
+  expect(await songs()).toMatchObject([{ title: song.title }]);
+  await h.db
+    .update(libraryAssetApprovalStatuses)
+    .set({ profileVisibility: 'hidden' });
   for (const task of h.after) await task();
+  expect(await songs()).toEqual([]);
   expect(await getReleasesForProfile(profileId)).toMatchObject([
     { totalTracks: 1 },
   ]);

@@ -148,7 +148,6 @@ const PRO_FEATURES: readonly string[] = [
   'Fan sends separately metered; paid sending unavailable',
   'Pre-save campaigns',
   'Pre-release & countdown pages',
-  'Extended analytics (180 days)',
   'Advanced analytics & geographic insights',
   'AI-powered insights',
   'Unlimited saved contacts',
@@ -464,12 +463,6 @@ export const PRICING_COMPARISON: readonly PricingCategory[] = [
         free: true,
         pro: true,
         max: true,
-      },
-      {
-        name: 'Data retention',
-        free: '30 days',
-        pro: '180 days',
-        max: 'Unlimited',
       },
       {
         name: 'Audience intelligence (device, location, intent)',
