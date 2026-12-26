@@ -59,6 +59,7 @@ export async function checkConcurrentTaskCreation(
     await client.query(`CREATE TABLE creator_profiles (id uuid PRIMARY KEY, next_task_number integer, updated_at timestamp);
       CREATE TABLE discog_releases (id uuid PRIMARY KEY, creator_profile_id uuid, status text, release_date timestamp);
       CREATE TABLE release_task_catalog (slug text, useful_after_release boolean);
+      CREATE TABLE chat_conversations (id uuid PRIMARY KEY, session_id text);
       CREATE TABLE tasks (${taskFixtureColumns(tasks, false).join(',')});
       CREATE UNIQUE INDEX tasks_creator_task_number_unique ON tasks(creator_profile_id,task_number)`);
     await client.query('INSERT INTO creator_profiles VALUES ($1,223)', [
