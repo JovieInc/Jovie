@@ -2,6 +2,11 @@
 export function registerDesignReviewInboxStoryRoutes(storyRoutes) {
   const route =
     '/iframe.html?id=features-admin-designreviewinbox-designreviewinboxworkbench--catalog&viewMode=story';
+  storyRoutes.set(
+    'apps/web/lib/customer-voice/support-follow-up.server.ts',
+    '/iframe.html?id=features-admin-hud-ovieinbox--support-mail&viewMode=story'
+  );
+
   for (const file of [
     'app/app/(shell)/admin/design-review/page.tsx',
     'components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.stories.tsx',

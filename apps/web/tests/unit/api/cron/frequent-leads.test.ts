@@ -231,10 +231,14 @@ describe('GET /api/cron/frequent lead qualification', () => {
       },
     ];
     mockUnqualifiedLeadRows.current = [];
-    // The `leads` table mock is the only one with a `status` column; every
-    // other select in the route reads the pipeline settings row.
+    // Keep the lead rows distinct from the support reminder's feedback rows.
     mockDbSelect.mockImplementation(() => ({
       from: vi.fn((table: unknown) => {
+        if (typeof table === 'object' && table !== null && 'message' in table) {
+          return {
+            where: () => ({ orderBy: () => ({ limit: async () => [] }) }),
+          };
+        }
         const limit = vi
           .fn()
           .mockImplementation(async () =>

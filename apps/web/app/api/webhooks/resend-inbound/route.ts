@@ -156,6 +156,7 @@ async function verifyWebhookSignature(
   const webhookSecret = env.RESEND_INBOUND_WEBHOOK_SECRET;
 
   if (!webhookSecret) {
+    logger.error('RESEND_INBOUND_WEBHOOK_SECRET not configured');
     await captureCriticalError(
       'Inbound mail webhook is not configured',
       new Error('Missing inbound webhook configuration'),
@@ -294,6 +295,7 @@ export async function POST(req: NextRequest) {
 
   if (!profile[0]) {
     logger.info('Inbound email to unknown username', {
+      username,
       emailId: data.email_id,
     });
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
