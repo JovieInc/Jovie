@@ -117,7 +117,19 @@ export const MoreProofNeeded: Story = {
 /** We turned the claim down and refunded the payment. */
 export const TurnedDown: Story = {
   args: {
-    proof: proofOf({ ...sent, status: 'rejected', refundId: 're_story' }),
+    proof: {
+      ...proofOf({ ...sent, status: 'rejected' }),
+      refundStatus: 'succeeded',
+    },
+  },
+};
+
+export const RefundPending: Story = {
+  args: {
+    proof: {
+      ...proofOf({ ...sent, status: 'rejected' }),
+      refundStatus: 'pending',
+    },
   },
 };
 

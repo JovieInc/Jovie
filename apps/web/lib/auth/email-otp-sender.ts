@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { isInboxProofRecipient } from '@/lib/accounts/inbox-recipient';
+import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
 import { isSyntheticCanaryRecipient } from '@/lib/utils/email';
 import { isDeterministicTestOtpEmail } from './rate-limit-rules';
@@ -26,10 +28,6 @@ export interface EmailOtpSendInput {
 
 type EmailOtpSendOutcome = 'sent' | 'skipped_test_email' | 'failed';
 
-function redactEmail(email: string): string {
-  return email.replace(/^[^@]*/, '[redacted]');
-}
-
 function logOutcome(
   outcome: EmailOtpSendOutcome,
   input: EmailOtpSendInput,
@@ -41,7 +39,7 @@ function logOutcome(
     `[auth] email OTP send ${JSON.stringify({
       outcome,
       type: input.type,
-      email: redactEmail(input.email),
+
       ...detail,
     })}`
   );
@@ -59,6 +57,16 @@ export async function sendEmailOtp(input: EmailOtpSendInput): Promise<void> {
     return;
   }
 
+  const requestedAt = Date.now();
+  // The controlled receiving subdomain must exercise real sending but
+  // cannot close an incident for real recipients.
+  const tracker =
+    !isInboxProofRecipient(input.email.toLowerCase()) &&
+    env.VERCEL_ENV === 'production' &&
+    env.AUTH_OTP_DELIVERY_ENABLED === 'true'
+      ? await import('./otp-delivery.server')
+      : null;
+  const otpRequestId = await tracker?.beginOtpDelivery(requestedAt);
   try {
     // Lazy import keeps the email stack off the auth module's hot path.
     const { sendEmail } = await import('@/lib/email/send');
@@ -68,6 +76,7 @@ export async function sendEmailOtp(input: EmailOtpSendInput): Promise<void> {
     const result = await sendEmail({
       stream: 'transactional',
       purpose: 'auth-otp',
+      ...(otpRequestId && { otpRequestId }),
       consent: 'auth-request',
       to: input.email,
       subject: getAuthOtpSubject(),
@@ -75,18 +84,14 @@ export async function sendEmailOtp(input: EmailOtpSendInput): Promise<void> {
       html: getAuthOtpHtml({ otpCode: input.otp }),
     });
     if (!result.success) {
-      throw new Error(result.error || 'Email OTP was not sent');
+      throw new Error('Email OTP was not sent');
     }
     logOutcome('sent', input, { messageId: result.messageId });
-  } catch (error) {
-    logOutcome('failed', input, {
-      error: error instanceof Error ? error.message : String(error),
-    });
-    // Rethrow so Better Auth rejects the request and the form shows its
-    // aria-live "Could not send the code" error instead of a code step
-    // waiting for an email that never left.
+  } catch {
+    if (otpRequestId) await tracker?.recordSendFailure(otpRequestId);
+    logOutcome('failed', input);
+    const error = new Error('Email OTP was not sent');
     await captureError('Email OTP send failed', error, {
-      email: redactEmail(input.email),
       type: input.type,
       operation: 'sendVerificationOTP',
     });

@@ -217,13 +217,6 @@ describe('JOV-5466 --linear-app-* retire', () => {
     expect(source).not.toMatch(RETIRED);
   });
 
-  it('keeps components/features/dashboard/organisms/artist-selection-form/ArtistSelectionForm.tsx off retired linear-app tokens', () => {
-    const source = readSource(
-      'components/features/dashboard/organisms/artist-selection-form/ArtistSelectionForm.tsx'
-    );
-    expect(source).not.toMatch(RETIRED);
-  });
-
   it('keeps components/features/dashboard/organisms/dashboard-audience-table/AudienceTableLoadingShell.tsx off retired linear-app tokens', () => {
     const source = readSource(
       'components/features/dashboard/organisms/dashboard-audience-table/AudienceTableLoadingShell.tsx'

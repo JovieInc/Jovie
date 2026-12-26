@@ -11,8 +11,7 @@
  * once, with a keyed cancel and no proration. The choice does not depend on
  * which checkout webhook arrives first, so two deliveries can never cancel
  * both. The cancelled subscription's payment is not refunded here: an
- * operator refunds it with the existing claim-rejection refund tooling after
- * the critical alert, so nothing can refund twice.
+ * operator verifies the two payments in Stripe and handles any refund.
  *
  * Found by the billing-lifecycle TLA-ts model (scripts/formal/models).
  */
@@ -21,10 +20,10 @@ import 'server-only';
 import type Stripe from 'stripe';
 
 import { captureCriticalError } from '@/lib/error-tracking';
-import { sendSlackMessage } from '@/lib/notifications/providers/slack';
-import { logger } from '@/lib/utils/logger';
-
 import { stripe as defaultStripe } from './client';
+import { reviewPayment } from './duplicate-payment';
+import { refundDuplicatePayment } from './duplicate-payment-refund';
+import { queueReview } from './duplicate-payment-store';
 import {
   cancelSubscriptionNow,
   listBillableSubscriptions,
@@ -77,7 +76,8 @@ export interface DuplicateSubscriptionResult {
 export async function cancelIfDuplicateSubscription(
   subscription: Stripe.Subscription,
   customerId: string | null,
-  client: Pick<Stripe, 'subscriptions'> = defaultStripe
+  client: Stripe = defaultStripe,
+  testRun = false
 ): Promise<DuplicateSubscriptionResult | null> {
   if (!customerId || !grantsPlan(subscription)) return null;
 
@@ -88,17 +88,19 @@ export async function cancelIfDuplicateSubscription(
   const keep = pickSubscriptionToKeep(candidates);
   if (!keep || keep.id === subscription.id) return null;
 
+  const result = {
+    canceledSubscriptionId: subscription.id,
+    keptSubscriptionId: keep.id,
+  };
+  await queueReview(result);
   await cancelSubscriptionNow(
     subscription.id,
     'duplicate-subscription',
     client
   );
 
-  const result = {
-    canceledSubscriptionId: subscription.id,
-    keptSubscriptionId: keep.id,
-  };
   await flagForRefund(result);
+  await refundDuplicatePayment(client, result, testRun);
   return result;
 }
 
@@ -114,15 +116,5 @@ async function flagForRefund(
       ...result,
     }
   );
-  try {
-    await sendSlackMessage({
-      text: [
-        'Duplicate subscription canceled at checkout completion.',
-        `Canceled: ${result.canceledSubscriptionId}; kept: ${result.keptSubscriptionId}`,
-        'The customer paid twice: return the payment for the canceled subscription with the admin billing tools.',
-      ].join('\n'),
-    });
-  } catch {
-    logger.warn('Duplicate subscription Slack alert failed', result);
-  }
+  await reviewPayment(result);
 }

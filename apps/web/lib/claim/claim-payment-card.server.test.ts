@@ -280,9 +280,10 @@ describe('an admitted artist who pays while their claim waits', () => {
 
     for (const status of ['pending', 'failed', null, 'succeeded'] as const) {
       h.refundStatus.mockResolvedValueOnce(status);
-      expect((await readArtistProof(userId))?.record.refundId).toBe(
-        status === 'succeeded' ? 're_1' : null
-      );
+      expect(await readArtistProof(userId)).toMatchObject({
+        refundStatus: status,
+        record: { refundId: status === 'succeeded' ? 're_1' : null },
+      });
     }
     expect((await claim())?.refundId).toBe('re_1');
   });
