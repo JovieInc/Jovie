@@ -1,0 +1,316 @@
+.story {
+  --ink: var(--color-ink-on-media);
+  --paper: var(--color-on-media);
+  --blue: color-mix(
+    in srgb,
+    var(--color-accent-blue) 69%,
+    var(--color-accent-purple)
+  );
+  --base: color-mix(in srgb, var(--blue) 2%, var(--ink));
+  --dim: color-mix(in srgb, var(--paper) 64%, var(--base));
+  --light: color-mix(in srgb, var(--paper) 96%, var(--base));
+  color: var(--light);
+  background: var(--base);
+  text-align: center;
+  font:
+    400 16px / 1.4 var(--font-inter),
+    sans-serif;
+}
+.story :global(.story-words) {
+  padding-inline: 0;
+}
+.story section {
+  padding-inline: 16px;
+}
+.story :is(h1, h2) {
+  font:
+    500 44px / 1.1 var(--font-display),
+    sans-serif;
+  letter-spacing: -0.033em;
+  text-wrap: balance;
+  margin: auto;
+}
+.story h1 {
+  font-size: 56px;
+}
+.story :global(.story-words) p {
+  font-size: 18px;
+  color: var(--dim);
+  margin: 12px auto 0;
+  text-wrap: balance;
+}
+.hero {
+  padding-block: 42px 40px;
+  --color-accent-blue: color-mix(in srgb, var(--blue) 19%, var(--base));
+  background: radial-gradient(
+    ellipse min(850px, 80vw) 570px at 48% 34%,
+    var(--color-accent-blue),
+    transparent
+  );
+}
+.hero :global(.story-words) p {
+  color: color-mix(in srgb, var(--paper) 77%, var(--base));
+}
+.card {
+  max-width: 500px;
+  margin: 64px auto 62px;
+  text-align: left;
+  --color-accent-blue: color-mix(in srgb, var(--blue) 60%, var(--base));
+  background:
+    radial-gradient(
+      ellipse 370px 400px at 12% -4%,
+      var(--color-accent-blue),
+      transparent
+    ),
+    color-mix(in srgb, var(--paper) 8%, var(--base));
+  padding: 30px 34px;
+  border-radius: 22px;
+  box-shadow: 0 0 75px color-mix(in srgb, var(--blue) 12%, transparent);
+}
+.card strong {
+  font-weight: 600;
+}
+.report h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.price {
+  font:
+    400 76px / 1.15 var(--font-display),
+    sans-serif;
+  margin: 15px 0 5px;
+  letter-spacing: -0.035em;
+}
+.price > span:last-child:not([data-testid]) {
+  font:
+    400 14px var(--font-inter),
+    sans-serif;
+  color: var(--dim);
+  letter-spacing: normal;
+  margin-left: 12px;
+}
+.card p,
+.card li span,
+.ready,
+.hero small {
+  font-size: 14px;
+  color: var(--dim);
+}
+.start {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-top: 18px;
+  min-width: 138px;
+}
+.start span {
+  width: 100%;
+  border-radius: 20px;
+  color: color-mix(in srgb, var(--paper) 4%, var(--base));
+  background: color-mix(in srgb, var(--paper) 95%, var(--base));
+  font:
+    600 14px / 32px var(--font-inter),
+    sans-serif;
+  text-align: center;
+}
+.start:hover span {
+  background: var(--paper);
+}
+.card .start {
+  display: flex;
+}
+.card ul {
+  margin: 22px 0 0;
+  display: grid;
+  gap: 17px;
+}
+.card li {
+  position: relative;
+  padding-left: 28px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  line-height: 21px;
+}
+.card li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  width: 11px;
+  height: 6px;
+  border-left: 1px solid;
+  border-bottom: 1px solid;
+  transform: rotate(-45deg);
+}
+.card li span {
+  display: block;
+}
+.ready a {
+  color: var(--light);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 4px;
+}
+.ready a:hover {
+  text-decoration: underline;
+}
+.hero small {
+  display: block;
+  font-size: 13px;
+}
+.countdown,
+.results {
+  --color-accent-blue: color-mix(in srgb, var(--blue) 12%, var(--base));
+  background: radial-gradient(
+    ellipse 900px 59% at 50% 60%,
+    var(--color-accent-blue),
+    transparent
+  );
+  padding-block: 108px 110px;
+}
+.report {
+  margin: 0 auto;
+  border: 1px solid color-mix(in srgb, var(--paper) 14%, transparent);
+  overflow: hidden;
+}
+.phone {
+  width: min(336px, 100%);
+}
+.phone img {
+  border-radius: 0;
+  width: 100%;
+  height: auto;
+}
+.results {
+  padding-block: 114px 136px;
+}
+.report {
+  max-width: 468px;
+  padding: 28px 29px;
+  background: color-mix(in srgb, var(--paper) 6%, var(--base));
+  border-radius: 24px;
+  text-align: left;
+  font-size: 20px;
+}
+.report p {
+  font-size: 0.9em;
+  color: var(--dim);
+}
+.report dl {
+  margin-top: 11px;
+}
+.report dl div {
+  line-height: 2.73;
+  margin: 0;
+}
+.report dd {
+  color: color-mix(in srgb, var(--paper) 79%, var(--base));
+  font-weight: 400;
+}
+.story .close {
+  --color-accent: var(--blue);
+  padding-block: 120px 420px;
+}
+.close h2 {
+  font-size: 52px;
+}
+@media (max-width: 640px) {
+  .story :is(h1, h2) {
+    font-size: 30px;
+    max-width: 245px;
+  }
+  .story h1 {
+    font-size: clamp(26px, 8.2vw, 32px);
+    max-width: none;
+  }
+  .story :global(.story-words) p {
+    font-size: 16px;
+    margin-top: 10px;
+    max-width: 260px;
+  }
+  .hero {
+    padding-block: 12px 34px;
+  }
+  .card {
+    margin: 58px auto 84px;
+    padding: 22px 24px;
+    max-width: 400px;
+  }
+  .price {
+    font-size: 56px;
+    margin: 11px 0 6px;
+  }
+  .card .start {
+    margin-top: 12px;
+  }
+  .story .hero :global(.story-words) p {
+    max-width: 280px;
+    white-space: pre-line;
+  }
+
+  .close h2 span {
+    display: block;
+  }
+  .card li {
+    font-size: 14.5px;
+  }
+  .story .results h2 {
+    max-width: 225px;
+    text-wrap: wrap;
+  }
+  .story .close h2 {
+    text-wrap: wrap;
+  }
+  .card ul {
+    margin-top: 16px;
+    gap: 16px;
+  }
+  .ready a {
+    display: flex;
+    justify-content: center;
+    margin: -9px auto -5px;
+    width: fit-content;
+  }
+  .countdown {
+    padding-block: 70px 69px;
+  }
+  .report {
+    margin-top: 0;
+    max-width: 358px;
+    border-radius: 18px;
+  }
+  .phone {
+    width: 100%;
+    max-height: min(565px, 145vw);
+    max-width: 358px;
+  }
+  .results {
+    padding-block: 72px 100px;
+  }
+  .report {
+    padding: 20px 22px;
+    font-size: 15px;
+  }
+  .report h3 {
+    font-size: 16px;
+  }
+  .report dl div {
+    line-height: 2.8;
+  }
+  .story .close {
+    padding-block: 60px 288px;
+  }
+  .close h2 {
+    font-size: 35px;
+    max-width: 300px;
+  }
+}
+.controls {
+  position: absolute;
+  inset: 3.5% 6.5% auto;
+  display: flex;
+  justify-content: space-between;
+  color: color-mix(in srgb, var(--paper) 78%, var(--base));
+}

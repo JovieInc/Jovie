@@ -1,27 +1,37 @@
+import { ChevronLeft } from 'lucide-react';
 import type { Metadata } from 'next';
-import { MarketingPricingPlans } from '@/components/features/pricing/MarketingPricingPlans';
-import { VisibilityAuditOffer } from '@/components/features/visibility-audit/VisibilityAuditOffer';
-import { PricingRecipeBody } from '@/components/organisms/PricingRecipeBody';
-import { APP_NAME, BASE_URL } from '@/constants/app';
+import Link from 'next/link';
+import { LockedPlanPrice } from '@/components/features/pricing/LockedPlanPrice';
+import { ImageryStage } from '@/components/marketing/ImageryStage';
 import {
-  getVisibleMarketingPricingPlans,
-  type MarketingPricingPlan,
-} from '@/data/marketingPricingPlans';
-import { PricingComparisonChart } from '@/features/pricing/PricingComparisonChart';
-import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
+  MarketingFeatureWide,
+  MarketingPhoneFrame,
+  MarketingWords,
+} from '@/components/marketing/MarketingFeatureLayouts';
+import { ReleaseResultsBreakdown } from '@/components/organisms/release-sidebar/ReleaseResultsBreakdown';
+import { APP_NAME, BASE_URL } from '@/constants/app';
+import { APP_ROUTES } from '@/constants/routes';
+import { pricingStory } from '@/data/marketing/pricingPageCopy';
+import { requireClaim } from '@/lib/billing/offer/claims';
+import {
+  ARTIST_VISIBILITY_OFFER_CONTRACT_ID,
+  getPublicPriceClaim,
+  PRO_TRIAL_DURATION_DAYS,
+} from '@/lib/billing/offer-truth';
+import { Mark } from '@/lib/brand/primitives';
 import { documentTitle } from '@/lib/seo/document-title';
 import { safeJsonLdStringify } from '@/lib/utils/json-ld';
+import styles from './pricing.module.css';
 
 export const revalidate = false;
 
-const VISIBLE_PRICING_PLANS = getVisibleMarketingPricingPlans();
-const PRO_MONTHLY_PRICE = `${getPublicPriceClaim('pro').priceLabel}/month`;
+const offer = getPublicPriceClaim('pro');
+const PRO_MONTHLY_PRICE = `${offer.priceLabel}/month`;
 const PRICING_OG_IMAGE = `${BASE_URL}/og/default.png`;
 const PRICING_TITLE = `Pricing | ${APP_NAME}`;
-const PRO_NAME = getPublicPriceClaim('pro').displayName;
-const PRICING_DESCRIPTION = `Jovie profiles are free forever. ${PRO_NAME} is ${PRO_MONTHLY_PRICE}, self-serve.`;
-const requestAccessCopy = `${PRO_NAME} is ${PRO_MONTHLY_PRICE}. Claim your profile.`;
-
+const PRO_NAME = offer.displayName;
+const PRICING_DESCRIPTION = `${requireClaim('price.free_short')} ${PRO_NAME} is ${PRO_MONTHLY_PRICE}, self-serve.`;
+const plan = PRO_NAME.replace(`${APP_NAME} `, '');
 export const metadata: Metadata = {
   title: documentTitle(PRICING_TITLE),
   description: PRICING_DESCRIPTION,
@@ -60,38 +70,7 @@ const pricingSchemaValidUntil = new Date(
   .toISOString()
   .slice(0, 10);
 
-/** Offer.url must be an absolute http(s) URL; mailto CTAs point at /pricing. */
-function offerUrl(ctaHref: string): string {
-  if (ctaHref.startsWith('/')) return new URL(ctaHref, BASE_URL).toString();
-  if (ctaHref.startsWith('mailto:')) return `${BASE_URL}/pricing`;
-  return ctaHref;
-}
-
-function getPublicOfferSchema(plan: MarketingPricingPlan) {
-  const claim = getPublicPriceClaim(plan.id);
-  if (claim.priceUsd === null) {
-    return {
-      '@type': 'Offer',
-      url: offerUrl(claim.ctaHref),
-      availability: 'https://schema.org/LimitedAvailability',
-    };
-  }
-
-  return {
-    '@type': 'Offer',
-    price: String(claim.priceUsd),
-    priceCurrency: 'USD',
-    url: offerUrl(claim.ctaHref),
-    ...(claim.priceUsd > 0 && {
-      priceValidUntil: pricingSchemaValidUntil,
-      billingIncrement: 'P1M',
-    }),
-    availability: claim.selfService
-      ? 'https://schema.org/InStock'
-      : 'https://schema.org/LimitedAvailability',
-  };
-}
-
+// Both entry points are public offers. Only the paid plan has a card.
 const PRICING_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'WebPage',
@@ -100,41 +79,160 @@ const PRICING_SCHEMA = {
   url: `${BASE_URL}/pricing`,
   mainEntity: {
     '@type': 'ItemList',
-    itemListElement: VISIBLE_PRICING_PLANS.map((plan, index) => {
-      return {
+    itemListElement: [getPublicPriceClaim('free'), offer].map(
+      (claim, index) => ({
         '@type': 'ListItem',
         position: index + 1,
         item: {
           '@type': 'Product',
-          name: plan.name.startsWith(APP_NAME)
-            ? plan.name
-            : `${APP_NAME} ${plan.name}`,
-          description: plan.body,
-          offers: getPublicOfferSchema(plan),
+          name: claim.displayName,
+          offers: {
+            '@type': 'Offer',
+            price: String(claim.priceUsd),
+            priceCurrency: 'USD',
+            ...(claim.priceUsd
+              ? {
+                  priceValidUntil: pricingSchemaValidUntil,
+                  billingIncrement: 'P1M',
+                }
+              : {}),
+            availability: 'https://schema.org/InStock',
+            url: new URL(
+              claim.priceUsd ? offer.ctaHref : APP_ROUTES.START,
+              BASE_URL
+            ).toString(),
+          },
         },
-      };
-    }),
+      })
+    ),
   },
 };
+const cadence = requireClaim('billing.pricing_cadence');
+const copy = pricingStory(
+  plan,
+  offer.priceLabel,
+  PRO_TRIAL_DURATION_DAYS,
+  cadence
+);
+// Ivo Lindqvist's launch report from the approved JOV-17979 demo.
+const ivoReport = {
+  timeZone: 'Europe/Stockholm',
+  throughDay: 7,
+  complete: true,
+  taps: [
+    { provider: 'spotify', taps: 412 },
+    { provider: 'apple_music', taps: 187 },
+    { provider: 'youtube_music', taps: 96 },
+    { provider: 'soundcloud', taps: 31 },
+    { provider: 'tidal', taps: 8 },
+  ],
+};
+
+function StartFree() {
+  return (
+    <Link className={styles.start} href={APP_ROUTES.START}>
+      <span>{copy.start}</span>
+    </Link>
+  );
+}
+
+const owner = 'apps/web/app/(marketing)/pricing/page.tsx';
 
 export default function PricingPage() {
   return (
-    <PricingRecipeBody
-      requestAccessCopy={requestAccessCopy}
-      structuredData={
-        <script type='application/ld+json'>
-          {safeJsonLdStringify(PRICING_SCHEMA)}
-        </script>
-      }
-      plans={
-        <MarketingPricingPlans
-          mode='expanded'
-          variant='tier-cards-recommended'
-          contactPlans='line'
+    <div className={styles.story} data-accent='ion'>
+      <script type='application/ld+json'>
+        {safeJsonLdStringify(PRICING_SCHEMA)}
+      </script>
+      <section
+        data-offer-contract={ARTIST_VISIBILITY_OFFER_CONTRACT_ID}
+        data-accent='true'
+        className={styles.hero}
+        data-testid='marketing-pricing-plan-pro'
+      >
+        <MarketingWords
+          hero
+          headingId='pricing-title'
+          title={copy.headline}
+          support={`${copy.keep}\n${copy.fallback}`}
         />
-      }
-      auditOffer={<VisibilityAuditOffer />}
-      comparisonChart={<PricingComparisonChart />}
-    />
+        <div className={styles.card}>
+          <strong>{PRO_NAME}</strong>
+          <div className={styles.price}>
+            <LockedPlanPrice price={offer.priceLabel} cadence={cadence} />
+          </div>
+          <p data-testid='pricing-trial-note'>
+            {requireClaim('trial.pricing_card')}
+          </p>
+          <StartFree />
+          <ul>
+            {copy.benefits.map(([title, detail]) => (
+              <li key={title}>
+                {title}
+                <span>{detail}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className={styles.ready}>
+          {copy.ready} <Link href={offer.ctaHref}>{copy.buy}</Link>
+        </div>
+        <small>{requireClaim('billing.pricing_cancel')}</small>
+      </section>
+      <div className={styles.countdown}>
+        <MarketingFeatureWide
+          owner={owner}
+          headingId='pricing-countdown'
+          title={copy.countdown.title}
+          support={copy.countdown.body}
+        >
+          <MarketingPhoneFrame className={styles.phone}>
+            <div className={styles.controls} aria-hidden='true'>
+              <ChevronLeft size={13} />
+              <Mark size={14} />
+            </div>
+            <ImageryStage
+              src='/images/marketing/ivo-countdown-blue.webp'
+              width={672}
+              height={1210}
+              alt={copy.alt}
+              sizes='(max-width: 390px) 92vw, 358px'
+            />
+          </MarketingPhoneFrame>
+        </MarketingFeatureWide>
+      </div>
+      <div className={styles.results}>
+        <MarketingFeatureWide
+          owner={owner}
+          headingId='pricing-results'
+          title={copy.results.title}
+          support={copy.results.body}
+        >
+          <div className={styles.report}>
+            <h3 className='text-balance'>{copy.report}</h3>
+            <ReleaseResultsBreakdown
+              release={{ providers: [] }}
+              report={ivoReport}
+              showTimeZone={false}
+            />
+          </div>
+        </MarketingFeatureWide>
+      </div>
+      <section
+        className={`story-close ${styles.close}`}
+        aria-labelledby='pricing-close'
+      >
+        <MarketingWords
+          headingId='pricing-close'
+          title={
+            <>
+              {copy.closing[0]} <span>{copy.closing[1]}</span>
+            </>
+          }
+          support={requireClaim('trial.pricing_close')}
+        />
+        <StartFree />
+      </section>
+    </div>
   );
 }

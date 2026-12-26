@@ -43,7 +43,9 @@ const report = {
 
 it('shows partial coverage and an untapped service without estimating visits or fans', () => {
   render(<ReleaseResultsSummary release={release} report={report} />);
-  expect(screen.getByText(/Launch through day 2 so far/)).toBeVisible();
+  expect(
+    screen.getByText('Launch through day 2 so far · America/New_York')
+  ).toBeVisible();
   expect(screen.getByText('Spotify').parentElement).toHaveTextContent('0 taps');
   expect(screen.getByText('Apple Music').parentElement).toHaveTextContent(
     '1 tap'

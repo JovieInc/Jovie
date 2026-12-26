@@ -1,6 +1,6 @@
 {
   "file": "apps/web/app/(marketing)/pricing/page.tsx",
-  "sha256": "83bc8c73f50ef879bd577fb9aa15d10b3b8db96bcdb423c18604bdfa9ddc15f0",
-  "at": "2026-12-25T22:17:17.566Z",
-  "ref": "JOV-9709: plan name and price text only, no layout or style change; server-rendered /pricing read on a dev build (Jovie Pro, 20 USD, structured data name); browser captures follow in this PR's visual review"
+  "sha256": "00c96526e7fe63aaefcd850e81caaf7a95bd60b741c07404a873c6361c6a3e54",
+  "at": "2026-12-26T18:53:45.680Z",
+  "ref": "JOV-17938 one Pro offer and Ivo report. Compared Chromium at 390, 1440 and 2560 and verified Satoshi, both links and the Pro plan cookie."
 }
