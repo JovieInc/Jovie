@@ -21,6 +21,52 @@ export function registerProfileUtilityAdmissionTests() {
   test.describe('public profile utilities', () => {
     test.use({ colorScheme: 'dark', reducedMotion: 'reduce' });
 
+    for (const width of [390, 1440]) {
+      test(`bare social icons at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({
+          width,
+          height: width === 390 ? 844 : 900,
+        });
+        await installPublicRouteMocks(page);
+        await page.goto(
+          '/renders/profile-admission?layout=public&state=claimed&artist=demo'
+        );
+        await waitForSettledProfileLayout(
+          page,
+          expectedPublicProfileLayout(width)
+        );
+
+        const row = page.getByTestId(
+          width === 390
+            ? 'profile-identity-social-row'
+            : 'profile-desktop-action-row'
+        );
+        const links = row.locator(':scope > a');
+        await expect(links.first()).toBeVisible();
+        for (const link of await links.all()) {
+          await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await expect(link).toHaveCSS('background-image', 'none');
+          await expect(link).toHaveCSS('border-width', '0px');
+          await expect(link).toHaveCSS('box-shadow', 'none');
+          const target = await link.boundingBox();
+          expect(target?.width).toBeGreaterThanOrEqual(44);
+          expect(target?.height).toBeGreaterThanOrEqual(44);
+        }
+        if (width === 390) {
+          const icons = await links
+            .locator('svg')
+            .evaluateAll(nodes =>
+              nodes.map(node => node.getBoundingClientRect().toJSON())
+            );
+          expect(icons.at(-1)?.right).toBe(370);
+          for (const [index, icon] of icons.entries()) {
+            expect(icon).toMatchObject({ width: 20, height: 20 });
+            if (index > 0) expect(icon.left - icons[index - 1].left).toBe(44);
+          }
+        }
+      });
+    }
+
     for (const viewport of [
       { width: 390, height: 844 },
       { width: 1440, height: 900 },

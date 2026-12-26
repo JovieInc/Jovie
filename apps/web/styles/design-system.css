@@ -4665,31 +4665,27 @@ html:not(.dark) .smart-link-powered-by {
 
     & [data-testid="profile-identity-social-row"] {
       flex: none;
-      margin-inline-end: -2px;
-      & svg {
-        width: var(--space-4);
-        height: var(--space-4);
+      gap: 0;
+      /* Align the 20px glyph inside its 44px target with the page inset. */
+      margin-inline-end: calc(-1 * var(--space-3));
+
+      & a {
+        color: var(--color-on-media);
       }
-      gap: var(--space-2);
+
+      & svg {
+        width: var(--space-5);
+        height: var(--space-5);
+      }
     }
 
-    /* Preserve 44px targets. The inset faces leave 12px between circles. */
-    & .profile-glass-pill,
-    & [data-testid="profile-identity-social-row"] a {
+    & .profile-glass-pill {
+      height: 40px;
       color: var(--color-on-media);
       border-radius: 9999px;
       background: color-mix(in srgb, var(--color-on-media) 12%, transparent);
       box-shadow: none;
       backdrop-filter: none;
-    }
-
-    & .profile-glass-pill {
-      height: 40px;
-    }
-
-    & [data-testid="profile-identity-social-row"] a {
-      border: 2px solid transparent;
-      background-clip: padding-box;
     }
   }
 
