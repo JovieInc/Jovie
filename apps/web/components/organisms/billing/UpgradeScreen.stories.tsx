@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
+import { expect, within } from 'storybook/test';
 import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { UpgradeProfilePreview } from './UpgradeProfilePreview';
 import { UpgradeScreen } from './UpgradeScreen';
@@ -27,6 +28,12 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const WithBackAndPreview: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId('upgrade-profile-preview')
+    ).toBeVisible();
+  },
   args: {
     back: (
       <button type='button' className='text-xs text-tertiary-token'>

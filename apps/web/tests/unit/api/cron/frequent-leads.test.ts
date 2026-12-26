@@ -114,6 +114,14 @@ vi.mock(
   })
 );
 
+vi.mock('@/lib/stripe/client', () => ({ stripe: {} }));
+vi.mock('@/lib/billing/reconciliation/live-subscription-sweep', () => ({
+  sweepLiveSubscriptionsWithoutAccess: async () => ({
+    fixed: 1,
+    errors: [],
+    truncated: false,
+  }),
+}));
 vi.mock('@/lib/billing/sync-remediation', () => ({
   runBillingSyncRemediation: mockRunBillingSyncRemediation,
 }));
@@ -139,6 +147,7 @@ vi.mock('@/lib/env-server', () => ({
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
+  captureWarning: vi.fn(),
   captureError: mockCaptureError,
 }));
 

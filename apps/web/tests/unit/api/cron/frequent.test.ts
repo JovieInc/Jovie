@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET } from '@/app/api/cron/frequent/route';
 
 const {
   mockDetectSpotifyReleases,
@@ -100,6 +101,14 @@ vi.mock(
   })
 );
 
+vi.mock('@/lib/stripe/client', () => ({ stripe: {} }));
+vi.mock('@/lib/billing/reconciliation/live-subscription-sweep', () => ({
+  sweepLiveSubscriptionsWithoutAccess: async () => ({
+    fixed: 1,
+    errors: [],
+    truncated: false,
+  }),
+}));
 vi.mock('@/lib/billing/sync-remediation', () => ({
   runBillingSyncRemediation: mockRunBillingSyncRemediation,
 }));
@@ -125,6 +134,7 @@ vi.mock('@/lib/env-server', () => ({
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
+  captureWarning: vi.fn(),
   captureError: mockCaptureError,
 }));
 
@@ -307,7 +317,6 @@ describe('GET /api/cron/frequent', () => {
       failed: 0,
       imported: 1,
     });
-    const { GET } = await import('@/app/api/cron/frequent/route');
     const response = await GET(cronRequest());
     expect((await response.json()).results.spotifyReleaseDetection).toEqual({
       success: true,
@@ -325,7 +334,6 @@ describe('GET /api/cron/frequent', () => {
       runAt: '2026-03-23T08:00:00.000Z',
       pass: true,
     });
-    const { GET } = await import('@/app/api/cron/frequent/route');
     const response = await GET(cronRequest());
     const body = await response.json();
     expect(body.success).toBe(false);
@@ -346,7 +354,6 @@ describe('GET /api/cron/frequent', () => {
   });
 
   it('applies overdue founder-ask defaults every run without blocking siblings', async () => {
-    const { GET } = await import('@/app/api/cron/frequent/route');
     let body = await (await GET(cronRequest())).json();
     expect(mockApplySummerCardDefaults).toHaveBeenCalledWith(expect.any(Date));
     expect(body.results.summerCardDefaults).toMatchObject({
@@ -368,7 +375,6 @@ describe('GET /api/cron/frequent', () => {
   it('alarms on an expired Redis key even when no acquisition runs', async () => {
     vi.setSystemTime(new Date('2026-03-24T10:00:00.000Z'));
     mockGetPublicProfileCanaryStatus.mockResolvedValue(null);
-    const { GET } = await import('@/app/api/cron/frequent/route');
     const response = await GET(cronRequest());
     const body = await response.json();
     expect(body.results.canaryReceiptFreshness).toMatchObject({
@@ -383,7 +389,6 @@ describe('GET /api/cron/frequent', () => {
   it('runs the release-email canary hourly and checks its receipt freshness', async () => {
     vi.setSystemTime(new Date('2026-03-24T10:00:00.000Z'));
     mockGetReleaseEmailCanaryStatus.mockResolvedValue(null);
-    const { GET } = await import('@/app/api/cron/frequent/route');
     const body = await (await GET(cronRequest())).json();
     expect(mockRunReleaseEmailCanary).toHaveBeenCalledOnce();
     expect(body.results.releaseEmailCanary).toMatchObject({ success: true });
@@ -394,7 +399,6 @@ describe('GET /api/cron/frequent', () => {
   });
 
   it('keeps hourly freshness reads out of the other frequent invocations', async () => {
-    const { GET } = await import('@/app/api/cron/frequent/route');
     const response = await GET(cronRequest());
     expect((await response.json()).results.canaryReceiptFreshness).toEqual({
       success: true,
@@ -410,8 +414,6 @@ describe('GET /api/cron/frequent', () => {
   });
 
   it('runs notification scheduling and sending on every 15-minute invocation', async () => {
-    const { GET } = await import('@/app/api/cron/frequent/route');
-
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {
         headers: { Authorization: 'Bearer test-secret' },
@@ -454,6 +456,16 @@ describe('GET /api/cron/frequent', () => {
       data: { findings: 0, filed: [], skipped: false },
     });
     expect(mockRunBillingSyncRemediation).toHaveBeenCalledOnce();
+    expect(data.results.paidAccess).toMatchObject({
+      success: true,
+      data: { count: 1, fixed: 1, failed: 0 },
+    });
+    const { captureWarning } = await import('@/lib/error-tracking');
+    expect(captureWarning).toHaveBeenCalledWith(
+      'Paid subscriptions without plan access',
+      undefined,
+      expect.objectContaining({ count: 1 })
+    );
     expect(data.results.redisOperability).toEqual({
       success: true,
       skipped: true,
@@ -472,7 +484,6 @@ describe('GET /api/cron/frequent', () => {
         nextAction: 'Fix the Golden Path lane.',
       },
     });
-    const { GET } = await import('@/app/api/cron/frequent/route');
 
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {
@@ -500,7 +511,6 @@ describe('GET /api/cron/frequent', () => {
       verdict: 'ELIGIBLE',
       firstBlocker: null,
     });
-    const { GET } = await import('@/app/api/cron/frequent/route');
 
     await GET(
       new Request('http://localhost/api/cron/frequent', {
@@ -518,7 +528,6 @@ describe('GET /api/cron/frequent', () => {
       written: true,
       events: 2,
     });
-    const { GET } = await import('@/app/api/cron/frequent/route');
     const call = () =>
       GET(
         new Request('http://localhost/api/cron/frequent', {
@@ -547,7 +556,6 @@ describe('GET /api/cron/frequent', () => {
       new RedisOperabilityError('quota_exceeded')
     );
 
-    const { GET } = await import('@/app/api/cron/frequent/route');
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {
         headers: { Authorization: 'Bearer test-secret' },
@@ -573,7 +581,6 @@ describe('GET /api/cron/frequent', () => {
   it('runs the Redis operability canary during the first quarter-hour', async () => {
     vi.setSystemTime(new Date('2026-03-24T10:00:00.000Z'));
 
-    const { GET } = await import('@/app/api/cron/frequent/route');
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {
         headers: { Authorization: 'Bearer test-secret' },
@@ -602,8 +609,6 @@ describe('GET /api/cron/frequent', () => {
       new Error('entitlements unavailable')
     );
 
-    const { GET } = await import('@/app/api/cron/frequent/route');
-
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {
         headers: { Authorization: 'Bearer test-secret' },
@@ -623,8 +628,6 @@ describe('GET /api/cron/frequent', () => {
     mockSendPendingNotifications.mockRejectedValue(
       new Error('send service down')
     );
-
-    const { GET } = await import('@/app/api/cron/frequent/route');
 
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {

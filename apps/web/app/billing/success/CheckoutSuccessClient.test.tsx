@@ -156,7 +156,9 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
     expect(
-      screen.getByRole('heading', { name: /checkout not confirmed/i })
+      screen.getByRole('heading', {
+        name: "We couldn't check your payment yet",
+      })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: /you're on jovie pro/i })
@@ -177,7 +179,9 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     render(<CheckoutSuccessPage />);
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: /checkout not confirmed/i })
+        screen.getByRole('heading', {
+          name: "We couldn't check your payment yet",
+        })
       ).toBeInTheDocument();
     });
     expect(
@@ -193,7 +197,9 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     mockBilling(null);
     render(<CheckoutSuccessPage />);
     expect(
-      screen.getByRole('heading', { name: /checkout not confirmed/i })
+      screen.getByRole('heading', {
+        name: "We couldn't check your payment yet",
+      })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: /welcome to your new plan/i })
@@ -213,7 +219,9 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
       screen.queryByRole('heading', { name: /welcome to your new plan/i })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /checkout not confirmed/i })
+      screen.getByRole('heading', {
+        name: "We couldn't check your payment yet",
+      })
     ).toBeInTheDocument();
   });
 

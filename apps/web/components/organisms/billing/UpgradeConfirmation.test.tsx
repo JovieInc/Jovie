@@ -95,7 +95,7 @@ describe('UpgradeConfirmation', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('offers a way back into an open checkout and drops the page while recovering', async () => {
+  it('offers a way back into an open checkout and drops the page while recovering', () => {
     const onCheckAgain = vi.fn();
     render(
       <UpgradeConfirmation
@@ -107,13 +107,13 @@ describe('UpgradeConfirmation', () => {
         preview={PREVIEW}
       />
     );
-    expect(screen.getByRole('link', { name: 'Try again' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Try Again' })).toHaveAttribute(
       'href',
       'https://checkout.stripe.com/c/pay/cs_1'
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
-    expect(onCheckAgain).toHaveBeenCalledOnce();
-    expect(screen.getByRole('link', { name: 'Contact support' })).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Contact Support' })).toBeVisible();
     expect(screen.queryByTestId('preview')).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('checkout-success-status')
@@ -131,6 +131,7 @@ describe('UpgradeConfirmation', () => {
       />
     );
     const check = screen.getByTestId('checkout-check-again');
+    expect(check).toHaveAccessibleName('Try Again');
     expect(check.tagName).toBe('BUTTON');
     expect(screen.queryByTestId('checkout-resume-open-session')).toBeNull();
     await userEvent.click(check);

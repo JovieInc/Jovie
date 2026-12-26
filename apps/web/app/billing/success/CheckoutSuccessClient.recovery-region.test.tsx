@@ -84,7 +84,9 @@ describe('CheckoutSuccessClient recovery region', () => {
     try {
       render(<CheckoutSuccessClient />);
       expect(
-        await screen.findByRole('heading', { name: 'Checkout not confirmed' })
+        await screen.findByRole('heading', {
+          name: "We couldn't check your payment yet",
+        })
       ).toBeInTheDocument();
 
       await waitFor(() => {
@@ -103,7 +105,9 @@ describe('CheckoutSuccessClient recovery region', () => {
   it('drops a hidden streamed copy that arrives after the live recovery region', async () => {
     render(<CheckoutSuccessClient />);
     expect(
-      await screen.findByRole('heading', { name: 'Checkout not confirmed' })
+      await screen.findByRole('heading', {
+        name: "We couldn't check your payment yet",
+      })
     ).toBeInTheDocument();
     expect(recoveryCount()).toBe(1);
 

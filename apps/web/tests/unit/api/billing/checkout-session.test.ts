@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  repair: vi.fn(),
   userId: 'app-user-1' as string | null,
   getCachedAuth: vi.fn(async () => ({ userId: 'app-user-1' as string | null })),
   session: {} as Record<string, unknown>,
@@ -40,6 +41,9 @@ const mocks = vi.hoisted(() => ({
   } as {
     success: boolean;
     data?: {
+      userId?: string;
+      isPro?: boolean;
+      billingVersion?: number;
       stripeCustomerId: string | null;
       stripeSubscriptionId: string | null;
       stripePriceId: string | null;
@@ -64,6 +68,9 @@ vi.mock('@/lib/acquisition/artist-offer-funnel.server', () => ({
 
 vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: mocks.getCachedAuth,
+}));
+vi.mock('@/lib/billing/reconciliation/live-subscription-sweep', () => ({
+  repairFreeAccount: mocks.repair,
 }));
 vi.mock('@/lib/stripe/client', () => ({
   stripe: {
@@ -294,6 +301,35 @@ describe('GET /api/billing/checkout-session', () => {
       priceId: 'price_pro',
     });
     expect(mocks.recordedStages).toEqual([]);
+  });
+
+  it('repairs a paid Free account and requires a new verified read before confirmation', async () => {
+    const { GET } = await import('@/app/api/billing/checkout-session/route');
+    mocks.entitlement.isPro = false;
+    mocks.billing.data = {
+      ...mocks.billing.data!,
+      userId: 'app-user-1',
+      billingVersion: 7,
+      isPro: false,
+    };
+    mocks.repair.mockResolvedValue({ success: true });
+    const prices = await import('@/lib/stripe/config');
+    const mapping = vi
+      .spyOn(prices, 'getPlanFromPriceId')
+      .mockReturnValue('pro');
+    try {
+      expect((await (await GET(request())).json()).status).toBe('pending');
+      expect(mocks.repair).toHaveBeenCalledExactlyOnceWith(
+        { id: 'app-user-1', billingVersion: 7, stripeCustomerId: 'cus_test' },
+        expect.objectContaining({ plan: 'pro', priceId: 'price_pro' })
+      );
+      mocks.entitlement.isPro = true;
+      mocks.billing.data.isPro = true;
+      expect((await (await GET(request())).json()).status).toBe('confirmed');
+      expect(mocks.repair).toHaveBeenCalledTimes(1);
+    } finally {
+      mapping.mockRestore();
+    }
   });
 
   it('does not confirm a paid session when the current entitlement does not match', async () => {

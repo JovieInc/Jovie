@@ -102,6 +102,34 @@ export async function GET(request: Request) {
     return { latencyMs: Date.now() - pingStart };
   });
 
+  const paidAccess = runSubJob('paidAccess', async () => {
+    const { sweepLiveSubscriptionsWithoutAccess } = await import(
+      '@/lib/billing/reconciliation/live-subscription-sweep'
+    );
+    const { stripe } = await import('@/lib/stripe/client');
+    const sweep = await sweepLiveSubscriptionsWithoutAccess(db, stripe);
+    const count = sweep.fixed + sweep.errors.length;
+    if (count || sweep.truncated) {
+      const { captureWarning } = await import('@/lib/error-tracking');
+      await captureWarning(
+        'Paid subscriptions without plan access',
+        undefined,
+        {
+          count,
+          fixed: sweep.fixed,
+          failed: sweep.errors.length,
+          truncated: sweep.truncated,
+        }
+      );
+    }
+    return {
+      count,
+      fixed: sweep.fixed,
+      failed: sweep.errors.length,
+      truncated: sweep.truncated,
+    };
+  });
+
   // 15-minute detector. Database only; it does not call /api/billing/health.
   results.billingSyncRemediation = await runSubJob(
     'billingSyncRemediation',
@@ -450,6 +478,7 @@ export async function GET(request: Request) {
     results.ingestionFallback = { success: true, skipped: true };
   }
 
+  results.paidAccess = await paidAccess;
   const duration = Date.now() - startTime;
   const allSuccessful = Object.values(results).every(r => r.success);
 
