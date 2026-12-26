@@ -343,11 +343,10 @@ export function ProfileCompactTemplate({
   const [drawerView, setDrawerView] = useState<DrawerView>(
     initialDrawerView ?? 'menu'
   );
-  const [viewportPresentation, setViewportPresentation] =
-    useState<ProfileSurfacePresentation>(getInitialDrawerPresentation);
-  const drawerPresentation = embeddedPreview
-    ? 'embedded'
-    : viewportPresentation;
+  const [viewportMode, setViewportMode] = useState<ProfileSurfacePresentation>(
+    getInitialDrawerPresentation
+  );
+  const drawerPresentation = embeddedPreview ? 'embedded' : viewportMode;
   const [isDesktopLayout, setIsDesktopLayout] = useState(
     getInitialIsDesktopLayout
   );
@@ -452,7 +451,7 @@ export function ProfileCompactTemplate({
     const syncPresentation = () => {
       const ownsDesktopLayout = desktopQuery.matches && !embeddedPreview;
       setIsDesktopLayout(ownsDesktopLayout);
-      setViewportPresentation(
+      setViewportMode(
         ownsDesktopLayout
           ? 'modal'
           : embeddedQuery.matches
