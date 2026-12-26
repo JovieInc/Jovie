@@ -100,9 +100,9 @@ describe('ReleaseLandingPage cert floors', () => {
     expect(
       screen.queryByTestId('smartlink-claim-banner')
     ).not.toBeInTheDocument();
-    expect(
-      await screen.findByRole('link', { name: 'Claim this page' })
-    ).toHaveAttribute('href', '/l/abcd2345/claim');
+    const claim = await screen.findByRole('link', { name: 'Claim this page' });
+    expect(claim).toHaveAttribute('href', '/l/abcd2345/claim');
+    expect(claim).toHaveClass('profile-drawer-row', 'gap-4', 'text-base');
   });
 
   it('dismisses the claim banner from PlainButton', async () => {
