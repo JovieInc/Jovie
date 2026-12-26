@@ -42,15 +42,7 @@ const UpgradeProfilePreview = dynamic(
     import('@/components/organisms/billing/UpgradeProfilePreview').then(
       module => module.UpgradeProfilePreview
     ),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className='min-h-96 w-full flex-1 rounded-t-3xl border border-b-0 border-subtle bg-page'
-        aria-hidden
-      />
-    ),
-  }
+  { ssr: false, loading: () => null }
 );
 
 interface OnboardingCheckoutClientProps {

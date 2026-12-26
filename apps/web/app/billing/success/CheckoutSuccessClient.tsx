@@ -28,15 +28,7 @@ const UpgradeProfilePreview = dynamic(
     import('@/components/organisms/billing/UpgradeProfilePreview').then(
       module => module.UpgradeProfilePreview
     ),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className='min-h-96 w-full flex-1 rounded-t-3xl border border-b-0 border-subtle bg-page'
-        aria-hidden
-      />
-    ),
-  }
+  { ssr: false, loading: () => null }
 );
 
 export interface CheckoutSuccessClientProps {
@@ -203,6 +195,7 @@ export function CheckoutSuccessClient({
     sessionStatus,
   });
 
+  const openJovie = { href: APP_ROUTES.DASHBOARD, label: 'Open Jovie' };
   const actions =
     view.kind === 'success'
       ? resolvePaidSuccessActions({
@@ -213,13 +206,10 @@ export function CheckoutSuccessClient({
           returnChatHref: receipt.returnChatHref,
           nextStep,
         })
-      : view.kind === 'recovery' &&
-          view.reason !== 'not_entitled' &&
-          sessionStatus !== 'open'
-        ? {
-            primary: { href: APP_ROUTES.DASHBOARD, label: 'Open Jovie' },
-            secondary: null,
-          }
+      : view.kind === 'recovery' && sessionStatus !== 'open'
+        ? view.reason !== 'activating'
+          ? { primary: null, secondary: openJovie }
+          : { primary: openJovie, secondary: null }
         : null;
 
   return (

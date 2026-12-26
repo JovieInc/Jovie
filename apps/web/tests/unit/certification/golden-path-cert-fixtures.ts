@@ -161,7 +161,9 @@ export function fakeProdCertFetch(): typeof fetch {
       );
     }
     if (u.pathname === '/billing/success') {
-      return html('<title>Billing</title><main>Checkout not confirmed</main>');
+      return html(
+        "<title>Billing</title><main>We couldn't check your payment yet</main>"
+      );
     }
     if (u.pathname === '/og.png') {
       return new Response('x', { headers: { 'content-type': 'image/png' } });
