@@ -82,6 +82,7 @@ export const LibraryOpportunitiesReady: Story = {};
 export const LibraryOpportunitiesLoading: Story = {
   args: {
     parts: libraryLoadingParts,
+    isStreaming: true,
   },
 };
 

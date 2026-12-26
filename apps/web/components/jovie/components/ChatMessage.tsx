@@ -45,8 +45,10 @@ interface ChatMessageProps {
   readonly sourceFacts?: readonly EnrichedFact[];
   /** Whether this message is actively being streamed from the AI. */
   readonly isStreaming?: boolean;
-  /** Whether this is a synthetic pending placeholder (compact live typing bubble). */
+  /** Whether this is a synthetic pending placeholder (live working line). */
   readonly isThinking?: boolean;
+  readonly retryPrompt?: string;
+  readonly onRetryTurn?: (prompt: string) => void;
   /** Avatar URL for user messages. */
   readonly avatarUrl?: string | null;
   /** Profile ID for interactive tool cards (avatar upload, link confirmation). */
@@ -87,6 +89,8 @@ function areChatMessagePropsEqual(
     previous.sourceFacts === next.sourceFacts &&
     previous.isStreaming === next.isStreaming &&
     previous.isThinking === next.isThinking &&
+    previous.retryPrompt === next.retryPrompt &&
+    previous.onRetryTurn === next.onRetryTurn &&
     previous.avatarUrl === next.avatarUrl &&
     previous.profileId === next.profileId &&
     previous.skipEntrance === next.skipEntrance &&
@@ -107,6 +111,8 @@ export const ChatMessage = memo(function ChatMessage({
   sourceFacts = [],
   isStreaming,
   isThinking,
+  onRetryTurn,
+  retryPrompt,
   profileId,
   skipEntrance,
   renderTools = true,
@@ -194,7 +200,7 @@ export const ChatMessage = memo(function ChatMessage({
   })();
   const hasAssistantContent =
     Boolean(messageText) || toolEvents.length > 0 || toolStepCapExhausted;
-  // Keep a compact live bubble up while the stream is open but no renderable
+  // Keep a working line up while the stream is open but no renderable
   // content has arrived yet. Without this, the pending→streaming transition
   // collapses the reply row to blank until the first token lands (GH-11921).
   const showThinkingIndicator =
@@ -275,28 +281,29 @@ export const ChatMessage = memo(function ChatMessage({
         )
       ) : (
         <div className='system-b-chat-assistant-frame'>
-          {showThinkingIndicator ? (
-            <div
-              data-testid='chat-loading-indicator'
-              className='system-b-chat-loading-indicator'
-              role='status'
-              aria-live='polite'
-              aria-label='Jovie Is Responding'
-            >
-              <div
-                className='system-b-chat-typing-bubble'
-                data-testid='chat-typing-bubble'
-                aria-hidden='true'
-              >
-                <span className='system-b-chat-typing-dot' />
-                <span className='system-b-chat-typing-dot' />
-                <span className='system-b-chat-typing-dot' />
-              </div>
-            </div>
-          ) : null}
-
-          {!showThinkingIndicator && hasAssistantContent ? (
+          {showThinkingIndicator || hasAssistantContent ? (
             <div className='system-b-chat-assistant-stack'>
+              {renderTools || showThinkingIndicator ? (
+                <ToolPartsRenderer
+                  isStreaming={isStreaming}
+                  isThinking={showThinkingIndicator}
+                  onRetry={
+                    onRetryTurn && retryPrompt
+                      ? () => onRetryTurn(retryPrompt)
+                      : undefined
+                  }
+                  parts={renderTools ? parts : []}
+                  profileId={profileId}
+                  variant={toolVariant}
+                  hasMessageText={Boolean(messageText)}
+                  feedback={
+                    enableFeedback && !isStreaming
+                      ? { messageId: id, turnId, conversationId }
+                      : undefined
+                  }
+                />
+              ) : null}
+
               {messageText ? (
                 <div
                   data-testid='chat-message-reply'
@@ -309,21 +316,6 @@ export const ChatMessage = memo(function ChatMessage({
                     />
                   </SourceEvidenceProvider>
                 </div>
-              ) : null}
-
-              {renderTools ? (
-                <ToolPartsRenderer
-                  isStreaming={isStreaming}
-                  parts={parts}
-                  profileId={profileId}
-                  variant={toolVariant}
-                  hasMessageText={Boolean(messageText)}
-                  feedback={
-                    enableFeedback && !isStreaming
-                      ? { messageId: id, turnId, conversationId }
-                      : undefined
-                  }
-                />
               ) : null}
 
               {toolStepCapExhausted ? <ChatStepLimitAffordance /> : null}

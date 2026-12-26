@@ -40,21 +40,17 @@ const libraryFacts = [
 ] as const;
 
 describe('ToolPartsRenderer work opportunities', () => {
-  it('reserves the presence artifact slot while Work lookup is running', () => {
+  it('uses the Work loading title while the lookup is running', () => {
     render(
       <ToolPartsRenderer
         variant='chat'
+        isStreaming
         parts={[toolEventToMessagePart(buildRunningToolEvent(LIBRARY_STEP))]}
       />
     );
 
-    expect(
-      screen.getByTestId('chat-generation-artifact-surface')
-    ).toBeInTheDocument();
-    expect(screen.getByText('Work opportunities')).toBeInTheDocument();
-    const loading = screen.getByTestId('chat-presence-artifact-loading');
-    expect(loading).toHaveClass('min-h-16');
-    expect(screen.getByText('Running…')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Checking your work');
+    expect(screen.queryByTestId('chat-generation-artifact-surface')).toBeNull();
   });
 
   it('renders truthful Work facts without sending or inventing stats', () => {
@@ -84,7 +80,7 @@ describe('ToolPartsRenderer work opportunities', () => {
     expect(success.textContent).not.toMatch(/streams|revenue|license/i);
   });
 
-  it('keeps the failed Work artifact in the same card family', () => {
+  it('opens the failed Work step', () => {
     render(
       <ToolPartsRenderer
         variant='chat'
@@ -96,12 +92,14 @@ describe('ToolPartsRenderer work opportunities', () => {
       />
     );
 
-    expect(screen.getByText('Work opportunities failed')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      "Couldn't load Work opportunities"
+    );
     expect(
-      screen.getByText('Jovie could not finish this action.')
+      screen.getByText(/Jovie could not finish this action/)
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Try again' })
+      screen.queryByRole('button', { name: 'Try Again' })
     ).not.toBeInTheDocument();
   });
 });
@@ -138,17 +136,18 @@ describe('ToolPartsRenderer link check', () => {
     expect(success).toHaveTextContent('Your latest, “New Single”');
   });
 
-  it('shows the link check loading state in the same reserved slot', () => {
+  it('names the running link check', () => {
     render(
       <ToolPartsRenderer
+        isStreaming
         variant='chat'
         parts={[
           toolEventToMessagePart(buildRunningToolEvent('check_link_drift')),
         ]}
       />
     );
-    expect(screen.getByTestId('chat-presence-artifact-loading')).toHaveClass(
-      'min-h-16'
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Checking your bio links'
     );
   });
 });

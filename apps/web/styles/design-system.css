@@ -275,7 +275,6 @@
   --system-b-chat-body-size: var(--text-app);
   --system-b-chat-body-line-height: 1.5;
   /* Agent activity (tool-call status rows) — one step subordinate to prose */
-  --system-b-chat-activity-indent: var(--space-4);
   --system-b-chat-activity-size: var(--text-xs);
   --system-b-chat-activity-line-height: var(--space-4);
   --system-b-chat-activity-weight: var(--font-weight-book);
@@ -283,12 +282,6 @@
   --system-b-chat-activity-meta-color: var(--color-text-tertiary-token);
   --system-b-chat-activity-gap: var(--space-0-5);
   --system-b-chat-activity-row-py: var(--space-1);
-  --system-b-chat-activity-icon-size: 0.875rem;
-  --system-b-chat-activity-timeline-color: color-mix(
-    in oklab,
-    var(--app-shell-border) 70%,
-    transparent
-  );
   --system-b-chat-composer-max-width: 45rem;
   /* Content-safe inset so sticky composer dock never covers last messages/cards.
      Sized for compact dock (input + padding + safe-area); keep ≥ dock height. */

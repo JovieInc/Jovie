@@ -38,7 +38,7 @@ import type { PendingFile } from './hooks/useChatFileAttachments';
 import { type ComposerDraft, useComposerDraft } from './hooks/useComposerDraft';
 import { useSourceFactsByMessage } from './source-evidence-context';
 import type { ChatError, MessagePart } from './types';
-import { isWeeklyPlanLimitError } from './utils';
+import { isWeeklyPlanLimitError, promptForTurn } from './utils';
 
 interface ChatComposerSurfaceProps {
   readonly chatInputProps: ChatInputProps;
@@ -326,6 +326,8 @@ export function ChatThreadMessages({
           sourceFacts={sourceFacts.get(message.id)}
           isStreaming={isStreaming && index === lastAssistantIndex}
           isThinking={isThinking}
+          retryPrompt={promptForTurn(messages, index)}
+          onRetryTurn={onFollowUp}
           avatarUrl={message.role === 'user' ? avatarUrl : undefined}
           profileId={profileId}
           skipEntrance={knownMessageIds.has(message.id)}

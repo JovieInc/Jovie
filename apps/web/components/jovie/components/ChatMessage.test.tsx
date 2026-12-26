@@ -79,7 +79,7 @@ describe('ChatMessage', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('announces a typing bubble while the stream has no content yet', async () => {
+  it('announces a working line while the stream has no content yet', async () => {
     const { container } = renderMessage({ isStreaming: true });
 
     expect(

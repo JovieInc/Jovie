@@ -531,6 +531,27 @@ export function toolEventToMessagePart(
     };
   }
 
+  // The SDK's output-error part retains only text. Carry structured failures
+  // through its normal unsuccessful result path so retry permissions survive.
+  if (
+    uiState === 'output-error' &&
+    (event.retryable !== undefined || event.errorCode || event.output)
+  ) {
+    return {
+      type: 'dynamic-tool',
+      toolName: event.toolName,
+      toolCallId: event.toolCallId,
+      state: 'output-available',
+      input: event.input,
+      output: {
+        ...event.output,
+        success: false,
+        error: event.errorMessage ?? event.output?.error,
+        errorCode: event.errorCode ?? event.output?.errorCode,
+        retryable: event.retryable ?? event.output?.retryable,
+      },
+    };
+  }
   if (uiState === 'output-error') {
     return {
       type: 'dynamic-tool',
