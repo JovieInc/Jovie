@@ -39,7 +39,7 @@ const journey = z.strictObject({
   round: z.int(),
   journeyId: z.uuid().toLowerCase(),
   stripeMode: z.literal('test'),
-  retry: z.literal(0),
+  retryIndex: z.literal(0),
   status: z.literal('passed'),
   reset: z.literal('passed'),
   home: viewport,

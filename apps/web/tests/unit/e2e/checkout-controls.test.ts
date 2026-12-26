@@ -56,9 +56,6 @@ vi.mock('../../e2e/helpers/hosted-checkout', () => ({
   submitCardPayment: vi.fn(),
   expectHostedCardDecline: vi.fn(),
 }));
-vi.mock('../../e2e/helpers/original-checkout-proof', () => ({
-  readOriginalCheckoutDecline: vi.fn(),
-}));
 vi.mock('../../e2e/helpers/stripe-helpers', () => ({
   expireRunOwnedTestCheckoutSession: vi.fn(),
   getBillingStatus: async () => ({ isPro: false, plan: 'free' }),
