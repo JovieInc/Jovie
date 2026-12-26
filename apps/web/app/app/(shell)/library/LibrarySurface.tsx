@@ -140,6 +140,7 @@ import type { FilterPill } from '@/components/shell/pill-search.types';
 import { RowWaveform } from '@/components/shell/RowWaveform';
 import { APP_ROUTES } from '@/constants/routes';
 import { useFounderDoor } from '@/contexts/FounderDoorContext';
+import { usePageViewIndex } from '@/contexts/ShellSidebarOverrideContext';
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
 import { useBreakpoint, useBreakpointDown } from '@/hooks/useBreakpoint';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
@@ -1229,20 +1230,19 @@ function LibraryFiltersControl({
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
 }) {
+  const label = 'Show filters';
   const ariaLabel =
-    activeFilterCount > 0
-      ? `Show filters (${activeFilterCount})`
-      : 'Show filters';
+    activeFilterCount > 0 ? `${label} (${activeFilterCount})` : label;
   const trigger = (
     <PageToolbarActionButton
-      label='Show Filters'
+      label={label}
       icon={
         <span className='relative grid place-items-center'>
           <Filter className={PAGE_TOOLBAR_ICON_CLASS} />
           {activeFilterCount > 0 ? (
             <span
               data-testid='library-filter-active-indicator'
-              className='absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent'
+              className='absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-current'
               aria-hidden='true'
             />
           ) : null}
@@ -1299,8 +1299,9 @@ function GridDensityToggle({
 }
 
 function LibraryToolbar({
-  stage,
-  onStage,
+  localViews,
+  filterControl,
+  suggestions,
   sort,
   onSort,
   view,
@@ -1311,12 +1312,6 @@ function LibraryToolbar({
   onExpandedColumns,
   visibleCount,
   totalCount,
-  filtersOpen,
-  onFiltersOpenChange,
-  activeFilterCount,
-  filterPanel,
-  isDesktop,
-  suggestedFilters,
   canSyncSpotify,
   isSyncingSpotify,
   onSyncSpotify,
@@ -1329,8 +1324,9 @@ function LibraryToolbar({
   onRemoveFilter,
   onClearFilters,
 }: {
-  readonly stage: (typeof STAGE_TABS)[number];
-  readonly onStage: (stage: (typeof STAGE_TABS)[number]) => void;
+  readonly localViews: React.ReactNode;
+  readonly filterControl: React.ReactNode;
+  readonly suggestions: React.ReactNode;
   readonly sort: LibrarySortKey;
   readonly onSort: (sort: LibrarySortKey) => void;
   readonly view: LibraryViewMode;
@@ -1341,15 +1337,6 @@ function LibraryToolbar({
   readonly onExpandedColumns: (expanded: boolean) => void;
   readonly visibleCount: number;
   readonly totalCount: number;
-  readonly filtersOpen: boolean;
-  readonly onFiltersOpenChange: (open: boolean) => void;
-  readonly activeFilterCount: number;
-  readonly filterPanel: Omit<
-    LibraryFilterPanelProps,
-    'isDesktop' | 'trigger' | 'open' | 'onOpenChange'
-  >;
-  readonly isDesktop: boolean;
-  readonly suggestedFilters: readonly ToolbarFilterSuggestion[];
   readonly canSyncSpotify: boolean;
   readonly isSyncingSpotify: boolean;
   readonly onSyncSpotify: () => void;
@@ -1374,26 +1361,16 @@ function LibraryToolbar({
       className='@container/work flex-wrap'
       startClassName='basis-full @2xl/work:basis-0'
       endClassName='@max-2xl/work:w-full @max-2xl/work:flex-wrap @max-2xl/work:justify-start'
-      tabs={<LibraryStageTabs stage={stage} onStage={onStage} />}
+      tabs={localViews}
       filters={
         <div className='group/toolbar-filters flex min-w-0 flex-wrap items-center gap-1'>
-          <LibraryFiltersControl
-            activeFilterCount={activeFilterCount}
-            filterPanel={filterPanel}
-            isDesktop={isDesktop}
-            open={filtersOpen}
-            onOpenChange={onFiltersOpenChange}
-          />
+          {filterControl}
           <PageToolbarFilterChips
             filters={appliedFilters}
             onRemove={onRemoveFilter}
             onClearAll={onClearFilters}
           />
-          <ToolbarFilterSuggestions
-            data-testid='library-filter-suggestions'
-            suggestions={suggestedFilters}
-            hidden={filtersOpen}
-          />
+          {suggestions}
           {/* The status bar owns the count from sm up. */}
           <span
             className={cn(
@@ -3728,6 +3705,41 @@ export function LibrarySurface({
 
   useRegisterRightPanel(assetDrawerPanel);
 
+  const filterControl = (
+    <LibraryFiltersControl
+      activeFilterCount={activeFilterCount}
+      filterPanel={filterPanel}
+      isDesktop={isDesktopLayout}
+      open={filtersOpen}
+      onOpenChange={setFiltersOpen}
+    />
+  );
+  const suggestions = (
+    <ToolbarFilterSuggestions
+      data-testid='library-filter-suggestions'
+      suggestions={suggestedFilters}
+      hidden={filtersOpen}
+    />
+  );
+  const indexed = usePageViewIndex({
+    page: 'Work',
+    selected: stage,
+    onSelect: handleStageChange,
+    views: STAGE_TAB_OPTIONS.map(({ value, label }) => ({
+      id: value,
+      label: value === 'in_progress' ? 'In progress' : label,
+    })),
+    filter: filterControl,
+    suggestions: (
+      <ToolbarFilterSuggestions
+        data-testid='library-filter-suggestions'
+        className='mt-2 flex-col items-start opacity-100'
+        suggestions={suggestedFilters}
+        hidden={filtersOpen}
+      />
+    ),
+  });
+
   if (effectiveAssets.length === 0) {
     return (
       <EmptyCatalog
@@ -3747,8 +3759,13 @@ export function LibrarySurface({
       data-testid='library-surface'
       toolbar={
         <LibraryToolbar
-          stage={stage}
-          onStage={handleStageChange}
+          localViews={
+            indexed ? null : (
+              <LibraryStageTabs stage={stage} onStage={handleStageChange} />
+            )
+          }
+          filterControl={indexed ? null : filterControl}
+          suggestions={indexed ? null : suggestions}
           sort={sort}
           onSort={setSort}
           view={view}
@@ -3759,12 +3776,6 @@ export function LibrarySurface({
           onExpandedColumns={setExpandedColumns}
           visibleCount={visibleAssets.length}
           totalCount={effectiveAssets.length}
-          filtersOpen={filtersOpen}
-          onFiltersOpenChange={setFiltersOpen}
-          activeFilterCount={activeFilterCount}
-          filterPanel={filterPanel}
-          isDesktop={isDesktopLayout}
-          suggestedFilters={suggestedFilters}
           canSyncSpotify={canSyncSpotify}
           isSyncingSpotify={isSyncingSpotify}
           onSyncSpotify={handleSyncSpotify}
@@ -3793,8 +3804,12 @@ export function LibrarySurface({
           if (id && next.closest('[role="menu"]')?.id === id)
             event.preventDefault();
         }}
-        role='tabpanel'
-        aria-labelledby={`library-stage-${stage}-tab`}
+        {...(indexed
+          ? { role: 'region', 'aria-label': 'Work' }
+          : {
+              role: 'tabpanel',
+              'aria-labelledby': `library-stage-${stage}-tab`,
+            })}
         data-testid='library-content-frame'
         className='flex h-full min-h-0 flex-1 overflow-hidden'
       >

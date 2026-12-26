@@ -5,6 +5,7 @@ import { CalendarPageClient } from '@/app/app/(shell)/calendar/CalendarPageClien
 import { CalendarRouteSkeleton } from '@/app/app/(shell)/calendar/CalendarRouteSkeleton';
 import { buildReleaseTasksRoute } from '@/constants/routes';
 import type { EventRecord } from '@/lib/queries/useEventsQuery';
+import { DesktopShell } from '@/tests/unit/sidebar-host';
 
 const mocks = vi.hoisted(() => ({
   useDashboardData: vi.fn(),
@@ -141,6 +142,35 @@ describe('CalendarPageClient', () => {
     vi.useRealTimers();
   });
 
+  it('renders the declared desktop mode and keeps one view list outside the page', () => {
+    render(
+      <DesktopShell route='app/calendar'>
+        <QueryClientProvider client={new QueryClient()}>
+          <CalendarPageClient />
+        </QueryClientProvider>
+      </DesktopShell>
+    );
+    const sidebar = screen.getByRole('complementary');
+    const page = screen.getByRole('main');
+    expect(sidebar.dataset.mode).toBe(page.dataset.expectedMode);
+    const views = within(sidebar).getByRole('navigation', {
+      name: 'Calendar views',
+    });
+    expect(within(views).getByRole('button', { name: 'All' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    const next = within(views).getByRole('button', { name: 'Events' });
+    fireEvent.click(next);
+    expect(next).toHaveAttribute('aria-pressed', 'true');
+    expect(within(page).queryByRole('tablist')).toBeNull();
+    expect(within(page).queryByRole('button', { name: 'Events' })).toBeNull();
+    expect(within(page).queryByText('May Release')).toBeNull();
+    expect(
+      within(views).getByText('Needs review').parentElement
+    ).toHaveTextContent('1');
+  });
+
   it('reads calendar releases from the canonical release matrix query', () => {
     renderCalendar();
 
@@ -162,7 +192,7 @@ describe('CalendarPageClient', () => {
 
     expect(mocks.useEventsQuery).toHaveBeenCalledWith('profile-1');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Needs Review · 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Needs review · 1' }));
 
     expect(screen.queryByText('May Release')).not.toBeInTheDocument();
     expect(screen.getByText('Movement Festival')).toBeInTheDocument();
@@ -182,25 +212,16 @@ describe('CalendarPageClient', () => {
     expect(screen.getByText('Nothing on this day.')).toBeInTheDocument();
   });
 
-  it('keeps filters in a stable responsive rail while the calendar keeps the main plane', () => {
+  it('keeps local controls without a sidebar and a gap between days', () => {
     renderCalendar();
-
-    const filterRail = screen.getByTestId('calendar-filter-rail');
-    expect(filterRail).toHaveAttribute('aria-label', 'Calendar Filters');
-    expect(filterRail).toHaveClass('min-h-8', 'lg:flex-col');
-    expect(filterRail.parentElement).toHaveClass(
-      'system-b-calendar-workspace-grid'
-    );
-    expect(screen.getByTestId('calendar-main-plane')).toHaveClass(
-      'system-b-calendar-main-plane'
-    );
+    expect(
+      screen.getByRole('navigation', { name: 'Calendar views' })
+    ).toBeVisible();
+    expect(screen.getByTestId('calendar-month-grid')).toHaveClass('gap-1');
     expect(screen.getByTestId('calendar-weekday-grid').children).toHaveLength(
       7
     );
     expect(screen.getByTestId('calendar-month-grid').children).toHaveLength(42);
-    expect(screen.getByRole('button', { name: 'All' })).toHaveClass(
-      'system-b-calendar-filter-pill'
-    );
     expect(screen.getByRole('button', { name: 'Today' })).toBeInTheDocument();
   });
 
@@ -320,7 +341,7 @@ describe('CalendarPageClient', () => {
     );
 
     const bulkSlot = screen
-      .getByText('Pending Review · 1')
+      .getByText('Pending review · 1')
       .closest('div')
       ?.parentElement?.querySelector('.system-b-calendar-bulk-action-slot');
     expect(bulkSlot).toBeInTheDocument();
@@ -358,18 +379,11 @@ describe('CalendarPageClient', () => {
 });
 
 describe('CalendarRouteSkeleton', () => {
-  it('reserves the same filter rail and calendar plane as the hydrated workspace', () => {
+  it('reserves the same calendar plane as the hydrated workspace', () => {
     render(<CalendarRouteSkeleton />);
 
     expect(screen.getByLabelText('Loading Calendar')).toBeInTheDocument();
-    expect(screen.getByTestId('calendar-filter-rail-skeleton')).toHaveClass(
-      'min-h-8',
-      'lg:flex-col'
-    );
-    expect(screen.getByTestId('calendar-grid-skeleton')).toBeInTheDocument();
-    expect(screen.getByTestId('calendar-grid-skeleton')).toHaveClass(
-      'system-b-calendar-main-plane'
-    );
+    expect(screen.queryByTestId('calendar-filter-rail-skeleton')).toBeNull();
     expect(
       screen
         .getByTestId('calendar-grid-skeleton')

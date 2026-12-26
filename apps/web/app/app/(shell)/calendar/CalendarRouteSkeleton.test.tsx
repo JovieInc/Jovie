@@ -11,10 +11,7 @@ describe('CalendarRouteSkeleton', () => {
     expect(region).toHaveAttribute('aria-busy', 'true');
     expect(region).toHaveAttribute('aria-live', 'polite');
 
-    const rail = screen.getByTestId('calendar-filter-rail-skeleton');
-    expect(rail).toHaveAttribute('aria-hidden', 'true');
-    expect(rail.children).toHaveLength(4);
-
+    expect(screen.queryByTestId('calendar-filter-rail-skeleton')).toBeNull();
     const grid = screen.getByTestId('calendar-grid-skeleton');
     const [weekdays, cells] = Array.from(grid.children);
     expect(weekdays.children).toHaveLength(7);
