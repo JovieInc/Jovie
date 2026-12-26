@@ -75,7 +75,6 @@
   --profile-shelf-listen-height: 40px;
   --profile-shelf-listen-bg: #f2f2f3;
   --profile-song-row-min-height: 58px;
-  --profile-row-fade-start: calc(100% - 56px);
   --profile-song-title-size: 1rem;
   --profile-song-type-size: 0.8125rem;
   --profile-desktop-max-width: 1280px;
@@ -768,10 +767,11 @@
 /* Large catalogs render every row for crawlers and find-in-page, but only the
    rows near the viewport pay for style, layout and paint. The containment sits
    on the link itself so its own focus ring is not clipped. The placeholder is
-   the row's 44px cover, so row height does not change when a row is skipped. */
+   the content box, so exclude the padding added by the row itself. */
 .profile-release-row {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto var(--profile-song-row-min-height);
+  contain-intrinsic-block-size: auto
+    calc(var(--profile-song-row-min-height) - 2 * var(--space-2));
 }
 
 :where(.profile-content-scroll-region) {
@@ -2399,13 +2399,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --color-header-text-link-hover: color-mix(in oklab, #fff 90%, transparent);
 }
 
-/* Public-profile tab strip (JOV-17936): in the page under the identity
-   header, above the first card, sticky at the top of the scroll region. Flat
-   material only: one solid scrim so content scrolling under it stays
-   readable, no sheen, rim or bevel (buttons never fake 3D). */
-/* Sticks under the floating top chrome (back, share, menu): its top inset
-   plus the 44px controls. While stuck, a scrim of the same material fills
-   the band above the strip so content never shows behind the chrome. */
+/* Keep navigation in the scroll flow until it reaches the compact name. */
 :where(.profile-tab-strip) {
   --profile-tab-strip-top: calc(
     max(env(safe-area-inset-top), var(--space-4)) +
@@ -2422,27 +2416,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   transition: background-color var(--duration-subtle) var(--ease-subtle);
 }
 
-/* Stuck: one flat scrim, no divider line. */
-:where(.profile-tab-strip[data-stuck="true"]) {
-  background: var(--profile-tab-strip-bg);
-}
-
-:where(.profile-tab-strip)::before {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  left: 0;
-  height: var(--profile-tab-strip-top);
-  background: inherit;
-  content: "";
-  opacity: 0;
-  pointer-events: none;
-}
-
-:where(.profile-tab-strip[data-stuck="true"])::before {
-  opacity: 1;
-}
-
 :where(.profile-tab-strip__probe) {
   position: absolute;
   top: calc(var(--space-px) * -2);
@@ -2452,41 +2425,38 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   pointer-events: none;
 }
 
-:where(.profile-tab-strip__grid) {
-  height: var(--space-11);
+/* Opaque fallback for browsers without backdrop filters. */
+.profile-tabs {
+  height: 48px;
+  padding-inline: 4px;
+  border-radius: 24px;
+  background: rgb(20 21 24);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 11%),
+    0 6px 18px rgb(0 0 0 / 34%);
 }
 
-:where(.profile-tab-strip__item) {
-  z-index: 1;
+.profile-tabs button {
+  color: rgb(255 255 255 / 78%);
   -webkit-tap-highlight-color: transparent;
 }
 
-/* One short 2px underline marks the active destination. The indicator is
-   one column wide; BottomTabBar drives its translateX with a spring, and the
-   line is centred in it. No pill and no box behind the icon. */
-:where(.profile-tab-strip__lens) {
+.profile-tabs button.profile-tabs-active {
+  color: #f5f5f6;
+}
+
+.profile-tabs-capsule {
   position: absolute;
-  z-index: 0;
-  bottom: 0;
+  top: 4px;
   left: 0;
-  display: flex;
-  justify-content: center;
-  height: var(--space-0-5);
+  height: 40px;
+  border-radius: 20px;
   pointer-events: none;
-  transform-origin: 50% 50%;
-  will-change: transform;
-  transition: opacity var(--duration-subtle) var(--ease-subtle);
+  background: rgb(255 255 255 / 15%);
+  transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-:where(.profile-tab-strip__lens)::after {
-  width: var(--space-5);
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: var(--color-on-media);
-  content: "";
-}
-
-:where(.profile-tab-strip__lens[data-visible="false"]) {
+.profile-tabs-capsule[data-visible="false"] {
   opacity: 0;
 }
 
@@ -2627,10 +2597,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 /* Safari/Media Queries 5 plus a deterministic manual hook for testability and
    clients that expose the OS preference outside CSS. */
 @media (prefers-reduced-transparency: reduce) {
-  :where(.profile-tab-strip[data-stuck="true"]) {
-    background: var(--profile-dock-solid-bg);
-  }
-
   :where(.profile-glass-pill) {
     background: var(--profile-dock-active-bg);
     box-shadow: inset 0 0 0 var(--space-px) var(--profile-dock-solid-border);
@@ -2647,11 +2613,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   }
 }
 
-:root[data-reduced-transparency="true"] .profile-tab-strip[data-stuck="true"],
-:root.high-contrast .profile-tab-strip[data-stuck="true"] {
-  background: var(--profile-dock-solid-bg);
-}
-
 :root[data-reduced-transparency="true"] .profile-glass-pill,
 :root.high-contrast .profile-glass-pill {
   background: var(--profile-dock-solid-bg);
@@ -2665,10 +2626,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 }
 
 @media (prefers-contrast: more) {
-  :where(.profile-tab-strip[data-stuck="true"]) {
-    background: var(--profile-dock-solid-bg);
-  }
-
   :where(.profile-glass-pill) {
     background: var(--profile-dock-active-bg);
     box-shadow: inset 0 0 0 var(--space-px) var(--profile-dock-solid-border);
@@ -2693,9 +2650,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     display: none;
   }
 
-  :where(.profile-tab-strip__lens)::after {
-    background: Highlight;
-    forced-color-adjust: none;
+  .profile-tabs-capsule {
+    display: none;
   }
 
   :where(.profile-tab-strip__item) {
@@ -2733,7 +2689,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   :where(
     .profile-tab-strip,
     .profile-tab-strip__item,
-    .profile-tab-strip__lens
+    .profile-tabs-capsule,
+    .profile-compact-artist
   ) {
     transition: none;
   }
@@ -4641,7 +4598,7 @@ html:not(.dark) .smart-link-powered-by {
   .profile-phone-identity {
     position: relative;
     isolation: isolate;
-    padding-bottom: 36px;
+    padding-bottom: 44px;
 
     &:not(:has(+ .profile-tab-strip)) {
       padding-bottom: 26px;
@@ -4701,51 +4658,160 @@ html:not(.dark) .smart-link-powered-by {
     font-weight: 600;
   }
 
-  [data-public-phone] .profile-cover-chrome {
-    padding-top: max(env(safe-area-inset-top), 6px);
-    padding-bottom: 6px;
+  [data-public-phone] [data-testid="profile-home-rail"] {
+    gap: 22px;
+  }
 
-    &::before {
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      content: "";
-      background: var(--profile-tab-strip-bg);
+  /* Keep the sticky navigation underneath the independent header controls. */
+  [data-public-phone] .profile-content-column {
+    z-index: auto;
+  }
+
+  [data-public-phone] .profile-cover-chrome button {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  [data-public-phone] .profile-cover-chrome {
+    padding-top: calc(env(safe-area-inset-top) + 6px);
+    padding-bottom: 6px;
+  }
+
+  [data-public-phone] .profile-compact-artist {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  [data-public-phone] .profile-tab-strip {
+    --profile-tab-strip-top: 0px;
+    height: 48px;
+    padding: 0 var(--profile-shelf-inset);
+  }
+
+  [data-public-phone] {
+    --profile-glass-alpha: 0.42;
+    --profile-glass-filter: blur(12px) saturate(1.7);
+    --profile-dock-motion: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  [data-public-phone][data-dock] {
+    --profile-glass-alpha: 0.5;
+    /* Limit luminance over a white cover, including under the active capsule. */
+    --profile-glass-filter: blur(12px) saturate(1.7) brightness(0.52);
+
+    & .profile-phone-backdrop {
+      visibility: hidden;
     }
 
-    &::before,
     & .profile-compact-artist {
-      opacity: var(--profile-compact-opacity, 0);
+      visibility: visible;
+      pointer-events: auto;
+      opacity: 1;
+    }
+
+    & .profile-tab-strip {
+      padding-inline: 0;
+    }
+
+    & .profile-tabs {
+      position: relative;
+      border-radius: 0;
+      box-shadow: none;
+      height: calc(56px + env(safe-area-inset-top));
+      padding-inline: min(68px, calc(50% - 88px));
+    }
+
+    & .profile-tab-strip__grid {
+      transform: translateY(calc(4px + env(safe-area-inset-top)));
+    }
+
+    & .profile-tabs::after,
+    &[data-dock="single"] .profile-cover-chrome::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgb(255 255 255 / 12%) 20% 80%,
+        transparent
+      );
     }
   }
 
-  /* Keep the resting gap in the pane, so it survives folding the header. */
-  [data-public-phone] .profile-tab-strip {
-    --profile-tab-strip-top: calc(max(env(safe-area-inset-top), 6px) + 50px);
-    padding-bottom: 0;
+  [data-public-phone]:is([data-dock="down"], [data-dock="single"])
+    [data-testid="profile-header-share"] {
+    display: none;
+  }
 
-    /* Raise the artwork without moving the 44px touch targets. */
-    &[data-stuck="true"] .profile-tab-strip__icon {
-      translate: 0 -8px;
+  [data-public-phone][data-dock="down"] {
+    & .profile-compact-artist {
+      flex: 0 0 44px;
+      padding-inline: 4px 8px;
+    }
+    & .profile-compact-artist > :first-child {
+      transform: translateX(-2px) scale(0.875);
+    }
+    & .profile-compact-artist > span:last-child {
+      display: none;
+    }
+    & .profile-tabs-capsule {
+      top: 6px;
+      height: 36px;
+      clip-path: inset(0 5.75px round 18px);
+    }
+  }
+
+  [data-public-phone][data-dock="up"] {
+    & .profile-tabs {
+      height: calc(104px + env(safe-area-inset-top));
+      padding-inline: 31px;
     }
 
-    &[data-stuck="true"] .profile-tab-strip__lens {
-      bottom: 10px;
+    & .profile-tab-strip__grid {
+      transform: translateY(calc(52px + env(safe-area-inset-top)));
     }
+  }
 
-    &[data-stuck="true"]::after {
-      position: absolute;
-      inset-inline: 0;
-      top: 100%;
-      height: 18px;
-      content: "";
-      pointer-events: none;
-      background: var(--profile-tab-strip-bg);
+  @media (prefers-reduced-motion: no-preference) {
+    [data-public-phone] .profile-tab-strip__grid,
+    [data-public-phone] .profile-tabs-capsule,
+    [data-public-phone] .profile-compact-artist {
+      transition:
+        transform var(--profile-dock-motion),
+        opacity var(--profile-dock-motion);
+    }
+  }
+
+  [data-public-phone][data-dock="single"] .profile-cover-chrome {
+    background: rgb(20 21 24);
+  }
+
+  @supports (backdrop-filter: blur(1px)) or
+    (-webkit-backdrop-filter: blur(1px)) {
+    :root:not(.high-contrast, [data-reduced-transparency="true"])
+      [data-public-phone] {
+      & .profile-tabs,
+      &[data-dock="single"] .profile-cover-chrome {
+        background: rgb(20 21 24 / var(--profile-glass-alpha));
+        -webkit-backdrop-filter: var(--profile-glass-filter);
+        backdrop-filter: var(--profile-glass-filter);
+      }
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more),
+    (forced-colors: active) {
+    [data-public-phone],
+    [data-public-phone][data-dock] {
+      --profile-glass-alpha: 1;
+      --profile-glass-filter: none;
     }
   }
 
   [data-public-phone] .profile-tab-strip + * {
-    padding-top: var(--space-4);
+    padding-top: 22px;
   }
 
   @media (max-height: 650px) {
@@ -4758,16 +4824,27 @@ html:not(.dark) .smart-link-powered-by {
     }
   }
 
+  .profile-head-shade::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgb(5 6 8 / 30%),
+      rgb(5 6 8 / 38%) 184px,
+      rgb(5 6 8 / 56%) 322px,
+      rgb(5 6 8 / 72%) 373px,
+      #050608 432px
+    );
+  }
+
   /* Keep the name readable even over white artwork. */
   .profile-phone-backdrop {
     pointer-events: none;
     position: absolute;
     inset: 0 calc(-1 * var(--page-pad)) auto;
-    height: 386px;
-    /* Alpha at 0, 175, 304 and 386px keeps text legible over bright photos. */
-    mask:
-      url("/assets/profile/header-alpha-gradient.svg") center / 100% 100%
-      no-repeat;
+    transform: translateZ(0);
+    height: 460px;
     z-index: -1;
     overflow: hidden;
     background: var(--profile-stage-bg);

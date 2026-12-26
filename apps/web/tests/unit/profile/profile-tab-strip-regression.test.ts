@@ -58,9 +58,9 @@ describe('public profile tab strip (JOV-17936)', () => {
     }
   });
 
-  it('shows icons named by their words in 44px targets and marks one active page', () => {
+  it('shows icons named by their words in 48px targets and marks one active page', () => {
     expect(NAV).toContain(
-      'profile-tab-strip__grid relative grid h-11 items-center'
+      'profile-tab-strip__grid relative grid h-12 items-center'
     );
     expect(NAV).toContain('profile-tab-strip__item relative flex h-full');
     expect(NAV).toContain("aria-current={isActive ? 'page' : undefined}");
@@ -70,34 +70,21 @@ describe('public profile tab strip (JOV-17936)', () => {
     expect(NAV).not.toContain('sr-only');
   });
 
-  it('marks the active tab with a short 2px line, 16px above the content, no divider (Tim, Dec 23)', () => {
-    const lens = CSS.slice(CSS.indexOf(':where(.profile-tab-strip__lens) {'));
-    expect(lens.slice(0, 600)).toMatch(/bottom:\s*0;/);
-    expect(lens.slice(0, 600)).toMatch(/height:\s*var\(--space-0-5\);/);
-    const line = CSS.slice(
-      CSS.indexOf(':where(.profile-tab-strip__lens)::after {')
-    );
-    expect(line.slice(0, 300)).toMatch(/width:\s*var\(--space-5\);/);
-    expect(line.slice(0, 300)).toMatch(
-      /background:\s*var\(--color-on-media\);/
-    );
-    const strip = CSS.slice(CSS.indexOf(':where(.profile-tab-strip) {'));
-    const stripRule = strip.slice(0, strip.indexOf('}'));
-    expect(stripRule).toMatch(
-      /padding:\s*0 var\(--page-pad\) var\(--space-4\);/
-    );
-    expect(stripRule).not.toContain('box-shadow');
-    const stuck = CSS.slice(
-      CSS.indexOf(':where(.profile-tab-strip[data-stuck="true"]) {')
-    );
-    expect(stuck.slice(0, stuck.indexOf('}'))).not.toContain('box-shadow');
+  it('uses a single glass capsule with no underline and no scrolling mask', () => {
+    expect(NAV).toContain('profile-tab-strip__nav profile-tabs');
+    expect(NAV).toContain('profile-tabs-capsule');
+    expect(CSS).not.toContain('.profile-tab-strip__lens');
+    expect(CSS).not.toContain('.profile-tabs-capsule::after');
+    expect(CSS).toContain('transition: transform 200ms');
+    expect(SURFACE).not.toContain('mask-b-from-');
+    expect(CSS).toMatch(/\.profile-tabs-capsule \{[^}]*height: 40px;/);
   });
 
   it('has reduced transparency, contrast, forced-colors, and motion fallbacks', () => {
     expect(CSS).toContain('@media (prefers-reduced-transparency: reduce)');
-    expect(CSS).toContain(
-      ':root[data-reduced-transparency="true"] .profile-tab-strip[data-stuck="true"]'
-    );
+    const bar = CSS.match(/\.profile-tabs \{[^}]*\}/)?.[0] ?? '';
+    expect(bar).toContain('background: rgb(20 21 24);');
+    expect(bar).not.toContain('backdrop-filter');
     expect(CSS).toContain('@media (prefers-contrast: more)');
     expect(CSS).toContain('@media (forced-colors: active)');
     expect(CSS).toMatch(
