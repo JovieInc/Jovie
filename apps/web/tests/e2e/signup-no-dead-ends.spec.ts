@@ -42,17 +42,19 @@ for (const method of ['email', 'google']) {
     const { errors, choices, visits } = await services(page, method);
     await save(page);
     if (info.project.name === 'instagram') {
-      const first = page.getByRole('button', { name: /Google|email/i }).first();
+      const first = page
+        .getByRole('button', { name: /Google/i })
+        .or(page.getByRole('textbox', { name: 'Email' }))
+        .first();
       expect
-        .soft(await first.innerText())
-        .toMatch(known.includes('A/instagram-google') ? /google/i : /email/i);
+        .soft(await first.evaluate(element => element.tagName))
+        .toMatch(known.includes('A/instagram-google') ? /button/i : /input/i);
     }
     if (method === 'email') {
-      await page.getByRole('button', { name: /email/i }).first().click();
       const email = page.locator('#auth-email');
       await email.fill('lumen@example.test');
       await frame(page, 'A/email');
-      await email.press('Enter');
+      await page.getByRole('button', { name: 'Send sign-in code' }).click();
       const code = page.locator('input[autocomplete="one-time-code"]').first();
       await expect(code).toBeEnabled();
       await frame(page, 'A/code');
