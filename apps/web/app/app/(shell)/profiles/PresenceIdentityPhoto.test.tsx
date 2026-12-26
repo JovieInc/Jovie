@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { PresenceIdentityPhoto } from './PresenceIdentityPhoto';
 
@@ -8,7 +8,7 @@ describe('PresenceIdentityPhoto', () => {
     kind => {
       const { container } = render(
         <PresenceIdentityPhoto
-          artistName='Tim White'
+          artistName='Vale Orchard'
           subject={{
             kind,
             platform: 'shazam',
@@ -86,11 +86,11 @@ describe('PresenceIdentityPhoto', () => {
     );
   });
 
-  it('keeps a verified portrait on the compact row', () => {
+  it('restores the service mark when a compact portrait fails', () => {
     const { getByTestId, queryByTestId } = render(
       <PresenceIdentityPhoto
         size='sm'
-        artistName='Tim White'
+        artistName='Vale Orchard'
         subject={{
           kind: 'dsp',
           platform: 'spotify',
@@ -114,6 +114,12 @@ describe('PresenceIdentityPhoto', () => {
       'profile'
     );
     expect(queryByTestId('presence-identity-platform-mark')).toBeNull();
+    const frame = getByTestId('presence-identity-photo');
+    const image = frame.querySelector('img');
+    if (!image) throw new Error('Missing portrait');
+    fireEvent.error(image);
+    expect(getByTestId('presence-identity-platform-mark')).toBeVisible();
+    expect(frame).toHaveAttribute('data-photo-kind', 'missing');
   });
   it.each([
     ['website', 'example', /lucide/],

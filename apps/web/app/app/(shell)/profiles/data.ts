@@ -18,12 +18,16 @@ import {
   profileSurfaceSources,
   profileSurfaces,
 } from '@/lib/db/schema/profile-surfaces';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
+import {
+  creatorAvatarCandidates,
+  creatorProfiles,
+} from '@/lib/db/schema/profiles';
 import { getDspDisplayName } from '@/lib/dsp-registry';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { publicEnv } from '@/lib/env-public';
 import { resolveProfileSearchMarket } from '@/lib/profile-search/market';
 import {
+  canonicalizeSurfaceUrl,
   type ProfileQualificationStatus,
   type ProfileSurfaceKind,
   redactLockedRank,
@@ -300,23 +304,45 @@ export async function loadProfilesWorkspaceData(input: {
       .filter(row => row.sourceType === 'social_link')
       .map(row => row.surfaceId)
   );
-  const dspMatches = await db
-    .select({
-      providerId: dspArtistMatches.providerId,
-      externalArtistId: dspArtistMatches.externalArtistId,
-      externalArtistUrl: dspArtistMatches.externalArtistUrl,
-      externalArtistName: dspArtistMatches.externalArtistName,
-      externalArtistImageUrl: dspArtistMatches.externalArtistImageUrl,
-      matchSource: dspArtistMatches.matchSource,
-      updatedAt: dspArtistMatches.updatedAt,
-    })
-    .from(dspArtistMatches)
-    .where(
-      and(
-        eq(dspArtistMatches.creatorProfileId, input.profileId),
-        inArray(dspArtistMatches.status, ['confirmed', 'auto_confirmed'])
-      )
-    );
+  const [avatars, dspMatches] = await Promise.all([
+    db
+      .select({
+        sourceUrl: creatorAvatarCandidates.sourceUrl,
+        sourcePlatform: creatorAvatarCandidates.sourcePlatform,
+        avatarUrl: creatorAvatarCandidates.avatarUrl,
+        updatedAt: creatorAvatarCandidates.updatedAt,
+      })
+      .from(creatorAvatarCandidates)
+      .where(eq(creatorAvatarCandidates.creatorProfileId, input.profileId))
+      .orderBy(desc(creatorAvatarCandidates.updatedAt)),
+    db
+      .select({
+        providerId: dspArtistMatches.providerId,
+        externalArtistId: dspArtistMatches.externalArtistId,
+        externalArtistUrl: dspArtistMatches.externalArtistUrl,
+        externalArtistName: dspArtistMatches.externalArtistName,
+        externalArtistImageUrl: dspArtistMatches.externalArtistImageUrl,
+        matchSource: dspArtistMatches.matchSource,
+        updatedAt: dspArtistMatches.updatedAt,
+      })
+      .from(dspArtistMatches)
+      .where(
+        and(
+          eq(dspArtistMatches.creatorProfileId, input.profileId),
+          inArray(dspArtistMatches.status, ['confirmed', 'auto_confirmed'])
+        )
+      ),
+  ]);
+  // Enrichment and ingestion retain portraits separately from reconciled surfaces.
+  // Never borrow the artist's primary photo or a different account on the service.
+  const portraits = new Map<string, (typeof avatars)[number]>();
+  for (const avatar of avatars) {
+    if (!avatar.sourceUrl) continue;
+    const source = canonicalizeSurfaceUrl(avatar.sourceUrl);
+    if (!source) continue;
+    const key = avatar.sourcePlatform + ':' + source.url;
+    if (!portraits.has(key)) portraits.set(key, avatar);
+  }
   const surfaceRows: ProfileWorkspaceSurfaceRow[] = surfaces.map(surface => {
     const rank = rankFor(surface.id, latestRun?.id);
     const preference = preferenceBySurface.get(surface.id);
@@ -336,6 +362,9 @@ export async function loadProfilesWorkspaceData(input: {
       surface.lastObservedAt?.toISOString() ??
       dspMatch?.updatedAt?.toISOString() ??
       null;
+    const portrait = portraits.get(
+      surface.platform + ':' + surface.normalizedUrl
+    );
     const trackedUrl =
       surface.kind === 'social' &&
       socialSourceIds.has(surface.id) &&
@@ -395,6 +424,7 @@ export async function loadProfilesWorkspaceData(input: {
         connectorMatchSource: dspMatch?.matchSource ?? null,
         metadata: surface.metadata,
         observedAt,
+        portrait,
       }),
     };
   });

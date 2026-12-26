@@ -10,8 +10,12 @@ import {
   ProfilesWorkspace,
 } from '@/app/app/(shell)/profiles/ProfilesWorkspace';
 import { data } from '@/app/app/(shell)/profiles/profiles-workspace-fixtures';
+import { AppShellRightRail } from '@/components/shell/AppShellRightRail';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
-import { RightPanelProvider } from '@/contexts/RightPanelContext';
+import {
+  RightPanelProvider,
+  useRightPanel,
+} from '@/contexts/RightPanelContext';
 
 type SurfaceRow = Extract<
   ProfilesWorkspaceData['rows'][number],
@@ -29,7 +33,7 @@ function row(platform: string, overrides: Partial<SurfaceRow> = {}) {
     id: `fixture-${platform}`,
     platform,
     kind: 'dsp',
-    label: data.artist.name,
+    label: 'Vale Orchard',
     handle: null,
     url: `https://example.invalid/${platform}/12345`,
     monitoringState: 'active',
@@ -45,6 +49,12 @@ function row(platform: string, overrides: Partial<SurfaceRow> = {}) {
  */
 export const PRESENCE_CONNECTIONS_FIXTURE_DATA: ProfilesWorkspaceData = {
   ...data,
+  artist: {
+    name: 'Vale Orchard',
+    username: 'vale-orchard-example',
+    avatarUrl: null,
+    isPublic: true,
+  },
   rows: [
     row('beatport'),
     row('genius', {
@@ -53,7 +63,7 @@ export const PRESENCE_CONNECTIONS_FIXTURE_DATA: ProfilesWorkspaceData = {
       monitoringState: 'locked',
     }),
     row('amazon'),
-    row('audius', { handle: 'timwhite' }),
+    row('audius', { handle: 'vale-orchard-example' }),
     row('boomplay', { monitoringState: 'locked' }),
     row('gaana'),
     row('joox', { monitoringState: 'locked' }),
@@ -73,6 +83,11 @@ const FIXTURE_SCOPE = {
   workspaceId: 'fixture-workspace',
   target: 'creator',
 } as const;
+
+function FixturePanel() {
+  const panel = useRightPanel();
+  return panel ? <AppShellRightRail>{panel}</AppShellRightRail> : null;
+}
 
 export function PresenceProfilesRenderFixture() {
   // Seeded and never stale, so the capture makes no request (the real route
@@ -99,10 +114,13 @@ export function PresenceProfilesRenderFixture() {
         <HeaderActionsProvider>
           <RightPanelProvider>
             <TooltipProvider>
-              <ProfilesWorkspace
-                scope={FIXTURE_SCOPE}
-                data={PRESENCE_CONNECTIONS_FIXTURE_DATA}
-              />
+              <div className='relative flex h-screen min-w-0 overflow-hidden'>
+                <ProfilesWorkspace
+                  scope={FIXTURE_SCOPE}
+                  data={PRESENCE_CONNECTIONS_FIXTURE_DATA}
+                />
+                <FixturePanel />
+              </div>
             </TooltipProvider>
           </RightPanelProvider>
         </HeaderActionsProvider>

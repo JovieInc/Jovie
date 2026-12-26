@@ -212,13 +212,9 @@ describe('ProfilesWorkspace platform labels and handles', () => {
     ).toHaveLength(10);
     // No generic link glyph anywhere in the list.
     expect(container.innerHTML).not.toContain('M13.828 10.172');
-    // Unbranded services get their initial instead.
-    const monograms = screen
-      .getAllByTestId('presence-platform-monogram')
-      .map(node => node.textContent);
-    expect(monograms).toEqual(
-      expect.arrayContaining(['A', 'G', 'J', 'F', 'Y', 'Q'])
-    );
+    expect(
+      screen.queryByTestId('presence-platform-monogram')
+    ).not.toBeInTheDocument();
   });
 
   it('hides the rank columns while every row is a dash, and shows them once a rank exists', () => {

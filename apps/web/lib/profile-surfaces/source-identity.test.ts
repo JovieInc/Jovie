@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   spotify: vi.fn(),
@@ -7,6 +7,11 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
   available: vi.fn(() => true),
   images: vi.fn(() => ({ large: 'https://i.scdn.co/image/source.jpg' })),
+}));
+vi.mock('@/lib/ingestion/strategies/soundcloud/config', () => ({
+  SOUNDCLOUD_CLIENT_ID: 'fixture',
+  SOUNDCLOUD_API_BASE: 'https://api-v2.soundcloud.com',
+  SOUNDCLOUD_FETCH_CONFIG: { timeoutMs: 4000, userAgent: 'fixture' },
 }));
 vi.mock('@/lib/dsp-enrichment/providers', () => ({
   getSpotifyArtistProfile: mocks.spotify,
@@ -27,16 +32,21 @@ vi.mock('@/lib/ingestion/strategies/base', async importOriginal => ({
 import { readSourceIdentity } from './source-identity';
 
 describe('readSourceIdentity', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
     mocks.available.mockReturnValue(true);
     mocks.images.mockReturnValue({
       large: 'https://i.scdn.co/image/source.jpg',
     });
   });
   it.each([
-    'https://instagram.com/tim',
-    'https://tiktok.com/@tim',
+    'https://instagram.com/vale.example',
+    'https://tiktok.com/@vale.example',
     'https://127.0.0.1/admin',
     'https://unlisted.example/profile',
     'http://tidal.com/artist/1',
@@ -69,9 +79,23 @@ describe('readSourceIdentity', () => {
     });
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
+  it('reads an exact SoundCloud user avatar before HTML', async () => {
+    const avatar = 'https://i1.sndcdn.com/avatars-vale-large.jpg';
+    vi.mocked(globalThis.fetch).mockResolvedValue(
+      Response.json({
+        kind: 'user',
+        permalink: 'vale-example',
+        avatar_url: avatar,
+      })
+    );
+    expect(
+      (await readSourceIdentity('https://soundcloud.com/vale-example')).photo
+    ).toMatchObject({ kind: 'profile', url: avatar });
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
   it.each([
-    ['https://music.apple.com/us/artist/tim/123', 'apple'],
-    ['https://music.apple.com/ca/artist/tim/123', 'apple'],
+    ['https://music.apple.com/us/artist/vale-example/123', 'apple'],
+    ['https://music.apple.com/ca/artist/vale-example/123', 'apple'],
     ['https://www.deezer.com/en/artist/123', 'deezer'],
   ])('uses the exact provider source %s', async (url, provider) => {
     mocks.apple.mockResolvedValue({
@@ -86,6 +110,46 @@ describe('readSourceIdentity', () => {
     } else {
       expect(mocks.deezer).toHaveBeenCalledWith('123');
     }
+  });
+  it.each([
+    'https://music.apple.com/artist/123',
+    'https://music.apple.com/gb/artist/123',
+  ])('reads slugless Apple artist %s', async url => {
+    mocks.apple.mockResolvedValue({
+      attributes: { name: 'Vale Orchard', artwork: {} },
+    });
+    expect((await readSourceIdentity(url)).photo.kind).toBe('profile');
+    expect(mocks.apple).toHaveBeenCalledWith('123', {
+      storefront: url.includes('/gb/') ? 'gb' : undefined,
+    });
+  });
+
+  it.each([
+    'https://youtube.com/@vale-example',
+    'https://music.youtube.com/channel/UCabcdefghijklmnopqrstuv',
+  ])('uses channel snippet photos without social HTML for %s', async url => {
+    const image = 'https://yt3.ggpht.com/example';
+    vi.stubEnv('YOUTUBE_DATA_API_KEY', 'fixture');
+    vi.mocked(globalThis.fetch).mockResolvedValue(
+      Response.json({
+        items: [
+          {
+            id: 'UCabcdefghijklmnopqrstuv',
+            snippet: {
+              title: 'Vale Orchard',
+              thumbnails: { high: { url: image } },
+            },
+            contentDetails: { relatedPlaylists: { uploads: 'example' } },
+          },
+        ],
+      })
+    );
+    expect((await readSourceIdentity(url)).photo).toMatchObject({
+      url: image,
+      kind: 'profile',
+      verified: false,
+    });
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
   it('does not report empty public-page metadata as available', async () => {
     mocks.fetch.mockResolvedValue({ html: '<html><body></body></html>' });
@@ -139,13 +203,13 @@ describe('readSourceIdentity', () => {
   );
   it('keeps square OG profile artwork generic and bounded', async () => {
     mocks.fetch.mockResolvedValue({
-      html: '<meta property="og:type" content="profile"><meta property="og:title" content="Tim White"><meta property="og:image" content="https://resources.tidal.com/artwork.jpg">',
+      html: '<meta property="og:type" content="profile"><meta property="og:title" content="Vale Orchard"><meta property="og:image" content="https://resources.tidal.com/artwork.jpg">',
     });
     const result = await readSourceIdentity('https://tidal.com/artist/123');
     expect(result).toMatchObject({
       status: 'available',
       displayName: null,
-      pageTitle: 'Tim White',
+      pageTitle: 'Vale Orchard',
       photo: { kind: 'generic', verified: false },
     });
     expect(mocks.fetch.mock.calls[0][1]).toMatchObject({
@@ -154,7 +218,7 @@ describe('readSourceIdentity', () => {
     });
   });
   it.each([
-    'https://youtube.com/@actual',
+    'https://youtube.com/watch?v=example',
     'https://www.youtube.com/channel/UCactual',
     'https://music.youtube.com/channel/UCactual',
     'https://beacons.ai/actual',

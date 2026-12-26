@@ -1,6 +1,7 @@
 'use client';
 
 import { BookOpen, Globe2 } from 'lucide-react';
+import { useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import {
   getPlatformIconMetadata,
@@ -107,6 +108,12 @@ function CompactPlatformGlyph({
     return <BookOpen className='h-3 w-3' aria-hidden />;
   if (subject.kind === 'website')
     return <Globe2 className='h-3 w-3' aria-hidden />;
+  // Leave the reserved slot empty for services without a published mark.
+  if (
+    !shouldUseSocialIconRowMark(subject.platform) &&
+    !getPlatformIconMetadata(subject.platform)
+  )
+    return null;
   return (
     <PresencePlatformGlyph
       platform={subject.platform}
@@ -123,7 +130,12 @@ export function PresenceIdentityPhoto({
   showSource = false,
   className,
 }: PresenceIdentityPhotoProps) {
-  const photo = getPresenceIdentityPhoto(subject);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const source = getPresenceIdentityPhoto(subject);
+  const photo =
+    size === 'sm' && source.url && source.url === failedUrl
+      ? { ...source, kind: 'missing' as const, url: null, verified: false }
+      : source;
   const entityName = getPresenceEntityName(subject, artistName);
   const platformLabel = getPresencePlatformLabel(subject);
   const alt = identityPhotoAlt(
@@ -144,6 +156,9 @@ export function PresenceIdentityPhoto({
       role='img'
       aria-label={alt}
       className={cn('relative inline-flex shrink-0', className)}
+      onErrorCapture={
+        size === 'sm' ? () => setFailedUrl(source.url) : undefined
+      }
       data-testid='presence-identity-photo'
       data-photo-kind={photo.kind}
       data-photo-source={photo.source}

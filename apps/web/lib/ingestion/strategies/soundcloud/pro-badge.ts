@@ -30,6 +30,9 @@ interface SoundCloudBadges {
 }
 
 interface SoundCloudApiUser {
+  kind?: string;
+  permalink?: string;
+  avatar_url?: string;
   badges?: SoundCloudBadges;
   creator_subscription?: {
     product?: {
@@ -152,10 +155,26 @@ export function normalizeSoundCloudSlug(input: string): string {
 export async function fetchAndDetectSoundCloudPro(
   slug: string
 ): Promise<SoundCloudProResult> {
+  return detectSoundCloudProFromApiData(await fetchSoundCloudUser(slug));
+}
+
+export async function fetchSoundCloudAvatar(
+  slug: string
+): Promise<string | null> {
+  if (!SOUNDCLOUD_CLIENT_ID) return null;
+  const user = await fetchSoundCloudUser(slug);
+  return user?.kind === 'user' && user.permalink === slug
+    ? (user.avatar_url ?? null)
+    : null;
+}
+
+async function fetchSoundCloudUser(
+  slug: string
+): Promise<SoundCloudApiUser | null> {
   const normalizedSlug = normalizeSoundCloudSlug(slug);
   if (!normalizedSlug || normalizedSlug.includes('/')) {
     // Invalid slug (empty or contains path segments)
-    return { isPro: null, tier: null, productId: null };
+    return null;
   }
 
   const url = `${SOUNDCLOUD_API_BASE}/resolve?url=https://soundcloud.com/${encodeURIComponent(normalizedSlug)}&client_id=${SOUNDCLOUD_CLIENT_ID}`;
@@ -170,13 +189,13 @@ export async function fetchAndDetectSoundCloudPro(
     });
 
     if (!response.ok) {
-      return { isPro: null, tier: null, productId: null };
+      return null;
     }
 
     const data = (await response.json()) as SoundCloudApiUser;
-    return detectSoundCloudProFromApiData(data);
+    return data;
   } catch {
     // Network error, timeout, parse error
-    return { isPro: null, tier: null, productId: null };
+    return null;
   }
 }

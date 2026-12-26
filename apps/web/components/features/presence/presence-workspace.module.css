@@ -150,3 +150,16 @@
     display: none;
   }
 }
+
+/* Keep the trigger in the tab order and reserve its slot beside Edit. */
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  :global(.group\/connection-row):not(
+      :hover,
+      :focus-within,
+      [aria-selected="true"]
+    )
+    .rowMenu:not([aria-expanded="true"], [data-state="open"]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}

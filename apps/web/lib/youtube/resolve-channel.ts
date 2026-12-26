@@ -23,6 +23,7 @@ export interface YouTubeResolvedChannel {
   readonly channelId: string;
   readonly title: string;
   readonly handle: string | null;
+  readonly avatarUrl?: string;
   readonly uploadsPlaylistId: string;
 }
 
@@ -120,6 +121,7 @@ interface ChannelsListResponse {
     readonly snippet?: {
       readonly title?: string;
       readonly customUrl?: string;
+      readonly thumbnails?: ThumbnailSet;
     };
     readonly contentDetails?: {
       readonly relatedPlaylists?: { readonly uploads?: string };
@@ -207,6 +209,7 @@ export async function resolveYouTubeChannel(
     title: item.snippet?.title ?? item.id,
     handle: customUrl ? customUrl.replace(/^@/, '') : null,
     uploadsPlaylistId: uploads,
+    avatarUrl: bestThumbnail(item.snippet?.thumbnails),
   };
 }
 

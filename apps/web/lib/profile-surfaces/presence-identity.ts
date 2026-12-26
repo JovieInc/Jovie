@@ -1,5 +1,6 @@
 import { isPresenceObservationStale } from '@/components/features/presence/evidence';
 import { getDspArtistImageUrl } from '@/lib/dsp-enrichment/artist-image';
+import { isAllowedAvatarHostname } from '@/lib/images/avatar-hosts';
 import {
   isGeneratedArtistTitle,
   isPlatformRestatingLabel,
@@ -88,7 +89,7 @@ function pickHttpsUrl(value: unknown): string | null {
   if (!trimmed) return null;
   try {
     const url = new URL(trimmed);
-    if (url.protocol !== 'https:') return null;
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
     return url.toString();
   } catch {
     return null;
@@ -119,6 +120,7 @@ export function identityPhotoFreshness(
 export function resolveIdentityPhoto(input: {
   readonly kind: string;
   readonly artistAvatarUrl?: string | null;
+  readonly portrait?: { avatarUrl: string; updatedAt: Date };
   readonly connectorImageUrl?: string | null;
   readonly connectorMatchSource?: string | null;
   readonly metadata?: Record<string, unknown> | null;
@@ -175,6 +177,25 @@ export function resolveIdentityPhoto(input: {
       kind: 'profile',
       observedAt,
       freshness,
+      verified: false,
+    };
+  }
+
+  const portrait = input.portrait;
+  const candidate = pickHttpsUrl(portrait?.avatarUrl);
+  if (
+    portrait &&
+    candidate &&
+    candidate !== referenceUrl &&
+    isAllowedAvatarHostname(new URL(candidate).hostname)
+  ) {
+    const captured = portrait.updatedAt.toISOString();
+    return {
+      url: candidate,
+      source: 'public_metadata',
+      kind: 'profile',
+      observedAt: captured,
+      freshness: identityPhotoFreshness(captured, now),
       verified: false,
     };
   }

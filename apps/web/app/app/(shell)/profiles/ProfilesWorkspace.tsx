@@ -412,7 +412,7 @@ function ConnectionRail({
           <EntityHeader
             layout='grid'
             thumbnail={
-              row.rowType === 'connector' ? (
+              row.rowType === 'connector' || !identityPhoto?.url ? (
                 <EntityHeaderThumbnail
                   variant='connection'
                   name={entityName}
@@ -1502,7 +1502,7 @@ function ProfilesWorkspaceContent({
     () => [
       columnHelper.accessor('label', {
         header: 'Profile',
-        size: 200,
+        // Leave the first header unsized so only Profile absorbs rail motion.
         minSize: 140,
         meta: { className: cn('px-3', styles.identityNameColumn) },
         cell: context => {
@@ -1564,7 +1564,7 @@ function ProfilesWorkspaceContent({
         {
           id: 'status',
           header: 'Status',
-          size: 120,
+          size: 168,
           meta: {
             className: cn('px-3', styles.statusColumn),
             cellContentClassName: '[&>span]:min-h-0 [&>span>span]:truncate',
@@ -1580,7 +1580,7 @@ function ProfilesWorkspaceContent({
       columnHelper.display({
         id: 'rank',
         header: 'Search Rank',
-        size: 72,
+        size: 112,
         meta: {
           className: cn(
             'max-lg:hidden',
@@ -1593,7 +1593,7 @@ function ProfilesWorkspaceContent({
       columnHelper.display({
         id: 'change',
         header: 'Change',
-        size: 78,
+        size: 88,
         meta: {
           className: cn(
             'max-xl:hidden',
@@ -1673,6 +1673,7 @@ function ProfilesWorkspaceContent({
               ) : null}
               <TableActionMenu items={actionItems} align='end' trigger='custom'>
                 <TableRowOverflowTrigger
+                  className={styles.rowMenu}
                   ref={node => registerRemovalTrigger(row.id, node)}
                   ariaLabel={`Actions for ${row.label}`}
                 />

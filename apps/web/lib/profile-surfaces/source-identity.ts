@@ -16,6 +16,11 @@ import {
   extractMetaContent,
   fetchDocument,
 } from '@/lib/ingestion/strategies/base';
+import { fetchSoundCloudAvatar } from '@/lib/ingestion/strategies/soundcloud/pro-badge';
+import {
+  parseYouTubeChannelInput,
+  resolveYouTubeChannel,
+} from '@/lib/youtube/resolve-channel';
 import {
   MISSING_IDENTITY_PHOTO,
   type SourceIdentity,
@@ -112,21 +117,47 @@ export async function readSourceIdentity(
   } catch {
     return unavailable;
   }
-  if (
-    url.protocol !== 'https:' ||
-    url.username ||
-    url.password ||
-    url.port ||
-    isCoreSocialHtmlHost(url.hostname) ||
-    !PUBLIC_PAGE_HOSTS.has(url.hostname)
-  ) {
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) {
     return { ...unavailable, status: 'unsupported' };
   }
   const observedAt = new Date().toISOString();
   let displayName: string | null = null;
   let imageUrl: string | null = null;
   try {
-    if (url.hostname === 'open.spotify.com' && isSpotifyAvailable()) {
+    // Only use channels.list for channel links. Never fall through to social HTML.
+    const youtube = [
+      'youtube.com',
+      'www.youtube.com',
+      'm.youtube.com',
+      'music.youtube.com',
+    ].includes(url.hostname);
+    if (youtube) {
+      const ref = /^\/(?:@[^/]+|channel\/[^/]+|user\/[^/]+)\/?$/.test(
+        url.pathname
+      )
+        ? parseYouTubeChannelInput('https://youtube.com' + url.pathname)
+        : null;
+      if (!ref) return { ...unavailable, status: 'unsupported' };
+      const channel = await resolveYouTubeChannel(ref);
+      if (!channel || (ref.kind === 'id' && channel.channelId !== ref.value))
+        return unavailable;
+      displayName = channel.title;
+      imageUrl = httpsImage(channel.avatarUrl);
+    } else if (
+      isCoreSocialHtmlHost(url.hostname) ||
+      !PUBLIC_PAGE_HOSTS.has(url.hostname)
+    ) {
+      return { ...unavailable, status: 'unsupported' };
+    } else if (
+      url.hostname === 'soundcloud.com' ||
+      url.hostname === 'www.soundcloud.com'
+    ) {
+      const slug = /^\/([\w-]+)\/?$/.exec(url.pathname)?.[1];
+      if (slug) {
+        const avatar = httpsImage(await fetchSoundCloudAvatar(slug));
+        if (avatar && isSourceAvatar(url, avatar)) imageUrl = avatar;
+      }
+    } else if (url.hostname === 'open.spotify.com' && isSpotifyAvailable()) {
       const id = /^\/artist\/([a-zA-Z0-9]+)\/?$/.exec(url.pathname)?.[1];
       if (id) {
         const artist = await getSpotifyArtistProfile(id);
@@ -137,12 +168,12 @@ export async function readSourceIdentity(
         }
       }
     } else if (url.hostname === 'music.apple.com' && isAppleMusicAvailable()) {
-      const match = /^\/([a-z]{2})\/artist\/[^/]+\/(\d+)\/?$/.exec(
+      const match = /^\/(?:([a-z]{2})\/)?artist\/(?:[^/]+\/)?(\d+)\/?$/.exec(
         url.pathname
       );
       const id = match?.[2];
       const storefront = match?.[1];
-      if (id && storefront) {
+      if (id) {
         const artist = await getAppleMusicArtist(id, { storefront });
         if (artist) {
           displayName = artist.attributes.name;
@@ -181,6 +212,7 @@ export async function readSourceIdentity(
           : MISSING_IDENTITY_PHOTO,
       };
     }
+    if (youtube) return unavailable;
     const { html } = await fetchDocument(url.toString(), {
       timeoutMs: 4000,
       maxRetries: 0,

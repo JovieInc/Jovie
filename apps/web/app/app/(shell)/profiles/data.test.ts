@@ -34,6 +34,7 @@ vi.mock('@/lib/env-public', () => ({
 
 import { loadProfilesWorkspaceData } from './data';
 
+const avatars: Record<string, unknown>[] = [];
 const artistUrl = 'https://play.anghami.com/artist/1754494';
 const reference = 'https://is1-ssl.mzstatic.com/image/reference.jpg';
 const sourcePhoto = 'https://artwork.anghcdn.co/profile-observation.jpg';
@@ -46,7 +47,7 @@ const surface = {
   url: artistUrl,
   canonicalUrl: artistUrl,
   normalizedUrl: artistUrl,
-  displayName: 'Tim White',
+  displayName: 'Vale Orchard',
   handle: null,
   qualificationStatus: 'qualified',
   isOfficial: true,
@@ -60,6 +61,7 @@ const surface = {
 describe('profile workspace DSP portrait provenance', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    avatars.length = 0;
     matchRows.splice(0, matchRows.length);
     sourceRows.splice(0, sourceRows.length);
     removalLinksMock.mockResolvedValue([]);
@@ -74,19 +76,21 @@ describe('profile workspace DSP portrait provenance', () => {
                 fields && 'location' in fields
                   ? { displayName: null, location: null }
                   : {
-                      username: 'tim',
-                      displayName: 'Tim White',
-                      avatarUrl: 'https://cdn.jov.ie/tim.jpg',
+                      username: 'vale-example',
+                      displayName: 'Vale Orchard',
+                      avatarUrl: 'https://cdn.jov.ie/vale-example.jpg',
                       isPublic: true,
                     },
               ]
-            : name === 'profile_surfaces'
-              ? surfaceRows
-              : name === 'dsp_artist_matches'
-                ? matchRows
-                : name === 'profile_surface_sources'
-                  ? sourceRows
-                  : [];
+            : name === 'creator_avatar_candidates'
+              ? avatars
+              : name === 'profile_surfaces'
+                ? surfaceRows
+                : name === 'dsp_artist_matches'
+                  ? matchRows
+                  : name === 'profile_surface_sources'
+                    ? sourceRows
+                    : [];
         // Return only selected columns, so missing provenance in SELECT fails.
         const projected = fields
           ? rows.map(row =>
@@ -108,6 +112,62 @@ describe('profile workspace DSP portrait provenance', () => {
       },
     }));
   });
+
+  it.each([
+    ['spotify', 'open.spotify.com/artist/vale', 'i.scdn.co'],
+    [
+      'apple_music',
+      'music.apple.com/us/artist/vale/123',
+      'is1-ssl.mzstatic.com',
+    ],
+    ['deezer', 'deezer.com/artist/123', 'cdn-images.dzcdn.net'],
+    ['instagram', 'instagram.com/vale.example', 'scontent.cdninstagram.com'],
+    ['tiktok', 'tiktok.com/@vale.example', 'p16.tiktokcdn.com'],
+    ['youtube', 'youtube.com/@vale.example', 'yt3.ggpht.com'],
+    ['twitter', 'x.com/vale-example', 'pbs.twimg.com'],
+    ['linktree', 'linktr.ee/vale-example', 'ugc.linktr.ee'],
+  ])(
+    'reads only the exact stored %s account portrait',
+    async (platform, path, host) => {
+      const url = 'https://' + path;
+      const avatarUrl = 'https://' + host + '/example.jpg';
+      surfaceRows[0] = {
+        ...surface,
+        platform,
+        url,
+        normalizedUrl: url,
+        canonicalUrl: url,
+      };
+      const updatedAt = new Date('2026-09-01T00:00:00Z');
+      const candidate = {
+        sourcePlatform: platform,
+        sourceUrl: url + '/',
+        avatarUrl,
+        updatedAt,
+      };
+      avatars.push(
+        {
+          ...candidate,
+          sourceUrl: url + '-other',
+          avatarUrl: 'https://example.invalid/wrong',
+        },
+        candidate
+      );
+      const data = await loadProfilesWorkspaceData({
+        clerkUserId: 'owner',
+        databaseUserId: 'owner',
+        profileId: 'profile',
+      });
+      expect(data.rows[0]).toMatchObject({
+        identityPhoto: {
+          kind: 'profile',
+          url: avatarUrl,
+          verified: false,
+          observedAt: updatedAt.toISOString(),
+        },
+      });
+    }
+  );
 
   it('uses an exact DSP name/photo and never assigns it to another artist on the same platform', async () => {
     surfaceRows.splice(
@@ -198,7 +258,7 @@ describe('profile workspace DSP portrait provenance', () => {
         providerId: 'anghami',
         externalArtistId: '1754494',
         externalArtistUrl: artistUrl,
-        externalArtistName: 'Tim White',
+        externalArtistName: 'Vale Orchard',
         externalArtistImageUrl: image,
         matchSource,
         updatedAt: new Date('2026-04-12T02:06:27.166Z'),

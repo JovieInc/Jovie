@@ -24,7 +24,7 @@ describe('Presence render fixture (JOV-7140)', () => {
     expect(screen.queryByText('Limit Reached')).not.toBeInTheDocument();
     expect(screen.queryByText(/@artist/)).not.toBeInTheDocument();
     expect(
-      screen.getAllByText('Tim White', { selector: 'div.truncate.text-sm' })
+      screen.getAllByText('Vale Orchard', { selector: 'div.truncate.text-sm' })
     ).toHaveLength(12);
     expect(container.innerHTML).not.toContain('M13.828 10.172');
     // The capture runs signed out: any request would fail it with a 401.

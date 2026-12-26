@@ -16,6 +16,20 @@ import {
 const now = new Date('2026-09-16T12:00:00.000Z');
 
 describe('presence identity', () => {
+  it.each([
+    'https://untrusted.invalid/image.jpg',
+    'http://i.scdn.co/image/example',
+    'https://i.scdn.co/image/reference',
+  ])('rejects an unsafe or shared candidate %s', avatarUrl => {
+    expect(
+      resolveIdentityPhoto({
+        kind: 'dsp',
+        portrait: { avatarUrl, updatedAt: now },
+        connectorImageUrl: 'https://i.scdn.co/image/reference',
+        connectorMatchSource: 'musicfetch',
+      }).kind
+    ).toBe('missing');
+  });
   it('does not certify a cached connector image without image observation evidence', () => {
     const photo = resolveIdentityPhoto({
       kind: 'dsp',
