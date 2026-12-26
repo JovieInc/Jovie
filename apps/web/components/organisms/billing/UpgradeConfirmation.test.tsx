@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { CHECKOUT_RECOVERY_COPY } from '@/app/billing/success/checkout-success-state';
+import { evaluateActivationSurface } from '@/lib/canaries/m2-revenue-path';
 import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { UpgradeConfirmation } from './UpgradeConfirmation';
@@ -18,6 +21,24 @@ vi.mock('next/link', () => ({
 const PREVIEW = <figure data-testid='preview'>Page</figure>;
 
 describe('UpgradeConfirmation', () => {
+  it('matches the unconfirmed marker in the actual React server HTML', () => {
+    const successBody = renderToString(
+      <UpgradeConfirmation
+        kind='recovery'
+        title={CHECKOUT_RECOVERY_COPY.title}
+        subtitle={CHECKOUT_RECOVERY_COPY.subtitle}
+      />
+    );
+    expect(successBody).toContain('couldn&#x27;t');
+    const result = evaluateActivationSurface({
+      successBody,
+      successStatus: 200,
+      sessionStatus: 401,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.evidence).toContain(CHECKOUT_RECOVERY_COPY.subtitle);
+  });
+
   it('gives a signed-out buyer just one way back to the receipt', () => {
     const href = '/signin?redirect_url=%2Fbilling%2Fsuccess';
     render(
@@ -127,11 +148,17 @@ describe('UpgradeConfirmation', () => {
         kind='recovery'
         title="We couldn't check your payment yet"
         subtitle='We could not confirm this checkout.'
+        secondary={{ label: 'Open Jovie', href: '/app' }}
         onCheckAgain={onCheckAgain}
       />
     );
     const check = screen.getByTestId('checkout-check-again');
-    expect(check).toHaveAccessibleName('Try Again');
+    expect(check).toHaveAccessibleName('Check Again');
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
+    expect(screen.queryByText('Try Again')).not.toBeInTheDocument();
     expect(check.tagName).toBe('BUTTON');
     expect(screen.queryByTestId('checkout-resume-open-session')).toBeNull();
     await userEvent.click(check);

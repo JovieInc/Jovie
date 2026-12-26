@@ -98,7 +98,8 @@ describe('M2 revenue-path canary contract', () => {
     expect(M2_ACTIVATION_MARKERS).toEqual(
       expect.arrayContaining([
         ARTIST_VISIBILITY_ACTIVATION_COPY.status,
-        CHECKOUT_RECOVERY_COPY.title,
+        CHECKOUT_RECOVERY_COPY.subtitle,
+        'Checkout not confirmed',
         CHECKOUT_PENDING_COPY.title,
       ])
     );

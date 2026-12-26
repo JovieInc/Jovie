@@ -195,6 +195,7 @@ export function CheckoutSuccessClient({
     sessionStatus,
   });
 
+  const openJovie = { href: APP_ROUTES.DASHBOARD, label: 'Open Jovie' };
   const actions =
     view.kind === 'success'
       ? resolvePaidSuccessActions({
@@ -205,13 +206,10 @@ export function CheckoutSuccessClient({
           returnChatHref: receipt.returnChatHref,
           nextStep,
         })
-      : view.kind === 'recovery' &&
-          view.reason !== 'not_entitled' &&
-          sessionStatus !== 'open'
-        ? {
-            primary: { href: APP_ROUTES.DASHBOARD, label: 'Open Jovie' },
-            secondary: null,
-          }
+      : view.kind === 'recovery' && sessionStatus !== 'open'
+        ? view.reason !== 'activating'
+          ? { primary: null, secondary: openJovie }
+          : { primary: openJovie, secondary: null }
         : null;
 
   return (

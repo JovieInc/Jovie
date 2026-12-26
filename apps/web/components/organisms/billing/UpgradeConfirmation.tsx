@@ -94,7 +94,7 @@ export function UpgradeConfirmation({
                 data-testid='checkout-check-again'
                 onClick={onCheckAgain}
               >
-                Try Again
+                Check Again
               </Button>
             ) : null}
           </div>
@@ -108,15 +108,19 @@ export function UpgradeConfirmation({
                 label='Try Again'
               />
             ) : null}
-            {onCheckAgain && !openCheckoutUrl ? (
+            {!openCheckoutUrl ? (
               <PrimaryAction
-                onClick={onCheckAgain}
+                href={onCheckAgain ? undefined : APP_ROUTES.BILLING}
+                onClick={onCheckAgain ?? undefined}
                 testId='checkout-check-again'
-                label='Try Again'
+                label='Check Again'
               />
             ) : null}
-            <Link href={APP_ROUTES.SUPPORT} className={SECONDARY_LINK_CLASS}>
-              Contact Support
+            <Link
+              href={secondary?.href ?? APP_ROUTES.SUPPORT}
+              className={SECONDARY_LINK_CLASS}
+            >
+              {secondary?.label ?? 'Contact Support'}
             </Link>
           </div>
         ) : null}

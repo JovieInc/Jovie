@@ -155,6 +155,14 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
   it('does not declare paid success from billing data when the checkout session is missing', () => {
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
+    expect(screen.getByRole('link', { name: 'Check Again' })).toHaveAttribute(
+      'href',
+      '/billing'
+    );
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
     expect(
       screen.getByRole('heading', {
         name: "We couldn't check your payment yet",
