@@ -9,6 +9,12 @@ enum LaunchFixtures {
   static let noCatalogArgument = "-ui-testing-library-no-catalog"
 
   static func audience(for launchMode: LaunchMode) -> AudienceHighlightsLoadState {
+    if launchMode == .uiTestingAudience && ProcessInfo.processInfo.arguments.contains("-empty-audience") {
+      return .loaded(.init(
+        rangeLabel: "Last 7 days", heroLabel: "Profile views", heroValue: 0, heroDeltaLabel: nil,
+        statTiles: [.init(label: "Unique fans", value: 0, hint: nil)], chatPrompt: "Grow my audience"
+      ))
+    }
     switch launchMode {
     case .uiTestingAudience,
          .uiTestingReady,
@@ -38,11 +44,26 @@ enum LaunchFixtures {
   }
 
   static func calendar(for launchMode: LaunchMode) -> MobileActionLoopCalendarResponse? {
-    usesActionLoops(for: launchMode) ? .preview : nil
+    guard usesActionLoops(for: launchMode) else { return nil }
+    if launchMode == .uiTestingCalendar {
+      let arguments = ProcessInfo.processInfo.arguments
+      if arguments.contains("-failed-calendar") { return nil }
+      if arguments.contains("-empty-calendar") {
+        return .init(
+          rangeLabel: "Calendar", pendingReviewCount: 0, upcomingEvents: [], pendingEvents: [],
+          upcomingReleases: [], chatPrompt: "Plan my next release"
+        )
+      }
+    }
+    return .preview
   }
 
   static func inbox(for launchMode: LaunchMode) -> MobileActionLoopInboxResponse? {
-    usesActionLoops(for: launchMode) ? .preview : nil
+    guard usesActionLoops(for: launchMode) else { return nil }
+    if launchMode == .uiTestingInbox && ProcessInfo.processInfo.arguments.contains("-empty-inbox") {
+      return .init(pendingCount: 0, items: [], emptyActionCards: [], chatPrompt: "Review my inbox")
+    }
+    return .preview
   }
 
   /// Nil means there is no catalog to read, which is not the same as an empty

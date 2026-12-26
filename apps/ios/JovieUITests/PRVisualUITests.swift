@@ -93,6 +93,41 @@ final class PRVisualUITests: XCTestCase {
     capture("pr-visual-shell", app: app)
   }
 
+  func testCalendarEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-calendar", "-empty-calendar"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Nothing coming up"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["calendar-ask-jovie"].isHittable)
+    capture("pr-visual-empty-calendar", app: app)
+  }
+
+  func testCalendarFailure() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-calendar", "-failed-calendar"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Calendar didn’t load"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["calendar-retry"].isHittable)
+    capture("pr-visual-failed-calendar", app: app)
+  }
+
+  func testInboxEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-inbox", "-empty-inbox"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["That’s everything"].waitForExistence(timeout: 8))
+    capture("pr-visual-empty-inbox", app: app)
+  }
+
+  func testAudienceEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-audience", "-empty-audience"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Nobody yet"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["audience-open-card"].isHittable)
+    capture("pr-visual-empty-audience", app: app)
+  }
+
   func testSettings() {
     let app = launch("-ui-testing-settings")
     let deleteAccount = app.descendants(matching: .any).matching(

@@ -316,7 +316,11 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
   ]);
   assert.deepEqual(result.nativeScreens, [
+    'ios-empty-audience',
+    'ios-empty-calendar',
+    'ios-empty-inbox',
     'ios-entity-rail',
+    'ios-failed-calendar',
     'ios-library-no-catalog',
   ]);
   assert.equal(result.missingCoverage, undefined);
@@ -389,7 +393,11 @@ test('Calendar changes select the native screenshot without a browser route', ()
   ]);
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
-  assert.deepEqual(result.nativeScreens, ['ios-calendar']);
+  assert.deepEqual(result.nativeScreens, [
+    'ios-calendar',
+    'ios-empty-calendar',
+    'ios-failed-calendar',
+  ]);
   assert.equal(result.missingCoverage, undefined);
 });
 

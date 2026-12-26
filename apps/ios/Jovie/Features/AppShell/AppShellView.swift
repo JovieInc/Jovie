@@ -970,6 +970,7 @@ struct AppShellView<
       profileContent
     case .audience:
       audienceContent(openAudienceChat)
+        .environment(\.openAudienceProfile, { selectTab(.profile) })
     }
   }
 

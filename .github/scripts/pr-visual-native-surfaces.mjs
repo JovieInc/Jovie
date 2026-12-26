@@ -65,6 +65,42 @@ export const nativeVisualSurfaces = {
     test: 'LoginUITests/testLoginRestingScreenOffersEveryMethod',
     attachment: 'login-rest',
   },
+  'ios-empty-calendar': {
+    files: [
+      'Calendar/CalendarSurfaceView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testCalendarEmpty',
+    attachment: 'pr-visual-empty-calendar',
+  },
+  'ios-failed-calendar': {
+    files: [
+      'Calendar/CalendarSurfaceView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testCalendarFailure',
+    attachment: 'pr-visual-failed-calendar',
+  },
+  'ios-empty-inbox': {
+    files: [
+      'Inbox/InboxSurfaceView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testInboxEmpty',
+    attachment: 'pr-visual-empty-inbox',
+  },
+  'ios-empty-audience': {
+    files: [
+      'Audience/AudienceHighlightsView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testAudienceEmpty',
+    attachment: 'pr-visual-empty-audience',
+  },
   'ios-calendar': {
     files: ['Calendar/CalendarSurfaceView.swift'],
     test: 'JovieUITests/testCalendarLaunchShowsSurface',
