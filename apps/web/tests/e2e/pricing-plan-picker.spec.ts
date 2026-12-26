@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { PRO_NAME } from './helpers/pro-offer';
 import { expect, test } from './setup';
 import { waitForHydration } from './utils/smoke-test-utils';
 
@@ -78,9 +79,9 @@ test('opens the mobile comparison picker and preserves AA plan labels in dark mo
 
   const comparison = page.getByRole('region', { name: 'Compare all features' });
   const selectedHeader = comparison.getByRole('columnheader', {
-    name: /Artist Presence/,
+    name: new RegExp(PRO_NAME),
   });
-  await expectHeaderTextContrast(selectedHeader.getByText('Artist Presence'));
+  await expectHeaderTextContrast(selectedHeader.getByText(PRO_NAME));
   await expectHeaderTextContrast(selectedHeader.getByText('/mo'));
 
   await picker.press('Enter');
@@ -104,7 +105,7 @@ test('opens the mobile comparison picker and preserves AA plan labels in dark mo
   for (const width of [1440, 3440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(picker).toHaveCount(0);
-    await expectHeaderTextContrast(selectedHeader.getByText('Artist Presence'));
+    await expectHeaderTextContrast(selectedHeader.getByText(PRO_NAME));
     await expectHeaderTextContrast(selectedHeader.getByText('/mo'));
   }
 });

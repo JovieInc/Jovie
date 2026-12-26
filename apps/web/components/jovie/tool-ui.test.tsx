@@ -5,6 +5,7 @@ import {
   type PersistedToolEvent,
   toolEventToMessagePart,
 } from '@/lib/chat/tool-events';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import {
   buildFailedToolEvent,
   buildRunningToolEvent,
@@ -262,7 +263,7 @@ describe('ToolPartsRenderer locked tool output', () => {
     ).toBeInTheDocument();
   });
 
-  it('falls back to the canonical Artist Presence plan when plan_required is absent', () => {
+  it('falls back to the canonical paid plan when plan_required is absent', () => {
     render(
       <ToolPartsRenderer
         variant='chat'
@@ -284,7 +285,7 @@ describe('ToolPartsRenderer locked tool output', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeInTheDocument();
   });
 });
