@@ -124,7 +124,8 @@ export type PrivateAlbum = OnboardingCatalogPreviewRelease & {
 };
 
 // The caller locks the private profile. These copies must never reserve Work
-// identities, create collaborator profiles, publish, or update an owner's work.
+// identities, create collaborator profiles, publish the page, or update an
+// owner's work. They only become visible once `profilePublication` opens it.
 export async function savePrivateCatalog(
   tx: DbOrTransaction,
   profileId: string,
