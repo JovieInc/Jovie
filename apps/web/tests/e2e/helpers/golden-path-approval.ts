@@ -1,12 +1,14 @@
+import { registerHooks } from 'node:module';
 import { neon } from '@neondatabase/serverless';
 import { type BrowserContext, expect } from '@playwright/test';
-import {
-  decideClaimVerificationRecord,
-  readClaimVerification,
-  withClaimVerification,
-} from '@/lib/claim/claim-verification';
+import { require as tsxRequire } from 'tsx/cjs/api';
+import { readClaimVerification } from '@/lib/claim/claim-verification';
 import type { GoldenPathBillingContext } from './golden-path-billing';
-import { prepareGoldenPathEmailOtp } from './golden-path-preview';
+import {
+  assertPreviewCertificationReady,
+  isPreviewCertification,
+  prepareGoldenPathEmailOtp,
+} from './golden-path-preview';
 
 export async function applyApprovalAndRetryClaim({
   databaseUrl,
@@ -26,25 +28,30 @@ export async function applyApprovalAndRetryClaim({
   readonly onboardingCookies: Awaited<ReturnType<BrowserContext['cookies']>>;
   readonly sessionsRevoked: boolean;
 }) {
+  if (
+    databaseUrl !== process.env.DATABASE_URL ||
+    process.env.VERCEL_ENV === 'production'
+  )
+    throw new Error('Unexpected operator database');
   const sql = neon(databaseUrl);
   const pending = readClaimVerification(settings);
-  const approved = decideClaimVerificationRecord(pending, {
-    decision: 'approve',
-    decidedAt: new Date(),
-    decidedBy: null,
-    reason: 'Golden Path approval fixture',
-  });
+  if (isPreviewCertification()) assertPreviewCertificationReady();
+  else if (process.env.E2E_TEST_MODE !== '1') {
+    throw new Error(
+      'Operator fixture requires the isolated Golden Path database'
+    );
+  }
   if (
-    !approved ||
+    pending?.status !== 'pending_verification' ||
     !pending?.proofOnly ||
     pending.spotifyArtistId !== spotifyArtistId
   )
     throw new Error('Expected pending artist proof');
   // Only this run's test profile may render to the anonymous fan. Preserve
   // concurrent import settings and compare the exact proof we just read.
-  const verified = await sql`
+  const scoped = await sql`
       UPDATE creator_profiles cp
-      SET settings = cp.settings || ${JSON.stringify(withClaimVerification({ testProfileDirectUrlExempt: true }, approved))}::jsonb
+      SET settings = cp.settings || '{"testProfileDirectUrlExempt":true}'::jsonb
       FROM users u
       WHERE cp.id = ${profileId} AND cp.user_id = u.id AND u.id = ${appUserId}
         AND u.better_auth_user_id = ${betterAuthUserId} AND u.is_admin IS FALSE
@@ -52,7 +59,40 @@ export async function applyApprovalAndRetryClaim({
         AND cp.settings->'claimVerification' = ${JSON.stringify(pending)}::jsonb
       RETURNING cp.id
     `;
-  expect(verified).toEqual([{ id: profileId }]);
+  expect(scoped).toEqual([{ id: profileId }]);
+
+  // Playwright runs in Node. Resolve only the server-only marker as a server
+  // import, without switching React itself into component-server mode.
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      return specifier === 'server-only'
+        ? next(specifier, {
+            ...context,
+            conditions: [...context.conditions, 'react-server'],
+          })
+        : next(specifier, context);
+    },
+  });
+  try {
+    const {
+      decideClaimVerification,
+    }: typeof import('@/lib/claim/claim-verification-review.server') =
+      tsxRequire(
+        '../../../lib/claim/claim-verification-review.server.ts',
+        __filename
+      );
+    // The operator decision owns the identity lock, link and catalog import.
+    const decision = await decideClaimVerification({
+      profileId,
+      decision: 'approve',
+      decidedBy: null,
+      reason: 'Golden Path approval fixture',
+      fromCard: true,
+    });
+    expect(decision.outcome).toBe('decided');
+  } finally {
+    hooks.deregister();
+  }
 
   // The local billing walk explicitly revokes every session to test stale cookies.
   if (sessionsRevoked) {
@@ -66,8 +106,7 @@ export async function applyApprovalAndRetryClaim({
       await auth.dispose();
     }
   }
-  // Only the real, authenticated onboarding handoff may attach the identity,
-  // publish the profile and start the import. Replay this run's signed cookie.
+  // Replaying the authenticated handoff must preserve the approved identity.
   expect(onboardingCookies.length).toBeGreaterThan(0);
   await page.context().addCookies(onboardingCookies);
   const retry = await page.request.post('/api/onboarding/claim', { data: {} });
