@@ -129,6 +129,7 @@ describe('OnboardingMusicStep', () => {
     const { container } = render(
       <OnboardingMusicStep {...base} artist={{ ...ARTIST, catalog: null }} />
     );
+    expect(container.querySelector('[data-catalog-releases]')).toBeNull();
     expect(screen.queryByRole('list')).toBeNull();
     expect(screen.getByRole('status').textContent).toBe('Ivo Lindqvist');
     expect(

@@ -12,6 +12,8 @@ import { DashboardNav } from '@/features/dashboard/dashboard-nav';
 import { AppFlagProvider } from '@/lib/flags/client';
 import { APP_FLAG_DEFAULTS, type AppFlagSnapshot } from '@/lib/flags/contracts';
 
+import { queryKeys } from '@/lib/queries/keys';
+
 type ChatConversationsQueryOptions = {
   readonly limit?: number;
   readonly enabled?: boolean;
@@ -182,6 +184,7 @@ export function resetDashboardNavTestMocks() {
 export function renderDashboardNav({
   renderFn = render,
   overrides = {},
+  waitingTaskCount,
   sidebarProps = {},
   appFlags = {},
   navChildren = null,
@@ -192,6 +195,7 @@ export function renderDashboardNav({
 }: Readonly<{
   renderFn?: RenderDashboardNavFn;
   overrides?: Partial<DashboardData>;
+  waitingTaskCount?: number;
   sidebarProps?: ComponentProps<typeof SidebarProvider>;
   appFlags?: Partial<AppFlagSnapshot>;
   navChildren?: ReactNode;
@@ -205,6 +209,13 @@ export function renderDashboardNav({
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+
+  if (waitingTaskCount !== undefined && value.selectedProfile) {
+    queryClient.setQueryData(
+      [...queryKeys.tasks.stats(value.selectedProfile.id), null],
+      { waitingTaskCount }
+    );
+  }
 
   return renderFn(
     <QueryClientProvider client={queryClient}>

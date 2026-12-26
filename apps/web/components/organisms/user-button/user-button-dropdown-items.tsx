@@ -295,12 +295,6 @@ export function buildDropdownItems({
       id: 'billing-loading',
       render: () => <BillingLoadingRow />,
     });
-  } else if (billingStatus.isPro === undefined) {
-    items.push({
-      type: 'custom',
-      id: 'billing-unavailable',
-      render: () => <span role='status'>Billing unavailable</span>,
-    });
   } else if (billingStatus.isPro) {
     items.push({
       type: 'action',
@@ -314,7 +308,7 @@ export function buildDropdownItems({
         'disabled:cursor-not-allowed disabled:opacity-70'
       ),
     });
-  } else {
+  } else if (billingStatus.isPro === false) {
     items.push({
       type: 'action',
       id: 'upgrade',

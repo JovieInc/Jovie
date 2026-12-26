@@ -34,6 +34,7 @@ describe('AudienceLtvCell', () => {
 
     await user.hover(screen.getByText('---'));
     expect(screen.queryByText('Lifetime Value')).not.toBeInTheDocument();
+    expect(screen.queryByText('$0')).toBeNull();
     await expectNoA11yViolations(container);
   });
 

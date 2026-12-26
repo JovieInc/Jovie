@@ -182,7 +182,7 @@ export function SidebarOPresence({
   useEffect(() => {
     if (attendCount === seenAttend.current) return;
     seenAttend.current = attendCount;
-    setAttending(true);
+    setAttending(attendCount !== undefined && attendCount > 0);
   }, [attendCount]);
   // Settle: a 2 degree counter-turn, once per real update, from the gesture
   // budget; never as a player, inert, under a caret or with reduced motion.

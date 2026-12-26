@@ -33,6 +33,25 @@ describe('ReleaseSmartLinkAnalytics', () => {
       'https://jov.ie/artist/night-ferry'
     );
   });
+
+  it('withholds weekly clicks above the all-time total', () => {
+    render(
+      <ReleaseSmartLinkAnalytics
+        release={mockRelease}
+        artistName='Elko Vale'
+        analyticsOverride={{
+          totalClicks: 1,
+          last7DaysClicks: 2,
+          lastClickAt: null,
+          providerClicks: [],
+        }}
+      />
+    );
+    expect(screen.getByText('Analytics unavailable')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('drawer-analytics-metric-value-week-clicks')
+    ).toBeNull();
+  });
   it('renders the production profile host in the smart link, never a loopback URL', () => {
     const profileHost = new URL(BASE_URL).host;
 
