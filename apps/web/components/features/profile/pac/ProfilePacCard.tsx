@@ -199,7 +199,7 @@ type PrimaryPillTone = 'solid' | 'glass';
 
 /**
  * `card` is the featured mode-card CTA (Pen D14lo6): a full-width neutral
- * high-contrast pill with a 28px face inside a 44px hit area. Tone is ignored.
+ * high-contrast pill with a 32px face inside a 44px hit area. Tone is ignored.
  */
 type PrimaryPillShape = 'compact' | 'card';
 

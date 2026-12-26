@@ -732,7 +732,7 @@ for (const width of [320, 390, 768, 1440]) {
           await proveVisibleText(page);
           if (step === 'email' && scale === 1) {
             const cta = page.getByRole('button', { name: 'Send sign-in code' });
-            expect((await cta.boundingBox())?.height).toBe(28);
+            expect((await cta.boundingBox())?.height).toBe(32);
           }
         }
       }

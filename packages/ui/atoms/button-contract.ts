@@ -74,7 +74,7 @@ export interface ButtonPenMaster {
  * Receipts (canonical active Pen file, native save + CLI readback):
  * - `button/primary/lg/idle` → master `g3IC1`, label `iqbJo`; production refs
  *   `NRxLZ` (/download) and `w0wvCh` (footer) persist with independent label
- *   overrides. This receipt covers the lg selection only: 28px semantic CTAs
+ *   overrides. This receipt covers the lg selection only: 32px semantic CTAs
  *   use the marketing size and remain unmapped until an exact Pen master is
  *   promoted. Live Pen readback shows `g3IC1` has no leading-icon descendant, so no
  *   `leadingIcon` slot is declared and leading-icon overrides fail closed
@@ -119,12 +119,12 @@ export function resolveButtonPenMaster({
 export type ButtonVariant = (typeof BUTTON_VARIANT_NAMES)[number];
 export type ButtonSize = (typeof BUTTON_SIZE_NAMES)[number];
 
-/**
- * ActionButton CTA lock (Tim KEEP 2026-09-10; native sync-28). Visible
- * 28px / hit 44px. Native metrics project via `actionButtonBindings`;
- * Chat composer stays locked 32pt.
- */
-export const ACTION_BUTTON_VISIBLE_HEIGHT_PX = 28;
+/** Standard text actions grow with enlarged labels. Header chrome has its own face. */
+export const ACTION_BUTTON_VISIBLE_HEIGHT_PX = 32;
+export const HEADER_BUTTON_VISIBLE_HEIGHT_PX = 28;
+export const HEADER_CONTROL_SLOT_CLASSNAME =
+  'inline-flex h-8 items-center justify-center';
+export const HEADER_BUTTON_CLASSNAME = 'h-7 min-h-7';
 export const ACTION_BUTTON_MOBILE_HIT_TARGET_PX = 44;
 export const ACTION_BUTTON_LABEL_WEIGHT = 510;
 export const ACTION_BUTTON_RADIUS_PX = 999;
@@ -139,30 +139,20 @@ export interface ButtonStateLabels {
   readonly success: string;
 }
 
-/** Semantic CTAs share the canonical 28px control with a 44px mobile hit. */
+/** Semantic CTAs share the canonical 32px control with a 44px mobile hit. */
 export const CTA_BUTTON_SIZE = 'marketing' as const satisfies ButtonSize;
 
-/**
- * Named ActionButton geometry preset for product chrome (toolbar / header).
- * `PageToolbarActionButton` and `DashboardHeaderActionButton` consume this —
- * do not fork visible height to 32 (`h-8`) on web.
- *
- * `iconButtonSize` is the IconButton size whose face matches
- * `ACTION_BUTTON_VISIBLE_HEIGHT_PX` (`sm` → 28px / `icon-sm`).
- */
+/** Compatibility preset for header actions, including the page toolbar header. */
 export const ACTION_BUTTON_PRESET = {
   size: CTA_BUTTON_SIZE,
   iconButtonSize: 'sm',
-  visibleHeightPx: ACTION_BUTTON_VISIBLE_HEIGHT_PX,
+  visibleHeightPx: HEADER_BUTTON_VISIBLE_HEIGHT_PX,
   mobileHitTargetPx: ACTION_BUTTON_MOBILE_HIT_TARGET_PX,
   labelWeight: ACTION_BUTTON_LABEL_WEIGHT,
   radiusPx: ACTION_BUTTON_RADIUS_PX,
 } as const;
 
-/**
- * Tailwind face lock for workspace ActionButton chrome (28px = `h-7`).
- * Consumers may add paint/hover; must not override height to `h-8`.
- */
+/** Height utility for header chrome that also styles non-Button controls. */
 export const ACTION_BUTTON_FACE_CLASSNAME = 'h-7';
 
 export type DeprecatedButtonVariant =

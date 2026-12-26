@@ -296,7 +296,7 @@ export function TourEventAlertsAction({
       source={sourceContext.ctaLocation}
       sourceContext={sourceContext}
       triggerLabel={EVENT_ALERTS_LABEL}
-      // Canonical Button owns the 28px control and 44px touch floor; the flat
+      // Canonical Button owns the 32px control and 44px touch floor; the flat
       // glass pill matches the identity header's Get updates action.
       triggerClassName={EVENT_ALERTS_TRIGGER_CLASS_NAME}
       presentation='overlay'

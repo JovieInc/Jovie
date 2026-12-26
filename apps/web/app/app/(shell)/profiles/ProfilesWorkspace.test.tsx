@@ -1374,7 +1374,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
 
     // Text controls collapse both hit-target axes on desktop, not just height.
     expect(PRESENCE_BUTTON_DESKTOP_DENSITY.split(' ')).toEqual(
-      expect.arrayContaining(['sm:before:min-h-7', 'sm:before:min-w-0'])
+      expect.arrayContaining(['sm:before:min-h-8', 'sm:before:min-w-0'])
     );
   });
 
