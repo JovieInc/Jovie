@@ -323,6 +323,7 @@ function useTurnSeconds(active: boolean) {
 
 function ToolActivityFeed({
   events: allEvents,
+  artifactIds,
   statuses,
   variant,
   feedback,
@@ -332,6 +333,7 @@ function ToolActivityFeed({
   hasMessageText,
 }: Readonly<{
   events: readonly PersistedToolEvent[];
+  artifactIds: ReadonlySet<string>;
   statuses: ReadonlyMap<string, OperationStatus>;
 }> &
   Omit<ToolPartsRendererProps, 'parts'>) {
@@ -448,6 +450,9 @@ function ToolActivityFeed({
         ) : (
           <span aria-hidden='true'>{summary}</span>
         )}
+        {!expanded && current && !artifactIds.has(current.toolCallId) && (
+          <ToolEventFeedback event={current} feedback={feedback} />
+        )}
       </div>
       <div id={listId} hidden={!expanded}>
         {expanded &&
@@ -457,7 +462,9 @@ function ToolActivityFeed({
               key={event.toolCallId}
               event={event}
               status={statusOf(event)}
-              feedback={feedback}
+              feedback={
+                artifactIds.has(event.toolCallId) ? undefined : feedback
+              }
               onRetry={onRetry}
             />
           ))}
@@ -786,7 +793,8 @@ function renderToolActivityGroups({
   hasMessageText,
   feedback,
 }: Readonly<{ events: readonly PersistedToolEvent[] }> &
-  Omit<ToolPartsRendererProps, 'parts'>): ReactNode[] {
+  Omit<ToolPartsRendererProps, 'parts'>) {
+  const artifactIds = new Set<string>();
   const elements: ReactNode[] = [];
   for (const event of events) {
     const config = getToolUiConfig(event.toolName);
@@ -805,6 +813,7 @@ function renderToolActivityGroups({
     ) : null;
 
     if (!artifactCard) continue;
+    artifactIds.add(event.toolCallId);
     elements.push(
       <div
         key={event.toolCallId}
@@ -838,7 +847,7 @@ function renderToolActivityGroups({
     );
   }
 
-  return elements;
+  return { elements, artifactIds };
 }
 
 export function getRenderableToolEvents(parts: readonly MessagePart[]) {
@@ -892,9 +901,17 @@ export function ToolPartsRenderer({
     }
   }, [events, variant]);
 
+  const { elements, artifactIds } = renderToolActivityGroups({
+    events,
+    profileId,
+    variant,
+    hasMessageText,
+    feedback,
+  });
   return (
     <>
       <ToolActivityFeed
+        artifactIds={artifactIds}
         events={events}
         statuses={statuses}
         variant={variant}
@@ -904,13 +921,7 @@ export function ToolPartsRenderer({
         onRetry={onRetry}
         hasMessageText={hasMessageText}
       />
-      {renderToolActivityGroups({
-        events,
-        profileId,
-        variant,
-        hasMessageText,
-        feedback,
-      })}
+      {elements}
     </>
   );
 }

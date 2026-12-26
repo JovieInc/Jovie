@@ -45,6 +45,7 @@ function renderMessage(props: Partial<ChatMessageProps>) {
 const reply = (text: string): MessagePart[] => [{ type: 'text', text }];
 
 async function settledMarkdown() {
+  await vi.dynamicImportSettled();
   await waitFor(() => {
     expect(
       document.querySelector('[data-source-markdown="ready"]')
