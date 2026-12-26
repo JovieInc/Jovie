@@ -97,9 +97,9 @@ export function registerProfileFeaturedShelfCaseTests() {
         el => el.getBoundingClientRect().y + el.clientHeight / 2
       )
     ).toBe(70);
-    expect(
-      (await strip.locator('.profile-tab-strip__lens').boundingBox())?.y
-    ).toBe(88);
+    // The spring scales the underline vertically until its velocity reaches zero.
+    const lens = strip.locator('.profile-tab-strip__lens');
+    await expect.poll(async () => (await lens.boundingBox())?.y).toBe(88);
     await expect(header.getByTestId('profile-identity-link')).toHaveCSS(
       'color',
       'rgb(255, 255, 255)'

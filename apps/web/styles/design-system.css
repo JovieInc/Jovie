@@ -4766,7 +4766,8 @@ html:not(.dark) .smart-link-powered-by {
     height: 386px;
     /* Alpha at 0, 175, 304 and 386px keeps text legible over bright photos. */
     mask:
-      url("/profile/header-alpha-gradient.svg") center / 100% 100% no-repeat;
+      url("/assets/profile/header-alpha-gradient.svg") center / 100% 100%
+      no-repeat;
     z-index: -1;
     overflow: hidden;
     background: var(--profile-stage-bg);
