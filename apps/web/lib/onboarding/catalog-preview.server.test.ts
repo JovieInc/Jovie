@@ -85,6 +85,7 @@ describe('savePrivateCatalog', () => {
     releaseType: 'single' as const,
     releaseDate: '2025-01-02',
     artworkUrl: 'https://i.scdn.co/image/s1',
+    spotifyUrl: 'https://open.spotify.com/album/s1',
   };
 
   it('shows each new release on the public page and keeps an earlier choice', async () => {
