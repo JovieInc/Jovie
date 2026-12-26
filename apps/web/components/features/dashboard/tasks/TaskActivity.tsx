@@ -101,7 +101,7 @@ export function TaskActivity({
     ).push(item);
   }
   return (
-    <div className='flex flex-col gap-6'>
+    <div className='order-last flex w-full min-w-0 flex-col gap-6'>
       <TaskSection heading='What to send' tasks={deliverables} />
       <TaskSection heading='Steps' tasks={steps} />
       <section aria-label='Activity' data-testid='task-activity'>

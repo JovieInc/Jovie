@@ -210,7 +210,7 @@ export function TaskDocumentNavigation({
   | 'onSelectNext'
 >) {
   return (
-    <div className='flex items-center gap-1 text-xs text-secondary-token'>
+    <div className='flex w-full items-center gap-1 text-xs text-secondary-token'>
       <span className='mr-auto tabular-nums'>{taskCount} open</span>
       <TableFilterDropdown
         categories={filterCategories}

@@ -144,6 +144,23 @@ const mockRefetchTasks = vi.fn();
 const mockRefetchRelease = vi.fn();
 const mockRefetchTaskBoard = vi.fn();
 
+function chooseUrgentPriority() {
+  const menu = within(screen.getByTestId('task-document-pane')).getByTestId(
+    'task-row-action-menu'
+  );
+  fireEvent.click(within(menu).getByRole('button', { name: 'Urgent' }));
+}
+
+function expectTaskTitle(title: string) {
+  expect(screen.getByLabelText('Task Title').textContent).toBe(title);
+}
+
+function editTaskTitle(textContent: string) {
+  fireEvent.input(screen.getByLabelText('Task Title'), {
+    target: { textContent },
+  });
+}
+
 function createMockTaskBoardResult(
   tasks: ReadonlyArray<TaskView>
 ): TaskBoardResult {
@@ -377,41 +394,13 @@ vi.mock('@/components/organisms/table', async () =>
   )
 );
 
-vi.mock('@/components/features/dashboard/tasks/TaskRowActionMenu', () => ({
-  TaskRowActionMenu: ({
-    items,
-  }: {
-    items: ReadonlyArray<{
-      readonly items?: ReadonlyArray<{
-        id: string;
-        label: string;
-        onClick: () => void;
-        destructive?: boolean;
-      }>;
-      readonly id?: string;
-      readonly label?: string;
-      readonly destructive?: boolean;
-      readonly onClick?: () => void;
-    }>;
-  }) => (
-    <div data-testid='task-row-action-menu'>
-      {items
-        .flatMap(item => (item.items ? [item, ...item.items] : [item]))
-        .filter(item => item.id && item.label)
-        .map(item => (
-          <button
-            key={item.id}
-            type='button'
-            data-menu-item-id={item.id}
-            data-destructive={item.destructive ? 'true' : undefined}
-            onClick={item.onClick}
-          >
-            {item.label}
-          </button>
-        ))}
-    </div>
-  ),
-}));
+vi.mock(
+  '@/components/features/dashboard/tasks/TaskRowActionMenu',
+  async () => ({
+    TaskRowActionMenu: (await import('./tasks-page-client-mocks'))
+      .MockTaskActionMenu,
+  })
+);
 
 vi.mock('@/components/atoms/table-action-menu/TableActionMenu', () => ({
   TableActionMenu: ({ children }: { children: React.ReactNode }) => (
@@ -600,9 +589,7 @@ describe('TasksPageClient', () => {
         expect(mockCreateTask).toHaveBeenCalledExactlyOnceWith({
           title: created.title,
         });
-        expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-          created.title
-        );
+        expectTaskTitle(created.title);
         expect(indexRowIds()).toContain(created.id);
         expect(indexRowIds()).toHaveLength(8);
         expect(
@@ -625,22 +612,16 @@ describe('TasksPageClient', () => {
         await submitDraft('Create');
         expect(filter).toHaveValue(query === 'tour' ? query : '');
         expect(indexRowIds()).toContain(created.id);
-        expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-          created.title
-        );
+        expectTaskTitle(created.title);
       }
     );
 
     it('protects unsaved edits and retains the create draft', async () => {
       render(shellPage());
-      fireEvent.input(screen.getByLabelText('Task Title'), {
-        target: { textContent: 'Still editing' },
-      });
+      editTaskTitle('Still editing');
       await submitDraft('Enter');
       expect(mockCreateTask).not.toHaveBeenCalled();
-      expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-        'Still editing'
-      );
+      expectTaskTitle('Still editing');
       expect(screen.getByLabelText('New Task Name')).toHaveValue(created.title);
       expect(mockToastError).toHaveBeenCalledWith(
         'Wait for this task to save before opening another task.'
@@ -652,13 +633,9 @@ describe('TasksPageClient', () => {
       mockCreateTask.mockReturnValue(pending.promise);
       render(shellPage());
       await submitDraft('Create');
-      fireEvent.input(screen.getByLabelText('Task Title'), {
-        target: { textContent: 'Still editing' },
-      });
+      editTaskTitle('Still editing');
       await act(async () => pending.resolve(created));
-      expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-        'Still editing'
-      );
+      expectTaskTitle('Still editing');
       expect(indexRowIds()).toContain(created.id);
     });
 
@@ -677,9 +654,7 @@ describe('TasksPageClient', () => {
         expect(screen.getByLabelText('New Task Name')).toHaveValue(
           created.title
         );
-        expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-          mockTaskTwo.title
-        );
+        expectTaskTitle(mockTaskTwo.title);
         await act(async () => {
           fireEvent.click(screen.getByRole('button', { name: 'Create' }));
         });
@@ -687,9 +662,7 @@ describe('TasksPageClient', () => {
         expect(mockCreateTask).toHaveBeenLastCalledWith({
           title: created.title,
         });
-        expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-          created.title
-        );
+        expectTaskTitle(created.title);
         expect(mockToastError).toHaveBeenCalledTimes(1);
       }
     );
@@ -886,9 +859,7 @@ describe('TasksPageClient', () => {
 
     fireEvent.click(screen.getByTestId('mock-board-card-task-2'));
 
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTaskTwo.title
-    );
+    expectTaskTitle(mockTaskTwo.title);
     expect(screen.getByTestId('task-document-pane')).toHaveClass('lg:flex');
     expect(screen.getByTestId('task-list-pane').parentElement).toHaveClass(
       'lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)]'
@@ -991,9 +962,7 @@ describe('TasksPageClient', () => {
 
     openTask(mockTaskTwo);
 
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTaskTwo.title
-    );
+    expectTaskTitle(mockTaskTwo.title);
     expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
       'data-layout',
       'document'
@@ -1073,9 +1042,7 @@ describe('TasksPageClient', () => {
     renderPage();
 
     openTask(mockTaskTwo);
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTaskTwo.title
-    );
+    expectTaskTitle(mockTaskTwo.title);
 
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /Jovie/ }));
 
@@ -1665,9 +1632,7 @@ describe('TasksPageClient', () => {
 
     rerenderPage(view);
 
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      'Unsaved metadata-safe title'
-    );
+    expectTaskTitle('Unsaved metadata-safe title');
 
     expect(
       screen.getByText('Conflict · reload task changes')
@@ -1679,28 +1644,19 @@ describe('TasksPageClient', () => {
     expect(
       screen.getByText('Conflict · reload task changes')
     ).toBeInTheDocument();
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      'Unsaved metadata-safe title'
-    );
+    expectTaskTitle('Unsaved metadata-safe title');
     act(() => vi.advanceTimersByTime(500));
     expect(mockUpdateTaskAsync).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      'Remote task title'
-    );
+    expectTaskTitle('Remote task title');
   });
 
   it('advances the editor version only after its own metadata update succeeds', () => {
     renderPage();
     openTask();
 
-    const urgentChoice = within(screen.getByTestId('task-document-pane'))
-      .getAllByText('Urgent')
-      .map(node => node.closest('button[data-menu-item-id="priority-urgent"]'))
-      .find((button): button is HTMLButtonElement => Boolean(button));
-    if (!urgentChoice) throw new Error('Expected an urgent priority choice');
-    fireEvent.click(urgentChoice);
+    chooseUrgentPriority();
 
     const [input, options] = mockUpdateTask.mock.calls.at(-1) ?? [];
     expect(input).toEqual({
@@ -1711,9 +1667,7 @@ describe('TasksPageClient', () => {
       options?.onSuccess?.({ ...mockTaskTwo, mutationVersion: 8 } as TaskView)
     );
 
-    fireEvent.input(screen.getByLabelText('Task Title'), {
-      target: { textContent: 'Draft after local metadata update' },
-    });
+    editTaskTitle('Draft after local metadata update');
     act(() => vi.advanceTimersByTime(500));
     expect(mockUpdateTaskAsync).toHaveBeenCalledWith({
       taskId: 'task-2',
@@ -1724,21 +1678,14 @@ describe('TasksPageClient', () => {
   it('ignores a late metadata acknowledgement from the previously open task', () => {
     renderPage();
     openTask();
-    const urgentChoice = within(screen.getByTestId('task-document-pane'))
-      .getAllByText('Urgent')
-      .map(node => node.closest('button[data-menu-item-id="priority-urgent"]'))
-      .find((button): button is HTMLButtonElement => Boolean(button));
-    if (!urgentChoice) throw new Error('Expected an urgent priority choice');
-    fireEvent.click(urgentChoice);
+    chooseUrgentPriority();
     const [, options] = mockUpdateTask.mock.calls.at(-1) ?? [];
 
     openTask(mockTask);
     act(() =>
       options?.onSuccess?.({ ...mockTaskTwo, mutationVersion: 8 } as TaskView)
     );
-    fireEvent.input(screen.getByLabelText('Task Title'), {
-      target: { textContent: 'Task B keeps its own version' },
-    });
+    editTaskTitle('Task B keeps its own version');
     act(() => vi.advanceTimersByTime(500));
 
     expect(mockUpdateTaskAsync).toHaveBeenCalledWith({
@@ -2106,19 +2053,13 @@ describe('TasksPageClient', () => {
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'j' });
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTaskTwo.title
-    );
+    expectTaskTitle(mockTaskTwo.title);
 
     fireEvent.keyDown(window, { key: 'j' });
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTask.title
-    );
+    expectTaskTitle(mockTask.title);
 
     fireEvent.keyDown(window, { key: 'k' });
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTaskTwo.title
-    );
+    expectTaskTitle(mockTaskTwo.title);
   });
 
   it('lets keyboard navigation intentionally open the first canonical task from empty detail', () => {
@@ -2128,9 +2069,7 @@ describe('TasksPageClient', () => {
 
     fireEvent.keyDown(window, { key: 'j' });
 
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTaskTwo.title
-    );
+    expectTaskTitle(mockTaskTwo.title);
   });
 
   it('mounts the real rich text editor with saved content without marking it edited', async () => {
@@ -2189,12 +2128,8 @@ describe('TasksPageClient', () => {
   it('closes after reverting a title before autosave without writing the task', () => {
     renderPage();
     openTask();
-    fireEvent.input(screen.getByLabelText('Task Title'), {
-      target: { textContent: 'Temporary draft' },
-    });
-    fireEvent.input(screen.getByLabelText('Task Title'), {
-      target: { textContent: mockTaskTwo.title },
-    });
+    editTaskTitle('Temporary draft');
+    editTaskTitle(mockTaskTwo.title);
     act(() => {
       vi.advanceTimersByTime(500);
     });
@@ -2206,13 +2141,9 @@ describe('TasksPageClient', () => {
   it('blocks Escape for a genuinely changed draft before autosave starts', () => {
     renderPage();
     openTask();
-    fireEvent.input(screen.getByLabelText('Task Title'), {
-      target: { textContent: 'Unsaved title' },
-    });
+    editTaskTitle('Unsaved title');
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      'Unsaved title'
-    );
+    expectTaskTitle('Unsaved title');
     expect(screen.getByText('Edited')).toBeInTheDocument();
     expect(mockUpdateTaskAsync).not.toHaveBeenCalled();
   });
@@ -2223,9 +2154,7 @@ describe('TasksPageClient', () => {
     );
     const view = renderPage();
     openTask();
-    fireEvent.input(screen.getByLabelText('Task Title'), {
-      target: { textContent: 'Optimistic title' },
-    });
+    editTaskTitle('Optimistic title');
     act(() => {
       vi.advanceTimersByTime(500);
     });
@@ -2235,9 +2164,7 @@ describe('TasksPageClient', () => {
       screen.getByRole('button', { name: 'Emit unchanged editor update' })
     );
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      'Optimistic title'
-    );
+    expectTaskTitle('Optimistic title');
     expect(screen.getByText('Saving…')).toBeInTheDocument();
     expect(mockUpdateTaskAsync).toHaveBeenCalledOnce();
   });
@@ -2259,9 +2186,7 @@ describe('TasksPageClient', () => {
     });
     fireEvent.input(title, { target: { textContent: mockTaskTwo.title } });
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTaskTwo.title
-    );
+    expectTaskTitle(mockTaskTwo.title);
     expect(mockUpdateTaskAsync).toHaveBeenCalledOnce();
     await act(async () => {
       finishSave?.({
@@ -2272,9 +2197,7 @@ describe('TasksPageClient', () => {
     });
     expect(screen.getByText('Edited')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTaskTwo.title
-    );
+    expectTaskTitle(mockTaskTwo.title);
     expect(mockUpdateTaskAsync).toHaveBeenCalledOnce();
   });
 
@@ -2307,9 +2230,7 @@ describe('TasksPageClient', () => {
     renderPage();
 
     openTask(mockTaskTwo);
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTaskTwo.title
-    );
+    expectTaskTitle(mockTaskTwo.title);
 
     fireEvent.keyDown(window, { key: 'Escape' });
 
@@ -2321,15 +2242,11 @@ describe('TasksPageClient', () => {
     renderPage();
     openTask();
 
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTaskTwo.title
-    );
+    expectTaskTitle(mockTaskTwo.title);
 
     fireEvent.keyDown(screen.getByLabelText('Task Title'), { key: 'j' });
 
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockTaskTwo.title
-    );
+    expectTaskTitle(mockTaskTwo.title);
   });
 
   it('does not auto-select a task on narrower layouts', () => {
@@ -2398,9 +2315,7 @@ describe('TasksPageClient', () => {
 
     openTask(mockJovieTask);
 
-    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
-      mockJovieTask.title
-    );
+    expectTaskTitle(mockJovieTask.title);
     expect(screen.getByTestId('task-list-pane')).toHaveClass('hidden');
     expect(screen.getByTestId('task-document-pane')).toHaveClass('flex-1');
     const back = screen.getByRole('button', { name: 'Back' });

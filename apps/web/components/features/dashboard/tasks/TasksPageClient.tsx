@@ -401,7 +401,7 @@ function TaskDocumentPanel({
           aria-label={title || task.title}
           className={cn(
             documentFields.className,
-            'mx-auto flex w-full max-w-(--tasks-document-reading-width) flex-col gap-4 px-4 pb-24 pt-4 lg:pt-8'
+            'mx-auto flex w-full max-w-(--tasks-document-reading-width) flex-wrap items-start gap-x-2 gap-y-4 px-4 pb-24 pt-4 lg:pt-8'
           )}
         >
           {onClose ? (
@@ -415,178 +415,172 @@ function TaskDocumentPanel({
             </button>
           ) : null}
           {navigation}
-          <div className='flex min-w-0 flex-wrap items-start gap-x-2 gap-y-4'>
-            <DocumentTitle
-              key={task.id}
-              id={TASK_DOCUMENT_TITLE_ID}
-              label='Task Title'
-              value={title}
-              onChange={onTitleChange}
-              placeholder={COPY_FALLBACKS.task}
-            />
-            <TaskRowActionMenu items={actionItems} />
-            <Button
-              type='button'
-              size='sm'
-              className='order-last rounded-full sm:order-none'
-              onClick={() => onUpdateStatus(task.id, primaryAction.status)}
-            >
-              {primaryAction.label}
-            </Button>
-            <div className='w-full flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary-token sm:gap-x-5'>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <TaskMetaTrigger ariaLabel='Change Task Assignee'>
-                    <span className='inline-flex items-center gap-1.5'>
-                      <UserAvatar name={assignee.avatarName} size='xs' />
-                      {assignee.label}
-                    </span>
-                  </TaskMetaTrigger>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align='start'
-                  sideOffset={8}
-                  data-menu-surface='toolbar'
-                >
-                  <DropdownMenuRadioGroup
-                    aria-label='Assignee'
-                    value={task.assigneeKind}
-                  >
-                    {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
-                      <DropdownMenuRadioItem
-                        key={value}
-                        value={value}
-                        textValue={label}
-                        onSelect={() => onUpdateAssignee(task.id, value)}
-                        disabled={task.assigneeKind === value}
-                      >
-                        <span aria-hidden='true'>
-                          <TaskAssigneeLeadingVisual
-                            assigneeKind={value}
-                            artistName={artistName}
-                          />
-                        </span>
-                        {label}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <TaskMetaTrigger ariaLabel='Change Task Status'>
-                    <span className='inline-flex items-center gap-1.5'>
-                      <stage.icon className='size-3.5' aria-hidden />
-                      {stage.label.charAt(0) +
-                        stage.label.slice(1).toLowerCase()}
-                    </span>
-                  </TaskMetaTrigger>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align='start'
-                  sideOffset={8}
-                  data-menu-surface='toolbar'
-                >
-                  <DropdownMenuRadioGroup
-                    aria-label='Status'
-                    value={task.status}
-                  >
-                    {TASK_STATUS_OPTIONS.map(([value, label]) => (
-                      <DropdownMenuRadioItem
-                        key={value}
-                        value={value}
-                        textValue={label}
-                        onSelect={() => onUpdateStatus(task.id, value)}
-                        disabled={task.status === value}
-                      >
-                        <TaskStatusLeadingVisual status={value} />
-                        {label}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {whenLabel && (
-                <span className='inline-flex items-center gap-1.5'>
-                  <CalendarDays className='size-3.5' aria-hidden />
-                  Due {whenLabel}
-                </span>
-              )}
-              {hasRelease ? (
-                <button
-                  type='button'
-                  onClick={() => onOpenRelease(task)}
-                  className='inline-flex min-w-0 items-center gap-1.5 rounded-md text-secondary-token transition-colors hover:text-primary-token'
-                >
-                  <Layers className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
-                  <span className='truncate'>{task.releaseTitle}</span>
-                </button>
-              ) : null}
-            </div>
-
-            {agentPreview ? (
-              <p
-                className='w-full whitespace-pre-wrap text-pretty text-base leading-7 text-primary-token'
-                data-testid='task-panel-agent-preview'
+          <DocumentTitle
+            key={task.id}
+            id={TASK_DOCUMENT_TITLE_ID}
+            label='Task Title'
+            value={title}
+            onChange={onTitleChange}
+            placeholder={COPY_FALLBACKS.task}
+          />
+          <TaskRowActionMenu items={actionItems} />
+          <Button
+            type='button'
+            size='sm'
+            className='order-1 rounded-full sm:order-none'
+            onClick={() => onUpdateStatus(task.id, primaryAction.status)}
+          >
+            {primaryAction.label}
+          </Button>
+          <div className='w-full flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary-token sm:gap-x-5'>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <TaskMetaTrigger ariaLabel='Change Task Assignee'>
+                  <span className='inline-flex items-center gap-1.5'>
+                    <UserAvatar name={assignee.avatarName} size='xs' />
+                    {assignee.label}
+                  </span>
+                </TaskMetaTrigger>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align='start'
+                sideOffset={8}
+                data-menu-surface='toolbar'
               >
-                {agentPreview}
-              </p>
+                <DropdownMenuRadioGroup
+                  aria-label='Assignee'
+                  value={task.assigneeKind}
+                >
+                  {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
+                    <DropdownMenuRadioItem
+                      key={value}
+                      value={value}
+                      textValue={label}
+                      onSelect={() => onUpdateAssignee(task.id, value)}
+                      disabled={task.assigneeKind === value}
+                    >
+                      <span aria-hidden='true'>
+                        <TaskAssigneeLeadingVisual
+                          assigneeKind={value}
+                          artistName={artistName}
+                        />
+                      </span>
+                      {label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <TaskMetaTrigger ariaLabel='Change Task Status'>
+                  <span className='inline-flex items-center gap-1.5'>
+                    <stage.icon className='size-3.5' aria-hidden />
+                    {stage.label.charAt(0) + stage.label.slice(1).toLowerCase()}
+                  </span>
+                </TaskMetaTrigger>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align='start'
+                sideOffset={8}
+                data-menu-surface='toolbar'
+              >
+                <DropdownMenuRadioGroup aria-label='Status' value={task.status}>
+                  {TASK_STATUS_OPTIONS.map(([value, label]) => (
+                    <DropdownMenuRadioItem
+                      key={value}
+                      value={value}
+                      textValue={label}
+                      onSelect={() => onUpdateStatus(task.id, value)}
+                      disabled={task.status === value}
+                    >
+                      <TaskStatusLeadingVisual status={value} />
+                      {label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {whenLabel && (
+              <span className='inline-flex items-center gap-1.5'>
+                <CalendarDays className='size-3.5' aria-hidden />
+                Due {whenLabel}
+              </span>
+            )}
+            {hasRelease ? (
+              <button
+                type='button'
+                onClick={() => onOpenRelease(task)}
+                className='inline-flex min-w-0 items-center gap-1.5 rounded-md text-secondary-token transition-colors hover:text-primary-token'
+              >
+                <Layers className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
+                <span className='truncate'>{task.releaseTitle}</span>
+              </button>
             ) : null}
+          </div>
 
-            <div className='relative w-full'>
-              <LazyRichTextEditor
-                key={task.id}
-                ref={descriptionEditorRef}
-                content={descriptionContent}
-                onChange={onDescriptionChange}
-                ariaLabel='Task Description'
-                placeholder={
-                  showDescriptionHelper
-                    ? ''
-                    : 'Write context, decisions, and next steps…'
-                }
-                onFocus={handleDescriptionFocus}
-                surface='page'
-                minHeight='3rem'
-                statusLabel={
-                  saveStatus === 'saving'
-                    ? 'Saving…'
-                    : saveStatus === 'saved'
-                      ? 'Saved'
-                      : saveStatus === 'error'
-                        ? 'Not saved'
-                        : saveStatus === 'conflict'
-                          ? 'Conflict · reload task changes'
-                          : saveStatus === 'dirty'
-                            ? 'Edited'
-                            : undefined
-                }
-                statusTone={
-                  saveStatus === 'saving'
-                    ? 'pending'
-                    : saveStatus === 'saved'
-                      ? 'success'
-                      : saveStatus === 'error'
+          {agentPreview ? (
+            <p
+              className='w-full whitespace-pre-wrap text-pretty text-base leading-7 text-primary-token'
+              data-testid='task-panel-agent-preview'
+            >
+              {agentPreview}
+            </p>
+          ) : null}
+
+          <div className='relative w-full'>
+            <LazyRichTextEditor
+              key={task.id}
+              ref={descriptionEditorRef}
+              content={descriptionContent}
+              onChange={onDescriptionChange}
+              ariaLabel='Task Description'
+              placeholder={
+                showDescriptionHelper
+                  ? ''
+                  : 'Write context, decisions, and next steps…'
+              }
+              onFocus={handleDescriptionFocus}
+              surface='page'
+              minHeight='3rem'
+              statusLabel={
+                saveStatus === 'saving'
+                  ? 'Saving…'
+                  : saveStatus === 'saved'
+                    ? 'Saved'
+                    : saveStatus === 'error'
+                      ? 'Not saved'
+                      : saveStatus === 'conflict'
+                        ? 'Conflict · reload task changes'
+                        : saveStatus === 'dirty'
+                          ? 'Edited'
+                          : undefined
+              }
+              statusTone={
+                saveStatus === 'saving'
+                  ? 'pending'
+                  : saveStatus === 'saved'
+                    ? 'success'
+                    : saveStatus === 'error'
+                      ? 'error'
+                      : saveStatus === 'conflict'
                         ? 'error'
-                        : saveStatus === 'conflict'
-                          ? 'error'
-                          : 'neutral'
-                }
-                statusAction={
-                  saveStatus === 'error'
-                    ? { label: 'Retry', onClick: onRetrySave }
-                    : saveStatus === 'conflict'
-                      ? { label: 'Reload', onClick: onResolveConflict }
-                      : undefined
-                }
+                        : 'neutral'
+              }
+              statusAction={
+                saveStatus === 'error'
+                  ? { label: 'Retry', onClick: onRetrySave }
+                  : saveStatus === 'conflict'
+                    ? { label: 'Reload', onClick: onResolveConflict }
+                    : undefined
+              }
+            />
+            {showDescriptionHelper && descriptionHelper ? (
+              <TaskDescriptionHelper
+                helper={descriptionHelper}
+                onBeginEditing={beginDescriptionEditing}
               />
-              {showDescriptionHelper && descriptionHelper ? (
-                <TaskDescriptionHelper
-                  helper={descriptionHelper}
-                  onBeginEditing={beginDescriptionEditing}
-                />
-              ) : null}
-            </div>
+            ) : null}
           </div>
           <TaskActivity task={task} subtasks={subtasks} />
         </article>
