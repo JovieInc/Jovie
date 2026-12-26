@@ -199,7 +199,7 @@ describe('profile inquiries', () => {
   it('retries with the same provider key and never resends an accepted inquiry', async () => {
     f.send.mockResolvedValueOnce({ status: 'error', delivery: 'not-sent' });
     expect((await submit()).status).toBe(502);
-    const saved = { ...f.save.mock.calls[0][0], createdAt: new Date() };
+    const saved = { ...f.save.mock.calls[0][0] };
     f.save.mockResolvedValue([]);
     saved.context.delivery = 'failed';
     f.update.mockReturnValue({ returning: () => [{ id: common.requestId }] });
