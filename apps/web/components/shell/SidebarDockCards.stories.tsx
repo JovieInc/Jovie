@@ -67,7 +67,7 @@ export const WhatsNew: Story = {
   ),
 };
 
-/** A long release title truncates to one line before its action. */
+/** Long copy wraps above the action. */
 export const LongContentWhatsNew: Story = {
   render: () => (
     <DockWhatsNewCard
@@ -91,8 +91,8 @@ export const Install: Story = {
 export const PartialInstallIOS: Story = {
   render: () => <DockInstallCard isIOS onInstall={fn()} onDismiss={fn()} />,
 };
-/** Every card stays one line on the sidebar surface: no fill, no border. */
-export const OneLineOnSidebarSurface: Story = {
+/** Entries without a screenshot keep the approved artwork. */
+export const FallbackArtwork: Story = {
   render: () => (
     <DockWhatsNewCard
       title='Start from an old waitlist link'
@@ -102,10 +102,13 @@ export const OneLineOnSidebarSurface: Story = {
   ),
   play: async ({ canvas }) => {
     const card = canvas.getByRole('region', { name: "What's New" });
-    const style = getComputedStyle(card);
-    await expect(style.backgroundImage).toBe('none');
-    await expect(style.borderTopWidth).toBe('0px');
-    await expect(card.getBoundingClientRect().height).toBeLessThanOrEqual(36);
+    await expect(card.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
+    );
+    await expect(card.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+      156
+    );
     await expect(
       canvas.getByRole('link', { name: /Read update/ })
     ).toHaveAttribute('href', '/changelog');

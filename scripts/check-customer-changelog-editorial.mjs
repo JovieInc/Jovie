@@ -2,21 +2,34 @@
 // Deterministic check of the customer changelog editorial overlay against the
 // published CHANGELOG.md. See docs/CHANGELOG_PUBLICATION.md ("Headlines").
 import { existsSync, readFileSync } from 'node:fs';
-import { checkEditorialOverlay } from './lib/customer-changelog-editorial.mjs';
+import {
+  checkChangelogPictures,
+  checkEditorialOverlay,
+} from './lib/customer-changelog-editorial.mjs';
 
 const OVERLAY = '../apps/web/data/customer-changelog-editorial.json';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-if (!existsSync(new URL(OVERLAY, import.meta.url))) {
-  process.stdout.write('No customer changelog editorial overlay to check.\n');
-  process.exit(0);
-}
-const { errors, checked } = checkEditorialOverlay({
+const source = {
   markdown: read('../CHANGELOG.md'),
   overlay: JSON.parse(read(OVERLAY)),
   migrations: JSON.parse(
     read('../apps/web/data/customer-changelog-permalink-migrations.json')
   ),
-});
+};
+const { errors, checked } = checkEditorialOverlay(source);
+const exists = src =>
+  existsSync(new URL('../apps/web/public' + src, import.meta.url));
+if (!exists('/images/changelog/sidebar-announcement.webp'))
+  errors.push('Missing sidebar-announcement fallback art.');
+errors.push(
+  ...checkChangelogPictures({
+    ...source,
+    legacyIds: JSON.parse(
+      read('../apps/web/data/customer-changelog-picture-baseline.json')
+    ),
+    exists,
+  })
+);
 if (errors.length) {
   process.stderr.write(
     `Customer changelog editorial overlay failed:\n${errors.map(error => `  - ${error}`).join('\n')}\n`

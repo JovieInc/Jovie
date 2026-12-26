@@ -49,10 +49,15 @@ describe('app shell sidebar chrome ratchet (mac dogfood pass 2)', () => {
     );
   });
 
-  it('keeps sidebar dock cards quiet: one line, no fill, no image', () => {
+  it('keeps update and install cards quiet: one line, no fill, no image', () => {
     const cards = read('components/shell/SidebarDockCards.tsx');
-    expect(cards).not.toMatch(/\.css'|InsetPanel|tone=|bg-|url\(/);
-    expect(cards).toMatch(/truncate/);
+    const quiet =
+      cards.slice(0, cards.indexOf('export interface DockWhatsNewCardProps')) +
+      cards.slice(cards.indexOf('export interface DockInstallCardProps'));
+    expect(quiet).not.toMatch(/\.css'|InsetPanel|tone=|bg-|url\(/);
+    expect(quiet).toMatch(/truncate/);
+    expect(quiet).toContain('h-8');
+    expect(cards).toContain('line-clamp-2');
     expect(read('components/organisms/SettingsSidebarNav.tsx')).toMatch(
       /'mt-2'/
     );
