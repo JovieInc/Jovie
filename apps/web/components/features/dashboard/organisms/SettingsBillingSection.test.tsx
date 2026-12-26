@@ -104,6 +104,9 @@ describe('SettingsBillingSection certificate', () => {
     const { container } = render(<SettingsBillingSection />);
 
     expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Compare plans' })
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Manage in Stripe/ }));
     expect(mutateMock).toHaveBeenCalledWith(
       undefined,
@@ -134,12 +137,19 @@ describe('SettingsBillingSection certificate', () => {
   it('retries the status query when billing is unavailable', async () => {
     const user = userEvent.setup();
     state.isError = true;
+    state.data = {
+      ...pro,
+      isPro: false,
+      plan: 'free',
+      stripeSubscriptionId: null,
+    };
     refetchMock.mockResolvedValue({});
     const { container } = render(<SettingsBillingSection />);
 
     expect(
       screen.getByText("We couldn't load your plan. Try again.")
     ).toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: /Retry billing/ }));
     expect(refetchMock).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);

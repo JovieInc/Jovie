@@ -256,7 +256,7 @@ describe('ToolPartsRenderer locked tool output', () => {
       'data-tool-locked',
       'true'
     );
-    expect(screen.getByText('Album art is unavailable')).toBeVisible();
+    expect(screen.getByText('Album art skipped')).toBeVisible();
     expect(screen.queryByText(/Max/)).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('chat-plan-upgrade-prompt')

@@ -159,7 +159,7 @@ function getToolStatusTitle(event: PersistedToolEvent): string {
   if (isLockedToolEvent(event)) {
     const feature = config.label;
     return isLegacyMax(event)
-      ? `${feature} is unavailable`
+      ? `${feature} skipped`
       : `${feature} is a ${getLockedPlanRequired(event)} feature`;
   }
 
