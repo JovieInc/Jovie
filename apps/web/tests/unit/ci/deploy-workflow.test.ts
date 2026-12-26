@@ -3196,7 +3196,7 @@ describe('CI E2E smoke workflow', () => {
     expect(runner).toContain("services: ['stripe', 'resend']");
     expect(runner).toContain('...kit.env');
     expect(goldenPathStep).toContain(
-      'JOVIE_EMULATE_STRIPE_ORIGIN="$GOLDEN_PATH_DELIVERIES"'
+      'E2E_TEST_MODE=0 JOVIE_EMULATE_STRIPE_ORIGIN="$GOLDEN_PATH_DELIVERIES"'
     );
     expect(getJobBlock(goldenPathSource, 'ci-golden-path')).toContain(
       "FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'"

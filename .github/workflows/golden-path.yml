@@ -226,10 +226,10 @@ jobs:
           export MUSICFETCH_API_TOKEN="${{ secrets.MUSICFETCH_API_TOKEN }}"
           # In-memory rate limiter and cache (NODE_ENV=test / E2E_TEST_MODE / CI /
           # VERCEL_ENV=development). Do not export UPSTASH_REDIS_REST_*.
-          # The loopback-IP shared-bucket OTP race is handled app-side instead —
-          # deterministic +e2e test emails are exempt from the OTP send limit.
+          # Keep test mode on the invitation runner only. On the signup server
+          # it would suppress delivery and substitute a fixed sign-in code.
 
-          JOVIE_EMULATE_STRIPE_ORIGIN="$GOLDEN_PATH_DELIVERIES" NODE_ENV=development \
+          E2E_TEST_MODE=0 JOVIE_EMULATE_STRIPE_ORIGIN="$GOLDEN_PATH_DELIVERIES" NODE_ENV=development \
             PORT=3250 node node_modules/next/dist/bin/next dev --hostname localhost &
           SERVER_PID=$!
           # Only the controlled provider cases need the fallback engine that
