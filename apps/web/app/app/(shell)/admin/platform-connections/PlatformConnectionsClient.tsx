@@ -10,16 +10,16 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
+import {
+  generateTestPlaylist,
+  setCurrentAdminAsPlaylistSpotifyPublisher,
+  updatePlaylistEngineSettings,
+} from '@/app/app/(shell)/admin/platform-connections/actions';
 import { FixedChoiceField } from '@/app/app/(shell)/FixedChoiceField';
 import { SpotifyAccountIdentity } from '@/components/features/admin/SpotifyAccountIdentity';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { APP_ROUTES } from '@/constants/routes';
 import { useUserSafe } from '@/hooks/useClerkSafe';
-import {
-  generateTestPlaylist,
-  setCurrentAdminAsPlaylistSpotifyPublisher,
-  updatePlaylistEngineSettings,
-} from './actions';
 
 const INTERVAL_UNITS = ['hours', 'days', 'weeks'] as const;
 

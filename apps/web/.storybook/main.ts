@@ -279,6 +279,12 @@ const config: StorybookConfig = {
           replacement: require.resolve('./dev-test-auth-identity-mock.ts'),
         },
         {
+          find: '@/app/app/(shell)/admin/platform-connections/actions',
+          replacement: require.resolve(
+            './platform-connections-actions-mock.ts'
+          ),
+        },
+        {
           find: '@/app/app/(shell)/admin/actions',
           replacement: require.resolve('./admin-actions-mock.ts'),
         },
