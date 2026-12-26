@@ -1023,10 +1023,8 @@ describe('LibrarySurface', () => {
     await user.click(drawer.getByRole('button', { name: 'More actions' }));
     const search = screen.getByRole('textbox', { name: 'Search actions' });
     expect(search).toHaveFocus();
-    await user.type(search, 'share link');
-    await user.click(
-      screen.getByRole('menuitem', { name: 'Copy › Share Link' })
-    );
+    await user.type(search, 'copy link');
+    await user.click(screen.getByRole('menuitem', { name: 'Copy Link' }));
 
     expect(writeText).toHaveBeenCalledWith(
       'https://jov.ie/tim/take-me-over?key=token-1'
@@ -1058,7 +1056,10 @@ describe('LibrarySurface', () => {
       );
       await user.click(actions.getByRole('button', { name: 'More actions' }));
       if (changedProfile === true) applyCacheScope({ profileId: 'profile-2' });
-      await user.click(screen.getByRole('menuitem', { name: 'Ask Jovie' }));
+      await user.hover(screen.getByRole('menuitem', { name: 'Ask Jovie' }));
+      fireEvent.click(
+        await screen.findByRole('menuitem', { name: 'Ask Anything' })
+      );
       expect(consumePendingChatPrompt()).toBeNull();
       const draft = consumePendingChatDraft('profile-1');
       if (changedProfile === 'ovie') {
@@ -1085,18 +1086,17 @@ describe('LibrarySurface', () => {
       new Error('network failure')
     );
 
-    render(
-      <TooltipProvider>
-        <RightPanelProvider>
-          <LibrarySurface assets={[buildAsset()]} profileId='profile-1' />
-          <RightPanelOutlet />
-        </RightPanelProvider>
-      </TooltipProvider>
-    );
+    renderLibrary([buildAsset()], { profileId: 'profile-1' });
 
     const actions = within(screen.getByTestId('library-row-actions-release-1'));
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
-    await user.hover(screen.getByRole('menuitem', { name: 'Link' }));
+    async function openAccess() {
+      await user.click(actions.getByRole('button', { name: 'More actions' }));
+      await user.hover(screen.getByRole('menuitem', { name: 'Share' }));
+      fireEvent.click(
+        await screen.findByRole('menuitem', { name: 'Link Access' })
+      );
+    }
+    await openAccess();
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Private' }));
 
     await waitFor(() => {
@@ -1110,8 +1110,7 @@ describe('LibrarySurface', () => {
       );
     });
 
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
-    await user.hover(screen.getByRole('menuitem', { name: 'Link' }));
+    await openAccess();
     expect(
       await screen.findByRole('menuitem', { name: 'Private' })
     ).toBeInTheDocument();
@@ -1655,7 +1654,7 @@ describe('LibrarySurface', () => {
     ).toHaveTextContent('jov.ie/tim/take-me-over');
     await user.click(drawer.getByRole('button', { name: 'More actions' }));
     const menu = screen.getAllByRole('menuitem').map(item => item.textContent);
-    expect(menu.slice(-2)).toEqual(['Reset Access', 'Archive']);
+    expect(menu.slice(-2)).toEqual(['Status', 'Archive']);
     expect(menu).not.toContain('Close');
     expect(menu).not.toContain('Share Files');
     await user.hover(screen.getByRole('menuitem', { name: 'Share' }));

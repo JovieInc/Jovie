@@ -2,6 +2,7 @@ import type { ContextMenuItemType } from '@/components/organisms/table';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 
 interface GetReleaseContextMenuItemsOptions {
+  handlers: import('../../releases/useReleaseMenu').ReleaseMenuHandlers;
   release: ReleaseViewModel;
   onEdit: (release: ReleaseViewModel) => void;
   onCopy: (path: string, label: string, testId: string) => Promise<string>;
@@ -25,6 +26,7 @@ interface GetReleaseContextMenuItemsOptions {
  * Delegates to the canonical `buildReleaseActions` builder.
  */
 export async function getReleaseContextMenuItems({
+  handlers,
   release,
   onEdit,
   onCopy,
@@ -42,6 +44,7 @@ export async function getReleaseContextMenuItems({
   );
 
   return buildReleaseActions({
+    handlers,
     release,
     onEdit,
     onCopy,

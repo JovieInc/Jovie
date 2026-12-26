@@ -5,7 +5,6 @@ import { QueryClientContext } from '@tanstack/react-query';
 import {
   Calendar,
   CheckSquare,
-  Copy,
   ExternalLink,
   Layers,
   Link as LinkIcon,
@@ -49,6 +48,8 @@ import {
 } from '@/components/organisms/table';
 import { ErrorBoundary } from '@/components/providers/ErrorBoundary';
 import { buildReleaseTasksRoute } from '@/constants/routes';
+import { buildReleaseActions } from '@/features/dashboard/organisms/releases/release-actions';
+import { useReleaseMenu } from '@/features/dashboard/organisms/releases/useReleaseMenu';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { resolveChatRailContextLabel } from '@/lib/chat/context-label';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
@@ -346,52 +347,6 @@ function ChatEntityContextCard({
   );
 }
 
-function buildChatContextMenuItems({
-  title,
-  href,
-  onDismiss,
-}: Readonly<{
-  title: string;
-  href?: string | null;
-  onDismiss?: () => void;
-}>): ContextMenuItemType[] {
-  const items: ContextMenuItemType[] = [];
-
-  if (href) {
-    items.push({
-      id: 'open-smart-link',
-      label: 'Open Smart Link',
-      icon: <ExternalLink className='h-3.5 w-3.5' />,
-      onClick: () => {
-        globalThis.open(href, '_blank', 'noopener,noreferrer');
-      },
-    });
-  }
-
-  items.push({
-    id: 'copy-title',
-    label: 'Copy Title',
-    icon: <Copy className='h-3.5 w-3.5' />,
-    onClick: () => {
-      void globalThis.navigator?.clipboard?.writeText(title);
-    },
-  });
-
-  if (onDismiss) {
-    items.push(
-      { type: 'separator' },
-      {
-        id: 'dismiss',
-        label: 'Dismiss Context',
-        icon: <X className='h-3.5 w-3.5' />,
-        onClick: onDismiss,
-      }
-    );
-  }
-
-  return items;
-}
-
 function ChatReleaseContextCard({
   target,
   profileId,
@@ -401,6 +356,7 @@ function ChatReleaseContextCard({
   profileId: string;
   onDismiss: (focusKey: string) => void;
 }>) {
+  const handlers = useReleaseMenu();
   const { data: release = null, isLoading } = useReleaseEntityQuery(
     profileId,
     target.id
@@ -426,11 +382,11 @@ function ChatReleaseContextCard({
       focusKey={target.focusKey}
       onDismiss={onDismiss}
       dismissLabel='Dismiss Release Context'
-      contextMenuItems={buildChatContextMenuItems({
-        title,
-        href: release?.smartLinkPath,
-        onDismiss: () => onDismiss(target.focusKey),
-      })}
+      contextMenuItems={
+        release
+          ? buildReleaseActions({ release, handlers, surface: 'chat' })
+          : []
+      }
     />
   );
 }
@@ -608,14 +564,13 @@ function ChatReleaseEntityPanel({
   const shouldShowReleaseTasksSection =
     isTasksWorkspaceGateLoading || canAccessTasksWorkspace || showTasksUpgrade;
   const panelTitle = release?.title ?? label ?? 'Release';
-  const smartLinkPath = release?.smartLinkPath;
-  const contextMenuItems = useMemo<ContextMenuItemType[]>(
+  const handlers = useReleaseMenu();
+  const contextMenuItems = useMemo(
     () =>
-      buildChatContextMenuItems({
-        title: panelTitle,
-        href: smartLinkPath,
-      }),
-    [panelTitle, smartLinkPath]
+      release
+        ? buildReleaseActions({ release, handlers, surface: 'chat' })
+        : [],
+    [handlers, release]
   );
   const railActionItems = useMemo(
     () => convertToCommonDropdownItems(contextMenuItems),
@@ -678,6 +633,7 @@ function ChatReleaseEntityPanel({
               <DrawerHeaderActions
                 primaryActions={[]}
                 menuItems={railActionItems}
+                includeCloseInMenu={false}
                 onClose={onClose}
               />
             }

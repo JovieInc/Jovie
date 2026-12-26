@@ -1,9 +1,11 @@
 'use client';
+
 // @coverage-via apps/web/tests/components/release-provider-matrix/ReleaseTable.test.tsx
 
 import { lazy, Suspense, useCallback, useMemo } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { TableEmptyState, UnifiedTable } from '@/components/organisms/table';
+import { useReleaseMenu } from '@/features/dashboard/organisms/releases/useReleaseMenu';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { formatReleaseDateMonthYear } from '@/lib/discography/formatting';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
@@ -76,9 +78,11 @@ export function ReleaseTableWithTracks({
   const { sorting, onSortingChange, isSorting, isLargeDataset } =
     useSortingManager({ rowCount: releases.length });
 
+  const handlers = useReleaseMenu();
   const getContextMenuItems = useCallback(
     (release: ReleaseViewModel) =>
       getReleaseContextMenuItems({
+        handlers,
         release,
         onEdit,
         onCopy,
@@ -91,6 +95,7 @@ export function ReleaseTableWithTracks({
         getSmartLinkLockReason,
       }),
     [
+      handlers,
       onEdit,
       onCopy,
       canGenerateAlbumArt,

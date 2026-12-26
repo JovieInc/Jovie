@@ -99,7 +99,7 @@ it('marks the current Link and Status without dimming or resaving them', async (
   );
   const actions = within(screen.getByTestId('library-row-actions-release-1'));
   for (const [label, choice] of [
-    ['Link', 'Private'],
+    ['Link Access', 'Private'],
     ['Status', 'Draft'],
   ] as const) {
     await user.click(actions.getByRole('button', { name: 'More actions' }));
@@ -108,9 +108,11 @@ it('marks the current Link and Status without dimming or resaving them', async (
         .getAllByRole('menuitem')
         .slice(-2)
         .map(item => item.textContent)
-    ).toEqual(['Reset Access', 'Archive']);
-    const trigger = screen.getByRole('menuitem', { name: label });
-    await user.hover(trigger);
+    ).toEqual(['Status', 'Archive']);
+    if (label === 'Link Access')
+      await user.hover(screen.getByRole('menuitem', { name: 'Share' }));
+    const trigger = await screen.findByRole('menuitem', { name: label });
+    fireEvent.click(trigger);
     const current = await screen.findByRole('menuitem', {
       name: new RegExp(choice + '$'),
     });

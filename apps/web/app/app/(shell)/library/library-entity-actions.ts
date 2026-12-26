@@ -1,16 +1,24 @@
+import { toast } from '@/components/feedback';
+import { catalogReleaseStatus } from '@/lib/discography/release-phase';
 import { artistCopyUrl } from '@/lib/library/artist-copy';
 import { releaseItemLink } from '@/lib/library/item-link';
 import { resolvePrimaryShareTarget } from '@/lib/library/share-targets';
+import { downloadWorkQr } from '@/lib/library/work-menu';
+import type { WorkTaskDraft } from '@/lib/tasks/work-draft';
 import { defaultCopyText, defaultOpenUrl } from './library-browser-actions';
 import { buildLibraryAskJovieDraft } from './library-chat-context';
-import { buildPrivatePromotionAction } from './library-promotion-action';
+import { hasVerifiedLibraryAudioPreview } from './library-data';
 import { buildResetAction, buildShareAction } from './library-share-action';
+import {
+  action,
+  buildLifecycleAction,
+  draftActions,
+  fileActions,
+} from './library-work-actions';
 
 export { buildLibraryAskJovieDraft } from './library-chat-context';
 
 import {
-  Archive,
-  ArchiveRestore,
   Check,
   Circle,
   Copy,
@@ -18,14 +26,13 @@ import {
   Eye,
   EyeOff,
   FileCheck2,
-  ImageIcon,
   Link2,
   type LucideIcon,
   Pause,
   PlayCircle,
+  QrCode,
   Share2,
   Sparkles,
-  Video,
 } from 'lucide-react';
 import { createElement, isValidElement, type ReactNode } from 'react';
 import type { ContextMenuItemType } from '@/components/organisms/table';
@@ -37,24 +44,26 @@ import {
 import type { LibraryReleaseAsset } from './library-data';
 import { isLibraryTakeAsset } from './library-take-assets';
 
-export const LIBRARY_ENTITY_ACTION_ORDER = [
-  'approval-status',
-  'profile-visibility',
-  'play-preview',
-  'open-video',
-  'open-artwork',
-  'open-primary',
-  'copy',
-  'share',
-  'ask-jovie',
-  'draft-promotion',
-  'reset-access',
-  'archive',
-  'restore',
-] as const;
-
 export type LibraryEntityActionId =
-  | (typeof LIBRARY_ENTITY_ACTION_ORDER)[number]
+  | 'approval-status'
+  | 'profile-visibility'
+  | 'play-preview'
+  | 'open-primary'
+  | 'copy'
+  | 'share'
+  | 'ask-jovie'
+  | 'draft-promotion'
+  | 'reset-access'
+  | 'archive'
+  | 'restore'
+  | 'download'
+  | 'attach'
+  | 'add-task'
+  | 'open-in'
+  | 'details'
+  | 'copy-lyrics'
+  | `open:${string}`
+  | `ask:${string}`
   | `approval-status:${LibraryApprovalStatus}`
   | `profile-visibility:${LibraryEntityProfileVisibility}`
   | 'copy-share-link'
@@ -102,10 +111,14 @@ export interface BuildLibraryEntityActionsOptions {
       status: LibraryEntityLifecycleStatus
     ) => Promise<void>;
   };
+  readonly onTask?: (draft: WorkTaskDraft, profileId: string) => void;
+  readonly onAttach?: () => void;
+  readonly locked?: boolean;
+  readonly onCopyRelease?: () => Promise<void>;
   readonly onShareFiles?: () => void;
   readonly onResetAccess?: () => void;
-  readonly onTogglePreview: (asset: LibraryReleaseAsset) => void;
-  readonly onApprovalStatusChange: (
+  readonly onTogglePreview?: (asset: LibraryReleaseAsset) => void;
+  readonly onApprovalStatusChange?: (
     asset: LibraryReleaseAsset,
     approvalStatus: LibraryApprovalStatus
   ) => Promise<void>;
@@ -113,40 +126,6 @@ export interface BuildLibraryEntityActionsOptions {
   readonly openUrl?: (url: string) => void;
   /** `label` names what was copied, for the confirmation toast. */
   readonly copyText?: (value: string, label?: string) => void | Promise<void>;
-}
-
-function buildLifecycleAction({
-  asset,
-  profileId,
-  lifecycle,
-}: Pick<
-  BuildLibraryEntityActionsOptions,
-  'asset' | 'profileId' | 'lifecycle'
->): LibraryEntityAction | null {
-  if (!lifecycle) return null;
-
-  const isArchived = lifecycle.value === 'archived';
-  const nextStatus: LibraryEntityLifecycleStatus = isArchived
-    ? 'active'
-    : 'archived';
-  const unavailableReason = !profileId
-    ? 'Requires an owned creator profile'
-    : lifecycle.isSaving
-      ? isArchived
-        ? 'Restoring release'
-        : 'Archiving release'
-      : undefined;
-
-  return {
-    id: isArchived ? 'restore' : 'archive',
-    label: isArchived ? 'Restore' : 'Archive',
-    icon: isArchived ? ArchiveRestore : Archive,
-    authority: 'profile-owner',
-    disabled: Boolean(unavailableReason),
-    disabledReason: unavailableReason,
-    destructive: !isArchived,
-    onExecute: () => lifecycle.onChange(asset, nextStatus),
-  };
 }
 
 function selectedCheck() {
@@ -180,7 +159,7 @@ function buildProfileVisibilityAction({
 
   return {
     id: 'profile-visibility',
-    label: release ? 'Link' : 'Visibility',
+    label: release ? 'Link Access' : 'Visibility',
     icon: release ? Link2 : Eye,
     authority: 'profile-owner',
     disabled: false,
@@ -241,7 +220,7 @@ function buildApprovalActions({
         destructive: false,
         onExecute: isCurrent
           ? undefined
-          : () => onApprovalStatusChange(asset, status),
+          : () => onApprovalStatusChange?.(asset, status),
       };
     }),
   };
@@ -327,134 +306,153 @@ function buildCopyAction({
   };
 }
 
-/** Editable context only; labels never substitute for authoritative object identity. */
-export function buildLibraryEntityActions({
-  asset,
-  profileId,
-  isPreviewPlaying,
-  isApprovalSaving,
-  profileVisibility,
-  lifecycle,
-  onTogglePreview,
-  onShareFiles,
-  onResetAccess,
-  onApprovalStatusChange,
-  onAskJovie,
-  openUrl = defaultOpenUrl,
-  copyText = defaultCopyText,
-}: BuildLibraryEntityActionsOptions): LibraryEntityAction[] {
-  const primaryHref = asset.primaryActionHref ?? asset.smartLinkPath;
-  const openPrimary: LibraryEntityAction = {
-    id: 'open-primary',
-    label: asset.primaryActionLabel ?? 'Open Smart Link',
-    icon: ExternalLink,
-    authority: 'none',
-    disabled: false,
-    destructive: false,
-    onExecute: () => openUrl(primaryHref),
-  };
-  // A private take has no approval, profile or archive state to change.
-  if (isLibraryTakeAsset(asset)) {
-    return [openPrimary, buildCopyAction({ asset, copyText })];
+function releaseShare(
+  options: BuildLibraryEntityActionsOptions,
+  publicUrl?: string
+) {
+  const {
+    asset,
+    copyText = defaultCopyText,
+    onShareFiles,
+    onResetAccess,
+  } = options;
+  const share = buildShareAction({ asset, copyText, onShareFiles });
+  const children = [...(share?.children ?? [])].filter(
+    item =>
+      item.id !== 'share:video' && (publicUrl || item.id !== 'share:smart_link')
+  );
+  if (publicUrl)
+    children.push(
+      action('share:qr', 'Download QR Code', QrCode, () =>
+        downloadWorkQr(publicUrl)
+      )
+    );
+  const visibility = options.profileId && buildProfileVisibilityAction(options);
+  if (visibility) children.push(visibility);
+  const details: LibraryEntityAction[] = [];
+  for (const [key, label, value] of [
+    ['isrc', 'ISRC', asset.primaryIsrc],
+    ['upc', 'UPC', asset.upc],
+    ['lyrics', 'Lyrics', asset.lyrics?.trim()],
+  ] as const) {
+    if (value)
+      details.push(
+        action(`copy-${key}`, 'Copy ' + label, Copy, () =>
+          copyText(value, label)
+        )
+      );
   }
-  const actions: LibraryEntityAction[] = [
-    buildApprovalActions({
-      asset,
-      profileId,
-      isApprovalSaving,
-      onApprovalStatusChange,
-    }),
-  ];
-  const isPrivateDocument = asset.itemKind === 'document';
-  const profileVisibilityAction = buildProfileVisibilityAction({
+  if (details.length)
+    children.push(action('details', 'Details', FileCheck2, undefined, details));
+  const reset = onResetAccess && buildResetAction(asset, onResetAccess);
+  if (reset) children.push({ ...reset, label: 'Reset Access…' });
+  return children.length
+    ? action('share', 'Share', Share2, undefined, children)
+    : null;
+}
+
+export function buildLibraryEntityActions(
+  options: BuildLibraryEntityActionsOptions
+): LibraryEntityAction[] {
+  const {
     asset,
     profileId,
-    profileVisibility,
-  });
-  if (!isPrivateDocument && profileVisibilityAction) {
-    actions.push(profileVisibilityAction);
+    isPreviewPlaying,
+    onTogglePreview,
+    openUrl = defaultOpenUrl,
+    copyText = defaultCopyText,
+  } = options;
+  if (asset.itemKind === 'document') return [];
+  if (asset.itemKind === 'merch') {
+    const open = asset.primaryActionHref;
+    return [
+      buildApprovalActions(options),
+      buildProfileVisibilityAction(options),
+      open
+        ? action(
+            'open-primary',
+            asset.primaryActionLabel ?? 'Open',
+            ExternalLink,
+            () => openUrl(open)
+          )
+        : null,
+      buildCopyAction({ asset, copyText }),
+      buildShareAction({ asset, copyText }),
+      profileId && options.onAskJovie
+        ? action('ask-jovie', 'Ask Jovie', Sparkles, () =>
+            options.onAskJovie?.(
+              buildLibraryAskJovieDraft(asset, profileId),
+              profileId
+            )
+          )
+        : null,
+      buildLifecycleAction(options),
+    ].filter((item): item is LibraryEntityAction => Boolean(item));
   }
-
-  if (asset.previewUrl) {
-    actions.push({
-      id: 'play-preview',
-      label: isPreviewPlaying ? 'Pause Preview' : 'Play Preview',
-      icon: isPreviewPlaying ? Pause : PlayCircle,
-      authority: 'none',
-      disabled: false,
-      destructive: false,
-      onExecute: () => onTogglePreview(asset),
-    });
+  if (
+    isLibraryTakeAsset(asset) ||
+    (asset.itemKind && asset.itemKind !== 'release')
+  )
+    return fileActions(options);
+  const out =
+    catalogReleaseStatus(asset.status, asset.releaseDate ?? undefined) ===
+    'released';
+  const link = releaseItemLink(asset);
+  const publicUrl =
+    link && !link.blocker && !options.locked && asset.isPublicLink !== false
+      ? link.plain
+      : undefined;
+  const items: LibraryEntityAction[] = [];
+  if (!options.locked && link && (out ? profileId || link.copy : publicUrl)) {
+    items.push(
+      action(
+        'copy-share-link',
+        out ? 'Copy Link' : 'Copy Countdown Link',
+        Copy,
+        options.onCopyRelease ??
+          (async () => {
+            try {
+              await copyText(publicUrl ?? (await artistCopyUrl(asset)), 'link');
+            } catch {
+              toast.error('Unable to copy link');
+            }
+          })
+      )
+    );
   }
-
-  const videoUrl = asset.videoUrl;
-  if (videoUrl) {
-    actions.push({
-      id: 'open-video',
-      label: 'Open Video',
-      icon: Video,
-      authority: 'none',
-      disabled: false,
-      destructive: false,
-      onExecute: () => openUrl(videoUrl),
-    });
+  if (out) {
+    const share = releaseShare(options, publicUrl);
+    if (share) items.push(share);
+    if (onTogglePreview && hasVerifiedLibraryAudioPreview(asset))
+      items.push(
+        action(
+          'play-preview',
+          isPreviewPlaying ? 'Pause Preview' : 'Play Preview',
+          isPreviewPlaying ? Pause : PlayCircle,
+          () => onTogglePreview(asset)
+        )
+      );
   }
-
-  const artworkUrl = asset.artworkUrl;
-  if (artworkUrl) {
-    actions.push({
-      id: 'open-artwork',
-      label: 'Open Artwork',
-      icon: ImageIcon,
-      authority: 'none',
-      disabled: false,
-      destructive: false,
-      onExecute: () => openUrl(artworkUrl),
-    });
-  }
-
-  actions.push(openPrimary, buildCopyAction({ asset, copyText }));
-  const song = profileId && (asset.itemKind ?? 'release') === 'release';
-  const shareAction = buildShareAction({
-    asset,
-    copyText,
-    onShareFiles: song ? onShareFiles : undefined,
-  });
-  if (!isPrivateDocument && shareAction) actions.push(shareAction);
-
-  actions.push({
-    id: 'ask-jovie',
-    label: 'Ask Jovie',
-    icon: Sparkles,
-    authority: 'none',
-    disabled: !profileId || !onAskJovie,
-    disabledReason: !profileId
-      ? 'Select a creator profile'
-      : !onAskJovie
-        ? 'Chat is unavailable'
-        : undefined,
-    destructive: false,
-    onExecute: () => {
-      if (!profileId || !onAskJovie) return;
-      onAskJovie(buildLibraryAskJovieDraft(asset, profileId), profileId);
-    },
-  });
-
-  if (isPrivateDocument) return actions;
-  const promo = buildPrivatePromotionAction(asset, profileId, openUrl);
-  if (promo) actions.push(promo);
-
-  const reset = song && onResetAccess && buildResetAction(asset, onResetAccess);
-  if (reset) actions.push(reset);
-  const lifecycleAction = buildLifecycleAction({
-    asset,
-    profileId,
-    lifecycle,
-  });
-  if (lifecycleAction) {
-    actions.push(lifecycleAction);
-  }
-  return actions;
+  items.push(...draftActions(options, out ? 'released' : 'upcoming'));
+  if (out && asset.providers.length)
+    items.push(
+      action(
+        'open-in',
+        'Open In',
+        ExternalLink,
+        undefined,
+        asset.providers.map(provider =>
+          action(`open:${provider.key}`, provider.label, ExternalLink, () =>
+            openUrl(provider.url)
+          )
+        )
+      )
+    );
+  if (profileId && options.onApprovalStatusChange)
+    items.push(buildApprovalActions(options));
+  const lifecycle = profileId && buildLifecycleAction(options);
+  if (lifecycle) items.push(lifecycle);
+  return items;
 }
 
 function toContextMenuItem(action: LibraryEntityAction): ContextMenuItemType {
@@ -490,7 +488,9 @@ export function libraryEntityActionsToContextMenuItems(
   actions: readonly LibraryEntityAction[]
 ): ContextMenuItemType[] {
   const items = actions.map(toContextMenuItem);
-  const danger = actions.findIndex(action => action.destructive);
+  const danger = actions.findIndex(
+    action => action.destructive || action.id === 'restore'
+  );
   if (danger > 0) items.splice(danger, 0, { type: 'separator' });
   return items;
 }

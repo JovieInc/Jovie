@@ -139,11 +139,9 @@ import { WorkspacePage } from '@/components/organisms/WorkspacePage';
 import type { FilterPill } from '@/components/shell/pill-search.types';
 import { RowWaveform } from '@/components/shell/RowWaveform';
 import { APP_ROUTES } from '@/constants/routes';
-import { useFounderDoor } from '@/contexts/FounderDoorContext';
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
 import { useBreakpoint, useBreakpointDown } from '@/hooks/useBreakpoint';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
-import { openChatWithDraft } from '@/lib/chat/open-chat-with-prompt';
 import { SKELETON_ROW_COUNT } from '@/lib/constants/layout';
 import type { ProviderKey } from '@/lib/discography/types';
 import { captureError } from '@/lib/error-tracking';
@@ -171,7 +169,7 @@ import { releaseStatusDotClasses } from '@/lib/library/release-status';
 import type { LibraryRelationshipView } from '@/lib/library/track-drawer-types';
 import type { WorkLaunchSummary } from '@/lib/library/work-actions';
 import { scopeWorkInspectorBundle } from '@/lib/library/work-inspector-read-model';
-import { getCacheScope } from '@/lib/queries/cache-isolation';
+import { trackWorkMenu, type WorkSurface } from '@/lib/library/work-menu';
 import { useSyncReleasesFromSpotifyMutation } from '@/lib/queries/useReleaseMutations';
 import {
   type ColumnDef,
@@ -181,6 +179,7 @@ import {
 import { cn } from '@/lib/utils';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
 import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
+import { useDocumentActions } from './document-actions';
 import { buildLibraryAddOptions, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
   LIBRARY_ACTION_CELL_CLASS,
@@ -247,9 +246,11 @@ import {
   LIBRARY_SEARCH_PARAM,
   normalizeLibrarySearchQuery,
 } from './library-text-search';
+import { isMediaFile, mediaOptions } from './library-work-actions';
 import { RightsholdersList } from './PostReleasePanel';
 import { useLibraryReviewGestures } from './use-library-review-gestures';
 import { useLibraryVisibility } from './useLibraryVisibility';
+import { useWorkDrafts } from './useWorkDrafts';
 import { WorkInspectorDocumentsAndActivity } from './WorkInspectorDocumentsAndActivity';
 import {
   YouTubeMerchRelationshipEditor,
@@ -282,7 +283,8 @@ type LibraryPreviewToggle = (
   event?: MouseEvent<HTMLElement>
 ) => void;
 type LibraryContextMenuBuilder = (
-  asset: LibraryReleaseAsset
+  asset: LibraryReleaseAsset,
+  surface?: WorkSurface
 ) => ContextMenuItemType[];
 const noopPreviewToggle: LibraryPreviewToggle = () => undefined;
 const noopContextMenuBuilder: LibraryContextMenuBuilder = () => [];
@@ -631,7 +633,7 @@ const LibraryEntityActionCell = memo(function LibraryEntityActionCell({
   readonly asset: LibraryReleaseAsset;
 }) {
   const getContextMenuItems = useContext(LibraryEntityActionContext);
-  const items = convertContextMenuItems(getContextMenuItems(asset));
+  const items = convertContextMenuItems(getContextMenuItems(asset, 'overflow'));
 
   return (
     <div data-testid={`library-row-actions-${asset.id}`}>
@@ -2344,7 +2346,9 @@ function AssetDrawer({
             href: current.primaryActionHref ?? current.smartLinkPath,
           },
         ]}
-        menuItems={convertToCommonDropdownItems(getContextMenuItems(current))}
+        menuItems={convertToCommonDropdownItems(
+          getContextMenuItems(current, 'sidebar')
+        )}
         searchable
         searchPlaceholder='Search actions'
         searchMode='recursive'
@@ -2369,7 +2373,7 @@ function AssetDrawer({
       ariaLabel='Work details'
       onKeyDown={handleDrawerKeyDown}
       contextMenuItems={convertToCommonDropdownItems(
-        current ? getContextMenuItems(current) : []
+        current ? getContextMenuItems(current, 'sidebar') : []
       )}
       testId='library-asset-drawer'
       isEmpty={!current}
@@ -2469,7 +2473,7 @@ function AssetDrawer({
     >
       {current ? (
         <TableContextMenu
-          items={getContextMenuItems(current)}
+          items={getContextMenuItems(current, 'sidebar')}
           searchable
           searchPlaceholder='Search actions'
           searchMode='recursive'
@@ -2851,7 +2855,7 @@ export function LibrarySurface({
   readonly workLaunches?: readonly WorkLaunchSummary[];
 }) {
   const router = useRouter();
-  const { chatMode: founderChatMode } = useFounderDoor();
+  const drafts = useWorkDrafts();
   const searchParams = useSearchParams();
   const { mutate: syncSpotify, isPending: isSyncingSpotify } =
     useSyncReleasesFromSpotifyMutation(profileId ?? '');
@@ -2983,6 +2987,11 @@ export function LibrarySurface({
         const profileVisibility =
           visibilityOverrides[asset.id] ?? asset.profileVisibility;
         const lifecycleStatus =
+          (isMediaFile(asset)
+            ? approvalStatus === 'archived'
+              ? 'archived'
+              : 'active'
+            : undefined) ??
           lifecycleStatusOverrides[asset.id] ??
           asset.lifecycleStatus ??
           'active';
@@ -3425,63 +3434,60 @@ export function LibrarySurface({
     [profileId]
   );
 
-  const handleAskJovie = useCallback(
-    (draft: string, targetProfileId: string) => {
-      if (founderChatMode === 'ov') {
-        toast.error('Switch to Jovie, then ask about this item again.');
-        return;
-      }
-      if (
-        getCacheScope().profileId !== targetProfileId ||
-        !openChatWithDraft(draft, router)
-      ) {
-        toast.error('Chat is unavailable. Reopen this item and try again.');
-      }
-    },
-    [router, founderChatMode]
-  );
-
-  const openShareAction = useCallback(
-    (objectId: string, action: 'files' | 'reset') => {
-      openAsset(objectId);
-      setSelection({ objectId, tab: 'overview', action });
-    },
-    [openAsset]
-  );
+  const {
+    getItems: documentItems,
+    dialogs: workDialogs,
+    setTarget,
+  } = useDocumentActions(profileId ?? null);
   const getContextMenuItems = useCallback<LibraryContextMenuBuilder>(
-    asset =>
-      libraryEntityActionsToContextMenuItems(
-        buildLibraryEntityActions({
-          asset,
-          profileId,
-          isPreviewPlaying: playingPreviewId === asset.id,
-          isApprovalSaving: approvalSavingIds.has(asset.id),
-          onShareFiles: artistHandle
-            ? () => openShareAction(asset.id, 'files')
-            : undefined,
-          onResetAccess: artistHandle
-            ? () => openShareAction(asset.id, 'reset')
-            : undefined,
-          profileVisibility: {
-            value: asset.profileVisibility,
-            isSaving: savingVisibilityIds.has(asset.id),
-            onChange: changeVisibility,
-          },
-          lifecycle: {
-            value: asset.lifecycleStatus ?? 'active',
-            isSaving: lifecycleSavingIds.has(asset.id),
-            onChange: handleLifecycleChange,
-          },
-          onAskJovie: handleAskJovie,
-          onTogglePreview: handleTogglePreview,
-          onApprovalStatusChange: handleApprovalStatusChange,
-        })
-      ),
+    (asset, surface = 'row') => {
+      if (asset.document) return documentItems(asset.document, surface);
+      function showShare(action: 'files' | 'reset') {
+        openAsset(asset.id);
+        setSelection({ objectId: asset.id, tab: 'overview', action });
+      }
+      const { onAttach, onChange } = mediaOptions(
+        asset,
+        setTarget,
+        handleApprovalStatusChange,
+        handleLifecycleChange
+      );
+      return trackWorkMenu(
+        libraryEntityActionsToContextMenuItems(
+          buildLibraryEntityActions({
+            asset,
+            profileId,
+            isPreviewPlaying: playingPreviewId === asset.id,
+            isApprovalSaving: approvalSavingIds.has(asset.id),
+            onShareFiles: artistHandle ? () => showShare('files') : undefined,
+            onResetAccess: artistHandle ? () => showShare('reset') : undefined,
+            profileVisibility: {
+              value: asset.profileVisibility,
+              isSaving: savingVisibilityIds.has(asset.id),
+              onChange: changeVisibility,
+            },
+            lifecycle: {
+              value: asset.lifecycleStatus ?? 'active',
+              isSaving: lifecycleSavingIds.has(asset.id),
+              onChange,
+            },
+            ...drafts,
+            onAttach,
+            onTogglePreview: handleTogglePreview,
+            onApprovalStatusChange: handleApprovalStatusChange,
+          })
+        ),
+        asset.id.startsWith('take-') ? 'take' : getLibraryItemKind(asset),
+        surface
+      );
+    },
     [
       approvalSavingIds,
       artistHandle,
-      openShareAction,
-      handleAskJovie,
+      openAsset,
+      drafts,
+      documentItems,
+      setTarget,
       handleApprovalStatusChange,
       handleLifecycleChange,
       changeVisibility,
@@ -3776,6 +3782,7 @@ export function LibrarySurface({
       }
     >
       <NavigationDestinationReady destination='library' />
+      {workDialogs}
       {mediaViewer.dialog}
       <div
         id='library-catalog-panel'

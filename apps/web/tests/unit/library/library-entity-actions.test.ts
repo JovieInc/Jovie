@@ -21,12 +21,12 @@ function buildAsset(
   return {
     id: 'release-1',
     title: 'Take Me Over',
-    artist: 'Tim White',
+    artist: 'Mira Fern',
     artworkUrl: 'https://cdn.example.com/artwork.jpg',
     previewUrl: 'https://cdn.example.com/preview.mp3',
     videoUrl: 'https://cdn.example.com/canvas.mp4',
     waveformSeed: 17,
-    smartLinkPath: '/tim/take-me-over',
+    smartLinkPath: '/mira/take-me-over',
     releaseDate: '2026-04-28T00:00:00.000Z',
     releaseType: 'single',
     status: 'released',
@@ -94,7 +94,10 @@ describe('library entity actions', () => {
         openChatWithDraft(draft, router);
       },
     });
-    actions.find(action => action.id === 'ask-jovie')?.onExecute?.();
+    actions
+      .find(action => action.id === 'ask-jovie')
+      ?.children?.find(item => item.id === 'ask:anything')
+      ?.onExecute?.();
     expect(consumePendingChatPrompt()).toBeNull();
     expect(consumePendingChatDraft('profile-1')).toBe(
       buildLibraryAskJovieDraft(asset, 'profile-1')
@@ -117,7 +120,10 @@ describe('library entity actions', () => {
         openChatWithDraft(draft, router);
       },
     });
-    actions.find(action => action.id === 'ask-jovie')?.onExecute?.();
+    actions
+      .find(action => action.id === 'ask-jovie')
+      ?.children?.find(item => item.id === 'ask:anything')
+      ?.onExecute?.();
     expect(consumePendingChatDraft('profile-1')).toBe(
       '@release:release-9[Wheels Up]'
     );
@@ -130,25 +136,9 @@ describe('library entity actions', () => {
       profileId: null,
       onAskJovie,
     }).find(action => action.id === 'ask-jovie');
-    expect(action?.disabled).toBe(true);
+    expect(action).toBeUndefined();
     action?.onExecute?.();
     expect(onAskJovie).not.toHaveBeenCalled();
-  });
-
-  it('builds release actions in one canonical order', () => {
-    const actions = buildActions(buildAsset());
-
-    expect(actions.map(action => action.id)).toEqual([
-      'approval-status',
-      'play-preview',
-      'open-video',
-      'open-artwork',
-      'open-primary',
-      'copy',
-      'share',
-      'ask-jovie',
-      'draft-promotion',
-    ]);
   });
 
   it('includes only supported actions for merch', () => {
@@ -165,142 +155,14 @@ describe('library entity actions', () => {
 
     expect(actions.map(action => action.id)).toEqual([
       'approval-status',
-      'open-artwork',
+
       'open-primary',
       'copy',
       'share',
-      'ask-jovie',
     ]);
     expect(actions.find(action => action.id === 'open-primary')?.label).toBe(
       'Open Merch'
     );
-  });
-
-  it('offers a private studio take only Watch Take and Copy', () => {
-    const openUrl = vi.fn();
-    const actions = buildActions(
-      buildAsset({
-        id: 'take-take_1',
-        itemKind: 'video',
-        primaryActionLabel: 'Watch Take',
-        primaryActionHref: '/api/teleprompter/takes/take_1/media',
-        share: null,
-      }),
-      { openUrl }
-    );
-
-    expect(actions.map(action => action.id)).toEqual(['open-primary', 'copy']);
-    void actions[0]?.onExecute?.();
-    expect(openUrl).toHaveBeenCalledWith(
-      '/api/teleprompter/takes/take_1/media'
-    );
-  });
-
-  it('keeps approval mutations disabled without profile-owner authority', () => {
-    const actions = buildActions(buildAsset(), { profileId: null });
-    const approval = actions.find(action => action.id === 'approval-status');
-
-    expect(approval?.authority).toBe('profile-owner');
-    expect(approval?.children).toHaveLength(4);
-    expect(
-      approval?.children?.every(
-        action =>
-          action.disabled &&
-          action.disabledReason === 'Requires an owned creator profile'
-      )
-    ).toBe(true);
-  });
-
-  it('retains profile visibility labels for non-release items', () => {
-    const action = buildActions(buildAsset({ itemKind: 'merch' }), {
-      profileVisibility: {
-        value: 'visible',
-        isSaving: false,
-        onChange: vi.fn(),
-      },
-    }).find(item => item.id === 'profile-visibility');
-    expect(action?.label).toBe('Visibility');
-    expect(action?.children?.map(child => child.label)).toEqual([
-      'Shown on Profile',
-      'Hidden from Profile',
-    ]);
-  });
-
-  it('adds typed profile visibility only when the read model supports it', async () => {
-    const asset = buildAsset();
-    const onChange = vi.fn().mockResolvedValue(undefined);
-    const actions = buildActions(asset, {
-      profileVisibility: {
-        value: 'visible',
-        isSaving: false,
-        onChange,
-      },
-    });
-
-    expect(actions.map(action => action.id)).toEqual([
-      'approval-status',
-      'profile-visibility',
-      'play-preview',
-      'open-video',
-      'open-artwork',
-      'open-primary',
-      'copy',
-      'share',
-      'ask-jovie',
-      'draft-promotion',
-    ]);
-
-    const visibility = actions.find(
-      action => action.id === 'profile-visibility'
-    );
-    expect(visibility).toMatchObject({
-      label: 'Link',
-      authority: 'profile-owner',
-      disabled: false,
-      destructive: false,
-    });
-
-    expect(visibility?.children).toMatchObject([
-      { id: 'profile-visibility:hidden', label: 'Private', disabled: false },
-      {
-        id: 'profile-visibility:visible',
-        label: 'Public',
-        disabled: false,
-        disabledReason: undefined,
-        onExecute: undefined,
-      },
-    ]);
-    await visibility?.children?.[0].onExecute?.();
-    expect(onChange).toHaveBeenCalledWith(asset, 'hidden');
-  });
-
-  it('keeps visibility and release lifecycle actions in the canonical order', () => {
-    const actions = buildActions(buildAsset(), {
-      profileVisibility: {
-        value: 'visible',
-        isSaving: false,
-        onChange: vi.fn().mockResolvedValue(undefined),
-      },
-      lifecycle: {
-        value: 'active',
-        isSaving: false,
-        onChange: vi.fn().mockResolvedValue(undefined),
-      },
-    });
-
-    expect(actions.map(action => action.id)).toEqual([
-      'approval-status',
-      'profile-visibility',
-      'play-preview',
-      'open-video',
-      'open-artwork',
-      'open-primary',
-      'copy',
-      'share',
-      'ask-jovie',
-      'draft-promotion',
-      'archive',
-    ]);
   });
 
   it('exposes reversible release lifecycle actions with owner authority', async () => {
@@ -357,144 +219,168 @@ describe('library entity actions', () => {
     expect(actions.some(action => action.id === 'restore')).toBe(false);
   });
 
-  it('disables lifecycle changes without authority or while saving', () => {
-    const onChange = vi.fn().mockResolvedValue(undefined);
-    const withoutOwner = buildActions(buildAsset(), {
-      profileId: null,
-      lifecycle: {
-        value: 'active',
-        isSaving: false,
-        onChange,
-      },
-    }).find(action => action.id === 'archive');
-    const whileSaving = buildActions(buildAsset(), {
-      lifecycle: {
-        value: 'archived',
-        isSaving: true,
-        onChange,
-      },
-    }).find(action => action.id === 'restore');
-
-    expect(withoutOwner).toMatchObject({
-      disabled: true,
-      disabledReason: 'Requires an owned creator profile',
+  const lifecycle = {
+    value: 'active' as const,
+    isSaving: false,
+    onChange: vi.fn(),
+  };
+  const capabilities = { onAskJovie: vi.fn(), onTask: vi.fn(), lifecycle };
+  const labels = (asset: Partial<LibraryReleaseAsset>) =>
+    libraryEntityActionsToContextMenuItems(
+      buildActions(buildAsset(asset), capabilities)
+    ).map(i => ('label' in i ? i.label : '—'));
+  it('orders the released song menu and keeps detailed copy and access actions nested', async () => {
+    const asset = buildAsset({
+      approvalStatus: 'approved',
+      previewVerification: 'verified',
+      providerCount: 1,
+      providers: [
+        { key: 'spotify', label: 'Spotify', url: 'https://example.com/song' },
+      ],
+      lyrics: 'sky',
     });
-    expect(whileSaving).toMatchObject({
-      disabled: true,
-      disabledReason: 'Restoring release',
-    });
-  });
-
-  it('disables profile visibility without owner authority or while saving', () => {
-    const onChange = vi.fn().mockResolvedValue(undefined);
-    const withoutOwner = buildActions(buildAsset(), {
-      profileId: null,
-      profileVisibility: {
-        value: 'hidden',
-        isSaving: false,
-        onChange,
-      },
-    }).find(action => action.id === 'profile-visibility');
-    const whileSaving = buildActions(buildAsset(), {
-      profileVisibility: {
-        value: 'hidden',
-        isSaving: true,
-        onChange,
-      },
-    }).find(action => action.id === 'profile-visibility');
-
-    expect(withoutOwner).toMatchObject({
-      label: 'Link',
-      disabled: false,
-    });
-    expect(
-      withoutOwner?.children?.every(
-        action =>
-          action.disabled &&
-          action.disabledReason === 'Requires an owned creator profile'
-      )
-    ).toBe(true);
-    expect(whileSaving).toMatchObject({ label: 'Link', disabled: false });
-    expect(
-      whileSaving?.children?.every(
-        action =>
-          action.disabled && action.disabledReason === 'Saving link access'
-      )
-    ).toBe(true);
-  });
-
-  it('routes actions through the injected entity handlers', async () => {
-    const asset = buildAsset();
-    const onTogglePreview = vi.fn();
-    const onApprovalStatusChange = vi.fn().mockResolvedValue(undefined);
-    const openUrl = vi.fn();
-    const copyText = vi.fn();
-    const actions = buildActions(asset, {
-      onTogglePreview,
-      onApprovalStatusChange,
-      openUrl,
-      copyText,
-    });
-
-    await actions.find(action => action.id === 'play-preview')?.onExecute?.();
-    await actions.find(action => action.id === 'open-video')?.onExecute?.();
-    const copy = actions.find(action => action.id === 'copy');
-    await copy?.children
-      ?.find(action => action.id === 'copy-title')
-      ?.onExecute?.();
-    const approval = actions.find(action => action.id === 'approval-status');
-    expect(
-      approval?.children?.find(action => action.id === 'approval-status:draft')
-        ?.onExecute
-    ).toBeUndefined();
-    await approval?.children
-      ?.find(action => action.id === 'approval-status:approved')
-      ?.onExecute?.();
-
-    expect(onTogglePreview).toHaveBeenCalledWith(asset);
-    expect(openUrl).toHaveBeenCalledWith('https://cdn.example.com/canvas.mp4');
-    expect(copyText).toHaveBeenCalledWith('Take Me Over');
-    expect(onApprovalStatusChange).toHaveBeenCalledWith(asset, 'approved');
-  });
-
-  it('groups the share link and release identifiers under Copy', () => {
-    const copy = buildActions(buildAsset()).find(
-      action => action.id === 'copy'
-    );
-
-    expect(copy?.children?.map(action => action.id)).toEqual([
-      'copy-share-link',
-      'copy-title',
-      'copy-artist',
-      'copy-isrc',
-      'copy-upc',
+    expect(labels(asset)).toEqual([
+      'Copy Link',
+      'Share',
+      'Play Preview',
+      'Ask Jovie',
+      'Add Task…',
+      'Open In',
+      'Status',
+      '—',
+      'Archive',
     ]);
-  });
-
-  it('does not invent identifier copy actions when metadata is absent', () => {
-    const copy = buildActions(
-      buildAsset({ artist: 'Unknown Artist', primaryIsrc: null, upc: null })
-    ).find(action => action.id === 'copy');
-
-    expect(copy?.children?.map(action => action.id)).not.toContain(
-      'copy-artist'
-    );
-    expect(copy?.children?.map(action => action.id)).not.toContain('copy-isrc');
-    expect(copy?.children?.map(action => action.id)).not.toContain('copy-upc');
-  });
-
-  it('adapts the same typed actions to nested context-menu items', () => {
-    const actions = buildActions(buildAsset());
-    const items = libraryEntityActionsToContextMenuItems(actions);
-    const approval = items[0];
-
-    expect(items.map(item => ('id' in item ? item.id : item.type))).toEqual(
-      actions.map(action => action.id)
-    );
-    expect(approval).toMatchObject({
-      id: 'approval-status',
-      label: 'Status',
+    const copyText = vi.fn(),
+      openUrl = vi.fn(),
+      onChange = vi.fn(),
+      onTogglePreview = vi.fn();
+    const items = buildActions(asset, {
+      ...capabilities,
+      copyText,
+      openUrl,
+      onTogglePreview,
+      profileVisibility: { value: 'visible', isSaving: false, onChange },
     });
-    expect('items' in approval ? approval.items : []).toHaveLength(4);
+    const get = (id: string) => items.find(a => a.id === id);
+    const share = get('share')?.children;
+    expect(share?.map(x => x.label)).toEqual([
+      'Smart Link',
+      'Album Art',
+      'Download QR Code',
+      'Link Access',
+      'Details',
+    ]);
+    const details = share?.find(x => x.label === 'Details')?.children;
+    expect(details?.map(x => x.label)).toEqual([
+      'Copy ISRC',
+      'Copy UPC',
+      'Copy Lyrics',
+    ]);
+    for (const item of details ?? []) await item.onExecute?.();
+    expect(copyText.mock.calls.map(args => args[0])).toEqual([
+      asset.primaryIsrc,
+      asset.upc,
+      'sky',
+    ]);
+    const access = share?.find(x => x.label === 'Link Access')?.children;
+    expect(access?.map(x => x.label)).toEqual(['Private', 'Public']);
+    await access?.[0].onExecute?.();
+    expect(onChange).toHaveBeenCalledWith(asset, 'hidden');
+    get('open-in')?.children?.[0].onExecute?.();
+    expect(openUrl).toHaveBeenCalledWith(asset.providers[0].url);
+    get('play-preview')?.onExecute?.();
+    expect(onTogglePreview).toHaveBeenCalledWith(asset);
+    expect(get('ask-jovie')?.children?.map(x => x.label)).toEqual([
+      'Write a Pitch',
+      'Plan Promotion',
+      'Draft Posts',
+      'Ask Anything',
+    ]);
+    get('add-task')?.onExecute?.();
+    expect(capabilities.onTask).toHaveBeenCalledWith(
+      { title: asset.title, releaseId: asset.id },
+      'profile-1'
+    );
+  });
+  it('only offers a countdown after reveal with public access', () => {
+    const future = {
+      releaseDate: '2999-01-01',
+      approvalStatus: 'approved' as const,
+      providerCount: 1,
+    };
+    const rest = ['Ask Jovie', 'Add Task…', 'Status', '—', 'Archive'];
+    expect(labels(future)).toEqual(rest);
+    const live = { ...future, revealDate: '2021-01-01' };
+    expect(labels(live)).toEqual(['Copy Countdown Link', ...rest]);
+    expect(labels({ ...live, status: 'draft' })).toEqual(rest);
+    expect(labels({ ...live, profileVisibility: 'hidden' })).toEqual(rest);
+    expect(labels({ ...live, isPublicLink: false })).toEqual(rest);
+    expect(
+      buildActions(buildAsset(live), capabilities)[1].children?.map(
+        x => x.label
+      )
+    ).toEqual(['Plan Release Week', 'Write a Pitch', 'Draft Announcement']);
+  });
+  it.each(['audio', 'image', 'video'] as const)(
+    'offers only relevant file actions for %s',
+    itemKind => {
+      const asset = buildAsset({
+        itemKind,
+        primaryActionHref: 'https://example.com/a',
+        linkedReleaseId: 'linked',
+        privacyStatus: 'public',
+      });
+      const actions = buildActions(asset, {
+        ...capabilities,
+        onAttach: vi.fn(),
+      });
+      expect(actions.map(x => x.label)).toEqual(
+        itemKind === 'video'
+          ? [
+              'Open',
+              'Copy Link',
+              'Share',
+              'Attach To Release…',
+              'Ask Jovie',
+              'Add Task…',
+              'Archive',
+            ]
+          : [
+              'Open',
+              'Download',
+              'Copy Link',
+              'Share',
+              'Attach To Release…',
+              'Archive',
+            ]
+      );
+      if (itemKind === 'video') {
+        expect(actions[4].children?.map(x => x.label)).toEqual([
+          'Write a Caption',
+          'Title Ideas',
+        ]);
+        actions[5].onExecute?.();
+        expect(capabilities.onTask).toHaveBeenCalledWith(
+          { title: asset.title, releaseId: 'linked' },
+          'profile-1'
+        );
+      }
+    }
+  );
+  it('offers no public, draft or lifecycle actions for a private take', () => {
+    expect(
+      labels({
+        id: 'take-1',
+        itemKind: 'video',
+        primaryActionHref: '/api/takes/sample',
+      })
+    ).toEqual(['Open', 'Download']);
+    expect(labels({ id: 'take-1', itemKind: 'video' })).toEqual([]);
+  });
+  it('does not expose private metadata or unverified audio as playable', () => {
+    expect(labels({ previewVerification: undefined })).not.toContain(
+      'Play Preview'
+    );
+    expect(labels({ itemKind: 'document' })).toEqual([]);
   });
 });

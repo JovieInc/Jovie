@@ -898,12 +898,12 @@ describe('ChatEntityRightPanelHost', () => {
 
     const menu = await screen.findByRole('menu');
     expect(
-      within(menu).getByRole('menuitem', { name: 'Open Smart Link' })
+      within(menu).getByRole('menuitem', { name: 'Ask Jovie' })
     ).toBeVisible();
     expect(
-      within(menu).getByRole('menuitem', { name: 'Copy Title' })
+      within(menu).getByRole('menuitem', { name: 'Add Task…' })
     ).toBeVisible();
-    expect(within(menu).getByRole('menuitem', { name: 'Close' })).toBeVisible();
+    expect(within(menu).queryByRole('menuitem', { name: 'Close' })).toBeNull();
   });
 
   it('renders the canonical entity header for contact panels', () => {

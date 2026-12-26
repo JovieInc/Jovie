@@ -652,15 +652,10 @@ describe('ReleaseSidebar inspector cards', () => {
     );
   });
 
-  it('uses app router refresh for the context menu refresh fallback', async () => {
-    const user = userEvent.setup();
-
+  it('does not append a rail-only refresh command', () => {
     render(<ReleaseSidebar release={mockRelease} {...defaultProps} />);
-    await user.click(screen.getByTestId('context-menu-refresh-release'));
-
-    expect(mockRouterRefresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('context-menu-refresh-release')).toBeNull();
   });
-
   it('does not render the generic Releases title row above the entity card', () => {
     render(<ReleaseSidebar release={mockRelease} {...defaultProps} />);
 
@@ -730,91 +725,43 @@ describe('ReleaseSidebar inspector cards', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the add-link form from the edit release links action', async () => {
-    const user = userEvent.setup();
-    render(
-      <ReleaseSidebar
-        release={mockRelease}
-        {...defaultProps}
-        providerConfig={{
-          spotify: { label: 'Spotify', accent: '#1DB954' },
-        }}
-      />
-    );
-
-    await user.click(screen.getByTestId('context-menu-edit'));
-
-    expect(screen.getByTestId('dsp-links')).toHaveAttribute(
-      'data-adding-link',
-      'true'
-    );
-  });
-
-  it('enforces row/rail action parity for status, deletion and smart-link gating', () => {
-    const onDelete = vi.fn();
-    const onChangeStatus = vi.fn();
-    const onGeneratePitch = vi.fn();
-    const isSmartLinkLocked = vi.fn(() => true);
-    const getSmartLinkLockReason = vi.fn(() => 'cap' as const);
-
+  it('uses the same locked menu as the release row without delete or editing shortcuts', () => {
+    const isSmartLinkLocked = () => true;
     render(
       <ReleaseSidebar
         release={mockReleaseWithStatus}
         {...defaultProps}
-        onDelete={onDelete}
-        onChangeStatus={onChangeStatus}
-        onGeneratePitch={onGeneratePitch}
         isSmartLinkLocked={isSmartLinkLocked}
-        getSmartLinkLockReason={getSmartLinkLockReason}
       />
     );
-
-    // The independent row-menu contract is the expected action set. A missing
-    // rail handler or missing lock gate must make the rendered contract differ.
-    const expectedIds = buildReleaseActions({
+    const handlers = {
+      onTask: vi.fn(),
+      onAskJovie: vi.fn(),
+      onApprovalStatusChange: vi.fn(),
+      onTogglePreview: vi.fn(),
+      changeLifecycle: vi.fn(),
+      changeAccess: vi.fn(),
+      playingId: null,
+    };
+    const expected = buildReleaseActions({
       release: mockReleaseWithStatus,
-      onEdit: vi.fn(),
-      onCopy: vi.fn().mockResolvedValue(undefined),
-      onDelete,
-      onChangeStatus,
-      onGeneratePitch,
+      handlers,
       isSmartLinkLocked,
-      getSmartLinkLockReason,
-    })
-      .filter(item => 'id' in item)
-      .map(item => item.id);
-
-    const actualIds = screen
-      .getByTestId('right-drawer')
-      .getAttribute('data-context-action-ids')
-      ?.split(',');
-
-    expect(actualIds).toEqual([...expectedIds, 'refresh-release']);
-    expect(actualIds).toContain('release-status');
-    expect(actualIds).toContain('delete');
+    }).flatMap(i => ('id' in i ? [i.id] : []));
+    expect(expected).toEqual([
+      'share',
+      'ask-jovie',
+      'add-task',
+      'approval-status',
+      'archive',
+    ]);
     expect(
-      screen.getByTestId('context-menu-copy-smart-link')
-    ).toHaveTextContent('Smart link (Pro)');
-    expect(screen.getByTestId('context-menu-copy-smart-link')).toBeDisabled();
-
-    // Deliberate-red fixture: omitting a supported handler changes the set,
-    // even though the builder and all remaining actions still work.
-    const incomplete = buildReleaseActions({
-      release: mockReleaseWithStatus,
-      onEdit: vi.fn(),
-      onCopy: vi.fn().mockResolvedValue(undefined),
-      onDelete,
-      onGeneratePitch,
-      isSmartLinkLocked,
-      getSmartLinkLockReason,
-    })
-      .filter(item => 'id' in item)
-      .map(item => item.id);
-    expect(incomplete).toEqual(
-      expectedIds.filter(id => id !== 'release-status')
-    );
+      screen
+        .getByTestId('right-drawer')
+        .getAttribute('data-context-action-ids')
+        ?.split(',')
+    ).toEqual(expected);
   });
-
   it('smart link analytics card renders when a release is selected', async () => {
     render(<ReleaseSidebar release={mockRelease} {...defaultProps} />);
 

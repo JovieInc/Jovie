@@ -64,17 +64,14 @@ it.each([
       await user.click(screen.getByRole('button', { name }));
       expect(await navigator.clipboard.readText()).toBe(expected);
     }
-    await actions
-      .find(a => a.id === 'share')
-      ?.children?.find(a => a.id === 'share:smart_link')
-      ?.children?.[0]?.onExecute?.();
-    await actions
-      .find(a => a.id === 'copy')
-      ?.children?.find(a => a.id === 'copy-share-link')
-      ?.onExecute?.();
-    expect(copyText.mock.calls.map(args => args[0])).toEqual([
-      expected,
-      expected,
-    ]);
+    const copy = actions.find(a => a.id === 'copy-share-link');
+    if ('status' in changes) {
+      expect(copy).toBeUndefined();
+      expect(actions.some(a => a.id === 'share')).toBe(false);
+      return;
+    }
+    await copy?.onExecute?.();
+    expect(copyText.mock.calls.map(args => args[0])).toEqual([expected]);
+    if (closed) expect(JSON.stringify(actions)).not.toContain('key=fixture');
   }
 );

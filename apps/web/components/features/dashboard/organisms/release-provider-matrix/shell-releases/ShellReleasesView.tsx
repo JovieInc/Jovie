@@ -1,4 +1,5 @@
 'use client';
+
 // @coverage-via apps/web/tests/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.test.tsx
 
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -36,6 +37,7 @@ import {
   buildReleaseActions,
   type ReleaseActionCapabilities,
 } from '@/features/dashboard/organisms/releases/release-actions';
+import { useReleaseMenu } from '@/features/dashboard/organisms/releases/useReleaseMenu';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithPrompt } from '@/lib/chat/open-chat-with-prompt';
 import { buildReleaseAlbumArtChatPrompt } from '@/lib/chat/release-chat-prompts';
@@ -634,11 +636,20 @@ export function ShellReleasesView({
     ]
   );
 
-  const contextMenuItemsByReleaseId = useMemo(() => {
-    return new Map(
-      visibleReleases.map(release => [
-        release.id,
-        buildReleaseActions({
+  const handlers = useReleaseMenu();
+  const { contextMenuItemsByReleaseId, actionMenusByReleaseId } =
+    useMemo(() => {
+      const contextMenuItemsByReleaseId = new Map<
+        string,
+        ContextMenuItemType[]
+      >();
+      const actionMenusByReleaseId = new Map<
+        string,
+        ReturnType<typeof convertContextMenuItems>
+      >();
+      for (const release of visibleReleases) {
+        const options = {
+          handlers,
           release,
           onEdit: openEditor,
           onCopy: handleCopy,
@@ -647,28 +658,30 @@ export function ShellReleasesView({
           canGenerateAlbumArt: showGenerateAlbumArtAction,
           onGenerateAlbumArt: handleGenerateAlbumArt,
           onGeneratePitch: handleGeneratePitch,
-        }),
-      ])
-    );
-  }, [
-    artistName,
-    handleCopy,
-    handleGenerateAlbumArt,
-    handleGeneratePitch,
-    openEditor,
-    releaseActionCapabilities,
-    showGenerateAlbumArtAction,
-    visibleReleases,
-  ]);
-
-  const actionMenusByReleaseId = useMemo(() => {
-    return new Map(
-      [...contextMenuItemsByReleaseId].map(([releaseId, items]) => [
-        releaseId,
-        convertContextMenuItems(items),
-      ])
-    );
-  }, [contextMenuItemsByReleaseId]);
+        };
+        contextMenuItemsByReleaseId.set(
+          release.id,
+          buildReleaseActions(options)
+        );
+        actionMenusByReleaseId.set(
+          release.id,
+          convertContextMenuItems(
+            buildReleaseActions({ ...options, surface: 'overflow' })
+          )
+        );
+      }
+      return { contextMenuItemsByReleaseId, actionMenusByReleaseId };
+    }, [
+      artistName,
+      handleCopy,
+      handleGenerateAlbumArt,
+      handleGeneratePitch,
+      openEditor,
+      handlers,
+      releaseActionCapabilities,
+      showGenerateAlbumArtAction,
+      visibleReleases,
+    ]);
 
   // ── Spotify connect / import wiring ──
 

@@ -1,9 +1,11 @@
 'use client';
+
 // @coverage-via apps/web/tests/components/release-provider-matrix/ReleaseTable.test.tsx
 
 import { lazy, Suspense, useCallback, useMemo } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { TableEmptyState, UnifiedTable } from '@/components/organisms/table';
+import { useReleaseMenu } from '@/features/dashboard/organisms/releases/useReleaseMenu';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { formatReleaseDateMonthYear } from '@/lib/discography/formatting';
 import type { ReleaseViewModel } from '@/lib/discography/types';
@@ -73,9 +75,11 @@ export function ReleaseTable({
     useSortingManager({ rowCount: releases.length });
 
   // Context menu items for right-click (shared with mobile swipe actions)
+  const handlers = useReleaseMenu();
   const getContextMenuItems = useCallback(
     (release: ReleaseViewModel) =>
       getReleaseContextMenuItems({
+        handlers,
         release,
         onEdit,
         onCopy,
@@ -89,6 +93,7 @@ export function ReleaseTable({
         getSmartLinkLockReason,
       }),
     [
+      handlers,
       onEdit,
       onCopy,
       onDelete,

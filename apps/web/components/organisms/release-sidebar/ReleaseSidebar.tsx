@@ -23,6 +23,7 @@ import {
 import { convertToCommonDropdownItems } from '@/components/organisms/table';
 import { buildReleaseTasksRoute } from '@/constants/routes';
 import { buildReleaseActions } from '@/features/dashboard/organisms/releases/release-actions';
+import { useReleaseMenu } from '@/features/dashboard/organisms/releases/useReleaseMenu';
 import { CompactReleasePlanUpgradeCard } from '@/features/dashboard/tasks/TasksUpgradeInterstitial';
 import { copyToClipboard } from '@/hooks/useClipboard';
 import { openChatWithPrompt } from '@/lib/chat/open-chat-with-prompt';
@@ -90,8 +91,7 @@ export function ReleaseSidebar({
   isSmartLinkLocked,
   getSmartLinkLockReason,
   onClose,
-  onRefresh,
-  isRefreshing = false,
+
   onReleaseChange,
   onArtworkUpload,
   onArtworkRevert,
@@ -115,6 +115,7 @@ export function ReleaseSidebar({
   onTrackClick,
 }: ReleaseSidebarProps) {
   const router = useRouter();
+  const handlers = useReleaseMenu();
   const {
     isAddingLink,
     setIsAddingLink,
@@ -284,6 +285,8 @@ export function ReleaseSidebar({
 
     const items = convertToCommonDropdownItems(
       buildReleaseActions({
+        handlers,
+        surface: 'sidebar',
         release,
         onEdit: () => {
           setIsAddingLink(true);
@@ -300,28 +303,7 @@ export function ReleaseSidebar({
       })
     );
 
-    return [
-      ...items,
-      {
-        type: 'separator',
-        id: 'release-sidebar-separator-refresh',
-      },
-      {
-        type: 'action',
-        id: 'refresh-release',
-        label: isRefreshing ? 'Refreshing release…' : 'Refresh release',
-        icon: <RefreshCw className='h-4 w-4' />,
-        onClick: () => {
-          if (isRefreshing) return;
-          if (onRefresh) {
-            onRefresh();
-            return;
-          }
-          router.refresh();
-        },
-        disabled: isRefreshing,
-      },
-    ];
+    return items;
   }, [
     release,
     handleCopyReleasePath,
@@ -334,9 +316,7 @@ export function ReleaseSidebar({
     onChangeStatus,
     isSmartLinkLocked,
     getSmartLinkLockReason,
-    isRefreshing,
-    onRefresh,
-    router,
+    handlers,
     setIsAddingLink,
   ]);
 
@@ -630,6 +610,7 @@ export function ReleaseSidebar({
               <DrawerCardActionBar
                 primaryActions={[]}
                 menuItems={contextMenuItems}
+                overflowTriggerPlacement="card-top-right"
                 overflowTriggerIcon='vertical'
                 onClose={onClose}
                 className='border-0 bg-transparent px-0 py-0'
