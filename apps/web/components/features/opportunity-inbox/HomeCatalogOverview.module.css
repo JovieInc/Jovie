@@ -1,8 +1,12 @@
+/* The dock owns the bottom inset. Keep its space in the scrollable flow. */
+:global(.system-b-opportunity-inbox-page):has(.catalog) {
+  padding-bottom: 0;
+}
+
 @media (width < 1024px) {
   /* The shell supplies 8px of the phone's 20px page inset. */
   :global(.system-b-opportunity-inbox-page):has(.catalog) {
     padding-inline: calc(20px - var(--app-shell-content-inset));
-    padding-bottom: 0;
   }
 
   /* The sticky field reserves its own height. Mask only the 40px above
@@ -31,8 +35,12 @@
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 0 auto;
   gap: var(--space-6);
+}
+
+.catalog > * {
+  flex-shrink: 0;
 }
 
 .lead {

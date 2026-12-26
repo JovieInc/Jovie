@@ -1,4 +1,7 @@
+import '@/app/globals.css';
+import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { withDashboardProviders } from '@/.storybook/dashboard-fixtures';
 import { withSignedInSession } from '@/.storybook/signed-in-session';
@@ -7,6 +10,10 @@ import {
   PreviewPanelProvider,
   usePreviewPanelData,
 } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
+import { HomeCatalogOverview } from '@/components/features/opportunity-inbox/HomeCatalogOverview';
+import { HOME_CATALOG_FIXTURE } from '@/components/features/opportunity-inbox/home-catalog.fixtures';
+import { PageShell } from '@/components/organisms/PageShell';
+import { queryKeys } from '@/lib/queries/keys';
 import { ProfileContactSidebar } from './ProfileContactSidebar';
 
 const basePreview: PreviewPanelData = {
@@ -181,4 +188,67 @@ export const RtlIdentity: Story = {
       }}
     />
   ),
+};
+
+const homePreview: PreviewPanelData = {
+  ...basePreview,
+  links: [
+    'instagram',
+    'spotify',
+    'youtube',
+    'tiktok',
+    'soundcloud',
+    'bandcamp',
+    'facebook',
+    'threads',
+    'twitch',
+    'pinterest',
+    'patreon',
+    'snapchat',
+    'discord',
+    'x',
+    'bluesky',
+    'linkedin',
+  ].map(platform => ({
+    id: platform,
+    title: platform,
+    url: `https://${platform}.example.com/sashawaves`,
+    platform,
+    isVisible: true,
+    version: 1,
+  })),
+};
+
+function HomeWithProfile() {
+  const client = useQueryClient();
+  useEffect(() => {
+    client.setQueryData(queryKeys.dashboard.analytics('30d'), {
+      profile_views: 1284,
+      total_clicks: 412,
+    });
+  }, [client]);
+  return (
+    <div className='flex h-dvh min-w-0 gap-2 bg-base p-2'>
+      <PageShell contentPadding='none'>
+        <div
+          className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden'
+          data-testid='opportunity-inbox-scroll'
+        >
+          <div className='system-b-opportunity-inbox-page min-h-full'>
+            <div className='flex flex-1 flex-col'>
+              <HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />
+            </div>
+          </div>
+        </div>
+      </PageShell>
+      <PreviewPanelProvider defaultOpen>
+        <SeedPreview data={homePreview} />
+        <ProfileContactSidebar />
+      </PreviewPanelProvider>
+    </div>
+  );
+}
+
+export const HomeProfile: Story = {
+  render: () => <HomeWithProfile />,
 };

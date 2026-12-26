@@ -244,8 +244,8 @@ describe('ProfileBentoView layout', () => {
     );
     const summary = screen.getByTestId('profile-preview-summary');
     expect(summary.className).toBe(PROFILE_SUMMARY_CLASSNAME);
-    expect(summary).toHaveClass('-mx-3', 'px-3', 'lg:-mx-4', 'lg:px-4');
-    expect(summary.className).not.toMatch(/\blg:px-0\b/);
+    expect(summary).toHaveClass('p-5', '*:shrink-0');
+    expect(summary.className).not.toMatch(/-mx-/);
     const action = screen.getByRole('link', { name: 'Manage In Profile' });
     expect(summary).toContainElement(action);
     expect(summary).toContainElement(

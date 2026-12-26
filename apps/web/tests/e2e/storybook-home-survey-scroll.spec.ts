@@ -112,3 +112,48 @@ for (const viewport of [
     }
   });
 }
+
+test('Home profile shares one inset and both panels scroll to their last row', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(
+    '/iframe.html?id=dashboard-profilecontactsidebar--home-profile&viewMode=story'
+  );
+  const summary = page.getByTestId('profile-preview-summary');
+  await expect(summary).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const insets = await summary.evaluate(root => {
+    const frame = root.getBoundingClientRect();
+    return Array.from(root.children, child => {
+      const row = child.getBoundingClientRect();
+      return [row.left - frame.left, frame.right - row.right];
+    });
+  });
+  expect(insets).toEqual(Array(4).fill([20, 20]));
+  const main = page.getByTestId('opportunity-inbox-scroll');
+  const cover = main.locator('[data-artwork-frame]').first();
+  const dock = main.getByTestId('home-ask-jovie');
+  await page.setViewportSize({ width: 1440, height: 390 });
+  await expect(cover).toBeInViewport({ ratio: 1 });
+  const before = await dock.boundingBox();
+  for (const panel of [main, summary]) {
+    await panel.evaluate(element => {
+      element.scrollTop = element.scrollHeight;
+    });
+  }
+  await expect(page.getByTestId('profile-rail-links')).toBeInViewport({
+    ratio: 1,
+  });
+  const last = await main.getByText('Visits to your links').boundingBox();
+  const after = await dock.boundingBox();
+  const panel = await main.boundingBox();
+  if (!last || !after || !panel) throw new Error('Missing Home geometry');
+  expect(after).toEqual(before);
+  expect(last.y + last.height).toBeLessThanOrEqual(after.y);
+  expect(panel.y + panel.height - after.y - after.height).toBe(20);
+  await main.evaluate(element => {
+    element.scrollTop = 0;
+  });
+  await expect(cover).toBeInViewport({ ratio: 1 });
+});
