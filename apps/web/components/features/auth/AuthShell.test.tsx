@@ -92,6 +92,7 @@ describe('AuthShell states', () => {
       />
     );
     expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getAllByRole('button')[0]).toBeEnabled();
     expect(screen.getByText(/By signing up, you agree to our/)).toBeVisible();
     expect(screen.getAllByRole('link').map(a => a.textContent)).toEqual([
       'Terms of Service',
