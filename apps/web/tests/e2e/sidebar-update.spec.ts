@@ -232,8 +232,16 @@ for (const width of [1440, 1470]) {
           main.getBoundingClientRect().left,
         ];
         const start = sample();
-        (button as HTMLElement).click();
-        await new Promise(requestAnimationFrame);
+        // Sample when React commits the new target, independent of frame rate.
+        const root = document.getElementById('shell-left-rail')!;
+        await new Promise<void>(resolve => {
+          const observer = new MutationObserver(() => {
+            observer.disconnect();
+            resolve();
+          });
+          observer.observe(root, { attributeFilter: ['data-state'] });
+          (button as HTMLElement).click();
+        });
         const motions = document
           .getAnimations()
           .filter(

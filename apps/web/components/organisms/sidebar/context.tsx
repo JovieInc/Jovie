@@ -84,7 +84,7 @@ export const SidebarProvider = React.forwardRef<
     // pointer never lands on a control the flyout is about to cover.
     const state = open || isPreview ? 'open' : 'closed';
 
-    // Keep the contextual list and footer in their open layout until
+    // Keep contextual navigation and the footer in their open layout until
     // the last visible frame. The pin bit still changes immediately.
     const railPhase = useRailMotionPhase(state === 'open');
 
