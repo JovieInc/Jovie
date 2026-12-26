@@ -26,14 +26,12 @@ export function useSettingsContext() {
   const { data: billingData } = useBillingStatusQuery({
     enabled: isSessionLoaded && isSignedIn,
   });
-  const isPro = billingData?.isPro ?? false;
   const isGrowth = hasAdvancedFeatures(billingData?.plan);
 
   return {
     artist,
     setArtist,
     avatarQuality: dashboardData.avatarQuality ?? UNKNOWN_AVATAR_QUALITY,
-    isPro,
     isGrowth,
     isAdmin: dashboardData.isAdmin,
   };

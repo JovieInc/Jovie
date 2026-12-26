@@ -15,9 +15,9 @@ export function normalizeTrailingSlash(pathname: string): string {
 /** Rail Home bell name — never bare "Home" beside the Home nav row. */
 export function homeAttentionLabel(
   state: string | undefined,
-  pendingCount: number
+  pendingCount: number | undefined
 ): string {
-  if (state === 'available' && pendingCount > 0) {
+  if (state === 'available' && pendingCount !== undefined && pendingCount > 0) {
     return `Home — ${formatInboxPendingWorkLabel(pendingCount)}`;
   }
   if (state === 'empty') {

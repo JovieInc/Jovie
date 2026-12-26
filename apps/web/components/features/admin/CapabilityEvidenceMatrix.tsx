@@ -14,7 +14,7 @@ const REPOSITORY_URL = 'https://github.com/JovieInc/Jovie';
 function ObservationValue({
   observation,
 }: Readonly<{ readonly observation: CapabilityObservation }>) {
-  if (observation.error || !observation.measured) {
+  if (observation.error || !observation.measured || observation.count == null) {
     return (
       <MeasuredValue
         state='unknown'
@@ -23,7 +23,7 @@ function ObservationValue({
       />
     );
   }
-  const count = (observation.count ?? 0).toLocaleString('en-US');
+  const count = observation.count.toLocaleString('en-US');
   const latest = observation.latestAt
     ? ` · latest ${observation.latestAt}`
     : '';

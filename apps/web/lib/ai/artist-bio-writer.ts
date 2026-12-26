@@ -6,7 +6,7 @@ interface ArtistBioWriterInput {
   readonly spotifyPopularity: number | null;
   readonly spotifyUrl: string | null;
   readonly appleMusicUrl: string | null;
-  readonly profileViews: number;
+  readonly profileViews: number | null;
   readonly releaseCount: number;
   readonly notableReleases: string[];
 }
@@ -75,7 +75,7 @@ export function buildArtistBioDraft(
   const catalogSignal = buildCatalogSignal(input);
   const existingBio = sanitizeText(input.existingBio);
   const profileSignal =
-    input.profileViews > 0
+    input.profileViews !== null && input.profileViews > 0
       ? `The artist profile has already drawn ${formatNumber(input.profileViews)} views, reinforcing sustained fan curiosity.`
       : 'The profile presence is in an early phase, with runway for sharper positioning and conversion.';
 

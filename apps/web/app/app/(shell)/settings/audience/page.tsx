@@ -1,18 +1,22 @@
-'use client';
-
 import { SettingsAdPixelsSection } from '@/features/dashboard/organisms/SettingsAdPixelsSection';
 import { SettingsAudienceSection } from '@/features/dashboard/organisms/SettingsAudienceSection';
 import { SettingsSection } from '@/features/dashboard/organisms/SettingsSection';
-import { useSettingsContext } from '@/features/dashboard/organisms/useSettingsContext';
+import { hasAdvancedFeatures } from '@/lib/entitlements/registry';
+import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 
-export default function SettingsAudiencePage() {
-  const { isGrowth, isPro } = useSettingsContext();
+export default async function SettingsAudiencePage() {
+  const entitlements = await getCurrentUserEntitlements();
+  const isGrowth = hasAdvancedFeatures(entitlements.plan);
 
   return (
     <SettingsSection id='audience-tracking' title='Audience & tracking'>
       <div className='space-y-4'>
         <SettingsAudienceSection isGrowth={isGrowth} />
-        <SettingsAdPixelsSection isPro={isPro} />
+        {entitlements.billingVerification === 'verified' ? (
+          <SettingsAdPixelsSection isPro={entitlements.canAccessAdPixels} />
+        ) : (
+          <p role='status'>Pixel settings are temporarily unavailable.</p>
+        )}
       </div>
     </SettingsSection>
   );

@@ -105,7 +105,7 @@ const BillingDashboardContent = memo(function BillingDashboardContent() {
     return <BillingLoadingSkeleton />;
   }
 
-  if (hasError) {
+  if (hasError || !billingQuery.data?.plan) {
     return (
       <ErrorBanner
         title='Billing is temporarily unavailable'
@@ -117,7 +117,7 @@ const BillingDashboardContent = memo(function BillingDashboardContent() {
   }
 
   const billingInfo = billingQuery.data;
-  const currentPlan = billingInfo?.plan ?? 'free';
+  const currentPlan = billingQuery.data.plan;
 
   return (
     <div className='space-y-8'>

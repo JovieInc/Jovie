@@ -84,7 +84,8 @@ export type PublicMusicSurface =
 export function getVisiblePublicReleases(
   releases: readonly PublicRelease[] | undefined
 ): PublicRelease[] {
-  return (releases ?? []).filter(release => Boolean(release.slug));
+  if (!releases) return [];
+  return releases.filter(release => Boolean(release.slug));
 }
 
 export function resolvePublicMusicSurface(params: {

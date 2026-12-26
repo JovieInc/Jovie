@@ -372,15 +372,15 @@ export function DashboardNav({
             label={homeAttentionLabel(
               inboxNavigation?.state,
               inboxNavigation?.state === 'available'
-                ? (inboxNavigation.pendingCount ?? 0)
-                : 0
+                ? (inboxNavigation.pendingCount ?? undefined)
+                : undefined
             )}
             itemId={homeNavItem.id}
             attention={inboxNavigation?.state ?? 'unknown'}
             pendingCount={
               inboxNavigation?.state === 'available'
-                ? (inboxNavigation.pendingCount ?? 0)
-                : 0
+                ? (inboxNavigation.pendingCount ?? undefined)
+                : undefined
             }
             navigationPending={pendingNavigation?.itemId === homeNavItem.id}
             onClick={event => handleCommandClick(event, homeNavItem)}

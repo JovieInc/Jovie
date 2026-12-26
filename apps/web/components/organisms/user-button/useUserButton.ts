@@ -24,7 +24,7 @@ export interface UseUserButtonProps {
 
 /** Normalized billing status shape for consumers */
 export interface BillingStatus {
-  isPro: boolean;
+  isPro: boolean | undefined;
   plan: string | null;
   hasStripeCustomer: boolean;
   loading: boolean;
@@ -115,7 +115,12 @@ export function useUserButton({
   // Normalize TanStack Query result to legacy shape for consumers
   const billingStatus: BillingStatus = useMemo(
     () => ({
-      isPro: isPassiveRuntime ? false : (data?.isPro ?? false),
+      isPro:
+        isPassiveRuntime || isDemoRoute
+          ? false
+          : errorMessage || data?.stale
+            ? undefined
+            : data?.isPro,
       plan: isPassiveRuntime || isDemoRoute ? null : (data?.plan ?? null),
       hasStripeCustomer: isPassiveRuntime
         ? false

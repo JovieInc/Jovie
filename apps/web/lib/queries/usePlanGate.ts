@@ -18,6 +18,10 @@
  * ```
  */
 
+import {
+  type DisplayReading,
+  displayReading,
+} from '@/lib/analytics/invariants';
 import { ENTITLEMENT_REGISTRY, type PlanId } from '@/lib/entitlements/registry';
 import { useBillingStatusQuery } from './useBillingStatusQuery';
 
@@ -54,6 +58,7 @@ export interface PlanGateEntitlements {
   isError: boolean;
   /** Whether the user has any paid plan (pro or max) */
   isPro: boolean;
+  planReading?: DisplayReading<string>;
   /** User's current plan */
   plan: string | null;
   /** Pro: can access ad pixel integrations */
@@ -203,7 +208,14 @@ export function deriveNudgeState(input: NudgeStateInput): NudgeState {
  */
 export function usePlanGate(): PlanGateEntitlements {
   const { data, isLoading, isError } = useBillingStatusQuery();
-  const isPro = data?.isPro ?? false;
+  // Authorization stays fail-closed. Display consumers can distinguish
+  // unverified access from a confirmed Free plan.
+  const planReading = displayReading(
+    data?.plan,
+    isLoading,
+    isError || data?.stale === true
+  );
+  const isPro = data?.isPro === true;
   const plan = data?.plan ?? null;
 
   const isTrialing = plan === 'trial';
@@ -238,6 +250,7 @@ export function usePlanGate(): PlanGateEntitlements {
 
   return {
     isLoading,
+    planReading,
     isError,
     isPro,
     plan,

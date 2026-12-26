@@ -189,6 +189,7 @@ type NumericReading = Extract<
 
 function asNumeric(reading: MetricReading | undefined): NumericReading | null {
   if (!reading) return null;
+  if (reading.state === 'known-zero') return { state: 'measured', value: 0 };
   if (reading.state === 'measured' || reading.state === 'partial') {
     return reading;
   }
@@ -289,7 +290,11 @@ export function findAnalyticsInvariantViolations(
       const childValue = asNumeric(child?.reading);
       if (!parentValue || !childValue || !parent || !child) continue;
 
-      if (!grainsOrderable(parent.grain, child.grain)) {
+      if (
+        parentValue.state === 'partial' ||
+        parent.grain.coverage !== 'complete' ||
+        !grainsOrderable(parent.grain, child.grain)
+      ) {
         nonComparable.push({
           invariant: 'subset-within-parent',
           kind: 'non-comparable',

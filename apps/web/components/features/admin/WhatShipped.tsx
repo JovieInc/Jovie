@@ -199,7 +199,8 @@ function resolveWhatShippedObservation({
   if (isError && !data) return 'unavailable';
   if (data?.observation === 'not_configured') return 'not_configured';
   if (isError || data?.observation === 'unavailable') return 'unavailable';
-  if ((data?.items.length ?? 0) === 0) return 'empty';
+  if (!data?.items) return 'unavailable';
+  if (data.items.length === 0) return 'empty';
   return 'fresh';
 }
 

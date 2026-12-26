@@ -145,7 +145,7 @@ function PlacementImporter({
 
   const confirmedCount = Object.values(mappings).filter(Boolean).length;
   const rejectedCount = Object.values(preview?.rejected ?? {}).reduce(
-    (sum, count) => sum + (count ?? 0),
+    (sum, count) => (count == null ? sum : sum + count),
     0
   );
 

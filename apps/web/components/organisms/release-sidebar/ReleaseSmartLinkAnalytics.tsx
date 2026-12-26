@@ -12,6 +12,11 @@ import { BASE_URL } from '@/constants/domains';
 import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { copyToClipboard } from '@/hooks/useClipboard';
 import {
+  displayReading,
+  measuredValue,
+  screenPair,
+} from '@/lib/analytics/invariants';
+import {
   TEST_AUTH_BYPASS_MODE,
   TEST_MODE_COOKIE,
   TEST_MODE_HEADER,
@@ -269,16 +274,28 @@ export function ReleaseSmartLinkAnalytics({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- data ref is intentionally stale to detect first-load vs switch
   }, [release.id, analyticsOverride]);
 
-  const totalClicks = data?.totalClicks ?? 0;
-  const last7DaysClicks = data?.last7DaysClicks ?? 0;
+  const [all, week] = screenPair('library', {
+    totalClicks: displayReading(data?.totalClicks, isLoading),
+    last7DaysClicks: displayReading(data?.last7DaysClicks, isLoading),
+  });
+  const totalClicks = measuredValue(all);
+  const last7DaysClicks = measuredValue(week);
   const lastClickAt = data?.lastClickAt ?? null;
   const topProvider = data?.providerClicks?.[0] ?? null;
   const topProviderLabel = topProvider
     ? (PROVIDER_LABELS[topProvider.provider] ?? topProvider.provider)
     : null;
 
-  const state = getReleaseAnalyticsState({ isLoading, hasError, data });
-  const hasClicks = totalClicks > 0;
+  const incomplete =
+    totalClicks === undefined ||
+    last7DaysClicks === undefined ||
+    last7DaysClicks > totalClicks;
+  const state = getReleaseAnalyticsState({
+    isLoading,
+    hasError: hasError || incomplete,
+    data,
+  });
+  const hasClicks = !incomplete && totalClicks > 0;
 
   // A zero never earns a big number: a quiet week drops out (JOV-17993).
   const metrics = hasClicks

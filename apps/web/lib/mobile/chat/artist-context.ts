@@ -82,7 +82,7 @@ export function artistContextFromAuthorizedProfile(
     genres: [],
     spotifyFollowers: null,
     spotifyPopularity: null,
-    profileViews: 0,
+    profileViews: null,
     hasSocialLinks: false,
     hasMusicLinks: false,
     tippingStats: EMPTY_TIPPING_STATS,
@@ -119,7 +119,7 @@ async function loadMobileArtistContextRow(input: {
         profileId,
         error,
       });
-      return 0;
+      return null;
     }
   );
 

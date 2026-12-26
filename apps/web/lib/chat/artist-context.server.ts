@@ -73,7 +73,7 @@ export async function fetchArtistContext(
           profileId,
           error,
         });
-        return 0;
+        return null;
       }),
       listEnforcedArtistRules(profileId).catch(error => {
         logger.warn('Artist rules unavailable for chat context', {
