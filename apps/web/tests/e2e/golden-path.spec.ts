@@ -693,7 +693,10 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
       timeout: 30_000,
     })
     .toBe(handle);
-  await expect(input).toHaveAttribute('placeholder', 'Reply to Jovie…');
+  await expect(page.getByTestId('onboarding-step-headline')).toHaveText(
+    'Save your page'
+  );
+  await expect(input).toHaveCount(0);
 
   return { conversationId, previewText };
 }
