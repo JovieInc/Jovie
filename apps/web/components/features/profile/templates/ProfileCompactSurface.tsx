@@ -372,10 +372,9 @@ export function ProfileCompactSurface({
     (requestedPrimaryTab === 'tour' && !hasTourDates)
       ? 'profile'
       : requestedPrimaryTab;
-  const publicPhone =
-    useBreakpointDown('md') &&
-    presentation === 'standalone' &&
-    renderMode === 'interactive';
+  const standalone =
+    presentation === 'standalone' && renderMode === 'interactive';
+  const publicPhone = useBreakpointDown('md') && standalone;
   const hasHome = releases.length > 0 || Boolean(latestRelease);
   const activeVisiblePrimaryTab =
     !hasHome &&
@@ -873,7 +872,7 @@ export function ProfileCompactSurface({
             tabIndex={isHomeMode ? undefined : 0}
           >
             <ProfileIdentityHeader
-              publicPhone={publicPhone}
+              publicPhone={standalone}
               name={artist.name}
               handle={artist.handle}
               imageUrl={resolvedHeroImageUrl}

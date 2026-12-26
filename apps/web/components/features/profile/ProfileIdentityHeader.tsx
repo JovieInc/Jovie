@@ -197,16 +197,22 @@ export function ProfileIdentityHeader({
           src={imageUrl}
           size={publicPhone ? 96 : 80}
           priority={imagePriority}
-          sizes={publicPhone ? '96px' : '(min-width: 1024px) 320px, 80px'}
+          sizes={
+            publicPhone
+              ? '(max-width: 767px) 96px, (min-width: 1024px) 320px, 80px'
+              : '(min-width: 1024px) 320px, 80px'
+          }
           verified={isVerified}
-          className={publicPhone ? 'size-24' : 'h-20 w-20'}
+          className={
+            publicPhone ? 'size-24 md:max-h-20 md:max-w-20' : 'h-20 w-20'
+          }
           data-testid='profile-identity-portrait'
         />
       </ViewTransition>
 
       {publicPhone && imageUrl ? (
         <div
-          className='profile-phone-backdrop profile-head-shade'
+          className='profile-phone-backdrop profile-head-shade md:hidden'
           aria-hidden='true'
         >
           <EntityHeaderThumbnail

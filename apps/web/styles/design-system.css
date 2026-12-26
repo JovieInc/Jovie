@@ -4658,43 +4658,51 @@ html:not(.dark) .smart-link-powered-by {
     font-weight: 600;
   }
 
-  [data-public-phone] [data-testid="profile-home-rail"] {
+  /* Geometry must be present before matchMedia and hydration. */
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    [data-testid="profile-home-rail"] {
     gap: 22px;
   }
 
   /* Keep the sticky navigation underneath the independent header controls. */
-  [data-public-phone] .profile-content-column {
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-content-column {
     z-index: auto;
   }
 
-  [data-public-phone] .profile-cover-chrome button {
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-cover-chrome
+    button {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
-  [data-public-phone] .profile-cover-chrome {
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-cover-chrome {
     padding-top: calc(env(safe-area-inset-top) + 6px);
     padding-bottom: 6px;
   }
 
-  [data-public-phone] .profile-compact-artist {
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-compact-artist {
     opacity: 0;
     visibility: hidden;
   }
 
-  [data-public-phone] .profile-tab-strip {
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-tab-strip {
     --profile-tab-strip-top: 0px;
     height: 48px;
     padding: 0 var(--profile-shelf-inset);
   }
 
-  [data-public-phone] {
+  [data-presentation="standalone"][data-render-mode="interactive"] {
     --profile-glass-alpha: 0.42;
     --profile-glass-filter: blur(12px) saturate(1.7);
     --profile-dock-motion: 220ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  [data-public-phone][data-dock] {
+  [data-presentation="standalone"][data-render-mode="interactive"][data-dock] {
     --profile-glass-alpha: 0.5;
     /* Limit luminance over a white cover, including under the active capsule. */
     --profile-glass-filter: blur(12px) saturate(1.7) brightness(0.52);
@@ -4736,12 +4744,15 @@ html:not(.dark) .smart-link-powered-by {
     }
   }
 
-  [data-public-phone]:is([data-dock="down"], [data-dock="single"])
+  [data-presentation="standalone"][data-render-mode="interactive"]:is(
+      [data-dock="down"],
+      [data-dock="single"]
+    )
     [data-testid="profile-header-share"] {
     display: none;
   }
 
-  [data-public-phone][data-dock="down"] {
+  [data-presentation="standalone"][data-render-mode="interactive"][data-dock="down"] {
     & .profile-compact-artist {
       flex: 0 0 44px;
       padding-inline: 4px 8px;
@@ -4759,7 +4770,7 @@ html:not(.dark) .smart-link-powered-by {
     }
   }
 
-  [data-public-phone][data-dock="up"] {
+  [data-presentation="standalone"][data-render-mode="interactive"][data-dock="up"] {
     & .profile-tabs {
       height: calc(104px + env(safe-area-inset-top));
       padding-inline: 31px;
@@ -4771,23 +4782,27 @@ html:not(.dark) .smart-link-powered-by {
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    [data-public-phone] .profile-tab-strip__grid,
-    [data-public-phone] .profile-tabs-capsule,
-    [data-public-phone] .profile-compact-artist {
+    [data-presentation="standalone"][data-render-mode="interactive"]
+      .profile-tab-strip__grid,
+    [data-presentation="standalone"][data-render-mode="interactive"]
+      .profile-tabs-capsule,
+    [data-presentation="standalone"][data-render-mode="interactive"]
+      .profile-compact-artist {
       transition:
         transform var(--profile-dock-motion),
         opacity var(--profile-dock-motion);
     }
   }
 
-  [data-public-phone][data-dock="single"] .profile-cover-chrome {
+  [data-presentation="standalone"][data-render-mode="interactive"][data-dock="single"]
+    .profile-cover-chrome {
     background: rgb(20 21 24);
   }
 
   @supports (backdrop-filter: blur(1px)) or
     (-webkit-backdrop-filter: blur(1px)) {
     :root:not(.high-contrast, [data-reduced-transparency="true"])
-      [data-public-phone] {
+      [data-presentation="standalone"][data-render-mode="interactive"] {
       & .profile-tabs,
       &[data-dock="single"] .profile-cover-chrome {
         background: rgb(20 21 24 / var(--profile-glass-alpha));
@@ -4799,14 +4814,16 @@ html:not(.dark) .smart-link-powered-by {
 
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more),
     (forced-colors: active) {
-    [data-public-phone],
-    [data-public-phone][data-dock] {
+    [data-presentation="standalone"][data-render-mode="interactive"],
+    [data-presentation="standalone"][data-render-mode="interactive"][data-dock] {
       --profile-glass-alpha: 1;
       --profile-glass-filter: none;
     }
   }
 
-  [data-public-phone] .profile-tab-strip + * {
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-tab-strip
+    + * {
     padding-top: 22px;
   }
 

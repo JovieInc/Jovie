@@ -29,6 +29,95 @@ export async function openFeaturedProfile(
 }
 
 export function registerProfileFeaturedArtAdmissionTests() {
+  for (const state of ['claimed', 'unclaimed-direct']) {
+    test(`claim link keeps its server geometry through hydration (${state})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 412, height: 823 });
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await installPublicRouteMocks(page);
+      await page.addInitScript(() => {
+        const observer = new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) {
+            const shift = entry as PerformanceEntry & {
+              hadRecentInput: boolean;
+              value: number;
+            };
+            if (!shift.hadRecentInput) {
+              const root = document.documentElement;
+              root.dataset.claimCls = String(
+                Number(root.dataset.claimCls ?? 0) + shift.value
+              );
+            }
+          }
+        });
+        observer.observe({ type: 'layout-shift', buffered: true });
+      });
+      const scripts = Promise.withResolvers<void>();
+      let held = 0;
+      await page.route('**/_next/static/**/*.js*', async route => {
+        held++;
+        await scripts.promise;
+        await route.fallback();
+      });
+      const shell = page.getByTestId('profile-compact-shell');
+      const boxes = () =>
+        page.evaluate(() =>
+          Object.fromEntries(
+            [
+              'profile-identity-portrait',
+              'profile-identity-actions',
+              'profile-tab-bar',
+              'profile-featured-shelf-cover',
+            ].map(id => {
+              const element = document.querySelector(`[data-testid="${id}"]`);
+              if (!element) throw new Error(`Missing ${id}`);
+              const { x, y, width, height } = element.getBoundingClientRect();
+              return [id, { x, y, width, height }];
+            })
+          )
+        );
+      const server = await (async () => {
+        try {
+          await page.goto(
+            `${DEMO_FEATURED_PROFILE.replace('state=claimed', `state=${state}`)}&claim=1`,
+            {
+              waitUntil: 'commit',
+            }
+          );
+          await expect(
+            page.getByTestId('profile-featured-shelf-cover')
+          ).toBeVisible();
+          await expect
+            .poll(() => page.evaluate(() => document.fonts.status))
+            .toBe('loaded');
+          await expect(shell).not.toHaveAttribute(
+            'data-interactive-ready',
+            'true'
+          );
+          expect(held).toBeGreaterThan(0);
+          return await boxes();
+        } finally {
+          scripts.resolve();
+        }
+      })();
+
+      await waitForSettledProfileLayout(page, 'compact');
+      if (state === 'unclaimed-direct') {
+        await expect(shell.getByTestId('claim-banner-cta')).toBeVisible();
+      }
+      const hydrated = await boxes();
+      const cls = await page.evaluate(() =>
+        Number(document.documentElement.dataset.claimCls ?? 0)
+      );
+      await test.info().attach('claim geometry', {
+        body: JSON.stringify({ server, hydrated, cls }),
+        contentType: 'application/json',
+      });
+      expect.soft(cls).toBe(0);
+      expect(hydrated).toEqual(server);
+    });
+  }
   for (const viewport of [
     { width: 320, height: 568 },
     { width: 390, height: 844 },
