@@ -152,6 +152,9 @@ vi.mock('@/lib/library/approval-status.server', () => ({
     mockEnsureImportedReleasePublishedByDefault,
 }));
 
+const { importReleasesFromSpotify } = await import(
+  '@/lib/discography/spotify-import'
+);
 let testDb: typeof import('@/lib/db')['db'];
 
 describe('spotify-import', () => {
@@ -208,10 +211,6 @@ describe('spotify-import', () => {
     it('should return error for invalid Spotify artist ID', async () => {
       mockSafeParse.mockReturnValueOnce({ success: false });
 
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
-
       const result = await importReleasesFromSpotify(
         'profile-123',
         'invalid-id'
@@ -222,10 +221,6 @@ describe('spotify-import', () => {
     });
 
     it('should return error for invalid creator profile ID', async () => {
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
-
       const result = await importReleasesFromSpotify(
         '',
         '6Ghvu1VvMGScGpOUJBAHNH'
@@ -241,10 +236,6 @@ describe('spotify-import', () => {
         total: 0,
         complete: true,
       });
-
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
 
       const result = await importReleasesFromSpotify(
         'profile-123',
@@ -267,9 +258,6 @@ describe('spotify-import', () => {
         issue: 'Spotify artist album pagination stopped early',
       });
 
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
       const result = await importReleasesFromSpotify(
         'profile-123',
         '6Ghvu1VvMGScGpOUJBAHNH'
@@ -296,10 +284,6 @@ describe('spotify-import', () => {
         reconciliationError
       );
 
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
-
       const result = await importReleasesFromSpotify(
         'profile-123',
         '6Ghvu1VvMGScGpOUJBAHNH'
@@ -310,6 +294,60 @@ describe('spotify-import', () => {
         'Credited artist profile reconciliation could not complete',
         reconciliationError,
         { source: 'spotify_import', creatorProfileId: 'profile-123' }
+      );
+    });
+
+    it('imports a recent Spotify release through the existing ingested-release writer', async () => {
+      const { parseSpotifyReleaseDate } = await import('@/lib/spotify');
+      mockGetSpotifyArtistAlbums.mockResolvedValueOnce({
+        albums: [
+          {
+            id: 'new-album',
+            name: 'New single',
+            album_type: 'single',
+            total_tracks: 1,
+            release_date: '2026-10-30',
+            release_date_precision: 'day',
+            artists: [{ id: 'artist-1', name: 'Test Artist' }],
+            images: [],
+          },
+          {
+            id: 'old-album',
+            release_date: '2024-01-01',
+            release_date_precision: 'day',
+          },
+        ],
+        total: 2,
+        complete: true,
+      });
+
+      await vi.mocked(parseSpotifyReleaseDate).withImplementation(
+        date => new Date(date),
+        async () => {
+          const result = await importReleasesFromSpotify(
+            'profile-123',
+            '6Ghvu1VvMGScGpOUJBAHNH',
+            {
+              releaseDateFrom: new Date('2026-10-27T12:00:00Z'),
+              discoverLinks: false,
+            }
+          );
+          expect(result).toMatchObject({
+            success: true,
+            imported: 1,
+            total: 1,
+          });
+        }
+      );
+      expect(mockUpsertRelease).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          title: 'New single',
+          releaseDate: new Date('2026-10-30'),
+          sourceType: 'ingested',
+        })
+      );
+      expect(mockDbUpdateSet).not.toHaveBeenCalledWith(
+        expect.objectContaining({ settings: expect.anything() })
       );
     });
 
@@ -329,10 +367,6 @@ describe('spotify-import', () => {
         total: manyAlbums.length,
         complete: true,
       });
-
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
 
       const result = await importReleasesFromSpotify(
         'profile-123',
@@ -377,10 +411,6 @@ describe('spotify-import', () => {
         complete: true,
       });
 
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
-
       const result = await importReleasesFromSpotify(
         'profile-123',
         '6Ghvu1VvMGScGpOUJBAHNH'
@@ -399,10 +429,6 @@ describe('spotify-import', () => {
     it('should have correct structure on validation failure', async () => {
       mockSafeParse.mockReturnValueOnce({ success: false });
 
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
-
       const result = await importReleasesFromSpotify('profile-123', 'bad-id');
 
       expect(result.success).toBe(false);
@@ -419,10 +445,6 @@ describe('spotify-import', () => {
         total: 0,
         complete: true,
       });
-
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
 
       await importReleasesFromSpotify('profile-123', '6Ghvu1VvMGScGpOUJBAHNH');
 
@@ -442,10 +464,6 @@ describe('spotify-import', () => {
         complete: true,
       });
 
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
-
       await importReleasesFromSpotify('profile-123', '6Ghvu1VvMGScGpOUJBAHNH', {
         includeGroups: ['single'],
       });
@@ -464,10 +482,6 @@ describe('spotify-import', () => {
         total: 0,
         complete: true,
       });
-
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
 
       await importReleasesFromSpotify('profile-123', '6Ghvu1VvMGScGpOUJBAHNH', {
         market: 'GB',
@@ -681,9 +695,6 @@ describe('spotify-import', () => {
           return query as never;
         });
 
-        const { importReleasesFromSpotify } = await import(
-          '@/lib/discography/spotify-import'
-        );
         let result = await importReleasesFromSpotify(
           'profile-123',
           '6Ghvu1VvMGScGpOUJBAHNH'
@@ -805,9 +816,6 @@ describe('spotify-import', () => {
           },
         ]);
         mockResolveIngestOwnership.mockResolvedValueOnce({ kind });
-        const { importReleasesFromSpotify } = await import(
-          '@/lib/discography/spotify-import'
-        );
         const result = await importReleasesFromSpotify(
           'profile-123',
           '6Ghvu1VvMGScGpOUJBAHNH'
@@ -893,10 +901,6 @@ describe('spotify-import', () => {
         },
       ]);
       mockGetSpotifyTracks.mockResolvedValueOnce([track]);
-
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
 
       const result = await importReleasesFromSpotify(
         'profile-123',
@@ -1008,10 +1012,6 @@ describe('spotify-import', () => {
         },
       ]);
 
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
-
       await importReleasesFromSpotify('profile-123', '6Ghvu1VvMGScGpOUJBAHNH');
 
       expect(mockGetSpotifyTracks).toHaveBeenCalledWith(['track-1'], 'US');
@@ -1109,10 +1109,6 @@ describe('spotify-import', () => {
         },
       ]);
 
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
-
       await importReleasesFromSpotify('profile-123', '6Ghvu1VvMGScGpOUJBAHNH');
 
       expect(mockUpsertRecording).toHaveBeenCalledWith(
@@ -1207,10 +1203,6 @@ describe('spotify-import', () => {
           artists: [{ id: 'artist-1', name: 'Artist Name' }],
         },
       ]);
-
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
 
       await importReleasesFromSpotify('profile-123', '6Ghvu1VvMGScGpOUJBAHNH');
 
@@ -1314,10 +1306,6 @@ describe('spotify-import', () => {
         },
       ]);
 
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
-
       await importReleasesFromSpotify('profile-123', '6Ghvu1VvMGScGpOUJBAHNH');
 
       expect(mockUpsertRecording).toHaveBeenCalledWith(
@@ -1382,10 +1370,6 @@ describe('spotify-import', () => {
           external_ids: { upc: '123456789012' },
         },
       ]);
-
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
 
       await importReleasesFromSpotify('profile-123', '6Ghvu1VvMGScGpOUJBAHNH');
 
@@ -1459,10 +1443,6 @@ describe('spotify-import', () => {
           external_ids: { upc: '123456789012' },
         },
       ]);
-
-      const { importReleasesFromSpotify } = await import(
-        '@/lib/discography/spotify-import'
-      );
 
       await importReleasesFromSpotify('profile-123', '6Ghvu1VvMGScGpOUJBAHNH');
 
