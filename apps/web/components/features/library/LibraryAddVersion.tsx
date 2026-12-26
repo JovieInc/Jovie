@@ -1,6 +1,15 @@
 'use client';
 
-import { Button, HostDrawnInput, Input, NativeSelect } from '@jovie/ui';
+import {
+  Button,
+  HostDrawnInput,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@jovie/ui';
 import type { QueryClient } from '@tanstack/react-query';
 import { Loader2, Plus } from 'lucide-react';
 import { type DragEvent, useId, useRef, useState } from 'react';
@@ -205,21 +214,35 @@ export function LibraryAddVersion({
       </p>
       <div className='space-y-1 text-2xs text-tertiary-token'>
         <label htmlFor={`${formId}-role`}>Role</label>
-        <NativeSelect
-          id={`${formId}-role`}
-          options={roleOptions}
-          placeholder='Choose a role'
-          value={role}
+        <Select
           disabled={saving}
-          tabIndex={tabIndex}
-          onChange={event => {
-            if (isAddVersionRole(event.target.value)) {
-              setRole(event.target.value);
+          value={role}
+          onValueChange={value => {
+            if (isAddVersionRole(value)) {
+              setRole(value);
               setNotice(null);
             }
           }}
-          data-testid='library-add-version-role'
-        />
+        >
+          <SelectTrigger
+            id={`${formId}-role`}
+            tabIndex={tabIndex}
+            data-testid='library-add-version-role'
+          >
+            <SelectValue placeholder='Choose a role' />
+          </SelectTrigger>
+          <SelectContent>
+            {roleOptions.map(option => (
+              <SelectItem
+                key={option.value}
+                value={option.value}
+                disabled={option.disabled}
+              >
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       {role === 'stem' ? (
         <div className='grid grid-cols-2 gap-2 text-2xs text-tertiary-token'>
@@ -238,16 +261,26 @@ export function LibraryAddVersion({
           </div>
           <div className='space-y-1'>
             <label htmlFor={`${formId}-parent`}>Stem Of</label>
-            <NativeSelect
-              id={`${formId}-parent`}
-              options={parents}
-              placeholder='Choose a version'
-              value={parentVersionId ?? ''}
+            <Select
               disabled={saving}
-              tabIndex={tabIndex}
-              onChange={event => setParentId(event.target.value || null)}
-              data-testid='library-add-version-parent'
-            />
+              value={parentVersionId ?? ''}
+              onValueChange={value => setParentId(value || null)}
+            >
+              <SelectTrigger
+                id={`${formId}-parent`}
+                tabIndex={tabIndex}
+                data-testid='library-add-version-parent'
+              >
+                <SelectValue placeholder='Choose a version' />
+              </SelectTrigger>
+              <SelectContent>
+                {parents.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
       ) : null}

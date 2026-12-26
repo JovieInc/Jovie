@@ -1,6 +1,14 @@
 'use client';
 
-import { Button, Input } from '@jovie/ui';
+import {
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@jovie/ui';
 import { useId, useRef, useState, useTransition } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
@@ -144,23 +152,36 @@ export function ArtworkFaceReviewPanel({
                       }
                     />
                   </label>
-                  <label className='min-w-0 space-y-1 text-sm sm:flex-1'>
+                  <label
+                    htmlFor={`${idPrefix}-decision-${face.id}`}
+                    className='min-w-0 space-y-1 text-sm sm:flex-1'
+                  >
                     <span>Decision</span>
-                    <select
-                      className='block h-9 w-full rounded-md border border-subtle bg-surface-1 px-2 text-sm'
+                    <Select
                       value={face.decision}
-                      onChange={event =>
+                      onValueChange={value =>
                         updateFace(face.id, {
-                          decision: event.target
-                            .value as ArtworkFace['decision'],
+                          decision: value as ArtworkFace['decision'],
                         })
                       }
                     >
-                      <option value='pending'>Needs Approval</option>
-                      <option value='approved'>Permission Obtained</option>
-                      <option value='swap'>Needs Synthetic Swap</option>
-                      <option value='remove'>Needs Removal</option>
-                    </select>
+                      <SelectTrigger
+                        id={`${idPrefix}-decision-${face.id}`}
+                        aria-label='Decision'
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='pending'>Needs Approval</SelectItem>
+                        <SelectItem value='approved'>
+                          Permission Obtained
+                        </SelectItem>
+                        <SelectItem value='swap'>
+                          Needs Synthetic Swap
+                        </SelectItem>
+                        <SelectItem value='remove'>Needs Removal</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </label>
                   <Button
                     type='button'

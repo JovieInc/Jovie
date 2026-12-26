@@ -95,9 +95,14 @@ export const AttachedDraft: StoryObj<typeof meta> = {
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Change Release' })
     );
+    const trigger = await canvas.findByRole('button', {
+      name: `Release, ${release.title}`,
+    });
+    await expect(trigger).toHaveFocus();
+    await userEvent.click(trigger);
     await expect(
-      await canvas.findByRole('combobox', { name: 'Release' })
-    ).toHaveValue(release.id);
+      await canvas.findByRole('menuitemradio', { name: release.title })
+    ).toHaveAttribute('aria-checked', 'true');
   },
 };
 

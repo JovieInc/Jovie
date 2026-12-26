@@ -63,7 +63,8 @@ ${COMPANY_IDENTITY.definition}
 ### Release smart links
 
 - Release smart links with remembered audience platform choice
-- Pre-save access is part of the canonical smart-links capability
+- A page for an upcoming release counts down to the date and lets people sign up for updates
+- ${APP_NAME} does not run native Spotify or Apple Music pre-saves; a pre-save link from a distributor can be added to the profile
 
 ### Enrolled release workflows
 

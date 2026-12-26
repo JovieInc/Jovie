@@ -986,7 +986,7 @@ describe('LibrarySurface', () => {
       drawer.getByRole('tab', { name: 'Overview', selected: true })
     ).toBeVisible();
     expect(drawer.getByText('Related Work')).toBeVisible();
-    expect(drawer.getByRole('combobox')).toBeVisible();
+    expect(drawer.getByRole('button', { name: 'Choose merch' })).toBeVisible();
     expect(drawer.getByRole('button', { name: 'Tag' })).toBeVisible();
     expect(drawer.getByRole('button', { name: 'Tag' })).toBeDisabled();
     await waitFor(() =>
