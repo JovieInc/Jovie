@@ -100,7 +100,7 @@ export function ReleaseDocumentsPanel({
           ))}
         </ul>
       ) : (
-        <p className='text-secondary-token'>No documents yet.</p>
+        <p className='text-xs text-secondary-token'>No documents yet.</p>
       )}
       {editing ? (
         <form

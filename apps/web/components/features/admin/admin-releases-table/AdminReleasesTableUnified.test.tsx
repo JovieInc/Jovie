@@ -42,7 +42,9 @@ vi.mock('@/features/admin/table/AdminDataTable', () => ({
   }: {
     readonly columns: Array<{
       readonly meta?: { readonly cellContentClassName?: string };
+      readonly accessorKey?: string;
       readonly cell?: (context: {
+        readonly getValue?: () => AdminReleaseRow['releaseDate'];
         readonly row: { readonly original: AdminReleaseRow };
       }) => ReactNode;
       readonly id?: string;
@@ -55,6 +57,9 @@ vi.mock('@/features/admin/table/AdminDataTable', () => ({
     }[];
     readonly getRowId: (row: AdminReleaseRow) => string;
   }) => {
+    const releaseDay = columns.find(
+      column => column.accessorKey === 'releaseDate'
+    );
     const artistColumn = columns.find(column => column.id === 'artist');
     return (
       <div
@@ -68,6 +73,10 @@ vi.mock('@/features/admin/table/AdminDataTable', () => ({
       >
         {data.map(row => (
           <div key={getRowId(row)}>
+            {releaseDay?.cell?.({
+              row: { original: row },
+              getValue: () => row.releaseDate,
+            })}
             {artistColumn?.cell?.({ row: { original: row } })}
             {getContextMenuItems?.(row).map(item => (
               <button type='button' key={item.id} onClick={item.onClick}>
@@ -160,6 +169,7 @@ describe('AdminReleasesTableUnified artist identity rows', () => {
       />
     );
 
+    expect(screen.getByText('Aug 21, 2026')).toBeInTheDocument();
     // The row composes the @jovie/ui Avatar atoms (person shape, md size by
     // contract) — wrapper sizing classes (size-/h-/w-) are banned by the
     // Avatar contract ratchet, so the caller passes the size prop instead.

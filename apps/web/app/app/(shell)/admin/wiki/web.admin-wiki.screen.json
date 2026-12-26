@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "admin-wiki",
   "sources": ["apps/web/app/app/(shell)/admin/wiki/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

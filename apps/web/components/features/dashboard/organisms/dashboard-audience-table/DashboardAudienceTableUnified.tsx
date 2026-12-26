@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Download, ExternalLink, Users } from 'lucide-react';
 import * as React from 'react';
 import { memo, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '@/components/atoms/Icon';
 import { toast } from '@/components/feedback';
 import type { EmptyStateProps } from '@/components/molecules/EmptyState';
@@ -26,12 +27,14 @@ import {
   DashboardHeaderActionButton,
 } from '@/features/dashboard/atoms/DashboardHeaderActionButton';
 import { DashboardHeaderActionGroup } from '@/features/dashboard/atoms/DashboardHeaderActionGroup';
+import { AudienceOverview } from '@/features/dashboard/audience/AudienceOverview';
 import { useAudiencePanel } from '@/features/dashboard/organisms/AudiencePanelContext';
 import {
   AnalyticsSidebar,
   StaticAnalyticsSidebar,
 } from '@/features/dashboard/organisms/analytics-sidebar-lazy';
 import { AudienceMemberSidebar } from '@/features/dashboard/organisms/audience-member-sidebar';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import {
   canShareContactOut,
@@ -63,6 +66,7 @@ import { AudienceTableSubheader } from './AudienceTableSubheader';
 import { buildAudienceActions } from './audience-actions';
 import { NowMsProvider } from './cells';
 import {
+  AUDIENCE_TABLE_CLASS,
   AUDIENCE_TABLE_CONTAINER_CLASS,
   audienceTableMinWidthForLayout,
   buildAudienceMemberColumns,
@@ -101,19 +105,9 @@ function AudienceCrmEmptyState({
 
 /** Map column ID → server sort field for URL state bridge. */
 const COLUMN_SORT_MAP: Record<string, string> = {
-  engagement: 'engagement',
   last: 'lastSeen',
 };
-
-/** Reverse map: server sort field → column ID.
- * Includes legacy mappings (visits, intent, type, value) so bookmarked URLs
- * from the prior layout degrade gracefully to the new engagement column. */
 const SORT_FIELD_TO_COLUMN: Record<string, string> = {
-  visits: 'engagement',
-  intent: 'engagement',
-  type: 'engagement',
-  value: 'engagement',
-  engagement: 'engagement',
   lastSeen: 'last',
 };
 
@@ -161,9 +155,9 @@ const MobileCardList = memo(function MobileCardList({
   onLoadMore?: () => void;
 }) {
   return (
-    <div className='md:hidden h-full overflow-auto'>
+    <div className='md:hidden'>
       {rows.map(member => (
-        <div key={member.id} className='border-b border-subtle'>
+        <div key={member.id}>
           <AudienceMobileCard
             member={member}
             mode={mode}
@@ -193,6 +187,7 @@ const MobileCardList = memo(function MobileCardList({
 
 export const DashboardAudienceTableUnified = memo(
   function DashboardAudienceTableUnified({
+    overview,
     mode,
     view,
     rows,
@@ -629,7 +624,7 @@ export const DashboardAudienceTableUnified = memo(
       () => ({
         location: false,
         source: false,
-        engagement: columnVisibility.engagement === false,
+        engagement: false,
         lastSeen: columnVisibility.last === false,
       }),
       [columnVisibility]
@@ -696,7 +691,7 @@ export const DashboardAudienceTableUnified = memo(
         const isSelected = selectedMember?.id === row.id;
         return cn(
           isSelected
-            ? 'bg-(--linear-row-selected)'
+            ? 'audience-current'
             : 'bg-transparent hover:bg-(--linear-row-hover)'
         );
       },
@@ -716,13 +711,12 @@ export const DashboardAudienceTableUnified = memo(
     // Close handler for the right panel
     const handleClosePanel = React.useCallback(() => {
       closePanel();
-      setSelectedMember(null);
-    }, [closePanel, setSelectedMember]);
+    }, [closePanel]);
 
     // Register unified right panel — shows contact or analytics based on mode
     const sidebarPanel = useMemo(() => {
-      if (panelMode === 'contact') {
-        return (
+      if (panelMode === 'contact' && typeof document !== 'undefined') {
+        const panel = (
           <AudienceMemberSidebar
             member={selectedMember}
             isOpen
@@ -736,6 +730,7 @@ export const DashboardAudienceTableUnified = memo(
             }
           />
         );
+        return createPortal(panel, document.body);
       }
       if (panelMode === 'analytics') {
         if (analyticsMode === 'static') {
@@ -839,6 +834,51 @@ export const DashboardAudienceTableUnified = memo(
       };
     }, [headerActions, setHeaderActions]);
 
+    const mobile = useBreakpointDown('md');
+    const toolbar = (
+      <>
+        {overview && <AudienceOverview {...overview} />}
+        <div className='relative'>
+          <TableBulkActionsToolbar
+            selectedCount={selectedCount}
+            onClearSelection={clearSelection}
+            actions={bulkActions}
+          />
+          <AudienceTableSubheader
+            counts={overview?.counts}
+            direction={direction}
+            onSortLast={() => onSortChange('lastSeen')}
+            mode={mode}
+            profileId={profileId}
+            view={view}
+            onViewChange={onViewChange}
+            filters={filters}
+            onFiltersChange={onFiltersChange}
+            rows={rows}
+            selectedIds={selectedIds}
+            subscriberCount={subscriberCount}
+            totalAudienceCount={totalAudienceCount}
+            total={total}
+          />
+        </div>
+      </>
+    );
+    if (overview?.counts.all === 0 && !filters.segments.length && profileUrl) {
+      return (
+        <div
+          data-shell-surface-mode='table'
+          data-testid={testId}
+          className='audience-workspace px-5 py-4 md:px-7'
+        >
+          <p className='mb-3 text-pretty text-secondary-token'>
+            Share your profile link to start growing your audience.
+          </p>
+          <Button onClick={handleCopyProfileLink}>
+            {copiedProfileLink ? 'Link Copied' : 'Copy Profile Link'}
+          </Button>
+        </div>
+      );
+    }
     return (
       <NowMsProvider>
         <AudienceTableStableProvider value={stableContextValue}>
@@ -846,41 +886,20 @@ export const DashboardAudienceTableUnified = memo(
             <PageShell
               frame='none'
               contentPadding='none'
-              className='overflow-hidden'
+              className='audience-workspace overflow-hidden'
               data-testid={testId}
               surfaceMode='table'
-              toolbar={
-                <div className='relative'>
-                  <TableBulkActionsToolbar
-                    selectedCount={selectedCount}
-                    onClearSelection={clearSelection}
-                    actions={bulkActions}
-                  />
-                  <AudienceTableSubheader
-                    mode={mode}
-                    profileId={profileId}
-                    view={view}
-                    onViewChange={onViewChange}
-                    filters={filters}
-                    onFiltersChange={onFiltersChange}
-                    rows={rows}
-                    selectedIds={selectedIds}
-                    subscriberCount={subscriberCount}
-                    totalAudienceCount={totalAudienceCount}
-                    total={total}
-                  />
-                </div>
-              }
+              toolbar={overview ? undefined : toolbar}
             >
               <h1 className='sr-only'>
                 {rows.length === 0 ? 'Audience' : 'Audience CRM'}
               </h1>
               <p className='sr-only'>{getSrDescription(rows.length === 0)}</p>
 
-              <div className='flex-1 min-h-0 flex flex-col'>
-                {/* Scrollable content area */}
-                <div className='flex-1 min-h-0 overflow-auto'>
-                  {rows.length === 0 ? (
+              <div className='flex-1 min-h-0 overflow-auto md:overflow-hidden'>
+                {mobile && overview && toolbar}
+                {(!overview || mobile) &&
+                  (rows.length === 0 ? (
                     <div className='md:hidden'>
                       <AudienceCrmEmptyState
                         heading={emptyStateHeading}
@@ -900,14 +919,15 @@ export const DashboardAudienceTableUnified = memo(
                       isFetchingNextPage={isFetchingNextPage}
                       onLoadMore={onLoadMore}
                     />
-                  )}
-
-                  {/* Desktop CRM keeps its columns when the workspace is empty. */}
+                  ))}
+                {/* Desktop CRM keeps its columns when the workspace is empty. */}
+                {(!overview || !mobile) && (
                   <div
                     ref={setDesktopTableNode}
                     className='max-md:hidden h-full'
                   >
                     <UnifiedTable
+                      beforeTable={overview && toolbar}
                       data={rows}
                       columns={columns}
                       isLoading={false}
@@ -930,7 +950,7 @@ export const DashboardAudienceTableUnified = memo(
                       onSortingChange={handleSortingChange}
                       columnVisibility={columnVisibility}
                       minWidth={tableMinWidth}
-                      className='text-app'
+                      className={AUDIENCE_TABLE_CLASS}
                       getRowClassName={getRowClassName}
                       onRowClick={row => handleViewProfile(row)}
                       onFocusedRowChange={handleFocusedRowChange}
@@ -941,7 +961,7 @@ export const DashboardAudienceTableUnified = memo(
                       containerClassName={AUDIENCE_TABLE_CONTAINER_CLASS}
                     />
                   </div>
-                </div>
+                )}
               </div>
 
               <div className='sr-only' aria-live='polite' aria-atomic='true'>

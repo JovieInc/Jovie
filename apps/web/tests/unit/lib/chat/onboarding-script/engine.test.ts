@@ -334,7 +334,7 @@ describe('decideFallbackTurn', () => {
     expect(checkout).toBe(nextStep + 1);
   });
 
-  it('waitlists strong signals while controlled access is enabled', async () => {
+  it('waitlists strong signals when the signup checks are blocked', async () => {
     const messages = [
       ...baseThroughArtist(),
       assistant('Handle locked.', [HANDLE_CONFIRMED, SOCIAL_ATTACHED]),
@@ -342,7 +342,7 @@ describe('decideFallbackTurn', () => {
     ];
     const turn = await decideFallbackTurn({
       uiMessages: messages,
-      state: stateFor(messages, true),
+      state: { ...stateFor(messages, true), goldenPathVerdict: 'BLOCKED' },
     });
 
     expect(turn.line.stepId).toBe('waitlist');

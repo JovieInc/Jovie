@@ -246,7 +246,10 @@ export function OnboardingV2DiscoveryStep({
                     </p>
                     <p className='text-sm text-secondary-token'>
                       {release.releaseDate
-                        ? new Date(release.releaseDate).toLocaleDateString()
+                        ? new Date(release.releaseDate).toLocaleDateString(
+                            undefined,
+                            { timeZone: 'UTC' }
+                          )
                         : 'Release date pending'}
                     </p>
                   </div>

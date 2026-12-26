@@ -161,7 +161,7 @@ function queries({
     coalesce(t.tip_amount_total_cents,0) as tip_amount_total_cents,coalesce(t.tip_count,0) as tip_count,
     coalesce(c.listens,0) as ltv_streaming_clicks,coalesce(c.tips,0) as ltv_tip_click_value_cents,
     0 as ltv_merch_sales_cents,0 as ltv_ticket_sales_cents,
-    m.tags,m.last_seen_at,m.has_active_alerts,m.active_alert_channels,m.last_alert_confirmed_at
+    m.tags,m.first_seen_at,m.last_seen_at,m.has_active_alerts,m.active_alert_channels,m.last_alert_confirmed_at
     from audience_members m join creator_profiles p on p.id=m.creator_profile_id join users u on u.id=p.user_id
     left join tip_audience t on t.profile_id=m.creator_profile_id and t.email=m.email
     left join (select audience_member_id,count(*) filter(where link_type='listen' and not is_bot) listens,

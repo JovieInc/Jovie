@@ -6,5 +6,6 @@
     "apps/web/app/billing/layout.tsx",
     "apps/web/app/billing/page.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

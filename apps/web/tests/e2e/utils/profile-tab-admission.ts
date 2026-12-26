@@ -116,9 +116,11 @@ export function registerProfileTabAdmissionTests() {
     }) => {
       await openPhoneProfile(page);
       await scrollTo(page, 320);
+      const keptScroll = await scrollTop(page);
+      expect(keptScroll).toBeGreaterThan(0);
       const song = page
         .getByTestId('profile-tab-pane-listen')
-        .locator('.profile-release-row')
+        .locator('.profile-song-row')
         .first();
       await expect(song).toBeInViewport();
       const box = await song.boundingBox();
@@ -137,7 +139,7 @@ export function registerProfileTabAdmissionTests() {
 
       await swipe(page, 200);
       await expectPane(page, 'listen');
-      expect(await scrollTop(page)).toBe(320);
+      expect(await scrollTop(page)).toBe(keptScroll);
     });
 
     test('short drags spring back, flicks move one tab, and the screen edge is left alone', async ({

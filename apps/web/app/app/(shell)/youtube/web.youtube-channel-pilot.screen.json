@@ -6,5 +6,6 @@
     "apps/web/app/app/(shell)/youtube/page.tsx",
     "apps/web/app/app/(shell)/youtube/loading.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

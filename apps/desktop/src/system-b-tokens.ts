@@ -10,8 +10,7 @@ export const SYSTEM_B_DESKTOP_TOKENS = {
   primaryForeground: '#020307',
   radiusPill: '999px',
   radiusShell: '16px',
-  shadowPopover:
-    '0 0 0 1px rgba(255,255,255,0.12), 0 12px 32px rgba(0,0,0,0.52)',
+  shadowPopover: '0 12px 32px rgba(0,0,0,0.52)',
   surfaceColor: '#131417',
   textPrimary: '#f7f8f8',
   textSecondary: '#a0a5af',

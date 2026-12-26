@@ -6,12 +6,12 @@ import { memo } from 'react';
 import { IdentityCell } from '@/components/organisms/table/cells/IdentityCell';
 import type { AudienceMember } from '@/types';
 import {
-  getAudienceDescriptor,
   getAudienceDisplayName,
   getAudienceIdentityChip,
   isAudienceMemberAnonymous,
 } from '../row-contract';
 
+import { getMonogramTone } from './initials';
 export interface AudienceFanCellProps {
   readonly member: AudienceMember;
 }
@@ -29,13 +29,11 @@ export const AudienceFanCell = memo(function AudienceFanCell({
   return (
     <IdentityCell
       name={displayName}
+      className={getMonogramTone(displayName)}
       secondary={
         member.emailPending
           ? 'Email pending'
-          : ((isAnonymous
-              ? null
-              : getAudienceIdentityChip(member, displayName)) ??
-            getAudienceDescriptor(member))
+          : !isAnonymous && getAudienceIdentityChip(member, displayName)
       }
       anonymous={isAnonymous}
     />

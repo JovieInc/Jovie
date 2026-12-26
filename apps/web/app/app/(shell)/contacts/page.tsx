@@ -2,11 +2,10 @@ import type { Metadata } from 'next';
 import type { SearchParams } from 'nuqs/server';
 import { Suspense } from 'react';
 import { AudienceInsightsView } from '@/components/features/dashboard/audience/AudienceInsightsView';
-import { AudienceOverview } from '@/components/features/dashboard/audience/AudienceOverview';
-import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { AppShellContentPanel } from '@/components/organisms/AppShellContentPanel';
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { audienceDemoProps } from '@/features/dashboard/audience/AudienceOverview.fixtures';
 import { AudienceTableLoadingShell } from '@/features/dashboard/organisms/dashboard-audience-table/AudienceTableLoadingShell';
 import type { AudienceSegment } from '@/features/dashboard/organisms/dashboard-audience-table/types';
 import { LazyDashboardAudienceClient } from '@/features/dashboard/organisms/LazyDashboardAudienceClient';
@@ -17,6 +16,7 @@ import { queryKeys } from '@/lib/queries';
 import { HydrateClient } from '@/lib/queries/HydrateClient';
 import { getDehydratedState, getQueryClient } from '@/lib/queries/server';
 import { withTimeout } from '@/lib/resilience/primitives';
+import { isScreenCertAppShellFixtureProfile } from '@/lib/screen-cert/app-shell-fixture-gate';
 import { throwIfRedirect } from '@/lib/utils/redirect-error';
 import {
   trimLeadingSlashes,
@@ -124,11 +124,6 @@ export default async function ContactsPage({
       <div className='min-h-0 flex-1'>
         {activeTab === 'insights' ? (
           <AudienceInsightsView />
-        ) : activeTab === 'audience' &&
-          !shouldShowAudienceFullList(resolvedSearchParams) ? (
-          <Suspense fallback={<AudienceTableLoadingShell />}>
-            <ContactsAudienceOverviewContent routeContext={routeContext} />
-          </Suspense>
         ) : activeTab === 'audience' ? (
           <Suspense fallback={<AudienceTableLoadingShell />}>
             <ContactsAudienceWorkspaceContent
@@ -150,43 +145,6 @@ export default async function ContactsPage({
   );
 }
 
-async function ContactsAudienceOverviewContent({
-  routeContext,
-}: Readonly<{ routeContext: AppShellRouteContext }>) {
-  try {
-    const dashboardUserId = requireAppShellDashboardUserId(
-      routeContext,
-      APP_ROUTES.CONTACTS
-    );
-    const profileId = routeContext.dashboardData.selectedProfile?.id;
-    if (!profileId) {
-      return (
-        <PageErrorState message='Unable to load your artist profile. Please refresh the page.' />
-      );
-    }
-    const nowMs = Date.now();
-    const overview = await getAudienceOverviewData({
-      userId: dashboardUserId,
-      profileId,
-      nowMs,
-    });
-    return (
-      <>
-        <NavigationDestinationReady destination='contacts' />
-        <AudienceOverview {...overview} nowMs={nowMs} />
-      </>
-    );
-  } catch (error) {
-    throwIfRedirect(error);
-    void captureError('Contacts audience overview failed', error, {
-      route: APP_ROUTES.CONTACTS,
-    });
-    return (
-      <PageErrorState message='Failed to load audience data. Please refresh the page.' />
-    );
-  }
-}
-
 async function ContactsAudienceWorkspaceContent({
   routeContext,
   searchParams,
@@ -204,6 +162,8 @@ async function ContactsAudienceWorkspaceContent({
     const artist = dashboardData.selectedProfile
       ? convertDrizzleCreatorProfileToArtist(dashboardData.selectedProfile)
       : null;
+    if (isScreenCertAppShellFixtureProfile(artist?.id))
+      return <LazyDashboardAudienceClient {...audienceDemoProps()} />;
     const profileUrl =
       artist?.handle && artist.handle.length > 0
         ? `${trimTrailingSlashes(BASE_URL)}/${trimLeadingSlashes(artist.handle)}`
@@ -218,7 +178,10 @@ async function ContactsAudienceWorkspaceContent({
     // 41165879189, chromium shard 4 — body text never passed the 23-char
     // skeleton status line). Past the bound, throw to the route error
     // boundary so the page shows error UI instead of a permanent skeleton.
-    const [audienceData, tourDates] = await withTimeout(
+    const view = shouldShowAudienceFullList(await searchParams)
+      ? parsedParams.view
+      : 'identified';
+    const [audienceData, tourDates, overview] = await withTimeout(
       Promise.all([
         getAudienceServerData({
           userId: dashboardUserId,
@@ -229,13 +192,22 @@ async function ContactsAudienceWorkspaceContent({
             sort: parsedParams.sort,
             direction: parsedParams.direction,
           },
-          view: parsedParams.view,
+          view,
           includeDetails: !isE2E,
           segments: validSegments,
         }),
         !isE2E && artist?.id
           ? loadUpcomingTourDates(artist.id).catch(() => [])
           : Promise.resolve([]),
+        artist
+          ? getAudienceOverviewData({
+              userId: dashboardUserId,
+              profileId: artist.id,
+              nowMs: Date.now(),
+              view,
+              segments: validSegments,
+            })
+          : undefined,
       ]),
       {
         timeoutMs: 10_000,
@@ -245,9 +217,12 @@ async function ContactsAudienceWorkspaceContent({
 
     return (
       <LazyDashboardAudienceClient
+        overview={overview}
         mode={audienceData.mode}
         view={audienceData.view}
         initialRows={audienceData.rows}
+        nextCursor={audienceData.nextCursor}
+        hasMore={audienceData.hasMore}
         total={audienceData.total}
         page={audienceData.page}
         pageSize={audienceData.pageSize}

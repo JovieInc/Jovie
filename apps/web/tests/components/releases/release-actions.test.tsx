@@ -37,6 +37,7 @@ function createRelease(
 ): ReleaseViewModel {
   return {
     profileId: 'profile-1',
+    isPublicLink: true,
     id: 'release-1',
     title: 'Skyline Dreams',
     slug: 'skyline-dreams',

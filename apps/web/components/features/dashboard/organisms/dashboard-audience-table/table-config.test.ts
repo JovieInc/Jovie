@@ -12,17 +12,17 @@ describe('audience column priority', () => {
     expect(AUDIENCE_COLUMN_SPECS.map(column => column.id)).toEqual([
       'select',
       'fan',
-      'state',
+      'city',
+      'activity',
       'alerts',
-      'engagement',
-      'last',
       'action',
+      'last',
     ]);
     expect(
       AUDIENCE_COLUMN_SPECS.find(column => column.id === 'fan')?.priority
     ).toBeUndefined();
     expect(
-      AUDIENCE_COLUMN_SPECS.find(column => column.id === 'state')?.priority
+      AUDIENCE_COLUMN_SPECS.find(column => column.id === 'activity')?.priority
     ).toBe(2);
     expect(
       AUDIENCE_COLUMN_SPECS.find(column => column.id === 'alerts')?.priority
@@ -33,8 +33,8 @@ describe('audience column priority', () => {
     expect(getAudienceTableLayout(700)).toBe('narrow');
     expect(getAudienceColumnVisibility(700)).toEqual({
       alerts: false,
-      engagement: false,
-      state: false,
+      city: false,
+      activity: false,
       last: false,
     });
     expect(getAudienceTableMinWidth(700)).toBe(480);
@@ -42,7 +42,7 @@ describe('audience column priority', () => {
     expect(getAudienceTableLayout(900)).toBe('medium');
     expect(getAudienceColumnVisibility(900)).toEqual({
       alerts: false,
-      engagement: false,
+      city: false,
     });
     expect(getAudienceTableMinWidth(900)).toBe(640);
 

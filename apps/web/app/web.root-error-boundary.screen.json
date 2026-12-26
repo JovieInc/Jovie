@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "screen.errors.root",
   "sources": ["apps/web/app/error.tsx", "apps/web/app/global-error.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

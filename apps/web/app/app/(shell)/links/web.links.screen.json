@@ -8,5 +8,6 @@
     "apps/web/app/app/(shell)/links/links-data.ts",
     "apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

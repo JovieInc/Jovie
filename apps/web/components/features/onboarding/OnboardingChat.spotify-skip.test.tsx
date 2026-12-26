@@ -115,6 +115,18 @@ it('sends the scratch path from a restored picker without claiming artists were 
   });
 });
 
+it('carries the typed name on the scratch event', async () => {
+  renderPicker('Nora Vale');
+  await userEvent.click(await screen.findByTestId('onboarding-who-scratch'));
+  expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
+    text: 'Continue Without Spotify',
+    metadata: {
+      onboardingEvent: 'artist_none_of_these',
+      scratchName: 'Nora Vale',
+    },
+  });
+});
+
 it('picks from a restored picker with the Spotify id riding as metadata', async () => {
   const user = userEvent.setup();
   renderPicker('Test Artist');
