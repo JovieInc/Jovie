@@ -34,6 +34,9 @@ const stages = [
   'before sign-in finished',
   'signed in',
   'public page',
+  'public page name',
+  'public page photo',
+  'public page picture',
   'release list',
   'audience numbers',
   'audience details',
@@ -410,12 +413,19 @@ export async function checkGuestPage(guest, snap, handle, artist, publicPage) {
   }
   assert.equal(response?.status(), 200);
   assert.ok(publicPage, 'Private profile was visible to a guest');
-  await guest
-    .getByRole('heading', { level: 1, name: artist, exact: true })
-    .waitFor();
+  // Phones and computers lay the artist out differently: only the name's test
+  // id is shared, and the photo sits beside the name, not inside it.
+  at('public page name');
+  const name = onScreen(guest, 'profile-header');
+  await name.waitFor();
+  assert.equal((await name.innerText()).trim(), artist);
+  at('public page photo');
   const photo = guest
-    .getByTestId('profile-header')
-    .locator('img:visible')
+    .locator(
+      ['profile-identity-portrait', 'profile-desktop-cover']
+        .map(id => `[data-testid="${id}"] img:visible`)
+        .join(', ')
+    )
     .first();
   await photo.waitFor();
   await photo.evaluate(async image => {
@@ -427,6 +437,7 @@ export async function checkGuestPage(guest, snap, handle, artist, publicPage) {
     )
       throw new Error('Missing artist photo');
   });
+  at('public page picture');
   await snap('profile live', {}, guest);
 }
 
