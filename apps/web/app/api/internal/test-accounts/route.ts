@@ -14,6 +14,7 @@ const bodySchema = z.object({
   owner: z.string().min(1).max(40),
   runId: z.string().min(1).max(64),
   purpose: z.enum(TEST_ACCOUNT_LEASE_PURPOSES).optional(),
+  inbox: z.boolean().optional(),
   ttlHours: z.number().positive().max(168).optional(),
 });
 

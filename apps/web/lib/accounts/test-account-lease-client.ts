@@ -34,6 +34,8 @@ export async function callTestAccountLease({
   }
   const response = await fetchImpl(url, {
     method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
     headers: {
       authorization: `Bearer ${secret}`,
       'content-type': 'application/json',

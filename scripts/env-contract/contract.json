@@ -103,6 +103,10 @@
       "required": [],
       "optional": "Default-off flag; unset keeps the artist-daily-snapshots cron a no-op."
     },
+    "AUTH_OTP_DELIVERY_ENABLED": {
+      "required": [],
+      "optional": "Only true in production enables sign-in delivery tracking and automatic repair."
+    },
     "AUTH_APPLE_CLIENT_ID": { "required": ["production", "preview"] },
     "AUTH_APPLE_KEY_ID": { "required": ["production", "preview"] },
     "AUTH_APPLE_PRIVATE_KEY": { "required": ["production", "preview"] },
@@ -466,6 +470,10 @@
     "IMPERSONATION_SECRET": {
       "required": [],
       "optional": "Falls back to URL_ENCRYPTION_KEY for admin impersonation signing (lib/admin/impersonation.ts)."
+    },
+    "INBOX_DELIVERY_DOMAIN": {
+      "required": [],
+      "optional": "Receiving subdomain for leased signup proofs. Defaults to inbound.jov.ie and also accepts notify.jov.ie."
     },
     "INGESTION_CRON_SECRET": {
       "required": [],

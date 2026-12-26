@@ -233,6 +233,8 @@
   "lib/auth/email-otp-sender.test.ts",
   "lib/auth/mcp-dynamic-registration.test.ts",
   "lib/auth/mcp-redirect-guard.test.ts",
+  "lib/auth/otp-delivery.server.test.ts",
+  "lib/auth/otp-delivery.test.ts",
   "lib/auth/otp-send-bot-check.test.ts",
   "lib/auth/ovie-web-origin.test.ts",
   "lib/auth/passkey-es256-verify.test.ts",
