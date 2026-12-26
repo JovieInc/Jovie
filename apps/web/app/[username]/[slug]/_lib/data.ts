@@ -33,10 +33,18 @@ import { getCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
 import { captureWarning } from '@/lib/error-tracking';
 import {
+  ORDINARY_RUN_PUBLICATION_ALLOWED_SQL,
+  SIGNUP_WALK_SCOPE_SQL,
+} from '@/lib/profile/ordinary-run-publication';
+import {
   isCreatorRowPubliclyVisible,
   readPublicCreatorVisibilityByUsername,
 } from '@/lib/profile/public-creator-visibility.server';
 import { publicReleaseEligibilitySqlPredicate } from '@/lib/profile/public-release-eligibility';
+import {
+  isPrivateLaunchFixtureHandle,
+  PRIVATE_LAUNCH_FIXTURE,
+} from '@/lib/synthetic/private-launch-fixture';
 import { toISOStringOrNull } from '@/lib/utils/date';
 import { logger } from '@/lib/utils/logger';
 import { shouldBypassPublicProfileQaCache } from '../../_lib/public-profile-qa';
@@ -438,6 +446,22 @@ export interface CachedContentData {
   trackNumber?: number | null;
 }
 
+const creatorColumns = {
+  id: creatorProfiles.id,
+  userId: creatorProfiles.userId,
+  displayName: creatorProfiles.displayName,
+  username: creatorProfiles.username,
+  usernameNormalized: creatorProfiles.usernameNormalized,
+  avatarUrl: creatorProfiles.avatarUrl,
+  settings: creatorProfiles.settings,
+  spotifyUrl: creatorProfiles.spotifyUrl,
+  appleMusicUrl: creatorProfiles.appleMusicUrl,
+  youtubeUrl: creatorProfiles.youtubeUrl,
+  musicbrainzId: creatorProfiles.musicbrainzId,
+  isClaimed: creatorProfiles.isClaimed,
+  isPublic: creatorProfiles.isPublic,
+};
+
 /**
  * Fetch creator by normalized username.
  */
@@ -476,21 +500,7 @@ const fetchCreatorByUsername = async (usernameNormalized: string) => {
       },
     ] as const;
 
-    const smartLinkCreatorSelect = {
-      id: creatorProfiles.id,
-      userId: creatorProfiles.userId,
-      displayName: creatorProfiles.displayName,
-      username: creatorProfiles.username,
-      usernameNormalized: creatorProfiles.usernameNormalized,
-      avatarUrl: creatorProfiles.avatarUrl,
-      settings: creatorProfiles.settings,
-      spotifyUrl: creatorProfiles.spotifyUrl,
-      appleMusicUrl: creatorProfiles.appleMusicUrl,
-      youtubeUrl: creatorProfiles.youtubeUrl,
-      musicbrainzId: creatorProfiles.musicbrainzId,
-      isClaimed: creatorProfiles.isClaimed,
-      isPublic: creatorProfiles.isPublic,
-    };
+    const smartLinkCreatorSelect = { ...creatorColumns };
     const fallbacks: Record<string, unknown> = {};
     const selectCreator = () =>
       db
@@ -906,6 +916,35 @@ function rehydrateContent(
     revealDate: cached.revealDate ? new Date(cached.revealDate) : null,
   };
 }
+
+// Direct countdown requests only. Neither the grant nor its content may
+// come from a shared cache. Both the account and the release must be public.
+export const getSignupWalkCountdown = cache(
+  async (handle: string, slug: string) => {
+    if (isPrivateLaunchFixtureHandle(handle)) return null;
+    const [creator] = await db
+      .select(creatorColumns)
+      .from(creatorProfiles)
+      .innerJoin(users, eq(users.id, creatorProfiles.userId))
+      .where(
+        and(
+          eq(creatorProfiles.usernameNormalized, handle),
+          eq(creatorProfiles.isPublic, true),
+          drizzleSql.raw(SIGNUP_WALK_SCOPE_SQL),
+          drizzleSql.raw(ORDINARY_RUN_PUBLICATION_ALLOWED_SQL)
+        )
+      )
+      .limit(1);
+    if (!creator || creator.id === PRIVATE_LAUNCH_FIXTURE.profileId)
+      return null;
+    const row = await fetchContentBySlug(creator.id, slug);
+    if (row?.type !== 'release' || row.slug !== slug) return null;
+    const content = rehydrateContent(row);
+    if (!content.releaseDate || content.releaseDate.getTime() <= Date.now())
+      return null;
+    return { creator, content };
+  }
+);
 
 // Only an explicit Public setting may disclose existence. Never select
 // unreleased titles for the placeholder, including metadata and alias probes.

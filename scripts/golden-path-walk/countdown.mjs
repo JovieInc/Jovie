@@ -393,7 +393,7 @@ async function main() {
   assert.equal(process.env.GITHUB_EVENT_NAME, 'workflow_dispatch');
   assert.equal(process.env.GITHUB_RUN_ATTEMPT, '1');
   assert.match(process.env.GITHUB_RUN_ID, /^\d+$/);
-  const runId = 'countdown-' + process.env.GITHUB_RUN_ID;
+  const runId = 'signup-' + process.env.GITHUB_RUN_ID + '-390';
   const { callTestAccountLease } = await loadWeb(
     'lib/accounts/test-account-lease-client.ts'
   );

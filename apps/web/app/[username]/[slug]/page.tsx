@@ -66,6 +66,7 @@ import {
   getCreatorByUsername,
   getFeaturedSmartLinkStaticParams,
   getReleaseTrackList,
+  getSignupWalkCountdown,
   getUnpublishedReleasePresence,
 } from './_lib/data';
 import {
@@ -119,6 +120,15 @@ const getSmartLinkContent = cache(async (creatorId: string, slug: string) => {
   return { content, releaseAliasSlug };
 });
 
+// A signup walk uses a gp handle. The prefix only narrows the lookup on
+// misses. The active lease and both public settings decide access.
+async function directCountdown(handle: string, slug: string) {
+  if (!/^gp[a-z0-9]{8}$/.test(handle)) return null;
+  const { connection } = await import('next/server');
+  await connection();
+  return getSignupWalkCountdown(handle, slug);
+}
+
 function creatorToArtist(creator: Creator): Artist {
   return {
     id: creator.id,
@@ -160,16 +170,22 @@ export default async function ContentSmartLinkPage({
     return renderPublicNotFoundResponse();
   }
 
-  const creator = isFixtureRequest
+  const ordinary = isFixtureRequest
     ? SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR
     : await getCreatorByUsername(normalizedUsername);
+  const walk = ordinary
+    ? null
+    : await directCountdown(normalizedUsername, slug);
+  const creator = ordinary ?? walk?.creator;
   if (!creator) {
     return renderPublicNotFoundResponse();
   }
 
   const { content, releaseAliasSlug } = isFixtureRequest
     ? { content: SCREEN_CERT_SMARTLINK_RELEASE_CONTENT, releaseAliasSlug: null }
-    : await getSmartLinkContent(creator.id, slug);
+    : walk
+      ? { content: walk.content, releaseAliasSlug: null }
+      : await getSmartLinkContent(creator.id, slug);
   if (!content) {
     const redirect = await findRedirectByOldSlug(creator.id, slug);
     if (redirect) {
@@ -662,6 +678,12 @@ export async function generateMetadata({
     ? SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR
     : await getCreatorByUsername(normalizedUsername);
   if (!creator) {
+    const walk = await directCountdown(normalizedUsername, slug);
+    if (walk)
+      return {
+        title: walk.content.title,
+        robots: { index: false, follow: false },
+      };
     return NOT_FOUND_METADATA;
   }
 

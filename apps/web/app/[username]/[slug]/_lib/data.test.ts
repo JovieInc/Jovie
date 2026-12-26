@@ -29,6 +29,7 @@ import {
   getCreatorByUsername,
   getCreatorPlan,
   getReleaseTrackList,
+  getSignupWalkCountdown,
   getTrackBySlugInRelease,
   getUnpublishedReleasePresence,
   groupReleaseCredits,
@@ -115,6 +116,63 @@ beforeEach(() => {
   mocks.column.mockResolvedValue(true);
 });
 afterEach(() => vi.unstubAllEnvs());
+
+describe('signed-out trial countdown', () => {
+  it('requires a matching fresh public walk and an eligible future release, even after a successful read', async () => {
+    const creator = { id: 'creator', usernameNormalized: 'gp12345678' };
+    const future = { ...release, releaseDate: new Date(Date.now() + 86400000) };
+    queries([creator], [future], [spotify], [], [], []);
+    const result = await getSignupWalkCountdown('gp12345678', 'album');
+    expect(result?.creator.id).toBe('creator');
+    expect(result?.content.title).toBe('Album');
+    const authority = new PgDialect().sqlToQuery(predicates[0]);
+    expect(authority.params).toContain('gp12345678');
+    expect(authority.sql).toContain('is_public');
+    expect(authority.sql).toContain("l.owner = 'signup-admission'");
+    expect(authority.sql).toContain('l.expires_at');
+    expect(authority.sql).toContain('l.released_at is null');
+    const content = new PgDialect().sqlToQuery(predicates[1]);
+    expect(content.params).toEqual(
+      expect.arrayContaining(['creator', 'album'])
+    );
+    expect(content.sql).toContain('approval_status');
+    expect(content.sql).toContain('profile_visibility');
+    await expect(
+      getSignupWalkCountdown('gp12345678', 'album')
+    ).resolves.toBeNull();
+    expect(mocks.cache).not.toHaveBeenCalled();
+  });
+  it('does not serve past releases, missing releases or nested tracks', async () => {
+    queries(
+      [{ id: 'creator' }],
+      [{ ...release, releaseDate: new Date(0) }],
+      [spotify],
+      [],
+      [],
+      [{ id: 'creator' }],
+      [],
+      [],
+      []
+    );
+    await expect(
+      getSignupWalkCountdown('gp12345678', 'album')
+    ).resolves.toBeNull();
+    await expect(
+      getSignupWalkCountdown('gp12345678', 'missing')
+    ).resolves.toBeNull();
+    queries(
+      [{ id: 'creator' }],
+      [],
+      [],
+      [{ ...recording, releaseId: release.id }],
+      [{ ...release, releaseDate: new Date(Date.now() + 86400000) }],
+      [spotify]
+    );
+    await expect(
+      getSignupWalkCountdown('gp12345678', recording.slug)
+    ).resolves.toBeNull();
+  });
+});
 
 describe('published smart-link content', () => {
   it('returns release metadata, earliest preview and canonical credits with rehydrated dates', async () => {

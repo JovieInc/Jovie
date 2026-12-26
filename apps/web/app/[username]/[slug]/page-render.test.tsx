@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   creator: vi.fn(),
+  countdown: vi.fn(),
   content: vi.fn(),
   entitlements: vi.fn(),
   landing: vi.fn(() => null),
@@ -13,7 +14,12 @@ const mocks = vi.hoisted(() => ({
   preferred: vi.fn(() => null),
   promo: vi.fn(),
 }));
+vi.mock('next/server', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  connection: vi.fn(async () => undefined),
+}));
 vi.mock('./_lib/data', () => ({
+  getSignupWalkCountdown: mocks.countdown,
   getCreatorByUsername: mocks.creator,
   getContentBySlug: mocks.content,
   getFeaturedSmartLinkStaticParams: vi.fn(),
@@ -45,7 +51,7 @@ vi.mock('./PreferredDspRedirect', () => ({
   PreferredDspRedirect: mocks.preferred,
 }));
 
-import Page from './page';
+import Page, { generateMetadata } from './page';
 
 const creator = {
   id: 'creator-1',
@@ -89,6 +95,33 @@ beforeEach(() => {
 });
 
 describe('release rendering by publication phase', () => {
+  it('shows the ordinary Pro hero only during the public countdown lease and keeps it out of search', async () => {
+    const username = 'gp12345678';
+    const props = { params: Promise.resolve({ username, slug: 'album' }) };
+    mocks.creator.mockResolvedValue(null);
+    mocks.entitlements.mockResolvedValue({
+      entitlements: { booleans: { canAccessFutureReleases: true } },
+    });
+    mocks.countdown.mockResolvedValue({
+      creator: { ...creator, username, usernameNormalized: username },
+      content: {
+        ...content,
+        releaseDate: new Date(Date.now() + 86400000),
+        revealDate: new Date(Date.now() - 60000),
+      },
+    });
+    renderToStaticMarkup(await Page(props));
+    expect(mocks.unreleased).toHaveBeenCalledTimes(1);
+    expect(mocks.content).not.toHaveBeenCalled();
+    expect(await generateMetadata(props)).toMatchObject({
+      title: 'Album',
+      robots: { index: false, follow: false },
+    });
+    mocks.countdown.mockResolvedValue(null);
+    expect(await generateMetadata(props)).not.toMatchObject({ title: 'Album' });
+    expect(mocks.countdown).toHaveBeenLastCalledWith(username, 'album');
+  });
+
   it('renders canonical artist credits, claim controls and provider destinations for released content', async () => {
     const primary = {
       artistId: 'artist-1',
