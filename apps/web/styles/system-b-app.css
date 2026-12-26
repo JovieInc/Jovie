@@ -4439,27 +4439,13 @@ body:has([data-app-shell-frame="true"]) {
 
   @media (forced-colors: none) {
     .system-b-chat-working-line[data-busy="true"]
-      .system-b-chat-activity-title {
-      background:
-        linear-gradient(
-          100deg,
-          var(--system-b-chat-activity-color) 40%,
-          var(--color-text-primary-token) 50%,
-          var(--system-b-chat-activity-color) 60%
-        )
-        100% 0 / 240% 100%;
-      background-clip: text;
-      color: transparent;
-      animation-name: chat-step-light;
-      animation-duration: var(--duration-o-turn);
-      animation-timing-function: var(--ease-out);
-    }
-
-    .system-b-chat-working-line[data-busy="true"]
-      [data-previous]
-      .system-b-chat-activity-title {
-      animation-name: chat-step-enter, chat-step-light;
-      animation-duration: var(--duration-slow), var(--duration-o-turn);
+      .system-b-chat-activity-title::after {
+      content: attr(data-light) / "";
+      position: absolute;
+      inset: 0;
+      color: var(--color-text-primary-token);
+      opacity: 0;
+      animation: chat-step-light var(--duration-o-turn) var(--ease-out);
     }
   }
 }
@@ -4479,8 +4465,14 @@ body:has([data-app-shell-frame="true"]) {
 }
 
 @keyframes chat-step-light {
+  from {
+    clip-path: inset(0 100% 0 -30%);
+  }
+  50% {
+    opacity: 0.5;
+  }
   to {
-    background-position: 0 0;
+    clip-path: inset(0 -30% 0 100%);
   }
 }
 

@@ -425,7 +425,11 @@ function ToolActivityFeed({
           className='system-b-chat-working-label'
         >
           <span key={stepKey} className='system-b-chat-working-clip'>
-            <span ref={words} className='system-b-chat-activity-title'>
+            <span
+              ref={words}
+              data-light={title}
+              className='system-b-chat-activity-title'
+            >
               {title}
             </span>
           </span>
