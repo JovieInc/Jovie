@@ -86,9 +86,10 @@ export async function prepareBetterAuthEmailOtp(
   await openAuthEmailStep(page, timeout);
   if (resumeSetup) await reloadStep('What’s your email?');
   const inSetup = options.entryPath.startsWith('/start?');
-  const emailInput = page.getByLabel('Email', { exact: true });
+  const emailInput = page.getByRole('textbox', { name: 'Email', exact: true });
   const emailSubmitButton = page.getByRole('button', {
     name: inSetup ? 'Send Code' : 'Send sign-in code',
+    exact: true,
   });
   await fillControlledInputUntilEnabled(
     emailInput,
@@ -210,7 +211,9 @@ export async function prepareBetterAuthEmailOtp(
         );
       }
       if (options.resolveOtp) recordPlaywrightSensitiveValues([otp]);
-      await page.getByLabel('Digit 1 of 6').pressSequentially(otp);
+      await page
+        .getByLabel('Digit 1 of 6', { exact: true })
+        .pressSequentially(otp);
       let preparationTimer: ReturnType<typeof setTimeout> | undefined;
       const preparationError = await Promise.race([
         preparationResult,
