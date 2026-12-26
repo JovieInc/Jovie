@@ -142,7 +142,7 @@ describe('onboarding identity boundary', () => {
     await act(async () => resolve(snapshot('account-a')));
     expect(screen.queryByText('Saved artist progress')).toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'could not be restored'
+      'We couldn’t load your last step'
     );
   });
   it('holds the in-tab anonymous chat while sign-up links it, instead of a blank restore screen', async () => {
@@ -240,7 +240,7 @@ describe('onboarding identity boundary', () => {
     );
     render(<OnboardingSessionBoundary sessionLabel='pending' />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'could not be restored'
+      'We couldn’t load your last step'
     );
     expect(screen.getByTestId('onboarding-session-boundary')).toHaveAttribute(
       'data-restore-error',

@@ -329,3 +329,60 @@ test('a repeated artist pick opens the saved music step on a shared carrier', as
   await expect(page.getByRole('button', { name: 'That’s Me' })).toBeEnabled();
   await expect(page.locator('textarea')).toHaveCount(0);
 });
+
+for (const width of [390, 1440]) {
+  test(
+    'recovery uses the setup frame and can start over at ' + width,
+    async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await page.goto('/start');
+      const input = page.getByRole('combobox');
+      await input.fill(name);
+      const heading = page.getByTestId('onboarding-step-headline');
+      const top = (await heading.boundingBox())?.y;
+      const size = await heading.evaluate(
+        element => getComputedStyle(element).fontSize
+      );
+      let resets = 0;
+      await page.route('**/api/onboarding/conversation', route => {
+        if (route.request().method() === 'POST') {
+          expect(route.request().postDataJSON().action).toBe('restart');
+          resets++;
+          return route.fulfill({ json: { success: true } });
+        }
+        return route.fulfill({ json: {} });
+      });
+      await page.route('**/api/chat', route =>
+        route.fulfill({
+          status: 409,
+          json: { errorCode: 'ONBOARDING_CONTEXT_CHANGED' },
+        })
+      );
+      await page.getByTestId('onboarding-who-scratch').click();
+      await expect(heading).toHaveText('Let’s pick up where you left off');
+      await expect(heading).toHaveCSS('font-size', size);
+      expect((await heading.boundingBox())?.y).toBe(top);
+      await expect(
+        page.getByText('We couldn’t load your last step', { exact: true })
+      ).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Open Jovie' })).toHaveCount(
+        0
+      );
+      await expect(page.getByRole('button', { name: 'Log Out' })).toHaveCount(
+        0
+      );
+      await expect(
+        page.getByRole('button', { name: 'Try Again' })
+      ).toBeEnabled();
+      await info.attach('recovery-' + width, {
+        body: await page.screenshot({
+          path: info.outputPath('recovery-' + width + '.png'),
+        }),
+        contentType: 'image/png',
+      });
+      await page.getByRole('button', { name: 'Start Over' }).click();
+      await expect(input).toHaveValue('');
+      expect(resets).toBe(1);
+    }
+  );
+}

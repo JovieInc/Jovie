@@ -1,3 +1,4 @@
+import { APP_ROUTES } from '@/constants/routes';
 export const ONBOARDING_REQUEST_MS = 15_000;
 export const ONBOARDING_LOOKUP = {
   timeout: ONBOARDING_REQUEST_MS,
@@ -78,4 +79,26 @@ export async function onboardingRequest(
       clearTimeout(timer);
     }
   }
+}
+
+export function restoreDestination(
+  body: unknown,
+  identity: string
+): string | null {
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    !('errorCode' in body) ||
+    body.errorCode !== 'ONBOARDING_ACCESS_CHANGED' ||
+    !('identityId' in body) ||
+    body.identityId !== identity ||
+    !('redirectTo' in body)
+  )
+    return null;
+  const destination = body.redirectTo;
+  return destination === APP_ROUTES.DASHBOARD ||
+    destination === APP_ROUTES.UNAVAILABLE ||
+    destination === APP_ROUTES.USER_CREATION_ERROR
+    ? destination
+    : null;
 }

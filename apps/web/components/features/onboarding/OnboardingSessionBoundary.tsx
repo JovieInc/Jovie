@@ -11,11 +11,15 @@ import {
   persistAuthOfferHandoff,
 } from '@/lib/auth/auth-shell-offer';
 import { OnboardingShell, type OnboardingShellProps } from './OnboardingShell';
-import { OnboardingStepFrame } from './OnboardingStepFrame';
+import {
+  OnboardingStepFrame,
+  OnboardingStepHeading,
+} from './OnboardingStepFrame';
 import { restoreOnboardingStep } from './onboardingChatHelpers';
 import {
   CONTEXT_CHANGED,
   onboardingRequest,
+  restoreDestination,
 } from './onboardingChatTransport.request';
 
 export interface OnboardingSessionSnapshot {
@@ -45,25 +49,6 @@ export interface OnboardingSessionBoundaryProps
 const RESTORE_TIMEOUT_MS = 10_000;
 const LINK_RESTORE_FAIL_COPY =
   'We could not link this conversation to your account. Try again.';
-
-function restoreDestination(body: unknown, identity: string): string | null {
-  if (
-    !body ||
-    typeof body !== 'object' ||
-    !('errorCode' in body) ||
-    body.errorCode !== 'ONBOARDING_ACCESS_CHANGED' ||
-    !('identityId' in body) ||
-    body.identityId !== identity ||
-    !('redirectTo' in body)
-  )
-    return null;
-  const destination = body.redirectTo;
-  return destination === APP_ROUTES.DASHBOARD ||
-    destination === APP_ROUTES.UNAVAILABLE ||
-    destination === APP_ROUTES.USER_CREATION_ERROR
-    ? destination
-    : null;
-}
 
 /** Resolve history before mounting useChat, and discard it on identity changes. */
 export function OnboardingSessionBoundary({
@@ -205,11 +190,8 @@ export function OnboardingSessionBoundary({
     }
     const controller = new AbortController();
     let cancelled = false;
+    let navigationTimer: ReturnType<typeof setTimeout> | undefined;
     void (async () => {
-      // Distinct failure codes feed data-restore-error so the nightly
-      // auth.setup stall annotation (JOV-7653) can distinguish an HTTP
-      // failure (status:<n>), an identity/snapshot mismatch, a body parse
-      // failure, and a network/abort path without server log access.
       const fail = (code: string) => {
         if (!cancelled)
           setFailure({ identity, revision, attempt: restoreAttempt, code });
@@ -226,7 +208,12 @@ export function OnboardingSessionBoundary({
           const body: unknown = await response.json().catch(() => null);
           const destination = restoreDestination(body, identity);
           if (destination) {
-            if (!cancelled) router.replace(destination);
+            if (cancelled) return;
+            // Only the server can confirm that this account has a dashboard.
+            if (destination === APP_ROUTES.DASHBOARD) {
+              navigationTimer = setTimeout(() => fail('dashboard'), 3000);
+            }
+            router.replace(destination);
             return;
           }
         }
@@ -286,6 +273,7 @@ export function OnboardingSessionBoundary({
     })();
     return () => {
       cancelled = true;
+      clearTimeout(navigationTimer);
       controller.abort();
     };
   }, [identity, revision, restoreAttempt, router, restoring, linking]);
@@ -312,13 +300,9 @@ export function OnboardingSessionBoundary({
     setActionError(null);
     try {
       const response = await postAction(
-        loaded?.snapshot.conversationId ?? null
+        loaded?.identity === owner ? loaded.snapshot.conversationId : null
       );
-      // JOV-10170: the boundary's snapshot conversation id is frozen at page
-      // load. A conversation the chat created after that (a fresh visitor's
-      // first message mints one server-side) made the restart 409 instead of
-      // resetting, so Start Over only worked after a manual reload plus a
-      // second click. Refresh the snapshot once and retry with the live id.
+      // A new turn may have minted the conversation after mount (JOV-10170).
       let actionResponse = response;
       if (action === 'restart' && response.status === 409) {
         const refreshed = await onboardingRequest(
@@ -340,6 +324,22 @@ export function OnboardingSessionBoundary({
       else {
         // Remove URL handoffs too: reload must not resubmit the old starter.
         globalThis.history.replaceState(null, '', APP_ROUTES.START);
+        draft.current = null;
+        if (failed) {
+          setFailure(null);
+          setLoaded({
+            identity: owner,
+            revision: revision + 1,
+            allowHandoff: false,
+            linkedAccount: null,
+            snapshot: {
+              identityId: userId,
+              conversationId: null,
+              owned: false,
+              messages: [],
+            },
+          });
+        }
         setRevision(current => current + 1);
       }
     } catch {
@@ -401,12 +401,10 @@ export function OnboardingSessionBoundary({
         );
       }
     }
-    // The restore state sits on the same canvas as the steps, so nothing
-    // repaints when the saved setup resolves.
     return (
       <OnboardingStepFrame>
         <div
-          className='flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-10 text-center'
+          className='flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-5 pb-8 text-center'
           role={failed ? 'alert' : 'status'}
           aria-live='polite'
           data-testid='onboarding-session-boundary'
@@ -416,54 +414,56 @@ export function OnboardingSessionBoundary({
             isLoaded ? (userId ? 'signed-in' : 'anonymous') : 'loading'
           }
         >
-          <div className='flex w-full max-w-80 flex-col items-center'>
-            <h1 className='text-balance text-lg font-medium leading-snug text-primary-token'>
-              {failed
-                ? 'Your conversation could not be restored.'
-                : 'Restoring your conversation…'}
-            </h1>
-            <p className='mt-2 min-h-10 text-app leading-relaxed text-secondary-token'>
-              {failed
-                ? failureCode === 'restore-network'
-                  ? 'Check your connection, then try again. Retrying will not reset your conversation.'
-                  : 'Try again to pick up where you left off. Retrying will not reset your conversation.'
-                : 'Picking up where you left off.'}
-            </p>
-            <div className='mt-6 flex min-h-9 items-center justify-center gap-3'>
-              {failed ? (
-                <>
-                  <Button onClick={retryRestore}>Try Again</Button>
-                  <Button asChild variant='secondary'>
-                    <a
-                      href={
-                        isSignedIn ? APP_ROUTES.DASHBOARD : APP_ROUTES.SIGNIN
-                      }
-                    >
-                      {isSignedIn ? 'Open Jovie' : 'Sign In'}
-                    </a>
+          <OnboardingStepHeading
+            title={
+              failed
+                ? 'Let’s pick up where you left off'
+                : 'Restoring your conversation…'
+            }
+            detail={
+              failed
+                ? 'We couldn’t load your last step'
+                : 'Picking up where you left off'
+            }
+          />
+          {failed ? (
+            <>
+              <div
+                aria-hidden='true'
+                className='system-b-onboarding-step-stage'
+              />
+              <Button
+                className='min-w-32 shrink-0'
+                disabled={actionPending}
+                onClick={retryRestore}
+              >
+                Try Again
+              </Button>
+              <Button
+                className='mt-3 shrink-0'
+                variant='ghost'
+                disabled={actionPending}
+                onClick={() => void runAction('restart')}
+              >
+                Start Over
+              </Button>
+              {isSignedIn && userId && failureCode === 'dashboard' ? (
+                <div className='mt-4 flex gap-2'>
+                  <Button asChild variant='ghost'>
+                    <a href={APP_ROUTES.DASHBOARD}>Open Jovie</a>
                   </Button>
-                </>
+                  <Button
+                    variant='ghost'
+                    disabled={actionPending}
+                    onClick={() => void runAction('logout')}
+                  >
+                    Log Out
+                  </Button>
+                </div>
               ) : null}
-            </div>
-            <div className='mt-4 min-h-9'>
-              {failed ? (
-                <>
-                  {isSignedIn ? (
-                    <Button
-                      variant='ghost'
-                      disabled={actionPending}
-                      onClick={() => {
-                        void runAction('logout');
-                      }}
-                    >
-                      Log Out
-                    </Button>
-                  ) : null}
-                  {actionError ? <p role='alert'>{actionError}</p> : null}
-                </>
-              ) : null}
-            </div>
-          </div>
+              {actionError ? <p role='alert'>{actionError}</p> : null}
+            </>
+          ) : null}
         </div>
       </OnboardingStepFrame>
     );
