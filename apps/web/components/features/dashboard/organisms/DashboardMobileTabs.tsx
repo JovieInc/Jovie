@@ -9,7 +9,6 @@ import {
   mobilePrimaryNavigation,
   settingsNavItem,
 } from '@/features/dashboard/dashboard-nav';
-import { NavMenuInteractiveElement } from '@/features/dashboard/dashboard-nav/NavMenuItem';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useProfileData } from '@/hooks/useProfileData';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
@@ -85,12 +84,17 @@ export function DashboardMobileTabs({
       {mobilePrimaryNavigation.map(item => {
         const Icon = item.id === 'audience' ? Users : item.icon;
         return (
-          <NavMenuInteractiveElement
+          <Link
             key={item.id}
-            item={item}
+            href={item.href}
+            data-navigation-item-id={item.id}
             className='min-w-11 min-h-11'
-            isActive={isNavigationItemActive(item, pathname, searchParams)}
-            onLinkClick={event => {
+            aria-current={
+              isNavigationItemActive(item, pathname, searchParams)
+                ? 'page'
+                : undefined
+            }
+            onClick={event => {
               if (
                 event.button !== 0 ||
                 event.metaKey ||
@@ -110,7 +114,7 @@ export function DashboardMobileTabs({
           >
             <Icon width={22} height={22} strokeWidth={1.5} aria-hidden />
             <span className='sr-only'>{item.name}</span>
-          </NavMenuInteractiveElement>
+          </Link>
         );
       })}
     </nav>
