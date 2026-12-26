@@ -53,6 +53,7 @@ const stages = [
   'stripe price',
   'stripe picture',
 ];
+/** @type {[string, RegExp][]} */
 const kinds = [
   ['timeout', /Timeout|timed out/i],
   ['interrupted navigation', /interrupted by another|ERR_ABORTED/i],
