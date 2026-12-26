@@ -13,14 +13,10 @@ import { useTaskStatsQuery } from '@/lib/queries/useTasksQuery';
  * every shell route, so only query once billing confirms access.
  */
 export function ConnectedTasksNavCount() {
-  const { selectedProfile, inboxNavigation } = useDashboardData();
+  const { selectedProfile } = useDashboardData();
   const { canAccessTasksWorkspace, isLoading } = usePlanGate();
   const { data } = useTaskStatsQuery(selectedProfile?.id, {
     enabled: !isLoading && canAccessTasksWorkspace,
   });
-  return (
-    <TasksNavCount
-      count={inboxNavigation?.pendingCount ?? data?.waitingTaskCount ?? 0}
-    />
-  );
+  return <TasksNavCount count={data?.activeTodoCount ?? 0} />;
 }

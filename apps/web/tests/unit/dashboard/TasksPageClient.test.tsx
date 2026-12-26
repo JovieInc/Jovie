@@ -9,9 +9,10 @@ import {
   resetBrowserQueryClientForTests,
 } from '@/components/providers/QueryProvider';
 import { APP_ROUTES } from '@/constants/routes';
-import { TASK_BOARD_STATUSES } from '@/lib/tasks/task-board';
+import { ConnectedTasksNavCount } from '@/lib/app-shell/ConnectedTasksNavCount';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
 import {
+  createMockTaskBoardResult,
   mockHelperTask,
   mockJovieTask,
   mockPitchTask,
@@ -144,22 +145,9 @@ const mockRefetchTasks = vi.fn();
 const mockRefetchRelease = vi.fn();
 const mockRefetchTaskBoard = vi.fn();
 
-function createMockTaskBoardResult(
-  tasks: ReadonlyArray<TaskView>
-): TaskBoardResult {
-  return {
-    columns: TASK_BOARD_STATUSES.map(status => {
-      const columnTasks = tasks.filter(task => task.status === status);
-      return {
-        status,
-        tasks: columnTasks,
-        totalCount: columnTasks.length,
-        nextCursor: null,
-      };
-    }),
-    totalCount: tasks.length,
-  };
-}
+vi.mock('@/lib/queries/usePlanGate', () => ({
+  usePlanGate: () => ({ canAccessTasksWorkspace: true, isLoading: false }),
+}));
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   DashboardDataContext: {
@@ -171,9 +159,9 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
     inboxNavigation: { pendingCount: mockWaitingCount },
     selectedProfile: {
       id: 'profile-1',
-      display_name: 'Tim White',
-      username: 'timwhite',
-      username_normalized: 'timwhite',
+      display_name: 'Mira Vale',
+      username: 'miravale',
+      username_normalized: 'miravale',
     },
   }),
 }));
@@ -768,13 +756,20 @@ describe('TasksPageClient', () => {
     expect(mockRouterPush).toHaveBeenCalledWith(APP_ROUTES.RELEASES);
   });
 
-  it.each([0, 1, 132])('uses uncapped stats for %i open tasks', count => {
+  it.each([0, 1, 2, 132])('uses uncapped stats for %i open tasks', count => {
     mockWaitingCount = 7;
     mockOpenCount = count;
+    render(<ConnectedTasksNavCount />);
     renderPage();
     expect(
       screen.getByText(`${count} Open Task${count === 1 ? '' : 's'}`)
     ).toBeVisible();
+    const badge = screen.queryByTestId('tasks-nav-count');
+    if (count === 0) expect(badge).toBeNull();
+    else
+      expect(badge).toHaveTextContent(
+        `${count} open task${count === 1 ? '' : 's'}`
+      );
   });
 
   it('keeps idle assignments separate from live work', () => {
