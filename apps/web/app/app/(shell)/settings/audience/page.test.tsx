@@ -8,7 +8,9 @@ vi.mock('@/lib/entitlements/server', () => ({
   getCurrentUserEntitlements: resolve,
 }));
 vi.mock('@/features/dashboard/organisms/SettingsAudienceSection', () => ({
-  SettingsAudienceSection: () => null,
+  SettingsAudienceSection: ({ isGrowth }: { isGrowth: boolean }) => (
+    <div>{isGrowth ? 'Manage verification' : 'Max required'}</div>
+  ),
 }));
 vi.mock('@/features/dashboard/organisms/SettingsSection', () => ({
   SettingsSection: ({ children }: { children: React.ReactNode }) => (
@@ -20,15 +22,19 @@ vi.mock('@/features/dashboard/organisms/SettingsAdPixelsSection', () => ({
     <div>{isPro ? 'Allowed' : 'Upgrade'}</div>
   ),
 }));
-it.each(['trial', 'free', 'pro'] as const)(
+it.each(['trial', 'free', 'pro', 'max'] as const)(
   'uses the verified %s pixel entitlement',
   async plan => {
     resolve.mockResolvedValue({
       plan,
+      hasAdvancedFeatures: plan === 'max',
       ...ENTITLEMENT_REGISTRY[plan].booleans,
       billingVerification: 'verified',
     });
     render(await SettingsAudiencePage());
+    expect(
+      screen.getByText(plan === 'max' ? 'Manage verification' : 'Max required')
+    ).toBeInTheDocument();
     expect(
       screen.getByText(plan === 'free' ? 'Upgrade' : 'Allowed')
     ).toBeInTheDocument();
@@ -40,8 +46,7 @@ it('never offers an upgrade while billing cannot be verified', async () => {
     billingVerification: 'unavailable',
   });
   render(await SettingsAudiencePage());
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'temporarily unavailable'
-  );
+  expect(screen.getByRole('status')).toHaveTextContent('verify your plan');
+  expect(screen.queryByText('Max required')).toBeNull();
   expect(screen.queryByText('Upgrade')).not.toBeInTheDocument();
 });
