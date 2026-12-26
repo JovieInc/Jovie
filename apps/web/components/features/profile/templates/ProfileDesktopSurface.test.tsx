@@ -205,14 +205,15 @@ function renderDesktopSurface(
   props: Partial<React.ComponentProps<typeof ProfileDesktopSurface>> = {},
   after?: React.ReactNode
 ) {
+  const pay = props.activeMode === 'pay';
   return render(
     <>
       <ProfileDesktopSurface
         artist={artist}
         socialLinks={[]}
         contacts={contacts}
-        drawerOpen={false}
-        drawerView='menu'
+        drawerOpen={pay}
+        drawerView={pay ? 'pay' : 'menu'}
         activeMode='profile'
         onDrawerOpenChange={vi.fn()}
         onDrawerViewChange={vi.fn()}
@@ -295,10 +296,9 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.queryByRole('button', { name: 'Discord' })).toBeNull();
   });
 
-  it.each(['profile', 'listen', 'tour', 'about'] as const)(
-    'hides the desktop back control on the %s tab for logged-out visitors',
+  it.each(['profile', 'listen', 'tour', 'about', 'pay'] as const)(
+    'hides the loose Back control on %s for logged-out visitors',
     activeMode => {
-      mockUseIsAuthenticated.mockReturnValue(false);
       renderDesktopSurface({ activeMode, onBack: vi.fn() });
       expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     }
@@ -381,6 +381,11 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.getByTestId('profile-desktop-surface')).toBeInTheDocument();
     const menu = screen.getByRole('button', { name: 'Menu' });
     expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(menu).toHaveClass(
+      'bg-transparent',
+      'border-transparent',
+      'shadow-none'
+    );
     const navigation = screen.getByRole('navigation', {
       name: 'Profile Navigation',
     });

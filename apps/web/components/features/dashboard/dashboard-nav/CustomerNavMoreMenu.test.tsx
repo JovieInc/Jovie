@@ -111,7 +111,8 @@ describe('CustomerNavMoreMenu', () => {
     expect(label.className).toContain(
       'group-data-sidebar-contextual-rail:opacity-0'
     );
-    expect(label.className).toContain('duration-cinematic');
+    expect(label.className).toContain('duration-slow');
+    expect(label.className).toContain('ease-out');
     expect(label.className).not.toContain(
       'group-data-sidebar-contextual-rail:hidden'
     );

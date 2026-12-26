@@ -81,21 +81,15 @@ describe('ProfileMobileNotificationsFlow', () => {
   );
 
   it.each(['capture_success', 'done'] as const)(
-    'keeps the semantic accent usable in the %s success shadow',
+    'shows a confirmed check without a photo-tinted rim in %s',
     step => {
-      const { container } = renderFlow({
-        step,
-        accentHex: 'var(--color-accent)',
-      });
-
+      renderFlow({ step });
       const flow = screen.getByTestId('profile-mobile-notifications-flow');
-      expect(flow.style.getPropertyValue('--mobile-flow-accent')).toBe(
-        'var(--color-accent)'
-      );
-      expect(container.querySelector('[style*="box-shadow"]')).toHaveStyle({
-        boxShadow:
-          '0 20px 44px rgba(0,0,0,0.28), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)',
-      });
+      const check = flow.querySelector('.lucide-check');
+      expect(check).toHaveClass('text-success');
+      expect(check?.parentElement).not.toHaveClass('rounded-full');
+      expect(flow.style.getPropertyValue('--mobile-flow-accent')).toBe('');
+      expect(flow.querySelector('[style*="box-shadow"]')).toBeNull();
     }
   );
 

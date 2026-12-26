@@ -88,7 +88,7 @@ it('activates the focus boundary when the standalone portal attaches after openi
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(portal.attach).toBeDefined();
   act(() => portal.attach?.());
-  const first = screen.getByRole('button', { name: 'Share Profile' });
+  const first = screen.getByRole('button', { name: 'Close' });
   const last = screen.getByRole('button', { name: 'Contact' });
   expect(first).toHaveFocus();
   first.focus();

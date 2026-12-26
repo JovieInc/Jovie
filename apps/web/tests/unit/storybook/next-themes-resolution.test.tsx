@@ -70,6 +70,11 @@ describe('Storybook next-themes resolution', () => {
       },
       {
         directory: '../app/app',
+        files:
+          '[(]shell[)]/admin/platform-connections/PlatformConnectionsClient.stories.tsx',
+      },
+      {
+        directory: '../app/app',
         files: '[(]shell[)]/chat/ChatEntityRightPanelHost.stories.tsx',
       },
       {

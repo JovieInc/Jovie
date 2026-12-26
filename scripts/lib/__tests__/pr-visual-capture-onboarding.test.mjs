@@ -317,12 +317,21 @@ test('captures require the actual state and reject stale selectable artists', as
     ),
     /Category became/
   );
+  const recovery = '/renders/onboarding/recovery';
+  for (const missing of [
+    'Let’s pick up where you left off',
+    'We couldn’t load your last step',
+    'Try Again',
+    'Start Over',
+  ]) {
+    await assert.rejects(
+      prepareOnboardingCapture(capturePage({ missing }), recovery),
+      { message: 'Missing ' + missing }
+    );
+  }
   await assert.rejects(
-    prepareOnboardingCapture(
-      capturePage({ missing: 'Open Jovie' }),
-      '/renders/onboarding/recovery'
-    ),
-    /Missing Open Jovie/
+    prepareOnboardingCapture(capturePage({ stale: true }), recovery),
+    /unverified account actions/
   );
   await assert.rejects(
     prepareOnboardingCapture(
