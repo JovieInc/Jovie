@@ -394,12 +394,6 @@ vi.mock('@/components/features/dashboard/tasks/TaskRowActionMenu', () => ({
   ),
 }));
 
-vi.mock('@/components/atoms/table-action-menu/TableActionMenu', () => ({
-  TableActionMenu: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
-
 import { preloadRichTextEditor } from '@/components/organisms/RichTextEditor.lazy';
 import { HeaderSearchSurfaceFromContext } from '@/components/shell/HeaderSearchSurfaceFromContext';
 import {
