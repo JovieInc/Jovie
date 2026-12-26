@@ -4,6 +4,7 @@ import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core';
 import { expect } from 'vitest';
 import { instantiateReleaseTasks } from '@/app/app/(shell)/dashboard/releases/task-actions';
 import { createSchemaDb } from '@/lib/db/client/schema-db';
+import { chatConversations } from '@/lib/db/schema/chat';
 import { tasks } from '@/lib/db/schema/tasks';
 import { createTaskInTransaction } from '@/lib/tasks/mutations.server';
 import { connectNeonCertificationClient } from './neon-certification-client';
@@ -59,6 +60,7 @@ export async function checkConcurrentTaskCreation(
     await client.query(`CREATE TABLE creator_profiles (id uuid PRIMARY KEY, next_task_number integer, updated_at timestamp);
       CREATE TABLE discog_releases (id uuid PRIMARY KEY, creator_profile_id uuid, status text, release_date timestamp);
       CREATE TABLE release_task_catalog (slug text, useful_after_release boolean);
+      CREATE TABLE chat_conversations (${taskFixtureColumns(chatConversations, false).join(',')});
       CREATE TABLE tasks (${taskFixtureColumns(tasks, false).join(',')});
       CREATE UNIQUE INDEX tasks_creator_task_number_unique ON tasks(creator_profile_id,task_number)`);
     await client.query('INSERT INTO creator_profiles VALUES ($1,223)', [

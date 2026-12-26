@@ -331,7 +331,7 @@ else
 fi
 
 # Isolated DB certification: database, authz, migration, harness, dependency inputs.
-NEON_PATTERN='^(apps/web/drizzle/|apps/web/lib/(db|queries|auth)/|apps/web/scripts/(drizzle-migrate|verify-db-migrations)\.ts|apps/web/tests/(integration/|setup-db\.ts)|apps/web/lib/domain/(releases|profile)\.ts|apps/web/lib/ai/tools/create-release\.ts|apps/web/lib/chat/tools/(tasks|merch-tools|canvas-status|release-pitch|album-art)\.ts|apps/web/app/api/(chat/confirm-[a-z-]+|account/delete)/|apps/web/lib/merch/(design-generation|concept-review(-store)?|generation-concepts|generation-quarantine|source-candidates|service)\.ts|apps/web/app/app/\(shell\)/dashboard/tasks/task-actions\.ts|apps/web/vitest\.config\.integration\.mts|apps/web/drizzle\.config\.ts|drizzle\.kit\.(m?js|ts)|.*\.sql$|apps/web/app/api/cron/|pnpm-lock\.yaml|\.github/(workflows/ci\.yml|scripts/(ci/[^/]+\.sh|detect-ci-path-changes\.sh|select-ci-structural-lane\.sh)))'
+NEON_PATTERN='^(apps/web/drizzle/|apps/web/lib/(db|queries|auth|release-tasks|tasks|content-records|waitlist)/|apps/web/scripts/(drizzle-migrate|verify-db-migrations)\.ts|apps/web/tests/(integration/|setup-db\.ts)|apps/web/lib/domain/(releases|profile)\.ts|apps/web/lib/ai/tools/create-release\.ts|apps/web/lib/chat/tools/(tasks|merch-tools|canvas-status|release-pitch|album-art)\.ts|apps/web/app/api/(chat/confirm-[a-z-]+|account/delete)/|apps/web/lib/merch/(design-generation|concept-review(-store)?|generation-concepts|generation-quarantine|source-candidates|service)\.ts|apps/web/app/app/\(shell\)/dashboard/(tasks|releases)/task-actions\.ts|apps/web/vitest\.config\.integration\.mts|apps/web/drizzle\.config\.ts|drizzle\.kit\.(m?js|ts)|.*\.sql$|apps/web/app/api/cron/|pnpm-lock\.yaml|\.github/(workflows/ci\.yml|scripts/(ci/[^/]+\.sh|detect-ci-path-changes\.sh|select-ci-structural-lane\.sh)))'
 # JOV-17405: the allowlist above cannot see what the integration tests import.
 # Derive the closure from this checkout. The committed
 # .github/generated/neon-surface.txt is a sorted snapshot; merging it drops
@@ -342,7 +342,8 @@ if grep -q -E "$NEON_PATTERN" <<<"$CHANGED_FILES"; then
   run_neon=true
 else
   neon_status=0
-  node scripts/ci-neon-surface.mjs --matches-changed || neon_status=$?
+  # CHANGED_FILES is shell-local and large diffs can exceed the environment limit.
+  node scripts/ci-neon-surface.mjs --matches-changed --stdin <<<"$CHANGED_FILES" || neon_status=$?
   if [[ "$neon_status" -eq 0 ]]; then
     run_neon=true
   elif [[ "$neon_status" -ne 1 ]]; then
