@@ -91,6 +91,15 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
+// The bot-check cases simulate production. Keep step counters local throughout.
+vi.mock(import('@/lib/redis-store'), async original => ({
+  ...(await original()),
+  selectRedisStore: () => ({
+    kind: 'memory' as const,
+    blockProductionUpstash: true,
+  }),
+}));
+
 vi.mock('@/lib/rate-limit', () => ({
   checkAnonymousChatRateLimit: hoisted.checkAnonymousChatRateLimitMock,
   checkAuthenticatedOnboardingChatRateLimit:
@@ -1853,10 +1862,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       });
     }
 
-    function mockChatTurnOk() {
-      mockSuccessfulModelReply();
-    }
-
     it('keeps scripted choices usable on an exhausted carrier without exempting typed text', async () => {
       vi.stubEnv('E2E_TEST_MODE', '');
       vi.stubEnv('ONBOARDING_SYSTEM1_ENGINE', '');
@@ -1884,6 +1889,20 @@ describe('tryHandleAnonymousOnboardingChat', () => {
         errorCode: 'ONBOARDING_CONTEXT_CHANGED',
       });
       expect(hoisted.dbOnConflictDoUpdateMock).toHaveBeenCalledTimes(writes);
+      // Three buttons and one replay have used four of the sixty slots.
+      for (let count = 4; count < 60; count++) {
+        const accepted = await send({
+          ...messages[0],
+          id: crypto.randomUUID(),
+        });
+        expect(accepted?.status).toBe(200);
+        await accepted?.text();
+      }
+      const blocked = await send({ ...messages[0], id: crypto.randomUUID() });
+      expect(blocked?.status).toBe(429);
+      expect(await blocked?.json()).toMatchObject({
+        errorCode: 'ONBOARDING_STEP_LIMITED',
+      });
       for (const message of messages) {
         expect(
           (
@@ -1924,7 +1943,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       vi.stubEnv('E2E_TEST_MODE', '1');
       // Would 429 if it were consulted — the guard must not call it at all.
       mockRateLimitExceeded();
-      mockChatTurnOk();
+      mockSuccessfulModelReply();
       const { tryHandleAnonymousOnboardingChat } = await import(
         '@/app/api/chat/onboarding-handler'
       );
@@ -1965,13 +1984,9 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   describe('first-touch budget (JOV-6114)', () => {
-    function mockChatTurnOk() {
-      mockSuccessfulModelReply();
-    }
-
     it('marks a request with no session cookie as first touch', async () => {
       stubRuntimeEnv();
-      mockChatTurnOk();
+      mockSuccessfulModelReply();
       const { tryHandleAnonymousOnboardingChat } = await import(
         '@/app/api/chat/onboarding-handler'
       );
@@ -1988,7 +2003,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
 
     it('marks a request with a valid session cookie as an established session', async () => {
       stubRuntimeEnv();
-      mockChatTurnOk();
+      mockSuccessfulModelReply();
       const { tryHandleAnonymousOnboardingChat } = await import(
         '@/app/api/chat/onboarding-handler'
       );

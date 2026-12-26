@@ -30,6 +30,39 @@ test.beforeEach(async ({ page }) => {
   await page.clock.install();
 });
 
+async function stalledLookup(
+  page: import('@playwright/test').Page,
+  path: string,
+  value: string
+) {
+  let requests = 0;
+  await page.route(path, () => {
+    requests++;
+  });
+  const input = page.getByRole(
+    path.includes('spotify') ? 'combobox' : 'textbox'
+  );
+  await input.fill(value);
+  await expect.poll(() => requests).toBe(1);
+  await page.clock.fastForward(12000);
+  await page.clock.runFor(1200);
+  expect(requests).toBe(1);
+  await page.clock.fastForward(2000);
+  await page.clock.runFor(100);
+  await expect.poll(() => requests).toBe(2);
+  await page.clock.fastForward(15001);
+  const retry = page.getByRole('button', { name: 'Try Again', exact: true });
+  await expect(retry).toBeEnabled();
+  await expect(input).toHaveValue(value);
+  await retry.click();
+  await expect.poll(() => requests).toBe(3);
+}
+
+test('artist lookup retries once and keeps the name', async ({ page }) => {
+  await page.goto('/start');
+  await stalledLookup(page, '**/api/spotify/search**', name);
+});
+
 for (const width of [390, 1440]) {
   test(
     'a stalled step retries the same event once at ' + width,
@@ -133,6 +166,7 @@ test('cold restore gives up ten seconds after the first paint', async ({
 
 for (const [status, errorCode, button, attempts] of [
   [403, 'TURNSTILE_REQUIRED', 'Try Security Check Again', 1],
+  [429, 'ONBOARDING_STEP_LIMITED', 'Try Again', 1],
   [503, 'INTERNAL_ERROR', 'Try Again', 2],
 ] as const) {
   test(
@@ -151,6 +185,12 @@ for (const [status, errorCode, button, attempts] of [
         page.getByRole('button', { name: button, exact: true })
       ).toBeEnabled();
       expect(posts).toBe(attempts);
+      if (button === 'Try Again') {
+        await expect(
+          page.getByText('We couldn’t save your choice', { exact: true })
+        ).toBeVisible();
+        await expect(page.getByText(/Too many anonymous chat/)).toHaveCount(0);
+      }
       await expect(input).toHaveValue(name);
       await expect(input).toBeEditable();
       await expect(page.locator('textarea')).toHaveCount(0);
@@ -214,6 +254,15 @@ test('step buttons keep working on a shared carrier after a lost response', asyn
   await expect(field).toHaveValue(handle);
   expect(turns.size).toBe(1);
   expect(posts).toBe(2);
+  await stalledLookup(
+    page,
+    '**/api/handle/check?handle=miramusic*',
+    'miramusic'
+  );
+  await page.unroute('**/api/handle/check**');
+  await page.route('**/api/handle/check**', route =>
+    route.fulfill({ json: { available: true } })
+  );
   await field.fill('quillmusic');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect.poll(() => turns.size).toBe(2);

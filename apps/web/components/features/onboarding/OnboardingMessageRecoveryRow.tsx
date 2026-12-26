@@ -67,7 +67,10 @@ export function OnboardingMessageRecoveryRow({
       ? formatTimeRemaining(retryAfterDeadline)
       : null;
 
-  if (chatError.errorCode === REQUEST_EXHAUSTED) {
+  if (
+    chatError.errorCode === REQUEST_EXHAUSTED ||
+    chatError.errorCode === 'ONBOARDING_STEP_LIMITED'
+  ) {
     return (
       <div
         role='alert'
@@ -75,7 +78,7 @@ export function OnboardingMessageRecoveryRow({
         className='flex flex-col items-center gap-3 text-center'
       >
         <p className='text-app text-secondary-token'>
-          We couldn’t save your choice.
+          We couldn’t save your choice
         </p>
         <Button
           type='button'

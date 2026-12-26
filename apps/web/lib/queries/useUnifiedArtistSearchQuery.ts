@@ -16,6 +16,7 @@ export type ArtistSearchState =
 
 interface UseUnifiedArtistSearchQueryOptions<TResult> {
   debounceMs?: number;
+  lookupPolicy?: { retries: number };
   limit?: number;
   minQueryLength?: number;
   queryKey: (query: string, limit: number) => readonly unknown[];
@@ -82,6 +83,9 @@ export function useUnifiedArtistSearchQuery<TResult>(
     enabled: debouncedQuery.length >= minQueryLength,
     placeholderData: keepPreviousData,
     ...SEARCH_CACHE,
+    ...(options.lookupPolicy
+      ? { retryDelay: 0, networkMode: 'always' as const }
+      : {}),
     retry: (failureCount, error) => {
       if (error instanceof Error && error.name === 'RateLimitError') {
         return false;
@@ -89,7 +93,7 @@ export function useUnifiedArtistSearchQuery<TResult>(
       if (error instanceof FetchError && !error.isRetryable()) {
         return false;
       }
-      return failureCount < 2;
+      return failureCount < (options.lookupPolicy?.retries ?? 2);
     },
   });
 

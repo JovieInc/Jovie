@@ -1,4 +1,8 @@
 export const ONBOARDING_REQUEST_MS = 15_000;
+export const ONBOARDING_LOOKUP = {
+  timeout: ONBOARDING_REQUEST_MS,
+  retries: 1,
+} as const;
 export const REQUEST_EXHAUSTED = 'ONBOARDING_REQUEST_EXHAUSTED';
 export const CONTEXT_CHANGED = 'jovie:onboarding-context-changed';
 

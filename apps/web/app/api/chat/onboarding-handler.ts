@@ -93,6 +93,7 @@ import {
   type OnboardingStep,
   onboardingStep,
 } from '@/lib/rate-limit/onboarding-step';
+import { stepLimitReached } from '@/lib/rate-limit/onboarding-step.server';
 import { isLocalDevelopmentAutomationHostname } from '@/lib/security/development-only';
 import { resolveSyntheticPassage } from '@/lib/synthetic/passage.server';
 import { resolveSyntheticPassageToken } from '@/lib/synthetic/passage-token.server';
@@ -584,6 +585,16 @@ export async function tryHandleAnonymousOnboardingChat(
   // either way, so the guard skips the check entirely. Never on production.
   const skipAnonymousChatRateLimit =
     env.E2E_TEST_MODE === '1' && env.VERCEL_ENV !== 'production';
+  if (anonymousStep && (await stepLimitReached(sessionId, ip))) {
+    return NextResponse.json(
+      {
+        error: 'We couldn’t save your choice',
+        errorCode: 'ONBOARDING_STEP_LIMITED',
+        requestId,
+      },
+      { status: 429, headers: corsHeaders }
+    );
+  }
   if (!skipAnonymousChatRateLimit && !anonymousStep) {
     // `!existingSessionId` means this request minted a fresh session: the
     // visitor's first message. It draws on the durable first-touch budget
