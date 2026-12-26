@@ -17,16 +17,6 @@ import {
   resolveAuthorizedAnalyticsProfile,
 } from '@/lib/analytics/authorized-profile';
 import {
-  buildEvidenceReceiptSet,
-  buildMetricReceipt,
-  certifiedRateOrUnavailable,
-  type EvidenceAvailability,
-  type EvidenceLimitationCode,
-  type MetricReceipt,
-  measuredAvailability,
-  resolveEvidenceWindow,
-} from '@/lib/analytics/evidence-receipt';
-import {
   computeCaptureRate,
   METRICS_CONTRACT_VERSION,
 } from '@/lib/analytics/metrics';
@@ -67,6 +57,7 @@ import {
   parseJsonArray,
   type WeeklyReleaseClickRow,
 } from './analytics-row-mapping';
+import { dashboardEvidence } from './dashboard-evidence';
 
 type AggregateValue = string | number | null;
 
@@ -130,15 +121,6 @@ export async function getDashboardAnalyticsForProfile(
             and ${dailyProfileViews.viewDate} >= ${viewsDateBound}
         )`
       : drizzleSql`0`;
-    // Missing daily_profile_views = the view source is unavailable. The value
-    // must NOT read as a measured zero (JOV-6582: missing source returns a
-    // typed state, a successfully measured zero remains zero).
-    const viewsAvailability: EvidenceAvailability = hasDailyProfileViews
-      ? 'measured_zero'
-      : 'unavailable';
-    const viewsLimitations: EvidenceLimitationCode[] = hasDailyProfileViews
-      ? ['source_grain_daily']
-      : ['source_table_missing'];
     // Consolidated dashboard analytics into one SQL round trip.
     // Bot traffic is filtered via is_bot = false (column is NOT NULL since Wave 4a migration).
     // Cities, countries, and referrers are sourced from audience_members (visit data)
@@ -326,80 +308,16 @@ export async function getDashboardAnalyticsForProfile(
     const totalClicks = Number(aggregates?.total_clicks ?? 0);
     const uniqueUsers = Number(aggregates?.unique_users ?? 0);
 
-    const evidenceContext = {
+    const evidence = dashboardEvidence({
       profileId: creatorProfile.id,
-      rangeEnd: now,
-      resolvedRangeStart: rangeStart,
-      sourceWatermark: now,
-    } as const;
-    const evidenceWindow = resolveEvidenceWindow(now, rangeStart);
-
-    const viewsLimitationDetail = hasDailyProfileViews
-      ? 'Profile views come from a date-bucketed source; the window lower bound is the start date (UTC), so values are not intraday-precise.'
-      : 'daily_profile_views source is missing; profile_views cannot be measured and the reported value is NOT a measured zero.';
-
-    const metricReceipts: MetricReceipt[] = [
-      buildMetricReceipt(
-        {
-          metric: 'profile_views',
-          value: totalViews,
-          grain: 'daily_bucket',
-          availability: viewsAvailability,
-          limitations: viewsLimitations,
-          limitationDetail: viewsLimitationDetail,
-        },
-        evidenceContext,
-        evidenceWindow
-      ),
-      buildMetricReceipt(
-        {
-          metric: 'unique_users',
-          value: uniqueUsers,
-          grain: 'member_snapshot',
-          availability: measuredAvailability(uniqueUsers),
-        },
-        evidenceContext,
-        evidenceWindow
-      ),
-      buildMetricReceipt(
-        {
-          metric: 'subscribers',
-          value: subscribers,
-          grain: 'event',
-          availability: measuredAvailability(subscribers),
-        },
-        evidenceContext,
-        evidenceWindow
-      ),
-      buildMetricReceipt(
-        {
-          metric: 'total_clicks',
-          value: totalClicks,
-          grain: 'event',
-          availability: measuredAvailability(totalClicks),
-        },
-        evidenceContext,
-        evidenceWindow
-      ),
-      // Rates are certified only when both sides were measured; unknown
-      // denominators emit `unavailable` receipts, never a confident rate.
-      certifiedRateOrUnavailable(
-        'ctr',
-        totalClicks,
-        hasDailyProfileViews ? totalViews : null,
-        evidenceContext,
-        evidenceWindow
-      ),
-      certifiedRateOrUnavailable(
-        'capture_rate',
-        subscribers,
-        uniqueUsers,
-        evidenceContext,
-        evidenceWindow
-      ),
-    ];
-
-    const evidence = buildEvidenceReceiptSet(metricReceipts, evidenceContext);
+      now,
+      rangeStart,
+      hasDailyProfileViews,
+      totalViews,
+      totalClicks,
+      subscribers,
+      uniqueUsers,
+    });
 
     const base: DashboardAnalyticsResponse = {
       view,

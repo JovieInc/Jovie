@@ -1,4 +1,5 @@
 import { readAuthorizedDashboardAnalytics } from '@/lib/analytics/authorized-read';
+import { readMeasuredDashboardCount } from '@/lib/analytics/evidence-receipt';
 import { formatAnalyticsStageRate } from '@/lib/utils/analytics-growth';
 
 export type MobileAudienceHighlightsStatTile = {
@@ -51,7 +52,8 @@ export async function buildMobileAudienceHighlights(
     values.reduce((total, count) => total + count, 0);
   const currentViews = profileViewsByDay
     ? sum(profileViewsByDay)
-    : currentWeek.analytics.profile_views;
+    : readMeasuredDashboardCount(currentWeek.analytics, 'profile_views');
+  if (currentViews === undefined) throw new Error('Profile views unavailable');
   const heroDeltaLabel =
     days?.length === 14
       ? formatDeltaLabel(currentViews, sum(days.slice(0, 7)))

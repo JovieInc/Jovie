@@ -66,6 +66,21 @@ describe('buildMobileAudienceHighlights', () => {
     expect(payload.chatPrompt).toContain('audience');
   });
 
+  it('never reports a missing source as zero views', async () => {
+    const { buildMobileAudienceHighlights } = await modulePromise;
+    hoisted.readAuthorizedDashboardAnalyticsMock.mockResolvedValueOnce({
+      analytics: {
+        profile_views: 0,
+        evidence: {
+          metrics: [{ metric: 'profile_views', availability: 'unavailable' }],
+        },
+      },
+    });
+    await expect(buildMobileAudienceHighlights('owner')).rejects.toThrow(
+      'Profile views unavailable'
+    );
+  });
+
   it.each([
     { days: [0, 0, 0, 0, 0, 0, 0], total: 0, delta: null },
     { days: [0, 0, 0, 0, 17, 0, 0], total: 17, delta: null },
