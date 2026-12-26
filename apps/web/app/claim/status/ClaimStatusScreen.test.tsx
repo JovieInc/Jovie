@@ -11,6 +11,7 @@ import {
   buildClaimVerificationRequest,
   type ClaimVerificationRecord,
 } from '@/lib/claim/claim-verification';
+import type { ClaimRefundStatus } from '@/lib/stripe/claim-rejection-refund';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ClaimStatusScreen } from './ClaimStatusScreen';
 
@@ -37,6 +38,7 @@ const show = (
     now = NOW,
     error = null as 'old_code' | null,
     sendProofAction = vi.fn(),
+    refundStatus = undefined as ClaimRefundStatus | undefined,
   } = {}
 ) =>
   render(
@@ -47,6 +49,7 @@ const show = (
           handle: 'mid',
           record,
           stage: artistProofStage(record)!,
+          refundStatus,
         }
       }
       now={now}
@@ -120,13 +123,19 @@ describe('ClaimStatusScreen', () => {
     expect(page()).toContain('Replace the old code with this one');
   });
 
-  it('mentions a refund only when there was one', () => {
-    const { unmount } = show({ ...sent, status: 'rejected' });
-    expect(page()).not.toContain('refunded');
-    unmount();
-    show({ ...sent, status: 'rejected', refundId: 're_1' });
-    expect(page()).toContain('refunded your first month');
-  });
+  it.each(['succeeded', 'pending', 'failed', null, undefined] as const)(
+    'shows the Stripe refund result for %s',
+    refundStatus => {
+      show({ ...sent, status: 'rejected' }, { refundStatus });
+      expect(page()?.includes('refunded your first month')).toBe(
+        refundStatus === 'succeeded'
+      );
+      expect(page()?.includes('Your refund is on its way.')).toBe(
+        refundStatus === 'pending'
+      );
+      expect(screen.getByRole('link', { name: 'Email Support' })).toBeVisible();
+    }
+  );
 
   it('mentions the bio text only to artists who sent it', () => {
     const { unmount } = show({ ...sent, status: 'verified' });
