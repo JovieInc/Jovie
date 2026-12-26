@@ -338,10 +338,10 @@ describe('connectOnboardingSpotifyArtist', () => {
       spotifyArtistId: 'famous_spotify_id',
       artistName: 'Famous Artist',
       reach: 2_400_000,
+      proofOnly: true,
       paid: false,
       acquisitionId: 'journey-1',
     });
-    // Nothing attributes the artist: no identity write, claim or import.
     expect(hoisted.updateSetArgs).toHaveLength(0);
     expect(hoisted.withDbSessionTxMock).not.toHaveBeenCalled();
     expect(hoisted.claimPrebuiltProfileForUserMock).not.toHaveBeenCalled();

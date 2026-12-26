@@ -9,8 +9,9 @@ import {
   type WaitlistAccessRequestResult,
 } from '@/lib/waitlist/access-request';
 import { scoreAdmissionCandidate } from '@/lib/waitlist/admission-score';
+import { signupAdmission } from '@/lib/waitlist/decision';
 import { AdmissionUndecidedError } from '@/lib/waitlist/golden-path-admission';
-import { decideGoldenPathAdmissionForArtist } from '@/lib/waitlist/golden-path-admission.server';
+import { readGoldenPathTurnContext } from '@/lib/waitlist/golden-path-admission.server';
 import { mergePostKeepEnrichmentOntoWaitlistEntry } from '@/lib/waitlist/post-keep-enrichment';
 
 export class WaitlistPersistenceError extends Error {
@@ -54,11 +55,12 @@ export function hasWaitlistIntakeIdentity(params: {
 }): boolean {
   const state = deriveClaimedOnboardingStateFromMessageRows(params.messageRows);
   return Boolean(
-    pickWaitlistPrimarySocialUrl({
-      stateSocialUrl: state.socialLinks[0],
-      artistUrl: state.artist?.url,
-      enrichment: params.enrichment,
-    })
+    state.handle ||
+      pickWaitlistPrimarySocialUrl({
+        stateSocialUrl: state.socialLinks[0],
+        artistUrl: state.artist?.url,
+        enrichment: params.enrichment,
+      })
   );
 }
 
@@ -77,17 +79,25 @@ async function createWaitlistReceipt(params: {
     artistUrl: state.artist?.url,
     enrichment: params.enrichment,
   });
-  if (!primarySocialUrl) throw new WaitlistIntakeRequiredError();
+  if (!primarySocialUrl && !state.handle)
+    throw new WaitlistIntakeRequiredError();
 
   const isOwnAccount =
     currentUser.emailVerified === true && isCompanyDomainEmail(emailRaw);
 
-  const goldenPathAdmission = await decideGoldenPathAdmissionForArtist(
+  const { verdict, holdReason } = await readGoldenPathTurnContext({
+    waitForChecks: true,
+    isOwnAccount,
+  });
+  if (verdict == null || verdict === 'UNKNOWN')
+    throw new AdmissionUndecidedError();
+  const goldenPathAdmission = signupAdmission(
     {
       spotifyArtistId: state.artist?.id ?? null,
       reach: state.artist?.followers ?? null,
+      goldenPathVerdict: verdict,
     },
-    { waitForChecks: true, isOwnAccount }
+    holdReason
   );
 
   const admissionScore = scoreAdmissionCandidate({
@@ -103,9 +113,8 @@ async function createWaitlistReceipt(params: {
   });
 
   const email = normalizeEmail(emailRaw);
-  const waitlistData = waitlistRequestSchema.parse({
+  const fields = waitlistRequestSchema.omit({ primarySocialUrl: true }).parse({
     primaryGoal: null,
-    primarySocialUrl,
     spotifyUrl: state.artist?.url ?? null,
     spotifyArtistName: state.artist?.name ?? null,
     heardAbout: 'onboarding_chat',
@@ -121,7 +130,9 @@ async function createWaitlistReceipt(params: {
       userUsername: currentUser.username,
       email,
     }),
-    data: waitlistData,
+    data: primarySocialUrl
+      ? waitlistRequestSchema.parse({ ...fields, primarySocialUrl })
+      : { ...fields, primarySocialUrl: '' },
     goldenPathAdmission,
     deferWhenUndecided: true,
     admissionScore,
