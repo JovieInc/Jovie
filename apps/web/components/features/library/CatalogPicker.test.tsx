@@ -1,12 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
 import { expect, it, vi } from 'vitest';
 import { CatalogPicker } from './CatalogPicker';
 
 it('opens a short radio list without search and restores focus on Escape', async () => {
   const user = userEvent.setup();
   const onValueChange = vi.fn();
+  const triggerRef = createRef<HTMLButtonElement>();
   const props = {
+    id: 'merch',
+    triggerRef,
     label: 'Merch',
     value: '',
     placeholder: 'Choose merch',
@@ -16,6 +20,8 @@ it('opens a short radio list without search and restores focus on Escape', async
   const { rerender } = render(<CatalogPicker {...props} />);
   const trigger = screen.getByRole('button', { name: 'Merch' });
   expect(trigger).toHaveTextContent('Choose merch');
+  expect(trigger).toHaveAttribute('id', 'merch');
+  expect(triggerRef.current).toBe(trigger);
   trigger.focus();
   await user.keyboard('{Enter}');
   expect(screen.queryByPlaceholderText('Search...')).toBeNull();
