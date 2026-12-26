@@ -18,7 +18,6 @@ const meta: Meta<typeof PublicProfileLayoutShell> = {
     heroImageError: false,
     isDesktopLayout: false,
     shouldRenderHeading: true,
-    profileAccentStyle: {},
     compactSurface: <div className='p-6'>Compact profile</div>,
     desktopSurface: <div className='p-6'>Desktop profile</div>,
   },

@@ -14,6 +14,12 @@ it('keeps the real mock-home subject in an inert preview instead of enabling fan
   render(<HomeProfileShowcase stateId='mock-home' overlayMode='hidden' />);
 
   expect(screen.getByTestId('mounted-preview')).toBeInTheDocument();
+  const surface = screen
+    .getByTestId('mounted-preview')
+    .closest<HTMLElement>('.homepage-showcase-surface');
+  expect(surface).toBeInTheDocument();
+  expect(surface?.style.getPropertyValue('--profile-pearl-border')).toBe('');
+  expect(surface?.style.getPropertyValue('--color-focus-ring')).toBe('');
   expect(screen.getByTestId('homepage-phone-state-mock-home')).toHaveAttribute(
     'aria-hidden',
     'true'

@@ -8,10 +8,6 @@ import type {
   ProfileShowcaseStateId,
 } from '@/features/profile/contracts';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
-import {
-  buildProfileAccentCssVars,
-  readProfileAccentTheme,
-} from '@/lib/profile/profile-theme';
 import { cn } from '@/lib/utils';
 import { ProfileCompactSurface } from '../profile/templates/ProfileCompactSurface';
 import { HomePhoneFrame } from './HomePhoneFrame';
@@ -256,15 +252,9 @@ function ShowcaseSurface({
 }>) {
   const state = HOMEPAGE_PROFILE_SHOWCASE_STATES[stateId];
   const artist = getPreviewArtist(stateId);
-  const profileAccentStyle = buildProfileAccentCssVars(
-    readProfileAccentTheme(artist.theme)
-  );
 
   return (
-    <div
-      className='homepage-showcase-surface absolute inset-0'
-      style={profileAccentStyle}
-    >
+    <div className='homepage-showcase-surface absolute inset-0'>
       <ProfileCompactSurface
         dataTestId='homepage-profile-preview'
         renderMode='preview'

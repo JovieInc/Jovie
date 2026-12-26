@@ -988,7 +988,7 @@ export function ProfileDesktopSurface({
               ) : null}
               <IconButton
                 ref={menuButtonRef}
-                variant='pearl'
+                variant='pearlQuiet'
                 size='xl'
                 ariaLabel='Menu'
                 onClick={() => {

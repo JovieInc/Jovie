@@ -233,7 +233,6 @@ describe('ProfileCompactSurface', () => {
             heroImageError={false}
             isDesktopLayout={false}
             shouldRenderHeading={false}
-            profileAccentStyle={{}}
             compactSurface={
               <ProfileCompactSurface
                 artist={artist}
