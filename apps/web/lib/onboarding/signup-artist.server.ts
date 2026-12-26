@@ -6,15 +6,7 @@ import type { ClaimedOnboardingState } from './claimed-state';
 // can only require proof, never grant publication or claim an identity.
 async function isApprovalFixture(id: string) {
   const target = process.env.VERCEL_ENV;
-  if (
-    target !== 'preview' &&
-    !(
-      target === 'development' &&
-      process.env.CI === 'true' &&
-      process.env.E2E_TEST_MODE === '1'
-    )
-  )
-    return false;
+  if (target !== 'development' && target !== 'preview') return false;
   const { SHARED_E2E_ARTIST_POOL } = await import(
     '@/lib/synthetic/prodcert-artist-fixture'
   );
