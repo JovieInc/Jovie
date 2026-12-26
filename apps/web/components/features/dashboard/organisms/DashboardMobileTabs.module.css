@@ -1,4 +1,13 @@
 @media (width < 1024px) {
+  :global(.customer-phone-shell) :global(#main-content)::after {
+    content: none;
+  }
+
+  :global(.dark .customer-phone-shell) :global(#main-content),
+  :global(.dark .customer-phone-shell)[data-app-shell-frame] {
+    --app-shell-content-surface: #040506;
+    --app-shell-sidebar-background: #040506;
+  }
   .tabs {
     display: grid;
     grid-template-columns: repeat(4, 1fr);

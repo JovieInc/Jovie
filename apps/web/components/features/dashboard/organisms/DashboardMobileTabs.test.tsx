@@ -1,8 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Music } from 'lucide-react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { NavMenuInteractiveElement } from '../dashboard-nav/NavMenuItem';
 import { DashboardMobileTabs, MobileProfileLinks } from './DashboardMobileTabs';
 
 const { mockProfileHref } = vi.hoisted(() => ({
@@ -60,6 +62,29 @@ describe('DashboardMobileTabs', () => {
     await user.tab();
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveFocus();
     await expectNoA11yViolations(container);
+  });
+
+  it('renders a current phone link without desktop shortcut or pending state', () => {
+    render(
+      <NavMenuInteractiveElement
+        item={{
+          id: 'library',
+          name: 'Work',
+          href: '/app/library',
+          icon: Music,
+        }}
+        isActive
+        className='min-h-11'
+        onLinkClick={vi.fn()}
+      >
+        Work
+      </NavMenuInteractiveElement>
+    );
+    const link = screen.getByRole('link', { name: 'Work' });
+    expect(link).toHaveAttribute('href', '/app/library');
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).not.toHaveAttribute('aria-keyshortcuts');
+    expect(link).not.toHaveAttribute('aria-busy');
   });
 
   it('keeps Settings available before a profile has a URL', () => {
