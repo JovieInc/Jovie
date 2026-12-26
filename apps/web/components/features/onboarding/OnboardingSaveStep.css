@@ -178,7 +178,20 @@ figure.system-b-onboarding-live-phone {
   box-shadow: inset 5rem 4rem 12rem -5rem var(--color-surface-3);
 }
 
-figure.system-b-onboarding-live-phone > div {
+/* Keep the first release in the visible part of the phone. */
+figure.system-b-onboarding-live-phone[data-catalog] {
+  height: max(21rem, 35dvh);
+}
+
+[data-catalog] [data-testid="profile-identity-header"] {
+  padding-top: 1.5rem;
+}
+
+[data-catalog] [data-no-photo] [data-testid="profile-identity-portrait"] {
+  visibility: hidden;
+}
+
+figure.system-b-onboarding-live-phone:not([data-catalog]) > div {
   position: relative;
   display: flex;
   flex-direction: column;
