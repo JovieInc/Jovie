@@ -7,12 +7,32 @@ import { Resend } from 'resend';
 import { env } from '@/lib/env-server';
 import type { PreparedEmail } from './policy';
 
+export type EmailTransportName = 'resend' | 'cloudflare';
+
+/**
+ * What a failed send proves. `not-sent`: another provider may send it.
+ * `refused`: turned down for this message or recipient, so nobody else should.
+ * `unknown` or absent: it may have gone out, so sending again risks a double.
+ */
+export type FailedDelivery = 'not-sent' | 'refused' | 'unknown';
+
 export type TransportResult =
-  | { readonly ok: true; readonly messageId: string | null }
-  | { readonly ok: false; readonly error: string };
+  | {
+      readonly ok: true;
+      readonly messageId: string | null;
+      readonly provider?: EmailTransportName;
+      /** Why the primary provider was passed over, when the backup sent. */
+      readonly primaryError?: string;
+    }
+  | {
+      readonly ok: false;
+      readonly error: string;
+      readonly delivery?: FailedDelivery;
+      readonly provider?: EmailTransportName;
+    };
 
 export interface EmailTransport {
-  readonly name: 'resend';
+  readonly name: EmailTransportName;
   configured(): boolean;
   send(email: PreparedEmail): Promise<TransportResult>;
 }
