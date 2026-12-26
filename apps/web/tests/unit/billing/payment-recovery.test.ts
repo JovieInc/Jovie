@@ -94,7 +94,7 @@ async function proof() {
     throw new Error('Unsafe test price');
   const { screens } = await import('./payment-proof-screens');
   const { POST } = await import('@/app/api/stripe/cancel/route');
-  const { refundFirstMonthAndCancel } = await import(
+  const { refundFirstMonthAndCancel, readClaimRefundStatus } = await import(
     '@/lib/stripe/claim-rejection-refund'
   );
   const { initialCharge } = await import('@/lib/stripe/duplicate-payment');
@@ -223,7 +223,8 @@ async function proof() {
     await screens('refund', {
       ...screen,
       paid: false,
-      refundConfirmed: settled.status === 'succeeded',
+      refundConfirmed:
+        (await readClaimRefundStatus(refund.refundId)) === 'succeeded',
     });
     report(
       'Full payment returned on the original charge. Subscription canceled. Screens show the app components with test data.'
