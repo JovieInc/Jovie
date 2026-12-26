@@ -465,18 +465,9 @@ describe('OnboardingShell status', () => {
         initialMessages={nextStepTranscript('waitlist')}
       />
     );
-    expect(claimState.enabled).toBe(false);
-    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
-      'data-handoff-status',
-      'waitlist-saved'
-    );
-
-    claimState.value = 'pending';
-    act(() => chatProps.current?.onConversationActivity());
-    expect(claimState.enabled).toBe(true);
-    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
-      'data-handoff-status',
-      'pending'
+    expect(screen.queryByTestId('onboarding-chat')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Checking your address'
     );
   });
 

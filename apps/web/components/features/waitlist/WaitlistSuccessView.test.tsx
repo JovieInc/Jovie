@@ -17,9 +17,7 @@ describe('WaitlistSuccessView', () => {
     expect(screen.queryByTestId('waitlist-start-pro-checkout')).toBeNull();
     expect(screen.queryByTestId('waitlist-start-pro-note')).toBeNull();
     expect(screen.queryByText(/skip the waitlist/i)).toBeNull();
-    expect(
-      screen.getByRole('link', { name: 'Review Your Request' })
-    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Check Again' })).toBeVisible();
     await expectNoA11yViolations(container);
   });
 
@@ -58,40 +56,16 @@ describe('WaitlistSuccessView', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders the truthful persisted-pending receipt used by /waitlist', () => {
-    const { container } = render(<WaitlistSuccessView />);
-
+  it('renders the held step without a link back to setup', async () => {
+    const { container } = render(
+      <WaitlistSuccessView reservedHandle='miravale' />
+    );
+    expect(screen.getByTestId('onboarding-step-frame')).toBeVisible();
     expect(
-      container.querySelector('[data-auth-chrome="splash-b"]')
-    ).not.toBeNull();
-    expect(
-      screen.getByRole('heading', { level: 1, name: "You're on the waitlist." })
+      screen.getByRole('heading', { name: 'Your address is saved' })
     ).toBeVisible();
-    expect(
-      screen.getByText(
-        'Your request is saved. You can review your answers anytime.'
-      )
-    ).toBeVisible();
-    expect(screen.getByTestId('waitlist-next-steps').children).toHaveLength(1);
-    expect(
-      screen.getByRole('link', { name: 'Review Your Request' })
-    ).toHaveAttribute('href', '/start');
-  });
-
-  it('shows the held jov.ie handle when a reservation profile exists', async () => {
-    const { container } = render(<WaitlistSuccessView reservedHandle='tim' />);
-
-    // The locked post-claim copy (Tim, 2026-11-09), verbatim.
-    expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Your handle is reserved. You’re on the waitlist.',
-      })
-    ).toBeVisible();
-    expect(
-      screen.getByText('Your profile is saved as a draft. It isn’t live yet.')
-    ).toBeVisible();
-    expect(screen.queryByText(/Request saved\./)).toBeNull();
+    expect(screen.getByText('jov.ie/miravale')).toBeVisible();
+    expect(screen.queryByRole('link')).toBeNull();
     await expectNoA11yViolations(container);
   });
 
@@ -99,12 +73,12 @@ describe('WaitlistSuccessView', () => {
     const { container } = render(
       <WaitlistSuccessView
         reservedHandle='tim'
-        placesOpenAt='2026-12-25T00:00:00.000Z'
+        placesOpenAt='2099-12-25T00:00:00.000Z'
       />
     );
 
-    expect(screen.getByText(/Today’s spots are taken\./)).toBeVisible();
-    expect(screen.getByText(/More spots open/)).toBeVisible();
+    expect(screen.getByText(/Today’s spots are taken,/)).toBeVisible();
+    expect(screen.getByText(/daily limit resets/)).toBeVisible();
     await expectNoA11yViolations(container);
   });
 
@@ -112,17 +86,13 @@ describe('WaitlistSuccessView', () => {
     render(<WaitlistSuccessView reservedHandle='tim' />);
 
     expect(screen.queryByText(/spots are taken/)).toBeNull();
-    expect(screen.queryByText(/More spots open/)).toBeNull();
+    expect(screen.queryByText(/daily limit resets/)).toBeNull();
   });
 
   it('falls back to the standard receipt copy for a blank reserved handle', () => {
     render(<WaitlistSuccessView reservedHandle='   ' />);
 
-    expect(
-      screen.getByText(
-        'Your request is saved. You can review your answers anytime.'
-      )
-    ).toBeVisible();
+    expect(screen.getByText('Your request is saved')).toBeVisible();
     expect(screen.queryByText(/jov\.ie\//)).toBeNull();
   });
 
@@ -141,7 +111,7 @@ describe('WaitlistSuccessView', () => {
 
     render(<WaitlistSuccessView />);
 
-    const resume = screen.getByRole('link', { name: 'Review Your Request' });
+    const resume = screen.getByRole('button', { name: 'Check Again' });
     expect(resume).toHaveAttribute('data-size', 'lg');
     expect(resume).toHaveClass('h-auto', 'min-h-7');
     expect(resume).toHaveClass(

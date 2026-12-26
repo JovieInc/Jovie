@@ -9,12 +9,16 @@ import {
   PRODUCTION_WAITLIST_CANARY_STORAGE_KEY,
 } from '@/lib/canaries/production-waitlist-client';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
+import type { GoldenPathAdmissionReason } from '@/lib/waitlist/golden-path-admission';
 import {
+  isHeldOutcome,
   type WaitlistDisplayOutcome,
   WaitlistOutcomeView,
 } from './WaitlistOutcomeView';
 
 interface WaitlistSuccessViewProps {
+  readonly hold?: GoldenPathAdmissionReason | null;
+  readonly recheckAdmission?: boolean;
   readonly outcome?: WaitlistDisplayOutcome;
   readonly onRetry?: () => void;
   /** Optional contact email shown in the completion receipt. */
@@ -26,6 +30,8 @@ interface WaitlistSuccessViewProps {
 }
 
 export function WaitlistSuccessView({
+  hold,
+  recheckAdmission,
   outcome = 'pending',
   onRetry,
   email,
@@ -60,21 +66,27 @@ export function WaitlistSuccessView({
     }
   }, [outcome]);
 
+  const view = (
+    <WaitlistOutcomeView
+      hold={hold}
+      recheckAdmission={recheckAdmission}
+      outcome={outcome}
+      onRetry={onRetry}
+      email={email}
+      reservedHandle={reservedHandle}
+      placesOpenAt={placesOpenAt}
+    />
+  );
+  if (isHeldOutcome(outcome)) return view;
   return (
     <AuthLayout
-      formTitle='Your handle is reserved. You’re on the waitlist.'
+      formTitle='Sign-up status'
       showFormTitle={false}
       showFooterPrompt={false}
       layoutVariant='stack'
       chrome='splash-b'
     >
-      <WaitlistOutcomeView
-        outcome={outcome}
-        onRetry={onRetry}
-        email={email}
-        reservedHandle={reservedHandle}
-        placesOpenAt={placesOpenAt}
-      />
+      {view}
     </AuthLayout>
   );
 }

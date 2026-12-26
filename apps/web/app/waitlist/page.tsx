@@ -17,19 +17,16 @@ import { readReturnOptions } from '@/lib/waitlist/held-admission';
 import { isPublicSignupClosed } from '@/lib/waitlist/public-signup-gate';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
 import { isWaitlistPendingStatus } from '@/lib/waitlist/state-machine';
-import { ReturningAdmissionCheck } from './ReturningAdmissionCheck';
 
 function WaitlistRouteWithContract({
   children,
-  recheckAdmission = false,
 }: Readonly<{
   children: ReactNode;
-  recheckAdmission?: boolean;
 }>) {
   return (
     <>
       <MarketingPageContractMarkers />
-      {recheckAdmission ? <ReturningAdmissionCheck /> : null}
+
       {children}
     </>
   );
@@ -56,7 +53,7 @@ async function readReturnOptionsSafely(
     await captureError('Waitlist hold unreadable on return', error, {
       route: '/waitlist',
     });
-    return { recheckAdmission: false, placesOpenAt: null };
+    return { hold: null, recheckAdmission: false, placesOpenAt: null };
   }
 }
 
@@ -103,13 +100,13 @@ export default async function WaitlistPage() {
       readReturnOptionsSafely(access.entryId),
     ]);
     return (
-      <WaitlistRouteWithContract
-        recheckAdmission={returnOptions.recheckAdmission}
-      >
+      <WaitlistRouteWithContract>
         <WaitlistSuccessView
           email={authResult.context.email}
           reservedHandle={reservedHandle}
           placesOpenAt={returnOptions.placesOpenAt}
+          hold={returnOptions.hold}
+          recheckAdmission={returnOptions.recheckAdmission}
         />
       </WaitlistRouteWithContract>
     );

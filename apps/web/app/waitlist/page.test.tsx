@@ -138,7 +138,7 @@ describe('waitlist receipt reload', () => {
 
       const result = await WaitlistPage();
 
-      expect(result.props.recheckAdmission).toBe(due);
+      expect(result.props.children.props.recheckAdmission).toBe(due);
       expect(result.props.children.props.email).toBe('test@example.com');
     }
   );
@@ -154,7 +154,7 @@ describe('waitlist receipt reload', () => {
     });
 
     const result = await WaitlistPage();
-    expect(result.props.recheckAdmission).toBe(false);
+    expect(result.props.children.props.recheckAdmission).toBe(false);
     expect(result.props.children.props.placesOpenAt).toBe(
       '2026-12-25T00:00:00.000Z'
     );
