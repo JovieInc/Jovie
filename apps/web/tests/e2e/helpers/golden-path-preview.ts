@@ -254,7 +254,7 @@ export async function editSavedAddress(page: Page, handle: string) {
 
 // The separate provider recovery probe on /signup is outside the /start flow.
 export function observeSetupStarts(page: Page) {
-  const steps: string[] = [];
+  const steps: { step: string; outcome: string; reason?: string }[] = [];
   page.on('request', request => {
     if (
       request.method() !== 'POST' ||
@@ -262,15 +262,28 @@ export function observeSetupStarts(page: Page) {
       new URL(request.headers().referer ?? page.url()).pathname !== '/start'
     )
       return;
-    const { funnel, step, outcome } = request.postDataJSON();
+    const {
+      funnel,
+      step,
+      outcome = 'reached',
+      reason,
+    } = request.postDataJSON();
     if (
       funnel === 'artist_signup' &&
-      (!outcome || outcome === 'reached') &&
       (step === 'auth_start' || step === 'qualified')
     )
-      steps.push(step);
+      steps.push({ step, outcome, reason });
   });
-  return () => expect.poll(() => steps).toEqual(['qualified', 'auth_start']);
+  return async (fallback: string) => {
+    const decision = fallback.split(':')[0];
+    const qualification =
+      decision === 'waitlist'
+        ? { step: 'qualified', outcome: 'dropped', reason: 'waitlist' }
+        : { step: 'qualified', outcome: 'reached' };
+    await expect
+      .poll(() => steps, { message: `Signup events for ${decision}` })
+      .toEqual([qualification, { step: 'auth_start', outcome: 'reached' }]);
+  };
 }
 
 // Funnel rows deliberately carry no user identifier. Only the serial test

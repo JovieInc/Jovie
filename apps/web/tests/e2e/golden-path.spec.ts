@@ -611,9 +611,8 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   // Keep → auth (#26243 / JOV-14011): after accepting the match handle the
   // scripted engine hands off to auth/waitlist/checkout — it must not open
   // the social-link enrichment card again.
-  expect(confirmedHandleResponse.headers()['x-onboarding-fallback']).toMatch(
-    /^(instant_access|golden_path_admitted|waitlist):/
-  );
+  const fallback = confirmedHandleResponse.headers()['x-onboarding-fallback'];
+  expect(fallback).toMatch(/^(instant_access|golden_path_admitted|waitlist):/);
   await expect(page.getByTestId('onboarding-social-link')).toHaveCount(0);
   await expect(
     page.locator('[data-onboarding-save] [data-auth-shell-compact="true"]')
@@ -698,7 +697,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   );
   await expect(input).toHaveCount(0);
 
-  return { conversationId, previewText };
+  return { conversationId, previewText, fallback };
 }
 
 async function createFreshUser(page: Page, lockedHandle: string) {
@@ -846,7 +845,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     const randomSuffix = Math.random().toString(36).slice(2, 8);
     const uniqueHandle = `t${Date.now().toString(36)}${randomSuffix}`;
     const verifyStarts = observeSetupStarts(page);
-    const { conversationId, previewText } =
+    const { conversationId, previewText, fallback } =
       await driveAnonymousOnboardingJourney(page, uniqueHandle);
     const onboardingCookies = (await page.context().cookies()).filter(
       cookie => cookie.name === 'jovie_onboarding_session'
@@ -891,7 +890,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       uniqueHandle
     );
 
-    await verifyStarts();
+    await verifyStarts(fallback);
     expect(claimPayload).toMatchObject({
       claimed: 1,
       conversationId,
