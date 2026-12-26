@@ -644,12 +644,12 @@ jobs:
         if: matrix.lane == 'components'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ steps.signup.outputs.base }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git cat-file -e "$BASE_SHA^{commit}" || git fetch --no-tags origin "$BASE_SHA"
+          git cat-file -e "$BASE_SHA^{commit}"
           node --input-type=module <<'EOF'
           import { runReferencePackGuard } from './scripts/lib/pr-reference-pack.mjs';
           const result = runReferencePackGuard(process.env.PR_BODY ?? '', process.env.BASE_SHA);

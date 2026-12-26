@@ -38,6 +38,11 @@ export function requireSignupProof(steps) {
     },
     browser
   );
+  const pack = steps.find(step => step.name === 'Verify the UI reference pack');
+  assert.ok(pack?.env && pack.run);
+  assert.equal(pack.env.BASE_SHA, '${{ github.event.pull_request.base.sha }}');
+  pack.env = { ...pack.env, BASE_SHA: '${{ steps.signup.outputs.base }}' };
+  pack.run = pack.run.replace(' || git fetch --no-tags origin "$BASE_SHA"', '');
   for (const name of [
     'Verify pending artist dashboard in Chromium',
     'Verify onboarding recovery browser behavior',
