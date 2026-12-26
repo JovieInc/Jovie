@@ -16,6 +16,7 @@
   );
 }
 
+[data-onboarding-save] [data-auth-email-method]:first-child .auth-provider-face,
 [data-onboarding-save] [data-auth-provider-slot="google"] .auth-provider-face {
   color: var(--color-bg-base);
   background: var(--color-text-primary-token);
