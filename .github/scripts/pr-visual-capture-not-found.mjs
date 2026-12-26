@@ -24,9 +24,18 @@ export function hiddenRegisteredDoorRoutes(root = REPO_ROOT) {
   if (!existsSync(registryPath) || !existsSync(baselinePath)) return new Set();
   const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
+  const ledgerPath = resolve(
+    root,
+    'apps/web/data/availability/release-ledger.json'
+  );
+  const approvals = existsSync(ledgerPath)
+    ? JSON.parse(readFileSync(ledgerPath, 'utf8'))
+    : {};
   const routes = new Set();
   for (const door of Object.keys(registry.doors ?? {})) {
     if (!door.startsWith('route:') || baseline.doors?.[door]) continue;
+    if (approvals[door] && approvals[door] === registry.doors[door].issue)
+      continue;
     const path = door.slice('route:'.length);
     if (!path.includes('[')) routes.add(path);
   }

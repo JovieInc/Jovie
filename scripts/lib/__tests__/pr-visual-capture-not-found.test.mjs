@@ -118,17 +118,15 @@ test('a checkout without availability data registers no hidden door', () => {
   assert.equal(hiddenRegisteredDoorRoutes(empty).size, 0);
 });
 
-test('a registered door still hidden by the ledger expects the not-found boundary', () => {
+test('the approved claim doors require a successful public response', () => {
   const hidden = hiddenRegisteredDoorRoutes(repoRoot);
-  assert.ok(hidden.has('/you'));
-  assert.ok(hidden.has('/u'));
-  assert.equal(hidden.has('/claim'), false);
-  for (const route of ['/you', '/u']) {
-    assert.equal(isNotFoundCaptureRoute(route), true);
-    assert.doesNotThrow(() => assertCaptureResponse(route, response(404)));
+  for (const route of ['/you', '/u', '/claim']) {
+    assert.equal(hidden.has(route), false);
+    assert.equal(isNotFoundCaptureRoute(route), false);
+    assert.doesNotThrow(() => assertCaptureResponse(route, response(200)));
     assert.throws(
-      () => assertCaptureResponse(route, response(200)),
-      /^Error: HTTP 200; expected HTTP 404$/
+      () => assertCaptureResponse(route, response(404)),
+      /^Error: HTTP 404$/
     );
   }
 });
