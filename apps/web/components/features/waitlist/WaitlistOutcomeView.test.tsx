@@ -107,9 +107,9 @@ describe('WaitlistOutcomeView states', () => {
           placesOpenAt={new Date(2026, 11, 24, 16, 0).toISOString()}
         />
       );
-      expect(screen.getByText(/^Today’s spots are taken,/)).toBeVisible();
+      expect(screen.getByText(/^Today’s spots are taken\./)).toBeVisible();
       expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(
-        /daily limit resets today at 4:00.PM/
+        /More open today at 4:00.PM/
       );
       expect(container.textContent).not.toMatch(/We’ll email/);
 
@@ -120,7 +120,7 @@ describe('WaitlistOutcomeView states', () => {
         />
       );
       expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(
-        /daily limit resets tomorrow at 1:00.AM/
+        /More open tomorrow at 1:00.AM/
       );
     } finally {
       vi.useRealTimers();

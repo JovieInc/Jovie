@@ -94,7 +94,7 @@ describe('waitlist receipt reload', () => {
     expect(receipt.props.email).toBe('test@example.com');
   });
 
-  it('shows the saved address and reason with the public gate off', async () => {
+  it('shows the saved address but keeps the reason on the server with the public gate off', async () => {
     mocks.gateEnabled.mockResolvedValue(false);
     mocks.resolve.mockResolvedValue({
       state: 'WAITLIST_PENDING',
@@ -111,8 +111,8 @@ describe('waitlist receipt reload', () => {
     expect(mocks.accountEntry).toHaveBeenCalledWith('account');
     expect(result.props.children.props).toMatchObject({
       reservedHandle: 'miravale',
-      hold: 'hold_auto_accept_disabled',
     });
+    expect(result.props.children.props).not.toHaveProperty('hold');
     expect(mocks.access).not.toHaveBeenCalled();
   });
 

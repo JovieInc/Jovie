@@ -77,8 +77,8 @@ describe('WaitlistSuccessView', () => {
       />
     );
 
-    expect(screen.getByText(/Today’s spots are taken,/)).toBeVisible();
-    expect(screen.getByText(/daily limit resets/)).toBeVisible();
+    expect(screen.getByText(/Today’s spots are taken\./)).toBeVisible();
+    expect(screen.getByText(/More open/)).toBeVisible();
     await expectNoA11yViolations(container);
   });
 
@@ -86,7 +86,10 @@ describe('WaitlistSuccessView', () => {
     render(<WaitlistSuccessView reservedHandle='tim' />);
 
     expect(screen.queryByText(/spots are taken/)).toBeNull();
-    expect(screen.queryByText(/daily limit resets/)).toBeNull();
+    expect(screen.queryByText(/More open/)).toBeNull();
+    expect(screen.getByTestId('waitlist-next-steps').textContent).toBe(
+      'Sign-up is paused right now. Keep this page open and you’ll go straight in when it reopens.'
+    );
   });
 
   it('falls back to the standard receipt copy for a blank reserved handle', () => {

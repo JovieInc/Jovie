@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 // Gated access-state pages (like /signup): named in the tab, never indexed.
 export const metadata: Metadata = {
-  title: 'Reserve your spot',
+  title: { absolute: 'Your address is saved' },
   description: 'Check when you can finish setting up your page.',
   robots: NOINDEX_ROBOTS,
 };

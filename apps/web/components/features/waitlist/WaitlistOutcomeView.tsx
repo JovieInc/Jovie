@@ -12,7 +12,6 @@ import {
 import { APP_ROUTES } from '@/constants/routes';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
 import type { WaitlistAccessOutcome } from '@/lib/waitlist/access-request';
-import type { GoldenPathAdmissionReason } from '@/lib/waitlist/golden-path-admission';
 
 export type WaitlistDisplayOutcome =
   | WaitlistAccessOutcome
@@ -21,7 +20,6 @@ export type WaitlistDisplayOutcome =
   | 'receipt_unavailable';
 
 interface WaitlistOutcomeViewProps {
-  readonly hold?: GoldenPathAdmissionReason | null;
   readonly recheckAdmission?: boolean;
   readonly outcome: WaitlistDisplayOutcome;
   readonly onRetry?: () => void;
@@ -98,30 +96,6 @@ function formatOpening(opensAt: string): string {
   return `${day} at ${time}`;
 }
 
-function holdMessage(
-  hold: GoldenPathAdmissionReason | null | undefined,
-  opening: string | null
-) {
-  if (opening)
-    return `Today’s spots are taken, and the daily limit resets ${opening}.`;
-  switch (hold) {
-    case 'hold_golden_path_not_green':
-      return 'You can continue once our sign-up checks pass.';
-    case 'hold_open_learnings':
-      return 'Sign-up will reopen once we’ve worked through more feedback from new artists.';
-    case 'hold_learnings_unavailable':
-      return 'We’ll check for a spot as soon as we can read our feedback queue again.';
-    case 'hold_support_load':
-      return 'You can continue once our support team catches up on open issues.';
-    case 'hold_capacity_full':
-      return 'Today’s spots are taken, so we’ll check again for an opening.';
-    case 'hold_auto_accept_disabled':
-      return 'New accounts are on hold until we reopen sign-up.';
-    default:
-      return 'Sign-up is paused, and we’ll keep checking while this page is open.';
-  }
-}
-
 function PrimaryCtaLink({
   href,
   label,
@@ -146,7 +120,6 @@ function PrimaryCtaLink({
 export function WaitlistOutcomeView({
   outcome,
   onRetry,
-  hold,
   recheckAdmission,
   reservedHandle,
   placesOpenAt,
@@ -184,7 +157,9 @@ export function WaitlistOutcomeView({
               className='max-w-xs text-balance text-sm leading-6 text-secondary-token'
               data-testid='waitlist-next-steps'
             >
-              {holdMessage(hold, opening)}
+              {opening
+                ? `Today’s spots are taken. More open ${opening}.`
+                : 'Sign-up is paused right now. Keep this page open and you’ll go straight in when it reopens.'}
             </p>
           </div>
           <ReturningAdmissionCheck

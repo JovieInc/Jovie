@@ -9,7 +9,6 @@ import {
   PRODUCTION_WAITLIST_CANARY_STORAGE_KEY,
 } from '@/lib/canaries/production-waitlist-client';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
-import type { GoldenPathAdmissionReason } from '@/lib/waitlist/golden-path-admission';
 import {
   isHeldOutcome,
   type WaitlistDisplayOutcome,
@@ -17,7 +16,6 @@ import {
 } from './WaitlistOutcomeView';
 
 interface WaitlistSuccessViewProps {
-  readonly hold?: GoldenPathAdmissionReason | null;
   readonly recheckAdmission?: boolean;
   readonly outcome?: WaitlistDisplayOutcome;
   readonly onRetry?: () => void;
@@ -30,7 +28,6 @@ interface WaitlistSuccessViewProps {
 }
 
 export function WaitlistSuccessView({
-  hold,
   recheckAdmission,
   outcome = 'pending',
   onRetry,
@@ -68,7 +65,6 @@ export function WaitlistSuccessView({
 
   const view = (
     <WaitlistOutcomeView
-      hold={hold}
       recheckAdmission={recheckAdmission}
       outcome={outcome}
       onRetry={onRetry}
