@@ -41,7 +41,7 @@ describe('Artist Visibility offer contract', () => {
     expect(getPublicPriceClaim('pro')).toMatchObject({
       priceUsd: 12,
       ctaLabel: 'Start Artist Presence, $12/mo',
-      ctaHref: '/claim?plan=pro',
+      ctaHref: '/start?plan=pro&interval=month',
       selfService: true,
     });
     expect(FORBIDDEN_PUBLIC_PRICING_PAGE_MARKERS).toEqual([
@@ -135,7 +135,7 @@ describe('Artist Visibility offer contract', () => {
       priceLabel: '$0',
       selfService: true,
       ctaLabel: 'Claim my free profile',
-      ctaHref: '/start?starter_prompt=I+want+to+claim+my+profile.',
+      ctaHref: '/start?starter_prompt=I+want+to+claim+my+profile.&plan=free',
     });
     expect(pro).toMatchObject({
       priceUsd: getPaidPlanPriceUsd('pro', 'month'),
@@ -146,7 +146,7 @@ describe('Artist Visibility offer contract', () => {
       badge: 'Self-serve',
       note: PRO_SELF_SERVE_TRUTH,
       ctaLabel: 'Start Artist Presence, $12/mo',
-      ctaHref: '/claim?plan=pro',
+      ctaHref: '/start?plan=pro&interval=month',
     });
     expect(formatPublicPriceDisplay(pro)).toBe(`${pro.priceLabel}/mo`);
     expect(max).toMatchObject({
