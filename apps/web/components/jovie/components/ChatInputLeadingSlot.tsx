@@ -1,5 +1,6 @@
 'use client';
 
+import { SimpleTooltip } from '@jovie/ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import {
@@ -59,7 +60,11 @@ function useBreath(pending: boolean, owned: boolean) {
   return [breathing, () => setBreathing(false)] as const;
 }
 
-export function ComposerOAnchor() {
+export function ComposerOAnchor({
+  decorative = false,
+}: {
+  readonly decorative?: boolean;
+}) {
   const replyPending = usePageComposerReplyPending();
   const hostId = usePageComposerId();
   const { state, pageComposerId } = useOPresence();
@@ -79,21 +84,28 @@ export function ComposerOAnchor() {
       <BrandLogo size={28} tone='muted' variant='jovie' rounded aria-hidden />
     </span>
   ) : null;
+  const anchor = (
+    <span
+      aria-hidden='true'
+      tabIndex={-1}
+      data-o-anchor='composer'
+      data-o-host={hostId}
+      data-o-vacant={owned ? undefined : 'true'}
+      className={cn(
+        'flex size-7 shrink-0 items-center justify-center',
+        !owned && 'invisible'
+      )}
+    >
+      {glyph}
+    </span>
+  );
   return (
     <span className='flex size-8 shrink-0 items-center justify-center'>
-      <span
-        aria-hidden='true'
-        tabIndex={-1}
-        data-o-anchor='composer'
-        data-o-host={hostId}
-        data-o-vacant={owned ? undefined : 'true'}
-        className={cn(
-          'flex size-7 shrink-0 items-center justify-center',
-          !owned && 'invisible'
-        )}
-      >
-        {glyph}
-      </span>
+      {decorative ? (
+        anchor
+      ) : (
+        <SimpleTooltip content='Jovie'>{anchor}</SimpleTooltip>
+      )}
     </span>
   );
 }

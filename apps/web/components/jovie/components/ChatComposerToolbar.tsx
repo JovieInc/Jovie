@@ -164,7 +164,7 @@ export function ComposerAttachButton({
           <Loader2 className='h-4 w-4 animate-spin' strokeWidth={2.25} />
         ) : (
           <>
-            <ComposerOAnchor />
+            <ComposerOAnchor decorative />
             <Plus
               aria-hidden
               className='composer-plus h-4 w-4'

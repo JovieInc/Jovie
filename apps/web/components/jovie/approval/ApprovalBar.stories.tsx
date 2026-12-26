@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
 import { ApprovalBar } from './ApprovalBar';
-import type { Approval } from './approval';
+import type { Approval,Decision } from './approval';
 
 const first: Approval = {
   kind: 'task',
@@ -23,7 +23,7 @@ export default {
   args: {
     children: 'Ask Jovie anything',
     items: [first],
-    onDecision: fn(async () => {}),
+    onDecision: fn(async (item: Approval, choice: Decision, reason: string) => { void [item, choice, reason]; }),
   },
 } satisfies Meta<typeof ApprovalBar>;
 type Story = StoryObj<typeof ApprovalBar>;
