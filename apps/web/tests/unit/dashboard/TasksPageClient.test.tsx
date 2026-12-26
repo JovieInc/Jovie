@@ -101,8 +101,10 @@ vi.mock('@/components/organisms/RichTextEditor', async () => {
 vi.mock('@jovie/ui', async () => {
   const actual = await vi.importActual<typeof import('@jovie/ui')>('@jovie/ui');
 
-  const { taskMenuMocks } = await import('./tasks-page-client-mocks');
-  return { ...actual, ...taskMenuMocks };
+  const { radioMocks, taskMenuMocks } = await import(
+    './tasks-page-client-mocks'
+  );
+  return { ...actual, ...radioMocks, ...taskMenuMocks };
 });
 
 const { mockCreateTask, mockUseCreate } = vi.hoisted(() => ({
@@ -1952,17 +1954,18 @@ describe('TasksPageClient', () => {
   it('renders task property menus with shared menu contracts and selected rows', () => {
     renderPage();
 
-    const surface = document.querySelector('[data-menu-surface="toolbar"]');
-    expect(surface).toBeTruthy();
-
-    const menuRows = Array.from(
-      (surface as HTMLElement).querySelectorAll('[data-menu-row]')
-    );
-
-    expect(menuRows.length).toBeGreaterThan(0);
-    expect(menuRows.some(row => row.textContent?.includes('In Progress'))).toBe(
-      true
-    );
+    openTask();
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: 'In Progress' })
+    ).toBeInTheDocument();
+    const selected = screen.getAllByRole('menuitemradio', {
+      name: 'In Progress',
+      checked: true,
+    });
+    for (const item of selected) {
+      expect(item).toBeDisabled();
+      expect(item.closest('[data-menu-surface="toolbar"]')).toBeTruthy();
+    }
   });
 
   it('adds a destructive delete action to the task context menu', () => {

@@ -99,6 +99,34 @@ export const MockRichTextEditor = React.forwardRef(function MockRichTextEditor(
   );
 });
 
+const RadioValue = React.createContext<string | undefined>(undefined);
+export const radioMocks = {
+  DropdownMenuRadioGroup: RadioValue.Provider,
+  DropdownMenuRadioItem: function RadioItem({
+    children,
+    onSelect,
+    disabled,
+    value,
+  }: React.PropsWithChildren<{
+    onSelect: () => void;
+    disabled: boolean;
+    value: string;
+  }>) {
+    const current = React.useContext(RadioValue);
+    return (
+      <button
+        type='button'
+        role='menuitemradio'
+        aria-checked={value === current}
+        disabled={disabled}
+        onClick={onSelect}
+      >
+        {children}
+      </button>
+    );
+  },
+};
+
 // Keep menu contents mounted so tests can invoke actions without a portal.
 export const taskMenuMocks = {
   DropdownMenu: ({ children }: { children: React.ReactNode }) => (

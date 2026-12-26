@@ -1,8 +1,5 @@
 /**
  * Unit tests for BottomTabBar (JOV-2022)
- *
- * Covers:
- *  - All four destinations render whether or not events exist
  *  - Active destination is marked with aria-current="page"
  *  - Tab click handler calls onTabSelect with correct mode
  *  - Grid column count matches the shared destination contract
@@ -49,7 +46,9 @@ describe('BottomTabBar — tab rendering', () => {
     render(<BottomTabBar {...makeProps({ hasTourDates: true })} />);
     expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Music' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Events' })).toBeInTheDocument();
+    const events = screen.getByRole('button', { name: 'Events' });
+    expect(events.querySelector('svg')).toHaveClass('lucide-calendar');
+    expect(events.querySelector('svg')).not.toHaveClass('lucide-calendar-days');
     expect(screen.getByRole('button', { name: 'About' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Shows' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Alerts' })).toBeNull();

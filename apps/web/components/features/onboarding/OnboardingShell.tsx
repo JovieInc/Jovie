@@ -41,6 +41,7 @@ import {
 import type { OnboardingShellProps } from './onboarding-shell-types';
 import { endsInTerminalNextStep } from './onboardingChatHelpers';
 import { useOnboardingClaim } from './useOnboardingClaim';
+import './OnboardingSaveStep.css';
 import { useOnboardingTurnstileFailOpen } from './useOnboardingTurnstileFailOpen';
 
 export { ONBOARDING_FRAME_CLASS } from './onboarding-shell-frame';
@@ -228,8 +229,8 @@ export function OnboardingShell({
               <Button
                 type='button'
                 variant='ghost'
-                size='sm'
-                className='-ml-2.5 mt-2 shrink-0'
+                size='lg'
+                className='-ml-2.5 shrink-0'
                 onClick={back}
                 data-testid='onboarding-step-back'
               >
