@@ -39,7 +39,7 @@ import { ChatPinnedOpportunityHeader } from './components/ChatPinnedOpportunityH
 import { ChatProvidersRegistrar } from './components/ChatProvidersRegistrar';
 import { EntityResolutionProvider } from './components/EntityResolutionProvider';
 import { ChatStickScrollButton } from './components/ScrollToBottom';
-import { takeHomeFiles } from './home-attachments';
+import { useHomeFiles } from './home-attachments';
 import {
   useChatFileAttachments,
   useChatJankMonitor,
@@ -253,11 +253,7 @@ export function JovieChat({
     resetKey: String(conversationResetKey),
   });
 
-  useEffect(() => {
-    if (!profileId || chatMode === 'ov') return;
-    const files = takeHomeFiles(profileId);
-    if (files.length) addFiles(files);
-  }, [profileId, chatMode, addFiles]);
+  useHomeFiles(chatMode === 'ov' ? null : profileId, addFiles);
 
   // Manifest collapse state: when uploading and user scrolls/types, show collapsed bar
   const [manifestCollapsed, setManifestCollapsed] = useState(false);
