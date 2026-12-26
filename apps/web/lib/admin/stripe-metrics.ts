@@ -245,10 +245,21 @@ function netMonthlyCents(sub: Stripe.Subscription): number {
   // Apply discount: percentage coupons scale the total, fixed coupons subtract
   const discountMultiplier = getDiscountMultiplier(sub);
   const fixedDiscountCents = getFixedDiscountCentsPerMonth(sub);
-  return Math.max(
+  const discounted = Math.max(
     0,
     Math.round(grossMrrCents * discountMultiplier) - fixedDiscountCents
   );
+  // Exclusive tax is already outside unit_amount. Apply the effective
+  // inclusive share after discounts and monthly normalization.
+  const invoice = sub.latest_invoice;
+  if (!invoice || typeof invoice === 'string' || invoice.total <= 0)
+    return discounted;
+  const included =
+    invoice.total_taxes?.reduce(
+      (sum, t) => (t.tax_behavior === 'inclusive' ? sum + t.amount : sum),
+      0
+    ) ?? 0;
+  return discounted - Math.round((discounted * included) / invoice.total);
 }
 
 // Build the success response from accumulated metrics
@@ -383,6 +394,7 @@ export async function getAdminStripeOverviewMetrics(
         status: 'all',
         expand: [
           'data.items.data.price',
+          'data.latest_invoice',
           // Coupons must be expanded objects or getFirstCoupon skips them and a
           // 100%-off subscription counts at full list price (JOV-1089).
           'data.discounts',

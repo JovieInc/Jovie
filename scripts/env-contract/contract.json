@@ -1037,6 +1037,10 @@
       "required": [],
       "optional": "Product-specific founder offer; the YouTube thumbnails billing page hides the offer when unset (lib/stripe/config.ts)."
     },
+    "STRIPE_SALES_TAX": {
+      "required": [],
+      "optional": "Subscription tax defaults to off until an operator configures Stripe Tax and selects added or included."
+    },
     "STRIPE_SECRET_KEY": { "required": ["production", "preview"] },
     "STRIPE_WEBHOOK_SECRET": { "required": ["production", "preview"] },
     "STRIPE_WEBHOOK_SECRET_MERCH": {

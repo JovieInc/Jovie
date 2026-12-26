@@ -50,6 +50,29 @@ describe('getAdminStripeOverviewMetrics', () => {
     vi.useRealTimers();
   });
 
+  it('normalizes inclusive annual tax and leaves exclusive tax outside MRR', async () => {
+    const subscriptions = ['inclusive', 'exclusive'].map(tax_behavior => ({
+      ...makeSubscription({
+        items: {
+          data: [
+            {
+              price: {
+                currency: 'usd',
+                unit_amount: 24000,
+                recurring: { interval: 'year', interval_count: 1 },
+              },
+            },
+          ],
+        } as Stripe.ApiList<Stripe.SubscriptionItem>,
+      }),
+      latest_invoice: {
+        total: 24000,
+        total_taxes: [{ tax_behavior, amount: 2400 }],
+      },
+    }));
+    listMock.mockResolvedValue({ data: subscriptions, has_more: false });
+    expect((await getAdminStripeOverviewMetrics()).mrrUsd).toBe(38);
+  });
   it('computes current MRR, 30-day MRR, and active subscribers', async () => {
     const itemsA = {
       data: [

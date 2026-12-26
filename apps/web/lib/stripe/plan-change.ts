@@ -14,6 +14,7 @@
  * - Or immediate change with proration (configurable)
  */
 
+import { assertTaxBehavior, subscriptionTax } from '@/lib/billing/sales-tax';
 import 'server-only';
 import type Stripe from 'stripe';
 
@@ -223,7 +224,12 @@ export async function previewPlanChange(
       return null;
     }
 
-    await assertCheckoutPriceContract(newPriceId, retrievePrice, lockedPrice);
+    await assertCheckoutPriceContract(
+      newPriceId,
+      retrievePrice,
+      lockedPrice,
+      stripe
+    );
 
     // Get current subscription
     const subscription = await getActiveSubscription(customerId);
@@ -243,6 +249,7 @@ export async function previewPlanChange(
       return null;
     }
 
+    await assertTaxBehavior(currentItem.price, stripe);
     const currentPriceId = currentItem.price.id;
     const currentPriceDetails = getPriceMappingDetails(currentPriceId);
     const newPriceDetails = getPlanDetails(newPriceId, lockedPrice);
@@ -263,6 +270,7 @@ export async function previewPlanChange(
 
     // Calculate proration using Stripe's invoice preview
     const previewInvoice = await stripe.invoices.createPreview({
+      ...subscriptionTax(),
       customer: customerId,
       subscription: subscription.id,
       subscription_details: {
@@ -346,7 +354,12 @@ export async function executePlanChange(
       };
     }
 
-    await assertCheckoutPriceContract(newPriceId, retrievePrice, lockedPrice);
+    await assertCheckoutPriceContract(
+      newPriceId,
+      retrievePrice,
+      lockedPrice,
+      stripe
+    );
 
     // Get current subscription with expanded price data
     const subscriptionRaw = await stripe.subscriptions.retrieve(
@@ -385,6 +398,7 @@ export async function executePlanChange(
       };
     }
 
+    await assertTaxBehavior(currentItem.price, stripe);
     const currentPriceId = currentItem.price.id;
     const currentPriceDetails = getPriceMappingDetails(currentPriceId);
     const newPriceDetails = getPlanDetails(newPriceId, lockedPrice);
@@ -479,10 +493,12 @@ export async function executePlanChange(
             })),
             start_date: currentPhase.start_date,
             end_date: currentPhase.end_date,
+            ...subscriptionTax(),
             proration_behavior: 'none',
           },
           {
             items: [{ price: newPriceId, quantity: 1 }],
+            ...subscriptionTax(),
             proration_behavior: shouldProrate ? 'create_prorations' : 'none',
           },
         ],
@@ -501,6 +517,7 @@ export async function executePlanChange(
 
       // Immediate change (upgrade). Stripe handles proration automatically.
       updatedSubscription = await stripe.subscriptions.update(subscriptionId, {
+        ...subscriptionTax(),
         items: [
           {
             id: currentItem.id,

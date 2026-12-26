@@ -3,6 +3,8 @@
  * Server-side only Stripe client initialization
  */
 
+import { claim } from '@/lib/billing/offer/claims';
+import { checkTaxPortal, salesTaxMode } from '@/lib/billing/sales-tax';
 import 'server-only';
 import Stripe from 'stripe';
 import type { LockedCheckoutExpectation } from '@/lib/billing/price-lock-checkout';
@@ -191,8 +193,10 @@ export async function createCheckoutSession({
     await assertCheckoutPriceContract(
       priceId,
       id => stripeClient.prices.retrieve(id),
-      lockedPrice
+      lockedPrice,
+      stripeClient
     );
+    const taxNotice = claim('billing.sales_tax', undefined, salesTaxMode());
     const requestOptions: Stripe.RequestOptions | undefined = idempotencyKey
       ? { idempotencyKey }
       : undefined;
@@ -235,9 +239,13 @@ export async function createCheckoutSession({
 
         // Billing settings
         allow_promotion_codes: true,
-        automatic_tax: {
-          enabled: false,
-        },
+        automatic_tax: { enabled: salesTaxMode() !== 'off' },
+        ...(!taxNotice
+          ? {}
+          : {
+              billing_address_collection: 'required' as const,
+              custom_text: { submit: { message: taxNotice } },
+            }),
 
         // Customer settings
         customer_update: {
@@ -294,6 +302,7 @@ export async function createBillingPortalSession({
   returnUrl: string;
 }): Promise<Stripe.BillingPortal.Session> {
   try {
+    await checkTaxPortal(getStripe());
     const session = await getStripe().billingPortal.sessions.create({
       customer: customerId,
       return_url: returnUrl,

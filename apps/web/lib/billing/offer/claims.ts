@@ -22,6 +22,7 @@ export type ClaimId =
   | 'trial.includes_fan_emails'
   | 'billing.charged_at_checkout'
   | 'billing.upgrade_during_trial'
+  | 'billing.sales_tax'
   | 'billing.renewal'
   | 'billing.cancel'
   | 'billing.cancel_short'
@@ -30,11 +31,12 @@ export type ClaimId =
   | 'billing.checkout_terms'
   | 'billing.checkout_terms_yearly';
 
+type TaxMode = 'added' | 'included' | 'off';
 interface ClaimDef {
   readonly id: ClaimId;
   /** Surface families allowed to render this claim. Documentation plus test input. */
-  readonly appliesTo: (offer: Offer) => boolean;
-  readonly render: (offer: Offer) => string;
+  readonly appliesTo: (offer: Offer, mode: TaxMode) => boolean;
+  readonly render: (offer: Offer, mode: TaxMode) => string;
 }
 
 const money = (cents: number): string =>
@@ -110,6 +112,14 @@ const DEFS: readonly ClaimDef[] = [
         : 'If you upgrade during your trial, billing starts today.',
   },
   {
+    id: 'billing.sales_tax',
+    appliesTo: (_, mode) => mode !== 'off',
+    render: (_, mode) =>
+      mode === 'added'
+        ? 'Plus sales tax where it applies.'
+        : 'Sales tax included.',
+  },
+  {
     id: 'billing.renewal',
     appliesTo: o => o.terms.renewal === 'monthly_until_cancelled',
     render: () => 'Renews monthly until you cancel.',
@@ -155,10 +165,14 @@ const BY_ID = new Map<ClaimId, ClaimDef>(DEFS.map(d => [d.id, d]));
 export const CLAIM_IDS: readonly ClaimId[] = DEFS.map(d => d.id);
 
 /** Text of a registered claim, or null when it does not apply to the current offer. */
-export function claim(id: ClaimId, offer: Offer = OFFER): string | null {
+export function claim(
+  id: ClaimId,
+  offer: Offer = OFFER,
+  tax: TaxMode = 'off'
+): string | null {
   const def = BY_ID.get(id);
   if (!def) throw new Error(`Unregistered offer claim: ${id}`);
-  return def.appliesTo(offer) ? def.render(offer) : null;
+  return def.appliesTo(offer, tax) ? def.render(offer, tax) : null;
 }
 
 /** Like `claim` but throws when the claim does not apply. For surfaces that cannot omit it. */
@@ -222,10 +236,11 @@ export function closerLine(
 
 /** All applicable claims as `{id, text}`; the surface of truth for the live check and the LLM guard. */
 export function allClaims(
-  offer: Offer = OFFER
+  offer: Offer = OFFER,
+  tax: TaxMode = 'off'
 ): readonly { readonly id: ClaimId; readonly text: string }[] {
   return DEFS.flatMap(d =>
-    d.appliesTo(offer) ? [{ id: d.id, text: d.render(offer) }] : []
+    d.appliesTo(offer, tax) ? [{ id: d.id, text: d.render(offer, tax) }] : []
   );
 }
 

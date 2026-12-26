@@ -1,5 +1,6 @@
 import type Stripe from 'stripe';
 import { captureCriticalError } from '@/lib/error-tracking';
+import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { getHandler, type WebhookContext } from '@/lib/stripe/webhooks';
 import { logger } from '@/lib/utils/logger';
 
@@ -13,6 +14,26 @@ export async function processStripeWebhookEvent(
   event: Stripe.Event,
   stripeCreatedAt: Date
 ): Promise<void> {
+  const object = event.data.object;
+  if (
+    object.object === 'invoice' ||
+    (object.object === 'checkout.session' && object.mode === 'subscription')
+  ) {
+    const tax = object.automatic_tax;
+    if (
+      tax?.status === 'failed' ||
+      tax?.status === 'requires_location_inputs' ||
+      (tax && 'disabled_reason' in tax && tax.disabled_reason)
+    ) {
+      captureRevenueSpineFailure({
+        stage: 'webhook',
+        severity: 'blocked',
+        error: new Error(
+          `Stripe automatic tax incomplete: ${tax.status} (${event.id})`
+        ),
+      });
+    }
+  }
   const handler = getHandler(event.type);
 
   if (!handler) {

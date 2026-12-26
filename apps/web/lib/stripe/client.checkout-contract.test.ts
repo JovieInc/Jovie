@@ -1,13 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ retrieve: vi.fn(), create: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  mode: 'off',
+  retrieve: vi.fn(),
+  create: vi.fn(),
+}));
 vi.mock('@/lib/db/cache', () => ({
   cacheQuery: vi.fn(),
   invalidateCache: vi.fn(),
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 vi.mock('@/lib/env-server', () => ({
-  env: { STRIPE_SECRET_KEY: 'sk_test_mock' },
+  env: {
+    get STRIPE_SALES_TAX() {
+      return mocks.mode;
+    },
+    STRIPE_SECRET_KEY: 'sk_test_mock',
+  },
 }));
 vi.mock('@/lib/env-public', () => ({
   publicEnv: { NEXT_PUBLIC_PROFILE_URL: 'https://example.test' },
@@ -35,6 +44,7 @@ const args = {
   cancelUrl: 'https://example.test/cancel',
 };
 beforeEach(() => {
+  mocks.mode = 'off';
   vi.clearAllMocks();
   mocks.retrieve.mockResolvedValue({
     id: 'price_visibility',
@@ -49,6 +59,63 @@ beforeEach(() => {
   mocks.create.mockResolvedValue({ id: 'cs_test' });
 });
 describe('checkout validates billable price before session creation', () => {
+  it('preserves every off-mode parameter', async () => {
+    await createCheckoutSession(args);
+    expect(mocks.create.mock.calls[0]).toMatchInlineSnapshot(`
+      [
+        {
+          "allow_promotion_codes": true,
+          "automatic_tax": {
+            "enabled": false,
+          },
+          "cancel_url": "https://example.test/cancel",
+          "customer": "cus_test",
+          "customer_update": {
+            "address": "auto",
+            "name": "auto",
+          },
+          "line_items": [
+            {
+              "price": "price_visibility",
+              "quantity": 1,
+            },
+          ],
+          "metadata": {
+            "clerk_user_id": "user_test",
+            "plan": "pro",
+          },
+          "mode": "subscription",
+          "subscription_data": {
+            "metadata": {
+              "clerk_user_id": "user_test",
+              "plan": "pro",
+            },
+          },
+          "success_url": "https://example.test/success",
+        },
+        undefined,
+      ]
+    `);
+  });
+  it.each([
+    ['added', 'exclusive', 'Plus sales tax where it applies.'],
+    ['included', 'inclusive', 'Sales tax included.'],
+  ])(
+    'collects billing address and preserves promotions for %s',
+    async (mode, behavior, message) => {
+      mocks.mode = mode;
+      const price = await mocks.retrieve();
+      mocks.retrieve.mockResolvedValue({ ...price, tax_behavior: behavior });
+      await createCheckoutSession(args);
+      expect(mocks.create.mock.calls[0][0]).toMatchObject({
+        automatic_tax: { enabled: true },
+        billing_address_collection: 'required',
+        customer_update: { address: 'auto', name: 'auto' },
+        allow_promotion_codes: true,
+        custom_text: { submit: { message } },
+      });
+    }
+  );
   it('creates the exact matched single-price subscription', async () => {
     await expect(createCheckoutSession(args)).resolves.toEqual({
       id: 'cs_test',

@@ -26,6 +26,7 @@ function proof() {
     customer: expected.customerId,
     subscription: 'sub_original',
     amount_total: 2000,
+    amount_subtotal: 2000,
     currency: 'usd',
     metadata: { clerk_user_id: expected.appUserId, run_id: expected.runId },
   };

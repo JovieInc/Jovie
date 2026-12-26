@@ -1,6 +1,6 @@
 import type Stripe from 'stripe';
-
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
+import { invoiceRevenue } from '@/lib/billing/invoice-amounts';
 import { markClaimVerificationsPaid } from '@/lib/claim/claim-verification.server';
 import { enqueuePaidWelcomeAfterEntitlement } from '@/lib/email/paid-welcome';
 import { captureCriticalError } from '@/lib/error-tracking';
@@ -80,7 +80,7 @@ export async function recordInvoicePaymentEffects(
     await recordCommission({
       referredUserId: appUserId,
       stripeInvoiceId: invoice.id,
-      paymentAmountCents: invoice.amount_paid,
+      paymentAmountCents: invoiceRevenue(invoice),
       currency: invoice.currency,
       periodStart: invoice.period_start
         ? new Date(invoice.period_start * 1000)

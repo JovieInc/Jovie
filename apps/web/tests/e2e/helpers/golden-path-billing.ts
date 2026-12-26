@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { type Browser, expect, type Page } from '@playwright/test';
 import type Stripe from 'stripe';
+import { invoiceRevenue } from '@/lib/billing/invoice-amounts';
 import { prepareBetterAuthEmailOtp } from '../../helpers/auth';
 import {
   endPublishedTrial,
@@ -499,7 +500,7 @@ export async function completeGoldenPathBillingJourney({
       .poll(() => readCommission(invoiceId), { timeout: 30_000 })
       .toMatchObject({
         stripeInvoiceId: invoiceId,
-        amountCents: Math.round((paidInvoice.amount_paid * 5000) / 10000),
+        amountCents: Math.round((invoiceRevenue(paidInvoice) * 5000) / 10000),
         currency: paidInvoice.currency,
         status: 'pending',
       });

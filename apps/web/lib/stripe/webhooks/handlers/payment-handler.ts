@@ -1,6 +1,7 @@
 /** Stripe invoice.payment_succeeded / invoice.payment_failed webhook handler. */
 
 import type Stripe from 'stripe';
+import { invoiceRevenue } from '@/lib/billing/invoice-amounts';
 
 import {
   captureCriticalError,
@@ -180,7 +181,10 @@ export class PaymentHandler extends BaseSubscriptionHandler {
         paymentFacts: {
           logicalOrderId: invoice.id,
           invoiceId: invoice.id,
-          grossAmountCents: invoice.amount_paid,
+          grossAmountCents: invoiceRevenue(invoice),
+          ...(invoice.automatic_tax?.enabled
+            ? { amountPaid: invoice.amount_paid }
+            : {}),
           currency: invoice.currency,
           attemptCount: invoice.attempt_count ?? 0,
         },

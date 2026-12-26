@@ -52,6 +52,27 @@ describe('refundFirstMonthAndCancel', () => {
     mocks.cancelSubscription.mockResolvedValue({ status: 'canceled' });
   });
 
+  it('returns the entire tax-inclusive payment for a rejected claim', async () => {
+    mocks.listInvoices.mockResolvedValueOnce({
+      data: [
+        {
+          id: 'in_tax',
+          created: 100,
+          amount_paid: 2190,
+          total_excluding_tax: 2000,
+        },
+      ],
+    });
+    mocks.createRefund.mockResolvedValueOnce({ id: 're_tax', amount: 2190 });
+    await refundFirstMonthAndCancel({
+      subscriptionId: 'sub_1',
+      idempotencyKey: KEY,
+    });
+    expect(mocks.createRefund).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 2190 }),
+      { idempotencyKey: KEY }
+    );
+  });
   it('refunds the first paid invoice with an idempotency key, then cancels', async () => {
     await expect(
       refundFirstMonthAndCancel({

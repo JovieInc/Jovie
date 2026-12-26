@@ -46,6 +46,7 @@ const UpgradeProfilePreview = dynamic(
 );
 
 interface OnboardingCheckoutClientProps {
+  readonly taxNotice?: string | null;
   readonly plan: PlanIntentTier;
   readonly profileId: string | null;
   readonly monthlyPriceId: string;
@@ -108,6 +109,7 @@ function BillingIntervalSelector({
 }
 
 export function OnboardingCheckoutClient({
+  taxNotice,
   plan,
   profileId,
   monthlyPriceId,
@@ -341,7 +343,7 @@ export function OnboardingCheckoutClient({
           className='mt-3 text-xs text-tertiary-token'
           data-testid='onboarding-checkout-terms'
         >
-          {terms}
+          {[terms, taxNotice].filter(Boolean).join(' ')}
         </p>
       ) : null}
       <p className='mt-1 text-xs tabular-nums text-tertiary-token'>

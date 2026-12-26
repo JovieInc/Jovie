@@ -193,6 +193,7 @@ export const ServerEnvSchema = z.object({
   TELEGRAM_WEBHOOK_SECRET: z.string().optional(),
 
   // Stripe server-side configuration
+  STRIPE_SALES_TAX: z.enum(['off', 'added', 'included']).catch('off'),
   STRIPE_SECRET_KEY: z.string().optional(),
   REVENUECAT_LYB_SECRET_API_KEY: z.string().optional(),
   // Fleet audit trail read side (workers/observability-ingest, jovie-fleet-audit worker).
@@ -610,6 +611,7 @@ export const ENV_KEYS = [
   'OVIE_SUMMER_EVE_PROTECTION_BYPASS_SECRET',
   'TELEGRAM_BOT_TOKEN',
   'TELEGRAM_WEBHOOK_SECRET',
+  'STRIPE_SALES_TAX',
   'STRIPE_SECRET_KEY',
   'REVENUECAT_LYB_SECRET_API_KEY',
   'FLEET_AUDIT_READ_TOKEN',

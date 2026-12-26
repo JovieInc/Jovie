@@ -1,3 +1,4 @@
+import { assertTaxBehavior } from '@/lib/billing/sales-tax';
 import 'server-only';
 import type Stripe from 'stripe';
 import type { LockedCheckoutExpectation } from '@/lib/billing/price-lock-checkout';
@@ -23,7 +24,8 @@ export async function assertCheckoutPriceContract(
   priceId: string,
   retrievePrice: (id: string) => Promise<Stripe.Price>,
   /** A price lock's snapshot; Stripe must agree even if the price is retired. */
-  locked?: LockedCheckoutExpectation
+  locked?: LockedCheckoutExpectation,
+  client?: Stripe
 ): Promise<void> {
   const expected = locked
     ? {
@@ -49,4 +51,5 @@ export async function assertCheckoutPriceContract(
   ) {
     throw new Error('Billing price does not match the published offer');
   }
+  await assertTaxBehavior(actual, client);
 }

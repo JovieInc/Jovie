@@ -13,6 +13,7 @@ interface PaidOrderRow extends Record<string, unknown> {
   logical_order_id: string;
   user_id: string;
   gross_amount_cents: number;
+  paid_cents: number | null;
   currency: string;
   paid_at: string;
   acquisition_id: string | null;
@@ -44,6 +45,7 @@ export async function getPaidAcquisitionEvidence(
         metadata->>'logicalOrderId' AS logical_order_id,
         user_id,
         (metadata->>'grossAmountCents')::integer AS gross_amount_cents,
+        (metadata->>'amountPaid')::integer AS paid_cents,
         metadata->>'currency' AS currency,
         created_at AS paid_at,
         NULLIF(metadata->>'acquisitionId', '') AS acquisition_id
@@ -74,6 +76,13 @@ export async function getPaidAcquisitionEvidence(
     WHERE captured_at <= ${asOf}
   `);
 
+  // Refund/dispute facts are cash (including tax). Allocate the same
+  // pre-tax share as the payment. Older rows contain only gross revenue.
+  function revenueReversed(row: PaidOrderRow, cash: number) {
+    return row.paid_cents
+      ? Math.round((cash * row.gross_amount_cents) / row.paid_cents)
+      : Number(cash);
+  }
   const orders: PaidOrderFact[] = paidRows.rows.map(row => ({
     logicalOrderId: row.logical_order_id,
     userId: row.user_id,
@@ -81,8 +90,8 @@ export async function getPaidAcquisitionEvidence(
     currency: row.currency,
     paidAt: new Date(row.paid_at).toISOString(),
     ...(row.acquisition_id ? { acquisitionId: row.acquisition_id } : {}),
-    refundedAmountCents: Number(row.refunded_amount_cents),
-    disputedAmountCents: Number(row.disputed_amount_cents),
+    refundedAmountCents: revenueReversed(row, row.refunded_amount_cents),
+    disputedAmountCents: revenueReversed(row, row.disputed_amount_cents),
   }));
   const acquisitions: AcquisitionFact[] = acquisitionRows.rows.map(row => ({
     acquisitionId: row.acquisition_id,

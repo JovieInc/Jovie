@@ -50,6 +50,8 @@ export interface LiveCheckoutSession {
   readonly status: string | null;
   readonly payment_status: string;
   readonly amount_subtotal: number | null;
+  readonly automatic_tax?: { enabled: boolean; status?: string | null };
+  readonly billing_address_collection?: string | null;
   readonly currency: string | null;
   readonly subscription?: unknown;
   readonly metadata?: Record<string, string> | null;
@@ -221,6 +223,13 @@ export function liveSessionProblems(
         `recurrence is ${price?.recurring?.interval_count ?? '?'} ${price?.recurring?.interval ?? 'none'}, not ${PRO.intervalCount} ${PRO.interval}`
       );
   }
+  // An open unpaid session can still be waiting for location inputs.
+  if (
+    session.automatic_tax?.enabled &&
+    (session.billing_address_collection !== 'required' ||
+      session.automatic_tax.status === 'failed')
+  )
+    problems.push('automatic tax lacks a required billing address or failed');
   if (session.amount_subtotal !== amountCents)
     problems.push(
       `subtotal ${session.amount_subtotal ?? 'missing'} is not ${amountCents}`

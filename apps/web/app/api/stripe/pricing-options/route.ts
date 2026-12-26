@@ -21,8 +21,11 @@ export async function GET() {
 
     await Promise.all(
       options.map(option =>
-        assertCheckoutPriceContract(option.priceId, id =>
-          stripe.prices.retrieve(id)
+        assertCheckoutPriceContract(
+          option.priceId,
+          id => stripe.prices.retrieve(id),
+          undefined,
+          stripe
         )
       )
     );

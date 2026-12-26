@@ -110,7 +110,7 @@ test.describe('Self-serve artist profile checkout', () => {
 
     const session = await stripeClient.checkout.sessions.retrieve(sessionId);
     expect(session.livemode).toBe(false);
-    expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
+    expect(session.amount_subtotal).toBe(PRO_AMOUNT_CENTS);
     expect(session.currency).toBe('usd');
     expect(session.success_url).toContain('/billing/success?session_id=');
     expect(session.cancel_url).toMatch(/\/claim\?state=checkout_canceled$/);
@@ -348,7 +348,7 @@ test.describe('Claim checkout dogfood', () => {
       });
       const session = await stripeClient.checkout.sessions.retrieve(sessionId);
       expect(session.livemode).toBe(false);
-      expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
+      expect(session.amount_subtotal).toBe(PRO_AMOUNT_CENTS);
       const appUserId = session.metadata?.clerk_user_id ?? '';
       // The hosted session is never completed by automation; expire it so the
       // next run gets a fresh one.

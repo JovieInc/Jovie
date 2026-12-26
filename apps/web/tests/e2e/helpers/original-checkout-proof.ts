@@ -127,7 +127,7 @@ export function assertOriginalCheckoutProof(
     session.metadata?.run_id !== expected.runId ||
     id(session.customer) !== expected.customerId ||
     session.currency !== 'usd' ||
-    session.amount_total !== PRO_AMOUNT_CENTS
+    session.amount_subtotal !== PRO_AMOUNT_CENTS
   ) {
     throw new Error(
       'Original Checkout has different actor, run, customer or amount'
@@ -170,6 +170,10 @@ export function assertOriginalCheckoutProof(
     invoice.livemode !== false ||
     invoice.status !== 'paid' ||
     id(invoice.customer) !== expected.customerId ||
+    (session.automatic_tax?.enabled &&
+      (invoice.automatic_tax?.status !== 'complete' ||
+        !invoice.customer_address?.country ||
+        !subscription.automatic_tax.enabled)) ||
     invoice.amount_paid !== session.amount_total ||
     invoice.currency !== session.currency
   ) {

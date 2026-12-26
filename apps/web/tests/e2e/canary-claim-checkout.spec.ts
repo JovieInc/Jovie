@@ -278,7 +278,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
 
       const session = await stripeClient.checkout.sessions.retrieve(sessionId);
       expect(session.livemode).toBe(false);
-      expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
+      expect(session.amount_subtotal).toBe(PRO_AMOUNT_CENTS);
       expect(session.currency).toBe('usd');
 
       const appUserId = session.metadata?.clerk_user_id ?? '';
