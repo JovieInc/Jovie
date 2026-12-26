@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { setupMenuInteractions } from '@/tests/utils/menu-interactions';
 import {
   AgentRoomComposer,
   type AgentRoomComposerState,
@@ -17,6 +18,7 @@ const sent = async (): Promise<AgentRoomComposerState> => ({
   message: 'Posted in JOV-12296.',
 });
 
+setupMenuInteractions();
 describe('AgentRoomComposer certificate', () => {
   it('keeps typed text and focus across a parent re-render and Escape', async () => {
     const user = userEvent.setup();
@@ -47,10 +49,8 @@ describe('AgentRoomComposer certificate', () => {
       <AgentRoomComposer agents={AGENTS} action={action} />
     );
 
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: /^To/ }),
-      'chloe'
-    );
+    await user.click(screen.getByRole('combobox', { name: /^To/ }));
+    await user.click(screen.getByRole('option', { name: 'Chloe' }));
     await user.type(screen.getByLabelText('Message'), 'status?');
     await user.click(screen.getByRole('button', { name: 'Send' }));
 
@@ -71,9 +71,10 @@ describe('AgentRoomComposer certificate', () => {
       <AgentRoomComposer agents={[]} action={sent} />
     );
 
-    expect(
-      screen.getAllByRole('option').map(option => option.textContent)
-    ).toEqual(['Choose an agent']);
+    expect(screen.getByRole('combobox', { name: /^To/ })).toHaveTextContent(
+      'Choose an agent'
+    );
+    expect(screen.queryByRole('option')).toBeNull();
     await expectNoA11yViolations(container);
   });
 
@@ -89,10 +90,8 @@ describe('AgentRoomComposer certificate', () => {
       />
     );
 
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: /^To/ }),
-      'summer'
-    );
+    await user.click(screen.getByRole('combobox', { name: /^To/ }));
+    await user.click(screen.getByRole('option', { name: 'Summer' }));
     await user.type(screen.getByLabelText('Message'), 'status?');
     await user.click(screen.getByRole('button', { name: 'Send' }));
 
@@ -121,6 +120,9 @@ describe('AgentRoomComposer certificate', () => {
       </div>
     );
 
+    await userEvent
+      .setup()
+      .click(screen.getByRole('combobox', { name: /^To/ }));
     expect(screen.getByRole('option', { name: 'ليلى' })).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

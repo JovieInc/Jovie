@@ -131,14 +131,22 @@ describe('saved waitlist review and claim recovery', () => {
       );
       const draft = await screen.findByRole('textbox', { name: 'Message' });
       await userEvent.type(draft, 'An unsent message');
-      if (failure === 'server')
-        mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 503 }));
-      else
-        mocks.fetch.mockRejectedValueOnce(
-          failure === 'timeout'
-            ? new DOMException('Timed out', 'AbortError')
-            : new TypeError('offline')
-        );
+      for (
+        let attempt = 0;
+        attempt < (failure === 'timeout' ? 1 : 2);
+        attempt++
+      ) {
+        if (failure === 'server')
+          mocks.fetch.mockResolvedValueOnce(
+            new Response(null, { status: 503 })
+          );
+        else
+          mocks.fetch.mockRejectedValueOnce(
+            failure === 'timeout'
+              ? new DOMException('Timed out', 'AbortError')
+              : new TypeError('offline')
+          );
+      }
       Object.assign(mocks.auth, { isSignedIn: true, userId: 'account-a' });
       view.rerender(<OnboardingSessionBoundary sessionLabel='frozen-link' />);
 

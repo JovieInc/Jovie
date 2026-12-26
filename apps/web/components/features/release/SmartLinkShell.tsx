@@ -36,9 +36,7 @@ import { cn } from '@/lib/utils';
 import './SmartLinkShell.surface.css';
 
 /** Shared menu item styling for smart link and profile drawers */
-export const SMART_LINK_MENU_ITEM_CLASS =
-  'flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-[470] text-on-media/88 transition-colors duration-subtle active:bg-on-media/[0.06]';
-export const SMART_LINK_MENU_ICON_CLASS = 'h-4 w-4 text-on-media/40';
+export const SMART_LINK_MENU_ICON_CLASS = 'size-5 text-secondary-token';
 // Title and artist render below clean square art, never over it ("no text on
 // text", docs/design-system/DETAILS.md). 24/32 title, 14/20 artist, 4px between.
 export const SMART_LINK_HERO_TITLE_CLASS =

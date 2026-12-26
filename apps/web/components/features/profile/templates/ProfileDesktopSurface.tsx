@@ -2,7 +2,7 @@
 
 import { Button, IconButton, PlainButton, Switch } from '@jovie/ui';
 import {
-  CalendarDays,
+  Calendar,
   ChevronLeft,
   ChevronRight,
   MapPin,
@@ -467,7 +467,7 @@ export function ProfileDesktopSurface({
   // otherwise the toggle is meaningless and confuses unsubscribed visitors.
   const artistEmailReady = readArtistEmailReadyFromSettings(artist.settings);
   const showArtistEmailRow = isSubscribed && artistEmailReady;
-  const PrimaryActionIcon = primaryAction.kind === 'tour' ? CalendarDays : Play;
+  const PrimaryActionIcon = primaryAction.kind === 'tour' ? Calendar : Play;
   let primaryActionElement: React.ReactNode;
   if (primaryAction.kind === 'subscribe') {
     primaryActionElement = canGetUpdates ? (
@@ -752,7 +752,7 @@ export function ProfileDesktopSurface({
     >
       <DesktopSurfaceCard title='Latest Release'>
         <div className='space-y-4'>
-          <div className='relative aspect-square overflow-hidden rounded-3xl border border-subtle'>
+          <div className='relative aspect-square overflow-hidden rounded-3xl'>
             <DesktopSurfaceImage
               src={latestVisibleRelease?.artworkUrl}
               alt={latestVisibleRelease?.title ?? artist.name}
@@ -806,7 +806,7 @@ export function ProfileDesktopSurface({
           testId='profile-primary-tab-releases'
         >
           <ReleasesView
-            releases={musicSurface.visibleReleases}
+            releases={releases}
             artistId={artist.id}
             artistHandle={artist.handle}
             artistName={artist.name}
@@ -975,7 +975,7 @@ export function ProfileDesktopSurface({
               {/* Back sits beside the menu, so the nav holds its place
                   between modes (the mode-history contract) and still starts
                   on the content edge. */}
-              {onBack && showBackChevron ? (
+              {onBack && showBackChevron && !drawerOpen ? (
                 <IconButton
                   onClick={onBack}
                   size='xl'

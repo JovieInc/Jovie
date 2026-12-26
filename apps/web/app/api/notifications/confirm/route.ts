@@ -54,6 +54,12 @@ function reply(
 }
 
 export async function POST(request: NextRequest) {
+  if (
+    ['purpose', 'sec-purpose'].some(header =>
+      request.headers.get(header)?.toLowerCase().includes('prefetch')
+    )
+  )
+    return reply('retry');
   const ip = getClientIP(request);
   const limit = await generalLimiter.limit(ip);
   if (!limit.success) return createRateLimitedResponse(limit);
@@ -105,17 +111,15 @@ export async function POST(request: NextRequest) {
     const budget = await emailOtpVerifyLimiter.limit(`${row.email}:${ip}`);
     if (!budget.success) return createRateLimitedResponse(budget);
 
+    const currentSubscription = and(
+      match,
+      eq(notificationSubscriptions.email, row.email),
+      eq(confirmationToken, row.key)
+    );
     const [updated] = await db
       .update(notificationSubscriptions)
       .set({ confirmedAt: new Date() })
-      .where(
-        and(
-          match,
-          eq(notificationSubscriptions.email, row.email),
-          eq(confirmationToken, row.key),
-          isNull(confirmedAt)
-        )
-      )
+      .where(and(currentSubscription, isNull(confirmedAt)))
       .returning({ id: subscriptionId });
     if (updated) {
       const ua = request.headers.get('user-agent') ?? '';
@@ -136,7 +140,7 @@ export async function POST(request: NextRequest) {
       const [current] = await db
         .select({ confirmedAt })
         .from(notificationSubscriptions)
-        .where(match)
+        .where(currentSubscription)
         .limit(1);
       if (!current?.confirmedAt) return reply('invalid');
     }

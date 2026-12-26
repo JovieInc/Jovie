@@ -933,6 +933,7 @@
   "scripts/certify-canonical-artist-site.test.ts",
   "scripts/check-screenshot-catalog.test.ts",
   "scripts/check-signup-readiness.test.ts",
+  "scripts/check-staging-admission.test.ts",
   "scripts/design-motion.test.ts",
   "scripts/dev-next-cache-guard.test.mjs",
   "scripts/dev-next-cache.test.mjs",

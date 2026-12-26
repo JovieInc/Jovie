@@ -12,6 +12,7 @@ import {
   isGatewayInsufficientFundsError,
 } from '@/lib/ai/gateway-errors';
 import {
+  CONTINUE_WITHOUT_SPOTIFY_COPY,
   ONBOARDING_WIDGET_EVENTS,
   type OnboardingWidgetEventType,
   parseWidgetEventFromMetadata,
@@ -31,6 +32,8 @@ import type {
   OnboardingProfileArtist,
   OnboardingProfileBuilderState,
 } from './onboardingProfileRailState';
+
+export { savePreview } from './onboardingProfileRailState';
 
 export const THINKING_PLACEHOLDER_ID = 'thinking-placeholder';
 
@@ -103,16 +106,27 @@ export function isNextStepPayload(
 export function endsInTerminalNextStep(
   messages: readonly UIMessage[]
 ): boolean {
+  return terminalNextStep(messages) !== null;
+}
+
+export function terminalNextStep(messages: readonly UIMessage[]) {
   for (const message of messages.toReversed()) {
     for (const part of getToolParts(message).toReversed()) {
       if (getToolName(part) !== 'proposeNextStep') continue;
       if (part.state !== 'output-available') continue;
       if (!isNextStepPayload(part.output)) continue;
       const kind = part.output.decision?.kind;
-      return kind === 'waitlist' || kind === 'instant_access';
+      return kind === 'waitlist' || kind === 'instant_access'
+        ? {
+            id: message.id,
+            flowId:
+              messages.find(turn => turn.role === 'user')?.id ?? message.id,
+            payload: part.output,
+          }
+        : null;
     }
   }
-  return false;
+  return null;
 }
 
 export function isCheckoutPayload(
@@ -385,10 +399,95 @@ export function rollbackFailedUserTurn(
     const message = messages[index];
     if (message.role !== 'user') continue;
     if (getMessageText(message).trim() === trimmedFailed) {
-      return messages.slice(0, index);
+      const draft = onboardingDraft(message);
+      return draft && !parseWidgetEventFromMetadata(message.metadata)?.handle
+        ? openArtistDraft(draft)
+        : messages.slice(0, index);
     }
     break;
   }
 
   return messages;
+}
+
+/** Only carry the local name/link draft, never a prior account's transcript. */
+export function onboardingDraft(message?: UIMessage): string {
+  if (message?.role !== 'user') return '';
+  const event = parseWidgetEventFromMetadata(message.metadata);
+  if (event) return event.scratchName ?? event.handle ?? '';
+  const text = getMessageText(message);
+  if (text.startsWith('Selected: ')) return text.slice('Selected: '.length, 70);
+  return /^https?:\/\/open\.spotify\.com\/artist\//i.test(text)
+    ? text.slice(0, 120)
+    : '';
+}
+
+export function restoreOnboardingStep(
+  messages: UIMessage[],
+  draft = ''
+): UIMessage[] {
+  const last = messages.at(-1);
+  // A reserved user turn can precede the server's confirmation by several
+  // seconds. Never turn it into an accepted artist or a saved address.
+  if (last?.role === 'user') {
+    const event = parseWidgetEventFromMetadata(last.metadata);
+    if (event?.onboardingEvent === ONBOARDING_WIDGET_EVENTS.HANDLE_CONFIRMED) {
+      const prior = messages.slice(0, -1);
+      // An address can be edited after the proposal. Seed that draft, then
+      // let the normal availability query check it again before Continue.
+      const proposal = prior.findLast(m =>
+        getToolParts(m).some(p => isHandleCheckOutput(p.output))
+      );
+      if (!proposal || !event.handle) return prior;
+      return prior.map(message =>
+        message !== proposal
+          ? message
+          : {
+              ...message,
+              parts: message.parts.map(part => {
+                if (
+                  !('output' in part) ||
+                  !('state' in part) ||
+                  part.state !== 'output-available' ||
+                  !isHandleCheckOutput(part.output) ||
+                  part.output.action !== 'check_handle'
+                )
+                  return part;
+                return {
+                  ...part,
+                  output: { ...part.output, handle: event.handle },
+                };
+              }),
+            }
+      );
+    }
+    draft = onboardingDraft(last) || draft;
+    if (
+      !draft &&
+      !event &&
+      !asRecord(last.metadata)?.spotifyArtistId &&
+      getMessageText(last) !== CONTINUE_WITHOUT_SPOTIFY_COPY
+    )
+      return messages;
+  } else if (messages.length) return messages;
+  return draft ? openArtistDraft(draft) : [];
+}
+
+// The existing open-picker view seeds the field without executing a tool.
+function openArtistDraft(query: string): UIMessage[] {
+  return [
+    {
+      id: 'restore-artist-draft',
+      role: 'assistant',
+      parts: [
+        {
+          type: 'tool-searchSpotifyArtist',
+          toolCallId: 'restore-artist-draft',
+          state: 'output-available',
+          input: { query },
+          output: { action: 'open_artist_picker', query },
+        },
+      ],
+    },
+  ];
 }

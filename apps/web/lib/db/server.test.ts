@@ -44,6 +44,8 @@ function makeProfile(overrides: Partial<CreatorProfile> = {}): CreatorProfile {
     appleMusicUrl: null,
     youtubeUrl: null,
     spotifyId: 'synthetic-artist',
+    spotifyReleaseSyncAttemptedAt: null,
+    spotifyReleaseSyncedAt: null,
     appleMusicId: null,
     youtubeMusicId: null,
     deezerId: null,

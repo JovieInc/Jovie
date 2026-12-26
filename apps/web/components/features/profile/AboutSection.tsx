@@ -204,7 +204,7 @@ export function AboutSection({
             return (
               <span
                 key={genre}
-                className='rounded-full border border-(--profile-status-pill-border) bg-(--profile-status-pill-bg) px-3 py-1 text-2xs font-caption capitalize text-(--profile-status-pill-fg)'
+                className='profile-genre rounded-full border border-(--profile-status-pill-border) bg-(--profile-status-pill-bg) px-3 py-1 text-2xs font-caption capitalize text-(--profile-status-pill-fg)'
               >
                 {genre}
               </span>

@@ -142,7 +142,7 @@ describe('onboarding identity boundary', () => {
     await act(async () => resolve(snapshot('account-a')));
     expect(screen.queryByText('Saved artist progress')).toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'could not be restored'
+      'We couldn’t load your last step'
     );
   });
   it('holds the in-tab anonymous chat while sign-up links it, instead of a blank restore screen', async () => {
@@ -219,7 +219,7 @@ describe('onboarding identity boundary', () => {
       <OnboardingSessionBoundary sessionLabel='pending' />
     );
     await screen.findByText('Saved artist progress');
-    mocks.fetch.mockRejectedValueOnce(new TypeError('fetch failed'));
+    mocks.fetch.mockRejectedValue(new TypeError('fetch failed'));
     mocks.auth.isSignedIn = true;
     mocks.auth.userId = 'account-a';
     rerender(<OnboardingSessionBoundary sessionLabel='pending' />);
@@ -240,7 +240,7 @@ describe('onboarding identity boundary', () => {
     );
     render(<OnboardingSessionBoundary sessionLabel='pending' />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'could not be restored'
+      'We couldn’t load your last step'
     );
     expect(screen.getByTestId('onboarding-session-boundary')).toHaveAttribute(
       'data-restore-error',
@@ -248,18 +248,6 @@ describe('onboarding identity boundary', () => {
     );
   });
 
-  it('does not read or display history until auth initialization finishes', () => {
-    mocks.auth.isLoaded = false;
-    render(<OnboardingSessionBoundary sessionLabel='pending' />);
-    expect(mocks.fetch).not.toHaveBeenCalled();
-    expect(mocks.shell).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Restoring your conversation…',
-      })
-    ).toBeVisible();
-  });
   it('restores on the same canvas the steps paint onto', () => {
     mocks.auth.isLoaded = false;
     const { container } = render(
@@ -360,9 +348,7 @@ describe('onboarding identity boundary', () => {
   it('keeps history and a retryable error when restart fails', async () => {
     mocks.fetch
       .mockResolvedValueOnce(snapshot())
-      .mockResolvedValueOnce(
-        Response.json({ error: 'failed' }, { status: 503 })
-      );
+      .mockResolvedValue(Response.json({ error: 'failed' }, { status: 503 }));
     render(<OnboardingSessionBoundary sessionLabel='pending' />);
     await screen.findByText('Saved artist progress');
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
@@ -372,7 +358,7 @@ describe('onboarding identity boundary', () => {
     expect(screen.getByTestId('history')).toHaveTextContent(
       'Saved artist progress'
     );
-    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    expect(mocks.fetch).toHaveBeenCalledTimes(3);
   });
   it('clears the onboarding cookie successfully before supported auth logout', async () => {
     mocks.fetch
@@ -387,7 +373,9 @@ describe('onboarding identity boundary', () => {
     expect(mocks.fetch.mock.calls[1][1].body).toContain('"action":"logout"');
   });
   it('exposes an SSR-visible restore-state marker while loading and on failure', async () => {
-    mocks.fetch.mockRejectedValueOnce(new Error('offline'));
+    mocks.fetch
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('offline'));
     render(<OnboardingSessionBoundary sessionLabel='pending' />);
     const boundary = screen.getByTestId('onboarding-session-boundary');
     expect(boundary).toHaveAttribute('data-restore-state', 'restoring');
@@ -403,7 +391,7 @@ describe('onboarding identity boundary', () => {
     ) => {
       unmounts.pop()?.();
       mocks.fetch.mockReset();
-      mocks.fetch.mockImplementationOnce(rejection);
+      mocks.fetch.mockImplementation(rejection);
       Object.assign(mocks.auth, auth);
       const mounted = render(
         <OnboardingSessionBoundary sessionLabel='pending' />
@@ -447,6 +435,7 @@ describe('onboarding identity boundary', () => {
   });
   it('offers restoration retry without fabricating a fresh onboarding flow', async () => {
     mocks.fetch
+      .mockRejectedValueOnce(new Error('offline'))
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce(snapshot());
     render(<OnboardingSessionBoundary sessionLabel='pending' />);

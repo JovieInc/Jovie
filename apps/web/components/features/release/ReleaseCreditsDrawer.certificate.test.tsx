@@ -62,7 +62,9 @@ describe('ReleaseCreditsDrawer certificate', () => {
     expect(heading).toHaveClass('text-on-media/50');
     expect(heading.className).not.toContain('uppercase');
     expect(screen.getByRole('link', { name: 'Ada Lovelace' })).toHaveClass(
-      'text-on-media/88'
+      'text-primary-token',
+      'profile-drawer-row',
+      'text-base'
     );
     await expectNoA11yViolations(baseElement);
   });

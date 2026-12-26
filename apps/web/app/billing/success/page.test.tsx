@@ -60,3 +60,45 @@ it('never blocks the confirmation on a failed preview', async () => {
   const page = await CheckoutSuccessPage();
   expect(page.props).toMatchObject({ preview: null, nextStep: null });
 });
+
+const signedOut = vi.hoisted(() => ({ retrieve: vi.fn(), limit: vi.fn() }));
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+vi.mock('@/lib/stripe/client', () => ({
+  stripe: { checkout: { sessions: { retrieve: signedOut.retrieve } } },
+}));
+vi.mock('@/lib/rate-limit', () => ({
+  apiLimiter: { limit: signedOut.limit },
+  getClientIP: () => '127.0.0.1',
+}));
+
+it('acknowledges only settled checkout on another browser and sends sign-in back to that receipt', async () => {
+  const { signedOutCheckout } = await import('./signed-out-checkout.server');
+  const id = 'cs_test_12345678901234567890';
+  const returnTo = '/billing/success?session_id=' + id;
+  signedOut.limit.mockResolvedValue({ success: true });
+  const session = {
+    mode: 'subscription',
+    status: 'complete',
+    metadata: { user_id: 'private-buyer' },
+  };
+  signedOut.retrieve
+    .mockResolvedValueOnce({ ...session, payment_status: 'paid' })
+    .mockResolvedValueOnce({ ...session, payment_status: 'unpaid' })
+    .mockRejectedValueOnce(new Error('offline'));
+  const result = await signedOutCheckout(returnTo);
+  expect(result.title).toBe('Payment received');
+  expect(result.primary.label).toBe('Sign In');
+  const link = new URL(result.primary.href, 'https://example.org');
+  expect(link.pathname).toBe('/signin');
+  expect(link.searchParams.get('redirect_url')).toBe(returnTo);
+  expect(link.searchParams.get('continue_checkout')).toBe('1');
+  expect(JSON.stringify(result)).not.toContain('private-buyer');
+  for (const target of [
+    returnTo,
+    returnTo,
+    '/billing/success?session_id=invalid',
+  ]) {
+    expect((await signedOutCheckout(target)).title).toBe('Check your payment');
+  }
+  expect(signedOut.retrieve).toHaveBeenCalledTimes(3);
+});

@@ -74,3 +74,46 @@ test.describe('compact control height', () => {
     expect(padding.right).toBe(`${CONTROL_PADDING_X_PX}px`);
   });
 });
+
+for (const width of [390, 1470]) {
+  test(`standard actions and header slots at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/iframe.html?id=${STORY_ID}&viewMode=story`);
+    const rows = page.locator('[data-control-fixture="standard"]');
+    await expect(rows).toHaveCount(4);
+    const slot = page.locator('[data-control-fixture="header-slot"]');
+    await expect(slot).toHaveCSS('height', '32px');
+    for (const group of [slot, ...(await rows.all())]) {
+      const header = group === slot;
+      const controls = group.getByRole('button');
+      await expect(controls).toHaveCount(header ? 1 : 2);
+      await controls.first().focus();
+      await expect(controls.first()).toBeFocused();
+      for (const control of await controls.all()) {
+        const geometry = await control.evaluate(button => {
+          const face = button.getBoundingClientRect();
+          const parent = button.parentElement!.getBoundingClientRect();
+          const label = button.lastElementChild!.getBoundingClientRect();
+          return {
+            height: face.height,
+            top: face.top - parent.top,
+            bottom: parent.bottom - face.bottom,
+            hit: getComputedStyle(button, '::before').height,
+            fits:
+              label.left >= face.left &&
+              label.right <= face.right &&
+              label.top >= face.top &&
+              label.bottom <= face.bottom,
+          };
+        });
+        expect(geometry).toEqual({
+          height: header ? 28 : 32,
+          top: header ? 2 : 4,
+          bottom: header ? 2 : 4,
+          hit: '44px',
+          fits: true,
+        });
+      }
+    }
+  });
+}

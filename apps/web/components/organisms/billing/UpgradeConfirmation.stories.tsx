@@ -61,6 +61,8 @@ export const LoadingStillConfirming: Story = {
 export const ErrorPaymentDeclined: Story = {
   args: {
     kind: 'recovery',
+    primary: null,
+    secondary: null,
     title: "Payment didn't go through",
     subtitle:
       'Nothing was charged. Your checkout is still open, so you can try again.',
@@ -72,9 +74,20 @@ export const ErrorPaymentDeclined: Story = {
 export const OfflineNotConfirmed: Story = {
   args: {
     kind: 'recovery',
-    title: 'Checkout not confirmed',
-    subtitle:
-      'This session is missing, expired, or still processing. Your plan has not changed.',
+    title: "We couldn't check your payment yet",
+    subtitle: 'Check again before you pay a second time',
+    primary: null,
+    secondary: { label: 'Open Jovie', href: '/app' },
+    onCheckAgain: fn(),
+  },
+};
+
+export const Activating: Story = {
+  args: {
+    kind: 'recovery',
+    title: 'Payment received',
+    subtitle: "We're turning your plan on. You can open Jovie now.",
+    primary: { label: 'Open Jovie', href: '/app' },
     onCheckAgain: fn(),
   },
 };
@@ -117,3 +130,12 @@ function RtlFrame(Story: () => ReactNode) {
 }
 
 export const Rtl: Story = { decorators: [RtlFrame] };
+
+export const SignedOutPayment: Story = {
+  args: {
+    kind: 'recovery',
+    title: 'Payment received',
+    subtitle: 'Sign in to open Jovie with the account you used at checkout.',
+    primary: { label: 'Sign In', href: '/signin' },
+  },
+};
