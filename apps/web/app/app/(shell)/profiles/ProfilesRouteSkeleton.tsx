@@ -81,7 +81,7 @@ export function ProfilesRouteSkeleton() {
       toolbar={
         <>
           <div className={styles.editorial}>
-            <span className='skeleton size-30 rounded-full' />
+            <span className={cn('skeleton rounded-full', styles.artistPhoto)} />
           </div>
           <PageToolbar
             start={

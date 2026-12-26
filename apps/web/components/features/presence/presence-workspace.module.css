@@ -49,6 +49,12 @@
   padding: 1.5rem 0.75rem 1rem;
   background: linear-gradient(to bottom, var(--color-surface-1), transparent);
 }
+.artistPhoto {
+  position: relative;
+  flex-shrink: 0;
+  width: 7.5rem;
+  height: 7.5rem;
+}
 .editorial h1 {
   font-size: 2.125rem;
 }

@@ -124,7 +124,7 @@ export function ProfileEditorial({
     <header className={styles.editorial}>
       <div className='flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-6'>
         {avatarUrl && failed !== avatarUrl ? (
-          <div className='relative size-30 shrink-0'>
+          <div className={styles.artistPhoto}>
             <Image
               src={avatarUrl}
               loading='eager'
@@ -132,7 +132,7 @@ export function ProfileEditorial({
               width={120}
               height={120}
               alt=''
-              className='size-30 shrink-0 rounded-full object-cover'
+              className='size-full rounded-full object-cover'
               onError={() => setFailed(avatarUrl)}
             />
             {artist?.is_verified ? (
