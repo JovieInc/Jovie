@@ -27,11 +27,7 @@ import { parseJsonBody } from '@/lib/http/parse-json';
 
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
-import {
-  MAX_REFERRAL_CODE_LENGTH,
-  MIN_REFERRAL_CODE_LENGTH,
-  REFERRAL_CODE_PATTERN,
-} from '@/lib/referrals/config';
+
 import { trackServerEvent } from '@/lib/server-analytics';
 import {
   afterCheckout,
@@ -47,6 +43,7 @@ import { checkoutCorrelationIdempotencyPart } from '@/lib/stripe/checkout-correl
 import {
   checkExistingPlanSubscription,
   getCheckoutErrorResponse,
+  normalizeReferralCode,
   portalResponse,
 } from '@/lib/stripe/checkout-helpers';
 import { checkoutReturnOrigin } from '@/lib/stripe/checkout-return-origin';
@@ -81,16 +78,6 @@ function jsonError(message: string, status: number) {
     { error: message },
     { status, headers: NO_STORE_HEADERS }
   );
-}
-
-function normalizeReferralCode(raw: unknown): string | undefined {
-  if (typeof raw !== 'string') return undefined;
-  const trimmed = raw.trim();
-  const isValid =
-    trimmed.length >= MIN_REFERRAL_CODE_LENGTH &&
-    trimmed.length <= MAX_REFERRAL_CODE_LENGTH &&
-    REFERRAL_CODE_PATTERN.test(trimmed);
-  return isValid ? trimmed.toLowerCase() : undefined;
 }
 
 async function validatePriceId(
@@ -176,6 +163,7 @@ async function handleCheckoutError(error: unknown): Promise<NextResponse> {
     error instanceof Error &&
     error.message
   ) {
+    console.error('[claim-dogfood] checkout session creation failed:', error);
     return jsonError(
       `Failed to create checkout session: ${error.message}`,
       500
@@ -310,6 +298,13 @@ export async function POST(request: NextRequest) {
     if (envelope?.agentIntent && resolvedPlan !== 'pro') {
       return jsonError('Invalid price for the selected offer', 400);
     }
+    logger.info('Creating checkout session for:', {
+      userId,
+      priceId: chargedPriceId,
+      plan: resolvedPlan,
+      description: priceDetails?.description,
+    });
+
     const customerId = await withStripeRetry(
       'ensureStripeCustomer',
       async () => {
@@ -405,7 +400,9 @@ export async function POST(request: NextRequest) {
         )
       );
       const [subscriptionCheck, claimDetour, open] = await Promise.all([
-        checkSubscription(),
+        selectedPlan
+          ? checkSubscription()
+          : { alreadySubscribed: false as const },
         checkoutClaimDetour({
           appUserId: userId,
           termsShown: parsedBody.data.proofTermsShown === true,

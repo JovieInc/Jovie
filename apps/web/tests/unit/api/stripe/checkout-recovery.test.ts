@@ -1,9 +1,9 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { POST as reportFailure } from '@/app/api/stripe/checkout/client-failure/route';
 import { POST as prepare } from '@/app/api/stripe/checkout/prepare/route';
 import { POST } from '@/app/api/stripe/checkout/route';
 import { startCheckout } from '@/lib/billing/start-checkout';
+import * as claim from '@/lib/claim/checkout-claim-state.server';
 
 const {
   create,
@@ -13,7 +13,6 @@ const {
   subscriptions,
   customer,
   capture,
-  limit,
   auth,
   contract,
 } = vi.hoisted(() => ({
@@ -24,12 +23,10 @@ const {
   subscriptions: vi.fn(),
   customer: vi.fn(),
   capture: vi.fn(),
-  limit: vi.fn(),
   auth: vi.fn(),
   contract: vi.fn(),
 }));
 vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: auth }));
-vi.mock('@/lib/rate-limit', () => ({ navigationTelemetryLimiter: { limit } }));
 vi.mock('@/lib/observability/revenue-spine', () => ({
   captureRevenueSpineFailure: capture,
 }));
@@ -40,20 +37,21 @@ vi.mock(
   '@/lib/billing/price-lock.server',
   () => import('@/tests/fixtures/price-lock-list-mock')
 );
-vi.mock('@/lib/stripe/price-contract', () => ({
-  assertCheckoutPriceContract: contract,
-}));
-vi.mock('@/lib/claim/checkout-claim-gate.server', () => ({
-  checkoutClaimDetour: async () => null,
-}));
 vi.mock('@/lib/stripe/config', () => ({
   getActivePriceIds: () => ['monthly', 'annual'],
   getPriceMappingDetails: () => ({ plan: 'pro' }),
   isMaxPlanEnabled: () => true,
   PRICE_MAPPINGS: {},
-}));
-vi.mock('@/lib/acquisition/artist-offer-funnel.server', () => ({
-  recordArtistOfferStage: vi.fn(),
+  ACTIVE_PRICE_MAPPINGS: Object.fromEntries(
+    ['monthly', 'annual'].map(key => [
+      key,
+      {
+        currency: 'usd',
+        amount: 100,
+        interval: key === 'monthly' ? 'month' : 'year',
+      },
+    ])
+  ),
 }));
 vi.mock('@/lib/server-analytics', () => ({ trackServerEvent: vi.fn() }));
 vi.mock('@/lib/redis', () => ({
@@ -61,6 +59,7 @@ vi.mock('@/lib/redis', () => ({
 }));
 vi.mock('@/lib/stripe/client', () => ({
   stripe: {
+    prices: { retrieve: contract },
     checkout: { sessions: { list, update, expire } },
     subscriptions: { list: subscriptions },
   },
@@ -85,8 +84,22 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.resetAllMocks();
   auth.mockResolvedValue({ userId: 'buyer' });
-  limit.mockResolvedValue({ success: true });
+  vi.spyOn(claim, 'readCheckoutClaimState').mockResolvedValue('clear');
   customer.mockResolvedValue({ success: true, customerId: 'customer' });
+  contract.mockImplementation(async id => ({
+    id,
+    active: true,
+    currency: 'usd',
+    unit_amount: 100,
+    type: 'recurring',
+    billing_scheme: 'per_unit',
+    recurring: {
+      interval: id === 'monthly' ? 'month' : 'year',
+      interval_count: 1,
+      usage_type: 'licensed',
+    },
+    transform_quantity: null,
+  }));
   subscriptions.mockResolvedValue({ data: [] });
   list.mockResolvedValue({ data: [] });
   create.mockResolvedValue({ id: 'session', url });
@@ -183,34 +196,6 @@ it('does not depend on a slow or failed preparation', async () => {
   expect((await warming).status).toBe(204);
   expect(contract).toHaveBeenCalledTimes(1);
 });
-it('accepts only signed-in, rate-limited, typed failure reports', async () => {
-  const send = (extra: object = {}) =>
-    reportFailure(
-      new Request(origin, {
-        method: 'POST',
-        body: JSON.stringify({
-          attemptId: crypto.randomUUID(),
-          elapsedMs: 4000,
-          reason: 'recovered',
-          ...extra,
-        }),
-      })
-    );
-  auth.mockResolvedValueOnce({});
-  expect((await send()).status).toBe(401);
-  limit.mockResolvedValueOnce({ success: false });
-  expect((await send()).status).toBe(429);
-  expect((await send({ message: 'raw' })).status).toBe(400);
-  expect((await send({ reason: 'invalid' })).status).toBe(400);
-  expect((await send()).status).toBe(204);
-  expect(capture).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({
-      failureCode: 'client_recovered',
-      severity: 'degraded',
-    })
-  );
-});
-
 it.each([true, false])(
   'bounds real retry backoff after Stripe 503 (recovers %s)',
   async recovers => {

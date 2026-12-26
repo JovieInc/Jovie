@@ -7,6 +7,11 @@
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { publicEnv } from '@/lib/env-public';
+import {
+  MAX_REFERRAL_CODE_LENGTH,
+  MIN_REFERRAL_CODE_LENGTH,
+  REFERRAL_CODE_PATTERN,
+} from '@/lib/referrals/config';
 import type { CheckoutOptions } from './checkout-sessions';
 import { createBillingPortalSession, stripe } from './client';
 import { PRICE_MAPPINGS } from './config';
@@ -149,4 +154,14 @@ export function portalResponse(subscriptionCheck: AlreadySubscribedResult) {
     },
     { headers: { 'Cache-Control': 'no-store' } }
   );
+}
+
+export function normalizeReferralCode(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  const isValid =
+    trimmed.length >= MIN_REFERRAL_CODE_LENGTH &&
+    trimmed.length <= MAX_REFERRAL_CODE_LENGTH &&
+    REFERRAL_CODE_PATTERN.test(trimmed);
+  return isValid ? trimmed.toLowerCase() : undefined;
 }
