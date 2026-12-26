@@ -23,7 +23,6 @@ const commonProps = {
   heroImageUrl: null,
   heroImageError: false,
   shouldRenderHeading: true,
-  profileAccentStyle: {},
   compactSurface: <div data-testid='compact-content'>Compact</div>,
   desktopSurface: <div data-testid='desktop-content'>Desktop</div>,
 };

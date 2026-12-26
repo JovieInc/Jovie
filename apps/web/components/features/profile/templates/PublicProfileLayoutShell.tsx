@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ProfileClaimFooter } from '@/features/profile/ProfileClaimFooter';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +29,6 @@ interface PublicProfileLayoutShellProps {
    *  (JOV-6434). */
   readonly desktopSurfaceReady?: boolean;
   readonly shouldRenderHeading: boolean;
-  readonly profileAccentStyle: CSSProperties;
   readonly compactSurface: ReactNode;
   /** Wide desktop surface. `null` keeps every width on
    *  the compact surface, centered in a phone-width column at desktop widths
@@ -59,7 +58,6 @@ export function PublicProfileLayoutShell({
   isDesktopLayout,
   desktopSurfaceReady = false,
   shouldRenderHeading,
-  profileAccentStyle,
   compactSurface,
   desktopSurface,
   desktopBanner,
@@ -71,10 +69,6 @@ export function PublicProfileLayoutShell({
   embedded = false,
   showPreviewLabel = true,
 }: Readonly<PublicProfileLayoutShellProps>) {
-  // The background blur stage is 84px blurred and 28% opaque — a CSS radial
-  // gradient using the artist accent color is visually identical and eliminates
-  // a redundant full-res image fetch (JOV-2263). The heroImageUrl / heroImageError
-  // props are retained in the interface for API compatibility with callers.
   const hasAmbientBg = Boolean(heroImageUrl && !heroImageError);
   // The CSS desktop hand-off at 1180px is scoped to this class, so a build
   // without the desktop surface never hides the compact surface.
@@ -86,7 +80,6 @@ export function PublicProfileLayoutShell({
         embedded && 'profile-viewport--embedded',
         hasDesktopSurface && 'profile-viewport--desktop-surface'
       )}
-      style={profileAccentStyle}
       data-testid='public-profile-layout-shell'
       data-layout={isDesktopLayout ? 'desktop' : 'compact'}
       data-desktop-ready={desktopSurfaceReady ? 'true' : undefined}
@@ -104,7 +97,6 @@ export function PublicProfileLayoutShell({
           />
         </div>
         <div className='absolute inset-0 bg-(image:--profile-stage-scrim)' />
-        {/* JOV-14241: one thin cover-lit accent line (art direction: one glow, one accent). */}
         <div
           className='profile-cover-accent-line pointer-events-none absolute left-1/2 h-px w-28 -translate-x-1/2 bg-(--profile-cover-accent-line)'
           data-testid='profile-cover-accent-line'

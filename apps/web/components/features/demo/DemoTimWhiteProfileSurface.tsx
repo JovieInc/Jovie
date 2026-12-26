@@ -36,10 +36,6 @@ import {
 import { ProfileCompactSurface } from '@/features/profile/templates/ProfileCompactSurface';
 import type { UserLocation } from '@/hooks/useUserLocation';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
-import {
-  buildProfileAccentCssVars,
-  readProfileAccentTheme,
-} from '@/lib/profile/profile-theme';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { DemoClientProviders } from './DemoClientProviders';
 import { getIvoProfileFixture } from './demo-ivo-profile-fixture';
@@ -586,9 +582,6 @@ function DrawerPhonePreview({
   stateId,
 }: Readonly<{ stateId: 'more-menu' | 'share' }>) {
   const state = HOMEPAGE_PROFILE_SHOWCASE_STATES[stateId];
-  const profileAccentStyle = buildProfileAccentCssVars(
-    readProfileAccentTheme(HOMEPAGE_PROFILE_PREVIEW_ARTIST.theme)
-  );
 
   return (
     <DemoClientProviders>
@@ -599,10 +592,7 @@ function DrawerPhonePreview({
       >
         <div className='flex items-center justify-center'>
           <HomePhoneFrame className='homepage-showcase-phone-frame [--homepage-phone-frame-width:24rem]'>
-            <div
-              className='homepage-showcase-surface relative h-full w-full bg-black/96'
-              style={profileAccentStyle}
-            >
+            <div className='homepage-showcase-surface relative h-full w-full bg-black/96'>
               <ProfileCompactSurface
                 dataTestId='homepage-profile-preview'
                 renderMode='interactive'
