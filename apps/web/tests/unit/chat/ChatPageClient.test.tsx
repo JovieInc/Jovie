@@ -482,31 +482,18 @@ describe('ChatPageClient', () => {
     expect(mockSetHeaderBadge).toHaveBeenCalledWith(null);
   });
 
-  it('registers header actions on mount', () => {
-    renderChatPage('conv-123');
-
-    const headerActions = mockSetHeaderActions.mock.calls.at(-1)?.[0];
-
-    expect(headerActions).not.toBeNull();
-    expect(headerActions).toEqual(
-      expect.objectContaining({
-        type: expect.anything(),
-      })
-    );
-  });
-
-  it('offers New chat without a history trigger', () => {
-    renderChatPage();
-
-    const headerActions = mockSetHeaderActions.mock.calls.at(-1)?.[0];
-    fastRender(headerActions);
-    expect(
-      screen.getByRole('button', { name: 'New chat' })
-    ).not.toHaveAttribute('aria-haspopup');
-    expect(screen.queryByTestId('chat-history-trigger')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
-    expect(mockRouter.push).toHaveBeenCalledWith(APP_ROUTES.CHAT);
-  });
+  it.each([undefined, 'conv-123'])(
+    'offers New chat without a history trigger for %s',
+    conversationId => {
+      renderChatPage(conversationId);
+      fastRender(mockSetHeaderActions.mock.lastCall?.[0]);
+      const action = screen.getByRole('button', { name: 'New chat' });
+      expect(action).not.toHaveAttribute('aria-haspopup');
+      expect(screen.queryByTestId('chat-history-trigger')).toBeNull();
+      fireEvent.click(action);
+      expect(mockRouter.push).toHaveBeenCalledWith(APP_ROUTES.CHAT);
+    }
+  );
 
   it('shows the profile when opened after moving from Work to Chat with cached links', () => {
     const { rerender } = fastRender(workOrChat('app-shell'));

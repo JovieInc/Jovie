@@ -167,8 +167,7 @@ it('opens the first match with Enter and leaves a blank filter with Escape', asy
   const filter = screen.getByRole('searchbox');
   await user.type(filter, 'tour');
   const link = screen.getByRole('link', { name: 'Tour' });
-  const activate = vi.fn((event: Event) => event.preventDefault());
-  link.addEventListener('click', activate);
+  const activate = vi.spyOn(link, 'click').mockImplementation(() => undefined);
   await user.keyboard('{Enter}');
   expect(activate).toHaveBeenCalledOnce();
   await user.keyboard('{Escape}{Escape}');
