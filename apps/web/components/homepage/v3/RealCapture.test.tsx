@@ -35,7 +35,9 @@ describe('RealCapture', () => {
       expect(capture.src).toMatch(/\.png(?:\?.*)?$/);
       expect(capture.alt.length).toBeGreaterThan(0);
     }
-    expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('demo-artist-profile-release');
+    expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain(
+      'demo-artist-profile-release'
+    );
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).not.toMatch(/tim-white/);
   });
 

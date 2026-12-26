@@ -14,13 +14,34 @@ const capture = (scenario: string, alt: string) => {
 };
 
 export const HOMEPAGE_REAL_CAPTURES = {
-  releases: capture('release-catalog-desktop','Ivo Lindqvist’s releases in Jovie.'),
-  mobileReleases: capture('release-catalog-mobile','Ivo Lindqvist’s releases in Jovie.'),
-  profile: capture('demo-artist-profile-release-mobile','Ivo Lindqvist’s public profile featuring Night Ferry.'),
-  signup: capture('demo-artist-profile-signup-mobile','Get Updates by email from Ivo Lindqvist.'),
-  releasePage: capture('release-landing-mobile','Listen to Night Ferry in your music app.'),
-  audience: capture('audience-overview-desktop','Ivo Lindqvist’s audience growth.'),
-  mobileAudience: capture('audience-overview-mobile','Ivo Lindqvist’s audience growth.'),
+  releases: capture(
+    'release-catalog-desktop',
+    'Ivo Lindqvist’s releases in Jovie.'
+  ),
+  mobileReleases: capture(
+    'release-catalog-mobile',
+    'Ivo Lindqvist’s releases in Jovie.'
+  ),
+  profile: capture(
+    'demo-artist-profile-release-mobile',
+    'Ivo Lindqvist’s public profile featuring Night Ferry.'
+  ),
+  signup: capture(
+    'demo-artist-profile-signup-mobile',
+    'Get Updates by email from Ivo Lindqvist.'
+  ),
+  releasePage: capture(
+    'release-landing-mobile',
+    'Listen to Night Ferry in your music app.'
+  ),
+  audience: capture(
+    'audience-overview-desktop',
+    'Ivo Lindqvist’s audience growth.'
+  ),
+  mobileAudience: capture(
+    'audience-overview-mobile',
+    'Ivo Lindqvist’s audience growth.'
+  ),
 } as const;
 
 export type HomepageRealCaptureId = keyof typeof HOMEPAGE_REAL_CAPTURES;

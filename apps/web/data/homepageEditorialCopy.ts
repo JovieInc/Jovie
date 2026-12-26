@@ -47,8 +47,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
   },
   hero: {
     headline: 'Make your work easy to find.',
-    subhead:
-      'Your music, shows and links on one page, made from your Spotify.',
+    subhead: 'Your music, shows and links on one page, made from your Spotify.',
     primaryAction: 'Join the waitlist',
     primaryHref: `#${HOMEPAGE_INVITE_ANCHOR}`,
     secondaryAction: 'See a live profile',
@@ -102,8 +101,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     headline: 'Start with your artist name.',
     // The field is a handle, so the copy asks for one first; matching the
     // right person comes next, inside /start (audit F10, 2026-11-29).
-    subhead:
-      'Find yourself, pick your address and sign in.',
+    subhead: 'Find yourself, pick your address and sign in.',
     steps: [
       {
         title: 'Claim your name',

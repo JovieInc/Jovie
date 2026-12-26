@@ -136,7 +136,9 @@ export function OnboardingWhoStep({
     // Adopt it before a re-render restores the initial query.
     // Keep a pre-hydration edit or an existing picker query ahead of the
     // homepage handoff. Artist names must never be interpreted as handles.
-    const artist = new URLSearchParams(window.location.search).get('artist_name');
+    const artist = new URLSearchParams(window.location.search).get(
+      'artist_name'
+    );
     setQuery(field.value || artist?.trim().slice(0, SEARCH_MAX_CHARS) || '');
     if (window.location.hash === '#start-from-scratch') {
       document.getElementById('start-from-scratch')?.focus();
@@ -437,7 +439,8 @@ export function OnboardingWhoStep({
         className='shrink-0'
         onClick={startPage}
         disabled={disabled}
-        id='start-from-scratch' data-testid='onboarding-who-scratch'
+        id='start-from-scratch'
+        data-testid='onboarding-who-scratch'
       >
         {WHO_STEP_SCRATCH_LABEL}
       </Button>
