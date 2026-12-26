@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -211,5 +212,41 @@ describe('tests/node-environment-files.json', () => {
       /name: 'jsdom',\s*environment: 'jsdom',\s*exclude: jsdomEnvironmentExclude/
     );
     expect(config).toContain('projects: environmentProjects,');
+  });
+});
+
+describe('tests/vm-incompatible-files.json', () => {
+  const manifest = 'tests/vm-incompatible-files.json';
+  const exceptions: string[] = JSON.parse(
+    readFileSync(resolve(webRoot, manifest), 'utf8')
+  );
+
+  it('lists sorted, unique, existing DOM tests', () => {
+    expect(exceptions).toEqual([...new Set(exceptions)].sort());
+    const nodeFiles = new Set(files());
+    for (const entry of exceptions) {
+      expect(entry).toMatch(/^[^./\\][^\\]*\.test\.(c|m)?[jt]sx?$/);
+      expect(entry.split('/')).not.toContain('..');
+      expect(statSync(resolve(webRoot, entry)).isFile(), entry).toBe(true);
+      expect(nodeFiles.has(entry), entry).toBe(false);
+    }
+  });
+
+  it('only removes exceptions from the base branch', () => {
+    // The initial PR and shallow checkouts may lack the base manifest.
+    expect(exceptions.length).toBeLessThanOrEqual(141);
+    const base = process.env.BASE_SHA || 'origin/main';
+    const previous = spawnSync(
+      'git',
+      ['show', `${base}:apps/web/${manifest}`],
+      {
+        cwd: webRoot,
+        encoding: 'utf8',
+      }
+    );
+    if (previous.status === 0) {
+      const allowed = new Set<string>(JSON.parse(previous.stdout));
+      expect(exceptions.filter(file => !allowed.has(file))).toEqual([]);
+    }
   });
 });

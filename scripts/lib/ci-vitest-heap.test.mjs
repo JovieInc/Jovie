@@ -20,10 +20,8 @@ function checkBudget(run) {
   );
   assert.equal(run.match(/--max-old-space-size/g)?.length, 1);
   assert.equal(run.match(/--maxWorkers/g)?.length, 1);
-  assert.match(
-    run,
-    /--pool=forks "?--maxWorkers="?[$]workers" --fileParallelism/
-  );
+  assert.doesNotMatch(run, /--pool\b/);
+  assert.match(run, /"?--maxWorkers="?[$]workers" --fileParallelism/);
 }
 
 test('JOV-INV-049: both web unit lanes consume the fork budget', () => {
@@ -42,6 +40,7 @@ test('JOV-INV-049: both web unit lanes consume the fork budget', () => {
     const run = workflow.jobs[job].steps.find(s => s.name === step)?.run;
     assert.ok(run);
     checkBudget(run);
+    assert.throws(() => checkBudget(run + ' --pool=forks'));
     assert.throws(() => checkBudget(run.replace('$workers', '$(nproc)')));
     assert.throws(() => checkBudget(run.replace('$heap', '3072')));
   }

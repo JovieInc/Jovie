@@ -1832,11 +1832,15 @@ jobs:
           budget=$(node scripts/lib/ci-vitest-heap.mjs "$(nproc)")
           read -r workers heap <<< "$budget"
           export NODE_OPTIONS="--max-old-space-size=$heap"
-          # Same fast config, pool and quarantine as the merge-group shards;
+          # Job-wide high-water mark includes the coordinator and native memory.
+          if [[ -r /sys/fs/cgroup/memory.peak ]]; then
+            trap 'echo "Unit job peak bytes: $(cat /sys/fs/cgroup/memory.peak), limit: $(cat /sys/fs/cgroup/memory.max)"' EXIT
+          fi
+          # Same fast config, project pools and quarantine as the merge-group shards;
           # Partition native candidates before --changed walks their graph.
           # Older exact-head wrappers keep their original native shard mapping.
           pnpm --filter @jovie/web test:fast -- \
-            --pool=forks --maxWorkers="$workers" --fileParallelism \
+            --maxWorkers="$workers" --fileParallelism \
             --retry=${{ steps.quarantine.outputs.unit_default_retries }} \
             --changed "$BASE_SHA" --passWithNoTests \
             --shard="$UNIT_RUNNER" ${{ steps.quarantine.outputs.unit_excludes }}

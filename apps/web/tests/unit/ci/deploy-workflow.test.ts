@@ -1984,7 +1984,7 @@ describe('unit-test runner capacity', () => {
     );
     expect(unitJob).not.toContain('&& 5 || 3');
     // fileParallelism: !isCI in the fast config clamps maxWorkers to 1 unless
-    // the shard opts back in; forks track nproc within the memory budget.
+    // the shard opts back in; workers track nproc within the memory budget.
     const runUnits = getStepRunScript(getStepBlock(unitJob, 'Run unit tests'));
     const flags = runUnits.match(
       /^ *budget=[\s\S]*?^ *VITEST_CI_FLAGS=.*$/m
@@ -2011,7 +2011,6 @@ describe('unit-test runner capacity', () => {
       });
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout.trim().split('\n')).toEqual([
-        '--pool=forks',
         '--maxWorkers=' + Math.min(Number(cpus), 4),
         '--fileParallelism',
       ]);

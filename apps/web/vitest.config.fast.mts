@@ -97,7 +97,17 @@ const happyDomEnvironmentGlobs = happyDomEnvironmentFiles.flatMap(entry => {
   }
   return [entry];
 });
+// Files that depend on process globals or same-realm Node objects still
+// need an isolated process. Keep them out of both VM projects.
+const vmIncompatibleFiles: string[] = JSON.parse(
+  fs.readFileSync(
+    path.resolve(realRoot, 'tests/vm-incompatible-files.json'),
+    'utf8'
+  )
+);
+const forkGlobs = groupGlobs(vmIncompatibleFiles.map(escapeEnvironmentGlob));
 const jsdomEnvironmentExclude = [
+  ...forkGlobs,
   ...nodeEnvironmentGlobs,
   ...happyDomEnvironmentGlobs,
 ];
@@ -158,7 +168,7 @@ const shardArgv = (() => {
 const shareNode = !isolate && cliIsolateFlag === null && shardArgv !== null;
 const rootIsolate = shareNode || isolate;
 
-// Three projects over one file set. Both extend the root config below (setup
+// Four projects over one file set. All extend the root config below (setup
 // files, aliases, excludes, timeouts); node and happy-dom narrow to manifests;
 // jsdom takes the rest. `--shard` partitions resolved files
 // (DurationShardSequencer below), so each file lands in exactly one CI shard.
@@ -178,6 +188,8 @@ const environmentProjects: TestProjectInlineConfiguration[] = [
       name: 'happy-dom',
       environment: 'happy-dom',
       include: happyDomEnvironmentGlobs,
+      exclude: forkGlobs,
+      pool: 'vmForks',
     },
   },
   {
@@ -186,6 +198,16 @@ const environmentProjects: TestProjectInlineConfiguration[] = [
       name: 'jsdom',
       environment: 'jsdom',
       exclude: jsdomEnvironmentExclude,
+      pool: 'vmForks',
+    },
+  },
+  {
+    extends: true,
+    test: {
+      name: 'jsdom-forks',
+      environment: 'jsdom',
+      include: forkGlobs,
+      pool: 'forks',
     },
   },
 ];
@@ -311,7 +333,9 @@ export default defineConfig({
     ],
 
     // Performance optimizations
-    // Use forks for better memory isolation (Vitest 4 style).
+    // Use forks by default for Node and VM-incompatible tests.
+    // Recycle VM workers between files well below the CI heap ceiling.
+    vmMemoryLimit: '768MiB',
     // isolate is VITEST_ISOLATE-gated: see the comment at the top of the file.
     pool: 'forks',
     isolate: rootIsolate,

@@ -18,6 +18,29 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, expect, vi } from 'vitest';
 import { releaseIdleAuthClient } from './auth-client-test-hooks';
 
+// VM contexts can lack Node's Web Streams and structuredClone. Preserve
+// the DOM environment's implementations wherever it already supplies them.
+for (const [name, value] of Object.entries(
+  process.getBuiltinModule('node:stream/web')
+)) {
+  if (!(name in globalThis)) {
+    Object.defineProperty(globalThis, name, {
+      configurable: true,
+      writable: true,
+      value,
+    });
+  }
+}
+if (!('structuredClone' in globalThis)) {
+  Object.defineProperty(globalThis, 'structuredClone', {
+    configurable: true,
+    writable: true,
+    value: process
+      .getBuiltinModule('node:vm')
+      .runInThisContext('structuredClone'),
+  });
+}
+
 const appRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..'
