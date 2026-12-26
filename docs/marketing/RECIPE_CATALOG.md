@@ -22,7 +22,7 @@ then promotes). CI refuses `proven` without a reference route. (Charter's 11 +
 
 **Reference:** `/` (EVENT 2026-10-20: the homepage sells the artist profile;
 `/new` redirects here). **Audience:** general metadata, artist-profile body.
-**Sections:** hero → feature-split → product-gallery → feature-layout →
+**Sections:** hero → feature-split → product-gallery → capture →
 pricing → cta.
 
 **Arc:** promise → profile → release → audience → offer → artist search.
@@ -31,7 +31,7 @@ Copy lives in `apps/web/data/homepageEditorialCopy.ts`.
 **CTA cadence:** The hero and header open the claim flow. The closing form
 passes the artist name to the same search.
 
-**Offer:** `HOMEPAGE_OFFER` in `lib/billing/offer-truth.ts` supplies the plan
+**Offer:** `getPublicPriceClaim` and `HOMEPAGE_OFFER` in `lib/billing/offer-truth.ts` supply the plan
 name, price and terms.
 
 **Decision tree:** `traffic=home OR (audience=general AND intent=category)`.

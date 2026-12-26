@@ -7,16 +7,12 @@ import {
   MarketingWords,
 } from '@/components/marketing/MarketingFeatureLayouts';
 import { APP_ROUTES } from '@/constants/routes';
-import { HOMEPAGE_EDITORIAL_COPY as COPY } from '@/data/homepageEditorialCopy';
+import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
 import {
   isHomepageStartCtaEnabled,
   resolveHomepageHeroPrimaryAction,
 } from '@/data/homepageStartCta';
-import {
-  ARTIST_VISIBILITY_OFFER,
-  formatUsdAmount,
-  HOMEPAGE_OFFER,
-} from '@/lib/billing/offer-truth';
+import { getPublicPriceClaim, HOMEPAGE_OFFER } from '@/lib/billing/offer-truth';
 import type { MarketingPageSections } from '@/lib/content-records/marketing-page';
 import { HomepageInviteClose } from './HomepageEditorial';
 import { RealCapture } from './v3/RealCapture';
@@ -27,9 +23,10 @@ const owner = 'apps/web/components/homepage/HomepageSpecSections.tsx';
 function Audience() {
   return (
     <MarketingFeatureWide
+      section='capture'
       headingId='home-audience'
       owner={owner}
-      title='Keep the people who listen.'
+      title={HOMEPAGE_EDITORIAL_COPY.audienceTitle}
       support='They leave an email, and you see your audience grow.'
     >
       <div className='public-container home-audience'>
@@ -53,16 +50,17 @@ const benefits = [
     'A countdown page before each release',
     'People join your list while they wait',
   ],
-  ['The first week of every release', COPY.musicApps],
+  ['The first week of every release', HOMEPAGE_EDITORIAL_COPY.musicApps],
   ['Your list, to keep', 'Download every email'],
 ] as const;
 
 function Offer() {
-  const { displayName, monthlyUsd, interval } = ARTIST_VISIBILITY_OFFER.pro;
+  const { displayName, priceLabel } = getPublicPriceClaim('pro');
   const name = displayName.replace(/^Jovie /, '');
   return (
     <section
       data-testid='marketing-section-pricing'
+      data-marketing-variant='tier-cards-recommended'
       data-marketing-owner={owner}
       className='home-offer'
       aria-labelledby='home-price'
@@ -72,15 +70,15 @@ function Offer() {
         headingId='home-price'
         title={
           <>
-            Your page is free. <br />
-            {name} is {formatUsdAmount(monthlyUsd)} a {interval}.
+            {HOMEPAGE_EDITORIAL_COPY.freeTitle} <br />
+            {name} is {priceLabel} a month.
           </>
         }
         support={HOMEPAGE_OFFER.support}
       />
       <div className='home-plan'>
         <strong>{displayName}</strong>
-        <p>Everything on your free page, plus</p>
+        <p>{HOMEPAGE_EDITORIAL_COPY.planLead}</p>
         <ul>
           {benefits.map(([title, body]) => (
             <li key={title}>
@@ -105,7 +103,7 @@ function HomepageStoryHero({
   headingId: string;
 }>) {
   const primary = resolveHomepageHeroPrimaryAction({
-    ...COPY.hero,
+    ...HOMEPAGE_EDITORIAL_COPY.hero,
     ...entry.copy,
   });
   return (
@@ -120,7 +118,7 @@ function HomepageStoryHero({
       <MarketingWords
         hero
         headingId={headingId}
-        title={COPY.hero.headline}
+        title={HOMEPAGE_EDITORIAL_COPY.hero.headline}
         support={entry.copy.subhead}
       />
       <Link
@@ -133,7 +131,9 @@ function HomepageStoryHero({
         {primary.label}
       </Link>
       <div className='home-note'>
-        {primary.showInviteNote ? COPY.hero.note : HOMEPAGE_OFFER.note}
+        {primary.showInviteNote
+          ? HOMEPAGE_EDITORIAL_COPY.hero.note
+          : HOMEPAGE_OFFER.note}
         <Link
           prefetch={false}
           href='/tim'

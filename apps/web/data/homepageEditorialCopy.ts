@@ -40,6 +40,9 @@ export { HOMEPAGE_INVITE_ANCHOR };
 const HOMEPAGE_CAPTURED_RELEASE = 'The Deep End';
 
 export const HOMEPAGE_EDITORIAL_COPY = {
+  audienceTitle: 'Keep the people who listen.',
+  freeTitle: 'Your page is free.',
+  planLead: 'Everything on your free page, plus',
   musicApps: 'Which music apps people picked',
   seo: {
     title: 'Jovie | Public Profiles and Release Smart Links',
@@ -97,6 +100,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
    */
   claim: {
     chapter: 'claim',
+    scratch: 'Not on Spotify? Create your profile',
     field: 'Artist name',
     fieldLabel: 'Artist Name',
     formLabel: 'Artist Search',

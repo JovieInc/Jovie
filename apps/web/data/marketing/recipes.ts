@@ -176,7 +176,7 @@ export const MARKETING_RECIPES: readonly MarketingRecipe[] = [
       'hero',
       'feature-split',
       'product-gallery',
-      'feature-layout',
+      'capture',
       'pricing',
       'cta',
     ],
@@ -194,10 +194,10 @@ export const MARKETING_RECIPES: readonly MarketingRecipe[] = [
       },
       {
         beat: 'proof',
-        feeling: 'Keep the people who listen.',
-        section: 'feature-layout',
+        feeling: HOME.audienceTitle,
+        section: 'capture',
       },
-      { beat: 'tiers', feeling: 'Your page is free.', section: 'pricing' },
+      { beat: 'tiers', feeling: HOME.freeTitle, section: 'pricing' },
       { beat: 'action', feeling: HOME.claim.headline, section: 'cta' },
     ],
     hierarchy: {

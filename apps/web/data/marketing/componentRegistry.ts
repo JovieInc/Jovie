@@ -262,6 +262,11 @@ const SECTION_RESOLUTIONS = {
     ),
     occurrenceProofs: [
       {
+        variantId: 'left-none',
+        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
+        rootBinding: 'data-marketing-variant={entry.variant}',
+      },
+      {
         variantId: 'split-screenshot-right',
         componentPath:
           'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx',
@@ -371,6 +376,11 @@ const SECTION_RESOLUTIONS = {
     occurrenceProofs: [
       {
         variantId: 'phone-right',
+        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
+        rootBinding: "headingId='home-library'",
+      },
+      {
+        variantId: 'phone-right',
         componentPath:
           'apps/web/components/marketing/artist-profile/ArtistProfileOpinionatedSection.tsx',
         rootBinding: "sectionVariant='phone-right'",
@@ -450,6 +460,11 @@ const SECTION_RESOLUTIONS = {
     occurrenceProofs: [
       {
         variantId: 'tier-cards-recommended',
+        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
+        rootBinding: "data-marketing-variant='tier-cards-recommended'",
+      },
+      {
+        variantId: 'tier-cards-recommended',
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
         rootBinding: "data-testid='marketing-section-pricing'",
       },
@@ -509,6 +524,12 @@ const SECTION_RESOLUTIONS = {
     ],
     occurrenceProofs: [
       {
+        variantId: 'final-single-claim',
+        componentPath:
+          'apps/web/components/marketing/MarketingFeatureLayouts.tsx',
+        rootBinding: "data-marketing-variant='final-single-claim'",
+      },
+      {
         variantId: 'plan-actions',
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
         rootBinding: "data-testid='marketing-section-cta'",
@@ -557,6 +578,11 @@ const SECTION_RESOLUTIONS = {
         MARKETING_PEN_CONTRACT_IDS.section.productGalleryReleaseRail,
     },
     occurrenceProofs: [
+      {
+        variantId: 'release-rail',
+        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
+        rootBinding: "headingId='home-links'",
+      },
       {
         variantId: 'profile-grid',
         componentPath:
@@ -624,6 +650,11 @@ const SECTION_RESOLUTIONS = {
       ]
     ),
     occurrenceProofs: [
+      {
+        variantId: 'product-demo',
+        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
+        rootBinding: "headingId='home-audience'",
+      },
       {
         variantId: 'email-only',
         componentPath:

@@ -30,7 +30,11 @@ export function MarketingFeatureWide({
 }: Words & {
   readonly children: ReactNode;
   readonly owner: string;
-  readonly section?: 'feature-layout' | 'product-gallery' | 'feature-split';
+  readonly section?:
+    | 'capture'
+    | 'feature-layout'
+    | 'product-gallery'
+    | 'feature-split';
 }) {
   return (
     <section
@@ -42,7 +46,9 @@ export function MarketingFeatureWide({
           ? 'release-rail'
           : section === 'feature-split'
             ? 'phone-right'
-            : undefined
+            : section === 'capture'
+              ? 'product-demo'
+              : undefined
       }
       data-testid={`marketing-section-${section}`}
       className='story-wide'
@@ -101,9 +107,7 @@ export function MarketingArtistClose() {
           required
         />
       </form>
-      <a href={`${APP_ROUTES.START}#start-from-scratch`}>
-        Not on Spotify? Create your profile
-      </a>
+      <a href={`${APP_ROUTES.START}#start-from-scratch`}>{claim.scratch}</a>
     </section>
   );
 }

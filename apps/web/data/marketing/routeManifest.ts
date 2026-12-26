@@ -173,8 +173,12 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       approvedVariantBinding(EDITORIAL_HOME, 'hero', 'left-none'),
       approvedVariantBinding(EDITORIAL_HOME, 'feature-split', 'phone-right'),
       approvedVariantBinding(EDITORIAL_HOME, 'product-gallery', 'release-rail'),
-      approvedBinding(EDITORIAL_HOME, 'feature-layout'),
-      approvedBinding(EDITORIAL_HOME, 'pricing'),
+      approvedVariantBinding(EDITORIAL_HOME, 'capture', 'product-demo'),
+      approvedVariantBinding(
+        EDITORIAL_HOME,
+        'pricing',
+        'tier-cards-recommended'
+      ),
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingFeatureLayouts.tsx',
         'cta',

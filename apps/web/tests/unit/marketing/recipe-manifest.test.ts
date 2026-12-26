@@ -1473,8 +1473,8 @@ describe('current acquisition source inventory (JOV-4065)', () => {
       'left-none',
       'phone-right',
       'release-rail',
-      undefined,
-      undefined,
+      'product-demo',
+      'tier-cards-recommended',
       'final-single-claim',
     ]);
   });
