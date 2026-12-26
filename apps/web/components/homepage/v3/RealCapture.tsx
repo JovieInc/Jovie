@@ -1,53 +1,45 @@
 import { ImageryStage } from '@/components/marketing/ImageryStage';
 import { getProductShot } from '@/lib/screenshots/product-shots';
-import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { cn } from '@/lib/utils';
 
 const chart = getProductShot('notifications-audience');
 const mobileChart = chart.mobile;
 if (!mobileChart) throw new Error('Missing mobile audience capture');
-const capture = (scenario: string, alt: string) => {
-  const image = getMarketingExportImage(scenario);
-  return {
-    scenario,
-    src: image.publicUrl,
-    width: image.width,
-    height: image.height,
-    alt,
-  };
-};
-
-// Captured at 390px @2x on /demo/showcase/tim-white-profile?archetype=ivo
+// Catalog from /demo/showcase/released-catalog at 1440 and 390.
+// Profile captured at 390px @2x on /demo/showcase/tim-white-profile?archetype=ivo
 // (release=live and mode=subscribe) and ReleaseLandingPage with Ivo’s
 // Night Ferry, Glass Coast and Paper Satellites and the demo provider wheel.
-function phone(name: string, alt: string, height = 1412) {
-  return { src: `/img/homepage-story/${name}.webp`, width: 780, height, alt };
+function capture(name: string, alt: string, height = 1468, width = 780) {
+  return { src: `/img/homepage-story/${name}-blue.webp`, width, height, alt };
 }
 
 export const HOMEPAGE_REAL_CAPTURES = {
   releases: capture(
-    'release-catalog-desktop',
-    'Ivo Lindqvist’s releases in Jovie.'
+    'release-catalog',
+    'Ivo Lindqvist’s releases in Jovie.',
+    1350,
+    2160
   ),
   mobileReleases: capture(
-    'release-catalog-mobile',
-    'Ivo Lindqvist’s releases in Jovie.'
+    'release-catalog-phone',
+    'Ivo Lindqvist’s releases in Jovie.',
+    1688
   ),
-  profile: phone(
+  profile: capture(
     'profile',
     'Ivo Lindqvist’s public profile featuring Night Ferry.',
     1688
   ),
-  signup: phone('signup', 'Get Updates by email from Ivo Lindqvist.', 1688),
-  releasePage: phone(
+  signup: capture('signup', 'Get Updates by email from Ivo Lindqvist.', 1688),
+  releasePage: capture(
     'night-ferry',
     'Listen to Night Ferry on the release page.'
   ),
-  glassCoast: phone(
+  glassCoast: capture(
     'glass-coast',
     'Listen to Glass Coast on the release page.'
   ),
-  paperSatellites: phone(
+  paperSatellites: capture(
     'paper-satellites',
     'Listen to Paper Satellites on the release page.'
   ),

@@ -62,7 +62,7 @@
 }
 .home-profile {
   width: min(372px, 100%);
-  aspect-ratio: 372 / 592;
+  height: 592px;
   margin-top: 32px;
   --color-accent-blue: var(--story-blue);
   mask-image: linear-gradient(var(--color-accent-blue) 80%, transparent);
@@ -89,7 +89,7 @@
     color-mix(in srgb, var(--color-text-primary-token) 13%, transparent);
 }
 .home-library {
-  aspect-ratio: 1248 / 570;
+  height: min(570px, 44vw);
   --color-accent-blue: var(--story-blue);
   mask-image: linear-gradient(var(--color-accent-blue) 66%, transparent);
 }
@@ -109,11 +109,11 @@
 .home-links .story-phone {
   width: min(340px, 100%);
   margin: 0;
-  aspect-ratio: 340 / 616;
+  height: min(616px, 56vw);
 }
 .home-links .story-phone:not(:only-child):not(:nth-child(2)) {
   width: 290px;
-  aspect-ratio: 290 / 560;
+  height: min(560px, 54vw);
   opacity: 0.55;
 }
 .home-audience {
@@ -127,7 +127,7 @@
 }
 .home-chart {
   width: 100%;
-  aspect-ratio: 1248 / 370;
+  height: min(370px, 30vw);
 }
 .home-chart [data-real-capture="audience"] {
   width: 100%;
@@ -136,7 +136,7 @@
 }
 .home-signup {
   width: 310px;
-  aspect-ratio: 310 / 670;
+  height: 670px;
   z-index: 1;
 }
 .home-signup [data-real-capture="signup"] {
@@ -199,7 +199,7 @@
   }
   .home-profile {
     margin-top: 0;
-    aspect-ratio: 358 / 452;
+    height: min(530px, 116vw);
   }
   .home-story .story-wide {
     padding-bottom: 112px;
@@ -217,12 +217,12 @@
     display: none;
   }
   .home-library {
-    aspect-ratio: 358 / 420;
+    height: min(495px, 108vw);
     border-radius: 22px;
     max-width: 420px;
   }
   .home-links .story-phone {
-    aspect-ratio: 336 / 530;
+    height: min(559px, 145vw);
     width: min(336px, 100%);
   }
   .home-audience {
@@ -233,7 +233,7 @@
   }
   .home-signup {
     width: min(358px, 100%);
-    aspect-ratio: 358 / 465;
+    height: min(465px, 119vw);
     --color-accent-blue: var(--story-blue);
     mask-image: linear-gradient(transparent, var(--color-accent-blue) 20%);
     border-radius: 40px;
@@ -244,7 +244,7 @@
   }
   .home-chart {
     max-width: 350px;
-    aspect-ratio: 350 / 270;
+    height: min(270px, 70vw);
   }
   .home-chart [data-real-capture="mobileAudience"] {
     margin-top: 5%;
