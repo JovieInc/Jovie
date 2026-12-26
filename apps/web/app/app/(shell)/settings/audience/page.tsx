@@ -19,7 +19,7 @@ export default async function SettingsAudiencePage() {
             <SettingsAdPixelsSection isPro={pixels.allowed} />
           </>
         ) : (
-          <p role='status'>
+          <p role='status' className='text-pretty'>
             Refresh the page to verify your plan and load tracking settings.
           </p>
         )}
