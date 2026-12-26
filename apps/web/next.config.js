@@ -583,8 +583,7 @@ const nextConfig = {
       // before the Node proxy. The catch-all resolver remains for collisions
       // via `?alias-content=1` or the `jovie_alias_content` hold cookie.
       ...legacyProfileAliasRedirects(),
-      { source: '/tips', destination: '/pay', permanent: true },
-      { source: '/directory', destination: '/artists', permanent: true },
+      ...require('./lib/routing/guessed-address-redirects.json'),
       // JOV-16765: the demo video never shipped, so these always went to /product.
       { source: '/demo/video', destination: '/product', permanent: false },
       { source: '/demovideo', destination: '/product', permanent: false },

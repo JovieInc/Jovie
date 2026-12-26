@@ -1679,11 +1679,11 @@ export function TasksPageClient() {
     }
     const nextTask =
       indexTasks[Math.min(indexPositionRef.current, indexTasks.length - 1)];
-    if (nextTask) openTaskDocument(nextTask);
+    // Automatic selection must leave an incoming work draft open.
+    if (nextTask) setSelectedTaskId(nextTask.id);
   }, [
     isActiveListLoading,
     isTaskListInSidebar,
-    openTaskDocument,
     selectedTaskId,
     taskIndex.tasks,
   ]);

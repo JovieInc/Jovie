@@ -1,0 +1,62 @@
+[
+  {
+    "source": "/tips",
+    "destination": "/pay",
+    "permanent": true
+  },
+  {
+    "source": "/company",
+    "destination": "/about",
+    "permanent": true
+  },
+  {
+    "source": "/team",
+    "destination": "/about",
+    "permanent": false
+  },
+  {
+    "source": "/careers",
+    "destination": "/about",
+    "permanent": false
+  },
+  {
+    "source": "/jobs",
+    "destination": "/about",
+    "permanent": false
+  },
+  {
+    "source": "/help",
+    "destination": "/support",
+    "permanent": true
+  },
+  {
+    "source": "/faq",
+    "destination": "/support",
+    "permanent": true
+  },
+  {
+    "source": "/contact",
+    "destination": "/support",
+    "permanent": false
+  },
+  {
+    "source": "/downloads",
+    "destination": "/download",
+    "permanent": true
+  },
+  {
+    "source": "/features",
+    "destination": "/product",
+    "permanent": true
+  },
+  {
+    "source": "/legal",
+    "destination": "/legal/terms",
+    "permanent": true
+  },
+  {
+    "source": "/directory",
+    "destination": "/artists",
+    "permanent": true
+  }
+]
