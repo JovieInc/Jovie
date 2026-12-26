@@ -585,7 +585,7 @@ describe('CookieModal loads saved preferences', () => {
     for (const name of [/cancel/i, /save preferences/i]) {
       const action = screen.getByRole('button', { name });
       expect(action).toHaveAttribute('data-size', 'marketing');
-      expect(action.className.split(' ')).toContain('min-h-7');
+      expect(action.className.split(' ')).toContain('min-h-8');
       expect(action.className.split(' ')).toContain('h-auto');
       expect(action.className.split(' ')).toContain('my-2');
       expect(action.className.split(' ')).not.toContain('min-h-12');

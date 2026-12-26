@@ -85,7 +85,7 @@ describe('admin investor pipeline page', () => {
     ).not.toBeNull();
   });
 
-  it('loads on the same dense row mode the loaded rows use', async () => {
+  it('loads on the same compact row mode the loaded rows use', async () => {
     const page = (await InvestorPipelinePage()) as ReactElement<{
       children: ReactNode;
     }>;
@@ -97,7 +97,7 @@ describe('admin investor pipeline page', () => {
     const { container } = render(tableBoundary?.props.fallback);
 
     expect(
-      container.querySelector('[data-table-row-mode="dense"]')
+      container.querySelector('[data-table-row-mode="compact"]')
     ).not.toBeNull();
   });
 
@@ -123,4 +123,19 @@ describe('admin investor pipeline page', () => {
       screen.queryByRole('region', { name: 'Hypothetical Dilution Preview' })
     ).toBeNull();
   });
+});
+
+it('reserves the same row height for investor loading, loaded and cost rows', async () => {
+  const { PipelineAndCosts } = await import(
+    '@/app/app/(shell)/admin/investors/page.states.stories'
+  );
+  const Story = PipelineAndCosts.render;
+  const { container } = render(<Story />);
+  expect(screen.getByText('Elm Grove Fund')).toBeInTheDocument();
+  expect(screen.getByText('Storage')).toBeInTheDocument();
+  const tables = container.querySelectorAll('table');
+  expect(tables).toHaveLength(3);
+  for (const table of tables) {
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
+  }
 });

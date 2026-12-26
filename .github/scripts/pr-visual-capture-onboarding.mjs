@@ -288,10 +288,13 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
   } else if (state.includes('waitlist')) {
     await visible(
       page.getByRole('heading', {
-        name: 'Your handle is reserved. You’re on the waitlist.',
+        name: 'Your address is saved',
         exact: true,
       })
     );
+    await visible(page.getByText('jov.ie/alexrivers', { exact: true }));
+    for (const name of ['Check Again', 'Sign Out'])
+      await visible(page.getByRole('button', { name, exact: true }));
   }
   if (state.includes('picker')) {
     await visible(page.getByTestId('onboarding-who-scratch'));

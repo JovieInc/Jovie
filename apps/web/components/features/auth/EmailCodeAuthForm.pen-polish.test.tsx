@@ -30,8 +30,7 @@ describe('Pen sign-in polish (glm/auth-focal-polish)', () => {
     render(<EmailCodeAuthForm mode='sign-in' redirectUrl='/start' />);
     const cta = screen.getByRole('button', { name: 'Send sign-in code' });
     expect(cta).toHaveClass('w-full');
-    expect(cta.className).not.toMatch(/\bh-8\b/);
-    expect(cta.className).not.toMatch(/\bmin-h-8\b/);
+    expect(cta).not.toHaveClass('h-8');
   });
 
   it('keeps the Pen pill minimum height while allowing text to grow', () => {
@@ -39,7 +38,7 @@ describe('Pen sign-in polish (glm/auth-focal-polish)', () => {
     const cta = screen.getByRole('button', { name: 'Send sign-in code' });
     expect(cta).toHaveClass('h-auto');
     expect(cta).not.toHaveClass('h-7');
-    expect(cta).toHaveClass('min-h-7');
+    expect(cta).toHaveClass('min-h-8');
     expect(cta).not.toHaveClass('my-2');
   });
 });

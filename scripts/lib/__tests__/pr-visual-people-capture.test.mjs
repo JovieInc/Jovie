@@ -171,8 +171,8 @@ for (const [mode, state] of modes) {
     );
     assert.deepEqual(observed, {
       state,
-      rowMode: 'list',
-      rowHeights: [44, 44],
+      rowMode: 'compact',
+      rowHeights: [40, 40],
     });
     assert.equal(
       hasPeopleCaptureState(PEOPLE_CAPTURE_ROUTES[mode], observed, 'desktop'),
@@ -189,8 +189,8 @@ for (const [mode, state] of modes) {
 test('the producer rejects wrong mode, wrong actual row height, and empty tables', async () => {
   for (const options of [
     { rowMode: 'dense' },
-    { heights: [40] },
-    { heights: [44, 32] },
+    { heights: [44] },
+    { heights: [40, 32] },
     { heights: [] },
     { heights: [Number.NaN] },
   ]) {
@@ -241,15 +241,15 @@ test('Audience mobile uses its existing cards and loading rows without imposing 
   }
 });
 
-test('Contacts mobile still measures its horizontally scrollable table', async () => {
+test('Contacts mobile measures two-line phone rows', async () => {
   const observed = await preparePeopleCapture(
-    pageFixture().page,
+    pageFixture({ heights: [48, 48] }).page,
     PEOPLE_CAPTURE_ROUTES.contactsLoading,
     { viewport: 'mobile' }
   );
   assert.ok(observed && 'rowMode' in observed && 'rowHeights' in observed);
-  assert.equal(observed.rowMode, 'list');
-  assert.deepEqual(observed.rowHeights, [44, 44]);
+  assert.equal(observed.rowMode, 'compact');
+  assert.deepEqual(observed.rowHeights, [48, 48]);
 });
 
 test('Audience mobile rejects clipped tab labels and overflowing toolbar controls', async () => {
@@ -289,9 +289,9 @@ test('manifest validation requires the matching presentation and measured geomet
   };
   assert.equal(validateCaptureManifest(manifest).ok, false);
   for (const observed of [
-    { state: 'audience-primary-loaded', rowMode: 'list', rowHeights: [44] },
-    { state: 'audience-primary-loading', rowMode: 'list', rowHeights: [40] },
-    { state: 'audience-primary-loading', rowMode: 'list', rowHeights: [] },
+    { state: 'audience-primary-loaded', rowMode: 'compact', rowHeights: [40] },
+    { state: 'audience-primary-loading', rowMode: 'compact', rowHeights: [44] },
+    { state: 'audience-primary-loading', rowMode: 'compact', rowHeights: [] },
     { state: 'audience-primary-loading', presentation: 'mobile', rowCount: 3 },
   ]) {
     manifest.captures[0].observed = observed;
@@ -299,8 +299,8 @@ test('manifest validation requires the matching presentation and measured geomet
   }
   manifest.captures[0].observed = {
     state: 'audience-primary-loading',
-    rowMode: 'list',
-    rowHeights: [44],
+    rowMode: 'compact',
+    rowHeights: [40],
   };
   assert.equal(validateCaptureManifest(manifest).ok, true);
 });
@@ -345,8 +345,8 @@ test('the people-table slice preserves every required capture within the unchang
           ? { state, presentation: 'mobile', rowCount: 3 }
           : {
               state,
-              rowMode: 'list',
-              rowHeights: [44],
+              rowMode: 'compact',
+              rowHeights: [viewport === 'mobile' ? 48 : 40],
               selectedContact: 'Priya Anand',
             };
       return {
@@ -411,8 +411,8 @@ test('Contacts requires populated data, selects an existing contact, and verifie
   assert.deepEqual(await prepareContactsCapture(page), {
     state: 'contacts-selected-detail',
     selectedContact: 'Priya Anand',
-    rowMode: 'list',
-    rowHeights: [44, 44],
+    rowMode: 'compact',
+    rowHeights: [40, 40],
   });
   assert.ok(events.includes('select-existing-contact'));
   const selected = events.indexOf('select-existing-contact');
@@ -461,10 +461,10 @@ test('Contacts cannot certify an unauthenticated page', async () => {
   assert.equal(fixture.events.includes('select-existing-contact'), false);
 });
 
-test('Contacts requires actual 44px rows before selecting a contact', async () => {
+test('Contacts requires actual 40px rows before selecting a contact', async () => {
   for (const options of [
     { rowMode: 'dense' },
-    { heights: [40] },
+    { heights: [44] },
     { heights: [] },
   ]) {
     const fixture = pageFixture(options);
@@ -493,8 +493,8 @@ test('Contacts requires selected-detail evidence even if a PNG was recorded', ()
   manifest.captures[0].observed = {
     state: 'contacts-selected-detail',
     selectedContact: 'Priya Anand',
-    rowMode: 'list',
-    rowHeights: [44],
+    rowMode: 'compact',
+    rowHeights: [40],
   };
   assert.equal(validateCaptureManifest(manifest).ok, true);
 });

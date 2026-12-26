@@ -71,9 +71,9 @@ describe('SupportPageContent', () => {
           link.textContent?.trim() ?? ''
         )
       )) {
-      // Canonical 28px marketing Button atom; it owns the 44px touch target.
+      // Canonical 32px marketing Button atom; it owns the 44px touch target.
       expect(action).toHaveAttribute('data-size', 'marketing');
-      expect(action).toHaveClass('h-auto', 'min-h-7', 'rounded-full');
+      expect(action).toHaveClass('h-auto', 'min-h-8', 'rounded-full');
       expect(action).toHaveClass(
         'before:h-full',
         'before:min-h-11',

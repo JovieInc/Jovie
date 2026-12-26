@@ -4,11 +4,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ARTWORK_FIT_CLASSNAME } from '@/components/atoms/ArtworkFrame';
+import { useReleaseAwareNow } from '@/hooks/useReleaseAwareNow';
 import { buildSmartLinkPath } from '@/lib/discography/utils';
 import { featuredArtLoadHints } from './pac/featured-art-hints';
 import {
   formatShelfReleaseMeta,
   isLongShelfTitle,
+  isShelfReleaseUpcoming,
+  shelfReleaseDay,
 } from './profile-featured-shelf-copy';
 
 export const PROFILE_SHELF_COVER_PX = 148;
@@ -29,10 +32,10 @@ interface ProfileFeaturedShelfProps {
 }
 
 /**
- * Phone Home lead (JOV-17949): a 148px cover, title, date line and Listen.
+ * Phone Home lead (JOV-17949): a 148px cover, title, date and release link.
  * Replaces the large featured card. Cover art is never cropped, tinted or
  * covered. A missing picture drops the square; the words and a full-width
- * Listen take the space.
+ * link take the space.
  */
 export function ProfileFeaturedShelf({
   artistHandle,
@@ -40,6 +43,8 @@ export function ProfileFeaturedShelf({
   renderMode = 'interactive',
   artPriority = false,
 }: Readonly<ProfileFeaturedShelfProps>) {
+  const now = useReleaseAwareNow(shelfReleaseDay(release.releaseDate));
+  const upcoming = isShelfReleaseUpcoming(release.releaseDate, now);
   const [artFailed, setArtFailed] = useState(false);
   const artRef = useRef<HTMLImageElement | null>(null);
   const artworkUrl = release.artworkUrl?.trim() ? release.artworkUrl : null;
@@ -104,17 +109,24 @@ export function ProfileFeaturedShelf({
             className='profile-featured-shelf-meta'
             data-testid='profile-featured-shelf-meta'
           >
-            {formatShelfReleaseMeta(release.releaseType, release.releaseDate)}
+            {formatShelfReleaseMeta(
+              release.releaseType,
+              release.releaseDate,
+              now,
+              release.title
+            )}
           </p>
         </div>
         <Link
           href={href}
           prefetch={renderMode === 'preview' ? false : null}
-          aria-label={renderMode === 'preview' ? 'Listen now' : undefined}
+          aria-label={
+            !upcoming && renderMode === 'preview' ? 'Listen now' : undefined
+          }
           className='profile-featured-shelf-listen'
           data-testid='profile-featured-shelf-listen'
         >
-          Listen
+          {upcoming ? 'Get Updates' : 'Listen'}
         </Link>
       </div>
     </section>

@@ -19,6 +19,7 @@ import {
   formatCustomerChangelogDate,
   groupCustomerChangelogByDay,
 } from '@/lib/customer-changelog';
+import { CHANGELOG_FALLBACK } from '@/lib/customer-changelog-hero';
 import { ChangelogDayRow, changelogVersionHref } from './ChangelogDayRow';
 
 const INITIAL_MONTH_COUNT = 1;
@@ -150,18 +151,16 @@ function TechnicalReleaseNav({
   );
 }
 
-/**
- * One approved feature visual per post, rendered only when the entry carries
- * an asset. Missing or failed media yields no region at all: the post stays
- * text-first instead of showing placeholder artwork.
- */
 export function ChangelogEntryMedia({
-  media,
+  media: asset,
 }: {
-  readonly media: NonNullable<CustomerChangelogEntry['media']>;
+  readonly media: CustomerChangelogEntry['media'];
 }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
+  const [failed, setFailed] = useState<string>();
+  const media =
+    asset && failed !== asset.src
+      ? asset
+      : { kind: 'image', src: CHANGELOG_FALLBACK, alt: '' };
 
   return (
     <div className='changelog-entry-media'>
@@ -174,7 +173,7 @@ export function ChangelogEntryMedia({
           preload='metadata'
           src={media.src}
           aria-label={media.alt || undefined}
-          onError={() => setFailed(true)}
+          onError={() => setFailed(media.src)}
         />
       ) : (
         // The 16:9 frame reserves the box, so fill + lazy loading never
@@ -186,16 +185,16 @@ export function ChangelogEntryMedia({
           fill
           sizes='(min-width: 1024px) 45rem, 100vw'
           unoptimized
-          onError={() => setFailed(true)}
+          onError={() => setFailed(media.src)}
         />
       )}
     </div>
   );
 }
 
-const renderEntryMedia = (
-  media: NonNullable<CustomerChangelogEntry['media']>
-) => <ChangelogEntryMedia media={media} />;
+const renderEntryMedia = (media: CustomerChangelogEntry['media']) => (
+  <ChangelogEntryMedia media={media} />
+);
 
 function MonthSection({
   group,

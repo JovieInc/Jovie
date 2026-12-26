@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   readCached: vi.fn(),
@@ -7,6 +7,9 @@ const mocks = vi.hoisted(() => ({
   bugReports: vi.fn(),
 }));
 
+vi.mock('@/lib/observability/build-info', () => ({
+  resolveCommitSha: () => 'a'.repeat(40),
+}));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/error-tracking', () => ({
   captureError: vi.fn().mockResolvedValue(undefined),
@@ -34,6 +37,11 @@ import {
   REVENUE_CONE_REQUIREMENTS,
   SIGNUP_ADMISSION_REQUIREMENT_IDS,
 } from '@/lib/acquisition/eligibility';
+import { assertStagingDatabaseIsolation } from '@/lib/startup/db-host-guard';
+import {
+  holdStaleGoldenPathAdmission,
+  readFreshAdmissionEvidenceHold,
+} from '@/lib/waitlist/admission-evidence.server';
 import {
   decideGoldenPathAdmissionForArtist,
   readGoldenPathTurnContext,
@@ -261,4 +269,114 @@ describe('golden-path admission server reads', () => {
       ).toBe('hold_identity_unresolved');
     });
   });
+});
+
+describe('isolated staging signup', () => {
+  const deploymentId = 'dpl_StagingTest';
+  const commitSha = 'a'.repeat(40);
+  const receipt = { deploymentId, commitSha, environment: 'preview' };
+  const originalBoot = globalThis.__jovieStagingDatabaseBoot;
+  const request = vi.fn();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetGoldenPathAdmissionCaches();
+    mocks.readCached.mockResolvedValue(null);
+    mocks.settings.mockResolvedValue(roomy);
+    mocks.learnings.mockResolvedValue(0);
+    mocks.bugReports.mockResolvedValue([{ open: 0 }]);
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://staging.jov.ie');
+    vi.stubEnv('VERCEL_DEPLOYMENT_ID', deploymentId);
+    vi.stubEnv('DATABASE_URL', 'postgresql://ep-test.example.test/staging');
+    vi.stubEnv('PROD_DATABASE_HOST', 'ep-live.example.test');
+    assertStagingDatabaseIsolation(process.env);
+    vi.stubGlobal(
+      'fetch',
+      request.mockImplementation(async () => Response.json(receipt))
+    );
+  });
+  afterEach(() => {
+    globalThis.__jovieStagingDatabaseBoot = originalBoot;
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('checks the verified build for the anonymous turn, signed-in claim and reservation retry', async () => {
+    expect((await readGoldenPathTurnContext()).verdict).toBe('ELIGIBLE');
+    const decision = await decideGoldenPathAdmissionForArtist(artist, {
+      waitForChecks: true,
+    });
+    expect(decision.admit).toBe(true);
+    expect(
+      await holdStaleGoldenPathAdmission(decision, { deferWhenUndecided: true })
+    ).toEqual(decision);
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(mocks.readCached).not.toHaveBeenCalled();
+    request.mockResolvedValueOnce(
+      Response.json({ ...receipt, deploymentId: 'dpl_new' })
+    );
+    await expect(
+      holdStaleGoldenPathAdmission(decision, { deferWhenUndecided: true })
+    ).rejects.toMatchObject({ name: 'AdmissionUndecidedError' });
+    expect(await readFreshAdmissionEvidenceHold()).toBe(
+      'golden_path_not_green'
+    );
+  });
+  it('keeps missing, failed and mismatched staging evidence undecided', async () => {
+    request
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(
+        Response.json({ ...receipt, commitSha: 'b'.repeat(40) })
+      )
+      .mockResolvedValueOnce(
+        Response.json({ ...receipt, environment: 'production' })
+      );
+    for (let attempt = 0; attempt < 4; attempt++) {
+      expect((await readGoldenPathTurnContext()).verdict).toBe('UNKNOWN');
+    }
+    expect(request).toHaveBeenCalledWith(
+      'https://staging.jov.ie/api/health/build-info',
+      expect.objectContaining({ redirect: 'error', cache: 'no-store' })
+    );
+  });
+
+  it('preserves capacity and cohort holds', async () => {
+    mocks.settings.mockResolvedValue({ ...roomy, autoAcceptedToday: 10 });
+    expect((await readGoldenPathTurnContext()).holdReason).toBe(
+      'hold_capacity_full'
+    );
+    mocks.learnings.mockResolvedValue(3);
+    expect(await readFreshAdmissionEvidenceHold('new_signup')).toBe(
+      'open_learnings'
+    );
+  });
+  it.each([
+    ['DATABASE_URL', 'postgresql://ep-live-pooler.example.test/staging'],
+    ['DATABASE_URL', 'postgresql://ep-test.example.test/other'],
+    ['PROD_DATABASE_HOST', ''],
+    ['VERCEL_DEPLOYMENT_ID', 'dpl_other'],
+  ])('fails closed when %s changes after boot', async (key, value) => {
+    vi.stubEnv(key, value);
+    expect((await readGoldenPathTurnContext()).verdict).toBe('UNKNOWN');
+    expect(request).not.toHaveBeenCalled();
+  });
+  it.each([
+    ['VERCEL_ENV', 'production'],
+    ['NEXT_PUBLIC_APP_URL', 'https://branch.vercel.app'],
+  ])(
+    'keeps the real report authoritative outside staging (%s)',
+    async (key, value) => {
+      vi.stubEnv(key, value);
+      mocks.readCached.mockResolvedValue({
+        eligible: false,
+        verdict: 'BLOCKED',
+      });
+      expect((await readGoldenPathTurnContext()).verdict).toBe('BLOCKED');
+      expect(await readFreshAdmissionEvidenceHold('new_signup')).toBe(
+        'golden_path_not_green'
+      );
+      expect(request).not.toHaveBeenCalled();
+    }
+  );
 });

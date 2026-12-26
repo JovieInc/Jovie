@@ -1,6 +1,10 @@
 'use client';
 
 import { Button, Input } from '@jovie/ui';
+import {
+  HEADER_BUTTON_CLASSNAME,
+  HEADER_CONTROL_SLOT_CLASSNAME,
+} from '@jovie/ui/atoms/button-contract';
 import { ArrowDown, ArrowUp, Plus, Settings2 } from 'lucide-react';
 import { type FormEvent, useEffect, useRef } from 'react';
 import {
@@ -17,18 +21,9 @@ import {
 } from '@/components/organisms/table/molecules/DisplayMenuDropdown';
 import { cn } from '@/lib/utils';
 
-const TASK_DESKTOP_CONTROL_HIT_TARGET_CLASSNAME =
-  'sm:before:h-7 sm:before:min-w-0';
-
-const TASK_TOOLBAR_TEXT_BUTTON_CLASSNAME = cn(
-  'h-7 px-2.5',
-  TASK_DESKTOP_CONTROL_HIT_TARGET_CLASSNAME
-);
-
 const TASK_TOOLBAR_ICON_BUTTON_CLASSNAME = cn(
-  'h-7 w-7 px-0',
-  TASK_DESKTOP_CONTROL_HIT_TARGET_CLASSNAME,
-  'sm:before:w-7'
+  HEADER_BUTTON_CLASSNAME,
+  'w-7 px-0'
 );
 
 export interface TaskWorkspaceHeaderBarProps {
@@ -115,7 +110,7 @@ export function TaskWorkspaceHeaderBar({
       form={mode === 'create' ? createFormId : undefined}
       disabled={mode === 'create' && (createPending || !draftTitle.trim())}
       onClick={mode === 'create' ? undefined : onCreateTask}
-      className={TASK_TOOLBAR_TEXT_BUTTON_CLASSNAME}
+      className={HEADER_BUTTON_CLASSNAME}
     >
       {mode === 'create' ? 'Create' : 'New Task'}
     </Button>
@@ -130,7 +125,7 @@ export function TaskWorkspaceHeaderBar({
           variant='secondary'
           size='sm'
           onClick={onCancelCreate}
-          className={TASK_TOOLBAR_TEXT_BUTTON_CLASSNAME}
+          className={HEADER_BUTTON_CLASSNAME}
         >
           Cancel
         </Button>
@@ -211,7 +206,7 @@ export function TaskWorkspaceHeaderBar({
         startClassName={
           mode === 'create' ? 'overflow-visible' : 'overflow-y-hidden'
         }
-        endClassName='gap-0.5'
+        endClassName={cn(HEADER_CONTROL_SLOT_CLASSNAME, 'gap-0.5')}
       />
     </div>
   );

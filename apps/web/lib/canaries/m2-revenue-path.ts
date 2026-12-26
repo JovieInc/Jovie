@@ -82,6 +82,8 @@ export const M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE =
 export const M2_ACTIVATION_MARKERS = [
   "You're on Jovie Pro",
   'Jovie Pro is active',
+  'Check again before you pay a second time',
+  // Keep the previous receipt recognizable during the production rollout.
   'Checkout not confirmed',
   'Confirming checkout',
 ] as const;

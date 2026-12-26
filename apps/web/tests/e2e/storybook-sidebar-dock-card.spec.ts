@@ -25,7 +25,9 @@ for (const width of [1470, 1440, 1024, 390]) {
       ).toBeVisible();
       await expect(card.locator('img')).toHaveAttribute(
         'src',
-        /\/images\/changelog\/sidebar-announcement\.webp$/
+        story === 'whats-new'
+          ? /\/images\/changelog\/sidebar-announcement\.webp$/
+          : /\/images\/changelog\/pricing-signup-plan-v2\.webp$/
       );
       expect((await card.boundingBox())?.height).toBeGreaterThanOrEqual(156);
       const title = card.getByRole('heading');
