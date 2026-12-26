@@ -12,6 +12,7 @@ import {
   Link as JovieLink,
 } from '@jovie/ui';
 import NextLink from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   type ReactNode,
   useCallback,
@@ -50,9 +51,30 @@ export type { OnboardingShellProps } from './onboarding-shell-types';
 const SIGN_IN_LABEL = 'Sign in';
 const ONBOARDING_SIGN_IN_URL = `${APP_ROUTES.SIGNIN}?redirect_url=${encodeURIComponent(APP_ROUTES.START)}`;
 
-export function OnboardingShell({
+// Only /waitlist has the current account's verified reservation and hold.
+function OpenHeldStep() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(APP_ROUTES.WAITLIST);
+  }, [router]);
+  return (
+    <OnboardingStepFrame>
+      <p role='status' className='text-center'>
+        Checking your address…
+      </p>
+    </OnboardingStepFrame>
+  );
+}
+
+export function OnboardingShell(props: OnboardingShellProps) {
+  if (props.isSignedIn && props.hasSavedWaitlistRequest)
+    return <OpenHeldStep />;
+  return <SetupShell {...props} />;
+}
+
+function SetupShell({
   isSignedIn = false,
-  hasSavedWaitlistRequest = false,
+
   intentId,
   sessionLabel,
   starterHandoff,
@@ -197,9 +219,7 @@ export function OnboardingShell({
   // to /start while the pre-navigation claim is in flight), and only this
   // claim's idempotent alreadyClaimed recovery can deliver the receipt
   // (golden-path cert 2026-10-31 pm, mobile walks m1-m3).
-  // An existing saved request is already durable: opening it for review must
-  // not replay that handoff. A new completed turn may still claim its changes.
-  // The session boundary binds this server hint to the restored account.
+
   const awaitingClaimHandoff = useMemo(
     () => resumeOwnedConversation && endsInTerminalNextStep(initialMessages),
     [resumeOwnedConversation, initialMessages]
@@ -207,7 +227,6 @@ export function OnboardingShell({
   const claimStatus = useOnboardingClaim(
     claimTrigger,
     isSignedIn &&
-      (!hasSavedWaitlistRequest || claimTrigger > 0) &&
       (!resumeOwnedConversation || awaitingClaimHandoff || claimTrigger > 0)
   );
   const isLinking =
@@ -217,11 +236,7 @@ export function OnboardingShell({
     <SidebarProvider defaultOpen={false}>
       <OnboardingClaimHandoffProvider
         onRetryClaim={retryClaim}
-        status={
-          hasSavedWaitlistRequest && claimTrigger === 0
-            ? 'waitlist-saved'
-            : claimStatus
-        }
+        status={claimStatus}
       >
         <OnboardingStepFrame
           leading={

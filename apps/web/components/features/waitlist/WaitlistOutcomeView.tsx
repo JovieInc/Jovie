@@ -4,9 +4,15 @@ import { Button } from '@jovie/ui';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useSyncExternalStore } from 'react';
+import { ReturningAdmissionCheck } from '@/app/waitlist/ReturningAdmissionCheck';
+import {
+  OnboardingStepFrame,
+  OnboardingStepHeading,
+} from '@/components/features/onboarding/OnboardingStepFrame';
 import { APP_ROUTES } from '@/constants/routes';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
 import type { WaitlistAccessOutcome } from '@/lib/waitlist/access-request';
+import type { GoldenPathAdmissionReason } from '@/lib/waitlist/golden-path-admission';
 
 export type WaitlistDisplayOutcome =
   | WaitlistAccessOutcome
@@ -15,6 +21,8 @@ export type WaitlistDisplayOutcome =
   | 'receipt_unavailable';
 
 interface WaitlistOutcomeViewProps {
+  readonly hold?: GoldenPathAdmissionReason | null;
+  readonly recheckAdmission?: boolean;
   readonly outcome: WaitlistDisplayOutcome;
   readonly onRetry?: () => void;
   readonly email?: string | null;
@@ -24,18 +32,33 @@ interface WaitlistOutcomeViewProps {
   readonly placesOpenAt?: string | null;
 }
 
-/** Tim's locked post-claim title (2026-11-09). */
-const RESERVED_HANDLE_TITLE =
-  'Your handle is reserved. You’re on the waitlist.';
-
 type OutcomeCopy = {
   readonly title: string;
   readonly body: string;
   readonly actionLabel?: string;
-  readonly showNextSteps?: boolean;
 };
 
-const OUTCOME_COPY: Record<WaitlistDisplayOutcome, OutcomeCopy> = {
+type HeldOutcome =
+  | 'pending'
+  | 'already_waitlisted'
+  | 'waitlisted_gate_on'
+  | 'waitlisted_capacity_full';
+
+export function isHeldOutcome(
+  outcome: WaitlistDisplayOutcome
+): outcome is HeldOutcome {
+  return (
+    outcome === 'pending' ||
+    outcome === 'already_waitlisted' ||
+    outcome === 'waitlisted_gate_on' ||
+    outcome === 'waitlisted_capacity_full'
+  );
+}
+
+const OUTCOME_COPY: Record<
+  Exclude<WaitlistDisplayOutcome, HeldOutcome>,
+  OutcomeCopy
+> = {
   accepted: {
     title: 'You Have Access',
     body: 'Your answers are saved. Finish setting up your profile to open Jovie.',
@@ -45,26 +68,6 @@ const OUTCOME_COPY: Record<WaitlistDisplayOutcome, OutcomeCopy> = {
     title: 'You Have Access',
     body: 'Your request is approved. Continue where you left off.',
     actionLabel: 'Continue Setup',
-  },
-  waitlisted_gate_on: {
-    title: 'Request Saved',
-    body: 'Your request is saved. You can review your answers anytime.',
-    showNextSteps: true,
-  },
-  waitlisted_capacity_full: {
-    title: 'Request Saved',
-    body: 'There are no open spots right now. Your answers are saved.',
-    showNextSteps: true,
-  },
-  already_waitlisted: {
-    title: 'Request Saved',
-    body: 'Your request and latest answers are saved. You can review them anytime.',
-    showNextSteps: true,
-  },
-  pending: {
-    title: "You're on the waitlist.",
-    body: 'Your request is saved. You can review your answers anytime.',
-    showNextSteps: true,
   },
   // ui-casing-allow: recovery titles use sentence case (Tim, 2026-09-28).
   save_failed: {
@@ -95,62 +98,28 @@ function formatOpening(opensAt: string): string {
   return `${day} at ${time}`;
 }
 
-/**
- * Tells an artist held by a full day when to come back, in their own time.
- * The server can't know their time zone, so it names no time.
- */
-function PlacesOpenAgain({ opensAt }: { readonly opensAt: string }) {
-  const opening = useSyncExternalStore(
-    subscribe,
-    () => formatOpening(opensAt),
-    () => null
-  );
-  return opening
-    ? `More spots open ${opening}. Come back then and we’ll check again.`
-    : 'More spots open every day. Come back and we’ll check again.';
-}
-
-function NextSteps({
-  email,
-  reservedHandle,
-  placesOpenAt,
-}: {
-  readonly email?: string | null;
-  readonly reservedHandle: string | null;
-  readonly placesOpenAt?: string | null;
-}) {
-  const knownEmail = email?.trim() || null;
-
-  return (
-    <dl
-      className='mt-6 space-y-4 text-sm leading-6 text-on-media/62'
-      data-testid='waitlist-next-steps'
-    >
-      {reservedHandle ? (
-        <div>
-          <dt className='text-xs text-on-media/62'>Reserved Address</dt>
-          <dd className='mt-1 break-words font-medium text-on-media'>
-            <bdi>jov.ie/{reservedHandle}</bdi>
-          </dd>
-        </div>
-      ) : null}
-      <div>
-        <dt className='text-xs text-on-media/62'>When Access Opens</dt>
-        <dd className='mt-1'>
-          {placesOpenAt ? (
-            <PlacesOpenAgain opensAt={placesOpenAt} />
-          ) : knownEmail ? (
-            <>
-              We’ll email{' '}
-              <bdi className='break-words text-on-media/86'>{knownEmail}</bdi>.
-            </>
-          ) : (
-            'Return here to check your access.'
-          )}
-        </dd>
-      </div>
-    </dl>
-  );
+function holdMessage(
+  hold: GoldenPathAdmissionReason | null | undefined,
+  opening: string | null
+) {
+  if (opening)
+    return `Today’s spots are taken, and the daily limit resets ${opening}.`;
+  switch (hold) {
+    case 'hold_golden_path_not_green':
+      return 'You can continue once our sign-up checks pass.';
+    case 'hold_open_learnings':
+      return 'Sign-up will reopen once we’ve worked through more feedback from new artists.';
+    case 'hold_learnings_unavailable':
+      return 'We’ll check for a spot as soon as we can read our feedback queue again.';
+    case 'hold_support_load':
+      return 'You can continue once our support team catches up on open issues.';
+    case 'hold_capacity_full':
+      return 'Today’s spots are taken, so we’ll check again for an opening.';
+    case 'hold_auto_accept_disabled':
+      return 'New accounts are on hold until we reopen sign-up.';
+    default:
+      return 'Sign-up is paused, and we’ll keep checking while this page is open.';
+  }
 }
 
 function PrimaryCtaLink({
@@ -177,51 +146,77 @@ function PrimaryCtaLink({
 export function WaitlistOutcomeView({
   outcome,
   onRetry,
-  email,
+  hold,
+  recheckAdmission,
   reservedHandle,
   placesOpenAt,
 }: Readonly<WaitlistOutcomeViewProps>) {
-  const copy = OUTCOME_COPY[outcome];
   const knownHandle = reservedHandle?.trim() || null;
-  const isWaiting = Boolean(copy.showNextSteps);
-  const hasReservation = isWaiting && Boolean(knownHandle);
-  const title = hasReservation ? RESERVED_HANDLE_TITLE : copy.title;
-  const savedBody = hasReservation
-    ? 'Your profile is saved as a draft. It isn’t live yet.'
-    : copy.body;
-  const body =
-    isWaiting && placesOpenAt
-      ? `Today’s spots are taken. ${savedBody}`
-      : savedBody;
-  const isRecovery = !isWaiting && !copy.actionLabel;
-  const { signOut } = useAuthSafe();
 
+  const { signOut } = useAuthSafe();
+  const opening = useSyncExternalStore(
+    subscribe,
+    () =>
+      placesOpenAt && Date.parse(placesOpenAt) > Date.now()
+        ? formatOpening(placesOpenAt)
+        : null,
+    () => null
+  );
+  if (isHeldOutcome(outcome))
+    return (
+      <OnboardingStepFrame>
+        <section
+          className='flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 pb-8 text-center'
+          data-onboarding-step='held'
+        >
+          <OnboardingStepHeading
+            title={
+              knownHandle ? 'Your address is saved' : 'Your request is saved'
+            }
+            detail={
+              knownHandle ? (
+                <bdi className='break-all'>jov.ie/{knownHandle}</bdi>
+              ) : null
+            }
+          />
+          <div className='system-b-onboarding-step-stage'>
+            <p
+              className='max-w-xs text-balance text-sm leading-6 text-secondary-token'
+              data-testid='waitlist-next-steps'
+            >
+              {holdMessage(hold, opening)}
+            </p>
+          </div>
+          <ReturningAdmissionCheck
+            placesOpenAt={placesOpenAt}
+            checkOnMount={recheckAdmission}
+          />
+          <Button
+            type='button'
+            variant='ghost'
+            size='sm'
+            className='mt-3'
+            onClick={() => void signOut({ redirectUrl: APP_ROUTES.HOME })}
+          >
+            Sign Out
+          </Button>
+        </section>
+      </OnboardingStepFrame>
+    );
+  const copy = OUTCOME_COPY[outcome];
+  const isRecovery = !copy.actionLabel;
   return (
     <section className='mx-auto w-full max-w-sm text-primary-token'>
       <h1 className='text-balance text-xl font-semibold leading-7 text-on-media'>
-        {title}
+        {copy.title}
       </h1>
-      <p className='mt-3 text-sm leading-6 text-on-media/62'>{body}</p>
-      {isWaiting ? (
-        <NextSteps
-          email={email}
-          reservedHandle={knownHandle}
-          placesOpenAt={placesOpenAt}
-        />
-      ) : null}
+      <p className='mt-3 text-sm leading-6 text-on-media/62'>{copy.body}</p>
 
       <div className='mt-6 flex flex-wrap items-center gap-3'>
         {copy.actionLabel ? (
           <PrimaryCtaLink href={APP_ROUTES.START} label={copy.actionLabel} />
         ) : null}
-        {isWaiting ? (
-          <PrimaryCtaLink
-            href={APP_ROUTES.START}
-            label={hasReservation ? 'Review Your Draft' : 'Review Your Request'}
-            testId='waitlist-resume-start'
-            variant='primary'
-          />
-        ) : null}
+
         {isRecovery && onRetry ? (
           <Button type='button' onClick={onRetry} variant='primary' size='lg'>
             {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}

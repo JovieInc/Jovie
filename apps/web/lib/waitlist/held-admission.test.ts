@@ -32,6 +32,7 @@ describe('readReturnOptions', () => {
     await expect(
       readReturnOptions(heldBy('hold_capacity_full'), 'entry_1')
     ).resolves.toEqual({
+      hold: 'hold_capacity_full',
       recheckAdmission: false,
       placesOpenAt: '2026-12-25T00:00:00.000Z',
     });
@@ -41,22 +42,30 @@ describe('readReturnOptions', () => {
     mocks.placesOpenAt.mockResolvedValue(null);
     await expect(
       readReturnOptions(heldBy('hold_capacity_full'), 'entry_1')
-    ).resolves.toEqual({ recheckAdmission: true, placesOpenAt: null });
-  });
-
-  it.each([
-    'hold_golden_path_not_green',
-    'hold_learnings_unavailable',
-    'hold_outranked',
-  ])('decides again after %s and never mentions places', async hold => {
-    await expect(readReturnOptions(heldBy(hold), 'entry_1')).resolves.toEqual({
+    ).resolves.toEqual({
+      hold: 'hold_capacity_full',
       recheckAdmission: true,
       placesOpenAt: null,
     });
   });
 
   it.each([
-    ['another cause', heldBy('hold_open_learnings')],
+    'hold_golden_path_not_green',
+    'hold_learnings_unavailable',
+    'hold_outranked',
+    'hold_auto_accept_disabled',
+    'hold_support_load',
+    'hold_open_learnings',
+  ])('decides again after %s and never mentions places', async hold => {
+    await expect(readReturnOptions(heldBy(hold), 'entry_1')).resolves.toEqual({
+      hold,
+      recheckAdmission: true,
+      placesOpenAt: null,
+    });
+  });
+
+  it.each([
+    ['identity check', heldBy('hold_identity_unresolved')],
     ['no record', clientWith(undefined)],
     [
       'a decision that has since let them in',
@@ -67,6 +76,7 @@ describe('readReturnOptions', () => {
     ],
   ])('offers nothing for %s', async (_label, client) => {
     await expect(readReturnOptions(client, 'entry_1')).resolves.toEqual({
+      hold: null,
       recheckAdmission: false,
       placesOpenAt: null,
     });
