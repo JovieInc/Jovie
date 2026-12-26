@@ -46,6 +46,16 @@ export function resolveLibraryStatusGlyph(
   if (asset.lifecycleStatus === 'archived') {
     return { state: 'canceled', label: 'Archived' };
   }
+  // Documents have an editorial review state, not a release date.
+  if (
+    asset.itemKind === 'document' &&
+    asset.approvalStatus === 'needs_review'
+  ) {
+    return {
+      state: 'in_review',
+      label: capitalizeFirst(asset.approvalStatus.replaceAll('_', ' ')),
+    };
+  }
   const status = formatLibraryStatus(asset);
   const state: StatusGlyphState =
     asset.status === 'released'
