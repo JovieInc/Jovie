@@ -33,8 +33,14 @@ async function save(page: Page) {
   await address.fill(handle);
   await page.getByTestId('onboarding-confirm-handle').click();
   await expect(
-    page.getByRole('heading', { name: new RegExp(handle) })
+    page.getByRole('heading', { name: 'Save your page' })
   ).toBeVisible();
+  await expect(
+    page
+      .locator('[data-onboarding-save]')
+      .getByRole('paragraph')
+      .filter({ hasText: handle })
+  ).toHaveText('jov.ie/' + handle);
   await frame(page, 'A/save');
 }
 for (const method of ['email', 'google']) {
@@ -43,22 +49,24 @@ for (const method of ['email', 'google']) {
     await save(page);
     if (info.project.name === 'instagram') {
       const first = page
-        .getByRole('button', { name: /Google/i })
-        .or(page.getByRole('textbox', { name: 'Email' }))
+        .getByRole('button', { name: /Continue with (Google|email)/i })
         .first();
-      expect
-        .soft(await first.evaluate(element => element.tagName))
-        .toMatch(known.includes('A/instagram-google') ? /button/i : /input/i);
+      await expect(first).toHaveAccessibleName(
+        known.includes('A/instagram-google')
+          ? 'Continue with Google'
+          : 'Continue with email'
+      );
     }
     if (method === 'email') {
-      const email = page.locator('#auth-email');
+      await page.getByRole('button', { name: 'Continue with email' }).click();
+      const email = page.getByLabel('Email', { exact: true });
       await email.fill('lumen@example.test');
       await frame(page, 'A/email');
-      await page.getByRole('button', { name: 'Send sign-in code' }).click();
-      const code = page.locator('input[autocomplete="one-time-code"]').first();
+      await page.getByRole('button', { name: 'Send Code' }).click();
+      const code = page.getByLabel('Digit 1 of 6');
       await expect(code).toBeEnabled();
       await frame(page, 'A/code');
-      await code.fill('123456');
+      await code.pressSequentially('123456');
     } else
       await page.getByRole('button', { name: /Continue with Google/ }).click();
     const start = page.getByRole('button', { name: 'Start for $20' });
@@ -205,25 +213,23 @@ test('recover the saved conversation after sign-in', async ({ page }) => {
     );
     if (status === 'no-op')
       await page.getByRole('button', { name: /Continue with Google/ }).click();
-    else await page.reload();
+    else if (status === 'intake-required') await page.reload();
+    else await page.getByRole('button', { name: 'Try Again' }).click();
     const card = page.locator('[data-claim-status="' + status + '"]');
-    if (known.includes('A/' + status)) {
-      await expect(card).toBeVisible();
-      expect(
-        await page
-          .getByRole('button', { name: /try again|switch account|start over/i })
-          .count()
-      ).toBe(0);
-    } else if (status === 'intake-required') {
-      await expect(
-        page.getByTestId('onboarding-intake-social-url')
-      ).toBeEditable();
-    } else
-      await expect(
-        page
-          .getByRole('button', { name: /try again|switch account|start over/i })
-          .first()
-      ).toBeEnabled();
+    await expect(card).toBeVisible();
+    await expect(
+      card.getByRole('button', {
+        name: status === 'identity-conflict' ? 'Switch Account' : 'Try Again',
+      })
+    ).toBeEnabled();
+    await expect(
+      card.getByRole('button', { name: 'Start Over' })
+    ).toBeEnabled();
+    await frame(page, status);
   }
+  // The saved-page flow recovers intake through a new claim attempt.
+  await page.getByRole('button', { name: 'Try Again' }).click();
+  await expect(page).toHaveURL(/\/onboarding\/checkout$/);
+  await expect(page.getByTestId('onboarding-checkout-start')).toBeEnabled();
   expect(errors).toEqual([]);
 });

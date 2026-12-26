@@ -104,13 +104,8 @@ it('walks every guarded step, including restored choices, holds and payment', as
   const done = [...saved, reply('Save', toolEvents)];
   check('waitlist_or_complete', done);
   const again = await decide([...done, keep('newname')]);
-  expect(again.toolEvents[0].output.action).toBe(
-    known.includes('A/change-address')
-      ? 'propose_social_link'
-      : 'handle_confirmed'
-  );
-  if (!known.includes('A/change-address'))
-    expect(again.toolEvents[0].output.handle).toBe('newname');
+  expect(again.toolEvents[0].output.action).toBe('handle_confirmed');
+  expect(again.toolEvents[0].output.handle).toBe('newname');
   expect([...visited].sort()).toEqual([...ONBOARDING_GUARDED_STEPS].sort());
 
   const sql = (db as unknown as { $client: PGlite }).$client;
