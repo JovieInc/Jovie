@@ -1,3 +1,6 @@
+import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
+import { requireClaim } from '@/lib/billing/offer/claims';
+
 /** /pricing route metadata copy (copy-in-data; JOV-17661). */
 
 export const PRICING_PAGE_COPY = {
@@ -11,7 +14,7 @@ const benefits = [
     'A countdown page before each release.',
     'People join your list while they wait.',
   ],
-  ['The first week of every release.', 'Which music apps people picked.'],
+  ['The first week of every release.', `${HOMEPAGE_EDITORIAL_COPY.musicApps}.`],
   ['Your list, to keep.', 'Download every email.'],
   ['A verified badge.', 'Once we’ve checked it’s you.'],
 ];
@@ -40,7 +43,7 @@ export function pricingStory(
     alt: 'Paper Satellites by Ivo Lindqvist with a release countdown and Get Updates button',
     results: {
       title: 'Know which app to post.',
-      body: 'Every release’s first week, counted by music app.',
+      body: requireClaim('pro.release_results'),
     },
     report: 'Release results',
     closing: ['Start with', 'your next release.'],

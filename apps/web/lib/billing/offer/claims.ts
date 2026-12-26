@@ -7,6 +7,7 @@
  */
 
 import { isSwitchedOff } from '@/lib/entitlements/delivery';
+import { checkBoolean } from '@/lib/entitlements/registry';
 import { formatAmount, formatAmountNoCents } from '@/lib/utils/format-number';
 import { OFFER, type Offer } from './offer';
 
@@ -14,6 +15,7 @@ export type ClaimId =
   | 'price.free'
   | 'price.free_short'
   | 'price.pro'
+  | 'pro.release_results'
   | 'currency'
   | 'trial.pricing_card'
   | 'trial.pricing_close'
@@ -69,6 +71,13 @@ const DEFS: readonly ClaimDef[] = [
     appliesTo: () => true,
     render: o =>
       `${o.plans.pro.displayName} is ${money(o.plans.pro.amountCents)}/${o.plans.pro.interval === 'month' ? 'month' : 'year'}.`,
+  },
+  {
+    id: 'pro.release_results',
+    appliesTo: () =>
+      checkBoolean('pro', 'canAccessAdvancedAnalytics') &&
+      !isSwitchedOff('canAccessAdvancedAnalytics'),
+    render: () => 'Every release’s first week, counted by music app.',
   },
   {
     id: 'currency',
