@@ -1,8 +1,9 @@
 import { ImageryStage } from '@/components/marketing/ImageryStage';
+import { AUDIENCE_GROWTH_DAYS } from '@/lib/audience/overview';
 import { cn } from '@/lib/utils';
 
 // AudienceOverview with audienceDemoProps(), sampled every 15 days.
-const audienceAlt = 'Audience growth over the last 90 days in Jovie.';
+const audienceAlt = `Audience growth over the last ${AUDIENCE_GROWTH_DAYS} days in Jovie.`;
 // Catalog from /demo/showcase/released-catalog at 1440 and 390.
 // Profile captured at 390px @2x on /demo/showcase/tim-white-profile?archetype=ivo
 // (live release and ProfileMobileNotificationsFlow drawer) and ReleaseLandingPage with Ivo’s
