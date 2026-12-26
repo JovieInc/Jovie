@@ -222,6 +222,7 @@ html[data-desktop-runtime="electron"] [data-app-shell-body="true"] {
 
   [data-top-spacing-owner="shell-header"] {
     padding-left: var(--window-header-inset);
+    transition: padding-left var(--duration-slow) var(--ease-out);
   }
 }
 

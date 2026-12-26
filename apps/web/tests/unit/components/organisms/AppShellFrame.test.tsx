@@ -142,8 +142,8 @@ describe('AppShellFrame', () => {
     );
     expect(shellBody).toHaveClass(
       'transition-[gap,padding]',
-      'duration-cinematic',
-      'ease-cinematic',
+      'duration-slow',
+      'ease-out',
       'motion-reduce:transition-none'
     );
     expect(mainContent).toHaveClass('lg:shadow-(--app-shell-shadow)');
@@ -376,8 +376,8 @@ describe('AppShellFrame', () => {
     expect(mount).toHaveClass('h-full', 'min-h-0', 'flex', 'flex-col');
     expect(mount).toHaveClass(
       'transition-shell-rail-allocation',
-      'duration-cinematic',
-      'ease-cinematic',
+      'duration-slow',
+      'ease-out',
       'motion-reduce:transition-none'
     );
     expect(mount).toContainElement(screen.getByTestId('fixture-sidebar'));
@@ -435,12 +435,12 @@ describe('AppShellFrame', () => {
 
     expect(mainPlane).toHaveClass(
       'transition-[flex-basis,width]',
-      'duration-cinematic',
+      'duration-slow',
       'motion-reduce:transition-none'
     );
     expect(screen.getByTestId('app-shell-scroll')).toHaveClass(
       'transition-[flex-basis,width]',
-      'duration-cinematic',
+      'duration-slow',
       'motion-reduce:transition-none'
     );
     expect(
@@ -448,8 +448,8 @@ describe('AppShellFrame', () => {
         .getByTestId('app-shell-scroll')
         .closest('[data-app-shell-content-column]')
     ).toHaveClass(
-      'transition-[flex-basis,width]',
-      'duration-cinematic',
+      'transition-shell-rail-allocation',
+      'duration-slow',
       'motion-reduce:transition-none'
     );
   });
