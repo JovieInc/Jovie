@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-solutions",
   "sources": ["apps/web/app/(marketing)/solutions/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

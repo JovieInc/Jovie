@@ -26,7 +26,7 @@ const RELEASE_BASE = {
 } as const;
 
 describe('ProfileHomeRail', () => {
-  it('renders the featured editorial card as the only card surface', () => {
+  it('renders the featured shelf as the only Home lead', () => {
     render(
       <ProfileHomeRail
         artist={PROFILE_STORY_ARTIST}
@@ -45,17 +45,14 @@ describe('ProfileHomeRail', () => {
       />
     );
 
-    const pacCard = screen.getByTestId('profile-pac');
-    expect(pacCard).toHaveAttribute('data-presentation', 'featured');
-    // JOV-7123: the editorial card replaces the highlights carousel — there
-    // is no second card surface stacked underneath it.
+    const shelf = screen.getByTestId('profile-featured-shelf');
+    expect(shelf).toHaveTextContent('Never Say A Word');
+    expect(screen.queryByTestId('profile-pac')).toBeNull();
+    expect(screen.queryByText('Featured')).toBeNull();
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
-    expect(
-      screen.queryByTestId('profile-home-alerts-fallback-card')
-    ).toBeNull();
   });
 
-  it('puts the next tab under the card in place of More Releases (JOV-17936)', () => {
+  it('puts the next tab under the shelf in place of More Releases (JOV-17936)', () => {
     const renderTrailing = vi.fn((slug: string | null) => (
       <p data-testid='trailing-tab'>{slug}</p>
     ));
@@ -86,12 +83,11 @@ describe('ProfileHomeRail', () => {
       />
     );
 
-    // The featured release is passed so the list below never repeats it.
     expect(screen.getByTestId('trailing-tab')).toHaveTextContent('raw-energy');
     expect(screen.queryByTestId('profile-home-more-releases')).toBeNull();
   });
 
-  it('renders nothing when the profile has no card subject', () => {
+  it('renders nothing when the profile has no release', () => {
     render(
       <ProfileHomeRail
         artist={PROFILE_STORY_ARTIST}
@@ -102,11 +98,11 @@ describe('ProfileHomeRail', () => {
       />
     );
 
+    expect(screen.queryByTestId('profile-featured-shelf')).toBeNull();
     expect(screen.queryByTestId('profile-pac')).toBeNull();
-    expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
   });
 
-  it('does not fake a release card from streaming destinations alone', () => {
+  it('does not fake a release shelf from streaming destinations alone', () => {
     render(
       <ProfileHomeRail
         artist={PROFILE_STORY_ARTIST}
@@ -117,8 +113,8 @@ describe('ProfileHomeRail', () => {
       />
     );
 
-    expect(screen.queryByTestId('profile-pac')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Listen now' })).toBeNull();
+    expect(screen.queryByTestId('profile-featured-shelf')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Listen' })).toBeNull();
   });
 
   it('features the newest playable release, not a far-future one', () => {
@@ -143,15 +139,15 @@ describe('ProfileHomeRail', () => {
         ]}
         tourDates={[]}
         hasPlayableDestinations
-        renderMode='preview'
+        renderMode='interactive'
         isSubscribed={false}
       />
     );
 
-    const pacCard = screen.getByTestId('profile-pac');
-    expect(pacCard).toHaveTextContent('Raw Energy');
-    expect(pacCard).not.toHaveTextContent('Future Glow');
-    expect(screen.getByRole('link', { name: 'Listen now' })).toHaveAttribute(
+    const shelf = screen.getByTestId('profile-featured-shelf');
+    expect(shelf).toHaveTextContent('Raw Energy');
+    expect(shelf).not.toHaveTextContent('Future Glow');
+    expect(screen.getByRole('link', { name: 'Listen' })).toHaveAttribute(
       'href',
       expect.stringContaining('/raw-energy')
     );
@@ -177,14 +173,35 @@ describe('ProfileHomeRail', () => {
       />
     );
 
-    expect(screen.queryByRole('link', { name: 'Listen now' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Coming soon' })).toBeTruthy();
-    expect(screen.getByTestId('profile-pac')).not.toHaveTextContent(
-      /\bdrops?\b/i
+    expect(screen.getByText('Listen')).toBeTruthy();
+    expect(screen.queryByText('Coming soon')).toBeNull();
+  });
+
+  it('drops the cover square when the release has no picture', () => {
+    render(
+      <ProfileHomeRail
+        artist={PROFILE_STORY_ARTIST}
+        latestRelease={{
+          title: 'Never Say A Word',
+          slug: 'never-say-a-word',
+          artworkUrl: null,
+          releaseDate: '2026-08-01T00:00:00.000Z',
+          releaseType: 'single',
+        }}
+        profileSettings={{ showOldReleases: true }}
+        hasPlayableDestinations
+        renderMode='preview'
+      />
+    );
+
+    expect(screen.queryByTestId('profile-featured-shelf-cover')).toBeNull();
+    expect(screen.getByTestId('profile-featured-shelf')).toHaveAttribute(
+      'data-artwork',
+      'none'
     );
   });
 
-  it('has no axe violations with a featured card or with no card subject', async () => {
+  it('has no axe violations with a featured shelf or with no release', async () => {
     const { container, rerender } = render(
       <ProfileHomeRail
         artist={PROFILE_STORY_ARTIST}
@@ -214,7 +231,8 @@ describe('ProfileHomeRail', () => {
     );
     await expectNoA11yViolations(container);
   });
-  describe('more releases under the featured card (JOV-17936)', () => {
+
+  describe('songs under the featured shelf (JOV-17949)', () => {
     const catalog = [
       '2024-06-01',
       '2023-05-01',
@@ -229,7 +247,7 @@ describe('ProfileHomeRail', () => {
       releaseDate: `${date}T00:00:00.000Z`,
     }));
 
-    it('lists the next releases newest first, without the featured one', () => {
+    it('lists the remaining releases newest first, without the featured one', () => {
       render(
         <ProfileHomeRail
           artist={PROFILE_STORY_ARTIST}
@@ -240,16 +258,17 @@ describe('ProfileHomeRail', () => {
         />
       );
 
-      expect(screen.getByTestId('profile-pac')).toHaveTextContent('Release 0');
+      expect(screen.getByTestId('profile-featured-shelf')).toHaveTextContent(
+        'Release 0'
+      );
       const more = screen.getByTestId('profile-home-more-releases');
-      expect(more).toHaveAccessibleName('More Releases');
       const rows = within(more).getAllByRole('link');
       expect(rows.map(row => row.getAttribute('href'))).toEqual([
         '/timwhite/release-1',
         '/timwhite/release-2',
         '/timwhite/release-3',
+        '/timwhite/release-4',
       ]);
-      expect(within(more).queryByText('Latest')).toBeNull();
     });
 
     it('shows no list for a profile with one release', () => {
@@ -263,11 +282,13 @@ describe('ProfileHomeRail', () => {
         />
       );
 
-      expect(screen.getByTestId('profile-pac')).toHaveTextContent('Release 0');
+      expect(screen.getByTestId('profile-featured-shelf')).toHaveTextContent(
+        'Release 0'
+      );
       expect(screen.queryByTestId('profile-home-more-releases')).toBeNull();
     });
 
-    it('shows neither card nor list for a profile with no releases', () => {
+    it('shows neither shelf nor list for a profile with no releases', () => {
       render(
         <ProfileHomeRail
           artist={PROFILE_STORY_ARTIST}
@@ -278,11 +299,11 @@ describe('ProfileHomeRail', () => {
         />
       );
 
-      expect(screen.queryByTestId('profile-pac')).toBeNull();
+      expect(screen.queryByTestId('profile-featured-shelf')).toBeNull();
       expect(screen.queryByTestId('profile-home-more-releases')).toBeNull();
     });
 
-    it('keeps embedded previews to the single card', () => {
+    it('keeps embedded previews to the shelf alone', () => {
       render(
         <ProfileHomeRail
           artist={PROFILE_STORY_ARTIST}

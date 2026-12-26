@@ -359,7 +359,7 @@ export async function upsertLinearIssueByTitleFingerprint({
   // labelKey reopens unless the caller opts out.
   reopenTerminal = undefined,
   preserveOpenState = false,
-  labelKey = null,
+  labelKey = /** @type {string | null} */ (null),
   apiKey = process.env.LINEAR_API_KEY,
   fetchImpl = fetch,
 }) {
@@ -637,7 +637,7 @@ export async function closeLinearIssueByFingerprint({
   fingerprint,
   comment = 'Condition cleared.',
   runId,
-  labelKey = null,
+  labelKey = /** @type {string | null} */ (null),
   apiKey = process.env.LINEAR_API_KEY,
   fetchImpl = fetch,
 }) {

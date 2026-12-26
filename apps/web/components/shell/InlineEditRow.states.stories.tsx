@@ -7,8 +7,12 @@ const meta = {
   title: 'Shell/InlineEditRow States',
   component: InlineEditRow,
   decorators: [
-    Story => (
-      <dl className='m-0 w-72'>
+    (Story, { parameters }) => (
+      <dl
+        dir={parameters.direction}
+        lang={parameters.language}
+        className='m-0 w-72'
+      >
         <Story />
       </dl>
     ),
@@ -56,11 +60,5 @@ export const LongContentValue: Story = {
 
 /** RtlOverflow: the same row inside a right-to-left detail list. */
 export const RtlArabicFrame: Story = {
-  render: args => (
-    <div dir='rtl' lang='ar'>
-      <dl className='m-0 w-72'>
-        <InlineEditRow {...args} />
-      </dl>
-    </div>
-  ),
+  parameters: { direction: 'rtl', language: 'ar' },
 };

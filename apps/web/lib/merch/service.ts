@@ -16,7 +16,6 @@ import { createProfileTag } from '@/lib/cache/tags';
 import { db } from '@/lib/db';
 import { getAuthenticatedProfile } from '@/lib/db/queries/shared';
 import { discogReleases } from '@/lib/db/schema/content';
-import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import {
   type MerchArtistBrief,
   type MerchCard,
@@ -59,6 +58,10 @@ import {
   MERCH_DEFAULT_MARGIN_PRESET,
   type MerchSellabilityResult,
 } from './pricing';
+import {
+  publicMerchCardPredicate,
+  publicMerchProfileVisibilityPredicate,
+} from './public-card.server';
 import {
   readMerchRightsForOption,
   readSelectedOptionPublishContext,
@@ -515,16 +518,6 @@ function toLibraryMerchCard(card: MerchCard): LibraryMerchCard {
     publishedAt: card.publishedAt?.toISOString() ?? null,
     archivedAt: card.archivedAt?.toISOString() ?? null,
   };
-}
-
-function publicMerchProfileVisibilityPredicate() {
-  return drizzleSql`NOT EXISTS (
-    SELECT 1
-    FROM ${libraryAssetApprovalStatuses}
-    WHERE ${libraryAssetApprovalStatuses.creatorProfileId} = ${merchCards.creatorProfileId}
-      AND ${libraryAssetApprovalStatuses.assetId} = 'merch-' || ${merchCards.id}::text
-      AND ${libraryAssetApprovalStatuses.profileVisibility} = 'hidden'
-  )`;
 }
 
 export function publicMerchUrl(username: string, cardId: string): string {
@@ -1775,11 +1768,8 @@ export async function getPublicMerchCard(params: {
     .innerJoin(merchCards, eq(merchCards.creatorProfileId, creatorProfiles.id))
     .where(
       and(
-        eq(creatorProfiles.usernameNormalized, params.username.toLowerCase()),
-        eq(creatorProfiles.isPublic, true),
-        eq(merchCards.id, params.merchCardId),
-        eq(merchCards.status, 'live'),
-        publicMerchProfileVisibilityPredicate()
+        publicMerchCardPredicate(params.username),
+        eq(merchCards.id, params.merchCardId)
       )
     )
     .limit(1);

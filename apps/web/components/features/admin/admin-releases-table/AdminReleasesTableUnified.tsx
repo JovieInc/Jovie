@@ -118,13 +118,17 @@ function IssuesPills({ row }: { readonly row: AdminReleaseRow }) {
   return <TableIssueSummary issues={issues} />;
 }
 
-function formatDate(date: Date | string | null): string {
+function formatDate(
+  date: Date | string | null,
+  kind: 'releaseDate' | 'createdAt'
+): string {
   if (!date) return '—';
   const d = typeof date === 'string' ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
+    timeZone: kind === 'releaseDate' ? 'UTC' : undefined,
     day: 'numeric',
   });
 }
@@ -226,11 +230,11 @@ function createColumns(): ColumnDef<AdminReleaseRow, unknown>[] {
       cell: ({ getValue }) => <SourceTypeBadge type={getValue()} />,
     }),
     columnHelper.accessor('releaseDate', {
-      header: 'Released',
+      header: 'Release Date',
       size: 110,
       cell: ({ getValue }) => (
         <span className='text-xs text-secondary-token'>
-          {formatDate(getValue())}
+          {formatDate(getValue(), 'releaseDate')}
         </span>
       ),
     }),
@@ -239,7 +243,7 @@ function createColumns(): ColumnDef<AdminReleaseRow, unknown>[] {
       size: 110,
       cell: ({ getValue }) => (
         <span className='text-xs text-secondary-token'>
-          {formatDate(getValue())}
+          {formatDate(getValue(), 'createdAt')}
         </span>
       ),
     }),

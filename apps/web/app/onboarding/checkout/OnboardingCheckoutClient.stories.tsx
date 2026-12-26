@@ -77,6 +77,16 @@ export const ProofPending: Story = {
   },
 };
 
+/** The separate checkout tab opens an explicit purchase before approval. */
+export const PendingArtistPaidIntent: Story = {
+  ...ProofPending,
+  args: {
+    ...ProofPending.args,
+    isDefaultUpsell: false,
+    preview: STORY_PREVIEW_NO_PHOTO,
+  },
+};
+
 /** The claim is confirmed, so there is nothing to warn about. */
 export const Confirmed: Story = {
   args: { proofPending: false, profileLive: true },

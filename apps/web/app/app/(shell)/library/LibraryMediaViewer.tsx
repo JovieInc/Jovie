@@ -2,6 +2,7 @@
 
 import { Button } from '@jovie/ui';
 import { Expand } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import {
   createContext,
   type ReactNode,
@@ -11,10 +12,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import {
-  type MediaCanvasItem,
-  MediaCanvasViewer,
-} from '@/components/organisms/media-canvas/MediaCanvasViewer';
+import type { MediaCanvasItem } from '@/components/organisms/media-canvas/MediaCanvasViewer';
 import type { WorkFileEntry } from '@/lib/library/work-files';
 import { cn } from '@/lib/utils';
 import type { LibraryReleaseAsset } from './library-data';
@@ -23,6 +21,14 @@ import {
   type LibraryViewerMediaKind,
   libraryAssetViewerTarget,
 } from './library-media-viewer-items';
+
+const MediaCanvasViewer = dynamic(
+  () =>
+    import('@/components/organisms/media-canvas/MediaCanvasViewer').then(
+      mod => mod.MediaCanvasViewer
+    ),
+  { ssr: false }
+);
 
 type OpenLibraryMedia = (
   asset: LibraryReleaseAsset,
@@ -82,14 +88,14 @@ export function useLibraryMediaViewer(assets: readonly LibraryReleaseAsset[]) {
     return () => document.removeEventListener('keydown', onKeyDown, true);
   }, [isOpen]);
 
-  const dialog = (
+  const dialog = session ? (
     <MediaCanvasViewer
-      items={session?.items ?? []}
-      index={session ? session.index : null}
+      items={session.items}
+      index={session.index}
       onIndexChange={onIndexChange}
       onClose={onClose}
     />
-  );
+  ) : null;
 
   return { open, dialog };
 }

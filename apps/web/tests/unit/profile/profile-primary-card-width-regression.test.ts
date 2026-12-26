@@ -15,11 +15,11 @@ describe('public profile primary card width', () => {
     expect(HOME_RAIL).not.toMatch(/profile-home-rail[\s\S]{0,220}max-w-80/);
   });
 
-  // JOV-7123: the featured editorial card replaces the highlights carousel —
-  // the home rail must not stack a second card surface under the PAC.
-  // JOV-17936: the releases after it render as rows (ReleasesView).
-  it('renders one card surface — the featured PAC, never a carousel', () => {
-    expect(HOME_RAIL).toContain('ProfilePacCard');
+  // JOV-17949: the featured shelf replaces the large card. The rail must
+  // not stack a carousel or the old PAC under Home.
+  it('renders the featured shelf, never a PAC or a carousel', () => {
+    expect(HOME_RAIL).toContain('ProfileFeaturedShelf');
+    expect(HOME_RAIL).not.toContain('ProfilePacCard');
     expect(HOME_RAIL).not.toContain('ReleaseCatalogCarousel');
     expect(HOME_RAIL).not.toContain('EntityCarousel');
     expect(HOME_RAIL).not.toContain('profile-home-carousel');

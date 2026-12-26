@@ -25,6 +25,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { formatLongDate as formatReleaseDate } from '@/components/jovie/components/entity-mappers';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
 import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
 import { cn } from '@/lib/utils';
@@ -239,7 +240,7 @@ function buildStats(entity: EntityPopoverData): StatChip[] {
           ),
         });
       }
-      const longDate = formatLongDate(entity.releaseDate);
+      const longDate = formatReleaseDate(entity.releaseDate);
       if (longDate) out.push({ key: 'date', node: longDate });
       const clock = formatClock(entity.durationSec);
       if (clock) out.push({ key: 'duration', node: clock });

@@ -20,6 +20,13 @@ import { SmartLinkCell } from './SmartLinkCell';
 
 type Props = ComponentProps<typeof SmartLinkCell>;
 
+vi.mock('@/lib/library/asset-share/client-mutations', () => ({
+  requestLibraryAssetShareMutation: async () => ({
+    assetId: 'release-1',
+    openToEveryone: true,
+  }),
+}));
+
 const release: ReleaseViewModel = {
   profileId: 'profile-1',
   id: 'release-1',

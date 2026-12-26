@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "engineering-preview",
   "sources": ["apps/web/app/(marketing)/engineering/preview/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

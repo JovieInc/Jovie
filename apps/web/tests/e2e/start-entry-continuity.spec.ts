@@ -23,6 +23,8 @@ const prompt = 'I want to claim jov.ie/sam.';
 const startUrl =
   '/start?starter_prompt=I+want+to+claim+jov.ie%2Fsam.&handle=sam';
 
+const verificationUrl = `${process.env.GOLDEN_PATH_VERIFICATION_URL ?? ''}${startUrl}`;
+
 async function expectZeroLayoutShift(
   metric:
     | {
@@ -229,7 +231,7 @@ test.describe('current-state essential actions (JOV-7771)', () => {
         installDelayedGuidanceLayoutProbe,
         viewport.fontSize
       );
-      await page.goto(startUrl);
+      await page.goto(verificationUrl);
       await expect
         .poll(() => page.evaluate(() => Boolean(window.__claimProviderFixture)))
         .toBe(true);
@@ -346,7 +348,7 @@ test.describe('current-state essential actions (JOV-7771)', () => {
         body: 'data: {"type":"start","messageId":"reply"}\n\ndata: {"type":"text-start","id":"reply-text"}\n\ndata: {"type":"text-delta","id":"reply-text","delta":"Your draft is saved."}\n\ndata: {"type":"text-end","id":"reply-text"}\n\ndata: {"type":"finish","finishReason":"stop"}\n\ndata: [DONE]\n\n',
       });
     });
-    await page.goto(startUrl);
+    await page.goto(verificationUrl);
     await expect
       .poll(() => page.evaluate(() => Boolean(window.__claimProviderFixture)))
       .toBe(true);

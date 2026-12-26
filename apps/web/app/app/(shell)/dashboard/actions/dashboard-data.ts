@@ -71,6 +71,10 @@ import {
 } from '@/lib/inbox/navigation-availability';
 import { handleMigrationErrors } from '@/lib/migrations/handleMigrationErrors';
 import {
+  pendingPrivateArtist,
+  privateCatalog,
+} from '@/lib/onboarding/claim-profile-settings';
+import {
   type AvatarQuality,
   UNKNOWN_AVATAR_QUALITY,
 } from '@/lib/profile/avatar-quality';
@@ -806,10 +810,23 @@ async function fetchDashboardBaseWithSession(
     return createEmptyCoreData({ user: userData });
   }
 
-  const selected = userData.activeProfileId
+  let selected = userData.activeProfileId
     ? (creatorData.find(p => p.id === userData.activeProfileId) ??
       selectDashboardProfile(creatorData))
     : selectDashboardProfile(creatorData);
+
+  if (
+    selected.isPublic === false &&
+    !selected.spotifyId &&
+    pendingPrivateArtist(selected.settings) &&
+    privateCatalog(selected.settings)?.status !== 'complete'
+  ) {
+    const { resumePrivateCatalog } = await import(
+      '@/lib/onboarding/catalog-import.server'
+    );
+    selected = await resumePrivateCatalog(tx, selected, userData.id);
+    creatorData[creatorData.findIndex(p => p.id === selected.id)] = selected;
+  }
 
   const settings =
     options?.includeSettings === false
@@ -1127,12 +1144,15 @@ async function fetchTippingStatsWithSession(
 }
 
 /** Resolves full dashboard data (all queries including slow supplementary). */
-async function resolveDashboardData(): Promise<ServerDashboardData> {
+async function resolveDashboardData(
+  fresh = false
+): Promise<ServerDashboardData> {
   return resolveDashboardDataWith(
     'dashboard.getCoreData',
     getCachedDashboardCore,
     fetchDashboardCoreWithSession,
-    'get_dashboard_data'
+    'get_dashboard_data',
+    fresh
   );
 }
 
@@ -1322,9 +1342,10 @@ async function resolveDashboardDataWith(
   spanName: string,
   fetchFn: (userId: string) => Promise<CoreData>,
   fetchFreshFn: (userId: string) => Promise<CoreData>,
-  context: string
+  context: string,
+  fresh = false
 ): Promise<ServerDashboardData> {
-  const bypassCache = shouldBypassDashboardCache();
+  const bypassCache = fresh || shouldBypassDashboardCache();
   const entitlements = await getCurrentUserEntitlements();
   let isAdmin = entitlements.isAdmin;
   const userId = entitlements.userId;
@@ -1498,7 +1519,7 @@ export async function getDashboardShellData(
 }
 
 /**
- * Gets fresh dashboard data, bypassing the request cache.
+ * Bypasses both request memoization and the shared dashboard cache.
  *
  * Use this when you need guaranteed fresh data, such as after
  * a mutation that affects dashboard state.
@@ -1506,7 +1527,7 @@ export async function getDashboardShellData(
  * @returns Fresh DashboardData for the current user
  */
 export async function getDashboardDataFresh(): Promise<ServerDashboardData> {
-  return resolveDashboardData();
+  return resolveDashboardData(true);
 }
 
 /**

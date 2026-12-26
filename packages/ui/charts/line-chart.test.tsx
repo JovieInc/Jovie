@@ -55,3 +55,32 @@ describe.each(['line', 'area', 'sparkline'] as const)('%s chart', form => {
     }
   );
 });
+
+it('draws a full-width smooth area with no baseline and a private gradient', () => {
+  const chart = (
+    <LineChart
+      form='area'
+      series={[{ id: 'people', values: [0, 4, 10], metric: 'other' }]}
+      fullBleed={{ line: 'blue', fill: 'skyblue' }}
+    />
+  );
+  const { container } = render(
+    <>
+      {chart}
+      {chart}
+    </>
+  );
+  const ids = Array.from(
+    container.querySelectorAll('linearGradient'),
+    g => g.id
+  );
+  expect(new Set(ids).size).toBe(2);
+  expect(container.querySelector('line')).toBeNull();
+  const path = container.querySelector('path[stroke]');
+  expect(path?.getAttribute('d')).toMatch(/^M0,.*C.*400,/);
+  expect(path).toHaveAttribute('stroke-width', '1.6');
+  expect(container.querySelector('stop')).toHaveAttribute(
+    'stop-opacity',
+    '0.34'
+  );
+});
