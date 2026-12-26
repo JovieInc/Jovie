@@ -69,6 +69,8 @@ describe.each([
     );
     expect(document.querySelectorAll('header a')).toHaveLength(2);
     expect(screen.getByAltText(/Get Updates/)).toBeInTheDocument();
-    expect(screen.getByAltText(/music service/)).toBeInTheDocument();
+    expect(
+      screen.getByAltText(/Night Ferry on the release page/)
+    ).toBeInTheDocument();
   });
 });

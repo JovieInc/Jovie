@@ -34,7 +34,6 @@
   padding-inline: 0;
 }
 .claim-you-page .story-words :is(h1, h2) {
-  font-family: var(--font-display);
   letter-spacing: -0.026em;
 }
 .claim-you-page .story-words p {
@@ -160,7 +159,8 @@
   opacity: 0.5;
 }
 .claim-you-wheel img {
-  transform: translateY(-3%);
+  height: 100%;
+  object-fit: cover;
 }
 .claim-you-signup {
   padding-top: 138px;
@@ -262,7 +262,7 @@
     aspect-ratio: 334 / 530;
   }
   .claim-you-wheel img {
-    transform: translateY(-4%);
+    object-position: 50% 33%;
   }
   .claim-you-signup {
     padding-top: 57px;
@@ -303,27 +303,6 @@
   }
   .claim-you-legal {
     justify-content: center;
-  }
-}
-.claim-you-audience .claim-you-phone img:first-child {
-  opacity: 0.76;
-  top: 0;
-  bottom: auto;
-}
-.claim-you-audience .claim-you-phone img:last-child {
-  position: absolute;
-  bottom: -29%;
-  left: 0;
-  clip-path: inset(34% 0 0 round 20px);
-  background: var(--canvas);
-}
-@media (max-width: 767px) {
-  .claim-you-audience .claim-you-phone img:first-child {
-    top: auto;
-    bottom: 2%;
-  }
-  .claim-you-audience .claim-you-phone img:last-child {
-    bottom: -47%;
   }
 }
 @media (min-width: 380px) and (max-width: 767px) {

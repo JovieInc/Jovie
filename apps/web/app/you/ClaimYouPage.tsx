@@ -1,13 +1,15 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { LogoLink } from '@/components/atoms/LogoLink';
+import {
+  type HomepageRealCaptureId,
+  RealCapture,
+} from '@/components/homepage/v3/RealCapture';
 import {
   MarketingPhoneFrame,
   MarketingWords,
 } from '@/components/marketing/MarketingFeatureLayouts';
 import { LEGAL_ENTITY_NAME } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
-import { getProductShot } from '@/lib/screenshots/product-shots';
 import { HomepageQueryProvider } from '../(home)/HomepageQueryProvider';
 import {
   ClaimArtistSearch,
@@ -26,32 +28,15 @@ function ClaimYouSearch() {
   );
 }
 
-function ClaimCapture({ shot, alt }: Readonly<{ shot: string; alt: string }>) {
+function ClaimCapture({ shot }: Readonly<{ shot: HomepageRealCaptureId }>) {
   return (
     <MarketingPhoneFrame className='claim-you-phone'>
-      {shot === 'updates' ? (
-        <Image
-          src='/img/claim-page/profile.webp'
-          width={780}
-          height={1688}
-          alt=''
-          sizes='390px'
-        />
-      ) : null}
-      <Image
-        src={`/img/claim-page/${shot}.webp`}
-        width={780}
-        height={1688}
-        alt={alt}
-        priority={shot === 'profile'}
-        sizes='390px'
-      />
+      <RealCapture capture={shot} priority={shot === 'profile'} sizes='390px' />
     </MarketingPhoneFrame>
   );
 }
 
 export function ClaimYouPage() {
-  const audience = getProductShot('notifications-audience');
   return (
     <main
       data-public-page-shell
@@ -69,39 +54,24 @@ export function ClaimYouPage() {
         <ClaimYouSearch />
         <small>{copy.hero.note}</small>
 
-        <ClaimCapture
-          shot='profile'
-          alt='Ivo Lindqvist’s public profile featuring Night Ferry.'
-        />
+        <ClaimCapture shot='profile' />
       </section>
       <section className='claim-you-release'>
         <MarketingWords headingId='claim-release-title' {...copy.release} />
         <div className='claim-you-wheel'>
-          <ClaimCapture shot='glass-coast' alt='Glass Coast by Ivo Lindqvist' />
-          <ClaimCapture
-            shot='night-ferry'
-            alt='Choose a music service to listen to Night Ferry by Ivo Lindqvist.'
-          />
-          <ClaimCapture
-            shot='paper-satellites'
-            alt='Paper Satellites by Ivo Lindqvist'
-          />
+          <ClaimCapture shot='glassCoast' />
+          <ClaimCapture shot='releasePage' />
+          <ClaimCapture shot='paperSatellites' />
         </div>
       </section>
       <section className='claim-you-signup'>
         <MarketingWords headingId='claim-signup-title' {...copy.signup} />
         <div className='claim-you-audience'>
-          <Image
-            src={audience.webp}
-            width={audience.width}
-            height={audience.height}
-            alt={audience.alt}
+          <RealCapture
+            capture='audience'
             sizes='(max-width: 767px) 1px, 1248px'
           />
-          <ClaimCapture
-            shot='updates'
-            alt='Get Updates on Ivo Lindqvist’s profile.'
-          />
+          <ClaimCapture shot='signup' />
         </div>
       </section>
       <section
