@@ -29,7 +29,7 @@ describe('<UnpublishedEntityAlerts>', () => {
     expect(screen.getByTestId('unpublished-entity-alerts')).toBeInTheDocument();
     expect(screen.getByText(/still in the works/i)).toBeInTheDocument();
     expect(screen.getByText(/Midnight Drive/)).toBeInTheDocument();
-    expect(screen.getByText(/Get alerts first/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Join the list\.$/i)).toBeInTheDocument();
     expect(screen.getByTestId('alerts-landing-back')).toHaveAttribute(
       'href',
       '/tim'

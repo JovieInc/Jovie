@@ -83,10 +83,14 @@ describe('AlertGrowthLanding', () => {
     expect(
       screen.getByRole('link', { name: 'Back To Mock Artist' })
     ).toBeVisible();
-    expect(screen.getByText('New music the moment it launches')).toBeVisible();
     expect(
-      screen.getByText('Merch launches and major announcements')
+      screen.getByRole('heading', { name: 'Join The List.' })
     ).toBeVisible();
+    // Nothing sends a release, show or merch message yet, so this page may
+    // only offer the list itself.
+    expect(container).not.toHaveTextContent(
+      /the moment|presale|new music|merch/i
+    );
     expect(container).not.toHaveTextContent(/\bdrops?\b/i);
     await expectNoA11yViolations(container);
   });
