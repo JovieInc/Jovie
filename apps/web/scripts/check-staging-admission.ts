@@ -16,7 +16,7 @@ async function main() {
 export async function checkAdmission(page: Page) {
   page.setDefaultTimeout(30_000);
   const start = await page.goto(`${origin}/start`, {
-    waitUntil: 'domcontentloaded',
+    waitUntil: 'load',
   });
   if (!start?.ok() || new URL(page.url()).origin !== origin) {
     throw new Error(
@@ -30,7 +30,7 @@ export async function checkAdmission(page: Page) {
   // conflict may move to another artist, never a failed admission.
   for (const artist of SHARED_E2E_ARTIST_POOL) {
     await who.fill(artist.url);
-    await who.press('Enter');
+    await page.getByTestId('onboarding-who-use-link').click();
     await confirm.or(conflict).waitFor();
     if (await confirm.isVisible()) break;
     await page.getByTestId('onboarding-music-reject').click();
