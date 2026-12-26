@@ -66,7 +66,10 @@ export async function sendEmailOtp(input: EmailOtpSendInput): Promise<void> {
     env.AUTH_OTP_DELIVERY_ENABLED === 'true'
       ? await import('./otp-delivery.server')
       : null;
-  const otpRequestId = await tracker?.beginOtpDelivery(requestedAt);
+  const otpRequestId = await tracker?.beginOtpDelivery(
+    requestedAt,
+    input.type === 'sign-in' ? input.email : undefined
+  );
   try {
     // Lazy import keeps the email stack off the auth module's hot path.
     const { sendEmail } = await import('@/lib/email/send');
