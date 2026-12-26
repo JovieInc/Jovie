@@ -25,6 +25,7 @@ import {
   expireReferralOnChurn,
   reverseReferralCommission,
 } from '@/lib/referrals/service';
+import { alertClaimRefundFailure } from '@/lib/stripe/claim-rejection-refund';
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
 import type { BillingAuditEventType } from '@/lib/stripe/customer-sync/types';
@@ -71,6 +72,7 @@ export class StripeWriteBlockedError extends Error {
 
 export class ChargeHandler implements WebhookHandler {
   readonly eventTypes: readonly SupportedEventType[] = [
+    'refund.failed',
     'charge.refunded',
     'charge.dispute.created',
   ] as const;
@@ -80,6 +82,10 @@ export class ChargeHandler implements WebhookHandler {
     const stripeWritesAllowed = context.stripeWritesAllowed !== false;
 
     switch (event.type) {
+      case 'refund.failed':
+        await alertClaimRefundFailure(event.data.object);
+        return { success: true };
+
       case 'charge.refunded':
         return this.handleRefunded(
           event.data.object as Stripe.Charge,

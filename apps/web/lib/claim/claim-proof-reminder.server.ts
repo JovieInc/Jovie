@@ -39,34 +39,48 @@ export async function remindClaimProofReviews(
     );
 
   let reminded = 0;
+  const failures: unknown[] = [];
   for (const { profileId, handle, settings } of rows) {
-    const record = readClaimVerification(settings);
-    if (!record?.proofSentAt || !isProofReminderDue(record, now)) continue;
-    const proofSentAt = record.proofSentAt;
-    const due = new Date(Date.parse(proofSentAt) + PROOF_REVIEW_MS);
-    const late = due.getTime() <= now.getTime();
-    const inbox = `${BASE_URL}${APP_ROUTES.ADMIN_INBOX}`;
-    const result = await sendSlackMessage({
-      text: late
-        ? `The review for @${handle} was due ${TIME.format(due)} Pacific. Review it now: ${inbox}`
-        : `@${handle} sent proof for their artist claim. Decide by ${TIME.format(due)} Pacific: ${inbox}`,
-    });
-    if (result.status !== 'sent') {
-      throw new Error(
-        `Claim review reminder not sent: ${result.error ?? result.detail ?? result.status}`
-      );
+    try {
+      const record = readClaimVerification(settings);
+      if (!record?.proofSentAt || !isProofReminderDue(record, now)) continue;
+      const proofSentAt = record.proofSentAt;
+      const due = new Date(Date.parse(proofSentAt) + PROOF_REVIEW_MS);
+      const late = due.getTime() <= now.getTime();
+      const inbox = `${BASE_URL}${APP_ROUTES.ADMIN_INBOX}`;
+      const result = await sendSlackMessage({
+        text: late
+          ? `The review for @${handle} was due ${TIME.format(due)} Pacific. Review it now: ${inbox}`
+          : `@${handle} sent proof for their artist claim. Decide by ${TIME.format(due)} Pacific: ${inbox}`,
+      });
+      if (result.status !== 'sent') {
+        throw new Error(
+          `Claim review reminder not sent: ${result.error ?? result.detail ?? result.status}`
+        );
+      }
+      await persistClaimChange({
+        profileId,
+        expected: record,
+        actorId: 'claim-proof-reminder',
+        change: current =>
+          current.status === 'pending_verification' &&
+          current.proofSentAt === proofSentAt
+            ? { ...current, proofReminderFor: proofSentAt }
+            : null,
+      });
+      reminded += 1;
+    } catch (error) {
+      failures.push(error);
     }
-    await persistClaimChange({
-      profileId,
-      expected: record,
-      actorId: 'claim-proof-reminder',
-      change: current =>
-        current.status === 'pending_verification' &&
-        current.proofSentAt === proofSentAt
-          ? { ...current, proofReminderFor: proofSentAt }
-          : null,
-    });
-    reminded += 1;
+  }
+  // The frequent cron captures a failed subjob and alerts once per pass.
+  // Unmarked proofs stay eligible for its next run.
+  if (failures.length === 1) throw failures[0];
+  if (failures.length > 1) {
+    throw new AggregateError(
+      failures,
+      `${failures.length} claim reminders failed`
+    );
   }
   return { reminded };
 }

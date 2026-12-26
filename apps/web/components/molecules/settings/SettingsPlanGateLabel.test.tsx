@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { SettingsPlanGateLabel } from './SettingsPlanGateLabel';
 
 const checkout = await vi.hoisted(async () => {
@@ -35,14 +36,14 @@ function renderLabel(ui: ReactNode) {
 }
 
 describe('SettingsPlanGateLabel', () => {
-  it('defaults the gated plan label to the canonical Artist Presence name', () => {
+  it('defaults the gated plan label to the canonical paid plan name', () => {
     renderLabel(<SettingsPlanGateLabel />);
 
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeEnabled();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     );
     expect(checkout.mutate).toHaveBeenCalledWith(
       { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },
@@ -52,10 +53,10 @@ describe('SettingsPlanGateLabel', () => {
   });
 
   it('respects an explicit plan name override', () => {
-    renderLabel(<SettingsPlanGateLabel planName='Artist Presence Max' />);
+    renderLabel(<SettingsPlanGateLabel planName={`${PRO_NAME} Max`} />);
 
     expect(
-      screen.getByRole('link', { name: 'Upgrade to Artist Presence Max' })
+      screen.getByRole('link', { name: `Upgrade to ${PRO_NAME} Max` })
     ).toBeInTheDocument();
   });
   it('starts checkout from keyboard with settings context and keeps the nudge signal', async () => {
@@ -71,7 +72,7 @@ describe('SettingsPlanGateLabel', () => {
       );
       await user.tab();
       expect(
-        screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+        screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
       ).toHaveFocus();
       await user.keyboard('{Enter}');
       expect(checkout.mutate).toHaveBeenCalledWith(
@@ -84,7 +85,7 @@ describe('SettingsPlanGateLabel', () => {
       );
       expect(checkout.track).toHaveBeenCalledWith('upgrade_nudge_clicked', {
         feature: 'Advanced analytics',
-        plan_required: 'Artist Presence',
+        plan_required: PRO_NAME,
       });
     } finally {
       globalThis.history.replaceState({}, '', '/');
