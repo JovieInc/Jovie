@@ -156,6 +156,7 @@ export interface ArtistSettings extends Record<string, unknown> {
 
 // Backwards compatibility - Artist interface mapped from CreatorProfile
 export interface Artist {
+  inquiryRecipients?: readonly import('@/lib/contacts/inquiry').InquiryRecipient[];
   id: string;
   owner_user_id: string; // maps to user_id
   handle: string; // maps to username

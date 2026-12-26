@@ -55,6 +55,7 @@ import type { PublicContact } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
 import type { PressPhoto } from '@/types/press-photos';
+import { BookingPressRow } from '../BookingPressRow';
 import type { PublicRelease } from '../releases/types';
 import { DesktopSurfaceImage } from './DesktopSurfaceImage';
 import { listenServiceProps } from './desktop-listen-services';
@@ -623,6 +624,7 @@ export function ProfileDesktopSurface({
                     ) : null}
                   </div>
                 </div>
+                <BookingPressRow artist={artist} desktop />
                 {workRows.map(release => (
                   <a
                     key={release.id}
@@ -650,7 +652,10 @@ export function ProfileDesktopSurface({
                 ))}
               </div>
             ) : (
-              <EmptySurfaceBlock>{emptyState.release}</EmptySurfaceBlock>
+              <>
+                <BookingPressRow artist={artist} />
+                <EmptySurfaceBlock>{emptyState.release}</EmptySurfaceBlock>
+              </>
             )}
           </DesktopSurfaceCard>
         </div>

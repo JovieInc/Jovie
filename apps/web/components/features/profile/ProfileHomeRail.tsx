@@ -8,6 +8,7 @@ import type { PublicMerchCard } from '@/lib/merch/types';
 import { getProfileReleaseVisibility } from '@/lib/profile/release-visibility';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import type { Artist } from '@/types/db';
+import { BookingPressRow } from './BookingPressRow';
 import { ProfileFeaturedShelf } from './ProfileFeaturedShelf';
 import { isShelfReleaseUpcoming } from './profile-featured-shelf-copy';
 import type { PublicRelease } from './releases/types';
@@ -129,6 +130,9 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
           artPriority={pacArtPriority}
         />
       ) : null}
+      {renderMode !== 'preview' && (
+        <BookingPressRow artist={artist} afterShelf={!!shelfRelease} />
+      )}
       {showMoreReleases ? (
         <section
           aria-labelledby='profile-home-more-releases-heading'

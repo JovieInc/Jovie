@@ -35,6 +35,7 @@ import {
   getProfileVisitorState,
   supportsDirectProfileClaim,
 } from '@/lib/claim/visitor-state';
+import { publicInquiryRecipients } from '@/lib/contacts/inquiry';
 import { toPublicContacts } from '@/lib/contacts/mapper';
 import {
   getCreditedArtistsWithProfiles,
@@ -506,7 +507,10 @@ async function ArtistPageContent({
       )}
       <StaticArtistPage
         mode={initialMode}
-        artist={artist}
+        artist={{
+          ...artist,
+          inquiryRecipients: publicInquiryRecipients(isClaimed, contacts),
+        }}
         socialLinks={links}
         contacts={publicContacts}
         subtitle={subtitle}

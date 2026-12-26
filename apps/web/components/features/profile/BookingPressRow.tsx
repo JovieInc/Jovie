@@ -1,0 +1,261 @@
+'use client';
+
+import { ChevronRight, Mail, X } from 'lucide-react';
+import { type FormEvent, useId, useRef, useState } from 'react';
+import { InvisibleTurnstile } from '@/components/atoms/InvisibleTurnstile';
+import { track } from '@/lib/analytics';
+import {
+  type InquiryCategory,
+  type InquiryRecipient,
+  inquiryTerritory,
+} from '@/lib/contacts/inquiry';
+import { readVisitorCountryCookie } from '@/lib/discography/storefront';
+import { findBestTerritoryMatch } from '@/lib/inbox/territory';
+import type { Artist } from '@/types/db';
+import './BookingPressRow.css';
+
+interface RowProps {
+  readonly artist: Artist;
+  readonly afterShelf?: boolean;
+  readonly desktop?: boolean;
+}
+
+export function BookingPressRow({ artist, afterShelf, desktop }: RowProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
+  const [open, setOpen] = useState(false);
+  const recipients = artist.inquiryRecipients;
+  if (!recipients?.length) return null;
+  const booking = recipients.some(item => item.category === 'booking');
+  const both = booking && recipients.some(item => item.category === 'press');
+  const title = both ? 'Booking & Press' : booking ? 'Booking' : 'Press';
+  return (
+    <>
+      <button
+        type='button'
+        className='inquiry-row'
+        data-after-shelf={afterShelf}
+        data-desktop={desktop}
+        aria-haspopup='dialog'
+        onClick={() => {
+          setOpen(true);
+          dialog.current?.showModal();
+          track('profile_inquiry_open', { profileId: artist.id });
+        }}
+      >
+        <Mail size={19} aria-hidden />
+        {title}
+        <ChevronRight size={17} aria-hidden />
+      </button>
+      <dialog
+        ref={dialog}
+        className='inquiry-sheet'
+        aria-labelledby={heading}
+        onClose={() => setOpen(false)}
+      >
+        <header>
+          <h2 id={heading}>{title}</h2>
+          <button
+            type='button'
+            aria-label='Close'
+            onClick={() => dialog.current?.close()}
+          >
+            <X size={20} />
+          </button>
+        </header>
+        {open && (
+          <InquiryForm
+            recipients={recipients}
+            both={both}
+            profileId={artist.id}
+          />
+        )}
+      </dialog>
+    </>
+  );
+}
+
+function InquiryForm({
+  recipients,
+  both,
+  profileId,
+}: {
+  readonly recipients: readonly InquiryRecipient[];
+  readonly both: boolean;
+  readonly profileId: string;
+}) {
+  const [category, select] = useState<InquiryCategory>(
+    both ? 'booking' : recipients[0].category
+  );
+  const [city, setCity] = useState('');
+  const [status, setStatus] = useState<
+    'idle' | 'invalid' | 'sending' | 'failed'
+  >('idle');
+  const [sent, setSent] = useState('');
+  const [token, setToken] = useState('');
+  const [reset, setReset] = useState(0);
+  const request = useRef({ body: '', id: '' });
+  const booking = category === 'booking';
+  const role = booking ? 'booking agent' : 'press contact';
+  const recipient = findBestTerritoryMatch(
+    recipients.filter(item => item.category === category),
+    inquiryTerritory(booking ? city : null, readVisitorCountryCookie())
+  );
+  const busy = status === 'sending';
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    const fields = Object.fromEntries(new FormData(form));
+    if (
+      !form.reportValidity() ||
+      Object.keys(fields).some(
+        key =>
+          form.querySelector<HTMLInputElement>(`[name="${key}"]`)?.required &&
+          !String(fields[key]).trim()
+      )
+    ) {
+      setStatus('invalid');
+      return;
+    }
+    const body = JSON.stringify({ profileId, category, ...fields });
+    if (body !== request.current.body)
+      request.current = { body, id: crypto.randomUUID() };
+    setStatus('sending');
+    try {
+      const response = await fetch('/api/profile/inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          profileId,
+          category,
+          ...fields,
+          requestId: request.current.id,
+          token,
+        }),
+      });
+      if (!response.ok) throw new Error('Unsent');
+      const result = await response.json();
+      if (!result.sent) throw new Error('Unsent');
+      setSent(
+        `Sent to ${result.name || 'the ' + role}. They'll reply to ${fields.email}.`
+      );
+    } catch {
+      setToken('');
+      setReset(n => n + 1);
+      setStatus('failed');
+    }
+  }
+  if (sent) return <p role='status'>{sent}</p>;
+  return (
+    <>
+      <InvisibleTurnstile onToken={setToken} resetSignal={reset} />
+      <form onSubmit={submit} noValidate className='ph-no-capture'>
+        <fieldset disabled={busy}>
+          {both && (
+            <div className='inquiry-switch'>
+              {(['booking', 'press'] as const).map(value => (
+                <button
+                  key={value}
+                  type='button'
+                  aria-pressed={value === category}
+                  onClick={() => {
+                    select(value);
+                    setStatus('idle');
+                  }}
+                >
+                  {value === 'booking' ? 'Book a Show' : 'Press'}
+                </button>
+              ))}
+            </div>
+          )}
+          {booking ? (
+            <div className='inquiry-pair'>
+              <label>
+                Date
+                <input name='date' type='date' required />
+              </label>
+              <label>
+                City
+                <input
+                  name='city'
+                  value={city}
+                  onChange={e => setCity(e.target.value)}
+                  required
+                  maxLength={100}
+                />
+              </label>
+            </div>
+          ) : null}
+          {booking ? (
+            <label key='venue'>
+              Venue or event
+              <input name='venue' required maxLength={160} />
+            </label>
+          ) : (
+            <label key='outlet'>
+              Your outlet
+              <input name='outlet' required maxLength={160} />
+            </label>
+          )}
+          <label>
+            Your email
+            <input
+              name='email'
+              type='email'
+              autoComplete='email'
+              maxLength={254}
+              required
+            />
+          </label>
+          {booking ? (
+            <label key='details'>
+              Anything else
+              <textarea
+                name='details'
+                rows={1}
+                placeholder='Fee, set length, other details'
+                maxLength={1500}
+              />
+            </label>
+          ) : (
+            <>
+              <label>
+                What you need
+                <textarea name='need' rows={3} required maxLength={1500} />
+              </label>
+              <label>
+                Deadline (optional)
+                <input name='deadline' type='date' />
+              </label>
+            </>
+          )}
+          <input hidden name='website' autoComplete='off' tabIndex={-1} />
+
+          {status === 'invalid' && (
+            <p role='alert'>
+              Fill in the required fields and check your email address.
+            </p>
+          )}
+          {status === 'failed' && (
+            <p role='alert'>Your request wasn’t sent. Please try again.</p>
+          )}
+          <button className='inquiry-send' type='submit'>
+            {busy
+              ? 'Sending…'
+              : status === 'failed'
+                ? 'Try Again'
+                : booking
+                  ? 'Send to Booking'
+                  : 'Send to Press'}
+          </button>
+          <small>
+            Goes to{' '}
+            {recipient?.name ? `${recipient.name}, ${role}` : 'the ' + role}.
+            They reply by email.
+          </small>
+        </fieldset>
+      </form>
+    </>
+  );
+}

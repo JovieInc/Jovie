@@ -18,11 +18,11 @@ import {
 import { creatorContacts, creatorProfiles } from '@/lib/db/schema/profiles';
 import { sendStreamEmail } from '@/lib/email/gateway';
 import { logger } from '@/lib/utils/logger';
-import {
-  CATEGORY_TO_CONTACT_ROLE,
-  getTerritorySpecificity,
-  INBOX_DOMAIN,
-} from './constants';
+import { CATEGORY_TO_CONTACT_ROLE, INBOX_DOMAIN } from './constants';
+
+import { findBestTerritoryMatch } from './territory';
+
+export { findBestTerritoryMatch };
 
 interface RouteResult {
   success: boolean;
@@ -212,51 +212,6 @@ export async function confirmAndRoute(
         error instanceof Error ? error.message : 'Failed to send routing email',
     };
   }
-}
-
-/**
- * Find the contact with the most specific territory match.
- * If no territory is specified, returns the first contact.
- */
-export function findBestTerritoryMatch(
-  contacts: (typeof creatorContacts.$inferSelect)[],
-  territory: string | null
-): typeof creatorContacts.$inferSelect | null {
-  if (!territory || contacts.length === 1) return contacts[0] ?? null;
-
-  let bestMatch: typeof creatorContacts.$inferSelect | null = null;
-  let bestSpecificity = -1;
-
-  for (const contact of contacts) {
-    const territories = contact.territories as string[];
-
-    // Empty territories = worldwide (lowest specificity)
-    if (territories.length === 0) {
-      if (bestSpecificity < 0) {
-        bestMatch = contact;
-        bestSpecificity = 0;
-      }
-      continue;
-    }
-
-    for (const t of territories) {
-      const tLower = t.toLowerCase();
-      const territoryLower = territory.toLowerCase();
-      // Check if this contact's territory matches or contains the detected territory
-      const isMatch =
-        tLower === territoryLower || territoryLower.includes(tLower);
-      if (!isMatch) continue;
-
-      const specificity = getTerritorySpecificity(t);
-      if (specificity > bestSpecificity) {
-        bestMatch = contact;
-        bestSpecificity = specificity;
-      }
-    }
-  }
-
-  // If no territory match, return the first contact as fallback
-  return bestMatch ?? contacts[0] ?? null;
 }
 
 export function formatRoleLabel(role: string): string {
