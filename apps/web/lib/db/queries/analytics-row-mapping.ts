@@ -31,3 +31,18 @@ export function mapWeeklyReleaseClicks(rows: readonly WeeklyReleaseClickRow[]) {
   }
   return series;
 }
+
+export type AggregateValue = string | number | null;
+
+export function measuredCount(value: AggregateValue): number {
+  const count = Number(value);
+  if (
+    value == null ||
+    String(value).trim() === '' ||
+    !Number.isSafeInteger(count) ||
+    count < 0
+  ) {
+    throw new Error('Dashboard count unavailable');
+  }
+  return count;
+}

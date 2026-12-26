@@ -60,13 +60,13 @@ import type {
   TourDateAnalyticsData,
 } from '@/types/analytics';
 import {
+  type AggregateValue,
   type JsonArray,
   mapWeeklyReleaseClicks,
+  measuredCount,
   parseJsonArray,
   type WeeklyReleaseClickRow,
 } from './analytics-row-mapping';
-
-type AggregateValue = string | number | null;
 
 export async function getUserDashboardAnalytics(
   clerkUserId: string,
@@ -107,8 +107,7 @@ export async function getDashboardAnalyticsForProfile(
     const hasDailyProfileViews = await doesTableExist(
       TABLE_NAMES.dailyProfileViews
     );
-    // Canonical total views: daily_profile_views (written on /api/audience/visit
-    // and /api/track click-implies-view). SUM(audience_members.visits) diverges
+    // Only /api/audience/visit records daily views. Member visits diverge
     // because (1) member visits predate the daily aggregate table, (2) seed scripts
     // write independent random values, and (3) other write paths (e.g. short-link
     // scans) increment member visits without daily_profile_views.
@@ -313,16 +312,17 @@ export async function getDashboardAnalyticsForProfile(
       { ttlSeconds: 300 }
     );
 
-    const totalViews = Number(aggregates?.total_views ?? 0);
-    const uniqueViews = Number(aggregates?.unique_views ?? 0);
-    const subscribers = Number(aggregates?.subscribers ?? 0);
+    if (!aggregates) throw new Error('Dashboard aggregates unavailable');
+    const totalViews = measuredCount(aggregates.total_views);
+    const uniqueViews = measuredCount(aggregates.unique_views);
+    const subscribers = measuredCount(aggregates.subscribers);
 
     // ─── Evidence receipts (JOV-6582) ───────────────────────────────────
     // Built from the SAME aggregates the response fields use — receipts are
     // a lens over the measured values, never a second computation. The
     // window/as-of/scope are resolved once per request.
-    const totalClicks = Number(aggregates?.total_clicks ?? 0);
-    const uniqueUsers = Number(aggregates?.unique_users ?? 0);
+    const totalClicks = measuredCount(aggregates.total_clicks);
+    const uniqueUsers = measuredCount(aggregates.unique_users);
 
     const evidenceContext = {
       profileId: creatorProfile.id,
@@ -403,7 +403,7 @@ export async function getDashboardAnalyticsForProfile(
       view,
       profile_views: totalViews,
       unique_views: uniqueViews,
-      unique_users: Number(aggregates?.unique_users ?? 0),
+      unique_users: uniqueUsers,
       subscribers,
       evidence,
       top_cities: parseJsonArray<{ city: string | null; count: number }>(
@@ -438,7 +438,7 @@ export async function getDashboardAnalyticsForProfile(
         url: row.url ?? '',
         clicks: Number(row.clicks),
       })),
-      tip_link_visits: Number(aggregates?.tip_link_visits ?? 0),
+      tip_link_visits: measuredCount(aggregates.tip_link_visits),
     };
 
     if (view === 'traffic') {
@@ -450,12 +450,12 @@ export async function getDashboardAnalyticsForProfile(
 
     return {
       ...base,
-      total_clicks: Number(aggregates?.total_clicks ?? 0),
-      spotify_clicks: Number(aggregates?.spotify_clicks ?? 0),
-      social_clicks: Number(aggregates?.social_clicks ?? 0),
-      recent_clicks: Number(aggregates?.recent_clicks ?? 0),
-      listen_clicks: Number(aggregates?.listen_clicks ?? 0),
-      identified_users: Number(aggregates?.identified_users ?? 0),
+      total_clicks: totalClicks,
+      spotify_clicks: measuredCount(aggregates.spotify_clicks),
+      social_clicks: measuredCount(aggregates.social_clicks),
+      recent_clicks: measuredCount(aggregates.recent_clicks),
+      listen_clicks: measuredCount(aggregates.listen_clicks),
+      identified_users: measuredCount(aggregates.identified_users),
       capture_rate: captureRate,
     };
   }
