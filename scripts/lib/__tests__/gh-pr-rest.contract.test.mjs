@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isGraphqlRefusal,
   restPlan,
+  WRITE_GAP_MS,
   withRestFallback,
 } from '../gh-pr-rest.mjs';
 
@@ -13,7 +14,7 @@ const REFUSAL = {
 };
 const REPO = 'JovieInc/Jovie';
 const files = { 'pr-body.md': 'PR body\nRefs JOV-1' };
-const io = { readFile: path => files[path] };
+const io = { readFile: path => files[path], pause: () => {} };
 
 /** A fake CLI: porcelain is refused; REST calls answer from `routes` by method and path. */
 function fakeGh(routes) {
@@ -310,5 +311,74 @@ describe('withRestFallback', () => {
       `repos/${REPO}/pulls/5/ccr/ready_for_review`,
       `repos/${REPO}/pulls/5/ccr/convert_to_draft`,
     ]);
+  });
+
+  it('waits out the client write spacing after the refused call, so a --once write is not deferred', () => {
+    // The shared client counts the refused porcelain call as a write and, with
+    // --once, defers any write sent within 1 s of the last one (exit 75).
+    let clock = 0;
+    let lastWrite = -Infinity;
+    const calls = [];
+    const run = (_cwd, args) => {
+      calls.push(args);
+      const write =
+        args[0] !== 'api' || (args[1] === '-X' && args[2] !== 'GET');
+      if (write && clock < lastWrite + 1000)
+        return {
+          status: 75,
+          stdout: '',
+          stderr: 'waits past budget (write-spacing)',
+        };
+      if (write) lastWrite = clock;
+      if (args[0] !== 'api') return REFUSAL;
+      return {
+        status: 0,
+        stdout: JSON.stringify({
+          number: 42,
+          html_url: 'https://github.com/JovieInc/Jovie/pull/42',
+        }),
+        stderr: '',
+      };
+    };
+    const pauses = [];
+    const gh = withRestFallback(run, {
+      readFile: path => files[path],
+      pause: ms => {
+        pauses.push(ms);
+        clock += ms;
+      },
+    });
+    const result = gh('.', [
+      'pr',
+      'create',
+      '--head',
+      'claude/x',
+      '--repo',
+      REPO,
+      '--base',
+      'main',
+      '--title',
+      't',
+      '--body-file',
+      'pr-body.md',
+      '--label',
+      'ci',
+    ]);
+    expect(result.status).toBe(0);
+    expect(pauses).toEqual([WRITE_GAP_MS, WRITE_GAP_MS]);
+    expect(WRITE_GAP_MS).toBeGreaterThan(1000);
+  });
+
+  it('does not pause before a REST read', () => {
+    const pauses = [];
+    const { run } = fakeGh({ [`GET repos/${REPO}/issues/3`]: { body: 'x' } });
+    const gh = withRestFallback(run, {
+      readFile: path => files[path],
+      pause: ms => pauses.push(ms),
+    });
+    expect(
+      gh('.', ['issue', 'view', '3', '--repo', REPO, '--json', 'body']).status
+    ).toBe(0);
+    expect(pauses).toEqual([]);
   });
 });

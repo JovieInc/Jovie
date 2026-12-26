@@ -326,7 +326,19 @@ function parseJson(stdout) {
  * call with no plan keeps its original refusal. The first failing REST step stops
  * the plan and its failure is what the caller sees.
  */
-export function withRestFallback(run, { readFile }) {
+// The shared client spaces GitHub writes at least 1 s apart (providers.json
+// minWriteIntervalMs) and counts the refused porcelain call as a write. pr-open
+// sends its writes with --once, which defers instead of waiting, so a REST write
+// sent straight after the refusal was always deferred (exit 75). Pause past the
+// spacing before each REST write; reads need no pause.
+export const WRITE_GAP_MS = 1100;
+
+const sleepSync = ms =>
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+const isWrite = step => step[1] === '-X' && step[2] !== 'GET';
+
+export function withRestFallback(run, { readFile, pause = sleepSync }) {
   return (cwd, args, options = {}) => {
     const first = run(cwd, args, options);
     if (!isGraphqlRefusal(first)) return first;
@@ -344,6 +356,7 @@ export function withRestFallback(run, { readFile }) {
     const outputs = [];
     const runSteps = steps => {
       for (const step of steps) {
+        if (isWrite(step)) pause(WRITE_GAP_MS);
         const result = run(cwd, step, options);
         if (result.status !== 0) return result;
         const value = parseJson(result.stdout);
