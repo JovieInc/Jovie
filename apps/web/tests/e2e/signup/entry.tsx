@@ -67,7 +67,9 @@ function route() {
       throw Error(location.pathname);
   }
 }
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root');
+if (!root) throw new Error('Signup fixture is missing its root element');
+createRoot(root).render(
   <QueryClientProvider client={new QueryClient()}>
     <TooltipProvider>
       <JovieAuthValuesProvider>{route()}</JovieAuthValuesProvider>
