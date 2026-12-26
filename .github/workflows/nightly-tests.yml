@@ -193,13 +193,21 @@ jobs:
           mkdir -p .next/standalone/apps/web/.next
           cp -r .next/static .next/standalone/apps/web/.next/static
           cp -r public .next/standalone/apps/web/public
-          # Background the production server the way the dev server used to be
+          # Prove the generated production entry refuses leaked emulation
+          # before serving the same artifact in the loopback test runtime.
+          guard_log="$RUNNER_TEMP/nightly-production-guard.log"
+          if JOVIE_EMULATE=1 PORT=3101 timeout 10s node .next/standalone/apps/web/server.js > "$guard_log" 2>&1; then
+            echo "::error::Production startup accepted emulation"
+            exit 1
+          fi
+          grep -qF 'Emulator configuration is forbidden on deployed servers' "$guard_log"
+          # Background the test server
           # so chaos and the nightly suite share one process. HOSTNAME must be
           # loopback: GitHub sets it to the runner name, and the test-auth
           # gate rejects that host.
           # Keep the stand-ins alive for the lifetime of this loopback server.
           node "$GITHUB_WORKSPACE/scripts/emulate.mjs" --services stripe,resend,google,apple,slack,ai -- \
-            node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/nightly-qa-web.log" 2>&1 &
+            node ../../scripts/lib/e2e-matrix-topology.mjs standalone > "$RUNNER_TEMP/nightly-qa-web.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/nightly-qa-web.pid"
           for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:3100/api/dev/test-auth/session >/dev/null; then

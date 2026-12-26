@@ -39,3 +39,45 @@ export const E2E_MATRIX_WORKFLOW_PATH = '.github/workflows/e2e-full-matrix.yml';
 export function e2eMatrixShardArg(shardIndex) {
   return `--shard=${shardIndex}/${E2E_MATRIX_SHARD_COUNT}`;
 }
+
+// Both daily jobs run this from apps/web as the kit's child. The app's
+// createGateway client uses the Helicone override for a custom gateway URL.
+// The SDK speaks the native /v4/ai protocol, not OpenAI's /v1 protocol.
+if (import.meta.main) {
+  const { createRequire } = await import('node:module');
+  const { resolve } = await import('node:path');
+  const { env } = process;
+  const gateway = new URL(env.AI_GATEWAY_BASE_URL ?? '');
+  if (
+    env.NODE_ENV !== 'test' ||
+    env.VERCEL !== undefined ||
+    env.JOVIE_EMULATE !== '1' ||
+    !/^http:\/\/(localhost|127\.0\.0\.1):\d+\/v1$/.test(gateway.href) ||
+    !env.AI_GATEWAY_API_KEY?.startsWith('emulate_')
+  ) {
+    throw new Error('Daily tests require a local AI emulator');
+  }
+  env.HELICONE_GATEWAY_BASE_URL = gateway.origin + '/v4/ai';
+
+  if (process.argv[2] === 'dev') {
+    await import('../../apps/web/scripts/dev-fast.mjs');
+  } else if (process.argv[2] === 'standalone') {
+    // Next's generated production entry forces NODE_ENV=production, where
+    // emulation is forbidden. Serve the same traced build in the test runtime.
+    const dir = resolve('.next/standalone/apps/web');
+    const require = createRequire(resolve(dir, 'server.js'));
+    const { config } = require('./.next/required-server-files.json');
+    process.chdir(dir);
+    env.__NEXT_PRIVATE_STANDALONE_CONFIG = JSON.stringify(config);
+    const { startServer } = require('next/dist/server/lib/start-server');
+    await startServer({
+      dir,
+      isDev: false,
+      hostname: '127.0.0.1',
+      port: 3100,
+      allowRetry: false,
+    });
+  } else {
+    throw new Error('Expected dev or standalone');
+  }
+}

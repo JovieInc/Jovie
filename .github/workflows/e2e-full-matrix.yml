@@ -272,7 +272,7 @@ jobs:
           # in claim-prebuilt.smoke).
           # Keep the stand-ins alive for the lifetime of this loopback server.
           node "$GITHUB_WORKSPACE/scripts/emulate.mjs" --services stripe,resend,google,apple,slack,ai -- \
-            node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/e2e-full-web.log" 2>&1 &
+            node ../../scripts/lib/e2e-matrix-topology.mjs standalone > "$RUNNER_TEMP/e2e-full-web.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/e2e-full-web.pid"
           for _ in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:3100/api/dev/test-auth/session >/dev/null; then
@@ -386,7 +386,7 @@ jobs:
           # Playwright global + GNU timeout stay inside the shard wall budget
           # (scripts/lib/e2e-matrix-topology.mjs). Do not widen these to "fix" flakes.
           if [ -n "$TEST_FILTER" ]; then
-            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 14m node "$GITHUB_WORKSPACE/scripts/emulate.mjs" --services stripe,resend,google,apple,slack,ai -- pnpm playwright test --global-timeout=720000 "$TEST_FILTER" --project=${{ matrix.browser }} 2>&1 | tee "$log"
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 14m pnpm playwright test --global-timeout=720000 "$TEST_FILTER" --project=${{ matrix.browser }} 2>&1 | tee "$log"
           else
             # The nightly-tagged chaos lane remains owned by nightly-tests.yml.
             # @red is the intentional Sentry failure lane. The OAuth suite is a
@@ -426,6 +426,11 @@ jobs:
           E2E_USE_TEST_AUTH_BYPASS: '1'
           E2E_TEST_AUTH_PERSONA: creator-ready
           E2E_EXPECT_AI_ECHO: '1'
+          # Only filtered dispatches use the Playwright-managed dev server.
+          E2E_WEB_SERVER_COMMAND: >-
+            APP_URL=http://localhost:3100 node ../../scripts/emulate.mjs
+            --services stripe,resend,google,apple,slack,ai --
+            node ../../scripts/lib/e2e-matrix-topology.mjs dev -- --hostname localhost
           E2E_TEST_MODE: '1'
           NEXT_PUBLIC_AUTH_MOCK: '1'
           NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
