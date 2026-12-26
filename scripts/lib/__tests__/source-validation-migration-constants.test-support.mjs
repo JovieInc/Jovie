@@ -86,5 +86,6 @@ export const SOURCE_CONTRACT_ROLE = "matrix.role == 'source-contracts'";
 // JOV-18056: the A11y job runs the queue Storybook specs a PR touches.
 export const STORYBOOK_PR_STEPS = [
   'Select queue Storybook specs this PR touches',
+  'Read the base Storybook spec selector',
   'Run selected Storybook specs (merge-queue command)',
 ];
