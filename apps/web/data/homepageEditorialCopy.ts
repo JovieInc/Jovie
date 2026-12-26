@@ -102,7 +102,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     chapter: 'claim',
     scratch: 'Not on Spotify? Create your profile',
     field: 'Artist name',
-    fieldLabel: 'Artist Name',
+    fieldLabel: 'Artist name for profile search',
     formLabel: 'Artist Search',
     submitLabel: 'Find Artist',
     handleLabel: 'Your handle',
