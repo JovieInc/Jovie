@@ -54,8 +54,10 @@ export async function reconcileAdmission(env: GuardEnv) {
   // create the closed default later. Allow room for staging test traffic
   // without refilling used places or changing production's limit of 10.
   assertStagingReleaseFixtureDatabase(env);
+  const databaseUrl = env.DATABASE_URL;
+  if (!databaseUrl) throw new Error('Missing staging database URL.');
   const { neon } = await import('@neondatabase/serverless');
-  const sql = neon(env.DATABASE_URL!);
+  const sql = neon(databaseUrl);
   await sql`
       INSERT INTO waitlist_settings
         (id, auto_accept_enabled, auto_accept_daily_limit, auto_accept_after_days, auto_accept_resets_at)
