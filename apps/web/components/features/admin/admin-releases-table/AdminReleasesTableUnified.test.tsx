@@ -309,7 +309,6 @@ describe('AdminReleasesTableUnified artist identity rows', () => {
     );
 
     expect(source).not.toMatch(/\b(?:blue|purple|emerald|amber)-\d/);
-    expect(source).toContain('width={36}');
-    expect(source).toContain('height={36}');
+    expect(source).toMatch(/<TableArtwork[^>]+size=\{36\}/);
   });
 });

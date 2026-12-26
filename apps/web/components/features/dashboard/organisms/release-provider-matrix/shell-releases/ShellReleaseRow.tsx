@@ -17,6 +17,7 @@ import {
   useState,
 } from 'react';
 import { PlayIcon } from '@/components/atoms/PlayIcon';
+import { TableArtwork } from '@/components/atoms/TableArtwork';
 import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
 import type { TableActionMenuItem } from '@/components/atoms/table-action-menu/types';
 import { toast } from '@/components/feedback';
@@ -32,7 +33,6 @@ import {
   typography,
 } from '@/components/organisms/table/table.styles';
 import { AgentPulse } from '@/components/shell/AgentPulse';
-import { ArtworkThumb } from '@/components/shell/ArtworkThumb';
 import {
   EntityHoverLink,
   type EntityPopoverData,
@@ -168,7 +168,7 @@ const ArtworkCell = memo(function ArtworkCell({
       data-shell-release-art-slot=''
       className='relative grid h-8 w-8 shrink-0 place-items-center'
     >
-      <ArtworkThumb
+      <TableArtwork
         src={release.artworkUrl ?? ''}
         title={release.title}
         size={SHELL_RELEASE_ART_SLOT_PX}

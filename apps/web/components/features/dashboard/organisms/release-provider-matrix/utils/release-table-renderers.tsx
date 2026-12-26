@@ -1,7 +1,7 @@
 'use client';
 
 import { DspStatusBadgeStack } from '@/components/atoms/DspBadge';
-import { ArtworkThumb } from '@/components/shell/ArtworkThumb';
+import { TableArtwork } from '@/components/atoms/TableArtwork';
 import { DropDateChip } from '@/components/shell/DropDateChip';
 import { StatusBadge } from '@/components/shell/StatusBadge';
 import { TypeBadge } from '@/components/shell/TypeBadge';
@@ -35,7 +35,7 @@ export function createReleaseCellRenderer(
     if (designV1) {
       return (
         <div className='flex min-w-0 items-center gap-2.5'>
-          <ArtworkThumb
+          <TableArtwork
             src={row.original.artworkUrl ?? ''}
             title={row.original.title}
             size={20}
@@ -89,7 +89,7 @@ export function createExpandableReleaseCellRenderer(
         />
         {designV1 ? (
           <div className='flex min-w-0 flex-1 items-center gap-2.5'>
-            <ArtworkThumb
+            <TableArtwork
               src={release.artworkUrl ?? ''}
               title={release.title}
               size={20}

@@ -7,8 +7,9 @@ import {
   ARTWORK_FIT_CLASSNAME,
   ArtworkFrame,
 } from '@/components/atoms/ArtworkFrame';
+import { TableArtwork } from '@/components/atoms/TableArtwork';
 import { cn } from '@/lib/utils';
-import type { LibraryReleaseAsset } from './library-data';
+import { getLibraryItemKind, type LibraryReleaseAsset } from './library-data';
 
 export type LibraryThumbnailSize = 'card' | 'row' | 'drawer';
 
@@ -39,6 +40,12 @@ function LibraryArtworkImage({
     drawer: 'h-full w-full',
   } satisfies Record<LibraryThumbnailSize, string>;
 
+  if (
+    asset.artworkUrl &&
+    size === 'row' &&
+    getLibraryItemKind(asset) === 'release'
+  )
+    return <TableArtwork src={asset.artworkUrl} title={asset.title} />;
   if (asset.artworkUrl) {
     return (
       <Image

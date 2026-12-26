@@ -1,4 +1,5 @@
 'use client';
+import { TableArtwork } from '@/components/atoms/TableArtwork';
 
 import { TableIssueSummary } from '@/components/organisms/table/molecules/TableIssueSummary';
 
@@ -146,14 +147,10 @@ function createColumns(): ColumnDef<AdminReleaseRow, unknown>[] {
           <div className='flex min-h-10 items-center gap-3'>
             <div className='relative h-9 w-9 max-h-9 max-w-9 shrink-0 overflow-hidden rounded-md bg-secondary-token/10'>
               {release.artworkUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- admin table thumbnail, no optimization needed
-                <img
+                <TableArtwork
                   src={release.artworkUrl}
-                  alt=''
-                  width={36}
-                  height={36}
-                  className='block h-9 w-9 max-h-9 max-w-9 object-cover'
-                  loading='lazy'
+                  title={release.title}
+                  size={36}
                 />
               ) : (
                 <div className='flex size-full items-center justify-center text-tertiary-token'>
