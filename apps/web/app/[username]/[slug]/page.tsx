@@ -67,7 +67,6 @@ import {
   getCreatorByUsername,
   getFeaturedSmartLinkStaticParams,
   getReleaseTrackList,
-  getSignupWalkCountdown,
   getUnpublishedReleasePresence,
 } from './_lib/data';
 import {
@@ -76,6 +75,7 @@ import {
   SCREEN_CERT_SMARTLINK_RELEASE_SLUG,
   SCREEN_CERT_SMARTLINK_USERNAME,
 } from './_lib/screen-cert-fixture';
+import { getSignupWalkCountdown } from './_lib/signup-countdown';
 import { generateMusicStructuredData } from './_lib/structured-data';
 
 /**

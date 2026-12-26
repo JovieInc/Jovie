@@ -14,8 +14,10 @@ const mocks = vi.hoisted(() => ({
   preferred: vi.fn(() => null),
   promo: vi.fn(),
 }));
-vi.mock('./_lib/data', () => ({
+vi.mock('./_lib/signup-countdown', () => ({
   getSignupWalkCountdown: mocks.countdown,
+}));
+vi.mock('./_lib/data', () => ({
   getCreatorByUsername: mocks.creator,
   getContentBySlug: mocks.content,
   getFeaturedSmartLinkStaticParams: vi.fn(),
@@ -102,8 +104,8 @@ describe('release rendering by publication phase', () => {
       creator: { ...creator, username, usernameNormalized: username },
       content: {
         ...content,
-        releaseDate: new Date(Date.now() + 86400000),
-        revealDate: new Date(Date.now() - 60000),
+        releaseDate: new Date('2099-01-01'),
+        revealDate: new Date('2025-01-01'),
       },
     });
     renderToStaticMarkup(await Page(props));
