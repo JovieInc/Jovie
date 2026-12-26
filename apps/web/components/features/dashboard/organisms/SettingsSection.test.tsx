@@ -46,6 +46,11 @@ it.each([false, true])(
       );
     }
     expect(screen.getByText('Account controls')).toBeVisible();
+    const column = screen
+      .getByText('Account controls')
+      .closest('[data-settings-layout-column]');
+    expect(column).toBeVisible();
+    expect(column).not.toContainElement(headings[0] as HTMLElement);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(save).toHaveBeenCalledOnce();
     // Web and the Mac app render the same body: no breadcrumb header, no
