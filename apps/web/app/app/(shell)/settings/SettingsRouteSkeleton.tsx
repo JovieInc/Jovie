@@ -24,7 +24,7 @@ export function SettingsRouteSkeleton() {
       >
         <section aria-hidden='true' className='scroll-mt-6'>
           <div
-            className='flex min-h-10 min-w-0 shrink-0 items-center justify-between gap-2 border-b border-subtle/80 px-3 py-1.5'
+            className='flex h-(--app-shell-header-height) min-w-0 shrink-0 items-center px-4 sm:px-(--app-shell-header-padding-x)'
             data-skeleton-slot='settings-section-header'
           >
             <div className='min-w-0 flex-1 space-y-1'>
@@ -32,7 +32,10 @@ export function SettingsRouteSkeleton() {
               <div className='skeleton h-3 w-56 max-w-full rounded-sm max-sm:hidden' />
             </div>
           </div>
-          <div className='space-y-4 px-(--app-shell-content-padding-x) py-(--app-shell-content-padding-y)'>
+          <div
+            data-settings-layout-column='true'
+            className='mx-auto w-full max-w-(--app-shell-content-max-settings) space-y-4 px-(--app-shell-content-padding-x) py-(--app-shell-content-padding-y)'
+          >
             {SETTINGS_FIELD_ROW_KEYS.map(key => (
               <div
                 key={key}

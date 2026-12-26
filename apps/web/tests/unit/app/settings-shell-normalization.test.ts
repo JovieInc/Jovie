@@ -209,8 +209,17 @@ describe('settings shell normalization', () => {
     }
 
     const layoutSource = readFileSync(SETTINGS_LAYOUT, 'utf8');
-    expect(layoutSource).toContain(
-      'mx-auto min-w-0 w-full max-w-(--app-shell-content-max-settings) space-y-6 ${styles.column}'
+    expect(layoutSource).toContain('styles.surface');
+    expect(layoutSource).not.toContain('data-settings-layout-column');
+    expect(
+      readFileSync(resolve(SETTINGS_LAYOUT, '../layout.module.css'), 'utf8')
+    ).toContain(".surface [data-settings-layout-column='true']");
+    const section = resolve(
+      SETTINGS_LAYOUT,
+      '../../../../../components/features/dashboard/organisms/SettingsSection.tsx'
+    );
+    expect(readFileSync(section, 'utf8')).toContain(
+      "className='mx-auto min-w-0 w-full max-w-(--app-shell-content-max-settings) space-y-6'"
     );
 
     for (const route of REQUIRED_SHARED_SETTINGS_ROUTES) {

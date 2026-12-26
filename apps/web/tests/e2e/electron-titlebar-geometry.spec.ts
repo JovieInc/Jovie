@@ -336,17 +336,7 @@ test('Electron shell keeps one control contract across chat, calendar, tasks, li
       const settingsShellBox = settingsShell?.getBoundingClientRect();
       const settingsColumnBox = settingsColumn?.getBoundingClientRect();
       const mainContentBox = mainContent?.getBoundingClientRect();
-      // JOV-8940 measures the title against the route's OWN content column.
-      // Dashboard-header routes (chat/calendar/tasks/library) hang the header
-      // directly off the app-shell content column. Settings routes instead
-      // center a narrower shared column ([data-settings-layout-column], max
-      // --app-shell-content-max-form, asserted below) and put the shared
-      // header inside it — an intended layout older than this assertion — so
-      // their title baseline is the settings column start, not the outer
-      // app-shell column start (which would read the column's centering
-      // offset, 120px at 1440, as a regression).
-      const titleAlignmentColumnLeft =
-        settingsColumnBox?.left ?? contentColumnBox.left;
+      const titleAlignmentColumnLeft = contentColumnBox.left;
       return {
         bodyPaddingTop: Number.parseFloat(getComputedStyle(body).paddingTop),
         bodyPaddingLeft: Number.parseFloat(getComputedStyle(body).paddingLeft),
@@ -374,7 +364,7 @@ test('Electron shell keeps one control contract across chat, calendar, tasks, li
           settingsShellBox === undefined
             ? null
             : settingsShellBox.left + settingsShellBox.width / 2,
-        settingsColumnTop: settingsColumnBox?.top ?? null,
+        settingsHeaderTop: header?.getBoundingClientRect().top ?? null,
         settingsColumnCenterX:
           settingsColumnBox === undefined
             ? null
@@ -443,7 +433,7 @@ test('Electron shell keeps one control contract across chat, calendar, tasks, li
         `${route} centers its shared column in the settings route pane`
       ).toBeLessThanOrEqual(1);
       expect(
-        (geometry?.settingsColumnTop ?? 0) - (geometry?.settingsShellTop ?? 0),
+        (geometry?.settingsHeaderTop ?? 0) - (geometry?.settingsShellTop ?? 0),
         `${route} begins at the canonical compact content inset`
       ).toBeLessThanOrEqual(12);
     }
@@ -528,7 +518,7 @@ test('settings shell keeps compact, 200% zoom, keyboard, and collapsed-sidebar c
       '[data-electron-titlebar="true"]'
     );
     if (!mainPlane || !column || !titlebar) return null;
-    const header = column.querySelector<HTMLElement>(
+    const header = mainPlane.querySelector<HTMLElement>(
       '[data-top-spacing-owner="shell-header"]'
     );
     const title = header?.querySelector<HTMLElement>('h1');
@@ -569,4 +559,46 @@ test('settings shell keeps compact, 200% zoom, keyboard, and collapsed-sidebar c
   expect(geometry?.titleLeft ?? 0).toBeGreaterThanOrEqual(
     geometry?.titlebarRight ?? Number.POSITIVE_INFINITY
   );
+});
+
+test('Mac page titles share one left edge across content widths', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    process.env.E2E_USE_TEST_AUTH_BYPASS !== '1',
+    'Requires synthetic creator session'
+  );
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 920 });
+  await installElectronRuntime(page);
+  const starts: number[] = [];
+  for (const route of [
+    APP_ROUTES.DASHBOARD,
+    APP_ROUTES.TASKS,
+    APP_ROUTES.PRESENCE,
+    APP_ROUTES.SETTINGS_ACCOUNT,
+  ]) {
+    await gotoShellRoute(page, route);
+    const title = page.locator('[data-top-spacing-owner="shell-header"] h1');
+    await expect(title).toBeVisible();
+    starts.push(await title.evaluate(el => el.getBoundingClientRect().left));
+    await testInfo.attach(route.slice(1).replaceAll('/', '-'), {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+  }
+  expect(Math.max(...starts) - Math.min(...starts)).toBeLessThanOrEqual(1);
+  const switcher = page
+    .getByRole('heading', { name: 'Account' })
+    .getByRole('button');
+  await expect(switcher).toHaveCount(0);
+  await page.getByTestId('electron-sidebar-toggle').click();
+  await expect(page.getByTestId('electron-nav-back')).toBeVisible();
+  await expect(switcher).toBeVisible();
+  await switcher.press('Enter');
+  await expect(page.getByRole('menu', { name: 'Settings' })).toBeVisible();
+  await testInfo.attach('settings-sections', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
 });

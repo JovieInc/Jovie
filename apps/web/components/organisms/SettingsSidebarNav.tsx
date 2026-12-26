@@ -64,27 +64,11 @@ function useArtistDisplayName(): string | undefined {
     : cachedDisplayName.trim() || undefined;
 }
 
-/**
- * Settings rail, Linear style: a search field that filters destinations,
- * then Personal first and the product areas after it, each item an icon and
- * a label with one active item.
- */
-export function SettingsNavigation({
-  pathname,
-  section,
-}: {
-  pathname: string;
-  section: string;
-}) {
+export function useSettingsGroups(query = '') {
   const isStripeConnectEnabled = useAppFlag('STRIPE_CONNECT_ENABLED');
   const doorVisibility = useDoorVisibility();
   const artistName = useArtistDisplayName();
-  const [query, setQuery] = useState('');
-  const { signOut } = useAuthSafe();
-  const [signingOut, setSigningOut] = useState(false);
-  const { state, isMobile } = useSidebar();
-
-  const groups = useMemo(() => {
+  return useMemo(() => {
     const personal = [...userSettingsNavigation];
     if (isStripeConnectEnabled) {
       // Payments sits after Billing & Subscription.
@@ -111,7 +95,26 @@ export function SettingsNavigation({
       items: group.items.filter(item => matchesSettingsSearch(item, query)),
     }));
   }, [artistName, doorVisibility, isStripeConnectEnabled, query]);
+}
 
+/**
+ * Settings rail, Linear style: a search field that filters destinations,
+ * then Personal first and the product areas after it, each item an icon and
+ * a label with one active item.
+ */
+export function SettingsNavigation({
+  pathname,
+  section,
+}: {
+  pathname: string;
+  section: string;
+}) {
+  const [query, setQuery] = useState('');
+  const { signOut } = useAuthSafe();
+  const [signingOut, setSigningOut] = useState(false);
+  const { state, isMobile } = useSidebar();
+
+  const groups = useSettingsGroups(query);
   const hasResults = groups.some(group => group.items.length > 0);
 
   return (
