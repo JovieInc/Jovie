@@ -343,8 +343,10 @@ export function ProfileCompactTemplate({
   const [drawerView, setDrawerView] = useState<DrawerView>(
     initialDrawerView ?? 'menu'
   );
-  const [drawerPresentation, setDrawerPresentation] =
-    useState<ProfileSurfacePresentation>(getInitialDrawerPresentation);
+  const [viewportMode, setViewportMode] = useState<ProfileSurfacePresentation>(
+    getInitialDrawerPresentation
+  );
+  const drawerPresentation = embeddedPreview ? 'embedded' : viewportMode;
   const [isDesktopLayout, setIsDesktopLayout] = useState(
     getInitialIsDesktopLayout
   );
@@ -447,11 +449,9 @@ export function ProfileCompactTemplate({
     const embeddedQuery = globalThis.matchMedia('(min-width: 768px)');
     const desktopQuery = globalThis.matchMedia('(min-width: 1180px)');
     const syncPresentation = () => {
-      // Embedded previews keep the compact surface at every width, so their
-      // drawers use the same embedded presentation as tablet widths.
       const ownsDesktopLayout = desktopQuery.matches && !embeddedPreview;
       setIsDesktopLayout(ownsDesktopLayout);
-      setDrawerPresentation(
+      setViewportMode(
         ownsDesktopLayout
           ? 'modal'
           : embeddedQuery.matches

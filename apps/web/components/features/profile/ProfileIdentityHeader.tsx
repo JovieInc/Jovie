@@ -18,10 +18,10 @@ import {
 import type { LegacySocialLink } from '@/types/db';
 
 /**
- * Jovie profile identity header (Pen y1PaMa / VpRf5 / MvmY2 / p0Jia): an
- * 80px portrait with a small verified check glyph, the name, the jov.ie
+ * Jovie profile identity header (Pen y1PaMa / VpRf5 / MvmY2 / p0Jia): a
+ * portrait with a small verified check glyph, the name, the jov.ie
  * handle, then one row with the flat frosted primary action and the social
- * icons. Every control keeps a 44px hit area; the pill face is 28px.
+ * icons. Every control keeps a 44px hit area; the pill face is 40px on public phones.
  *
  * Primary action (Tim, 2026-09-26): "Get Updates" opens the fan subscribe
  * flow whenever the profile accepts fans. There is no secondary Listen
@@ -51,6 +51,7 @@ export interface ProfileIdentityHeaderProps {
   /** Priority-load the portrait when it is the page's first image. */
   readonly imagePriority?: boolean;
   readonly className?: string;
+  readonly publicPhone?: boolean;
 }
 
 const PILL_FACE_CLASS_NAME =
@@ -87,6 +88,7 @@ export function ProfileIdentityHeader({
   headingAs: Heading = 'h1',
   headingTestId,
   imagePriority = false,
+  publicPhone = false,
   className,
 }: Readonly<ProfileIdentityHeaderProps>) {
   const renderedSocialLinks = socialLinks.flatMap(link => {
@@ -97,7 +99,11 @@ export function ProfileIdentityHeader({
 
   return (
     <div
-      className={cn('flex flex-col items-center text-center', className)}
+      className={cn(
+        'flex flex-col items-center text-center',
+        publicPhone && 'profile-phone-identity',
+        className
+      )}
       data-testid='profile-identity-header'
     >
       <ViewTransition
@@ -110,17 +116,30 @@ export function ProfileIdentityHeader({
           name={name}
           alt=''
           src={imageUrl}
-          size={80}
+          size={publicPhone ? 96 : 80}
           priority={imagePriority}
-          // 80px on phones; the desktop composition shows it at 160px, so ask
-          // for a >= 320px source (2x) there. Phones keep the 80px request.
-          sizes='(min-width: 1024px) 320px, 80px'
+          sizes={publicPhone ? '96px' : '(min-width: 1024px) 320px, 80px'}
           verified={isVerified}
-          className='h-20 w-20'
+          className={publicPhone ? 'size-24' : 'h-20 w-20'}
           data-testid='profile-identity-portrait'
         />
       </ViewTransition>
 
+      {publicPhone && imageUrl ? (
+        <div
+          className='profile-phone-backdrop mask-b-from-40%'
+          aria-hidden='true'
+        >
+          <EntityHeaderThumbnail
+            variant='person'
+            src={imageUrl}
+            alt=''
+            size={96}
+            sizes='96px'
+            className='min-h-full min-w-full'
+          />
+        </div>
+      ) : null}
       <ViewTransition
         name={artistTitleTransitionName(handle)}
         share='jovie-morph'
