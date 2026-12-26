@@ -116,6 +116,9 @@ vi.mock('@/lib/release-to-revenue/autostart', () => ({
 vi.mock('@/lib/release-to-revenue/outcome-reconciliation', () => ({
   reconcileReleaseWorkflowRunOutcomes: mockReconcileReleaseWorkflowRunOutcomes,
 }));
+vi.mock('@/lib/discography/edition-guard', () => ({
+  checkAlbumCoverage: async () => 0,
+}));
 vi.mock('@/lib/music-resolver/shadow', () => ({
   runMusicResolverParityCorpus: mockRunMusicResolverParityCorpus,
 }));

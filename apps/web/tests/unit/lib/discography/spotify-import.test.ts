@@ -7,6 +7,7 @@ import {
 } from '@/lib/db/schema/content';
 import { generateUniqueSlug } from '@/lib/discography/slug';
 import * as sharedWorks from '@/lib/works/shared-works.server';
+import { checkFreshImport, queueCatalogPages } from './fresh-import';
 
 function createSelectChain(rows: unknown[]) {
   return {
@@ -115,6 +116,10 @@ vi.mock('@/lib/discography/queries', () => ({
   getReleasesForProfile: vi.fn().mockResolvedValue([]),
   syncProfileGenresFromReleases: vi.fn().mockResolvedValue(undefined),
   upsertProviderLink: vi.fn().mockResolvedValue({ id: 'link-1' }),
+  getReleaseById: async () => ({
+    id: 'release-1',
+    ...mockUpsertRelease.mock.calls[0][0],
+  }),
   upsertRelease: mockUpsertRelease,
   upsertRecording: mockUpsertRecording,
   upsertReleaseTrack: mockUpsertReleaseTrack,
@@ -134,6 +139,13 @@ vi.mock('@/lib/discography/artist-queries', () => ({
   processRecordingArtistCredits: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock('@/lib/discography/discovery-tracks', () => ({
+  getDiscoveryTracksForRelease: async () =>
+    mockUpsertRecording.mock.calls.map(([r], i) => ({
+      id: String(i),
+      isrc: r.isrc,
+    })),
+}));
 vi.mock('@/lib/discography/discovery', () => ({
   prepareCatalogDiscovery: async (rows: unknown[]) => rows.map(() => vi.fn()),
 }));
@@ -297,6 +309,10 @@ describe('spotify-import', () => {
       );
     });
 
+    it(
+      'publishes proven albums on a fresh two-track Spotify import',
+      checkFreshImport
+    );
     it('imports a recent Spotify release through the existing ingested-release writer', async () => {
       const { parseSpotifyReleaseDate } = await import('@/lib/spotify');
       mockGetSpotifyArtistAlbums.mockResolvedValueOnce({
@@ -351,7 +367,7 @@ describe('spotify-import', () => {
       );
     });
 
-    it('should truncate releases when exceeding max limit', async () => {
+    it('queues every album beyond the bounded first page', async () => {
       const manyAlbums = Array.from({ length: 250 }, (_, i) => ({
         id: `album-${i}`,
         name: `Album ${i}`,
@@ -373,8 +389,11 @@ describe('spotify-import', () => {
         '6Ghvu1VvMGScGpOUJBAHNH'
       );
 
-      // Should truncate to 200 (MAX_RELEASES_PER_IMPORT)
-      expect(result.imported).toBeLessThanOrEqual(200);
+      expect(result.imported).toBe(20);
+      expect(result.total).toBe(250);
+      expect(vi.mocked(queueCatalogPages).mock.calls[0][3]).toEqual(
+        manyAlbums.map(album => album.id)
+      );
     });
   });
 

@@ -517,7 +517,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     expect(mockReserveOnboardingHandle).not.toHaveBeenCalled();
   });
 
-  it('imports Spotify image and MusicFetch bio while creating the live profile', async () => {
+  it('imports Spotify image without a paid lookup while creating the live profile', async () => {
     mockDeriveClaimedOnboardingStateFromMessageRows.mockReturnValue({
       artist: {
         id: 'spotify_1',
@@ -553,13 +553,10 @@ describe('materializeClaimedOnboardingProfile', () => {
       status: 'created',
     });
 
-    expect(mockFetchArtistBySpotifyUrl).toHaveBeenCalledWith(
-      'https://open.spotify.com/artist/spotify_1'
-    );
+    expect(mockFetchArtistBySpotifyUrl).not.toHaveBeenCalled();
     expect(profileInsertValues).toHaveBeenCalledWith(
       expect.objectContaining({
         avatarUrl: 'https://i.scdn.co/image/luna.jpg',
-        bio: 'Luna Waves makes late-night pop from Los Angeles.',
         displayName: 'Luna Waves',
         genres: ['indie pop', 'dream pop'],
         isClaimed: true,

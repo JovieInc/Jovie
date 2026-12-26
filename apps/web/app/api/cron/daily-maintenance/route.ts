@@ -287,6 +287,16 @@ export async function GET(request: Request) {
   results.musicResolverParity = await runSubJob(
     'musicResolverParity',
     async () => {
+      const { checkAlbumCoverage } = await import(
+        '@/lib/discography/edition-guard'
+      );
+      const missing = await checkAlbumCoverage();
+      if (missing)
+        await captureError(
+          'Multi-track release has only Spotify',
+          new Error('remediation:discography-one-service'),
+          { fingerprint: 'remediation:discography-one-service', missing }
+        );
       await runMusicResolverParityCorpus();
       const summary = await readShadowParitySummary();
       if (summary.falseLinkAlarm.firing) {
