@@ -16,8 +16,9 @@ import {
 } from '@/lib/email/streams';
 
 vi.mock('@/lib/email/stream-registry.json', async importOriginal => {
-  const { default: registry } =
-    await importOriginal<typeof import('@/lib/email/stream-registry.json')>();
+  const { default: registry } = await importOriginal<{
+    default: typeof import('@/lib/email/stream-registry.json');
+  }>();
   return {
     default: {
       ...registry,

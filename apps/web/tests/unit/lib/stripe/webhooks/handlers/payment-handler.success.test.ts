@@ -1,15 +1,10 @@
+import { mockReceipt as receipt } from './payment-effect-fakes';
+
 /**
  * Payment Handler Tests - Payment Succeeded
  *
  * Tests for invoice.payment_succeeded handling.
  */
-vi.mock('@/lib/billing/subscription-conversion.server', () => ({
-  recordTrialConversion: vi.fn(),
-}));
-const receipt = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock('@/lib/email/subscription-receipt', () => ({
-  sendSubscriptionReceipt: receipt,
-}));
 const mockTrackServerEvent = vi.hoisted(() =>
   vi.fn(async () => ({
     ok: true as const,

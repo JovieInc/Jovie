@@ -1,5 +1,6 @@
 import { BASE_URL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
+import { receiptBillingTerms } from '@/lib/billing/offer/claims';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import {
   emailButton,
@@ -116,11 +117,13 @@ export function getSubscriptionReceipt(f: ReceiptFacts) {
         ? [invoice, 'View invoice']
         : [billing, 'Open Billing'];
   const renewing = !f.ending && !f.endsAt;
-  const renewal =
-    renewing && every && f.nextAmount !== undefined && f.nextCurrency
-      ? `Renews every ${every} at ${money(f.nextAmount, f.nextCurrency, true)} until you cancel. `
-      : '';
-  const manage = renewing ? 'Cancel any time in ' : 'Manage your plan in ';
+  const terms = receiptBillingTerms(
+    renewing,
+    every,
+    f.nextAmount !== undefined && f.nextCurrency
+      ? money(f.nextAmount, f.nextCurrency, true)
+      : undefined
+  );
   const questions = 'Questions? Reply to this email.';
   const html = renderEmailLayout({
     title: subject,
@@ -138,7 +141,7 @@ export function getSubscriptionReceipt(f: ReceiptFacts) {
     ].join(''),
     footerHtml: [
       emailFooterLine(
-        escapeHtml(renewal + manage) +
+        escapeHtml(terms) +
           emailLink(billing, 'Billing') +
           (invoice ? ', or ' + emailLink(invoice, 'get your invoice') : '') +
           '.'
@@ -152,8 +155,7 @@ export function getSubscriptionReceipt(f: ReceiptFacts) {
     rows.map(r => r.label + ': ' + r.value).join('\n'),
     prompt,
     label + ': ' + href,
-    renewal +
-      manage +
+    terms +
       'Billing (' +
       billing +
       ')' +

@@ -1,9 +1,5 @@
-vi.mock('@/lib/email/subscription-receipt', () => ({
-  sendSubscriptionReceipt: mockReceipt,
-}));
-vi.mock('@/lib/billing/subscription-conversion.server', () => ({
-  recordTrialConversion: vi.fn(),
-}));
+import { mockReceipt } from './payment-effect-fakes';
+
 /**
  * Payment Handler Tests
  *
@@ -38,7 +34,6 @@ const {
   mockLogFallback,
   mockRecordCommission,
   mockSendPaymentFailedEmail,
-  mockReceipt,
   mockShouldSendDunningEmail,
   mockLoggerWarn,
 } = vi.hoisted(() => ({
@@ -52,7 +47,6 @@ const {
   mockLogFallback: vi.fn(),
   mockRecordCommission: vi.fn(),
   mockSendPaymentFailedEmail: vi.fn(),
-  mockReceipt: vi.fn(),
   mockShouldSendDunningEmail: vi.fn(),
   mockLoggerWarn: vi.fn(),
 }));
@@ -133,7 +127,6 @@ describe('@critical PaymentHandler', () => {
     mockInvalidateBillingCache.mockResolvedValue(undefined);
     mockRecordCommission.mockResolvedValue(undefined);
     mockSendPaymentFailedEmail.mockResolvedValue({ success: true });
-    mockReceipt.mockResolvedValue({ success: true });
     mockShouldSendDunningEmail.mockReturnValue(false);
     mockCaptureCriticalError.mockResolvedValue(undefined);
   });

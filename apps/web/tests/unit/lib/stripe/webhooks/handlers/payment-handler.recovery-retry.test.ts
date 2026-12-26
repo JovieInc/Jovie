@@ -1,16 +1,10 @@
-vi.mock('@/lib/email/subscription-receipt', () => ({
-  sendSubscriptionReceipt: mockReceipt,
-}));
-vi.mock('@/lib/billing/subscription-conversion.server', () => ({
-  recordTrialConversion: vi.fn(),
-}));
-
 /**
  * Payment recovery email must survive billing duplicate_event retries and
  * analytics failures after the entitlement commit (invoice-keyed idempotency).
  */
 import type Stripe from 'stripe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockReceipt } from './payment-effect-fakes';
 
 const mockTrackServerEvent = vi.hoisted(() =>
   vi.fn(async () => ({
@@ -25,13 +19,11 @@ const {
   mockInvalidateBillingCache,
   mockUpdateUserBillingStatus,
   mockGetPlanFromPriceId,
-  mockReceipt,
 } = vi.hoisted(() => ({
   mockStripeSubscriptionsRetrieve: vi.fn(),
   mockInvalidateBillingCache: vi.fn(),
   mockUpdateUserBillingStatus: vi.fn(),
   mockGetPlanFromPriceId: vi.fn(),
-  mockReceipt: vi.fn(),
 }));
 
 vi.mock('@/lib/server-analytics', () => ({
@@ -128,7 +120,6 @@ describe('PaymentHandler recovery email retries', () => {
     handler = new PaymentHandler();
     mockGetPlanFromPriceId.mockReturnValue('standard');
     mockInvalidateBillingCache.mockResolvedValue(undefined);
-    mockReceipt.mockResolvedValue({ success: true });
     mockStripeSubscriptionsRetrieve.mockResolvedValue({
       id: 'sub_recovery_retry',
       status: 'active',

@@ -1,16 +1,12 @@
+import {
+  mockRecordTrialConversion,
+  mockReceipt as receipt,
+} from './payment-effect-fakes';
+
 /**
  * Closed-loop: out-of-order invoice.payment_succeeded with stale_event still
  * records invoice-keyed referral commission; analytics stay gated.
  */
-const receipt = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/email/subscription-receipt', () => ({
-  sendSubscriptionReceipt: receipt,
-}));
-const mockRecordTrialConversion = vi.hoisted(() => vi.fn(async () => {}));
-
-vi.mock('@/lib/billing/subscription-conversion.server', () => ({
-  recordTrialConversion: mockRecordTrialConversion,
-}));
 
 const mockTrackServerEvent = vi.hoisted(() =>
   vi.fn(async () => ({
