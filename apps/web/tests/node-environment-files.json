@@ -198,6 +198,7 @@
   "lib/approvals/item-types.test.ts",
   "lib/approvals/profile-approval-queue.test.ts",
   "lib/approvals/profile-approval.test.ts",
+  "lib/approvals/queue-recovery.test.ts",
   "lib/approvals/queue-standards.test.ts",
   "lib/approvals/queue.test.ts",
   "lib/approvals/release-draft-decision.race.test.ts",
