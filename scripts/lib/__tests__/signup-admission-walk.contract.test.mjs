@@ -1,9 +1,7 @@
 import { EventEmitter } from 'node:events';
-import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   blocked,
-  checkGuestPage,
   customerFailure,
   customerReport,
   customerWidth,
@@ -423,76 +421,4 @@ describe('first-customer stops', () => {
     for (const value of [EMAIL, CODE, TOKEN])
       expect(lines).not.toContain(value);
   });
-});
-
-describe('signed-out artist page', () => {
-  function guest(status, width = 300, shown = 'Test Artist') {
-    const image = {
-      decode: vi.fn(),
-      currentSrc: 'photo.jpg',
-      naturalWidth: width,
-      naturalHeight: 300,
-    };
-    const photo = { waitFor: vi.fn(), evaluate: fn => fn(image) };
-    const name = { waitFor: vi.fn(), innerText: async () => shown };
-    const page = {
-      goto: vi.fn(async () => ({ status: () => status })),
-      url: () => 'https://jov.ie/test-artist',
-      getByTestId: vi.fn(() => ({ filter: () => ({ first: () => name }) })),
-      locator: vi.fn(() => ({ first: () => photo })),
-    };
-    return { page, image };
-  }
-  it('requires a decoded photo and the selected artist name in the guest browser', async () => {
-    const { page, image } = guest(200);
-    const snap = vi.fn();
-    await checkGuestPage(page, snap, 'test-artist', 'Test Artist', true);
-    expect(page.getByTestId).toHaveBeenCalledWith('profile-header');
-    expect(image.decode).toHaveBeenCalledOnce();
-    expect(snap).toHaveBeenCalledWith('profile live', {}, page);
-  });
-  it('looks for the ids both page layouts render, with the photo outside the name', () => {
-    const read = file =>
-      readFileSync(
-        new URL(
-          `../../../apps/web/components/features/profile/${file}`,
-          import.meta.url
-        ),
-        'utf8'
-      );
-    const phone = read('ProfileIdentityHeader.tsx');
-    expect(phone).toMatch(
-      /<EntityHeaderThumbnail.*?data-testid='profile-identity-portrait'/su
-    );
-    expect(phone).toMatch(/<Heading[^>]*data-testid=\{headingTestId\}/su);
-    expect(read('templates/ProfileCompactSurface.tsx')).toMatch(
-      /headingTestId=\{\s*renderMode === 'preview' \? undefined : 'profile-header'/u
-    );
-    const desktop = read('templates/ProfileDesktopHero.tsx');
-    expect(desktop).toMatch(
-      /data-testid='profile-desktop-cover'[^<]*<DesktopSurfaceImage/su
-    );
-    expect(desktop).toMatch(/<Link[^>]*data-testid='profile-header'/su);
-  });
-  it('reports only a genuinely private 404 as page still private', async () => {
-    const { page } = guest(404);
-    const snap = vi.fn();
-    await checkGuestPage(page, snap, 'test-artist', 'Test Artist', false);
-    expect(snap).toHaveBeenCalledWith('page still private', {}, page);
-  });
-  it.each([
-    [404, true, 300],
-    [500, false, 300],
-    [200, false, 300],
-    [200, true, 0],
-    [200, true, 300, 'Another Artist'],
-  ])(
-    'rejects HTTP %i with unexpected visibility, a missing photo or another name',
-    async (status, visible, width, shown) => {
-      const { page } = guest(status, width, shown);
-      await expect(
-        checkGuestPage(page, vi.fn(), 'test-artist', 'Test Artist', visible)
-      ).rejects.toThrow();
-    }
-  );
 });

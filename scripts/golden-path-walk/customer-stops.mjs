@@ -6,6 +6,7 @@ export const stages = [
   'public page',
   'public page name',
   'public page photo',
+  'public page music',
   'public page picture',
   'release list',
   'audience numbers',

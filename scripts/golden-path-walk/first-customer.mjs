@@ -363,6 +363,19 @@ export function isLiveCheckout(url) {
   );
 }
 
+/** Waits for a visible, loaded image inside the first layout that shows one. */
+async function shownImage(guest, ids) {
+  const image = guest
+    .locator(ids.map(id => `[data-testid="${id}"] img:visible`).join(', '))
+    .first();
+  await image.waitFor();
+  await image.evaluate(async img => {
+    await img.decode();
+    if (!img.currentSrc || img.naturalWidth <= 1 || img.naturalHeight <= 1)
+      throw new Error('Missing image');
+  });
+}
+
 export async function checkGuestPage(guest, snap, handle, artist, publicPage) {
   const path = '/' + handle;
   const response = await guest.goto(live + path, {
@@ -383,23 +396,17 @@ export async function checkGuestPage(guest, snap, handle, artist, publicPage) {
   await name.waitFor();
   assert.equal((await name.innerText()).trim(), artist);
   at('public page photo');
-  const photo = guest
-    .locator(
-      ['profile-identity-portrait', 'profile-desktop-cover']
-        .map(id => `[data-testid="${id}"] img:visible`)
-        .join(', ')
-    )
-    .first();
-  await photo.waitFor();
-  await photo.evaluate(async image => {
-    await image.decode();
-    if (
-      !image.currentSrc ||
-      image.naturalWidth <= 1 ||
-      image.naturalHeight <= 1
-    )
-      throw new Error('Missing artist photo');
-  });
+  await shownImage(guest, [
+    'profile-identity-portrait',
+    'profile-desktop-cover',
+  ]);
+  // The app and the checkout preview both listed releases by now, so a page
+  // without music is a broken promise, not an empty catalog.
+  at('public page music');
+  await shownImage(guest, [
+    'profile-home-rail',
+    'profile-desktop-lead-release',
+  ]);
   at('public page picture');
   await snap('profile live', {}, guest);
 }

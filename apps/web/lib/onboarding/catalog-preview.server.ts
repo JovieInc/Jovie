@@ -9,6 +9,7 @@ import {
   providerLinks,
   providers,
 } from '@/lib/db/schema/content';
+import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import { socialLinks } from '@/lib/db/schema/links';
 import { slugify } from '@/lib/discography/slug-policy';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
@@ -202,6 +203,22 @@ export async function savePrivateCatalog(
         sourceType: 'ingested' as const,
       }))
     );
+  // Same default as every other import: the songs show whenever the page does.
+  // The page itself decides who sees it (`profilePublication`), so a held
+  // artist's songs stay hidden. A choice the artist already made is kept.
+  if (created.length)
+    await tx
+      .insert(libraryAssetApprovalStatuses)
+      .values(
+        created.map(row => ({
+          creatorProfileId: profileId,
+          assetId: row.id,
+          itemKind: 'release',
+          approvalStatus: 'approved' as const,
+          profileVisibility: 'visible' as const,
+        }))
+      )
+      .onConflictDoNothing();
   if (!albums.some(a => a.tracks?.length)) return;
   const saved = await tx
     .select({ id: discogReleases.id, metadata: discogReleases.metadata })
