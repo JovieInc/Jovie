@@ -165,6 +165,7 @@ export function getFooterAccountTriggerProps({
     'data-sidebar-footer-trigger': '',
     'data-sidebar-account': '',
     'data-communicating': Boolean(footerStatus.label) || undefined,
+    'data-press-scale': footerStatus.mark ? 'none' : undefined,
     'data-sidebar-footer-logo': footerStatus.mark ? '' : undefined,
     className: cn('sidebar-footer-account', SIDEBAR_ENTRY_ROW_CLASS, 'grid'),
     children: (
