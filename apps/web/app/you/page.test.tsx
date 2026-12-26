@@ -20,7 +20,7 @@ describe.each([
         Response.json([{ id, name, url: '', popularity: 0 }])
       );
       vi.stubGlobal('fetch', search);
-      render(<Page />);
+      render(await Page());
       await userEvent
         .setup()
         .type(screen.getAllByRole('searchbox')[index], name);
@@ -42,9 +42,9 @@ describe.each([
       });
     }
   );
-  it('serves the full story without a door and canonicalizes to /you', () => {
+  it('serves the full story on a live door and canonicalizes to /you', async () => {
     expect(meta.alternates?.canonical).toBe('/you');
-    render(<Page />);
+    render(await Page());
     expect(
       screen
         .getAllByRole('heading')

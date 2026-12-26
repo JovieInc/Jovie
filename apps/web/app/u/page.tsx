@@ -1,6 +1,8 @@
 // boundary: /u serves the same claim page as /you (JOV-18097).
 import type { Metadata } from 'next';
 import { APP_ROUTES } from '@/constants/routes';
+import { routeDoor } from '@/lib/availability/doors';
+import { requireDoor } from '@/lib/availability/server';
 import { ClaimYouPage } from '../you/ClaimYouPage';
 
 export const metadata: Metadata = {
@@ -9,6 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: APP_ROUTES.YOU },
 };
 
-export default function UClaimPage() {
+export default async function UClaimPage() {
+  await requireDoor(routeDoor('/u'));
   return <ClaimYouPage />;
 }

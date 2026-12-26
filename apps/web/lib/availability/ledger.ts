@@ -1,15 +1,15 @@
 import type { DoorKey } from './doors';
+import { DOOR_REGISTRY } from './registry';
 
-/**
- * Certification ledger read interface (JOV-17788). Sub-issue 3 of JOV-17787
- * backs it with real certification receipts; until then every caller gets
- * {@link UNCERTIFIED_LEDGER}, so nothing outside the baseline becomes visible.
- */
 export interface CertificationLedger {
   /** True only when the door holds a current certification. */
   isCertified(door: DoorKey): boolean | Promise<boolean>;
 }
 
-export const UNCERTIFIED_LEDGER: CertificationLedger = {
-  isCertified: () => false,
+// JOV-17979, Dec 26 10:54 UTC: release conditions met for the public
+// claim story. Reassigning either door to another issue revokes its approval.
+export const RELEASE_LEDGER: CertificationLedger = {
+  isCertified: door =>
+    (door === 'route:/you' || door === 'route:/u') &&
+    DOOR_REGISTRY.doors[door]?.issue === 'JOV-18097',
 };
