@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -70,6 +70,30 @@ describe('MobileReleaseList', () => {
     );
     expect(screen.getByTestId('mobile-release-list')).toBeEmptyDOMElement();
     await expectNoA11yViolations(container);
+  });
+
+  it('exposes one first row and edits its title in both phone layouts', async () => {
+    const user = userEvent.setup();
+    for (const groupByYear of [false, true]) {
+      const onEdit = vi.fn();
+      const { unmount } = render(
+        <MobileReleaseList
+          releases={[
+            release,
+            { ...release, id: 'release-2', title: 'Moonrise' },
+          ]}
+          groupByYear={groupByYear}
+          onEdit={onEdit}
+        />
+      );
+      const first = screen.getByTestId('release-row');
+      expect(
+        screen.getByTestId('mobile-release-row-release-1')
+      ).toContainElement(first);
+      await user.click(within(first).getByText(release.title));
+      expect(onEdit).toHaveBeenCalledExactlyOnceWith(release);
+      unmount();
+    }
   });
 
   it('edits from the row and from the swipe action', async () => {

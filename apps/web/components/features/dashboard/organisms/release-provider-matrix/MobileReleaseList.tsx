@@ -200,6 +200,7 @@ function getReleaseYear(release: ReleaseViewModel): number | null {
 /** Single release row in the mobile list — Apple Music layout, Linear tokens */
 const MobileReleaseRow = memo(function MobileReleaseRow({
   release,
+  isFirst,
   artistName,
   onEdit,
   onCopy,
@@ -210,6 +211,7 @@ const MobileReleaseRow = memo(function MobileReleaseRow({
   getSmartLinkLockReason,
 }: {
   readonly release: ReleaseViewModel;
+  readonly isFirst: boolean;
   readonly artistName?: string | null;
   readonly onEdit: (release: ReleaseViewModel) => void;
   readonly onCopy?: (
@@ -270,7 +272,10 @@ const MobileReleaseRow = memo(function MobileReleaseRow({
         data-testid={`mobile-release-row-${release.id}`}
       >
         {/* Title + subtitle stacked — artwork hidden on mobile for density */}
-        <div className='min-w-0 flex-1'>
+        <div
+          className='min-w-0 flex-1'
+          data-testid={isFirst ? 'release-row' : undefined}
+        >
           <div className='flex items-center gap-1.5'>
             <TruncatedText
               lines={1}
@@ -356,16 +361,17 @@ export const MobileReleaseList = memo(function MobileReleaseList({
           className={mobileReleaseTokens.list}
           data-testid='mobile-release-list'
         >
-          {yearGroups.map(group => (
+          {yearGroups.map((group, groupIndex) => (
             <div key={group.year}>
               <YearGroupHeader
                 year={group.year}
                 count={group.releases.length}
               />
-              {group.releases.map(release => (
+              {group.releases.map((release, index) => (
                 <MobileReleaseRow
                   key={release.id}
                   release={release}
+                  isFirst={groupIndex === 0 && index === 0}
                   artistName={artistName}
                   onEdit={onEdit}
                   onCopy={onCopy}
@@ -389,10 +395,11 @@ export const MobileReleaseList = memo(function MobileReleaseList({
         className={mobileReleaseTokens.list}
         data-testid='mobile-release-list'
       >
-        {releases.map(release => (
+        {releases.map((release, index) => (
           <MobileReleaseRow
             key={release.id}
             release={release}
+            isFirst={index === 0}
             artistName={artistName}
             onEdit={onEdit}
             onCopy={onCopy}
