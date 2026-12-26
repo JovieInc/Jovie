@@ -1,3 +1,4 @@
+import { resolveSignupArtist } from '@/lib/onboarding/signup-artist.server';
 import { profilePublication } from '@/lib/profile/publication';
 import 'server-only';
 
@@ -37,7 +38,6 @@ import {
   pendingPrivateArtist,
   privateCatalog,
   privateMatchFields,
-  resolveSignupArtist,
 } from '@/lib/onboarding/claim-profile-settings';
 import { recordClaimedStage } from '@/lib/onboarding/claim-side-effects';
 import {

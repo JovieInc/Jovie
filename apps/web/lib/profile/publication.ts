@@ -1,20 +1,13 @@
 import 'server-only';
 
 import {
-  buildClaimVerificationRequest,
   isPublicationPending,
   readClaimVerification,
   requiresClaimVerification,
-  withClaimVerification,
 } from '@/lib/claim/claim-verification';
-import { generateProofCode } from '@/lib/claim/proof-code';
-import {
-  buildReachHold,
-  signupMatch,
-  UNKNOWN_CLAIM_REACH,
-} from '@/lib/claim/reach-hold';
+
+import { signupMatch, UNKNOWN_CLAIM_REACH } from '@/lib/claim/reach-hold';
 import type { DbOrTransaction } from '@/lib/db';
-import { scheduleAfter } from '@/lib/next/schedule-after';
 
 interface Profile {
   readonly id?: string;
@@ -43,8 +36,7 @@ function selectedArtist(settings: unknown): string | null {
  */
 export async function profilePublication(input: {
   readonly current: Profile | null;
-  readonly displayName?: string;
-  readonly editOnly?: boolean;
+
   readonly settings?: unknown;
   readonly userId?: string;
   readonly tx?: DbOrTransaction;
@@ -54,11 +46,6 @@ export async function profilePublication(input: {
 }): Promise<{ isPublic?: boolean; settings?: Record<string, unknown> }> {
   const { current } = input;
   const settings = input.settings ?? current?.settings;
-  if (current && input.displayName) {
-    const hold = await renamedArtist(current, input.displayName, settings);
-    if (hold) return hold;
-  }
-  if (input.editOnly) return {};
   const match = signupMatch(settings);
   const proof = readClaimVerification(settings);
   const verifiedMatch =
@@ -190,55 +177,4 @@ export async function protectedArtistName(name: string) {
     artistName: artist.name,
     reach: reach ?? UNKNOWN_CLAIM_REACH,
   };
-}
-
-async function renamedArtist(
-  current: Profile,
-  displayName: string,
-  settings: unknown
-) {
-  if (
-    current.creatorType !== 'artist' ||
-    current.displayName === displayName ||
-    isPublicationPending(settings)
-  )
-    return null;
-  const artist = await protectedArtistName(displayName);
-  if (!artist) return null;
-  const proof = readClaimVerification(settings);
-  if (
-    proof?.spotifyArtistId === artist.spotifyArtistId &&
-    proof.status === 'verified'
-  )
-    return null;
-  if (proof?.status === 'disputed')
-    throw new Error('Disputed profile is frozen');
-  const input = {
-    ...artist,
-    proofOnly: true,
-    proofCode: generateProofCode(),
-    paid: false,
-    now: new Date(),
-  };
-  const record =
-    artist.reach === UNKNOWN_CLAIM_REACH
-      ? buildReachHold(input)
-      : buildClaimVerificationRequest(input);
-  if (current.id) {
-    const profileId = current.id;
-    scheduleAfter(async () => {
-      const { requestClaimVerification } = await import(
-        '@/lib/claim/artist-reach.server'
-      );
-      await requestClaimVerification({
-        ...input,
-        profileId,
-        expectedRequest: record.requestedAt,
-      });
-    });
-  }
-  const next = withClaimVerification(settings, record);
-  if (artist.reach === UNKNOWN_CLAIM_REACH)
-    next.signupMatch = { id: artist.spotifyArtistId, followers: null };
-  return { isPublic: false, settings: next };
 }

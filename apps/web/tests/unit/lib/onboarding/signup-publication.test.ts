@@ -3,12 +3,10 @@ import {
   buildSelfServeClaimProof,
   readClaimVerification,
 } from '@/lib/claim/claim-verification';
-import {
-  buildOnboardingSettings,
-  resolveSignupArtist,
-} from '@/lib/onboarding/claim-profile-settings';
+import { buildOnboardingSettings } from '@/lib/onboarding/claim-profile-settings';
 import { emptyOnboardingProfileDraft } from '@/lib/onboarding/profile-draft';
-import { profilePublication } from '@/lib/profile/publication';
+import { resolveSignupArtist } from '@/lib/onboarding/signup-artist.server';
+import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 
 const searchArtists = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/spotify', () => ({ spotifyClient: { searchArtists } }));
@@ -33,7 +31,7 @@ it.each([
   'Fictional Sun Official',
   'Fіctіоnаl Sυn',
 ])('withdraws a live musician on rename to %s', async displayName => {
-  const updated = await profilePublication({ current, displayName });
+  const updated = await publicationForEdit({ current, displayName });
   expect(updated.isPublic).toBe(false);
   expect(readClaimVerification(updated.settings)).toMatchObject({
     proofOnly: true,
@@ -42,7 +40,7 @@ it.each([
   });
 });
 it('leaves a photographer with the same name public', async () => {
-  const updated = await profilePublication({
+  const updated = await publicationForEdit({
     current: { ...current, creatorType: 'creator', settings: {} },
     displayName: 'Fictional Sun',
   });
@@ -51,7 +49,7 @@ it('leaves a photographer with the same name public', async () => {
 });
 it('does not treat a near miss as an exact match', async () => {
   expect(
-    await profilePublication({ current, displayName: 'Fictional Sunrise' })
+    await publicationForEdit({ current, displayName: 'Fictional Sunrise' })
   ).toEqual({});
 });
 it('does not request proof for a server-confirmed small artist', () => {
@@ -87,7 +85,7 @@ it.each(['artist', 'author', 'creator'] as const)(
       selection.verification,
       true
     );
-    expect(await profilePublication({ current: null, settings })).toEqual({
+    expect(await publicationForEdit({ current: null, settings })).toEqual({
       isPublic: activeRole !== 'artist',
     });
     expect(selection.matchedArtist).toBeNull();

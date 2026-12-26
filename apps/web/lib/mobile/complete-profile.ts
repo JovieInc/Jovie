@@ -1,4 +1,4 @@
-import { profilePublication } from '@/lib/profile/publication';
+import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 import 'server-only';
 
 import { desc, eq } from 'drizzle-orm';
@@ -134,7 +134,7 @@ export async function completeMobileProfile(
       }
 
       const now = new Date();
-      const publication = await profilePublication({
+      const publication = await publicationForEdit({
         current: existingProfile,
         displayName: validated.displayName,
         userId: user.id,

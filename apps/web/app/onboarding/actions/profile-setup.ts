@@ -9,7 +9,7 @@ import type { withDbSessionTx } from '@/lib/auth/session';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
-import { profilePublication } from '@/lib/profile/publication';
+import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 import type { CompletionResult, CreatorProfile } from './types';
 
 type DbTransaction = Parameters<Parameters<typeof withDbSessionTx>[0]>[0];
@@ -26,7 +26,7 @@ export async function createUserAndProfile(
 ): Promise<CompletionResult> {
   try {
     // The stored function only creates a new, artistless page and publishes it.
-    if (!(await profilePublication({ current: null })).isPublic) {
+    if (!(await publicationForEdit({ current: null })).isPublic) {
       throw new Error('Profile publication unavailable');
     }
     const result = await tx.execute(
@@ -75,7 +75,7 @@ export async function createProfileForExistingUser(
         username: normalizedUsername,
         usernameNormalized: normalizedUsername,
         displayName: trimmedDisplayName,
-        ...(await profilePublication({ current: null })),
+        ...(await publicationForEdit({ current: null })),
         isClaimed: true,
         claimedAt: new Date(),
         onboardingCompletedAt: new Date(),
@@ -140,7 +140,7 @@ export async function updateExistingProfile(
         usernameNormalized: normalizedUsername,
         displayName: nextDisplayName,
         onboardingCompletedAt: profile.onboardingCompletedAt ?? new Date(),
-        ...(await profilePublication({
+        ...(await publicationForEdit({
           current: profile,
           tx,
           displayName: nextDisplayName,

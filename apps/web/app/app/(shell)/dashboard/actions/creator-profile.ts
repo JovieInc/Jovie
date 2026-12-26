@@ -20,7 +20,7 @@ import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { type CreatorProfile, creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
-import { profilePublication } from '@/lib/profile/publication';
+import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 import { isContentClean } from '@/lib/validation/content-filter';
 
 const EXPECTED_PROFILE_ACTION_ERRORS = new Set([
@@ -115,7 +115,7 @@ async function applyCreatorProfileUpdate(
         if (!current) throw new TypeError('Profile not found');
         visibility = {
           ...visibility,
-          ...(await profilePublication({
+          ...(await publicationForEdit({
             current,
             ownerRequest: true,
             displayName: updates.displayName,
