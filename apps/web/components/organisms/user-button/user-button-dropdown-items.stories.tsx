@@ -65,6 +65,7 @@ function UserButtonDropdownItems(params: Partial<BuildDropdownItemsParams>) {
     <CommonDropdown
       items={items}
       open
+      modal={false}
       onOpenChange={() => undefined}
       trigger={<Button type='button'>Account menu</Button>}
       contentClassName='w-80'

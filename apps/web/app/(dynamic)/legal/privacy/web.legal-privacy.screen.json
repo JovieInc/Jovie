@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "legal-privacy",
   "sources": ["apps/web/app/(dynamic)/legal/privacy/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

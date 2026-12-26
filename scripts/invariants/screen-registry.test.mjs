@@ -1,9 +1,20 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
-import { validateScreenRegistry } from './screen-certification.mjs';
+import { spawnSync } from '../lib/child-process.mjs';
+import {
+  evaluateChangedScreens,
+  runScreenCertification,
+  validateScreenRegistry,
+} from './screen-certification.mjs';
 import {
   loadScreenRegistry,
   SCREEN_REGISTRY,
@@ -157,4 +168,193 @@ describe('co-located screen declarations', () => {
       'screen registry is empty',
     ]);
   });
+});
+
+describe('public documentation screen declarations', () => {
+  const HEAD = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  it('registers the public developer guide for changed-surface certification', () => {
+    const source = 'apps/web/app/(marketing)/developers/page.tsx';
+    const screen = SCREEN_REGISTRY.find(entry => entry.id === 'web.developers');
+
+    assert.deepEqual(screen, {
+      id: 'web.developers',
+      design: 'none',
+      platform: 'web',
+      owner: 'developer-documentation',
+      sources: [source],
+      viewports: ['desktop', 'mobile'],
+    });
+
+    const result = evaluateChangedScreens({
+      changedFiles: [{ path: source, status: 'A' }],
+      headSha: HEAD,
+    });
+    assert.deepEqual(result.issues, []);
+    assert.deepEqual(result.changedScreens, [
+      { id: 'web.developers', verdict: 'evidence-required', findings: [] },
+    ]);
+  });
+
+  it('registers the public API versioning policy for changed-surface certification', () => {
+    const source = 'apps/web/app/(marketing)/api-versioning/page.tsx';
+    const screen = SCREEN_REGISTRY.find(
+      entry => entry.id === 'web.api-versioning-policy'
+    );
+
+    assert.deepEqual(screen, {
+      id: 'web.api-versioning-policy',
+      design: 'none',
+      platform: 'web',
+      owner: 'api-versioning-policy',
+      sources: [source],
+      viewports: ['desktop', 'mobile'],
+    });
+
+    const result = evaluateChangedScreens({
+      changedFiles: [{ path: source, status: 'A' }],
+      headSha: HEAD,
+    });
+    assert.deepEqual(result.issues, []);
+    assert.deepEqual(result.changedScreens, [
+      {
+        id: 'web.api-versioning-policy',
+        verdict: 'evidence-required',
+        findings: [],
+      },
+    ]);
+  });
+});
+
+describe('page design registration', () => {
+  const oldPage = 'apps/web/app/legacy/page.tsx';
+  const baselinePath = 'scripts/invariants/screen-design.baseline.json';
+  const layoutsPath = 'docs/design-system/layouts.json';
+
+  /** @type {[string, string | null, string | undefined, RegExp | null][]} */
+  const cases = [
+    ['new page without design', 'page.tsx', undefined, /must declare a design/],
+    ['new page with none', 'page.tsx', 'none', /new page.*cannot use "none"/],
+    ['unknown layout', 'page.tsx', 'imaginary', /unknown design layout/],
+    [
+      'layout without a picture',
+      'page.tsx',
+      'marketing',
+      /missing approved picture/,
+    ],
+    [
+      'new HTML answer',
+      'api/answer/route.ts',
+      undefined,
+      /route\.ts.*must declare a design/,
+    ],
+    ['hand-raised baseline', null, 'none', /baseline has grown/],
+    ['edited legacy page', null, 'none', null],
+    ['retired legacy debt', null, 'marketing', null],
+  ];
+  for (const [name, newFile, design, expected] of cases) {
+    it(name, () => {
+      const repo = mkdtempSync(join(tmpdir(), 'screen-design-'));
+      const write = (path, contents) => {
+        mkdirSync(dirname(join(repo, path)), { recursive: true });
+        writeFileSync(
+          join(repo, path),
+          typeof contents === 'string' ? contents : JSON.stringify(contents)
+        );
+      };
+      const git = (...args) => {
+        const result = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+        assert.equal(result.status, 0, result.stderr);
+        return result.stdout.trim();
+      };
+      try {
+        git('init', '-q');
+        const commit = () => {
+          git('add', '.');
+          git(
+            '-c',
+            'user.name=Test',
+            '-c',
+            'user.email=test@example.com',
+            'commit',
+            '-qm',
+            'fixture'
+          );
+        };
+        const workflow = { path: '.github/workflows/sweep.yml' };
+        write(workflow.path, 'on:\n  push:\n    branches: [main]\n');
+        const baseline = { total: 1, pages: [oldPage] };
+        write(baselinePath, baseline);
+        write(oldPage, 'old');
+        commit();
+        const base = git('rev-parse', 'HEAD');
+        const path = newFile && `apps/web/app/${newFile}`;
+        if (path)
+          write(
+            path,
+            path.endsWith('route.ts')
+              ? "new Response('<h1>Done</h1>', {headers: {'Content-Type': 'text/html'}})"
+              : 'new'
+          );
+        write(oldPage, 'edited');
+        if (name === 'hand-raised baseline')
+          write(baselinePath, {
+            total: 2,
+            pages: [oldPage, 'apps/web/app/extra/page.tsx'],
+          });
+        if (name !== 'layout without a picture')
+          write('docs/mock.png', 'fixture');
+        write(layoutsPath, {
+          marketing: {
+            picture: 'docs/mock.png',
+            approvedBy: 'Tim',
+            approvedAt: '2026-12-25',
+            states: ['default'],
+          },
+        });
+        commit();
+        const registry = [
+          ...SCREEN_REGISTRY,
+          {
+            id: 'web.design-fixture',
+            platform: 'web',
+            owner: 'fixture',
+            viewports: ['desktop', 'mobile'],
+            sources: [oldPage, ...(path && design ? [path] : [])],
+            design: path
+              ? { [oldPage]: 'none', ...(design ? { [path]: design } : {}) }
+              : design,
+          },
+        ];
+        if (path && !design) {
+          registry.push({
+            id: 'web.new-design-fixture',
+            platform: 'web',
+            owner: 'fixture',
+            viewports: ['desktop', 'mobile'],
+            sources: [path],
+          });
+        }
+        const result = runScreenCertification({
+          repoRoot: repo,
+          diffBase: base,
+          registry,
+          workflows: [workflow],
+          verifySources: false,
+          registrationOnly: true,
+          writeDesignBaseline: true,
+        });
+        const issues = result.receipt.issues.join('\n');
+        if (expected) assert.match(issues, expected);
+        else assert.equal(result.ok, true, issues);
+        if (name === 'retired legacy debt') {
+          assert.deepEqual(
+            JSON.parse(readFileSync(join(repo, baselinePath), 'utf8')),
+            { total: 0, pages: [] }
+          );
+        }
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
+    });
+  }
 });

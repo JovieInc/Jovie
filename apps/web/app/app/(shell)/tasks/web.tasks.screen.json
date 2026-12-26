@@ -10,5 +10,6 @@
     "apps/web/lib/screen-cert/app-shell-fixture-gate.ts"
   ],
   "viewports": ["desktop", "mobile"],
-  "yieldsTo": "web.contacts"
+  "yieldsTo": "web.contacts",
+  "design": "none"
 }

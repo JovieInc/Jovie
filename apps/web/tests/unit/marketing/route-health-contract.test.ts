@@ -209,7 +209,7 @@ describe('marketing route health contract', () => {
         glob: `${route}/page.tsx`,
         path: `/${route}`,
         expected: 'redirect',
-        allowedFinalPaths: ['/claim'],
+        allowedFinalPaths: ['/start'],
         allowsAuthShell: false,
         requiresSharedChrome: false,
       })),
@@ -218,8 +218,8 @@ describe('marketing route health contract', () => {
     for (const [url, selector, finalPath] of [
       ['/pay', '[data-testid="pay-hero"]', '/pay'],
       ['/support', '[data-testid="marketing-section-hero"]', '/support'],
-      ['/waitlist', '[data-testid="claim-page"]', '/claim'],
-      ['/waitlist/invite', '[data-testid="claim-page"]', '/claim'],
+      ['/waitlist', '[data-testid="onboarding-chat"]', '/start'],
+      ['/waitlist/invite', '[data-testid="onboarding-chat"]', '/start'],
     ] as const) {
       expect(
         MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.find(target => target.url === url)

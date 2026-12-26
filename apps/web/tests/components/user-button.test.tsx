@@ -974,7 +974,7 @@ describe('UserButton billing actions', () => {
     );
     expect(menu).not.toHaveClass('w-80');
     const profileItem = within(menu).getByRole('menuitem', {
-      name: `Open profile for ${longDisplayName}`,
+      name: `Open profile for AE ${longDisplayName} Pro adele@example.com`,
     });
     expect(profileItem.querySelector('button, a')).toBeNull();
     expect(profileItem).toHaveClass('min-w-0');

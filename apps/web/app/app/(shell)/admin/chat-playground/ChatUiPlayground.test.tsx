@@ -70,7 +70,7 @@ describe('ChatUiPlayground', () => {
       running.queryByText('Reading the supplied press page.')
     ).not.toBeInTheDocument();
   });
-  it('renders the fixture description after persisted tool conversion', async () => {
+  it('shows customer copy after persisted tool conversion', async () => {
     const user = userEvent.setup();
     render(<ChatUiPlayground />);
     await user.click(screen.getByRole('button', { name: 'Tool lifecycle' }));
@@ -79,9 +79,10 @@ describe('ChatUiPlayground', () => {
       'data-operation-status',
       'succeeded'
     );
+    expect(succeeded.getByText('Feedback sent')).toBeInTheDocument();
     expect(
-      succeeded.getByText('Feedback sent to the product team.')
-    ).toBeInTheDocument();
+      succeeded.queryByText('Feedback sent to the product team.')
+    ).not.toBeInTheDocument();
   });
   it('keeps grouped completion receipts separate from live execution and failures', async () => {
     const user = userEvent.setup();

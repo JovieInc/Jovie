@@ -14,12 +14,13 @@ if (!inbox || !tourDates) {
   throw new Error('Tour-date recovery requires the Inbox fixture with dates');
 }
 
+const pathname = '/app';
 const recoveryMeta = {
   ...meta,
   title: 'Dashboard/Opportunity Inbox/Tour Date Recovery',
   parameters: {
     ...meta.parameters,
-    nextjs: { appDirectory: true, navigation: { pathname: '/app' } },
+    nextjs: { appDirectory: true, navigation: { pathname } },
   },
   args: {
     ...PartialSuggestionRead.args,
@@ -32,9 +33,15 @@ const recoveryMeta = {
     },
   },
   beforeEach: () => {
+    // The feedback provider hides toasts on public profiles such as /test.
+    const { dataset } = document.documentElement;
+    const previous = dataset.storyPathname;
+    dataset.storyPathname = pathname;
     rejectEvent.mockReset().mockResolvedValue({ ok: true });
     undoRejectEvent.mockReset().mockResolvedValue({ ok: true });
     return () => {
+      if (previous === undefined) delete dataset.storyPathname;
+      else dataset.storyPathname = previous;
       rejectEvent.mockReset();
       undoRejectEvent.mockReset();
     };

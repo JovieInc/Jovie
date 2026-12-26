@@ -14,7 +14,10 @@ import { getCachedAuth } from '@/lib/auth/cached';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { cancelSubscription } from '@/lib/stripe/client';
 import { getUserBillingInfo } from '@/lib/stripe/customer-sync';
-import { scheduleOtherSubscriptionsCancel } from '@/lib/stripe/subscription-cancel';
+import {
+  confirmedCancellationDate,
+  scheduleOtherSubscriptionsCancel,
+} from '@/lib/stripe/subscription-cancel';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
@@ -74,21 +77,7 @@ export async function POST() {
       );
     }
 
-    // Since Stripe API 2025-03-31 (and 2026-08-26.dahlia), billing period
-    // timestamps live on subscription items rather than top-level fields.
-    const rawPeriodEnd =
-      Reflect.get(cancelledSubscription, 'current_period_end') ??
-      cancelledSubscription.items?.data?.[0]?.current_period_end;
-    const cancelAtSeconds =
-      typeof cancelledSubscription.cancel_at === 'number'
-        ? cancelledSubscription.cancel_at
-        : typeof rawPeriodEnd === 'number'
-          ? rawPeriodEnd
-          : null;
-    const cancelAtIso =
-      cancelAtSeconds !== null
-        ? new Date(cancelAtSeconds * 1000).toISOString()
-        : null;
+    const cancelAtIso = confirmedCancellationDate(cancelledSubscription);
 
     logger.info('Subscription scheduled to cancel at period end', {
       userId,

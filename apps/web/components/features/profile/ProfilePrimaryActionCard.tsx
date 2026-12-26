@@ -155,7 +155,9 @@ function ReleaseCard({
   const href = `/${artist.handle}/${state.release.slug}`;
   const wrapperHref = href;
   const actionLabel = renderMode === 'preview' ? previewActionLabel : 'Listen';
-  const releaseDate = toDateValue(state.release.releaseDate);
+  const releaseDate = state.release.releaseDate
+    ? new Date(state.release.releaseDate)
+    : null;
 
   if (styles.isShowcase) {
     return (

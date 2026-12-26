@@ -884,6 +884,26 @@ export function JovieChat({
           />
         </div>
 
+        {/* Keep the document action available without covering scrolling replies. */}
+        {showThreadView &&
+        enableDocumentFocus &&
+        !documentFocus &&
+        messages.some(message => getMessageText(message.parts).trim()) ? (
+          <div className='shrink-0 px-4 pt-5 sm:px-5'>
+            <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
+              <Button
+                ref={documentTriggerRef}
+                type='button'
+                size='sm'
+                variant='ghost'
+                onClick={() => setFocusScope(documentScope)}
+              >
+                Open Document
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         {/* Clip the file drop overlay to the chat workspace. */}
         <div
           ref={dropZoneRef}
@@ -984,28 +1004,6 @@ export function JovieChat({
                       data-testid='chat-back-to-home-canvas'
                     >
                       Back To Home
-                    </Button>
-                  </div>
-                ) : null}
-                {enableDocumentFocus &&
-                messages.some(message =>
-                  getMessageText(message.parts).trim()
-                ) ? (
-                  <div
-                    className={cn(
-                      CHAT_CONTENT_SHELL_CLASSNAME,
-                      'sticky top-0 z-4 mb-3 pointer-events-none'
-                    )}
-                  >
-                    <Button
-                      ref={documentTriggerRef}
-                      className='pointer-events-auto'
-                      type='button'
-                      size='sm'
-                      variant='ghost'
-                      onClick={() => setFocusScope(documentScope)}
-                    >
-                      Open Document
                     </Button>
                   </div>
                 ) : null}

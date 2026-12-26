@@ -45,6 +45,7 @@ import {
   leads,
 } from '@/lib/db/schema/leads';
 import { processCampaigns } from '@/lib/email/campaigns/processor';
+import { env } from '@/lib/env-server';
 import { founderWelcomeJob } from '@/lib/founder-welcome/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
@@ -108,6 +109,17 @@ export async function GET(request: Request) {
       return { ...remediation };
     }
   );
+
+  if (
+    env.VERCEL_ENV === 'production' &&
+    env.AUTH_OTP_DELIVERY_ENABLED === 'true'
+  )
+    results.otpDelivery = await runSubJob('otpDelivery', async () => {
+      const { reconcileOtpDelivery } = await import(
+        '@/lib/auth/otp-delivery.server'
+      );
+      return reconcileOtpDelivery();
+    });
 
   // 1.5 Redis write/read canary — hourly. PING can remain green after a hard
   // command quota is exhausted, so only a real ephemeral write/read proves the

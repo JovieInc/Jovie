@@ -6,5 +6,6 @@
     "apps/web/app/app/(shell)/admin/chat-playground/page.tsx",
     "apps/web/app/app/(shell)/admin/chat-playground/layout.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

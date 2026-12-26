@@ -4,7 +4,7 @@ import { StandaloneProductPage } from '@/components/organisms/StandaloneProductP
 
 /**
  * Billing cancel page loading skeleton.
- * Matches: warning icon → message → two buttons.
+ * Matches: status icon → two buttons.
  */
 export default function BillingCancelLoading() {
   return (
@@ -17,16 +17,8 @@ export default function BillingCancelLoading() {
         />
 
         <div className='space-y-5 px-5 py-5 text-center sm:px-6'>
-          {/* Warning icon */}
-          <div className='mx-auto h-14 w-14 rounded-full skeleton motion-reduce:animate-none' />
-
-          {/* Message */}
-          <LoadingSkeleton
-            height='h-4'
-            width='w-72'
-            rounded='md'
-            className='mx-auto'
-          />
+          {/* Status icon */}
+          <div className='mx-auto size-7 rounded-full skeleton motion-reduce:animate-none' />
 
           {/* Buttons */}
           <div className='flex flex-col gap-2 sm:flex-row'>

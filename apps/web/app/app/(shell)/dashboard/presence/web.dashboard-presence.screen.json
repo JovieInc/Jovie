@@ -6,5 +6,6 @@
     "apps/web/app/app/(shell)/dashboard/presence/page.tsx",
     "apps/web/app/app/(shell)/dashboard/presence/loading.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

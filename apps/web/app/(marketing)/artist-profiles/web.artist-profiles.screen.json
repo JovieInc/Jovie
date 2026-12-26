@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-artist-profiles",
   "sources": ["apps/web/app/(marketing)/artist-profiles/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

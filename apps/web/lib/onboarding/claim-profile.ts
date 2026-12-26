@@ -412,6 +412,7 @@ async function persistClaimedProfileWithHandleRetry({
             displayName:
               fields?.displayName ??
               state.artist?.name ??
+              state.scratchName ??
               existingProfile?.displayName ??
               handle,
             settings,

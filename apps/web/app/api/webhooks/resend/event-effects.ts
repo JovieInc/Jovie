@@ -33,6 +33,7 @@ export interface ResendWebhookPayload {
   type: ResendEventType;
   created_at: string;
   data: {
+    tags?: Record<string, string>;
     email_id: string;
     from: string;
     to: string[];
@@ -142,7 +143,6 @@ async function addSuppressionWithRetry(
   options: Parameters<typeof addSuppression>[3],
   eventId: string
 ): Promise<boolean> {
-  const emailMasked = `${email.slice(0, 3)}***@***`;
   for (let attempt = 1; attempt <= SUPPRESSION_ATTEMPTS; attempt++) {
     let failure: string | undefined;
     try {
@@ -152,7 +152,6 @@ async function addSuppressionWithRetry(
           logger.info('[Resend Webhook] Added suppression', {
             reason,
             eventId,
-            emailMasked,
           });
         }
         return true;
@@ -162,11 +161,10 @@ async function addSuppressionWithRetry(
       failure = errorMessage(error);
     }
     logger.error('[Resend Webhook] Failed to add suppression', {
-      error: failure,
+      error: failure ? 'Suppression write failed' : undefined,
       attempt,
       eventId,
       reason,
-      emailMasked,
     });
     if (attempt < SUPPRESSION_ATTEMPTS) {
       await new Promise(resolve =>
@@ -224,7 +222,10 @@ export async function processBounceOrComplaint(
 ): Promise<void> {
   const { type, data } = event;
   const emails = data.to;
-  const bounceMessage = data.bounce?.message;
+  const otp =
+    data.tags?.purpose === 'auth-otp' ||
+    data.subject === 'Your Jovie sign-in code';
+  const bounceMessage = otp ? undefined : data.bounce?.message;
   const complaintType = data.complaint?.feedback_type;
 
   const reason = getSuppressionReason(type, data.bounce);
@@ -242,7 +243,7 @@ export async function processBounceOrComplaint(
   const suppressionOptions = {
     sourceEventId: eventId,
     metadata: {
-      bounceCode: data.bounce?.diagnostic_code,
+      bounceCode: otp ? undefined : data.bounce?.diagnostic_code,
       bounceMessage,
       complaintType,
     },
@@ -274,6 +275,7 @@ export async function processBounceOrComplaint(
     );
   }
 
+  if (otp) return;
   // Look up which creator sent this email (for reputation tracking)
   const creatorProfileId = await getCreatorByMessageId(data.email_id);
 
@@ -293,7 +295,7 @@ export async function processBounceOrComplaint(
         errorMessage: bounceMessage || complaintType,
         metadata: {
           eventType: type,
-          bounceCode: data.bounce?.diagnostic_code,
+          bounceCode: otp ? undefined : data.bounce?.diagnostic_code,
           complaintType,
           ...(creatorProfileId && { creatorProfileId }),
         },

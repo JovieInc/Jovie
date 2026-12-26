@@ -215,8 +215,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Only process email.received events
-  if (payload.type !== 'email.received') {
+  // The proof reads received mail directly. Never route a leased code
+  // into an artist inbox or a customer support conversation.
+  if (
+    payload.type !== 'email.received' ||
+    payload.data.to?.some(recipient =>
+      /^signup\+synthetic-canary-(?<lease>[a-f0-9]{20})@(?:inbound|notify)\.jov\.ie$/iu.test(
+        recipient
+      )
+    )
+  ) {
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
   }
 

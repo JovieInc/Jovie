@@ -4,20 +4,29 @@ const mocks = vi.hoisted(() => ({
   listInvoices: vi.fn(),
   listInvoicePayments: vi.fn(),
   createRefund: vi.fn(),
+  retrieveRefund: vi.fn(),
+  critical: vi.fn(),
   cancelSubscription: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/error-tracking', () => ({
+  captureCriticalError: mocks.critical,
+}));
 vi.mock('@/lib/stripe/client', () => ({
   stripe: {
     invoices: { list: mocks.listInvoices },
     invoicePayments: { list: mocks.listInvoicePayments },
-    refunds: { create: mocks.createRefund },
+    refunds: { create: mocks.createRefund, retrieve: mocks.retrieveRefund },
     subscriptions: { cancel: mocks.cancelSubscription },
   },
 }));
 
-import { refundFirstMonthAndCancel } from './claim-rejection-refund';
+import {
+  alertClaimRefundFailure,
+  readClaimRefundStatus,
+  refundFirstMonthAndCancel,
+} from './claim-rejection-refund';
 
 const KEY = 'claim-verification-reject:profile-1';
 
@@ -108,5 +117,65 @@ describe('refundFirstMonthAndCancel', () => {
     ).resolves.toEqual({ refundId: null, amount: null, canceled: true });
     expect(mocks.createRefund).not.toHaveBeenCalled();
     expect(mocks.cancelSubscription).toHaveBeenCalledWith('sub_1');
+  });
+});
+
+describe('readClaimRefundStatus', () => {
+  it.each([
+    ['succeeded', 'succeeded'],
+    ['pending', 'pending'],
+    ['failed', 'failed'],
+    ['canceled', 'failed'],
+    ['requires_action', null],
+    [null, null],
+  ])('maps Stripe status %s to %s', async (status, expected) => {
+    mocks.retrieveRefund.mockResolvedValueOnce({ status });
+    await expect(readClaimRefundStatus('re_1')).resolves.toBe(expected);
+    expect(mocks.retrieveRefund).toHaveBeenCalledWith('re_1');
+  });
+
+  it('leaves the outcome unknown when Stripe cannot be reached', async () => {
+    mocks.retrieveRefund.mockRejectedValueOnce(
+      new Error('Stripe is unavailable')
+    );
+    await expect(readClaimRefundStatus('re_1')).resolves.toBeNull();
+  });
+});
+
+describe('alertClaimRefundFailure', () => {
+  beforeEach(() => mocks.critical.mockClear());
+
+  it.each(['succeeded', 'pending'])('does not alert for %s', async status => {
+    await alertClaimRefundFailure({
+      id: 're_1',
+      status,
+      metadata: { source: 'claim_verification_rejected' },
+    });
+    expect(mocks.critical).not.toHaveBeenCalled();
+  });
+
+  it.each(['failed', 'canceled'])(
+    'alerts on a %s claim refund',
+    async status => {
+      await alertClaimRefundFailure({
+        id: 're_1',
+        status,
+        metadata: { source: 'claim_verification_rejected' },
+      });
+      expect(mocks.critical).toHaveBeenCalledExactlyOnceWith(
+        'Claim reimbursement failed',
+        expect.any(Error),
+        { refundId: 're_1', status }
+      );
+    }
+  );
+
+  it('ignores refunds outside claim review', async () => {
+    await alertClaimRefundFailure({
+      id: 're_1',
+      status: 'failed',
+      metadata: {},
+    });
+    expect(mocks.critical).not.toHaveBeenCalled();
   });
 });

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "dev-hero-shell",
   "sources": ["apps/web/app/dev/hero-shell/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

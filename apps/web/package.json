@@ -352,6 +352,7 @@
     "flags": "^4.4.0",
     "heic2any": "^0.0.4",
     "import-in-the-middle": "3.6.0",
+    "ipaddr.js": "2.5.0",
     "isomorphic-dompurify": "4.7.0",
     "jose": "^6.2.15",
     "jszip": "^3.10.2",

@@ -1,5 +1,12 @@
 import { EventEmitter } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  blocked,
+  checkGuestPage,
+  customerReport,
+  customerWidth,
+  isLiveCheckout,
+} from '../../golden-path-walk/first-customer.mjs';
 import flow, {
   classifyClaim,
 } from '../../golden-path-walk/flow-signup-admission.mjs';
@@ -238,4 +245,134 @@ describe('public output', () => {
     expect(report.passed).toBe(false);
     expect(report.lines.at(-1)).toBe('result: failed');
   });
+});
+
+describe('manual first-customer pictures', () => {
+  const env = {
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_WORKFLOW: 'Staging release pictures',
+    GITHUB_REPOSITORY: 'JovieInc/Jovie',
+    GITHUB_REF: 'refs/heads/main',
+    CUSTOMER_WIDTH: '390',
+  };
+  it('requires the trusted dispatch and a fixed viewport', () => {
+    expect(customerWidth({})).toBe(0);
+    expect(customerWidth(env)).toBe(390);
+    expect(customerWidth({ ...env, CUSTOMER_WIDTH: '1440' })).toBe(1440);
+    for (const overrides of [
+      { GITHUB_EVENT_NAME: 'pull_request' },
+      { GITHUB_REPOSITORY: 'other/Jovie' },
+      { GITHUB_REF: 'refs/heads/other' },
+      { CUSTOMER_WIDTH: '1470' },
+    ]) {
+      expect(() => customerWidth({ ...env, ...overrides })).toThrow();
+    }
+  });
+  it('blocks audience writes, approvals and Stripe confirmation', () => {
+    for (const path of [
+      '/api/audience/visit',
+      '/api/profile/view',
+      '/api/admin/approve',
+      '/api/analytics/pageview',
+    ]) {
+      expect(blocked(new URL(path, 'https://jov.ie'))).toBe(true);
+    }
+    expect(
+      blocked(
+        new URL('https://api.stripe.com/v1/payment_intents/example/confirm')
+      )
+    ).toBe(true);
+    expect(blocked(new URL('https://jov.ie/app/contacts?tab=audience'))).toBe(
+      false
+    );
+  });
+  it('accepts only a live hosted checkout URL', () => {
+    const live = 'https://checkout.stripe.com/c/pay/cs_live_fixture';
+    expect(isLiveCheckout(new URL(live))).toBe(true);
+    for (const other of [
+      live.replace('live', 'test'),
+      live.replace('.com/', '.com.example/'),
+      live + '/confirm',
+    ]) {
+      expect(isLiveCheckout(new URL(other))).toBe(false);
+    }
+  });
+  it('requires every stop in order and reports a private page and missing email evidence', () => {
+    const steps = [
+      'homepage',
+      'who are you step',
+      'artist catalog preview',
+      'handle confirmed',
+      'signup otp step',
+      'signed in',
+      'profile live',
+      'app filled',
+      'audience',
+      'pricing',
+      'monthly offer',
+      'stripe checkout',
+    ].map(title => ({ title, url: TOKEN }));
+    expect(customerReport(steps, 0).passed).toBe(true);
+    expect(customerReport(steps.slice(1), 0).passed).toBe(false);
+    expect(customerReport(steps, 1).passed).toBe(false);
+    steps[6].title = 'page still private';
+    const report = customerReport([...steps, { title: EMAIL, url: CODE }], 0);
+    expect(report.passed).toBe(true);
+    expect(report.result).toBe('page still private');
+    expect(report.lines.join(' ')).toContain('Email delivery: not proven');
+    expect(report.lines.join(' ')).toContain('page still private');
+    for (const value of [EMAIL, CODE, TOKEN])
+      expect(report.lines.join(' ')).not.toContain(value);
+  });
+});
+
+describe('signed-out artist page', () => {
+  function guest(status, width = 300) {
+    const image = {
+      decode: vi.fn(),
+      currentSrc: 'photo.jpg',
+      naturalWidth: width,
+      naturalHeight: 300,
+    };
+    const locator = { waitFor: vi.fn(), evaluate: fn => fn(image) };
+    const page = {
+      goto: vi.fn(async () => ({ status: () => status })),
+      url: () => 'https://jov.ie/test-artist',
+      getByRole: vi.fn(() => locator),
+      getByTestId: vi.fn(() => ({ locator: () => ({ first: () => locator }) })),
+    };
+    return { page, image };
+  }
+  it('requires a decoded photo and the selected artist heading in the guest browser', async () => {
+    const { page, image } = guest(200);
+    const snap = vi.fn();
+    await checkGuestPage(page, snap, 'test-artist', 'Test Artist', true);
+    expect(page.getByRole).toHaveBeenCalledWith('heading', {
+      level: 1,
+      name: 'Test Artist',
+      exact: true,
+    });
+    expect(image.decode).toHaveBeenCalledOnce();
+    expect(snap).toHaveBeenCalledWith('profile live', {}, page);
+  });
+  it('reports only a genuinely private 404 as page still private', async () => {
+    const { page } = guest(404);
+    const snap = vi.fn();
+    await checkGuestPage(page, snap, 'test-artist', 'Test Artist', false);
+    expect(snap).toHaveBeenCalledWith('page still private', {}, page);
+  });
+  it.each([
+    [404, true, 300],
+    [500, false, 300],
+    [200, false, 300],
+    [200, true, 0],
+  ])(
+    'rejects HTTP %i with unexpected visibility or a missing photo',
+    async (status, visible, width) => {
+      const { page } = guest(status, width);
+      await expect(
+        checkGuestPage(page, vi.fn(), 'test-artist', 'Test Artist', visible)
+      ).rejects.toThrow();
+    }
+  );
 });

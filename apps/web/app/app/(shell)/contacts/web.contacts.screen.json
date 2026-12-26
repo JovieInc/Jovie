@@ -8,5 +8,6 @@
     "apps/web/app/api/dashboard/contacts/_lib/screen-cert-fixture.ts",
     "apps/web/lib/screen-cert/app-shell-fixture-gate.ts"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

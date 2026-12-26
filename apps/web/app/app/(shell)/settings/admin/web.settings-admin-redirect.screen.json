@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "settings-admin-redirect",
   "sources": ["apps/web/app/app/(shell)/settings/admin/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

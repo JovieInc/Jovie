@@ -20,6 +20,7 @@ export type SupportedEventType =
   | 'customer.subscription.deleted'
   | 'invoice.payment_succeeded'
   | 'invoice.payment_failed'
+  | 'refund.failed'
   | 'charge.refunded'
   | 'charge.dispute.created';
 
@@ -107,6 +108,7 @@ export function isSupportedEventType(
     'customer.subscription.deleted',
     'invoice.payment_succeeded',
     'invoice.payment_failed',
+    'refund.failed',
     'charge.refunded',
     'charge.dispute.created',
   ];

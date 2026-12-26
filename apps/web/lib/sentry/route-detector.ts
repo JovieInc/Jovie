@@ -63,7 +63,6 @@ const DASHBOARD_ROUTES = [
   '/billing', // Billing and subscription management
   '/onboarding', // User onboarding flow
   '/sso-callback', // SSO authentication callback
-  '/artist-selection', // Artist selection (authenticated flow)
 ] as const;
 
 /**

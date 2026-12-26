@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-values",
   "sources": ["apps/web/app/(marketing)/values/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }
