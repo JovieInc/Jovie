@@ -55,7 +55,7 @@ export const FREE_PROFILE_TRUTH =
   'Your Jovie profile stays free forever and keeps audience capture.';
 
 /** The homepage pricing lead: the free half of the offer. */
-export const FREE_FOREVER_LEAD = 'Jovie profiles are free forever.';
+export const FREE_FOREVER_LEAD = requireClaim('price.free_short');
 
 export const MAX_NO_TRIAL_TRUTH = 'Paid Max plan. No Max trial.';
 
