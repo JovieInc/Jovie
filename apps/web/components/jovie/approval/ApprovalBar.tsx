@@ -11,6 +11,7 @@ import {
 import styles from './ApprovalBar.module.css';
 import { ApprovalMotion } from './ApprovalMotion';
 import { type Approval, byDeadline, type Decision, keyOf } from './approval';
+import { SwipeReview } from './SwipeReview';
 
 interface Props {
   readonly children: ReactNode;
@@ -136,118 +137,128 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
   );
   return (
     <ApprovalMotion active composer={children}>
-      <div
-        className={`relative ${styles.stage}`}
-        data-decision={delay?.choice}
-        data-reverse={!!reverse}
+      <SwipeReview
+        key={key}
+        item={item}
+        disabled={!!delay || !!working || !!dialog}
+        onDecision={choose}
       >
         <div
-          className={`box-border flex min-h-14 w-full items-center gap-1 rounded-full ${styles.bar}`}
-          inert={!!delay}
-          aria-hidden={!!delay}
+          className={`relative ${styles.stage}`}
+          data-decision={delay?.choice}
+          data-reverse={!!reverse}
         >
-          <Button
-            type='button'
-            variant='ghost'
-            size='icon'
-            className={styles.ask}
-            aria-label='Ask Jovie'
-            disabled={!!working}
-            onClick={() => setAsking(key)}
-          >
-            <MessageCircle size={18} aria-hidden />
-          </Button>
-          <span className='sr-only' role='status' aria-atomic='true'>
-            Approval waiting: {item.name}. {detail} {count}
-            {working ? 'Saving' : ''}
-          </span>
           <div
-            className={`min-w-0 flex-1 ${styles.copy}`}
-            key={key}
-            aria-hidden='true'
+            className={`box-border flex min-h-14 w-full items-center gap-1 rounded-full ${styles.bar}`}
+            inert={!!delay}
+            aria-hidden={!!delay}
           >
-            <span
-              className='block truncate text-sm font-medium leading-5'
-              title={item.name}
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon'
+              className={styles.ask}
+              aria-label='Ask Jovie'
+              disabled={!!working}
+              onClick={() => setAsking(key)}
             >
-              {item.name}
+              <MessageCircle size={18} aria-hidden />
+            </Button>
+            <span className='sr-only' role='status' aria-atomic='true'>
+              Approval waiting: {item.name}. {detail} {count}
+              {working ? 'Saving' : ''}
             </span>
-            <span className={`block truncate ${styles.detail}`} title={detail}>
-              {retry ? '' : count}
-              {detail}
-            </span>
-          </div>
-          {action('reject', 'Reject')}
-          {action('approve', approve)}
-        </div>
-        {delay && (
-          <div
-            className={`absolute inset-0 flex items-center gap-1 text-on-media ${styles.receipt}`}
-          >
-            <svg
-              className='shrink-0'
-              width='40'
-              height='32'
-              viewBox='0 0 32 32'
-              aria-hidden
-              fill='none'
-              stroke='currentColor'
-              strokeWidth='2.4'
+            <div
+              className={`min-w-0 flex-1 ${styles.copy}`}
+              key={key}
+              aria-hidden='true'
             >
-              <circle
-                style={{
-                  strokeDashoffset: reverse?.elapsed,
-                  animationDuration: reverse ? undefined : undoMs + 'ms',
-                }}
-                ref={node => {
-                  if (node)
-                    node.style.animationDelay = reverse
-                      ? ''
-                      : Math.min(
-                          0,
-                          (pending?.started ?? Date.now()) - Date.now()
-                        ) + 'ms';
-                }}
-                className={styles.clock}
-                cx='16'
-                cy='16'
-                r='12'
-                pathLength='100'
-                strokeDasharray='100'
-              />
-              <path
-                className={styles.tick}
-                strokeLinecap='round'
-                strokeLinejoin='round'
-                pathLength='1'
-                strokeDasharray='1'
-                d={
-                  delay.choice === 'approve'
-                    ? 'M10 16l4 4 8-8'
-                    : 'M12 12l8 8m0-8-8 8'
-                }
-              />
-            </svg>
-            <div className={`min-w-0 flex-1 ${styles.copy}`} role='status'>
-              <span className='block truncate text-sm font-medium leading-5'>
-                {item.name.replace(/^Approve (the )?/i, '')}{' '}
-                {delay.choice === 'approve' ? 'approved' : 'rejected'}
+              <span
+                className='block truncate text-sm font-medium leading-5'
+                title={item.name}
+              >
+                {item.name}
               </span>
-              <span className={`block truncate ${styles.detail}`}>
-                Sends in {undoMs / 1000} seconds
+              <span
+                className={`block truncate ${styles.detail}`}
+                title={detail}
+              >
+                {retry ? '' : count}
+                {detail}
               </span>
             </div>
-            <Button
-              variant='ghost'
-              type='button'
-              disabled={!!reverse}
-              onClick={undo}
-            >
-              Undo
-            </Button>
+            {action('reject', 'Reject')}
+            {action('approve', approve)}
           </div>
-        )}
-      </div>
+          {delay && (
+            <div
+              className={`absolute inset-0 flex items-center gap-1 text-on-media ${styles.receipt}`}
+            >
+              <svg
+                className='shrink-0'
+                width='40'
+                height='32'
+                viewBox='0 0 32 32'
+                aria-hidden
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='2.4'
+              >
+                <circle
+                  style={{
+                    strokeDashoffset: reverse?.elapsed,
+                    animationDuration: reverse ? undefined : undoMs + 'ms',
+                  }}
+                  ref={node => {
+                    if (node)
+                      node.style.animationDelay = reverse
+                        ? ''
+                        : Math.min(
+                            0,
+                            (pending?.started ?? Date.now()) - Date.now()
+                          ) + 'ms';
+                  }}
+                  className={styles.clock}
+                  cx='16'
+                  cy='16'
+                  r='12'
+                  pathLength='100'
+                  strokeDasharray='100'
+                />
+                <path
+                  className={styles.tick}
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  pathLength='1'
+                  strokeDasharray='1'
+                  d={
+                    delay.choice === 'approve'
+                      ? 'M10 16l4 4 8-8'
+                      : 'M12 12l8 8m0-8-8 8'
+                  }
+                />
+              </svg>
+              <div className={`min-w-0 flex-1 ${styles.copy}`} role='status'>
+                <span className='block truncate text-sm font-medium leading-5'>
+                  {item.name.replace(/^Approve (the )?/i, '')}{' '}
+                  {delay.choice === 'approve' ? 'approved' : 'rejected'}
+                </span>
+                <span className={`block truncate ${styles.detail}`}>
+                  Sends in {undoMs / 1000} seconds
+                </span>
+              </div>
+              <Button
+                variant='ghost'
+                type='button'
+                disabled={!!reverse}
+                onClick={undo}
+              >
+                Undo
+              </Button>
+            </div>
+          )}
+        </div>
+      </SwipeReview>
       {dialog && (
         <ConfirmDialog
           open

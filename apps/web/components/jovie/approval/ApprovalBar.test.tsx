@@ -182,6 +182,7 @@ it('never offers a decision for a non-actionable item or a copy-only draft', () 
 it('keeps the current task until the swipe undo window expires', async () => {
   vi.useFakeTimers();
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  vi.stubGlobal('innerWidth', 390);
   try {
     const save = vi.fn().mockResolvedValue(undefined);
     setup(

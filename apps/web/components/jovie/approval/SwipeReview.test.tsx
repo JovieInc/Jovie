@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { ApprovalBar } from './ApprovalBar';
 import type { Approval } from './approval';
-import { SwipeReview } from './SwipeReview';
+import { swipeDistance } from './SwipeReview';
 
 const task: Approval = {
   kind: 'task',
@@ -14,9 +15,12 @@ const task: Approval = {
 function setup(item: Approval = task) {
   const decide = vi.fn();
   const view = render(
-    <SwipeReview item={item} disabled={false} onDecision={decide}>
-      <button type='button'>Approve</button>
-    </SwipeReview>
+    <ApprovalBar
+      items={[item]}
+      onDecision={async (_, choice) => decide(choice)}
+    >
+      Ask
+    </ApprovalBar>
   );
   const target = screen.getByText('Approve');
   const drag = (x: number, end: number) => {
@@ -32,6 +36,10 @@ const advance = (ms: number) =>
   act(() => {
     vi.advanceTimersByTime(ms);
   });
+it('scales the threshold with the plate', () => {
+  expect(swipeDistance(402)).toBe(104);
+  expect(swipeDistance(201)).toBe(52);
+});
 describe('approval swipe', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -39,6 +47,9 @@ describe('approval swipe', () => {
     vi.stubGlobal('innerWidth', 390);
   });
   afterEach(() => {
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -72,12 +83,15 @@ describe('approval swipe', () => {
     advance(5000);
     expect(decide).not.toHaveBeenCalled();
   });
-  it('cancels on navigation', () => {
+  it('preserves the remaining two seconds after navigation', () => {
     const { drag, decide, view } = setup();
     drag(143, 261);
+    advance(2000);
     view.unmount();
-    advance(4000);
+    advance(1900);
     expect(decide).not.toHaveBeenCalled();
+    advance(100);
+    expect(decide).toHaveBeenCalledExactlyOnceWith('approve');
   });
   it('does not arm with reduced motion', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
