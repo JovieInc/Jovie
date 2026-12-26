@@ -145,9 +145,14 @@ alias_moved_on() {
 # --- surface ---------------------------------------------------------------
 if wants surface; then
   probed_sha="$(
-    CANARY_BASE_URL="$CANARY_BASE_URL" CANARY_TEST_PRICE="$CANARY_TEST_PRICE" node - <<'NODE'
+    CANARY_BASE_URL="$CANARY_BASE_URL" CANARY_TEST_PRICE="$CANARY_TEST_PRICE" REPO_ROOT="$REPO_ROOT" node - <<'NODE'
 const host = process.env.CANARY_BASE_URL.replace(/\/$/, '');
-const price = process.env.CANARY_TEST_PRICE;
+// The secret may still name a retired list price. The build charges its
+// successor, so read the exact candidate's own map instead of the raw id.
+const { resolveCurrentProPriceId } = await import(
+  `${process.env.REPO_ROOT}/apps/web/lib/stripe/price-id-mapping.ts`
+);
+const price = resolveCurrentProPriceId(process.env.CANARY_TEST_PRICE);
 if (!price) throw new Error('Stripe test price is missing from Preview – jovie configuration.');
 const get = async (path) => {
   const identity = path === '/api/health/build-info';
