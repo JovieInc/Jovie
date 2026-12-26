@@ -120,7 +120,7 @@ export async function screens(
           throw new Error('No settled return');
         await page.goto(
           origin +
-            '/iframe.html?id=claim-claimstatusscreen--turned-down&viewMode=story&args=proof.record.refundId:confirmed'
+            '/iframe.html?id=claim-claimstatusscreen--turned-down&viewMode=story&args=proof.refundStatus:succeeded'
         );
         await page
           .getByText(

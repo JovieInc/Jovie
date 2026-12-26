@@ -24,7 +24,7 @@ jobs:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
       PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
-      PLAYWRIGHT_ARTIFACT_PATHS: apps/web/test-results/payment-recovery/*.png
+      PLAYWRIGHT_ARTIFACT_PATHS: apps/web/test-results/payment-recovery/{cancel-390,cancel-1440,refund-390,refund-1440}.png
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
