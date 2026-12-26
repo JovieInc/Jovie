@@ -9,10 +9,8 @@
  *  - Get updates is not an equal-weight destination
  *  - Fan-capture flags do not hide Home · Music · Events · About
  *  - One shared flat lens follows the active tab (spring or snap)
- *  - Labels are visible words, and the strip marks itself stuck (JOV-17936)
- *  - Arrow keys: BottomTabBar.arrows.test.tsx (JOV-17936)
+ *  - Labels are visible words; Home hides with an empty catalog (JOV-17949)
  */
-
 import {
   act,
   fireEvent,
@@ -72,9 +70,14 @@ describe('BottomTabBar — tab rendering', () => {
   });
 
   it('hides Music when the profile has no music (JOV-17936)', () => {
-    render(<BottomTabBar {...makeProps({ hasMusic: false })} />);
+    const view = render(<BottomTabBar {...makeProps({ hasMusic: false })} />);
     expect(screen.queryByRole('button', { name: 'Music' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
+    view.unmount();
+    render(
+      <BottomTabBar {...makeProps({ hasMusic: false, hasHome: false })} />
+    );
+    expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
   });
 
   it.each([

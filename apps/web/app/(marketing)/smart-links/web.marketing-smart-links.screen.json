@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-smart-links",
   "sources": ["apps/web/app/(marketing)/smart-links/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "marketing"
 }

@@ -7,5 +7,6 @@
     "apps/web/app/(marketing)/pricing/layout.tsx",
     "apps/web/app/(marketing)/pricing/loading.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

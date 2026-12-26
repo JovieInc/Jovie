@@ -298,10 +298,17 @@ test.describe('viewport sweep: phone Home order (JOV-17936)', () => {
           violations,
           format(`${catalog.id} ${width}px`, violations)
         ).toEqual([]);
-        // The card always has a subject here (release, else the next show
-        // or tip); only a real catalog adds rows under it. Home is the top
-        // of Music, so those rows are the Music list (JOV-18075).
-        expect(geometry.card).not.toBeNull();
+        if (catalog.id === 'no-releases') {
+          expect(geometry.card).toBeNull();
+          await expect(
+            page.getByRole('button', { name: 'Home', exact: true })
+          ).toHaveCount(0);
+          await expect(
+            page.getByRole('button', { name: 'Music', exact: true })
+          ).toHaveCount(0);
+        } else {
+          expect(geometry.card).not.toBeNull();
+        }
         await expect(
           page
             .getByTestId('profile-tab-pane-listen')

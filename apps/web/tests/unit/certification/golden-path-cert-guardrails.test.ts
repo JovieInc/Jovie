@@ -7,6 +7,9 @@ const hoisted = vi.hoisted(() => ({
   },
 }));
 
+vi.mock('@/lib/observability/build-info', () => ({
+  resolveCommitSha: () => 'b'.repeat(40),
+}));
 vi.mock('@/lib/redis', () => ({ getRedis: () => hoisted.redis }));
 vi.mock('@/lib/admin/founder-funnel', () => ({
   getFounderFunnelData: vi.fn(),
@@ -321,6 +324,8 @@ describe('closed-loop Golden Path certification & eligibility guardrails', () =>
             },
             {
               id: 200,
+              status: 'completed',
+              run_attempt: 1,
               event: 'push',
               conclusion: 'failure',
               created_at: RECENT,
@@ -332,7 +337,7 @@ describe('closed-loop Golden Path certification & eligibility guardrails', () =>
               event: 'workflow_dispatch',
               conclusion: 'success',
               created_at: '2026-11-19T06:00:00.000Z',
-              head_sha: SHA,
+              head_sha: 'b'.repeat(40),
               html_url: 'https://github.com/run/100',
             },
           ],
@@ -357,7 +362,7 @@ describe('closed-loop Golden Path certification & eligibility guardrails', () =>
       },
     });
     expect(String(fetchMock.mock.calls[1]?.[0])).toContain(
-      '/actions/runs/200/jobs'
+      '/actions/runs/200/attempts/1/jobs'
     );
   });
 });

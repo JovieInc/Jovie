@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "admin-costs",
   "sources": ["apps/web/app/app/(shell)/admin/costs/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

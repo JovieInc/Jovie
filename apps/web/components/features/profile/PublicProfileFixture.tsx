@@ -13,6 +13,14 @@ import type { ProfileUtilities } from '@/features/profile/contracts';
 import { ProfileCompactTemplate } from '@/features/profile/templates/ProfileCompactTemplate';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import type { Artist } from '@/types/db';
+import {
+  type DemoProfileCoverCase,
+  getDemoProfileAdmissionArtist,
+  getDemoProfileAdmissionLatestRelease,
+  getDemoProfileAdmissionReleases,
+  getDemoProfileAdmissionSocialLinks,
+  getDemoProfileAdmissionTourDates,
+} from './fixtures/demo-profile-admission-fixture';
 import { PublicProfileUtilities } from './PublicProfileUtilities';
 
 const STREAMING_PLATFORMS: ReadonlySet<string> = new Set([
@@ -51,6 +59,10 @@ export interface PublicProfileFixtureProps {
   readonly state?: string;
   readonly tourDates?: readonly TourDateViewModel[];
   readonly utilities?: ProfileUtilities;
+  /** Shared demo artist (JOV-17950) for featured-shelf admission cases. */
+  readonly demoArtist?: boolean;
+  readonly cover?: DemoProfileCoverCase;
+  readonly artworkNone?: boolean;
 }
 
 /**
@@ -72,11 +84,22 @@ export function PublicProfileFixture({
   noMusic = false,
   invented = false,
   state = 'unclaimed',
-  tourDates = HOMEPAGE_PROFILE_PREVIEW_TOUR_DATES,
+  tourDates,
   utilities,
+  demoArtist = false,
+  cover,
+  artworkNone = false,
 }: Readonly<PublicProfileFixtureProps>) {
   const releases = noMusic ? 'none' : releasesProp;
-  const artist = {
+  const demoReleases = demoArtist
+    ? getDemoProfileAdmissionReleases({
+        releases,
+        longTitles,
+        cover,
+        artworkNone,
+      })
+    : null;
+  const previewArtist = {
     ...HOMEPAGE_PROFILE_PREVIEW_ARTIST,
     ...(noMusic ? NO_STREAMING_FIELDS : {}),
     ...(invented ? { image_url: undefined } : {}),
@@ -94,34 +117,51 @@ export function PublicProfileFixture({
     link => !noMusic || !STREAMING_PLATFORMS.has(link.platform)
   );
 
+  const artist = demoArtist ? getDemoProfileAdmissionArtist() : previewArtist;
+  const resolvedTourDates = [
+    ...(tourDates ??
+      (demoArtist
+        ? getDemoProfileAdmissionTourDates()
+        : HOMEPAGE_PROFILE_PREVIEW_TOUR_DATES)),
+  ];
+  const resolvedReleases =
+    demoReleases ??
+    HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.slice(
+      0,
+      releases === 'none' ? 0 : releases === 'one' ? 1 : undefined
+    ).map(release =>
+      longTitles
+        ? {
+            ...release,
+            title: `${release.title} (Extended Midnight Radio Orchestra Remix)`,
+          }
+        : release
+    );
+
   const profile = (
     <ProfileCompactTemplate
       mode='profile'
       artist={artist}
-      socialLinks={socialLinks}
+      socialLinks={
+        demoArtist ? getDemoProfileAdmissionSocialLinks() : socialLinks
+      }
       contacts={[...HOMEPAGE_PROFILE_PREVIEW_CONTACTS]}
       showPayButton
       allowFanCapture={fanCapture}
       latestRelease={
-        releases === 'none' ? null : HOMEPAGE_PROFILE_PREVIEW_RELEASES.live
+        demoArtist
+          ? getDemoProfileAdmissionLatestRelease(resolvedReleases)
+          : releases === 'none'
+            ? null
+            : HOMEPAGE_PROFILE_PREVIEW_RELEASES.live
       }
       profileSettings={{ showOldReleases: true }}
       genres={artist.genres ?? []}
       photoDownloadSizes={[]}
       pressPhotos={[]}
       allowPhotoDownloads={false}
-      tourDates={[...tourDates]}
-      releases={HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.slice(
-        0,
-        releases === 'none' ? 0 : releases === 'one' ? 1 : undefined
-      ).map(release =>
-        longTitles
-          ? {
-              ...release,
-              title: `${release.title} (Extended Midnight Radio Orchestra Remix)`,
-            }
-          : release
-      )}
+      tourDates={resolvedTourDates}
+      releases={resolvedReleases}
       releaseCredits={[
         {
           role: 'producer',

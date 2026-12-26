@@ -227,12 +227,12 @@ describe('live public profile lock', () => {
         .getByTestId('public-profile-layout-shell')
         .querySelector('.public-profile-layout-compact-slot') as HTMLElement
     );
-    // JOV-14241: empty Events is omitted from the tab strip. JOV-17936: this
-    // artist has no releases and no streaming links, so Music is omitted too.
-    for (const label of ['Home', 'About', 'Menu']) {
+    // JOV-14241: empty Events is omitted from the tab strip. JOV-17949: no
+    // releases means no shelf, so Home and Music stay hidden.
+    for (const label of ['About', 'Menu']) {
       expect(compact.getByRole('button', { name: label })).toBeInTheDocument();
     }
-    for (const label of ['Events', 'Music']) {
+    for (const label of ['Home', 'Events', 'Music']) {
       expect(
         compact.queryByRole('button', { name: label })
       ).not.toBeInTheDocument();

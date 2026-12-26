@@ -12,12 +12,20 @@ import { getProfileMode } from '@/features/profile/registry';
 export function canonicalizeUnofferedPublicProfileMode(options: {
   readonly mode: ProfileMode;
   readonly upcomingTourDateCount: number;
+  /** Phone catalog empty: Home and Music are not offered (JOV-17949). */
+  readonly hideEmptyCatalogTabs?: boolean;
 }): ProfileMode {
-  const { mode, upcomingTourDateCount } = options;
-  return mode === 'tour' &&
-    !shouldOfferPublicEventsDestination(upcomingTourDateCount)
-    ? 'profile'
-    : mode;
+  const { mode, upcomingTourDateCount, hideEmptyCatalogTabs = false } = options;
+  const eventsOffered = shouldOfferPublicEventsDestination(
+    upcomingTourDateCount
+  );
+  if (hideEmptyCatalogTabs && (mode === 'profile' || mode === 'listen')) {
+    return eventsOffered ? 'tour' : 'about';
+  }
+  if (mode === 'tour' && !eventsOffered) {
+    return hideEmptyCatalogTabs ? 'about' : 'profile';
+  }
+  return mode;
 }
 
 /**
@@ -28,12 +36,14 @@ export function canonicalizeUnofferedPublicProfileMode(options: {
 export function useCanonicalProfileMode(
   requestedMode: ProfileMode,
   setRequestedMode: (mode: ProfileMode) => void,
-  upcomingTourDateCount: number
+  upcomingTourDateCount: number,
+  hideEmptyCatalogTabs = false
 ): void {
   useEffect(() => {
     const mode = canonicalizeUnofferedPublicProfileMode({
       mode: requestedMode,
       upcomingTourDateCount,
+      hideEmptyCatalogTabs,
     });
     if (mode === requestedMode) return;
     const url = new URL(globalThis.location.href);
@@ -46,7 +56,12 @@ export function useCanonicalProfileMode(
       );
     }
     setRequestedMode(mode);
-  }, [requestedMode, setRequestedMode, upcomingTourDateCount]);
+  }, [
+    requestedMode,
+    setRequestedMode,
+    upcomingTourDateCount,
+    hideEmptyCatalogTabs,
+  ]);
 }
 
 /** Current `?mode=` of the document, or Home when absent. */

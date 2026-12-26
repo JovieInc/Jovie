@@ -63,7 +63,6 @@
     "components/features/dashboard/organisms/SettingsAdPixelsSection.tsx",
     "components/features/dashboard/organisms/SettingsSmsAccessSection.tsx",
     "components/features/dashboard/organisms/SettingsTouringSection.tsx",
-    "components/features/dashboard/organisms/artist-selection-form/ArtistSelectionForm.tsx",
     "components/features/dashboard/organisms/audience-member-sidebar/AudienceMemberReferrers.tsx",
     "components/features/dashboard/organisms/contacts-table/columns.tsx",
     "components/features/dashboard/organisms/dashboard-audience-table/utils/column-renderers.tsx",

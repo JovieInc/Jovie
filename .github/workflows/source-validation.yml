@@ -741,6 +741,10 @@ jobs:
       - name: Check desktop bundle budget
         if: matrix.lane == 'types' && steps.product-lanes.outputs.run_macos == 'true'
         run: pnpm --filter @jovie/desktop run test:bundle-size
+
+      - name: Check desktop System B tokens
+        if: matrix.lane == 'types' && steps.product-lanes.outputs.run_macos == 'true'
+        run: pnpm --filter @jovie/desktop run test:system-b-tokens
       # actionlint also runs in the merge group (ci-fast), but a workflow edit
       # that fails it there ejects the whole group (#23060: an unquoted
       # run-name with " #" was read as a YAML comment). Lint at PR time so

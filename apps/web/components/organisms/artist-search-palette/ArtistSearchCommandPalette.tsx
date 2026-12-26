@@ -305,37 +305,38 @@ function ArtistSearchDialogBody({
       </div>
 
       {/* Results */}
-      <Command.List className='max-h-75 overflow-y-auto px-2 py-2'>
-        {search.state === 'loading' && search.results.length === 0 && (
-          <output
-            className='block p-3 space-y-2'
-            aria-label='Loading Search Results'
-          >
-            {SKELETON_KEYS.map((key, index) => (
-              <div
-                key={key}
-                className='flex items-center gap-3 rounded-xl border border-(--app-shell-frame-seam) bg-surface-1 px-4 py-2.5'
-              >
-                <div className='w-10 h-10 rounded-full skeleton shrink-0' />
-                <div className='flex-1 space-y-1.5'>
-                  <div
-                    className={cn(
-                      'h-4 rounded skeleton',
-                      SKELETON_NAME_WIDTHS[index]
-                    )}
-                  />
-                  <div
-                    className={cn(
-                      'h-3 rounded skeleton',
-                      SKELETON_META_WIDTHS[index]
-                    )}
-                  />
-                </div>
-              </div>
-            ))}
-          </output>
-        )}
 
+      {search.state === 'loading' && search.results.length === 0 && (
+        <output
+          className='block p-3 space-y-2'
+          aria-label='Loading Search Results'
+        >
+          {SKELETON_KEYS.map((key, index) => (
+            <div
+              key={key}
+              className='flex items-center gap-3 rounded-xl border border-(--app-shell-frame-seam) bg-surface-1 px-4 py-2.5'
+            >
+              <div className='w-10 h-10 rounded-full skeleton shrink-0' />
+              <div className='flex-1 space-y-1.5'>
+                <div
+                  className={cn(
+                    'h-4 rounded skeleton',
+                    SKELETON_NAME_WIDTHS[index]
+                  )}
+                />
+                <div
+                  className={cn(
+                    'h-3 rounded skeleton',
+                    SKELETON_META_WIDTHS[index]
+                  )}
+                />
+              </div>
+            </div>
+          ))}
+        </output>
+      )}
+
+      <Command.List className='max-h-75 overflow-y-auto px-2 py-2'>
         <Command.Empty className='py-8 text-center'>
           {search.state === 'error' && (
             <p className='text-sm text-error'>

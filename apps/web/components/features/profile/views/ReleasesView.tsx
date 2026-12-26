@@ -154,7 +154,7 @@ export function ReleasesView({
           <div key={release.id}>
             {showHeader ? (
               <div
-                className='font-caption px-4 pb-2 pt-5 text-2xs font-medium tracking-[0.02em] text-on-media/30'
+                className='font-caption px-4 pb-2 pt-5 text-2xs font-medium tracking-[0.02em] text-on-media/65'
                 data-testid='release-year-header'
               >
                 {year}

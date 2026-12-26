@@ -348,7 +348,7 @@ export function KitArtboard({ initialBoard, collection }: Props) {
               className='min-w-0'
             >
               <figure
-                className={`overflow-hidden rounded-xl border bg-surface-1 ${frame.id === focusedId ? 'border-focus' : 'border-subtle'} ${frame.decision === 'passed' ? 'opacity-50' : ''}`}
+                className={`overflow-hidden rounded-xl border bg-surface-1 ${frame.id === focusedId ? 'border-focus' : 'border-subtle'}`}
               >
                 <button
                   type='button'
@@ -372,7 +372,7 @@ export function KitArtboard({ initialBoard, collection }: Props) {
                     fill
                     src={frame.shot.url}
                     alt=''
-                    className='pointer-events-none object-cover'
+                    className={`pointer-events-none object-cover ${frame.decision === 'passed' ? 'opacity-50' : ''}`}
                   />
                   {frame.regions.map(region => (
                     <span

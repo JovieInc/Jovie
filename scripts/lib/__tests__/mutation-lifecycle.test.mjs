@@ -76,7 +76,10 @@ const backup = path.join(process.env.STRYKER_TEMP_DIR, 'backup-fixture', 'source
 fs.mkdirSync(path.dirname(backup), { recursive: true });
 fs.writeFileSync(backup, fs.readFileSync(path.join(root, 'source.ts')));
 fs.writeFileSync(path.join(root, 'source.ts'), ${JSON.stringify(INSTRUMENTED)});
-${ignoreTerm ? `process.on('SIGTERM', () => fs.writeFileSync(path.join(root, 'term-saw-backup'), String(fs.existsSync(backup))));` : ''}
+// SIGKILL can interrupt a write. Stage both outcomes and publish only the one observed at SIGTERM.
+const marker = path.join(root, 'term-saw-backup');
+for (const value of ['true', 'false']) fs.writeFileSync(marker + '.' + value, value);
+if (${ignoreTerm}) process.on('SIGTERM', () => fs.renameSync(marker + '.' + fs.existsSync(backup), marker));
 const child = spawn(process.execPath, ['-e', 'process.on("SIGTERM", () => {}); process.send("ready"); setInterval(() => {}, 1000)'], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
 child.on('message', () => {
   const pidsPath = path.join(root, 'pids.json');
@@ -220,9 +223,9 @@ ${
 
   it('stops child and grandchild before restoring source and deleting only owned scratch', async () => {
     const root = fixture();
-    const foreign = join(root, '.stryker-tmp', 'foreign-backup');
-    mkdirSync(foreign, { recursive: true });
-    writeFileSync(join(foreign, 'keep'), 'unrelated recovery');
+    const keep = join(root, '.stryker-tmp', 'foreign-backup', 'keep');
+    mkdirSync(dirname(keep), { recursive: true });
+    writeFileSync(keep, 'unrelated recovery');
     const unrelated = spawn(
       process.execPath,
       ['-e', 'setInterval(() => {}, 1000)'],
@@ -247,9 +250,7 @@ ${
     expect(readFileSync(join(root, 'term-saw-backup'), 'utf8')).toBe('true');
     expect(readFileSync(join(root, 'source.ts'), 'utf8')).toBe(ORIGINAL);
     expect(existsSync(run.tempDir)).toBe(false);
-    expect(readFileSync(join(foreign, 'keep'), 'utf8')).toBe(
-      'unrelated recovery'
-    );
+    expect(readFileSync(keep, 'utf8')).toBe('unrelated recovery');
   });
 
   it('drains descendants after a successful leader exit and rejects that incomplete run', async () => {

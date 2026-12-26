@@ -1,9 +1,16 @@
+import { z } from 'zod';
 import {
   buildClaimVerificationRequest,
   readClaimVerification,
+  requiresClaimVerification,
   withClaimVerification,
 } from '@/lib/claim/claim-verification';
 import { generateProofCode } from '@/lib/claim/proof-code';
+import {
+  buildReachHold,
+  isUnknownClaimReach,
+  signupMatch,
+} from '@/lib/claim/reach-hold';
 import type { creatorProfiles } from '@/lib/db/schema/profiles';
 import type { MusicFetchArtistResult } from '@/lib/dsp-enrichment/providers/musicfetch';
 import type { ClaimedOnboardingState } from '@/lib/onboarding/claimed-state';
@@ -58,6 +65,25 @@ export function buildOnboardingSettings(
       existing.status === 'awaiting_payment')
   )
     return next;
+  if (unproven) {
+    const unknown = isUnknownClaimReach(verification.reach);
+    next.signupMatch = {
+      id: verification.spotifyArtistId,
+      followers: unknown ? null : verification.reach,
+    };
+    if (unknown)
+      return withClaimVerification(
+        next,
+        buildReachHold({
+          ...verification,
+          paid: false,
+          proofOnly: true,
+          proofCode: generateProofCode(),
+          now: claimedAt,
+        })
+      );
+    if (!requiresClaimVerification(verification.reach)) return next;
+  }
   return withClaimVerification(
     next,
     buildClaimVerificationRequest({
@@ -129,3 +155,106 @@ export function buildImportedProfileFields({
     genres: [...state.artist.genres],
   };
 }
+
+// This receipt is private profile data, never an identity or publication grant.
+const privateCatalogSchema = z.object({
+  artistId: z.string().min(1),
+  startedAt: z.number().finite(),
+  status: z.enum(['pending', 'complete']),
+  fields: z.object({
+    avatarUrl: z.string().nullish(),
+    spotifyUrl: z.string().nullish(),
+    genres: z.array(z.string()).nullish(),
+    displayName: z.string().nullish(),
+    spotifyFollowers: z.number().nullish(),
+    spotifyPopularity: z.number().nullish(),
+  }),
+});
+type PrivateCatalog = z.infer<typeof privateCatalogSchema>;
+
+export function privateCatalog(settings: unknown): PrivateCatalog | null {
+  if (!isRecord(settings) || !settings.privateCatalog) return null;
+  const parsed = privateCatalogSchema.safeParse(settings.privateCatalog);
+  return parsed.success ? parsed.data : null;
+}
+
+export function pendingPrivateArtist(settings: unknown) {
+  const proof = readClaimVerification(settings);
+  const match = signupMatch(settings);
+  if (
+    !proof &&
+    match?.eligible &&
+    isRecord(settings) &&
+    isRecord(settings.onboarding) &&
+    settings.onboarding.selectedSpotifyArtistId === match.id
+  )
+    return { spotifyArtistId: match.id, artistName: null };
+  return proof?.proofOnly &&
+    !('decisionLease' in proof) &&
+    proof.status === 'pending_verification' &&
+    isRecord(settings) &&
+    isRecord(settings.onboarding) &&
+    settings.onboarding.selectedSpotifyArtistId === proof.spotifyArtistId
+    ? proof
+    : null;
+}
+
+export function privateMatchFields(
+  current: CreatorProfile | null,
+  artist: NonNullable<ClaimedOnboardingState['artist']>
+): PrivateCatalog['fields'] {
+  const avatar = cleanSpotifyAvatarUrl(artist.imageUrl);
+  return {
+    ...(!current?.displayNameLocked &&
+    (!current?.displayName ||
+      current.displayName === current.username ||
+      current.displayName === artist.name)
+      ? { displayName: artist.name }
+      : {}),
+    ...(!current?.avatarUrl && !current?.avatarLockedByUser && avatar
+      ? { avatarUrl: avatar }
+      : {}),
+    ...(!current?.spotifyUrl
+      ? {
+          spotifyUrl:
+            'https://open.spotify.com/artist/' + encodeURIComponent(artist.id),
+        }
+      : {}),
+    ...(!current?.genres?.length && artist.genres.length
+      ? { genres: [...artist.genres] }
+      : {}),
+    ...(current?.spotifyFollowers == null && artist.followers != null
+      ? { spotifyFollowers: artist.followers }
+      : {}),
+    ...(current?.spotifyPopularity == null && artist.popularity != null
+      ? { spotifyPopularity: artist.popularity }
+      : {}),
+  };
+}
+
+export function removePrivateMatchFields(
+  profile: CreatorProfile,
+  receipt: PrivateCatalog
+) {
+  const clear: PrivateCatalog['fields'] = {};
+  for (const key of [
+    'avatarUrl',
+    'spotifyUrl',
+    'genres',
+    'displayName',
+    'spotifyFollowers',
+    'spotifyPopularity',
+  ] as const) {
+    if (key === 'avatarUrl' && profile.avatarLockedByUser) continue;
+    if (key === 'displayName' && profile.displayNameLocked) continue;
+    if (
+      receipt.fields[key] != null &&
+      JSON.stringify(profile[key]) === JSON.stringify(receipt.fields[key])
+    )
+      clear[key] = null;
+  }
+  if (clear.displayName === null) clear.displayName = profile.username;
+  return clear;
+}
+
+// A selection seeds this account, but never assigns the unique Spotify id.

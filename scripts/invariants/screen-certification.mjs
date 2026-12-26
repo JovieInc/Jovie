@@ -26,8 +26,10 @@ import {
   resolveTrustedScreenProof,
 } from './screen-proof-resolver.mjs';
 import {
+  auditScreenDesign,
   SCREEN_REGISTRY as registeredScreens,
   SCREEN_REGISTRY_ISSUES,
+  saveScreenDesignBaseline,
 } from './screen-registry.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -1251,6 +1253,22 @@ export function runScreenCertification(options = {}) {
     targetScreenIds,
   });
   issues.push(...changed.issues);
+  if (options.registrationOnly && baseSha && baseSha !== headSha) {
+    try {
+      const design = auditScreenDesign({
+        repoRoot,
+        baseSha,
+        changedFiles,
+        classify: path => classifyScreenPath(path, registry),
+      });
+      issues.push(...design.issues);
+      if (issues.length === 0 && design.shrink && options.writeDesignBaseline) {
+        saveScreenDesignBaseline(repoRoot, design.baseline);
+      }
+    } catch (error) {
+      issues.push(`screen design audit: ${error.message}`);
+    }
+  }
   const ok = issues.length === 0;
   // Only proofs returned by the trusted producer adapter can make external
   // certification real. Registration-only audits and no-change runs never
@@ -1417,6 +1435,9 @@ if (isMain) {
         decisionInputError,
         proofs,
         registrationOnly,
+        writeDesignBaseline:
+          registrationOnly &&
+          (!process.env.CI || process.argv.includes('--tighten')),
         artifactRoot,
         ...(artifactId ? { artifactId: Number(artifactId) } : {}),
         ...(marketingArtifactName ? { marketingArtifactName } : {}),

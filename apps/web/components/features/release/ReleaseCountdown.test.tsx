@@ -21,6 +21,20 @@ describe('ReleaseCountdown', () => {
     vi.useRealTimers();
   });
 
+  it('shows the UTC release day next to the compact count across a month boundary', () => {
+    render(
+      <ReleaseCountdown
+        compact
+        releaseDate={new Date('2031-05-01T00:00:00Z')}
+      />
+    );
+    const date = screen.getByText('May 1, 2031');
+    expect(date).toBeVisible();
+    expect(date).toHaveAttribute('datetime', '2031-05-01');
+    expect(screen.getByText('14')).toBeVisible();
+    expect(screen.getByText('8')).toBeVisible();
+  });
+
   it('renders a year token for a distant release in compact mode', () => {
     render(
       <ReleaseCountdown

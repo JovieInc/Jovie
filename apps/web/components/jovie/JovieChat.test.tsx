@@ -123,6 +123,17 @@ describe('chat attachment ownership', () => {
     vi.useRealTimers();
   });
 
+  it('keeps Open Document outside the scrolling transcript', async () => {
+    renderWithQueryClient(
+      <JovieChat conversationId='draft-owner-thread' enableDocumentFocus />
+    );
+    const action = await screen.findByRole('button', { name: 'Open Document' });
+    expect(action).toBeVisible();
+    expect(screen.getByTestId('chat-message-scroll')).not.toContainElement(
+      action
+    );
+  });
+
   it('keeps Open Document out of a thread with only blank text', async () => {
     const history = h.history;
     h.history = {

@@ -187,10 +187,12 @@ describe('ProfileCompactTemplate states', () => {
       latestRelease: null,
     });
 
-    expect(
-      await screen.findByTestId('profile-compact-surface')
-    ).toBeInTheDocument();
+    const surface = await screen.findByTestId('profile-compact-surface');
+    expect(surface).toBeInTheDocument();
     expect(screen.queryByText('Never Say A Word')).toBeNull();
+    expect(within(surface).queryByTestId('profile-featured-shelf')).toBeNull();
+    expect(within(surface).queryByRole('button', { name: 'Home' })).toBeNull();
+    expect(within(surface).queryByRole('button', { name: 'Music' })).toBeNull();
     await expectNoA11yViolations(container);
   });
 

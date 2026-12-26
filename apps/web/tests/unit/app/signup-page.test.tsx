@@ -471,7 +471,7 @@ describe('signup page', () => {
     });
     expect(screen.queryByTestId('auth-offer-summary')).not.toBeInTheDocument();
     expect(
-      screen.queryByText('Start your 14-day Artist Presence trial')
+      screen.queryByText('Start your 14-day Jovie Pro trial')
     ).not.toBeInTheDocument();
   });
 

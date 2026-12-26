@@ -64,6 +64,7 @@ beforeEach(() => {
   mocks.recordCheckoutShown.mockReset().mockResolvedValue({ ok: true });
   mocks.alreadyOnPlan.mockReset().mockResolvedValue(false);
   delete process.env.PUBLIC_NOAUTH_SMOKE;
+  delete process.env.E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH;
   delete process.env.NEXT_PUBLIC_E2E_MODE;
   delete process.env.VERCEL_ENV;
   delete process.env.CI;
@@ -71,6 +72,7 @@ beforeEach(() => {
 
 it('renders the screen-cert fixture only outside production (JOV-8068)', async () => {
   process.env.PUBLIC_NOAUTH_SMOKE = '1';
+  process.env.E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH = '1';
   process.env.CI = 'true';
   const page = await Page({ searchParams: Promise.resolve({}) });
   expect(page.props).toMatchObject({
@@ -84,6 +86,7 @@ it('renders the screen-cert fixture only outside production (JOV-8068)', async (
 
 it('keeps the checkout fixture closed on a production deployment (JOV-8068)', async () => {
   process.env.PUBLIC_NOAUTH_SMOKE = '1';
+  process.env.E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH = '1';
   process.env.CI = 'true';
   process.env.VERCEL_ENV = 'production';
   await expect(
@@ -238,4 +241,26 @@ it('sends an artist we turned down to support instead of checkout', async () => 
     Page({ searchParams: Promise.resolve({ plan: 'pro', source: 'intent' }) })
   ).rejects.toThrow('redirect:/claim?state=turned_down');
   expect(mocks.recordCheckoutShown).not.toHaveBeenCalled();
+});
+
+it('shows the pending terms on the real-auth Golden Path smoke server', async () => {
+  vi.stubEnv('E2E_TEST_MODE', '1');
+  try {
+    vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
+    vi.stubEnv('CI', 'true');
+    vi.stubEnv('VERCEL_ENV', 'development');
+    stubCheckoutClaimState('proof_pending');
+    mocks.profile.mockResolvedValue({
+      selectedProfile: { ...PROFILE, isPublic: false },
+    });
+    const page = await Page({
+      searchParams: Promise.resolve({ plan: 'pro', source: 'intent' }),
+    });
+    expect(page.props).toMatchObject({
+      proofPending: true,
+      profileId: PROFILE.id,
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

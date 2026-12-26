@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CURRENT_PRICE_VERSION_ID } from '@/lib/billing/price-versions';
 
 vi.mock('server-only', () => ({}));
 
@@ -113,14 +114,15 @@ describe('ensurePriceLockForUser', () => {
     expect(hoisted.inserted[0]).toMatchObject({
       userId: 'user_1',
       plan: 'pro',
-      priceVersionId: 'pro-2026-10-20-m12',
-      monthlyAmountCents: 1200,
+      priceVersionId: CURRENT_PRICE_VERSION_ID,
+      monthlyAmountCents: 2000,
       yearlyAmountCents: null,
       stripePriceIdMonthly: 'price_12',
       stripePriceIdYearly: null,
       source: 'signup',
     });
-    expect(lock.monthlyAmountCents).toBe(1200);
+    // Whatever row won the insert is the lock, at that row's price.
+    expect(lock.monthlyAmountCents).toBe(ROW.monthlyAmountCents);
   });
 
   it('preserves a subscriber price on first access before daily backfill', async () => {

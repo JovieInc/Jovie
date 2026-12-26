@@ -27,7 +27,7 @@ import {
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { StaticListenInterface } from '@/features/profile/StaticListenInterface';
 import { TourDrawerContent } from '@/features/profile/TourModePanel';
-import { ReleasesView } from '@/features/profile/views/ReleasesView';
+import { ProfileSongRows } from '@/features/profile/views/ProfileSongRows';
 import type { AvailableDSP } from '@/lib/dsp';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
@@ -46,8 +46,7 @@ import type { PressPhoto } from '@/types/press-photos';
 const PANEL_CLASS_NAME =
   'rounded-(--profile-card-radius) border border-[color:var(--profile-panel-border)] bg-[color:var(--profile-content-bg)] p-5 shadow-(--profile-panel-shadow) backdrop-blur-2xl';
 const OTP_SLOT_KEYS = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
-// Cancels the Music scrollport's --page-pad so full-bleed rows meet the
-// shell edge. A fixed -mx-4 undershoots that padding and gets clipped.
+// Empty and streaming panels supply their own inset. Song rows share the shelf inset.
 const MUSIC_BLEED_CLASS_NAME = '-mx-(--page-pad) min-w-0 pb-2';
 
 interface ProfilePrimaryTabPanelProps {
@@ -449,22 +448,15 @@ export function ProfilePrimaryTabPanel({
     if (musicSurface.kind === 'catalog') {
       return (
         <div
-          className={cn(MUSIC_BLEED_CLASS_NAME, 'space-y-4')}
+          className='min-w-0 pb-2'
           data-testid='profile-primary-tab-releases'
         >
-          <div>
-            <div className='px-4 pb-2 pt-3'>
-              <h2 className='text-balance text-xl font-semibold leading-none tracking-[-0.014em] text-on-media dark:text-on-media'>
-                Music
-              </h2>
-            </div>
-            <ReleasesView
-              releases={musicSurface.visibleReleases}
-              artistId={artist.id}
-              artistHandle={artist.handle}
-              artistName={artist.name}
-            />
-          </div>
+          <h2 className='sr-only'>Music</h2>
+          <ProfileSongRows
+            releases={musicSurface.visibleReleases}
+            artistId={artist.id}
+            artistHandle={artist.handle}
+          />
         </div>
       );
     }

@@ -35,6 +35,26 @@ export type BoundingBox = NonNullable<
   Awaited<ReturnType<Locator['boundingBox']>>
 >;
 
+const greetingId = 'chat-empty-state-greeting-text';
+
+export function homeGreeting(page: Page) {
+  return page
+    .getByTestId('app-shell-scroll')
+    .filter({ visible: true })
+    .getByTestId(greetingId)
+    .filter({ visible: true });
+}
+
+export async function expectOneHomeGreeting(page: Page) {
+  await expect(homeGreeting(page)).toBeVisible();
+  // A second painted copy outside the active shell is still a product bug.
+  const visible = page.getByTestId(greetingId).filter({ visible: true });
+  expect(
+    await visible.count(),
+    'exactly one visible Home greeting across the page'
+  ).toBe(1);
+}
+
 /**
  * Open Home and capture the greeting and composer box once both have mounted.
  *
@@ -58,14 +78,16 @@ export async function openHomeWelcome(
   // The deferred chat chunk can replace even visible server-rendered markup.
   // Wait for the real composer ref to attach before sampling the welcome.
   const input = page
+    .getByTestId('app-shell-scroll')
+    .filter({ visible: true })
     .locator(
       '[data-testid="chat-composer-surface"][data-interactive-ready="true"]'
     )
     .getByRole('textbox', { name: 'Chat message input', exact: false })
-    .first();
+    .filter({ visible: true });
   await expect(input).toBeVisible({ timeout: 15_000 });
-  const heading = page.getByTestId('chat-empty-state-greeting-text');
-  await expect(heading).toBeVisible();
+  const heading = homeGreeting(page);
+  await expectOneHomeGreeting(page);
   if (greetsName) await expect(heading).toContainText(greetsName);
   const initialGreeting = await heading.textContent();
   // boundingBox may read between renders, so keep polling the mounted input.
@@ -96,12 +118,12 @@ export async function openHomeWelcome(
  */
 export function measureHomeGreetingPlacement(page: Page) {
   return page.evaluate(() => {
-    const group = document.querySelector(
-      '[data-testid="chat-empty-state-greeting-region"]'
-    );
-    const dock = document.querySelector(
-      '[data-testid="chat-empty-state-centered-composer"]'
-    );
+    const visible = (selector: string) =>
+      Array.from(document.querySelectorAll(selector)).find(
+        el => el.getClientRects().length > 0
+      );
+    const group = visible('[data-testid="chat-empty-state-greeting-region"]');
+    const dock = visible('[data-testid="chat-empty-state-centered-composer"]');
     if (!group || !dock) return null;
     const box = group.getBoundingClientRect(),
       dockBox = dock.getBoundingClientRect();
@@ -119,7 +141,9 @@ export function measureHomeGreetingPlacement(page: Page) {
  * group's exact inline style so the following geometry stages stay honest.
  */
 export async function expectDisplacedGreetingIsRed(page: Page) {
-  const group = page.locator('[data-empty-chat-suggestions]');
+  const group = page
+    .locator('[data-empty-chat-suggestions]')
+    .filter({ visible: true });
   const previousStyle = await group.getAttribute('style');
   await group.evaluate(element => {
     (element as HTMLElement).style.transform = 'translateY(-200px)';

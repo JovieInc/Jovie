@@ -26,6 +26,7 @@ import {
   requiresClaimVerification,
 } from '@/lib/claim/claim-verification';
 import { PRICING } from '@/lib/config/pricing';
+import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
 import {
   type OnboardingCatalogPreview,
   toPreviewPublicReleases,
@@ -99,7 +100,8 @@ export default async function OnboardingCheckoutPage({
   // registered checkout screen without the noop database. Signed-out
   // requests never reach it: the proxy redirects them to /signin.
   // VERCEL_ENV=production fails closed and keeps the auth gate.
-  if (isRenderFixtureEnabled()) {
+  // Golden Path also sets PUBLIC_NOAUTH_SMOKE, but needs the real claim state.
+  if (isRenderFixtureEnabled() && isVisualCaptureSyntheticAuthEnabled()) {
     const pricing = resolvePriceIds('pro');
     return (
       <OnboardingCheckoutClient
@@ -290,7 +292,7 @@ export default async function OnboardingCheckoutPage({
     redirect(getRedirectForState(authResult.state) ?? APP_ROUTES.START);
   }
 
-  // JOV-6675: the Artist Presence upgrade offer surfaces at most once per
+  // JOV-6675: the Jovie Pro upgrade offer surfaces at most once per
   // claimed artist. Any prior seen/accepted/dismissed receipt means the offer
   // was already presented — skip straight to the post-onboarding destination
   // instead of nagging. Only the organic upsell is gated; an explicit

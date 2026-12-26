@@ -9,8 +9,14 @@ import {
   buildLibraryAssetSharePendingViewBySlug,
   buildLibraryAssetSharePublicViewBySlug,
 } from '@/lib/library/asset-share-public.server';
+import { merchItemPath } from '@/lib/library/item-link';
+import { merchIsOpen } from '@/lib/library/merch-access.server';
 import { releaseIsOpen } from '@/lib/library/release-access.server';
-import { releaseRedirect } from '@/lib/library/release-redirect';
+import {
+  type AliasParams,
+  aliasAttribution,
+  releaseRedirect,
+} from '@/lib/library/release-redirect';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
 import type { Artist } from '@/types/db';
 
@@ -18,6 +24,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 interface PublicAssetPageProps {
+  readonly searchParams?: Promise<AliasParams>;
   readonly params: Promise<{ handle: string; slug: string }>;
 }
 
@@ -42,11 +49,38 @@ function toArtistFromShareView(view: {
 
 // Only this legacy address honors the old grant. Recheck on every request.
 // A permanent redirect would keep granting access after a privacy change.
-const loadAlias = cache(async (handle: string, slug: string) => {
+const loadAlias = cache(async (handle: string, slug: string, tags: string) => {
   const pending = await buildLibraryAssetSharePendingViewBySlug({
     artistHandle: handle,
     shareSlug: slug,
   });
+  if (pending?.itemKind === 'merch') {
+    const path = merchItemPath(handle, pending.assetId);
+    if (path) {
+      const row = await resolveLibraryAssetShareByPublicSlug({
+        artistHandle: handle,
+        shareSlug: slug,
+        publicOnly: false,
+      });
+      if (
+        !row ||
+        row.settings.itemKind !== 'merch' ||
+        row.settings.assetId !== pending.assetId
+      )
+        notFound();
+      const grant =
+        row.settings.visibility === 'public' &&
+        !row.settings.tokenRevokedAt &&
+        !(await merchIsOpen(handle, pending.assetId));
+      redirect(
+        releaseRedirect(
+          path,
+          new URLSearchParams(tags),
+          grant ? row.settings.accessToken : undefined
+        )
+      );
+    }
+  }
   if (pending?.itemKind !== 'release') {
     const view = await buildLibraryAssetSharePublicViewBySlug({
       artistHandle: handle,
@@ -75,7 +109,7 @@ const loadAlias = cache(async (handle: string, slug: string) => {
   redirect(
     releaseRedirect(
       pending.smartLinkPath,
-      new URLSearchParams(),
+      new URLSearchParams(tags),
       grant ? resolved.settings.accessToken : undefined
     )
   );
@@ -83,9 +117,14 @@ const loadAlias = cache(async (handle: string, slug: string) => {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PublicAssetPageProps): Promise<Metadata> {
   const { handle, slug } = await params;
-  const { view, pending } = await loadAlias(handle, slug);
+  const { view, pending } = await loadAlias(
+    handle,
+    slug,
+    aliasAttribution(await searchParams)
+  );
   if (view) {
     const title = `${view.title} · ${view.artistName} · Jovie`;
     return {
@@ -124,9 +163,14 @@ export async function generateMetadata({
 
 export default async function LibraryAssetPublicSharePage({
   params,
+  searchParams,
 }: PublicAssetPageProps) {
   const { handle, slug } = await params;
-  const { view, pending } = await loadAlias(handle, slug);
+  const { view, pending } = await loadAlias(
+    handle,
+    slug,
+    aliasAttribution(await searchParams)
+  );
   if (view) {
     return (
       <PublicPageShell

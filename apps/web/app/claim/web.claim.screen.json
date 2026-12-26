@@ -9,5 +9,6 @@
     "apps/web/app/claim/agent/[draftId]/page.tsx",
     "apps/web/app/claim/agent/[draftId]/AgentClaimScreen.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

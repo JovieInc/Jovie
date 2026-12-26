@@ -323,7 +323,9 @@ describe('checkout route survivor kills', () => {
     expect(cookieOnly.status).toBe(200);
     const [cookieCall] = mockCreateCheckoutSession.mock.calls.at(-1) ?? [];
     expect(cookieCall.idempotencyKey).not.toContain(':claim:');
-    expect(cookieCall.cancelUrl).toMatch(/\/billing\/cancel$/);
+    expect(cookieCall.cancelUrl).toMatch(
+      /\/billing\/cancel\?attempt=[a-f0-9]{32}$/
+    );
   });
 
   it('buckets idempotency with Date.now() / (5 * 60 * 1000)', async () => {

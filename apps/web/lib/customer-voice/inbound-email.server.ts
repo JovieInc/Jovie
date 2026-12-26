@@ -33,19 +33,25 @@ export async function captureInboundSupportEmail(input: {
   readonly messageId: string | null;
   readonly text: string;
   readonly localPart: string;
-}): Promise<void> {
+  readonly supportReceiptId?: string;
+  readonly supportAutomated?: boolean;
+}): Promise<boolean> {
   const receivedAt = new Date();
   const address = bareAddress(input.from);
-  runAfterResponse(async () => {
-    await captureCustomerVoice({
+  const capture = () =>
+    captureCustomerVoice({
       channel: 'email',
       text: input.text,
       receivedAt,
-      replyTo: address,
+      replyTo: input.supportAutomated ? null : address,
       fromName: input.fromName,
       subject: input.subject,
       inReplyTo: input.messageId,
       surface: `${input.localPart}@ email`,
+      supportReceiptId: input.supportReceiptId,
+      supportAutomated: input.supportAutomated,
     });
-  });
+  if (input.supportReceiptId) return Boolean(await capture());
+  runAfterResponse(capture);
+  return true;
 }

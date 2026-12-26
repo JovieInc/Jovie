@@ -359,7 +359,7 @@ export const SERVER_ANALYTICS_EVENTS = {
   completed_drop_card_exposure: limitedDropEvent,
   completed_drop_signup: limitedDropEvent,
   /**
-   * Artist Presence ($199/mo) upgrade offer presented once per claimed
+   * Jovie Pro ($199/mo) upgrade offer presented once per claimed
    * artist after first profile claim (JOV-6675). Keyed by creator profile so
    * the offer state survives sessions and the funnel resolves
    * seen → accepted → checkout → paid.

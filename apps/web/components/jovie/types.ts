@@ -5,7 +5,7 @@ import {
   type UIMessage,
 } from 'ai';
 import type { ReactNode } from 'react';
-import { TOOL_UI_REGISTRY } from '@/lib/chat/tool-ui-registry';
+import { CHAT_EVENT_UI_REGISTRY } from '@/lib/chat/tool-ui-registry';
 import type { ChatInsightSummary } from '@/types/insights';
 import {
   CHAT_STARTER_ACTION_ORDER,
@@ -308,7 +308,7 @@ export interface FileUIPart {
 /** User-friendly labels for AI tool invocations shown during streaming. */
 export const TOOL_LABELS: Record<string, string> = (() => {
   const labels: Record<string, string> = {};
-  const registry = TOOL_UI_REGISTRY as Record<
+  const registry = CHAT_EVENT_UI_REGISTRY as Record<
     string,
     { readonly label: string; readonly loadingTitle?: string }
   >;

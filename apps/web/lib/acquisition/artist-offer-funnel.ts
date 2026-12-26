@@ -1,6 +1,6 @@
 /**
  * Artist-offer revenue funnel: visit → pricing → claim start → sign-in →
- * checkout → paid → profile live, for the $12/month self-serve artist
+ * checkout → paid → profile live, for the paid self-serve artist
  * profile (EVENT: Tim, 2026-10-20).
  *
  * Stage ids follow the `jovie-stage-event/v1` contract (kebab-case,

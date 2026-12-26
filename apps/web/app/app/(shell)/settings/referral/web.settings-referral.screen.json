@@ -6,5 +6,6 @@
     "apps/web/app/app/(shell)/settings/referral/page.tsx",
     "apps/web/app/app/(shell)/settings/referral/ReferralCodeCopyClient.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

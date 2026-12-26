@@ -303,7 +303,7 @@ describe('POST /api/webhooks/resend-inbound', () => {
     expect(res.status).toBe(200);
     expect(mockLoggerInfo).toHaveBeenCalledWith(
       'Inbound email to unknown username',
-      expect.objectContaining({ username: 'testartist' })
+      { username: 'testartist', emailId: 'email-123' }
     );
   });
 
@@ -353,14 +353,9 @@ describe('POST /api/webhooks/resend-inbound', () => {
     expect(mockDbUpdate).toHaveBeenCalled();
 
     // Should have logged success
-    expect(mockLoggerInfo).toHaveBeenCalledWith(
-      'Inbound email processed',
-      expect.objectContaining({
-        username: 'testartist',
-        from: 'sender@example.com',
-        subject: 'Booking Inquiry',
-      })
-    );
+    expect(mockLoggerInfo).toHaveBeenCalledWith('Inbound email processed', {
+      emailId: 'email-123',
+    });
   });
 
   // -------------------------------------------------------------------
@@ -382,14 +377,9 @@ describe('POST /api/webhooks/resend-inbound', () => {
     expect(mockClassifyEmail).not.toHaveBeenCalled();
 
     // Should log success
-    expect(mockLoggerInfo).toHaveBeenCalledWith(
-      'Inbound email processed',
-      expect.objectContaining({
-        username: 'testartist',
-        from: 'sender@example.com',
-        subject: 'Booking Inquiry',
-      })
-    );
+    expect(mockLoggerInfo).toHaveBeenCalledWith('Inbound email processed', {
+      emailId: 'email-123',
+    });
   });
 
   // -------------------------------------------------------------------
@@ -415,10 +405,9 @@ describe('POST /api/webhooks/resend-inbound', () => {
     expect(mockDbInsert).toHaveBeenCalledTimes(2);
 
     // Should still log success
-    expect(mockLoggerInfo).toHaveBeenCalledWith(
-      'Inbound email processed',
-      expect.objectContaining({ username: 'testartist' })
-    );
+    expect(mockLoggerInfo).toHaveBeenCalledWith('Inbound email processed', {
+      emailId: 'email-123',
+    });
   });
 
   // -------------------------------------------------------------------
@@ -454,10 +443,9 @@ describe('POST /api/webhooks/resend-inbound', () => {
 
     // Should still create thread and store email (without body content)
     expect(mockDbInsert).toHaveBeenCalled();
-    expect(mockLoggerInfo).toHaveBeenCalledWith(
-      'Inbound email processed',
-      expect.objectContaining({ username: 'testartist' })
-    );
+    expect(mockLoggerInfo).toHaveBeenCalledWith('Inbound email processed', {
+      emailId: 'email-123',
+    });
   });
 
   // -------------------------------------------------------------------
@@ -474,9 +462,7 @@ describe('POST /api/webhooks/resend-inbound', () => {
 
     expect(mockLoggerError).toHaveBeenCalledWith(
       'Inbound email processing failed',
-      expect.objectContaining({
-        error: 'DB connection lost',
-      })
+      { emailId: 'email-123' }
     );
   });
 

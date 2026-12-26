@@ -19,6 +19,33 @@ import {
 } from './onboarding-script-test-fixtures';
 
 describe('keepAuthTurnAfterHandleConfirmed', () => {
+  it.each([null, 'UNKNOWN', 'BLOCKED'] as const)(
+    'defers only undecided signup copy (%s)',
+    goldenPathVerdict => {
+      const state = {
+        ...stateFor(baseThroughArtist()),
+        accessControlled: true,
+        goldenPathVerdict,
+        spotifyFollowers: 40,
+        artistMetrics: null,
+        spotifyArtistId: 'artist',
+      };
+      const turn = keepAuthTurnAfterHandleConfirmed('testartist', state, step =>
+        pickLine(step, SESSION)
+      );
+      expect(turn.toolEvents.map(e => e.output.action)).not.toContain(
+        'propose_checkout'
+      );
+      if (goldenPathVerdict === 'BLOCKED') {
+        expect(turn.line.stepId).toBe('waitlist');
+        return;
+      }
+      expect(turn.text).not.toMatch(/list|spot|reserve|you.re in/i);
+      expect(turn.toolEvents[1].output.decision).toMatchObject({
+        rationale: 'signup_undecided',
+      });
+    }
+  );
   it('opens auth handoff with handle_confirmed (no social card)', () => {
     const messages = baseThroughArtist();
     const turn = keepAuthTurnAfterHandleConfirmed(
@@ -38,7 +65,7 @@ describe('keepAuthTurnAfterHandleConfirmed', () => {
     expect(turn.line.stepId).toBe('instant_access');
   });
 
-  it('waitlists weak signal without asking social/audience', () => {
+  it('admits a small artist without asking social/audience', () => {
     const lowSignal = {
       ...CONFIRMED_OUTPUT,
       artist: { ...CONFIRMED_OUTPUT.artist, followers: 40 },
@@ -55,10 +82,11 @@ describe('keepAuthTurnAfterHandleConfirmed', () => {
       stepId => pickLine(stepId, SESSION)
     );
     expect(turn.guardedStep).toBe('waitlist_or_complete');
-    expect(turn.line.stepId).toBe('waitlist');
+    expect(turn.line.stepId).toBe('instant_access');
     expect(turn.toolEvents.map(e => e.output.action)).toEqual([
       'handle_confirmed',
       'propose_next_step',
+      'propose_checkout',
     ]);
   });
 });

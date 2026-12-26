@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Banner, type BannerProps } from '@/components/feedback/Banner';
 import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
+import { cn } from '@/lib/utils';
 
 export function fanNotice({
   view,
@@ -36,8 +37,8 @@ export function fanNotice({
       };
     case 'failed':
       return {
-        title: 'You’re on the list',
-        description: 'We couldn’t send the email. Try again in a moment.',
+        title: 'We couldn’t send the email',
+        description: 'Try again in a moment.',
         variant: 'warning',
         action: again,
       };
@@ -45,8 +46,8 @@ export function fanNotice({
       return { title: 'Sending another link…' };
     case 'pending':
       return {
-        title: 'You’re on the list',
-        description: 'Check your email to confirm updates.',
+        title: 'Check your email to confirm',
+        className: 'border-default bg-surface-1 [&>svg]:text-secondary-token',
         action: again,
       };
     default:
@@ -78,6 +79,7 @@ export function SubscriptionConfirmedBanner({
   useEffect(() => onVisible?.(visible), [visible, onVisible]);
 
   if (!visible) return null;
+  const notice = fanNotice(confirmation);
 
   return (
     <div
@@ -91,12 +93,12 @@ export function SubscriptionConfirmedBanner({
     >
       <div className='rounded-lg bg-surface-1'>
         <Banner
-          {...fanNotice(confirmation)}
+          {...notice}
           onDismiss={() => {
             setLegacy(false);
             confirmation.dismiss();
           }}
-          className='pointer-events-auto'
+          className={cn('pointer-events-auto', notice.className)}
           testId='subscription-confirmed-banner'
         />
       </div>

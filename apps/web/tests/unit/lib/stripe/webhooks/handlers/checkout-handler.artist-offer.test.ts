@@ -1,14 +1,14 @@
 /**
- * $12/month artist profile: signed Stripe checkout fixture → entitlement.
+ * Jovie Pro: signed Stripe checkout fixture → entitlement.
  *
  * Verifies the fixture through Stripe's own signature check, then runs the
  * real checkout handler and real price mapping (no plan mock) so a completed
- * $12 checkout must grant `pro` and record the `paid` funnel stage.
+ * The Pro checkout must grant `pro` and record the `paid` funnel stage.
  */
 
 import Stripe from 'stripe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fixture from '@/tests/fixtures/stripe/artist-profile-12-checkout-completed.json';
+import fixture from '@/tests/fixtures/stripe/jovie-pro-checkout-completed.json';
 
 const mocks = vi.hoisted(() => ({
   retrieveSubscription: vi.fn(),
@@ -77,13 +77,13 @@ function signedFixtureEvent(): Stripe.Event {
   return stripe.webhooks.constructEvent(payload, header, WEBHOOK_SECRET);
 }
 
-describe('$12 artist profile checkout webhook', () => {
+describe('Jovie Pro checkout webhook', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
     vi.stubEnv(
       'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY',
-      'price_test_artist_profile_12'
+      'price_test_jovie_pro'
     );
     mocks.retrieveSubscription.mockResolvedValue(fixture.subscription);
     mocks.updateUserBillingStatus.mockResolvedValue({
@@ -110,11 +110,13 @@ describe('$12 artist profile checkout webhook', () => {
     ).toThrow();
   });
 
-  it('grants pro for the $12 price and records the paid stage', async () => {
+  it('grants pro for the list price and records the paid stage', async () => {
     const { getPriceMappingDetails } = await import('@/lib/stripe/config');
-    expect(
-      getPriceMappingDetails('price_test_artist_profile_12')
-    ).toMatchObject({ plan: 'pro', amount: 1200, interval: 'month' });
+    expect(getPriceMappingDetails('price_test_jovie_pro')).toMatchObject({
+      plan: 'pro',
+      amount: 2000,
+      interval: 'month',
+    });
 
     const { CheckoutSessionHandler } = await import(
       '@/lib/stripe/webhooks/handlers/checkout-handler'

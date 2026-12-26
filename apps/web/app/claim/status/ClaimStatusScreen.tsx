@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
 import { SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
+import { CLAIM_REJECTION_REFUND_STATUS_MESSAGE } from '@/lib/billing/offer/claim-rejection';
 import {
   activeProofCode,
   isProofReviewOnTime,
@@ -136,9 +137,9 @@ function ClaimStatus({
         <StatusPanel
           title='We couldn’t confirm it’s you'
           body={`We turned down your claim to this artist profile.${
-            record.refundId
-              ? ' We canceled your subscription and refunded your first month.'
-              : ''
+            CLAIM_REJECTION_REFUND_STATUS_MESSAGE[
+              proof.refundStatus ?? 'failed'
+            ]
           } If we got it wrong, email ${SUPPORT_EMAIL} and ask us to review it again.`}
         >
           <LinkButton

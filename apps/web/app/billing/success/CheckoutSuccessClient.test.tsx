@@ -117,14 +117,14 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     searchParamsMock.mockReturnValue(new URLSearchParams());
   });
 
-  it('shows "You\'re on Artist Presence" when the checkout session validates pro', async () => {
+  it('shows "You\'re on Jovie Pro" when the checkout session validates pro', async () => {
     setSearchParams('session_id=cs_test&plan_id=pro');
     mockValidatedSessionPlan('pro');
     mockBilling(null);
     render(<CheckoutSuccessPage />);
     expect(
       await screen.findByRole('heading', {
-        name: /you're on artist presence/i,
+        name: /you're on jovie pro/i,
       })
     ).toBeInTheDocument();
   });
@@ -159,7 +159,7 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
       screen.getByRole('heading', { name: /checkout not confirmed/i })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: /you're on artist presence/i })
+      screen.queryByRole('heading', { name: /you're on jovie pro/i })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('checkout-success-status')
@@ -226,7 +226,7 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
       await screen.findByRole('heading', { name: /you're on max/i })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: /you're on artist presence/i })
+      screen.queryByRole('heading', { name: /you're on jovie pro/i })
     ).not.toBeInTheDocument();
   });
 
@@ -237,7 +237,7 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     render(<CheckoutSuccessPage />);
     expect(
       await screen.findByRole('heading', {
-        name: /you're on artist presence/i,
+        name: /you're on jovie pro/i,
       })
     ).toBeInTheDocument();
     expect(
@@ -252,7 +252,7 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     render(<CheckoutSuccessPage />);
     expect(
       await screen.findByRole('heading', {
-        name: /you're on artist presence/i,
+        name: /you're on jovie pro/i,
       })
     ).toBeInTheDocument();
   });
@@ -280,7 +280,7 @@ describe('CheckoutSuccessPage — what the plan turned on', () => {
     searchParamsMock.mockReturnValue(new URLSearchParams());
   });
 
-  it('names only what Artist Presence turns on today', async () => {
+  it('names only what Jovie Pro turns on today', async () => {
     showConfirmedPlan('pro');
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
@@ -294,7 +294,7 @@ describe('CheckoutSuccessPage — what the plan turned on', () => {
     expect(screen.queryByText(/agentic fixes/i)).not.toBeInTheDocument();
   });
 
-  it('says the plan is active for a plan other than Artist Presence', async () => {
+  it('says the plan is active for a plan other than Jovie Pro', async () => {
     showConfirmedPlan('max');
     mockBilling('max');
     render(<CheckoutSuccessPage />);

@@ -216,7 +216,7 @@ import { RELEASE_EMAIL_UPGRADE_REASON } from '@/lib/notifications/release-email-
 import { setEmailProvider } from '@/lib/notifications/service';
 
 function entitlementsFor(plan: 'pro' | 'free') {
-  // The current $12 Pro offer: no legacy fan-send price, so the resolver
+  // The current Pro offer: no legacy fan-send price, so the resolver
   // leaves canSendNotifications false. Release emails still come with Pro.
   return {
     plan,
