@@ -129,6 +129,17 @@ describe('ProfileCompactTemplate states', () => {
     });
     const { container } = renderTemplate();
 
+    const chrome = within(screen.getByTestId('profile-top-chrome'));
+    for (const control of [
+      chrome.getByRole('button', { name: 'Menu' }),
+      chrome.getByRole('button', { name: "Share Tim White's profile" }),
+    ]) {
+      expect(control).toHaveClass(
+        'bg-transparent',
+        'border-transparent',
+        'shadow-none'
+      );
+    }
     await user.click(
       await screen.findByRole('button', { name: "Share Tim White's profile" })
     );
