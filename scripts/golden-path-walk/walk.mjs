@@ -31,6 +31,7 @@ import { PRIVATE_LAUNCH_FIXTURE } from '../../apps/web/lib/synthetic/private-lau
 import { waitForProductionAuthOtp } from '../lib/synthetic-otp.mjs';
 import { installPassageRoute } from '../synthetic-passage-mint.mjs';
 import {
+  customerFailure,
   customerPicture,
   customerWidth,
   guardCustomer,
@@ -254,7 +255,8 @@ try {
   if (String(e.message) !== 'STOP') {
     failure = String(e.stack ?? e).slice(0, 2000);
     if (!customer) process.stderr.write(`walk failure: ${failure}\n`);
-    await snap('failure state').catch(() => {});
+    if (customer) steps.push(customerFailure(e));
+    else await snap('failure state').catch(() => {});
     // Agents can't always download artifacts, so the browser's errors and
     // failed requests go to the job log too.
     if (!customer)
