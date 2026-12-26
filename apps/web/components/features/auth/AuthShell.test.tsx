@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dispatchOnboardingAuthCta } from '@/lib/auth/onboarding-auth-cta-bridge';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { setupAuth } from './email-code-send.fixture';
 
 // State and accessibility coverage for each AuthShell surface. The full
 // callback and analytics contract lives in tests/unit/auth/AuthShell.test.tsx.
@@ -77,6 +78,30 @@ describe('AuthShell states', () => {
     searchParamsState.value = '';
     signInSocialMock.mockResolvedValue(undefined);
     sendOtpMock.mockResolvedValue({ data: {} });
+  });
+
+  it('keeps consent on Save without a reserve heading', () => {
+    render(
+      <AuthShell
+        mode='sign-up'
+        compact
+        fallbackRedirectUrl='/start'
+        accessKind='waitlist'
+        claimHandle='noravale'
+        savePage={setupAuth({ step: 'save' })}
+      />
+    );
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByText(/By signing up, you agree to our/)).toBeVisible();
+    expect(screen.getAllByRole('link').map(a => a.textContent)).toEqual([
+      'Terms of Service',
+      'Privacy Policy',
+    ]);
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual([
+      'Continue with Google',
+      'Continue with Apple',
+      'Continue with email',
+    ]);
   });
 
   it('drops the entry handle and keeps the onboarding return on sign-in links', () => {

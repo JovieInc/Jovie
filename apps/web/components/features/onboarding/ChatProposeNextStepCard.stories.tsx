@@ -1,5 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { fn } from 'storybook/test';
+import { createSignedInApiMock } from '@/.storybook/signed-in-session';
+import { OnboardingClaimHandoffProvider } from '@/hooks/useOnboardingClaimHandoff';
 import { ChatProposeNextStepCard } from './ChatProposeNextStepCard';
+import { OnboardingStepFrame } from './OnboardingStepFrame';
+import { savePreview } from './onboardingChatHelpers';
 
 const meta = {
   title: 'Features/Onboarding/ChatProposeNextStepCard',
@@ -49,7 +54,7 @@ export const WaitlistReserveGate: Story = {
         score: 0.34,
       },
     },
-    claimHandle: 'daftpunk',
+    claimHandle: 'noravale',
   },
   parameters: {
     layout: 'fullscreen',
@@ -128,3 +133,45 @@ export const RtlWaitlist: Story = {
     ),
   ],
 };
+
+function saving(status: 'pending' | 'error' | 'retry-after-webhook'): Story {
+  return {
+    args: {
+      ...InstantAccess.args,
+      claimHandle: 'noravale',
+      savePage: {
+        editAddress: fn(),
+        flowId: status,
+        preview: savePreview('noravale', null, 'Nora Vale'),
+      },
+    },
+    parameters: { layout: 'fullscreen' },
+    beforeEach() {
+      const host = window as Window & {
+        __jovieApiMock?: ReturnType<typeof createSignedInApiMock>;
+      };
+      const previous = host.__jovieApiMock;
+      host.__jovieApiMock = createSignedInApiMock({
+        username: 'noravale',
+        name: 'Nora Vale',
+        email: 'nora@example.com',
+      });
+      return () => {
+        host.__jovieApiMock = previous;
+      };
+    },
+    decorators: [
+      Story => (
+        <OnboardingClaimHandoffProvider status={status}>
+          <OnboardingStepFrame>
+            <Story />
+          </OnboardingStepFrame>
+        </OnboardingClaimHandoffProvider>
+      ),
+    ],
+  };
+}
+
+export const LoadingClaim: Story = saving('pending');
+export const PartialAwaitingAccount: Story = saving('retry-after-webhook');
+export const OfflineClaimFailed: Story = saving('error');

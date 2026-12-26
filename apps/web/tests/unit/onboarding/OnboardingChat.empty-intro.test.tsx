@@ -266,7 +266,7 @@ describe('OnboardingChat empty intro', () => {
     expect(chatMocks.sendMessage).not.toHaveBeenCalled();
   });
 
-  it('opens each restored agent turn with one Jovie speaker row (Pen R6As7U)', () => {
+  it('opens each restored agent turn with one Jovie speaker row (Pen R6As7U)', async () => {
     render(
       <OnboardingChat
         conversationId='saved-conversation'
@@ -284,7 +284,7 @@ describe('OnboardingChat empty intro', () => {
     expect(screen.getByTestId('onboarding-chat')).toHaveClass(
       'system-b-onboarding-chat'
     );
-    const rows = screen.getAllByTestId('onboarding-speaker-row');
+    const rows = await screen.findAllByTestId('onboarding-speaker-row');
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('Jovie');
   });
@@ -305,7 +305,10 @@ describe('OnboardingChat empty intro', () => {
       />
     );
     await waitFor(() =>
-      expect(screen.getByText('Your artist is saved')).toBeTruthy()
+      expect(screen.getByText('Your artist is saved')).toHaveAttribute(
+        'data-source-count',
+        '1'
+      )
     );
     expect(chatMocks.options).toMatchObject({
       id: 'saved-conversation',

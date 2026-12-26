@@ -93,8 +93,10 @@ import {
   isNextStepPayload,
   isSocialLinkOutput,
   rollbackFailedUserTurn,
+  savePreview,
   THINKING_PLACEHOLDER_ID,
   type ToolPart,
+  terminalNextStep,
 } from './onboardingChatHelpers';
 import { OnboardingChatTransport } from './onboardingChatTransport';
 import {
@@ -677,11 +679,10 @@ export function OnboardingChat({
   const [selectedArtist, setSelectedArtist] =
     useState<OnboardingArtistSelection | null>(null);
   const chipTray = useChipTray();
-  const completedUserTurnsRef = useRef(
-    initialMessages.filter(message => message.role === 'user').length
-  );
+  const initialTurns = initialMessages.filter(m => m.role === 'user').length;
+  const completedUserTurnsRef = useRef(initialTurns);
   const hasTrackedChatStartedRef = useRef(false);
-  const hasTrackedChatCompletedRef = useRef(false);
+  const hasTrackedChatCompletedRef = useRef(initialTurns > 0);
   const lastAttemptedMessageRef = useRef<string | null>(null);
   const lastAttemptedMetadataRef = useRef<Record<string, unknown> | undefined>(
     undefined
@@ -794,8 +795,17 @@ export function OnboardingChat({
     onBackChange,
   });
   const liveTurns = dropSupersededArtistTurns(messages);
+  const terminal = terminalNextStep(liveTurns);
+  const [editing, setEditing] = useState<string | null>(null);
+  const decisionId = terminal ? String(terminal.id) : undefined;
+  const editAddress = useCallback(
+    () => setEditing(decisionId ?? null),
+    [decisionId]
+  );
+  const reviewing = editing === decisionId;
   const addressStep = useOnboardingAddressStep({
     messages: liveTurns,
+    reviewing: reviewing ? terminal?.payload.claimHandle : undefined,
     isBusy,
     musicStep,
     onBackChange,
@@ -969,16 +979,17 @@ export function OnboardingChat({
     [reconsiderArtist, submitText]
   );
 
-  const handleConfirmHandle = useCallback(
-    (handle: string) => {
-      const payload = {
-        onboardingEvent: ONBOARDING_WIDGET_EVENTS.HANDLE_CONFIRMED,
-        handle,
-      } as const;
-      submitText(widgetEventDisplayText(payload), payload);
-    },
-    [submitText]
-  );
+  const handleConfirmHandle = (handle: string) => {
+    if (reviewing && handle === terminal?.payload.claimHandle) {
+      setEditing(null);
+      return;
+    }
+    const payload = {
+      onboardingEvent: ONBOARDING_WIDGET_EVENTS.HANDLE_CONFIRMED,
+      handle,
+    } as const;
+    submitText(widgetEventDisplayText(payload), payload);
+  };
 
   const handleAttachAccount = useCallback(
     (url: string) => {
@@ -1387,6 +1398,24 @@ export function OnboardingChat({
           recovery={sendRecovery}
         />
       </section>
+    );
+  }
+
+  if (terminal?.payload.claimHandle) {
+    const username = terminal.payload.claimHandle;
+    const artist = profileBuilderState.artist;
+    return (
+      <ChatProposeNextStepCard
+        key={terminal.id}
+        payload={terminal.payload}
+        claimHandle={username}
+        savePage={{
+          flowId: terminal.flowId,
+          onBackChange,
+          editAddress,
+          preview: savePreview(username, artist, addressStep.scratchName),
+        }}
+      />
     );
   }
 

@@ -163,6 +163,42 @@ describe('OnboardingChat states', () => {
     });
   });
 
+  it('replaces a confirmed waitlist turn with Save, without a transcript or optional fields', async () => {
+    await import('./ChatProposeNextStepCard');
+    chat.messages = [
+      text('user', 'user', 'Nora Vale'),
+      {
+        id: 'terminal',
+        role: 'assistant',
+        parts: [
+          { type: 'text', text: 'Save your spot.' },
+          {
+            type: 'tool-proposeNextStep',
+            toolCallId: 'proposal',
+            state: 'output-available',
+            input: {},
+            output: {
+              action: 'propose_next_step',
+              claimHandle: 'noravale',
+              decision: { kind: 'waitlist', score: 1, rationale: 'request' },
+            },
+          },
+        ],
+      },
+    ];
+    const { container } = render(<OnboardingChat {...verified} />);
+    expect(
+      await screen.findByRole('heading', { name: 'Save your page' })
+    ).toBeVisible();
+    expect(container).not.toHaveTextContent(
+      /Save your spot|Instagram|TikTok|Audience|Reserve @/i
+    );
+    expect(screen.queryByTestId('onboarding-composer-dock')).toBeNull();
+    expect(
+      screen.queryByRole('region', { name: 'Onboarding Conversation' })
+    ).toBeNull();
+  });
+
   it('gives a proposed address its own page, not a chat card', async () => {
     chat.messages = [
       text('u1', 'user', 'Ivo Lindqvist'),

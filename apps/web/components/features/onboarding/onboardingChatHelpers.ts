@@ -16,7 +16,10 @@ import {
   type OnboardingWidgetEventType,
   parseWidgetEventFromMetadata,
 } from '@/lib/chat/onboarding-script/widget-events';
-import { readOnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
+import {
+  readOnboardingCatalogPreview,
+  toPreviewPublicReleases,
+} from '@/lib/onboarding/catalog-preview';
 import { readOnboardingProfileDraft } from '@/lib/onboarding/profile-draft';
 import { type CheckoutCardPayload } from './ChatProposeCheckoutCard';
 import { type NextStepCardPayload } from './ChatProposeNextStepCard';
@@ -103,16 +106,27 @@ export function isNextStepPayload(
 export function endsInTerminalNextStep(
   messages: readonly UIMessage[]
 ): boolean {
+  return terminalNextStep(messages) !== null;
+}
+
+export function terminalNextStep(messages: readonly UIMessage[]) {
   for (const message of messages.toReversed()) {
     for (const part of getToolParts(message).toReversed()) {
       if (getToolName(part) !== 'proposeNextStep') continue;
       if (part.state !== 'output-available') continue;
       if (!isNextStepPayload(part.output)) continue;
       const kind = part.output.decision?.kind;
-      return kind === 'waitlist' || kind === 'instant_access';
+      return kind === 'waitlist' || kind === 'instant_access'
+        ? {
+            id: message.id,
+            flowId:
+              messages.find(turn => turn.role === 'user')?.id ?? message.id,
+            payload: part.output,
+          }
+        : null;
     }
   }
-  return false;
+  return null;
 }
 
 export function isCheckoutPayload(
@@ -391,4 +405,24 @@ export function rollbackFailedUserTurn(
   }
 
   return messages;
+}
+
+export function savePreview(
+  username: string,
+  artist: OnboardingProfileArtist | null,
+  scratchName: string
+) {
+  return {
+    artist: {
+      id: artist?.id ?? username,
+      username,
+      displayName: artist?.name || scratchName || username,
+      avatarUrl: artist?.imageUrl ?? null,
+      bio: null,
+      isVerified: false,
+    },
+    releases: artist
+      ? toPreviewPublicReleases(artist.catalog, artist.name)
+      : [],
+  };
 }

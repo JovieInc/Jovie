@@ -66,7 +66,10 @@ function resolveLegalHref(value: string | undefined, fallback: string) {
   return value?.trim() ? value : fallback;
 }
 
+import type { SavePageAuth } from './save-page-auth';
+
 interface AuthShellProps {
+  readonly savePage?: SavePageAuth;
   /** Which auth flow to start. */
   readonly mode: AuthShellMode;
   /**
@@ -90,16 +93,9 @@ interface AuthShellProps {
    * does not mount a second values provider over an existing one.
    */
   readonly forceOppositeModeHardNavigation?: boolean;
-  /**
-   * Marks the intercepted modal surface. AuthShell always renders only the
-   * SSO start controls plus required sign-up legal terms; modal chrome lives
-   * in AuthModalShell.
-   */
+  /** Compact hosts own navigation and surrounding page chrome. */
   readonly compact?: boolean;
-  /**
-   * Legacy Clerk prebuilt component escape hatch. Kept so older callers remain
-   * source-compatible; the SSO-only shell no longer mounts form fields.
-   */
+  /** Kept for compatibility with callers migrated from Clerk. */
   readonly appearance?: Record<string, unknown>;
   /**
    * Email prefill for the email-code form (e.g. `?email=` deep links).
@@ -121,23 +117,6 @@ interface AuthShellProps {
   readonly marketingCapture?: boolean;
 }
 
-/**
- * Canonical auth surface for Jovie (Clerk → Better Auth migration, client-flip
- * commit ⑦).
- *
- * Renders SSO (Google + Apple via Better Auth) plus the email one-time-code
- * flow and Google One Tap. Email (`emailOtp`) auth is intentionally enabled
- * (founder decision, 2026-06 — supersedes the SSO-only contract from
- * JOV-2446/JOV-2778). Password auth remains intentionally unsupported: the
- * shell owns all visible auth controls and never mounts a password field.
- *
- * Plan design row 22: the skeleton/`clerk.loaded` ready gate is DELETED —
- * the form is live at first paint. `data-auth-shell-ready` is set to `'true'`
- * immediately so E2E/layout-guard selectors keep working (contract pinned,
- * same commit). One Tap is gated on `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and
- * suppressed while the OTP step is active or a provider is pending (audit
- * row 20).
- */
 const onboardingReturnParams = new URLSearchParams({
   redirect_url: APP_ROUTES.START,
 });
@@ -255,7 +234,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
 
       setPendingProvider(provider);
       setOauthError(null);
-      if (mode === 'sign-up') {
+      if (mode === 'sign-up' && (!props.savePage || props.savePage.start())) {
         trackFunnelStep({
           funnel: 'artist_signup',
           step: 'auth_start',
@@ -313,6 +292,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
       }
     },
     [
+      props.savePage,
       fallbackRedirectUrl,
       hasHydrated,
       mode,
@@ -327,52 +307,65 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
   useCompactOnboardingAuthOauthCta(compact, handleProviderSelect);
   useCompactOnboardingAuthNavCta(compact);
 
-  const hasNoEnabledProviders = enabledOAuthProviders.length === 0;
-
-  // If absolutely no OAuth providers are gated on, the email-code form is
-  // still a valid auth path, so we only render the unavailable card when
-  // zero providers AND no email form is possible. With zero providers we
-  // skip the OAuth grid and lead with the email form.
-  // Plan design row 21: the AuthUnavailableCard trigger is retired —
-  // there is no Clerk config to be missing. A generic "no providers"
-  // state still surfaces when the allowlist is empty.
-  if (hasNoEnabledProviders) {
+  const save = props.savePage;
+  if (save) {
+    const page = save.page;
     return (
       <div
-        data-auth-shell-mode={mode}
-        data-auth-shell-intent={intent}
-        data-auth-shell-compact={compact ? 'true' : undefined}
+        className='w-full'
+        data-auth-shell-compact='true'
         data-auth-shell-ready='true'
-        data-auth-shell-hydrated={hasHydrated ? 'true' : 'false'}
-        data-auth-shell-providers='0'
+        data-auth-shell-hydrated={hasHydrated}
         onTouchEndCapture={preserveAuthTouchOwnership}
-        className={cn(
-          'relative min-h-72',
-          compact && 'auth-shell-compact-enter'
-        )}
       >
-        <AuthOAuthStartSurface
-          mode={mode}
-          intent={intent}
-          claimHandle={claimHandle}
-          back={back}
-          offerSummary={offerSummary}
-          oppositeModeUrl={crossLinkUrl}
-          forceHardNavigation={forceOppositeModeHardNavigation}
-          providers={enabledOAuthProviders}
-          pendingProvider={pendingProvider}
-          interactive={hasHydrated}
-          errorMessage={oauthError}
-          onProviderSelect={handleProviderSelect}
-          redirectUrl={resolvedRedirect}
-          initialEmailAddress={props.initialValues?.emailAddress}
-          onOtpStepChange={handleOtpStepChange}
-          acceptChatCta={compact}
-          isPageSurface={!compact && !marketingCapture}
-        />
+        {page.step === 'save' ? (
+          <>
+            <div className='grid'>
+              {enabledOAuthProviders.map(provider => (
+                <AuthProviderButtonSlot
+                  key={provider}
+                  provider={provider}
+                  disabled={!hasHydrated || Boolean(pendingProvider)}
+                  pending={pendingProvider === provider}
+                  onClick={() => handleProviderSelect(provider)}
+                />
+              ))}
+              <AuthEmailMethodButton
+                disabled={!hasHydrated || Boolean(pendingProvider)}
+                onClick={save.openEmail}
+              />
+            </div>
+            {pendingProvider ? (
+              <p role='status' className='text-center text-secondary-token'>
+                Finishing with{' '}
+                {pendingProvider === 'google' ? 'Google' : 'Apple'}…
+              </p>
+            ) : null}
+            {oauthError ? (
+              <p role='alert' className='text-center text-secondary-token'>
+                {oauthError}
+              </p>
+            ) : null}
+            <AuthLegalText mode={mode} />
+          </>
+        ) : (
+          <EmailCodeAuthForm
+            key={page.step}
+            savePage={save}
+            mode={mode}
+            redirectUrl={resolvedRedirect}
+            initialEmailAddress={
+              page.step === 'code'
+                ? page.email
+                : props.initialValues?.emailAddress
+            }
+            onOtpStepChange={handleOtpStepChange}
+          />
+        )}
       </div>
     );
   }
+  const hasNoEnabledProviders = enabledOAuthProviders.length === 0;
 
   return (
     <div
@@ -382,6 +375,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
       data-auth-shell-compact={compact ? 'true' : undefined}
       data-auth-shell-ready='true'
       data-auth-shell-hydrated={hasHydrated ? 'true' : 'false'}
+      data-auth-shell-providers={hasNoEnabledProviders ? '0' : undefined}
       data-testid={marketingCapture ? 'marketing-section-capture' : undefined}
       data-marketing-variant={marketingCapture ? 'email-only' : undefined}
       data-marketing-owner={
@@ -394,17 +388,19 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
         compact ? 'auth-shell-compact-enter min-h-72' : 'min-h-96'
       )}
     >
-      <GoogleOneTap
-        mode={mode}
-        suppress={
-          suppressOneTap ||
-          !hasHydrated ||
-          pendingProvider !== null ||
-          otpStepActive
-        }
-        callbackURL={offerCallback ?? fallbackRedirectUrl}
-        inDialog={compact}
-      />
+      {!hasNoEnabledProviders && (
+        <GoogleOneTap
+          mode={mode}
+          suppress={
+            suppressOneTap ||
+            !hasHydrated ||
+            pendingProvider !== null ||
+            otpStepActive
+          }
+          callbackURL={offerCallback ?? fallbackRedirectUrl}
+          inDialog={compact}
+        />
+      )}
       <AuthOAuthStartSurface
         mode={mode}
         intent={intent}
