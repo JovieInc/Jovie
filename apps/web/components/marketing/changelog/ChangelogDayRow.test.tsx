@@ -139,6 +139,23 @@ describe('ChangelogDayRow', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('gives illustrated fixes a post and requests fallback art for a missing picture', () => {
+    const media = {
+      kind: 'image' as const,
+      src: '/fix.webp',
+      alt: 'Updated screen',
+    };
+    const [day] = groupCustomerChangelogByDay([
+      LEAD,
+      { ...fix(1), media },
+      fix(2),
+    ]);
+    const renderMedia = vi.fn(() => null);
+    render(<ChangelogDayRow day={day} renderMedia={renderMedia} />);
+    expect(renderMedia.mock.calls).toEqual([[null], [media]]);
+    expect(day.polish).toEqual([fix(2)]);
+  });
+
   it('draws approved media only through the renderer the feed passes in', () => {
     const media = { kind: 'image' as const, src: '/a.webp', alt: 'A' };
     const [day] = groupCustomerChangelogByDay([{ ...LEAD, media }]);

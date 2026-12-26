@@ -1,4 +1,4 @@
-/** Project button-contract ActionButton KEEP (28/44) into JovieActionButtonMetrics. */
+/** Project button-contract ActionButton geometry (32/44) into JovieActionButtonMetrics. */
 export const ACTION_BUTTON_START = '  // BEGIN GENERATED NATIVE ACTION BUTTON';
 export const ACTION_BUTTON_END = '  // END GENERATED NATIVE ACTION BUTTON';
 

@@ -31,6 +31,14 @@ for (const viewport of VIEWPORTS) {
     await waitForHydration(page);
 
     await expect(page.locator('h1, form').first()).toBeVisible();
+    // Nothing sends a release, show or merch message yet, so the page offers
+    // the list and no delivery promise.
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Join The List.' })
+    ).toBeVisible();
+    await expect(page.locator('main')).not.toContainText(
+      /the moment it launches|presale/i
+    );
     const overflow = await page.evaluate(
       () =>
         document.documentElement.scrollWidth -

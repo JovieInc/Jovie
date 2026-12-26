@@ -1,5 +1,5 @@
 import {
-  CalendarDays,
+  Calendar,
   House,
   type LucideIcon,
   Music2,
@@ -12,7 +12,7 @@ export const DESKTOP_PROFILE_DESTINATION_ICONS: Readonly<
 > = {
   profile: House,
   listen: Music2,
-  tour: CalendarDays,
+  tour: Calendar,
   about: UserRound,
 };
 

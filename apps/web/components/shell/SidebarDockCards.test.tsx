@@ -114,7 +114,9 @@ describe('SidebarDock cards on the sidebar surface', () => {
     expect(within(card).getByText('October 15, 2026')).toBeVisible();
     const image = card.querySelector('img');
     expect(image).toHaveAttribute('src', expect.stringContaining(src));
+    expect(image).toHaveClass('object-left');
     if (image) fireEvent.error(image);
+    expect(card.querySelector('img')).not.toHaveClass('object-left');
     expect(card.querySelector('img')).toHaveAttribute(
       'src',
       expect.stringContaining('/images/changelog/sidebar-announcement.webp')
