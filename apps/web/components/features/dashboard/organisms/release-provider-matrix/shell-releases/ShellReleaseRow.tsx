@@ -384,7 +384,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       className={cn(
         'group/row flex items-center gap-3 overflow-hidden rounded-none border-y-0',
         alignment.rowHeight,
-        'max-sm:h-(--phone-list-row-height)',
+        'max-sm:h-(--phone-list-row-height)!',
         alignment.cellPadding
       )}
     >
@@ -401,7 +401,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
             className={cn(
               typography.cellPrimary,
               SHELL_RELEASE_TITLE_SIZE_CLASS,
-              'truncate min-h-6 inline-flex min-w-0 leading-5 hover:no-underline'
+              'truncate min-h-6 inline-flex min-w-0 max-w-full leading-5 hover:no-underline'
             )}
           >
             <span className='min-w-0 truncate'>{release.title}</span>

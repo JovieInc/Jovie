@@ -202,6 +202,7 @@ describe('ShellReleaseRow title priority', () => {
     const line = screen.getByTestId('shell-release-subtitle').parentElement;
     expect(line).toHaveClass('overflow-clip');
     expect(line).toContainElement(screen.getByText(title));
+    expect(screen.getByText(title).parentElement).toHaveClass('max-w-full');
     expect(line).not.toContainElement(screen.getByText('Syncing…'));
   });
 
@@ -260,6 +261,7 @@ describe('ShellReleaseRow Pen geometry (40px rows, fixed art slot)', () => {
     // The canonical mode owns the 40px row. The art retains its 32px slot.
     expect(SHELL_RELEASE_ART_SLOT_PX).toBe(8 * 4);
     expect(row).toHaveClass('system-b-table-row-height');
+    expect(row).toHaveClass('max-sm:h-(--phone-list-row-height)!');
     expect(row).toHaveStyle('--table-row-height: 40px');
     expect(row.className).not.toMatch(/(^|\s)h-8(\s|$)/);
 
