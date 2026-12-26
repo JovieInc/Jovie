@@ -103,17 +103,17 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
   const approve = item.show ? 'Confirm' : 'Approve';
   const count = items.length > 1 ? `1 of ${items.length} · ` : '';
   const detail = retry ? 'Couldn’t save' : item.detail;
-  const action = (choice: Decision, label: string) => (
+  const action = (choice: Decision, actionName: string) => (
     <Button
       type='button'
       variant={choice === 'approve' ? 'primary' : 'ghost'}
       className={choice === 'approve' ? styles.yes : undefined}
       disabled={!!working}
       loading={working?.choice === choice}
-      aria-label={`${retry === choice ? 'Try again: ' : ''}${label} ${item.name}`}
+      aria-label={`${retry === choice ? 'Try again: ' : ''}${actionName} ${item.name}`}
       onClick={() => choose(choice)}
     >
-      {retry === choice ? 'Try again' : label}
+      {retry === choice ? 'Try again' : actionName}
     </Button>
   );
   return (
