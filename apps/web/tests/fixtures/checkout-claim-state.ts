@@ -8,7 +8,17 @@ import * as checkoutClaim from '@/lib/claim/checkout-claim-state.server';
 export function stubCheckoutClaimState(
   state: checkoutClaim.CheckoutClaimState = 'clear'
 ) {
+  vi.spyOn(sessions, 'withCheckoutLock').mockImplementation(
+    (_id, _options, run) => run()
+  );
+  vi.spyOn(sessions, 'listOpenCheckouts').mockResolvedValue([]);
+  vi.spyOn(contract, 'assertCheckoutPriceContract').mockResolvedValue(
+    undefined
+  );
   return vi
     .spyOn(checkoutClaim, 'readCheckoutClaimState')
     .mockResolvedValue(state);
 }
+
+import * as sessions from '@/lib/stripe/checkout-sessions';
+import * as contract from '@/lib/stripe/price-contract';

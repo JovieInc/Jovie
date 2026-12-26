@@ -1,11 +1,7 @@
-/**
- * Stripe Checkout Session API
- * Creates checkout sessions for subscription purchases
- */
-
 import { createHash } from 'node:crypto';
 import * as Sentry from '@sentry/nextjs';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { APP_ROUTES } from '@/constants/routes';
 import { agentCheckoutCorrelation } from '@/lib/acquisition/agent-checkout-correlation';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
@@ -28,6 +24,7 @@ import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { parseJsonBody } from '@/lib/http/parse-json';
+
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import {
@@ -36,6 +33,10 @@ import {
   REFERRAL_CODE_PATTERN,
 } from '@/lib/referrals/config';
 import { trackServerEvent } from '@/lib/server-analytics';
+import {
+  afterCheckout,
+  withCheckoutBudget,
+} from '@/lib/stripe/checkout-budget';
 import {
   CheckoutCorrelationValidationError,
   hasCheckoutCorrelation,
@@ -46,9 +47,15 @@ import { checkoutCorrelationIdempotencyPart } from '@/lib/stripe/checkout-correl
 import {
   checkExistingPlanSubscription,
   getCheckoutErrorResponse,
+  portalResponse,
 } from '@/lib/stripe/checkout-helpers';
 import { checkoutReturnOrigin } from '@/lib/stripe/checkout-return-origin';
-import { createCheckoutSession } from '@/lib/stripe/client';
+import {
+  listOpenCheckouts,
+  reconcileCheckouts,
+  withCheckoutLock,
+} from '@/lib/stripe/checkout-sessions';
+import { createCheckoutSession, stripe } from '@/lib/stripe/client';
 import {
   getActivePriceIds,
   getPriceMappingDetails,
@@ -56,6 +63,7 @@ import {
   isMaxPriceId,
 } from '@/lib/stripe/config';
 import { ensureStripeCustomer } from '@/lib/stripe/customer-sync';
+import { assertCheckoutPriceContract } from '@/lib/stripe/price-contract';
 import {
   isTransientStripeError,
   StripeRetryExhaustedError,
@@ -136,6 +144,13 @@ function jsonServiceUnavailable() {
 }
 
 async function handleCheckoutError(error: unknown): Promise<NextResponse> {
+  if (
+    error &&
+    typeof error === 'object' &&
+    'statusCode' in error &&
+    error.statusCode === 409
+  )
+    return jsonError('Checkout in progress', 409);
   const retryContext =
     error instanceof StripeRetryExhaustedError
       ? {
@@ -155,16 +170,7 @@ async function handleCheckoutError(error: unknown): Promise<NextResponse> {
     return jsonServiceUnavailable();
   }
 
-  // E2E dogfood observability (JOV-8805): the claim-checkout dogfood server
-  // has no Sentry DSN and the production logger is a no-op, so the real
-  // cause of a 500 was invisible to the journey. Under the test-mode flag,
-  // name the actual failing error in the body the spec already prints.
-  // This runs BEFORE the substring mapping below on purpose: the price-lock
-  // fail-closed errors contain "price" ("The locked price exceeds the
-  // requested offer", "Cannot preserve an unknown subscriber price") and
-  // used to be masked as 400 "Invalid pricing configuration", which hid the
-  // root cause of the 2026-11-17..19 dogfood red for two days. Prod is
-  // unchanged: E2E_TEST_MODE is never set outside the dogfood journey.
+  // JOV-8805: expose the cause to dogfood before price substring mapping.
   if (
     process.env.E2E_TEST_MODE === '1' &&
     error instanceof Error &&
@@ -191,13 +197,13 @@ async function handleCheckoutError(error: unknown): Promise<NextResponse> {
 }
 
 export async function POST(request: NextRequest) {
-  let affectedUserId: string | null = null;
-  try {
+  return withCheckoutBudget(async (options, identify) => {
     const { userId } = await getCachedAuth({ session: 'fresh' });
     if (!userId) return jsonError('Unauthorized', 401);
-    affectedUserId = userId;
+    identify(userId);
 
     const parsedBody = await parseJsonBody<{
+      attemptId?: unknown;
       humanConfirmed?: unknown;
       proofTermsShown?: unknown;
       priceId?: unknown;
@@ -221,6 +227,12 @@ export async function POST(request: NextRequest) {
     });
     if (!parsedBody.ok) return parsedBody.response;
 
+    const attempt = z
+      .string()
+      .uuid()
+      .optional()
+      .safeParse(parsedBody.data?.attemptId);
+    if (!attempt.success) return jsonError('Invalid checkout attempt', 400);
     const {
       priceId,
       referralCode: rawReferralCode,
@@ -298,17 +310,10 @@ export async function POST(request: NextRequest) {
     if (envelope?.agentIntent && resolvedPlan !== 'pro') {
       return jsonError('Invalid price for the selected offer', 400);
     }
-    logger.info('Creating checkout session for:', {
-      userId,
-      priceId: chargedPriceId,
-      plan: resolvedPlan,
-      description: priceDetails?.description,
-    });
-
     const customerId = await withStripeRetry(
       'ensureStripeCustomer',
       async () => {
-        const result = await ensureStripeCustomer();
+        const result = await ensureStripeCustomer(options);
         if (!result.success || !result.customerId) {
           throw new Error(result.error ?? 'Failed to create customer');
         }
@@ -317,43 +322,13 @@ export async function POST(request: NextRequest) {
     );
 
     const selectedPlan = resolvedPlan;
-    if (selectedPlan) {
-      const subscriptionCheck = await withStripeRetry(
-        'checkExistingPlanSubscription',
-        () => checkExistingPlanSubscription(customerId, selectedPlan)
-      );
-
-      if (subscriptionCheck.alreadySubscribed) {
-        return NextResponse.json(
-          {
-            sessionId: subscriptionCheck.portalSession.id,
-            url: subscriptionCheck.portalSession.url,
-            alreadySubscribed: true,
-            planChangeRequired: subscriptionCheck.planChangeRequired,
-          },
-          { headers: NO_STORE_HEADERS }
-        );
-      }
-    }
-
     const baseUrl = checkoutReturnOrigin(
       request.url,
       publicEnv.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
       env
     );
-    const claimDetour = await checkoutClaimDetour({
-      appUserId: userId,
-      termsShown: parsedBody.data.proofTermsShown === true,
-      youtubeThumbnails: checkoutSource === 'youtube_thumbnails',
-      returnTo: normalizeUpgradeReturnTo(rawReturnTo),
-    });
-    if (claimDetour) {
-      return NextResponse.json(
-        { url: `${baseUrl}${claimDetour}` },
-        { headers: NO_STORE_HEADERS }
-      );
-    }
-    const idempotencyBucket = Math.floor(Date.now() / (5 * 60 * 1000));
+    const idempotencyBucket =
+      attempt.data ?? Math.floor(Date.now() / (5 * 60 * 1000));
 
     // Self-serve claim (/claim/start) returns to the billing success state,
     // which confirms payment and entitlement, and to /claim on cancel.
@@ -417,66 +392,99 @@ export async function POST(request: NextRequest) {
       cancelUrl = `${baseUrl}/billing/cancel?attempt=${attempt}`;
     }
 
-    const session = await withStripeRetry('createCheckoutSession', () =>
-      createCheckoutSession({
-        customerId,
-        priceId: chargedPriceId,
-        plan: selectedPlan,
-        ...(lockedExpectation ? { lockedPrice: lockedExpectation } : {}),
+    return withCheckoutLock(customerId, options, async () => {
+      const checkSubscription = () =>
+        withStripeRetry('checkExistingPlanSubscription', () =>
+          checkExistingPlanSubscription(customerId, selectedPlan ?? '', options)
+        );
+      const priceCheck = withStripeRetry('checkoutPrice', () =>
+        assertCheckoutPriceContract(
+          chargedPriceId,
+          id => stripe.prices.retrieve(id, options()),
+          lockedExpectation
+        )
+      );
+      const [subscriptionCheck, claimDetour, open] = await Promise.all([
+        checkSubscription(),
+        checkoutClaimDetour({
+          appUserId: userId,
+          termsShown: parsedBody.data.proofTermsShown === true,
+          youtubeThumbnails: checkoutSource === 'youtube_thumbnails',
+          returnTo: normalizeUpgradeReturnTo(rawReturnTo),
+        }),
+        withStripeRetry('openCheckouts', () =>
+          listOpenCheckouts(customerId, userId, options)
+        ),
+        priceCheck,
+      ]);
+      if (subscriptionCheck.alreadySubscribed) {
+        return portalResponse(subscriptionCheck);
+      }
+      if (claimDetour) {
+        return NextResponse.json(
+          { url: `${baseUrl}${claimDetour}` },
+          { headers: NO_STORE_HEADERS }
+        );
+      }
+
+      let reusable;
+      try {
+        reusable = await reconcileCheckouts(
+          open,
+          { priceId: chargedPriceId, source: sourceKey, successUrl, cancelUrl },
+          options
+        );
+      } catch (error) {
+        // Payment may have completed after the two reads. Never create on
+        // ambiguous expiry, even if Stripe hasn't published the subscription yet.
+        const current = await checkSubscription();
+        if (current.alreadySubscribed) return portalResponse(current);
+        throw error;
+      }
+      options();
+      const session =
+        reusable ??
+        (await withStripeRetry('createCheckoutSession', () =>
+          createCheckoutSession({
+            options,
+            priceCheck,
+            sourceKey,
+            customerId,
+            priceId: chargedPriceId,
+            plan: selectedPlan,
+            ...(lockedExpectation ? { lockedPrice: lockedExpectation } : {}),
+            userId,
+            successUrl,
+            cancelUrl,
+            idempotencyKey,
+            referralCode,
+            ...(returnChatThreadId ? { returnChatThreadId } : {}),
+            ...(hasCheckoutCorrelation(correlation) ? { correlation } : {}),
+          })
+        ));
+
+      options();
+      afterCheckout(
         userId,
-        successUrl,
-        cancelUrl,
-        idempotencyKey,
-        referralCode,
-        ...(returnChatThreadId ? { returnChatThreadId } : {}),
-        ...(hasCheckoutCorrelation(correlation) ? { correlation } : {}),
-      })
-    );
-
-    logger.info('Checkout session created:', {
-      sessionId: session.id,
-      userId,
-      priceId: chargedPriceId,
-      customerId,
-      url: session.url,
+        () =>
+          trackServerEvent(
+            'checkout_initiated',
+            {
+              checkoutSessionId: session.id,
+              plan: selectedPlan,
+              source: checkoutSource ?? 'default',
+            },
+            undefined,
+            { eventIdentity: `checkout:${session.id}` }
+          ),
+        () => recordArtistOfferStage(correlation.acquisitionId, 'checkout')
+      );
+      return NextResponse.json(
+        { sessionId: session.id, url: session.url },
+        { headers: NO_STORE_HEADERS }
+      );
     });
-
-    // Durable funnel event: checkout start is revenue-critical and must not
-    // depend on client gtag delivery. Identity keyed to the Stripe session
-    // makes it idempotent across refreshes and retries. A sink failure is
-    // captured to Sentry inside trackServerEvent and never blocks checkout.
-    await trackServerEvent(
-      'checkout_initiated',
-      {
-        checkoutSessionId: session.id,
-        plan: selectedPlan,
-        source: checkoutSource ?? 'default',
-      },
-      undefined,
-      { eventIdentity: `checkout:${session.id}` }
-    );
-    await recordArtistOfferStage(correlation.acquisitionId, 'checkout');
-
-    return NextResponse.json(
-      { sessionId: session.id, url: session.url },
-      { headers: NO_STORE_HEADERS }
-    );
-  } catch (error) {
-    captureRevenueSpineFailure({
-      stage: 'checkout',
-      severity: 'blocked',
-      userId: affectedUserId,
-      error,
-    });
-    logger.error('Error creating checkout session:', error);
-    if (process.env.E2E_TEST_MODE === '1') {
-      // The standalone dogfood server has no Sentry DSN and logger is
-      // compiled out of the production build, so keep the thrown error on
-      // the step log for the claim-checkout journey (JOV-8805).
-      console.error('[claim-dogfood] checkout session creation failed:', error);
-    }
-    return handleCheckoutError(error);
-  }
+  }, handleCheckoutError);
 }
 
 // Only allow POST requests

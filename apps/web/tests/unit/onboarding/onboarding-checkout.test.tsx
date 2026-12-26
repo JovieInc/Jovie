@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { cloneElement, isValidElement, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -297,6 +303,11 @@ describe('OnboardingCheckoutClient', () => {
             returnTo: RETURN_TO,
             source: 'onboarding',
             showBillingReceipt: true,
+            attemptId: JSON.parse(
+              fetchMock.mock.calls.find(
+                ([path]) => path === '/api/stripe/checkout'
+              )?.[1].body
+            ).attemptId,
           }),
         })
       );
@@ -324,13 +335,38 @@ describe('OnboardingCheckoutClient', () => {
     await user.click(screen.getByRole('button', { name: 'Start for $12' }));
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Your card was declined.');
+    expect(alert).toHaveTextContent(
+      "Checkout didn't open. You haven't been charged. Try again."
+    );
     const cta = screen.getByRole('button', { name: 'Start for $12' });
     expect(cta).toBeEnabled();
     expect(
       cta.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(hrefState.current).toBe('http://localhost/onboarding/checkout');
+  });
+
+  it('ignores failed preparation and offers a real link until pagehide', async () => {
+    vi.useFakeTimers();
+    try {
+      const url = 'https://checkout.stripe.com/pay';
+      fetchMock.mockImplementation(async path => {
+        if (path.endsWith('/prepare')) throw new Error('network');
+        return Response.json({ url });
+      });
+      render(<OnboardingCheckoutClient {...defaultProps} />);
+      await act(() => vi.advanceTimersByTimeAsync(1200));
+      expect(screen.queryByRole('alert')).toBeNull();
+      fireEvent.click(screen.getByTestId('onboarding-checkout-start'));
+      await act(() => vi.advanceTimersByTimeAsync(8000));
+      expect(
+        screen.getByRole('link', { name: 'Continue to Stripe' })
+      ).toHaveAttribute('href', url);
+      fireEvent(window, new PageTransitionEvent('pagehide'));
+      expect(screen.queryByText('Continue to Stripe')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('marks the button busy while checkout opens', async () => {

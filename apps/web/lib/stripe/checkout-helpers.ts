@@ -4,8 +4,10 @@
  * Pure helper functions for Stripe checkout session creation.
  */
 
+import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { publicEnv } from '@/lib/env-public';
+import type { CheckoutOptions } from './checkout-sessions';
 import { createBillingPortalSession, stripe } from './client';
 import { PRICE_MAPPINGS } from './config';
 
@@ -53,17 +55,21 @@ type SubscriptionCheckResult =
  */
 export async function checkExistingPlanSubscription(
   customerId: string,
-  plan: string
+  plan: string,
+  options?: CheckoutOptions
 ): Promise<SubscriptionCheckResult> {
   const planPriceIds = Object.values(PRICE_MAPPINGS)
     .filter(mapping => mapping.plan === plan)
     .map(mapping => mapping.priceId);
 
-  const existingSubscriptions = await stripe.subscriptions.list({
+  const params = {
     customer: customerId,
     status: 'all',
     limit: 25,
-  });
+  } as const;
+  const existingSubscriptions = options
+    ? await stripe.subscriptions.list(params, options())
+    : await stripe.subscriptions.list(params);
 
   const activeSubscriptions = existingSubscriptions.data.filter(subscription =>
     ACTIVE_SUBSCRIPTION_STATUSES.has(subscription.status)
@@ -85,6 +91,7 @@ export async function checkExistingPlanSubscription(
   const portalSession = await createBillingPortalSession({
     customerId,
     returnUrl,
+    ...(options ? { options } : {}),
   });
 
   return {
@@ -130,4 +137,16 @@ export function getCheckoutErrorResponse(error: Error): {
     }
   }
   return null;
+}
+
+export function portalResponse(subscriptionCheck: AlreadySubscribedResult) {
+  return NextResponse.json(
+    {
+      sessionId: subscriptionCheck.portalSession.id,
+      url: subscriptionCheck.portalSession.url,
+      alreadySubscribed: true,
+      planChangeRequired: subscriptionCheck.planChangeRequired,
+    },
+    { headers: { 'Cache-Control': 'no-store' } }
+  );
 }

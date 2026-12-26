@@ -10,6 +10,7 @@
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { startCheckout } from '@/lib/billing/start-checkout';
 import { captureError } from '@/lib/error-tracking';
 import { fetchWithTimeout } from './fetch';
 import { queryKeys } from './keys';
@@ -49,17 +50,7 @@ export interface PortalResponse {
 async function createCheckoutSession(
   input: CheckoutInput
 ): Promise<CheckoutResponse> {
-  return fetchWithTimeout<CheckoutResponse>('/api/stripe/checkout', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      priceId: input.priceId,
-      source: input.source,
-      returnTo: input.returnTo,
-      proofTermsShown: input.proofTermsShown,
-      humanConfirmed: true,
-    }),
-  });
+  return startCheckout({ ...input, humanConfirmed: true });
 }
 
 /**
@@ -98,6 +89,7 @@ export function useCheckoutMutation() {
 
   return useMutation({
     mutationFn: createCheckoutSession,
+    retry: false,
 
     onSuccess: () => {
       // Invalidate billing queries so data refreshes when user returns from Stripe

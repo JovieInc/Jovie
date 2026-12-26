@@ -124,6 +124,13 @@ describe('CheckoutSessionExpiredHandler', () => {
   });
 
   describe('handle', () => {
+    it('skips sessions replaced by a later press', async () => {
+      const result = await handler.handle(
+        buildContext({ metadata: { jovie_replaced: '1' } })
+      );
+      expect(result.skipped).toBe(true);
+      expect(mockAttributeLeadCheckoutAbandonment).not.toHaveBeenCalled();
+    });
     it('records the abandonment with session identity and correlation', async () => {
       const context = buildContext({
         customer: 'cus_123',

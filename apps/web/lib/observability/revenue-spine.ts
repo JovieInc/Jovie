@@ -18,6 +18,12 @@ export const REVENUE_SPINE_STAGES = [
 export const REVENUE_SPINE_FAILURE_CODES = [
   'billing_unavailable',
   'claim_expired',
+  'client_bad_answer',
+  'client_network',
+  'client_recovered',
+  'client_server_error',
+  'client_slow_redirect',
+  'client_timeout',
   'concurrent_update',
   'configuration_missing',
   'dependency_unavailable',
