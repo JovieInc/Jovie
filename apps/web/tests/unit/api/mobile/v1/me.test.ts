@@ -188,6 +188,7 @@ describe('GET /api/mobile/v1/me', () => {
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(data).toEqual({
       state: 'ready',
+      profileId: 'profile_123',
       displayName: 'DJ Shadow',
       username: 'djshadow',
       publicProfileUrl: 'https://jov.ie/djshadow',
@@ -228,6 +229,7 @@ describe('GET /api/mobile/v1/me', () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
+    expect(data.profileId).toBe('profile_123');
     expect(data.chatEnabled).toBe(true);
   });
 

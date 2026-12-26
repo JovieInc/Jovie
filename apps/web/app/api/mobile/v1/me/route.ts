@@ -22,6 +22,7 @@ export interface MobileMeResponse {
   username: string | null;
   publicProfileUrl: string | null;
   qrPayload: string | null;
+  profileId?: string;
   avatarUrl: string | null;
   continueOnWebUrl: string;
   appleWalletProfilePassAvailable: boolean;
@@ -156,6 +157,7 @@ export async function GET(request: Request) {
     const chatEnabled = await isMobileChatEnabled(userId);
     const payload: MobileMeResponse = {
       state: 'ready',
+      profileId: profile.id,
       displayName: profile.displayName,
       username: profile.username,
       publicProfileUrl,

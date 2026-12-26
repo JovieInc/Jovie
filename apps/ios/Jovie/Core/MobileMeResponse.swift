@@ -184,6 +184,7 @@ struct MobileMeResponse: Codable, Equatable, Sendable {
   let username: String?
   let publicProfileURL: String?
   let qrPayload: String?
+  let profileID: String?
   let avatarURL: String?
   let appleWalletProfilePassAvailable: Bool
   let chatEnabled: Bool
@@ -200,6 +201,7 @@ struct MobileMeResponse: Codable, Equatable, Sendable {
     case username
     case publicProfileURL = "publicProfileUrl"
     case qrPayload
+    case profileID = "profileId"
     case avatarURL = "avatarUrl"
     case appleWalletProfilePassAvailable
     case chatEnabled
@@ -214,6 +216,7 @@ struct MobileMeResponse: Codable, Equatable, Sendable {
     username: String?,
     publicProfileURL: String?,
     qrPayload: String?,
+    profileID: String? = nil,
     avatarURL: String?,
     appleWalletProfilePassAvailable: Bool,
     chatEnabled: Bool,
@@ -226,6 +229,7 @@ struct MobileMeResponse: Codable, Equatable, Sendable {
     self.username = username
     self.publicProfileURL = publicProfileURL
     self.qrPayload = qrPayload
+    self.profileID = profileID
     self.avatarURL = avatarURL
     self.appleWalletProfilePassAvailable = appleWalletProfilePassAvailable
     self.chatEnabled = chatEnabled
@@ -241,6 +245,7 @@ struct MobileMeResponse: Codable, Equatable, Sendable {
     username = try container.decodeIfPresent(String.self, forKey: .username)
     publicProfileURL = try container.decodeIfPresent(String.self, forKey: .publicProfileURL)
     qrPayload = try container.decodeIfPresent(String.self, forKey: .qrPayload)
+    profileID = try container.decodeIfPresent(String.self, forKey: .profileID)
     avatarURL = try container.decodeIfPresent(String.self, forKey: .avatarURL)
     appleWalletProfilePassAvailable = try container.decode(
       Bool.self,

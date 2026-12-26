@@ -130,6 +130,7 @@
 		A0J0V26350000000000000004 /* MobileAuthFinalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V26350000000000000003 /* MobileAuthFinalizationTests.swift */; };
 		A13F86A7D4F0C7F83D2BB000 /* ScreenBrightnessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FA81B967152B211E5988375 /* ScreenBrightnessManager.swift */; };
 		ADC14533827EFD888D1ED50F /* QRCodeRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000F426E1AB94DD5401C3341 /* QRCodeRenderer.swift */; };
+		B17AA21A1BF1898BCE982301 /* LightAvatarRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17AA21A1BF1898BCE982302 /* LightAvatarRenderer.swift */; };
 		34CEFE25DDE14C4BAB93D871 /* PRVisualUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */; };
 		A17949000000000000000003 /* LoginUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17949000000000000000004 /* LoginUITests.swift */; };
 		B0B0995CD42EDBEAFBAABE04 /* JovieUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 611EE527D20DC6F6872CBF33 /* JovieUITests.swift */; };
@@ -137,6 +138,7 @@
 		A0C053710000000000000002 /* LibraryAccessibilityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */; };
 		A0C045720000000000000002 /* DogfoodExplorationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C045720000000000000001 /* DogfoodExplorationUITests.swift */; };
 		BD6A822847064E6F3E3E5228 /* QRCodeRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 448ADF9C21BB11784C6AD119 /* QRCodeRendererTests.swift */; };
+		B17AA21A1BF1898BCE982303 /* LightAvatarRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17AA21A1BF1898BCE982304 /* LightAvatarRendererTests.swift */; };
 		BE57F23AE56E75A83692D03D /* VenueModeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DEB4AD6A6B0BBDE4A347E2D /* VenueModeView.swift */; };
 		C2C8C16A08954501FB61E562 /* APIClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C8753F36E077F69D925EE26 /* APIClientTests.swift */; };
 		CE7C4C47EFA23AFA2B205BE4 /* MobileMeResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B83A77F0A36DF3E6D5C77C2F /* MobileMeResponseTests.swift */; };
@@ -215,6 +217,7 @@
 		8D41888B84774A5F8C4B7603 /* LibraryFeedTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryFeedTests.swift; sourceTree = "<group>"; };
 		A0J0V58710000000000000001 /* PublicProfileBrowserMediaPolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PublicProfileBrowserMediaPolicyTests.swift; sourceTree = "<group>"; };
 		000F426E1AB94DD5401C3341 /* QRCodeRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QRCodeRenderer.swift; sourceTree = "<group>"; };
+		B17AA21A1BF1898BCE982302 /* LightAvatarRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LightAvatarRenderer.swift; sourceTree = "<group>"; };
 		00BCF42EFB99B5DAB4E0F400 /* JovieApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JovieApp.swift; sourceTree = "<group>"; };
 		0A40F1B3BFCC6AD8FF8EAF93 /* JovieAppIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JovieAppIntents.swift; sourceTree = "<group>"; };
 		A0J0V11070000000000000001 /* ConversationUserActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConversationUserActivity.swift; sourceTree = "<group>"; };
@@ -229,6 +232,7 @@
 		3EC2367922F1F00AB0AF1164 /* MobileMeResponse.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MobileMeResponse.swift; sourceTree = "<group>"; };
 		3FA81B967152B211E5988375 /* ScreenBrightnessManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenBrightnessManager.swift; sourceTree = "<group>"; };
 		448ADF9C21BB11784C6AD119 /* QRCodeRendererTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QRCodeRendererTests.swift; sourceTree = "<group>"; };
+		B17AA21A1BF1898BCE982304 /* LightAvatarRendererTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LightAvatarRendererTests.swift; sourceTree = "<group>"; };
 		44B3D151E21A49C2876932A8 /* NativeSessionTokenStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeSessionTokenStore.swift; sourceTree = "<group>"; };
 		47976CA8BC5B309FDB2B6215 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4C2C97BF3A0B42C58A62529F /* AppShellView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppShellView.swift; sourceTree = "<group>"; };
@@ -530,6 +534,7 @@
 				A0GH10380000000000000001 /* VoiceCaptureServiceTests.swift */,
 				A0F507500000000000000013 /* TeleprompterCaptureFileIOTests.swift */,
 				448ADF9C21BB11784C6AD119 /* QRCodeRendererTests.swift */,
+				B17AA21A1BF1898BCE982304 /* LightAvatarRendererTests.swift */,
 				178C37B20F46EAF919EB2031 /* ScreenBrightnessManagerTests.swift */,
 				A0J0V26350000000000000003 /* MobileAuthFinalizationTests.swift */,
 				A0A344000000000000000003 /* AppShellIntentNavigationTests.swift */,
@@ -681,6 +686,7 @@
 				FE4CE0000000000000000002 /* APIClientSessionFence.swift */,
 				A0J0V26350000000000000001 /* MobileAuthFinalization.swift */,
 				000F426E1AB94DD5401C3341 /* QRCodeRenderer.swift */,
+				B17AA21A1BF1898BCE982302 /* LightAvatarRenderer.swift */,
 				3FA81B967152B211E5988375 /* ScreenBrightnessManager.swift */,
 			);
 			name = Core;
@@ -964,6 +970,7 @@
 				A0GH10380000000000000002 /* VoiceCaptureServiceTests.swift in Sources */,
 				A0F507500000000000000014 /* TeleprompterCaptureFileIOTests.swift in Sources */,
 				BD6A822847064E6F3E3E5228 /* QRCodeRendererTests.swift in Sources */,
+				B17AA21A1BF1898BCE982303 /* LightAvatarRendererTests.swift in Sources */,
 				DA762182661489283A851F6B /* ScreenBrightnessManagerTests.swift in Sources */,
 				A0J0V26350000000000000004 /* MobileAuthFinalizationTests.swift in Sources */,
 				A0B10F000000000000000020 /* AuthScreenStyleGuardTests.swift in Sources */,
@@ -1054,6 +1061,7 @@
 				FE4CE0000000000000000001 /* APIClientSessionFence.swift in Sources */,
 				A0J0V26350000000000000002 /* MobileAuthFinalization.swift in Sources */,
 				ADC14533827EFD888D1ED50F /* QRCodeRenderer.swift in Sources */,
+				B17AA21A1BF1898BCE982301 /* LightAvatarRenderer.swift in Sources */,
 				A13F86A7D4F0C7F83D2BB000 /* ScreenBrightnessManager.swift in Sources */,
 				6E62396A29D88F275920CA48 /* JovieTheme.swift in Sources */,
 				A0A344000000000000000002 /* AppShellIntentNavigation.swift in Sources */,

@@ -3,19 +3,59 @@ import SwiftUI
 import UIKit
 
 struct DashboardAvatarView: View {
-  let name: String
-  let avatarURL: URL?
+  let profile: AppShellProfile
 
   var body: some View {
-    CachedRemoteImageView(imageURL: avatarURL, size: 28) {
-      ZStack {
-        Circle().fill(JovieColor.surface1)
-        Text(String(name.prefix(1)).uppercased())
-          .font(JovieFont.body(size: 13, weight: .semibold))
-          .foregroundStyle(JovieColor.textPrimary)
+    CachedRemoteImageView(imageURL: profile.avatarURL, size: 28) {
+      if let id = profile.profileID, !id.isEmpty {
+        let renderer = LightAvatarRenderer(id: id, underInitials: profile.avatarInitials != nil)
+        LightAvatarView(renderer: renderer, initials: profile.avatarInitials)
+          .id(renderer)
+      } else {
+        ZStack {
+          Circle().fill(JovieColor.surface1)
+          Text(String(profile.displayName.prefix(1)).uppercased())
+            .font(JovieFont.body(size: 13, weight: .semibold))
+            .foregroundStyle(JovieColor.textPrimary)
+        }
       }
     }
+    .id(profile.avatarURL)
     .overlay(Circle().stroke(JovieColor.borderDefault, lineWidth: 1))
+  }
+}
+
+private struct LightAvatarView: View {
+  let renderer: LightAvatarRenderer
+  let initials: String?
+  @State private var image: UIImage?
+
+  init(renderer: LightAvatarRenderer, initials: String?) {
+    self.renderer = renderer
+    self.initials = initials
+    _image = State(initialValue: renderer.cachedImage())
+  }
+
+  var body: some View {
+    ZStack {
+      if let image {
+        Image(uiImage: image).resizable()
+      } else {
+        Color(uiColor: renderer.darkColor)
+      }
+      if let initials {
+        Text(initials)
+          .font(JovieFont.body(size: 11, weight: .semibold))
+          .foregroundStyle(.white)
+          .lineLimit(1)
+          .minimumScaleFactor(0.7)
+      }
+    }
+    .task {
+      guard image == nil else { return }
+      let rendered = await renderer.imageAsync()
+      if !Task.isCancelled { image = rendered }
+    }
   }
 }
 

@@ -103,12 +103,16 @@ struct AppShellProfile: Equatable {
   let publicProfileURL: String?
   let qrPayload: String?
   let avatarURL: URL?
+  let profileID: String?
+  let avatarInitials: String?
 
   init(response: MobileMeResponse?) {
     displayName = response?.displayName ?? response?.username ?? "Jovie"
     username = response?.username
     publicProfileURL = response?.publicProfileURL
     qrPayload = response?.qrPayload
+    profileID = response?.profileID?.trimmingCharacters(in: .whitespacesAndNewlines)
+    avatarInitials = LightAvatarRenderer.initials(for: response?.displayName)
     avatarURL = response?.avatarURL.flatMap(URL.init(string:))
   }
 
@@ -1172,10 +1176,7 @@ struct AppShellView<
   private var shellToolbar: some View {
     HStack(alignment: .center, spacing: JovieSpacing.medium) {
       Button(action: openDrawer) {
-        DashboardAvatarView(
-          name: profile.displayName,
-          avatarURL: profile.avatarURL
-        )
+        DashboardAvatarView(profile: profile)
         .frame(width: 32, height: 32)
       }
       .buttonStyle(.plain)
