@@ -201,7 +201,7 @@ describe('TourDatesEmptyState', () => {
         <TourDatesEmptyState profileId='profile-1' hasApiKey={false} />
       </div>
     );
-    expect(screen.getByText('Set Up Bandsintown Integration')).toBeVisible();
+    expect(screen.getByText('Set up tour dates')).toBeVisible();
     await expectNoA11yViolations(container);
   });
 });

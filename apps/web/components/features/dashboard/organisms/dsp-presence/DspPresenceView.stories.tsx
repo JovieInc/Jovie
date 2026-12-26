@@ -127,7 +127,7 @@ export const EmptyPresence: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      await canvas.findByText('No DSP Profiles Found')
+      await canvas.findByText('No DSP profiles found')
     ).toBeVisible();
   },
 };

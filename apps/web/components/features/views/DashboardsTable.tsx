@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { UnifiedTable } from '@/components/organisms/table';
 import type { ColumnDef } from '@/lib/tanstack-table';
 
@@ -58,10 +59,10 @@ export function DashboardsTable({
 
   if (data.length === 0) {
     return (
-      <p className='px-4 py-8 text-sm text-secondary-token'>
-        No dashboards yet. Open a view an agent shares with you and save it
-        here.
-      </p>
+      <EmptyState
+        heading='No dashboards yet'
+        description='Save a view an agent shares with you to see it here.'
+      />
     );
   }
 

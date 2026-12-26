@@ -379,7 +379,7 @@ export function TourDatesTable({
         <TableEmptyState
           testId='tour-dates-table-empty'
           icon={<Icon name='Calendar' className='size-5' aria-hidden='true' />}
-          heading='No Tour Dates'
+          heading='No tour dates'
           description='Add your first tour date to get started.'
         />
       }

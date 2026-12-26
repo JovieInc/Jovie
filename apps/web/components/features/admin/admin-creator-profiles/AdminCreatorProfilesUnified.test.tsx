@@ -110,6 +110,17 @@ describe('creator query isolation', () => {
 });
 
 describe('creator people rows', () => {
+  it('names the shared state when there are no creators', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(view(client, '', []));
+    expect(
+      await screen.findByRole('status', { name: 'No creator profiles found' })
+    ).toHaveAttribute('data-content-state', 'empty');
+    client.clear();
+  });
+
   it('renders creators on the 40px compact one-line people row', async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },

@@ -373,7 +373,7 @@ export function EarningsTab() {
               <TableEmptyState
                 testId='tippers-empty'
                 icon={<Users className='h-5 w-5' />}
-                heading='No Tips Yet'
+                heading='No tips yet'
                 description='Fans who tip you through your profile show up here.'
               />
             ) : (

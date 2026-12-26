@@ -43,35 +43,8 @@ const EMPTY_STATE_TAGS = new Set(['EmptyState', 'TableEmptyState']);
 const SKIP_FILE = /\.(test|spec|stories)\.tsx$/;
 
 const KNOWN = new Set([
-  "components/features/dashboard/audience/AudienceOverview.tsx#Get Your First Fan's Name",
-  'app/app/(shell)/dashboard/releases/[releaseId]/downloads/PromoDownloadsTable.tsx#No Downloads Yet',
-  'app/app/(shell)/library/LibrarySurface.tsx#No Work Yet',
-  'app/app/(shell)/library/LibrarySurface.tsx#No Work Matches',
-  'app/app/(shell)/links/LinksPageClient.tsx#No Links Yet',
-  'app/app/(shell)/profiles/ProfilesWorkspace.tsx#No Identity Selected',
-  'app/app/(shell)/profiles/ProfilesWorkspace.tsx#No Profiles Yet',
-  'components/features/admin/ActivityTableUnified.tsx#No Recent Activity',
-  'components/features/admin/agent-os/AgentOsRunsPanel.tsx#No AgentOS runs',
-  'components/features/admin/hud/FounderFunnelDrilldown.tsx#No Records In This Stage',
-  'components/features/dashboard/organisms/EarningsTab.tsx#No Tips Yet',
-  'components/features/dashboard/organisms/contacts-table/ContactsTable.tsx#No Contacts Yet',
-  'components/features/dashboard/organisms/dsp-presence/DspPresenceView.tsx#No DSP Profiles Found',
-  'components/features/dashboard/organisms/jovie-work-feed/JovieWorkFeed.tsx#Nothing Shipped In This Window',
-  'components/features/dashboard/organisms/release-provider-matrix/ReleaseTable.tsx#No Releases Found',
-  'components/features/dashboard/organisms/release-provider-matrix/ReleaseTableWithTracks.tsx#No Releases Found',
-  'components/features/dashboard/organisms/release-provider-matrix/ReleasesEmptyState.tsx#Finding Your Music',
-  'components/features/dashboard/organisms/release-provider-matrix/ReleasesEmptyState.tsx#Some Music Found',
-  'components/features/dashboard/organisms/tour-dates/TourDatesEmptyState.tsx#Set Up Bandsintown Integration',
-  'components/features/dashboard/organisms/tour-dates/TourDatesEmptyState.tsx#Connect Your Tour Dates',
-  'components/features/dashboard/organisms/tour-dates/TourDatesTable.tsx#No Tour Dates',
-  'components/features/dashboard/release-tasks/ReleaseTaskEmptyState.tsx#Your Release Playbook',
-  'components/features/dashboard/tasks/TasksPageClient.tsx#No Task Selected',
   'components/features/dashboard/tasks/TasksPageClient.tsx#Nothing Needs You Right Now',
   "components/features/dashboard/tasks/TasksPageClient.tsx#Couldn't Load Tasks",
-  'components/features/dashboard/youtube/YouTubeChannelPilotPanel.tsx#Founder Authorization Required',
-  'components/features/dashboard/youtube/YouTubeChannelPilotPanel.tsx#Authorized Channel Is Waiting for Its First Sync',
-  'components/features/onboarding/OnboardingProfileRail.tsx#Your Work Goes Here',
-  'components/features/opportunity-inbox/OpportunityInboxEmptyState.tsx#Your Inbox Is Clear',
 ]);
 
 function listTsx(dir: string): string[] {

@@ -1,5 +1,6 @@
 import { Button } from '@jovie/ui';
 import { FileText, Pin } from 'lucide-react';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
 
@@ -17,10 +18,10 @@ export function CreatorDocumentList({
   return (
     <div className='space-y-0.5 px-2 pb-2'>
       {documents.length === 0 && !loadFailed ? (
-        <div className='flex flex-col items-center gap-2 py-12 text-center text-secondary-token'>
-          <FileText className='h-5 w-5' aria-hidden='true' />
-          <p className='text-sm'>No ideas yet. Save the first one.</p>
-        </div>
+        <EmptyState
+          heading='No ideas yet'
+          description='Save your first idea to see it here.'
+        />
       ) : (
         [...documents]
           .sort(

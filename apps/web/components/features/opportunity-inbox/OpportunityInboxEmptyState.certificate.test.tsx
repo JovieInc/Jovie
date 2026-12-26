@@ -9,7 +9,7 @@ describe('OpportunityInboxEmptyState certificate', () => {
   it('shows the cleared inbox with one chat action', async () => {
     const { container } = render(<OpportunityInboxEmptyState />);
 
-    expect(screen.getByText('Your Inbox Is Clear')).toBeVisible();
+    expect(screen.getByText('Your inbox is clear')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(
       'href',
       APP_ROUTES.CHAT

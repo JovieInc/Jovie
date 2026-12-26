@@ -69,7 +69,7 @@ function JovieWorkEmptyState({
   return (
     <div className={isRefreshing ? 'opacity-70 transition-opacity' : undefined}>
       <EmptyState
-        heading='Nothing Shipped In This Window'
+        heading='Nothing shipped in this window'
         description='Release autopilot, fan notifications, and agent runs show up here when Jovie finishes them.'
         className='min-h-45 py-8'
         testId='jovie-work-empty-state'

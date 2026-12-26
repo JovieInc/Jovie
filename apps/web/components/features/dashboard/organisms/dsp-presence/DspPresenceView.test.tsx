@@ -158,7 +158,7 @@ describe('DspPresenceView', () => {
       suggestedCount: 0,
     });
 
-    expect(screen.getByText('No DSP Profiles Found')).toBeInTheDocument();
+    expect(screen.getByText('No DSP profiles found')).toBeInTheDocument();
     await expectNoA11yViolations(container);
     const addButtons = screen.getAllByRole('button', { name: /add platform/i });
     await user.click(addButtons[addButtons.length - 1]);

@@ -1,12 +1,13 @@
 'use client';
+import { Button } from '@jovie/ui';
 import { lazy, Suspense } from 'react';
-import { Icon } from '@/components/atoms/Icon';
-import { DrawerButton, DrawerSurfaceCard } from '@/components/molecules/drawer';
+import { EmptyState } from '@/components/molecules/EmptyState';
+import { ReleaseCovers } from '@/components/molecules/ReleaseCovers';
 import { DialogLoadingSkeleton } from '@/components/organisms/DialogLoadingSkeleton';
 import { PageShell } from '@/components/organisms/PageShell';
+import { RELEASE_IMPORT } from '@/lib/creator/segment-registry';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import type { ReleaseContext } from '@/lib/release-tasks/applicability';
-import { cn } from '@/lib/utils';
 
 // Lazy load AddReleaseSidebar
 
@@ -179,54 +180,34 @@ export function ConnectedReleaseEmptyState({
       className='mt-2.5'
       data-testid='release-table-shell'
     >
-      <DrawerSurfaceCard
-        variant='card'
-        className='flex min-h-53 flex-col items-center justify-center px-5 py-9 text-center'
+      <EmptyState
+        heading={RELEASE_IMPORT.text}
+        icon={<ReleaseCovers />}
+        description={description}
         testId='releases-empty-state-connected'
-      >
-        <div className='mb-2.5 flex h-9 w-9 items-center justify-center rounded-lg border border-subtle bg-surface-1'>
-          <Icon
-            name='Layers'
-            className='size-4 text-tertiary-token'
-            aria-hidden='true'
-          />
-        </div>
-        <h3 className='text-app font-caption text-primary-token'>
-          No Releases Yet
-        </h3>
-        <p className='mt-0.5 max-w-sm text-xs leading-[17px] text-secondary-token'>
-          {description}
-        </p>
-        <div className='mt-3 flex flex-wrap items-center justify-center gap-2.5'>
-          <DrawerButton
-            tone='primary'
-            disabled={isSyncing}
-            onClick={onSync}
-            className='h-7 rounded-lg px-2.5 text-2xs inline-flex items-center gap-2'
-            data-testid='sync-spotify-empty-state'
-          >
-            <Icon
-              name={isSyncing ? 'Loader2' : 'RefreshCw'}
-              className={cn(
-                'size-4',
-                isSyncing && 'animate-spin motion-reduce:animate-none'
-              )}
-              aria-hidden='true'
-            />
-            {isSyncing ? 'Syncing...' : 'Sync from Spotify'}
-          </DrawerButton>
-          {canCreateManualReleases ? (
-            <DrawerButton
-              onClick={onCreateManual}
-              className='h-7 rounded-lg px-2.5 text-2xs inline-flex items-center gap-2'
-              data-testid='create-release-empty-state'
+        actionSlot={
+          <>
+            <Button
+              size='sm'
+              disabled={isSyncing}
+              onClick={onSync}
+              data-testid='sync-spotify-empty-state'
             >
-              <Icon name='Plus' className='size-4' aria-hidden='true' />
-              Create Release
-            </DrawerButton>
-          ) : null}
-        </div>
-      </DrawerSurfaceCard>
+              {isSyncing ? 'Syncing...' : RELEASE_IMPORT.action}
+            </Button>
+            {canCreateManualReleases && (
+              <Button
+                size='sm'
+                variant='ghost'
+                onClick={onCreateManual}
+                data-testid='create-release-empty-state'
+              >
+                Create Release
+              </Button>
+            )}
+          </>
+        }
+      />
     </PageShell>
   );
 }

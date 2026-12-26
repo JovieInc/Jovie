@@ -95,11 +95,7 @@ describe('DashboardActivityFeed', () => {
     const { container } = render(
       <DashboardActivityFeed profileId='profile-1' />
     );
-    expect(
-      screen.getByText(
-        'No recent activity. Share your profile to see engagement here.'
-      )
-    ).toBeInTheDocument();
+    expect(screen.getByText('No recent activity')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 

@@ -66,7 +66,7 @@ describe('FounderFunnelDrilldown certificate', () => {
         result={{ ...result, timeRange: 'all', total: 0, rows: [] }}
       />
     );
-    expect(screen.getByText('No Records In This Stage')).toBeInTheDocument();
+    expect(screen.getByText('No records in this stage')).toBeInTheDocument();
     expect(
       screen.getByText('Created an account — all time cohort.')
     ).toBeInTheDocument();

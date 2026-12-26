@@ -102,7 +102,7 @@ describe('ReleaseProviderMatrixNotices certificate', () => {
       );
 
       expect(
-        screen.getByRole('heading', { name: 'No Releases Yet' })
+        screen.getByRole('heading', { name: 'Bring in your releases' })
       ).toBeInTheDocument();
       expect(
         screen.getByText(
@@ -111,9 +111,7 @@ describe('ReleaseProviderMatrixNotices certificate', () => {
       ).toBeInTheDocument();
       await expectNoA11yViolations(container);
 
-      await user.click(
-        screen.getByRole('button', { name: 'Sync from Spotify' })
-      );
+      await user.click(screen.getByRole('button', { name: 'Find My Music' }));
       expect(onSync).toHaveBeenCalledTimes(1);
       await user.click(screen.getByRole('button', { name: 'Create Release' }));
       expect(onCreateManual).toHaveBeenCalledTimes(1);

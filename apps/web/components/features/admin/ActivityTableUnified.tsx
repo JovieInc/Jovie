@@ -167,7 +167,7 @@ export function ActivityTableUnified({
           isLoading={false}
           emptyState={
             <TableEmptyState
-              heading='No Recent Activity'
+              heading='No recent activity'
               description='Activity from the last 7 days will appear here.'
               testId='admin-activity-empty-state'
             />

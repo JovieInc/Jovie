@@ -192,7 +192,7 @@ describe('DemoAudienceWorkspace certificate', () => {
         expect(screen.getByTestId('contacts-toolbar-count')).toHaveTextContent(
           'Loading contacts'
         );
-        expect(screen.queryByText('No Contacts Yet')).not.toBeInTheDocument();
+        expect(screen.queryByText('No contacts yet')).not.toBeInTheDocument();
       }
     }
   );

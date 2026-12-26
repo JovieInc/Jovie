@@ -93,9 +93,7 @@ describe('CreatorProfile certificate', () => {
       <CreatorProfile username='sample-artist' />
     );
     expect(
-      screen.getByText(
-        'Failed to load creator profile. Please try again later.'
-      )
+      screen.getByText('Failed to load creator profile.')
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
 

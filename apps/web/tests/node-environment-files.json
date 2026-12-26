@@ -1577,6 +1577,7 @@
   "tests/unit/design-system/settings-sidebar-search-contract.test.ts",
   "tests/unit/design-system/shadcn-no-restyle-baseline.test.ts",
   "tests/unit/design-system/shared-overlay-viewport-tailwind-emission.test.ts",
+  "tests/unit/design-system/shared-screen-states.test.ts",
   "tests/unit/design-system/shrink-only-count-ratchet.test.ts",
   "tests/unit/design-system/sidebar-nav-row-ratchet.test.ts",
   "tests/unit/design-system/sidebar-optical-alignment-ratchet.test.ts",

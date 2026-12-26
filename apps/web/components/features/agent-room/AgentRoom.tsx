@@ -6,6 +6,7 @@ import { UserAvatar } from '@jovie/ui';
 import type { ReactNode } from 'react';
 import { HudStatusPill } from '@/app/app/(shell)/admin/ops/HudStatusPill';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { AgentRoster } from './AgentRoster';
 
 /**
@@ -160,13 +161,10 @@ export function AgentRoom({
           </p>
         ) : null}
         {view.events.length === 0 && !unavailableReason ? (
-          <p
-            className='shrink-0 px-3 py-6 text-app text-secondary-token'
-            role='status'
-          >
-            No fleet messages yet. Agents appear here when they post in a fleet
-            Linear thread and name who the message is from and to.
-          </p>
+          <EmptyState
+            heading='No fleet messages yet'
+            description='Messages appear when agents name the sender and recipient in a fleet Linear thread.'
+          />
         ) : (
           <ol
             className='min-h-0 flex-1 divide-y divide-subtle overflow-y-auto py-1'

@@ -12,7 +12,7 @@ describe('ActivityTableUnified', () => {
     render(<ActivityTableUnified items={[]} />);
 
     expect(screen.getByTestId('admin-activity-empty-state')).toHaveTextContent(
-      'No Recent Activity'
+      'No recent activity'
     );
     expect(
       screen.getByText('Activity from the last 7 days will appear here.')

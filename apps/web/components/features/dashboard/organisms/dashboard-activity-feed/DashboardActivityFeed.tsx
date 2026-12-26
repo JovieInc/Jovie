@@ -1,6 +1,5 @@
 'use client';
 
-// @coverage-via apps/web/tests/unit/dashboard/DashboardActivityFeed.test.tsx
 import {
   Camera,
   DollarSign,
@@ -21,6 +20,8 @@ import {
   ActivityTimelineRow,
   ActivityTimelineTimestamp,
 } from '@/components/molecules/ActivityFeed';
+// @coverage-via apps/web/tests/unit/dashboard/DashboardActivityFeed.test.tsx
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { normalizeDashboardActivityIcon } from '@/lib/activity/dashboard-feed';
 import { useActivityFeedQuery } from '@/lib/queries';
 import { formatTimeAgo } from '@/lib/utils/date-formatting';
@@ -50,11 +51,10 @@ function ActivityEmptyState({
 }) {
   return (
     <div className={isRefreshing ? 'opacity-70 transition-opacity' : undefined}>
-      <div className='flex min-h-35 items-center rounded-md bg-surface-1 px-2'>
-        <p className='text-xs leading-[17px] text-secondary-token'>
-          No recent activity. Share your profile to see engagement here.
-        </p>
-      </div>
+      <EmptyState
+        heading='No recent activity'
+        description='Share your profile to see engagement here.'
+      />
     </div>
   );
 }

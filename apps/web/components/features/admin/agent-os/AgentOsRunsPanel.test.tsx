@@ -27,6 +27,7 @@ describe('AgentOsRunsPanel', () => {
   it('shows the empty subtitle and stays axe-clean with no runs', async () => {
     const { container } = render(<AgentOsRunsPanel artifacts={[]} />);
     expect(screen.getByText('0 artifacts')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'No runs yet' })).toBeVisible();
     await expectNoA11yViolations(container);
   });
 

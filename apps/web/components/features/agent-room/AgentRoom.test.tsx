@@ -70,9 +70,9 @@ describe('AgentRoom', () => {
 
   it('renders an empty room with the posting convention', () => {
     render(<AgentRoom view={fleetRoomFixtureView([])} />);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'name who the message is from and to'
-    );
+    expect(
+      screen.getByRole('status', { name: 'No fleet messages yet' })
+    ).toHaveTextContent('name the sender and recipient');
   });
 
   it('formats relative time from the view clock, not the wall clock', () => {

@@ -36,7 +36,7 @@ export const EmptyDisconnected: Story = {
       canvas.getByTestId('releases-empty-state-disconnected')
     ).toBeVisible();
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Connect Spotify' })
+      canvas.getByRole('button', { name: 'Find My Music' })
     );
     await expect(args.onConnectSpotify).toHaveBeenCalledTimes(1);
   },
@@ -49,7 +49,7 @@ export const EmptyPartialWithoutRetry: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole('heading', { name: 'Some Music Found' })
+      canvas.getByRole('heading', { name: 'Some music found' })
     ).toBeVisible();
     await expect(canvas.queryByRole('button')).toBeNull();
   },

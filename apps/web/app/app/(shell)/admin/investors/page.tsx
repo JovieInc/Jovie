@@ -12,6 +12,7 @@ import { Suspense } from 'react';
 import { HypotheticalDilutionPreview } from '@/components/features/admin/investors/HypotheticalDilutionPreview';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { PersonCell } from '@/components/organisms/table/atoms/PersonCell';
 import { APP_ROUTES } from '@/constants/routes';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
@@ -80,9 +81,7 @@ async function InvestorPipelineTable() {
   if (links.length === 0) {
     return (
       <ContentSurfaceCard className='overflow-hidden p-0'>
-        <div className='px-(--app-shell-header-padding-x) py-6 text-app text-secondary-token'>
-          No investor links yet.
-        </div>
+        <EmptyState heading='No investor links yet.' />
       </ContentSurfaceCard>
     );
   }

@@ -1821,7 +1821,7 @@ function ProfilesWorkspaceContent({
       >
         <EmptyState
           icon={<UserRound className='h-5 w-5' aria-hidden />}
-          heading='No Identity Selected'
+          heading='No identity selected'
           description='Set up an identity to manage its presence.'
           presentation='workspace'
           action={{
@@ -1944,7 +1944,7 @@ function ProfilesWorkspaceContent({
         }
         emptyState={
           <TableEmptyState
-            heading='No Profiles Yet'
+            heading='No profiles yet'
             description='Add a profile or website to get started.'
           />
         }

@@ -440,7 +440,7 @@ export function LinksPageClient({ rows }: { readonly rows: LinkRow[] }) {
       <TableEmptyState
         testId='links-empty-state'
         icon={<Link2 className='size-5' aria-hidden='true' />}
-        heading='No Links Yet'
+        heading='No links yet'
         description='Every release, show, and video Jovie finds gets a trackable link here.'
         action={{ label: 'Open Releases', href: APP_ROUTES.RELEASES }}
       />

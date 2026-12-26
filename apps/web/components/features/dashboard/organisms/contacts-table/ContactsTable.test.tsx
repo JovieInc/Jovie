@@ -128,7 +128,7 @@ describe('ContactsTable certificate', () => {
     const user = userEvent.setup();
     const { container, onAddContact } = renderTable([]);
 
-    expect(screen.getByText('No Contacts Yet')).toBeInTheDocument();
+    expect(screen.getByText('No contacts yet')).toBeInTheDocument();
     await expectNoA11yViolations(container);
     const [toolbarAdd, emptyAdd] = screen.getAllByRole('button', {
       name: 'Add Contact',

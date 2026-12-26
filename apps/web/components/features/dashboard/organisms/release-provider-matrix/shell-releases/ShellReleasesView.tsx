@@ -1,6 +1,8 @@
 'use client';
+
 // @coverage-via apps/web/tests/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.test.tsx
 
+import { Button } from '@jovie/ui';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   type RefObject,
@@ -11,11 +13,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Icon } from '@/components/atoms/Icon';
-import {
-  DrawerButton,
-  DrawerLoadingSkeleton,
-} from '@/components/molecules/drawer';
+import { DrawerLoadingSkeleton } from '@/components/molecules/drawer';
+import { EmptyState } from '@/components/molecules/EmptyState';
+import { ReleaseCovers } from '@/components/molecules/ReleaseCovers';
 import { PageShell } from '@/components/organisms/PageShell';
 import type {
   ReleaseSidebarProps,
@@ -39,11 +39,12 @@ import {
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithPrompt } from '@/lib/chat/open-chat-with-prompt';
 import { buildReleaseAlbumArtChatPrompt } from '@/lib/chat/release-chat-prompts';
+import { RELEASE_IMPORT } from '@/lib/creator/segment-registry';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
 import { useAppFlag } from '@/lib/flags/client';
 import { useDspMatchesQuery, usePlanGate } from '@/lib/queries';
 import { buildReleasePitchChatPrompt } from '@/lib/services/pitch/targets';
-import { cn } from '@/lib/utils';
+
 import {
   type AppleMusicArtistSelection,
   connectSelectedAppleMusicArtist,
@@ -186,109 +187,61 @@ function ReleasesListContent({
   hiddenColumns,
   listboxRef,
 }: ReleasesListContentProps) {
-  if (showEmptyState) {
+  if (showEmptyState || showConnectedEmptyState) {
     return (
-      <div className='py-12 grid place-items-center text-center'>
-        <div className='max-w-sm'>
-          {/* Real heading: the e2e state resolution and axe gates resolve the
-              disconnected state by its 'Connect Spotify' heading, matching
-              the h3 the connected empty state already renders. */}
-          <h3 className='text-app font-caption text-primary-token text-balance'>
-            Connect Spotify To Get Started
-          </h3>
-          <p className='mt-1 text-xs text-tertiary-token leading-normal'>
-            Sync your catalog from Spotify or add a release manually to start
-            generating smart links.
-          </p>
-          <div className='mt-3 flex flex-wrap items-center justify-center gap-2'>
-            <DrawerButton
-              tone='primary'
-              onClick={onConnectSpotify}
-              data-testid='shell-releases-connect-spotify'
+      <EmptyState
+        heading={RELEASE_IMPORT.text}
+        description={RELEASE_IMPORT.description}
+        icon={<ReleaseCovers />}
+        testId={
+          showEmptyState ? undefined : 'shell-releases-empty-state-connected'
+        }
+        actionSlot={
+          <>
+            <Button
+              size='sm'
+              disabled={!showEmptyState && isSyncing}
+              onClick={showEmptyState ? onConnectSpotify : onSync}
+              data-testid={
+                showEmptyState
+                  ? 'shell-releases-connect-spotify'
+                  : 'shell-releases-sync-empty-state'
+              }
             >
-              <Icon name='RefreshCw' className='h-4 w-4' aria-hidden='true' />
-              Connect Spotify
-            </DrawerButton>
+              {!showEmptyState && isSyncing
+                ? 'Syncing...'
+                : RELEASE_IMPORT.action}
+            </Button>
             {canCreateManualReleases && (
-              <DrawerButton
+              <Button
+                size='sm'
+                variant='ghost'
                 onClick={onNewRelease}
-                data-testid='shell-releases-create-empty'
+                data-testid={
+                  showEmptyState
+                    ? 'shell-releases-create-empty'
+                    : 'shell-releases-create-connected-empty'
+                }
               >
-                <Icon name='Plus' className='h-4 w-4' aria-hidden='true' />
-                Add manually
-              </DrawerButton>
+                Add Manually
+              </Button>
             )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (showConnectedEmptyState) {
-    return (
-      <div className='py-12 grid place-items-center text-center'>
-        <div
-          className='max-w-sm'
-          data-testid='shell-releases-empty-state-connected'
-        >
-          <h3 className='text-app font-caption text-primary-token'>
-            No Releases Yet
-          </h3>
-          <p className='mt-0.5 max-w-sm text-xs leading-[17px] text-secondary-token'>
-            {canCreateManualReleases
-              ? 'Sync from Spotify or create one manually to start generating smart links.'
-              : 'Sync from Spotify to start generating smart links.'}
-          </p>
-          <div className='mt-3 flex flex-wrap items-center justify-center gap-2.5'>
-            <DrawerButton
-              tone='primary'
-              disabled={isSyncing}
-              onClick={onSync}
-              data-testid='shell-releases-sync-empty-state'
-            >
-              <Icon
-                name={isSyncing ? 'Loader2' : 'RefreshCw'}
-                className={cn(
-                  'h-4 w-4',
-                  isSyncing && 'animate-spin motion-reduce:animate-none'
-                )}
-                aria-hidden='true'
-              />
-              {isSyncing ? 'Syncing...' : 'Sync from Spotify'}
-            </DrawerButton>
-            {canCreateManualReleases && (
-              <DrawerButton
-                onClick={onNewRelease}
-                data-testid='shell-releases-create-connected-empty'
-              >
-                <Icon name='Plus' className='h-4 w-4' aria-hidden='true' />
-                Add manually
-              </DrawerButton>
-            )}
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
     );
   }
 
   if (visibleReleases.length === 0) {
     return (
-      <div className='py-12 grid place-items-center text-center'>
-        <div>
-          <div className='text-app font-caption text-secondary-token'>
-            No releases match your filters
-          </div>
-          {pills.length > 0 ? (
-            <button
-              type='button'
-              onClick={onClearFilters}
-              className='mt-2 text-2xs text-cyan-400 hover:text-cyan-300 transition-colors duration-subtle ease-subtle'
-            >
-              Clear filters
-            </button>
-          ) : null}
-        </div>
-      </div>
+      <EmptyState
+        heading={RELEASE_IMPORT.filtered}
+        action={
+          pills.length > 0
+            ? { label: 'Clear Filters', onClick: onClearFilters }
+            : undefined
+        }
+      />
     );
   }
 

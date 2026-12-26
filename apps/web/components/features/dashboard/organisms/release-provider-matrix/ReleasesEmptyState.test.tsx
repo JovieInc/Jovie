@@ -20,14 +20,16 @@ describe('ReleasesEmptyState certificate', () => {
       screen.getByTestId('releases-empty-state-disconnected')
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Connect Spotify' })
+      screen.getByRole('heading', { name: 'Bring in your releases' })
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Search your artist profile to import releases.')
+      screen.getByText(
+        'Jovie finds them on every service, with covers and credits.'
+      )
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
 
-    await user.click(screen.getByRole('button', { name: 'Connect Spotify' }));
+    await user.click(screen.getByRole('button', { name: 'Find My Music' }));
     expect(onConnectSpotify).toHaveBeenCalledTimes(1);
     expect(onRetryEnrichment).not.toHaveBeenCalled();
   });
@@ -45,15 +47,15 @@ describe('ReleasesEmptyState certificate', () => {
       screen.getByTestId('releases-empty-state-enriching')
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Finding Your Music' })
+      screen.getByRole('heading', { name: 'Finding your music' })
     ).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
     await expectNoA11yViolations(container);
   });
 
   it.each([
-    ['partial', 'Some Music Found', 'releases-empty-state-partial'],
-    ['failed', 'Music Search Failed', 'releases-empty-state-failed'],
+    ['partial', 'Some music found', 'releases-empty-state-partial'],
+    ['failed', 'Music search failed', 'releases-empty-state-failed'],
   ] as const)('retries a %s search', async (status, heading, testId) => {
     const user = userEvent.setup();
     const onConnectSpotify = vi.fn();

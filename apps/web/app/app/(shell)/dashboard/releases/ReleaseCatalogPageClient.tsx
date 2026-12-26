@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { LibraryLoadingState } from '@/app/app/(shell)/library/LibraryLoadingState';
+import { LastSeen } from '@/app/app/(shell)/library/LibraryReleaseOverview';
 import { LibrarySurface } from '@/app/app/(shell)/library/LibrarySurface';
 import {
   buildLibraryDocumentAssets,
@@ -13,6 +14,7 @@ import {
 import { buildLibraryTakeAssets } from '@/app/app/(shell)/library/library-take-assets';
 import { ShellReleasesView } from '@/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView';
 import { PageErrorState } from '@/features/feedback/PageErrorState';
+import { RELEASE_IMPORT } from '@/lib/creator/segment-registry';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import {
@@ -113,6 +115,9 @@ export function ReleaseCatalogPageClient({
     data: releases,
     isLoading,
     isError,
+    dataUpdatedAt,
+    isFetching,
+    errorUpdatedAt,
     refetch,
     error,
   } = useReleasesQuery(profileId, {
@@ -169,15 +174,51 @@ export function ReleaseCatalogPageClient({
       ? settings.spotifyImportTotal
       : 0;
 
+  // A query reset may drop the rows before a retry fails. Keep just the
+  // last successful count in this mounted view, scoped to its profile.
+  const [snapshot, setSnapshot] = useState<{
+    profileId: string;
+    updatedAt: number;
+    count: number;
+  }>();
+  const releaseCount = releases?.length;
+  useEffect(() => {
+    if (releaseCount !== undefined && dataUpdatedAt) {
+      setSnapshot({ profileId, updatedAt: dataUpdatedAt, count: releaseCount });
+    }
+  }, [profileId, dataUpdatedAt, releaseCount]);
+
+  // Keep cached releases usable during background failures. Retry only
+  // after the query has completed its own attempts, and stop on unmount.
+  useEffect(() => {
+    if (!hasProfile || !isError || isFetching) return;
+    const timer = window.setTimeout(() => void refetch(), 30000);
+    return () => window.clearTimeout(timer);
+  }, [hasProfile, isError, isFetching, refetch, profileId, errorUpdatedAt]);
+
+  if (hasProfile && isError && releases === undefined) {
+    return (
+      <div className='flex flex-1 flex-col items-center justify-center text-center'>
+        <div>
+          <PageErrorState
+            title={RELEASE_IMPORT.failure}
+            message='Nothing is lost. Jovie is trying again.'
+            error={error instanceof Error ? error : undefined}
+            actionLabel='Try Now'
+            onRetry={() => void refetch()}
+            extraContext={{ Profile: profileId }}
+          />
+          {snapshot?.profileId === profileId && (
+            <LastSeen updatedAt={snapshot.updatedAt} count={snapshot.count} />
+          )}
+        </div>
+      </div>
+    );
+  }
+
   if (view === 'assets') {
     if (!hasProfile) {
       return <LibrarySurface assets={[]} />;
-    }
-
-    if (isError && releases === undefined) {
-      return (
-        <PageErrorState message='Failed to load library data. Please refresh the page.' />
-      );
     }
 
     if (releases === undefined) {
@@ -257,6 +298,12 @@ export function ReleaseCatalogPageClient({
         }
         relationships={relationships}
         postReleaseBundle={postReleaseBundle}
+        showReleaseOverview={!teleprompterTakesPending}
+        lastSeen={
+          isError && dataUpdatedAt
+            ? { count: releases.length, updatedAt: dataUpdatedAt }
+            : undefined
+        }
         assets={assets}
       />
     );
@@ -264,21 +311,6 @@ export function ReleaseCatalogPageClient({
 
   if (!releases && isLoading) {
     return <ReleaseTableSkeleton showHeader={false} />;
-  }
-
-  if (isError && !releases) {
-    return (
-      <PageErrorState
-        title='Unable to load releases'
-        message='We could not load your releases. Retry the request or refresh the page.'
-        error={error instanceof Error ? error : undefined}
-        actionLabel='Retry load'
-        onRetry={() => {
-          refetch();
-        }}
-        extraContext={{ Profile: profileId }}
-      />
-    );
   }
 
   if (releases === undefined) {

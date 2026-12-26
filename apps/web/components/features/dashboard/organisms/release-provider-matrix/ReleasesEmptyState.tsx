@@ -2,11 +2,13 @@
 
 // @coverage-via apps/web/tests/components/release-provider-matrix/ReleasesEmptyState.test.tsx
 
-import { Layers, Loader2, SearchX } from 'lucide-react';
+import { Layers } from 'lucide-react';
+import { ReleaseCovers } from '@/components/molecules/ReleaseCovers';
 import {
   TableEmptyState,
   type TableEmptyStateProps,
 } from '@/components/organisms/table';
+import { RELEASE_IMPORT } from '@/lib/creator/segment-registry';
 import type { AggregateEnrichmentStatus } from '@/lib/dsp-enrichment/enrichment-status';
 
 interface ReleasesEmptyStateProps {
@@ -28,13 +30,7 @@ export function ReleasesEmptyState({
   if (enrichmentStatus === 'enriching') {
     return (
       <TableEmptyState
-        icon={
-          <Loader2
-            className='h-5 w-5 animate-spin motion-reduce:animate-none'
-            aria-hidden='true'
-          />
-        }
-        heading='Finding Your Music'
+        heading='Finding your music'
         description='We are discovering your releases across streaming platforms. This usually takes a few seconds.'
         testId='releases-empty-state-enriching'
       />
@@ -46,7 +42,7 @@ export function ReleasesEmptyState({
     return (
       <TableEmptyState
         icon={<Layers className='h-5 w-5' aria-hidden='true' />}
-        heading='Some Music Found'
+        heading='Some music found'
         description='Some streaming links were not found. Add them manually or try again.'
         action={retryAction}
         testId='releases-empty-state-partial'
@@ -58,8 +54,7 @@ export function ReleasesEmptyState({
   if (enrichmentStatus === 'failed') {
     return (
       <TableEmptyState
-        icon={<SearchX className='h-5 w-5' aria-hidden='true' />}
-        heading='Music Search Failed'
+        heading='Music search failed'
         description='Something went wrong while searching streaming platforms. Try again or add releases manually.'
         variant='error'
         action={retryAction}
@@ -71,10 +66,10 @@ export function ReleasesEmptyState({
   // Default: no Spotify connected
   return (
     <TableEmptyState
-      icon={<Layers className='h-5 w-5' aria-hidden='true' />}
-      heading='Connect Spotify'
-      description='Search your artist profile to import releases.'
-      action={{ label: 'Connect Spotify', onClick: onConnectSpotify }}
+      icon={<ReleaseCovers />}
+      heading={RELEASE_IMPORT.text}
+      description={RELEASE_IMPORT.description}
+      action={{ label: RELEASE_IMPORT.action, onClick: onConnectSpotify }}
       testId='releases-empty-state-disconnected'
     />
   );

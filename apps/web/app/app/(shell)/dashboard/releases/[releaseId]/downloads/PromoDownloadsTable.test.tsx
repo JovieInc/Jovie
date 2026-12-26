@@ -107,7 +107,7 @@ describe('PromoDownloadsTable', () => {
       />
     );
 
-    expect(screen.getByText('No Downloads Yet')).toBeInTheDocument();
+    expect(screen.getByText('No downloads yet')).toBeInTheDocument();
     expect(
       screen.getByText(
         'Upload audio files to create an email-gated download page for this release.'

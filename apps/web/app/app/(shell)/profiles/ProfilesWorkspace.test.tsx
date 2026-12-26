@@ -548,7 +548,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       'min-h-75'
     );
     expect(
-      screen.getByRole('heading', { name: 'No Identity Selected' })
+      screen.getByRole('heading', { name: 'No identity selected' })
     ).toHaveClass('text-sm', 'font-semibold', 'text-primary-token');
     expect(
       screen.getByRole('link', { name: 'Set Up Identity' })

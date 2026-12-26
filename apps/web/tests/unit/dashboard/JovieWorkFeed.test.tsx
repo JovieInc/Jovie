@@ -146,7 +146,7 @@ describe('JovieWorkFeed', () => {
     render(<JovieWorkFeed profileId='profile-123' />);
 
     expect(
-      screen.getByText('Nothing Shipped In This Window')
+      screen.getByText('Nothing shipped in this window')
     ).toBeInTheDocument();
     expect(screen.getByTestId('jovie-work-empty-state').tagName).toBe('OUTPUT');
   });

@@ -20,6 +20,7 @@ import {
   DrawerFormField,
   DrawerSurfaceCard,
 } from '@/components/molecules/drawer';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { Dialog, DialogBody, DialogTitle } from '@/components/organisms/Dialog';
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
@@ -485,9 +486,7 @@ export function InvestorLinksManager() {
         </div>
 
         {links.length === 0 ? (
-          <div className='px-(--app-shell-header-padding-x) py-6 text-app text-secondary-token'>
-            No investor links yet.
-          </div>
+          <EmptyState heading='No investor links yet.' />
         ) : (
           <InvestorTable minWidth='min-w-175'>
             <InvestorTableHead>

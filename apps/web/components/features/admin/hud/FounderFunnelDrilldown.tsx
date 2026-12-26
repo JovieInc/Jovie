@@ -144,7 +144,7 @@ export function FounderFunnelDrilldown({
       ) : result.rows.length === 0 ? (
         <TableEmptyState
           testId='founder-funnel-drilldown-empty'
-          heading='No Records In This Stage'
+          heading='No records in this stage'
           description='Nothing in this stage for the selected window.'
         />
       ) : (

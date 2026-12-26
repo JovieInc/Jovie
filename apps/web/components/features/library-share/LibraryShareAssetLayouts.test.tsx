@@ -32,6 +32,10 @@ describe('LibraryShareAssetLayouts', () => {
       <LibraryShareAssetLayouts assets={[]} layout='grid' downloadsEnabled />
     );
 
+    expect(screen.getByTestId('library-share-empty')).toHaveAttribute(
+      'data-content-state',
+      'empty'
+    );
     expect(screen.getByTestId('library-share-empty')).toHaveTextContent(
       'No assets in this share yet.'
     );

@@ -184,6 +184,29 @@ function renderUsersTable() {
 }
 
 describe('AdminUsersTableUnified', () => {
+  it('shows the shared empty state for an empty mobile page', () => {
+    mockUseBreakpointDown.mockReturnValue(true);
+    mockUseAdminUsersInfiniteQuery.mockReturnValue({
+      data: { pages: [{ rows: [], total: 0 }] },
+      fetchNextPage: vi.fn().mockResolvedValue(undefined),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+    });
+    mockUseRowSelection.mockReturnValue({
+      selectedIds: new Set<string>(),
+      selectedCount: 0,
+      headerCheckboxState: false,
+      toggleSelect: vi.fn(),
+      toggleSelectAll: vi.fn(),
+      clearSelection: vi.fn(),
+    });
+
+    renderUsersTable();
+    expect(
+      screen.getByRole('status', { name: 'No users found' })
+    ).toHaveAttribute('data-content-state', 'empty');
+  });
+
   it('renders mobile cards on small screens', () => {
     mockUseBreakpointDown.mockReturnValue(true);
     mockUseAdminUsersInfiniteQuery.mockReturnValue({

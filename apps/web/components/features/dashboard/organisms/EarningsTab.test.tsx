@@ -149,7 +149,7 @@ describe('EarningsTab', () => {
     renderTab();
 
     const empty = screen.getByTestId('tippers-empty-state');
-    expect(empty).toHaveTextContent('No Tips Yet');
+    expect(empty).toHaveTextContent('No tips yet');
     expect(empty).toHaveTextContent(
       'Fans who tip you through your profile show up here.'
     );
@@ -182,7 +182,7 @@ describe('EarningsTab', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('$0.00')).toBeNull();
     expect(screen.queryByText('0')).toBeNull();
-    expect(screen.queryByText('No Tips Yet')).toBeNull();
+    expect(screen.queryByText('No tips yet')).toBeNull();
     expect(screen.queryByText('Total Revenue')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -210,7 +210,7 @@ describe('EarningsTab', () => {
     expect(screen.getAllByText('$0.00')).toHaveLength(2);
     expect(screen.getByText('0')).toBeInTheDocument();
     expect(screen.getByTestId('tippers-empty-state')).toHaveTextContent(
-      'No Tips Yet'
+      'No tips yet'
     );
     expect(screen.queryByTestId('earnings-error')).toBeNull();
     expect(screen.queryByTestId('earnings-stale')).toBeNull();

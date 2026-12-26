@@ -120,7 +120,7 @@ describe('EarningsTab - Tippers Table', () => {
 
     renderWithProviders(<EarningsTab />);
 
-    expect(screen.getByText('No Tips Yet')).toBeInTheDocument();
+    expect(screen.getByText('No tips yet')).toBeInTheDocument();
     expect(
       screen.getByText('Fans who tip you through your profile show up here.')
     ).toBeInTheDocument();

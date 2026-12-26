@@ -1,4 +1,5 @@
 'use client';
+
 // @coverage-via apps/web/tests/unit/app/surface-elevation-guardrails.test.ts
 
 import {
@@ -8,11 +9,11 @@ import {
   RefreshCw,
   Star,
   Trash2,
-  UserCircle2,
   XCircle,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import {
   convertToCommonDropdownItems,
   createMultiFieldFilterFn,
@@ -517,15 +518,10 @@ export function AdminCreatorProfilesUnified({
               enableFiltering={Boolean(clientFilter !== undefined)}
               globalFilterFn={creatorFilterFn}
               emptyState={
-                <div className='px-4 py-10 text-center text-sm text-secondary-token flex flex-col items-center gap-3'>
-                  <UserCircle2 className='h-6 w-6' />
-                  <div>
-                    <div className='font-medium'>No creator profiles found</div>
-                    <div className='text-xs'>
-                      Creator profiles will appear here once created.
-                    </div>
-                  </div>
-                </div>
+                <EmptyState
+                  heading='No creator profiles found'
+                  description='Creator profiles will appear here once created.'
+                />
               }
               rowSelection={rowSelection}
               getRowId={row => row.id}

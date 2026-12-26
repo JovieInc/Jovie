@@ -20,7 +20,7 @@ export function ReleaseTaskEmptyState({
     <div data-testid='release-task-empty-state-content'>
       <EmptyState
         icon={<ListChecks className='h-5 w-5' aria-hidden='true' />}
-        heading='Your Release Playbook'
+        heading='Your release playbook'
         description='A checklist of 20 tasks, from editorial pitching to fan notifications.'
         action={{
           label: isLoading ? 'Generating...' : 'Generate Release Plan',

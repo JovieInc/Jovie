@@ -52,7 +52,7 @@ describe('PromoDownloadsPage', () => {
         '/api/promo-downloads/confirm?releaseId=release-1&list=true'
       );
     });
-    expect(await screen.findByText('No Downloads Yet')).toBeInTheDocument();
+    expect(await screen.findByText('No downloads yet')).toBeInTheDocument();
   });
 
   it('uploads a supported file and appends the confirmed download', async () => {
@@ -68,7 +68,7 @@ describe('PromoDownloadsPage', () => {
     });
 
     render(<PromoDownloadsPage />);
-    await screen.findByText('No Downloads Yet');
+    await screen.findByText('No downloads yet');
 
     const file = new File(['audio'], 'radio-edit.mp3', {
       type: 'audio/mpeg',
@@ -98,7 +98,7 @@ describe('PromoDownloadsPage', () => {
     mocks.fetch.mockResolvedValueOnce(emptyListResponse);
 
     render(<PromoDownloadsPage />);
-    await screen.findByText('No Downloads Yet');
+    await screen.findByText('No downloads yet');
 
     fireEvent.change(
       screen.getByLabelText('Upload Promo Download Audio File'),
@@ -153,7 +153,7 @@ describe('PromoDownloadsPage', () => {
         }
       );
     });
-    expect(await screen.findByText('No Downloads Yet')).toBeInTheDocument();
+    expect(await screen.findByText('No downloads yet')).toBeInTheDocument();
   });
 
   it('surfaces list and mutation failures in stable live regions', async () => {

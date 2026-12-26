@@ -31,7 +31,7 @@ function AuthRequiredState({ message }: { readonly message: string | null }) {
     <ContentSurfaceCard className='overflow-hidden'>
       <EmptyState
         icon={<Icon name='Youtube' className='h-5 w-5' />}
-        heading='Founder Authorization Required'
+        heading='Founder authorization required'
         description={
           message ??
           'Connect the selected profile’s owned YouTube channel. Jovie will not ingest or review a channel until Google OAuth proves ownership.'
@@ -122,7 +122,7 @@ export function YouTubeChannelPilotPanel({
             {workspace.videos.length === 0 ? (
               <ContentSurfaceCard className='overflow-hidden'>
                 <EmptyState
-                  heading='Authorized Channel Is Waiting for Its First Sync'
+                  heading='Authorized channel is waiting for its first sync'
                   description='No local videos are shown because Jovie has not yet received a complete API-backed uploads ledger for this channel.'
                   testId='youtube-channel-awaiting-sync'
                   className='min-h-48'

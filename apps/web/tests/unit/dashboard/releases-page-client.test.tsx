@@ -49,6 +49,7 @@ vi.mock(
 const mockQueryResult = {
   data: [] as unknown[],
   isLoading: false,
+  dataUpdatedAt: 0,
   isError: false,
   refetch: vi.fn().mockResolvedValue(undefined),
   error: undefined as Error | undefined,
@@ -111,12 +112,12 @@ describe('@critical ReleaseCatalogPageClient', () => {
 
     render(<ReleaseCatalogPageClient view='list' />);
     expect(screen.getByTestId('page-error')).toHaveTextContent(
-      'We could not load your releases. Retry the request or refresh the page.'
+      'Nothing is lost. Jovie is trying again.'
     );
     const errorStateProps = getCapturedPageErrorStateProps();
     expect(errorStateProps).toMatchObject({
-      title: 'Unable to load releases',
-      actionLabel: 'Retry load',
+      title: "Your releases didn't load",
+      actionLabel: 'Try Now',
     });
     expect(typeof errorStateProps?.onRetry).toBe('function');
 
@@ -128,6 +129,34 @@ describe('@critical ReleaseCatalogPageClient', () => {
     mockQueryResult.isError = false;
     mockQueryResult.data = [];
     mockQueryResult.error = undefined;
+  });
+
+  it('retries a failed read, reports the previous count and cancels on unmount', () => {
+    vi.useFakeTimers();
+    try {
+      mockQueryResult.data = [{ id: 'r1' }];
+      mockQueryResult.dataUpdatedAt = Date.now() - 240000;
+      mockQueryResult.refetch.mockClear();
+      const { rerender, unmount } = render(
+        <ReleaseCatalogPageClient view='list' />
+      );
+      mockQueryResult.data = undefined as unknown as unknown[];
+      mockQueryResult.isError = true;
+      rerender(<ReleaseCatalogPageClient view='list' />);
+      expect(
+        screen.getByText('Last seen 4 minutes ago: 1 release')
+      ).toBeVisible();
+      vi.advanceTimersByTime(30000);
+      expect(mockQueryResult.refetch).toHaveBeenCalledOnce();
+      unmount();
+      vi.advanceTimersByTime(60000);
+      expect(mockQueryResult.refetch).toHaveBeenCalledOnce();
+    } finally {
+      mockQueryResult.data = [];
+      mockQueryResult.dataUpdatedAt = 0;
+      mockQueryResult.isError = false;
+      vi.useRealTimers();
+    }
   });
 
   it('renders ReleasesExperience when data loaded', async () => {

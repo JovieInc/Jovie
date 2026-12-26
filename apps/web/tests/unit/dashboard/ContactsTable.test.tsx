@@ -232,7 +232,7 @@ describe('ContactsTable', () => {
     expect(
       screen.getByTestId('contacts-toolbar-count-skeleton')
     ).toBeInTheDocument();
-    expect(screen.queryByText('No Contacts Yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('No contacts yet')).not.toBeInTheDocument();
     // Loading and loaded rows share the 40px table row geometry.
     expect(screen.getByTestId('contacts-unified-table')).toHaveAttribute(
       'data-row-mode',
@@ -253,7 +253,7 @@ describe('ContactsTable', () => {
     });
 
     expect(
-      screen.getByRole('heading', { name: 'No Contacts Yet' })
+      screen.getByRole('heading', { name: 'No contacts yet' })
     ).toBeVisible();
     expect(screen.getByTestId('contacts-toolbar-count')).toHaveTextContent(
       '0 contacts'
@@ -262,7 +262,7 @@ describe('ContactsTable', () => {
       screen.getByText('Add bookings, management, and press contacts.')
     ).toBeVisible();
     const emptyState = screen
-      .getByRole('heading', { name: 'No Contacts Yet' })
+      .getByRole('heading', { name: 'No contacts yet' })
       .closest('output');
     expect(emptyState).not.toBeNull();
     if (!emptyState) throw new TypeError('Expected canonical empty state');

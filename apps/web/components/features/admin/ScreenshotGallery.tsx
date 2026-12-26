@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import type { ScreenshotInfo } from '@/lib/admin/types';
 import { CANONICAL_SURFACES } from '@/lib/canonical-surfaces';
 import { ScreenshotCard } from './ScreenshotCard';
@@ -191,15 +192,10 @@ export function ScreenshotGallery({ screenshots }: ScreenshotGalleryProps) {
         ) : null}
 
         {filteredScreenshots.length === 0 ? (
-          <ContentSurfaceCard className='p-6'>
-            <p className='text-app font-semibold text-primary-token'>
-              No screenshots match the current filters.
-            </p>
-            <p className='mt-1 text-xs text-secondary-token'>
-              Clear one or more filters to see canonical surfaces and supporting
-              captures again.
-            </p>
-          </ContentSurfaceCard>
+          <EmptyState
+            heading='No screenshots match the current filters.'
+            description='Clear one or more filters to see screenshots again.'
+          />
         ) : null}
       </div>
 

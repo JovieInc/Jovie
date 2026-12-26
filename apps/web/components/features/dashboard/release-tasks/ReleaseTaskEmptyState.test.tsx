@@ -23,7 +23,7 @@ describe('ReleaseTaskEmptyState', () => {
     const { container } = render(
       <ReleaseTaskEmptyState onSetUp={onSetUp} isLoading={false} />
     );
-    expect(screen.getByText('Your Release Playbook')).toBeInTheDocument();
+    expect(screen.getByText('Your release playbook')).toBeInTheDocument();
     await expectNoA11yViolations(container);
 
     await user.click(

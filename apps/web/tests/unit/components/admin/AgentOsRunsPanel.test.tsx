@@ -124,7 +124,7 @@ describe('AgentOsRunsPanel', () => {
   it('renders an empty table and empty approval queue', () => {
     render(<AgentOsRunsPanel artifacts={[]} />);
 
-    expect(screen.getAllByText('No AgentOS runs').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('No runs yet').length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(
         'AgentRunArtifact records will appear here after a workflow emits them.'

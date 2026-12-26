@@ -2,6 +2,7 @@ import { Badge } from '@jovie/ui';
 import type { Metadata } from 'next';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
 import { loadAdminInterviewRows } from './interviews-data';
@@ -43,11 +44,9 @@ export default async function AdminInterviewsPage() {
       description='Mom Test interviews captured after onboarding.'
       testId='admin-interviews-page'
     >
-      <ContentSurfaceCard className='overflow-hidden p-0'>
+      <ContentSurfaceCard className='overflow-hidden'>
         {rows.length === 0 ? (
-          <div className='px-(--app-shell-header-padding-x) py-6 text-app text-secondary-token'>
-            No interviews yet.
-          </div>
+          <EmptyState heading='No interviews yet.' />
         ) : (
           <div className='divide-y divide-subtle'>
             {rows.map(row => {

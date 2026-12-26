@@ -157,7 +157,7 @@ describe('FounderFunnelDrilldown', () => {
 
     expect(
       screen.getByTestId('founder-funnel-drilldown-empty')
-    ).toHaveTextContent('No Records In This Stage');
+    ).toHaveTextContent('No records in this stage');
   });
 
   it('surfaces query errors instead of the table', () => {

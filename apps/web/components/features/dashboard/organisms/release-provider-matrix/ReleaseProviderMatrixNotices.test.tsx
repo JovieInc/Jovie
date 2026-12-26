@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ConnectedReleaseEmptyState } from './ReleaseProviderMatrixNotices';
 
 describe('ConnectedReleaseEmptyState', () => {
-  it('uses the banned-icon-safe Layers glyph for the empty-state icon', () => {
+  it('fans three fallback covers above the import action', () => {
     const { container } = render(
       <ConnectedReleaseEmptyState
         visible
@@ -14,12 +14,10 @@ describe('ConnectedReleaseEmptyState', () => {
       />
     );
 
-    expect(screen.getByText('No Releases Yet')).toBeInTheDocument();
-    const icon = container.querySelector(
-      '[data-testid="releases-empty-state-connected"] svg'
+    expect(screen.getByText('Bring in your releases')).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-artwork-fallback]')).toHaveLength(
+      3
     );
-    expect(icon).toHaveClass('lucide-layers');
-    expect(icon).not.toHaveClass('lucide-disc-3');
   });
 
   it('renders nothing when not visible', () => {

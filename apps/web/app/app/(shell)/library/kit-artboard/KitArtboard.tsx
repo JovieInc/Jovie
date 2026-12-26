@@ -12,6 +12,7 @@ import {
   useState,
 } from 'react';
 import { CatalogPicker } from '@/components/features/library/CatalogPicker';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   framesInReadingOrder,
@@ -327,9 +328,10 @@ export function KitArtboard({ initialBoard, collection }: Props) {
       />
 
       {frames.length === 0 ? (
-        <p className='text-pretty text-sm text-secondary-token'>
-          No shots yet. Generated shots from this kit land here for review.
-        </p>
+        <EmptyState
+          heading='No shots yet'
+          description='Generated shots from this kit appear here for review.'
+        />
       ) : (
         <ol
           className='-mx-4 grid gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0'

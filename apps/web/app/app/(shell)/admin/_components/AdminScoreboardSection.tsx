@@ -4,6 +4,7 @@ import { AnalyticsCard } from '@/components/features/dashboard/atoms/AnalyticsCa
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
 import { ContentSectionHeaderSkeleton } from '@/components/molecules/ContentSectionHeaderSkeleton';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { formatPercent, formatUsd } from '@/lib/admin/format';
 import {
   getAdminFunnelMetrics,
@@ -179,7 +180,7 @@ export async function AdminScoreboardSection() {
       )}
 
       {/* Funnel Pipeline */}
-      <ContentSurfaceCard className='overflow-hidden p-0'>
+      <ContentSurfaceCard className='overflow-hidden'>
         <ContentSectionHeader
           title='Funnel'
           subtitle='Last 7 days'
@@ -188,7 +189,7 @@ export async function AdminScoreboardSection() {
         />
         <div className='px-(--app-shell-content-padding-x) py-(--app-shell-content-padding-y)'>
           {isEmpty ? (
-            <p className='text-app text-secondary-token'>No funnel data yet</p>
+            <EmptyState heading='No funnel data yet' presentation='quiet' />
           ) : (
             <ul className='flex items-center gap-3 overflow-x-auto'>
               {funnelSteps.map((step, i) => (
@@ -210,7 +211,7 @@ export async function AdminScoreboardSection() {
       </ContentSurfaceCard>
 
       {/* Weekly Trend */}
-      <ContentSurfaceCard className='overflow-hidden p-0'>
+      <ContentSurfaceCard className='overflow-hidden'>
         <ContentSectionHeader
           title='4-Week Trend'
           density='compact'
@@ -252,7 +253,7 @@ export function AdminScoreboardSectionSkeleton() {
   return (
     <div className='space-y-4' data-testid='admin-scoreboard-skeleton'>
       {/* Funnel skeleton */}
-      <ContentSurfaceCard className='overflow-hidden p-0'>
+      <ContentSurfaceCard className='overflow-hidden'>
         <ContentSectionHeaderSkeleton
           titleWidth='w-20'
           descriptionWidth='w-24'
@@ -277,7 +278,7 @@ export function AdminScoreboardSectionSkeleton() {
       </ContentSurfaceCard>
 
       {/* Trend skeleton */}
-      <ContentSurfaceCard className='overflow-hidden p-0'>
+      <ContentSurfaceCard className='overflow-hidden'>
         <ContentSectionHeaderSkeleton
           titleWidth='w-28'
           className='min-h-0 px-(--app-shell-header-padding-x) py-3'

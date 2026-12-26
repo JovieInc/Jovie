@@ -78,7 +78,7 @@ describe('TourDatesTable', () => {
     renderTable([]);
 
     const empty = screen.getByTestId('tour-dates-table-empty');
-    expect(within(empty).getByText('No Tour Dates')).toBeInTheDocument();
+    expect(within(empty).getByText('No tour dates')).toBeInTheDocument();
   });
 
   it('renders no row as past on the server, so hydration cannot flip it', () => {

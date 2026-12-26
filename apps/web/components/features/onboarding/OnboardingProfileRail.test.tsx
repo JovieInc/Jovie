@@ -211,12 +211,12 @@ describe('OnboardingProfileRail', () => {
     );
     const rail = screen.getByTestId('onboarding-profile-rail');
     expect(rail).toHaveAttribute('data-preview-state', 'empty');
-    expect(screen.getByText('Your Work Goes Here')).toBeVisible();
+    expect(screen.getByText('Your work goes here')).toBeVisible();
     expect(screen.queryByTestId('onboarding-phone-preview')).toBeNull();
     rerender(<OnboardingProfileRail state={CONFIRMED_STATE} />);
     expect(screen.getByTestId('onboarding-profile-rail')).toBe(rail);
     expect(rail).toHaveAttribute('data-preview-state', 'ready');
-    expect(screen.queryByText('Your Work Goes Here')).toBeNull();
+    expect(screen.queryByText('Your work goes here')).toBeNull();
   });
 
   it('keeps the DSP match strip outside the phone preview', () => {

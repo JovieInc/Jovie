@@ -1,6 +1,7 @@
 import { Button } from '@jovie/ui';
 import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { EmptyState as SharedEmptyState } from '@/components/molecules/EmptyState';
 import { cn } from '@/lib/utils';
 import {
   getSidebarStepState,
@@ -64,10 +65,7 @@ export function EmptyState({
   title,
 }: Readonly<{ body: string; title: string }>) {
   return (
-    <div className='system-b-onboarding-empty-state'>
-      <p className='text-sm font-semibold text-primary-token'>{title}</p>
-      <p className='mt-1 text-sm leading-6 text-secondary-token'>{body}</p>
-    </div>
+    <SharedEmptyState headingLevel={2} heading={title} description={body} />
   );
 }
 

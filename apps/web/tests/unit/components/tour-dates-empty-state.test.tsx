@@ -49,7 +49,7 @@ describe('TourDatesEmptyState', () => {
         'workspace'
       );
       expect(
-        screen.getByRole('heading', { name: 'Set Up Bandsintown Integration' })
+        screen.getByRole('heading', { name: 'Set up tour dates' })
       ).toBeInTheDocument();
       // JOV-4463: a missing Icon registry entry renders null.
       expect(empty.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
@@ -86,7 +86,7 @@ describe('TourDatesEmptyState', () => {
         'workspace'
       );
       expect(
-        screen.getByRole('heading', { name: 'Connect Your Tour Dates' })
+        screen.getByRole('heading', { name: 'Connect your tour dates' })
       ).toBeInTheDocument();
       expect(empty.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
       expect(

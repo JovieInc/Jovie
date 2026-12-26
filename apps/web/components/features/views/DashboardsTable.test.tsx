@@ -41,11 +41,7 @@ describe('DashboardsTable', () => {
 
   it('shows the flat empty state', () => {
     render(<DashboardsTable rows={[]} />);
-    expect(
-      screen.getByText(
-        'No dashboards yet. Open a view an agent shares with you and save it here.'
-      )
-    ).toBeInTheDocument();
+    expect(screen.getByText('No dashboards yet')).toBeInTheDocument();
   });
 });
 

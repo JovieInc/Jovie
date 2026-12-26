@@ -17,7 +17,7 @@ describe('YouTubeChannelPilotPanel', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Founder Authorization Required' })
+      screen.getByRole('heading', { name: 'Founder authorization required' })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Open Connector Settings' })

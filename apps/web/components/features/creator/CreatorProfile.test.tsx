@@ -68,11 +68,7 @@ describe('CreatorProfile', () => {
       error: new Error('Unavailable'),
     });
     render(<CreatorProfile username='artist' />);
-    expect(
-      screen.getByText(
-        'Failed to load creator profile. Please try again later.'
-      )
-    ).toBeVisible();
+    expect(screen.getByText('Failed to load creator profile.')).toBeVisible();
     expect(screen.queryByText('Audio unavailable')).toBeNull();
   });
 });

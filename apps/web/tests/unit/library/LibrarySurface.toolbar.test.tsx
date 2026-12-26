@@ -6,7 +6,10 @@ import { NuqsAdapter } from 'nuqs/adapters/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LibrarySurface } from '@/app/app/(shell)/library/LibrarySurface';
-import { APP_ROUTES } from '@/constants/routes';
+import {
+  APP_ROUTES,
+  buildSpotifyCatalogConnectionRoute,
+} from '@/constants/routes';
 import {
   RightPanelProvider,
   useRightPanel,
@@ -90,13 +93,16 @@ function RightPanelOutlet() {
   return useRightPanel();
 }
 
-function renderLibrary(assets: readonly ReturnType<typeof buildAsset>[]) {
+function renderLibrary(
+  assets: readonly ReturnType<typeof buildAsset>[],
+  props: Partial<ComponentProps<typeof LibrarySurface>> = {}
+) {
   return render(
     <NuqsAdapter>
       <QueryClientProvider client={new QueryClient()}>
         <TooltipProvider>
           <RightPanelProvider>
-            <LibrarySurface assets={assets} />
+            <LibrarySurface assets={assets} {...props} />
             <RightPanelOutlet />
           </RightPanelProvider>
         </TooltipProvider>
@@ -109,6 +115,52 @@ describe('LibrarySurface toolbar: search, filters and the Add menu', () => {
   afterEach(() => {
     window.history.replaceState(null, '', '/');
     navigationMock.push.mockClear();
+  });
+
+  it('renders an empty read-only library state with a releases escape hatch', () => {
+    renderLibrary([]);
+
+    const emptyState = screen.getByTestId('library-workspace-empty-state');
+    expect(screen.getByText('Bring in your releases')).toBeDefined();
+    expect(
+      screen.getByText(
+        'Jovie finds them on every service, with covers and credits.'
+      )
+    ).toBeDefined();
+    // One next step: the toolbar no longer repeats the empty state's action.
+    const firstActions = screen.getAllByRole('link', {
+      name: 'Find My Music',
+    });
+    expect(firstActions).toHaveLength(1);
+    expect(firstActions[0]).toHaveAttribute(
+      'href',
+      buildSpotifyCatalogConnectionRoute()
+    );
+    expect(emptyState).toHaveClass('h-full', 'min-h-90');
+    expect(
+      screen.getByRole('heading', { name: 'Bring in your releases' })
+    ).toHaveClass('text-lg', 'font-normal', 'text-primary-token');
+  });
+
+  it('offers the only live release and keeps the table accessible', async () => {
+    const asset = buildAsset({
+      title: 'Night ferry',
+      smartLinkPath: '/orbit/night-ferry',
+    });
+    renderLibrary([asset], { showReleaseOverview: true });
+    expect(screen.getByRole('link', { name: 'Open Page' })).toHaveAttribute(
+      'href',
+      asset.smartLinkPath
+    );
+    expect(screen.getByRole('link', { name: 'Add Another' })).toHaveAttribute(
+      'href',
+      APP_ROUTES.RELEASES
+    );
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Show In Table' }));
+    expect(screen.queryByText('Out now')).toBeNull();
+    expect(screen.getByText(asset.title)).toBeVisible();
   });
 
   it('keeps the YouTube ledger reachable from every Work state', async () => {

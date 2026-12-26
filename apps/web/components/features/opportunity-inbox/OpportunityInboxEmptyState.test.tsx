@@ -20,7 +20,7 @@ describe('OpportunityInboxEmptyState', () => {
       'data-empty-state-presentation',
       'default'
     );
-    expect(screen.getByText('Your Inbox Is Clear')).toBeVisible();
+    expect(screen.getByText('Your inbox is clear')).toBeVisible();
     // One line means one line: the old supporting sentence and any second
     // block stay gone.
     expect(
@@ -190,6 +190,6 @@ describe('first-run Home', () => {
       await user.tab();
       expect(link).toHaveFocus();
     }
-    expect(screen.queryByText('Your Inbox Is Clear')).not.toBeInTheDocument();
+    expect(screen.queryByText('Your inbox is clear')).not.toBeInTheDocument();
   });
 });

@@ -14,7 +14,7 @@ import {
   Checkbox,
   Textarea,
 } from '@jovie/ui';
-import { Copy, Users } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TableErrorFallback } from '@/components/atoms/TableErrorFallback';
@@ -22,6 +22,7 @@ import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActio
 import { useAdminPeopleRightPanel } from '@/components/features/admin/AdminPeopleRightPanelProvider';
 import { toast } from '@/components/feedback';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import {
   type ContextMenuItemType,
   convertContextMenuItems,
@@ -611,17 +612,10 @@ export function AdminUsersTableUnified(props: Readonly<AdminUsersTableProps>) {
           isMobile ? (
             <div className='min-h-0 flex-1 space-y-2 overflow-auto p-3'>
               {users.length === 0 ? (
-                <ContentSurfaceCard className='flex flex-col items-center gap-3 bg-surface-0 px-4 py-10 text-center'>
-                  <Users className='h-6 w-6' />
-                  <div>
-                    <div className='text-sm font-semibold tracking-tight text-primary-token'>
-                      No users found
-                    </div>
-                    <div className='text-xs text-secondary-token'>
-                      Users will appear here once they sign up.
-                    </div>
-                  </div>
-                </ContentSurfaceCard>
+                <EmptyState
+                  heading='No users found'
+                  description='Users will appear here once they sign up.'
+                />
               ) : (
                 users.map(user => (
                   <AdminUserMobileCard
@@ -657,17 +651,10 @@ export function AdminUsersTableUnified(props: Readonly<AdminUsersTableProps>) {
               rowSelection={rowSelection}
               isLoading={false}
               emptyState={
-                <ContentSurfaceCard className='mx-4 my-6 flex flex-col items-center gap-3 bg-surface-0 px-4 py-10 text-center'>
-                  <Users className='h-6 w-6' />
-                  <div>
-                    <div className='text-sm font-semibold tracking-tight text-primary-token'>
-                      No users found
-                    </div>
-                    <div className='text-xs text-secondary-token'>
-                      Users will appear here once they sign up.
-                    </div>
-                  </div>
-                </ContentSurfaceCard>
+                <EmptyState
+                  heading='No users found'
+                  description='Users will appear here once they sign up.'
+                />
               }
               getRowId={row => row.id}
               getRowClassName={getRowClassName}

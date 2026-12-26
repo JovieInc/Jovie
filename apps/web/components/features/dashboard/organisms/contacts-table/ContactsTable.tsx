@@ -241,7 +241,7 @@ export const ContactsTable = memo(function ContactsTable({
         <div className='flex min-h-0 flex-1 overflow-auto'>
           {isEmpty ? (
             <EmptyState
-              heading='No Contacts Yet'
+              heading='No contacts yet'
               description='Add bookings, management, and press contacts.'
               presentation='workspace'
               className='min-h-full'

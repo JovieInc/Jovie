@@ -53,7 +53,9 @@ describe('OnboardingV2Panels', () => {
       screen.getByRole('heading', { name: 'Review DSP matches' })
     ).toBeInTheDocument();
     expect(screen.getByText('Panel body')).toBeInTheDocument();
-    expect(screen.getByText('Nothing yet')).toBeInTheDocument();
+    expect(
+      screen.getByRole('status', { name: 'Nothing yet' })
+    ).toHaveAccessibleDescription('Nothing was found.');
     await expectNoA11yViolations(container);
   });
 });

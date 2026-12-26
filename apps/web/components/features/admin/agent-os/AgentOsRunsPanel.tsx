@@ -265,7 +265,7 @@ function AgentOsBoard({
     return (
       <TableEmptyState
         icon={<GitPullRequestArrow className='size-5' />}
-        heading='No AgentOS runs'
+        heading='No runs yet'
         description='AgentRunArtifact records will appear here after a workflow emits them.'
       />
     );
@@ -569,7 +569,7 @@ export function AgentOsRunsPanel({
                 emptyState={
                   <TableEmptyState
                     icon={<GitPullRequestArrow className='size-5' />}
-                    heading='No AgentOS runs'
+                    heading='No runs yet'
                     description='AgentRunArtifact records will appear here after a workflow emits them.'
                   />
                 }

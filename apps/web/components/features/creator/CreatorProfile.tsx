@@ -3,6 +3,7 @@
 import { Button, Card, CardContent, CardHeader } from '@jovie/ui';
 import { Icon } from '@/components/atoms/Icon';
 import { Avatar } from '@/components/molecules/Avatar';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { LoadingSkeleton as Skeleton } from '@/components/molecules/LoadingSkeleton';
 import { MAX_SOCIAL_LINKS } from '@/constants/app';
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
@@ -28,9 +29,11 @@ export function CreatorProfile({ username }: Readonly<{ username: string }>) {
 
   if (error || !creator) {
     return (
-      <div className='rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-destructive'>
-        <p>Failed to load creator profile. Please try again later.</p>
-      </div>
+      <EmptyState
+        variant='error'
+        heading='Failed to load creator profile.'
+        description='Please try again later.'
+      />
     );
   }
 

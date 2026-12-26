@@ -33,7 +33,6 @@ import {
   Music2,
   Pause,
   PlayCircle,
-  RefreshCw,
   Video,
   X,
 } from 'lucide-react';
@@ -102,6 +101,7 @@ import {
   WORK_INSPECTOR_TABS,
   type WorkInspectorTabId,
 } from '@/components/molecules/inspector';
+import { ReleaseCovers } from '@/components/molecules/ReleaseCovers';
 import { useTrackAudioPlayer } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
 import {
   PAGE_TOOLBAR_END_GROUP_CLASS,
@@ -145,6 +145,7 @@ import { useBreakpoint, useBreakpointDown } from '@/hooks/useBreakpoint';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithDraft } from '@/lib/chat/open-chat-with-prompt';
 import { SKELETON_ROW_COUNT } from '@/lib/constants/layout';
+import { RELEASE_IMPORT } from '@/lib/creator/segment-registry';
 import type { ProviderKey } from '@/lib/discography/types';
 import { captureError } from '@/lib/error-tracking';
 import {
@@ -190,6 +191,11 @@ import {
 } from './LibraryLoadingState';
 import { LibraryMediaThumbnail } from './LibraryMediaThumbnail';
 import * as MediaViewer from './LibraryMediaViewer';
+import {
+  LastSeen,
+  LibraryFirstAction,
+  SingleRelease,
+} from './LibraryReleaseOverview';
 import { DisplayDropdown, ViewToggle } from './LibraryViewControls';
 import {
   libraryProviderLabels,
@@ -1868,45 +1874,6 @@ function LibraryReleaseTable({
   );
 }
 
-function LibraryFirstAction({
-  canSyncSpotify,
-  isSyncing,
-  onSyncSpotify,
-  testId,
-}: {
-  readonly canSyncSpotify: boolean;
-  readonly isSyncing: boolean;
-  readonly onSyncSpotify: () => void;
-  readonly testId?: string;
-}) {
-  if (!canSyncSpotify) {
-    return (
-      <Button asChild size='sm'>
-        <Link href={APP_ROUTES.RELEASES}>Open Releases</Link>
-      </Button>
-    );
-  }
-
-  return (
-    <Button
-      type='button'
-      size='sm'
-      disabled={isSyncing}
-      onClick={onSyncSpotify}
-      data-testid={testId}
-    >
-      <RefreshCw
-        className={cn(
-          'h-4 w-4',
-          isSyncing && 'animate-spin motion-reduce:animate-none'
-        )}
-        aria-hidden='true'
-      />
-      {isSyncing ? 'Syncing...' : 'Sync from Spotify'}
-    </Button>
-  );
-}
-
 function EmptyCatalog({
   canSyncSpotify,
   isSyncing,
@@ -1932,12 +1899,11 @@ function EmptyCatalog({
     >
       <NavigationDestinationReady destination='library' />
       <EmptyState
-        icon={<Music2 className='h-5 w-5' aria-hidden='true' />}
-        heading='No Work Yet'
-        description='Your releases, videos, images, audio, and merch live here.'
-        presentation='workspace'
+        icon={<ReleaseCovers />}
+        heading={RELEASE_IMPORT.text}
+        description={RELEASE_IMPORT.description}
         testId='library-workspace-empty-state'
-        className='min-h-90'
+        className='h-full min-h-90'
         actionSlot={
           <LibraryFirstAction
             canSyncSpotify={canSyncSpotify}
@@ -1961,7 +1927,7 @@ function NoResults({
   const trimmed = query.trim();
   return (
     <TableEmptyState
-      heading='No Work Matches'
+      heading='No work matches'
       description={
         trimmed
           ? `Nothing in this view matches "${trimmed}".`
@@ -2821,6 +2787,8 @@ const EMPTY_WORK_LAUNCHES: readonly WorkLaunchSummary[] = [];
 
 export function LibrarySurface({
   assets,
+  showReleaseOverview = false,
+  lastSeen,
   profileId = null,
   artistHandle = null,
   canSyncSpotify = false,
@@ -2834,6 +2802,8 @@ export function LibrarySurface({
   workLaunches = EMPTY_WORK_LAUNCHES,
 }: {
   readonly assets: readonly LibraryReleaseAsset[];
+  readonly showReleaseOverview?: boolean;
+  readonly lastSeen?: { readonly count: number; readonly updatedAt: number };
   readonly profileId?: string | null;
   readonly artistHandle?: string | null;
   readonly canSyncSpotify?: boolean;
@@ -3724,6 +3694,19 @@ export function LibrarySurface({
 
   useRegisterRightPanel(assetDrawerPanel);
 
+  const [browsing, setBrowsing] = useState(false);
+  const onlyAsset = effectiveAssets.length === 1 ? visibleAssets[0] : undefined;
+  const overview =
+    showReleaseOverview &&
+    !browsing &&
+    view === 'table' &&
+    onlyAsset &&
+    getLibraryItemKind(onlyAsset) === 'release' &&
+    onlyAsset.status === 'released' &&
+    onlyAsset.lifecycleStatus !== 'archived'
+      ? onlyAsset
+      : null;
+
   if (effectiveAssets.length === 0) {
     return (
       <EmptyCatalog
@@ -3748,7 +3731,10 @@ export function LibrarySurface({
           sort={sort}
           onSort={setSort}
           view={view}
-          onView={setView}
+          onView={mode => {
+            setBrowsing(true);
+            setView(mode);
+          }}
           gridDensity={gridDensity}
           onGridDensity={setGridDensity}
           expandedColumns={expandedColumns}
@@ -3800,7 +3786,14 @@ export function LibrarySurface({
             {...touchHandlers}
             className='min-h-0 flex-1 overflow-y-auto pb-20 lg:pb-0'
           >
-            {visibleAssets.length === 0 ? (
+            {overview ? (
+              <SingleRelease
+                asset={overview}
+                meta={formatLibraryTileMeta(overview)}
+                onInspect={() => openAsset(overview.id)}
+                onBrowse={() => setBrowsing(true)}
+              />
+            ) : visibleAssets.length === 0 ? (
               <NoResults onReset={resetView} query={deferredSearchQuery} />
             ) : view === 'grid' ? (
               <AssetGrid
@@ -3845,6 +3838,7 @@ export function LibrarySurface({
               />
             )}
           </div>
+          {lastSeen && <LastSeen {...lastSeen} />}
           <LibraryStatusBar
             visibleCount={visibleAssets.length}
             totalCount={effectiveAssets.length}

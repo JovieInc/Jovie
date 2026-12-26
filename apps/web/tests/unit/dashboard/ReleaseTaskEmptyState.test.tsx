@@ -11,7 +11,7 @@ describe('ReleaseTaskEmptyState', () => {
     );
 
     expect(screen.getByRole('heading')).toHaveTextContent(
-      'Your Release Playbook'
+      'Your release playbook'
     );
     expect(
       screen.getByText(

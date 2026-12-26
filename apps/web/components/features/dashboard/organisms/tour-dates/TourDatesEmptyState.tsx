@@ -80,7 +80,7 @@ export function TourDatesEmptyState({
       <EmptyState
         presentation='workspace'
         icon={<Icon name='Key' className='h-5 w-5' aria-hidden='true' />}
-        heading='Set Up Bandsintown Integration'
+        heading='Set up tour dates'
         description='Generate a free API key in Bandsintown under Settings, then API, and paste it here.' // ui-casing-allow: product name
         testId='tour-dates-empty-state-api-key'
         actionSlot={
@@ -145,7 +145,7 @@ export function TourDatesEmptyState({
     <EmptyState
       presentation='workspace'
       icon={<Icon name='CalendarDays' className='h-5 w-5' aria-hidden='true' />}
-      heading='Connect Your Tour Dates'
+      heading='Connect your tour dates'
       description='Enter your Bandsintown artist name to sync your upcoming shows.' // ui-casing-allow: product name
       testId='tour-dates-empty-state-connect'
       actionSlot={

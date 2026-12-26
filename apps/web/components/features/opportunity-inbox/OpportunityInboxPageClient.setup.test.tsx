@@ -485,7 +485,7 @@ describe('data-backed Home setup', () => {
     });
     review.focus();
     await userEvent.keyboard('{ArrowRight}');
-    expect(screen.getByText('Your Inbox Is Clear')).toBeVisible();
+    expect(screen.getByText('Your inbox is clear')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveFocus();
   });
 });

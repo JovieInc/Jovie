@@ -130,7 +130,7 @@ describe('JovieWorkFeed', () => {
       <JovieWorkFeed profileId='profile-1' showHeader={false} />
     );
     expect(screen.getByTestId('jovie-work-empty-state')).toHaveTextContent(
-      'Nothing Shipped In This Window'
+      'Nothing shipped in this window'
     );
     expect(screen.getByText('Refreshing Jovie work feed')).toBeInTheDocument();
     expect(

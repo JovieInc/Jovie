@@ -341,7 +341,26 @@ ${lines}`;
 // Onboarding script lines and empty states are tagged where they are defined
 // (see onboarding-script/script.ts) using the same SegmentScope.
 // ---------------------------------------------------------------------------
+// Release import surfaces are shared by Work and the releases view.
+export const RELEASE_IMPORT = {
+  id: 'release_import',
+  kind: 'empty_state',
+  segments: MUSIC,
+  text: 'Bring in your releases',
+  description: 'Jovie finds them on every service, with covers and credits.',
+  action: 'Find My Music',
+  pending: 'Finding Music…',
+  filtered: 'No releases match your filters',
+  review: 'Review Release Details',
+  thisWeek: 'This week',
+  title: 'Release overview',
+  failure: "Your releases didn't load",
+  singular: 'release',
+  plural: 'releases',
+} as const;
+
 export const ALL_REGISTRY_ITEMS: readonly SegmentedItem[] = [
+  RELEASE_IMPORT,
   ...FEATURES,
   ...INSIGHT_ACTIONS,
   ...NOTIFICATION_TEMPLATES,

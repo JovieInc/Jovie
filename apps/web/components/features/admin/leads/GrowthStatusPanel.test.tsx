@@ -75,7 +75,8 @@ describe('GrowthStatusPanel', () => {
       screen.queryByText('Loading Growth status...')
     ).not.toBeInTheDocument();
     expect(
-      screen.getAllByText(/Unable to load Growth status/).length
+      screen.getAllByRole('heading', { name: /Unable to load Growth status/ })
+        .length
     ).toBeGreaterThan(0);
     expect(
       screen.getAllByRole('button', { name: 'Retry' }).length

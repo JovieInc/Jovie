@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Switch } from '@jovie/ui';
+import { Switch } from '@jovie/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { type ReactNode, startTransition } from 'react';
@@ -8,6 +8,7 @@ import { toast } from '@/components/feedback';
 import { ContentMetricCard } from '@/components/molecules/ContentMetricCard';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { AdminVerificationRequired } from '@/features/admin/AdminVerificationRequired';
 import {
   isForbiddenError,
@@ -103,16 +104,14 @@ export function GrowthStatusPanel() {
           isForbiddenError(settingsQuery.error) ? (
             <AdminVerificationRequired message='Admin verification required to load Growth status.' />
           ) : (
-            <div className='px-1 py-3 text-sm text-destructive'>
-              Unable to load Growth status.{' '}
-              <Button
-                type='button'
-                variant='link'
-                onClick={() => void settingsQuery.refetch()}
-              >
-                Retry
-              </Button>
-            </div>
+            <EmptyState
+              variant='error'
+              heading='Unable to load Growth status.'
+              action={{
+                label: 'Retry',
+                onClick: () => void settingsQuery.refetch(),
+              }}
+            />
           )
         ) : (
           <div className='px-1 py-3 text-sm text-secondary-token'>

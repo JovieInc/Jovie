@@ -216,7 +216,7 @@ describe('ReleaseTableWithTracks certificate', () => {
     const { container } = renderTable({ releases: [] });
 
     expect(
-      await screen.findByRole('heading', { name: 'No Releases Found' })
+      await screen.findByRole('heading', { name: 'No releases found' })
     ).toBeVisible();
     expect(screen.queryByTestId('release-row')).toBeNull();
     await expectNoA11yViolations(container);
@@ -242,7 +242,7 @@ describe('ReleaseTableWithTracks certificate', () => {
     const { container } = renderTable({ releases: [] });
 
     expect(
-      screen.getByRole('heading', { name: 'No Releases Found' })
+      screen.getByRole('heading', { name: 'No releases found' })
     ).toBeVisible();
     expect(screen.queryByRole('list')).toBeNull();
     await expectNoA11yViolations(container);

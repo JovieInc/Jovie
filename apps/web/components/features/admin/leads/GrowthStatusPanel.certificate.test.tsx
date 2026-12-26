@@ -175,7 +175,9 @@ describe('GrowthStatusPanel certificate', () => {
     const { container } = render(<GrowthStatusPanel />);
 
     const line = screen.getByText(/Unable to load Growth status\./);
-    await user.click(within(line).getByRole('button', { name: 'Retry' }));
+    await user.click(
+      within(line.closest('output')!).getByRole('button', { name: 'Retry' })
+    );
 
     expect(refetch).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);

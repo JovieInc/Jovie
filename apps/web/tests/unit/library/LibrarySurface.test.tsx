@@ -470,30 +470,6 @@ describe('LibrarySurface', () => {
     );
   });
 
-  it('renders an empty read-only library state with a releases escape hatch', () => {
-    renderLibrary([]);
-
-    const emptyState = screen.getByTestId('library-workspace-empty-state');
-    expect(screen.getByText('No Work Yet')).toBeDefined();
-    expect(
-      screen.getByText(
-        'Your releases, videos, images, audio, and merch live here.'
-      )
-    ).toBeDefined();
-    // One next step: the toolbar no longer repeats the empty state's action.
-    const firstActions = screen.getAllByRole('link', {
-      name: 'Open Releases',
-    });
-    expect(firstActions).toHaveLength(1);
-    expect(firstActions[0]).toHaveAttribute('href', APP_ROUTES.RELEASES);
-    expect(emptyState).toHaveClass('py-16', 'min-h-90');
-    expect(screen.getByRole('heading', { name: 'No Work Yet' })).toHaveClass(
-      'text-sm',
-      'font-semibold',
-      'text-primary-token'
-    );
-  });
-
   it('uses the canonical Spotify sync owner for an empty connected library', () => {
     renderLibrary([], {
       profileId: 'profile-1',
@@ -503,7 +479,7 @@ describe('LibrarySurface', () => {
     fireEvent.click(screen.getByTestId('library-sync-spotify-empty-state'));
 
     expect(libraryMutationMocks.syncSpotify).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('link', { name: 'Open Releases' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Find My Music' })).toBeNull();
   });
 
   it('refreshes the empty library after a successful Spotify sync', () => {

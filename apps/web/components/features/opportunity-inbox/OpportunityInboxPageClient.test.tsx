@@ -246,7 +246,7 @@ describe('OpportunityInboxPageClient', () => {
     render(
       <OpportunityInboxPageClient inbox={{ cards: [], emptyActionCards: [] }} />
     );
-    expect(screen.queryByText('Your Inbox Is Clear')).not.toBeInTheDocument();
+    expect(screen.queryByText('Your inbox is clear')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try Again' })).toBeVisible();
   });
 
@@ -267,7 +267,7 @@ describe('OpportunityInboxPageClient', () => {
       />
     );
     expect(screen.getByText('Saint Andrews Hall')).toBeVisible();
-    expect(screen.queryByText('Your Inbox Is Clear')).not.toBeInTheDocument();
+    expect(screen.queryByText('Your inbox is clear')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Try Again' }));
     expect(refreshMock).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Saint Andrews Hall')).toBeVisible();
@@ -382,7 +382,7 @@ describe('OpportunityInboxPageClient', () => {
     ).not.toBeInTheDocument();
     // A pending update no longer blanks Needs You.
     expect(screen.getByTestId('opportunity-inbox-empty-state')).toBeVisible();
-    expect(screen.getByText('Your Inbox Is Clear')).toBeVisible();
+    expect(screen.getByText('Your inbox is clear')).toBeVisible();
   });
 
   it('shows a short empty state, and no Add Notes line, once an empty inbox loads', () => {
@@ -396,7 +396,7 @@ describe('OpportunityInboxPageClient', () => {
       />
     );
     expect(screen.getByRole('toolbar', { name: 'Home View' })).toBeVisible();
-    expect(screen.getByText('Your Inbox Is Clear')).toBeVisible();
+    expect(screen.getByText('Your inbox is clear')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Start Chat' })).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Add Notes' })
@@ -608,7 +608,7 @@ describe('OpportunityInboxPageClient', () => {
     expect(
       screen.getByTestId('opportunity-inbox-empty-state')
     ).toBeInTheDocument();
-    expect(screen.getByText('Your Inbox Is Clear')).toBeInTheDocument();
+    expect(screen.getByText('Your inbox is clear')).toBeInTheDocument();
     // JOV-8967: setup steps belong on Home only; the Inbox empty state never
     // renders an action card or its CTA, even when the mapper supplies one.
     expect(

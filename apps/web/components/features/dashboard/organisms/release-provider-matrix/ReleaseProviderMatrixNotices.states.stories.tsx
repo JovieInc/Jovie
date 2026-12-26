@@ -61,10 +61,10 @@ export const EmptyConnectedNoReleases: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole('heading', { name: 'No Releases Yet' })
+      canvas.getByRole('heading', { name: 'Bring in your releases' })
     ).toBeVisible();
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Sync from Spotify' })
+      canvas.getByRole('button', { name: 'Find My Music' })
     );
     await expect(args.onSync).toHaveBeenCalledTimes(1);
   },

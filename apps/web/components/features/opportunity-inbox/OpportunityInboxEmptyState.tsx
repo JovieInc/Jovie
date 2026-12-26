@@ -29,7 +29,7 @@ export function OpportunityInboxEmptyState({
   if (!setup) {
     return (
       <EmptyState
-        heading='Your Inbox Is Clear'
+        heading='Your inbox is clear'
         action={{ href: APP_ROUTES.CHAT, label: 'Start Chat' }}
         testId='opportunity-inbox-empty-state'
       />

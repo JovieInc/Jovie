@@ -357,7 +357,7 @@ export function OnboardingProfileRail({
           <OnboardingDraftProfileHeader />
           <div className='flex min-h-0 flex-1 items-center justify-center'>
             <EmptyState
-              heading='Your Work Goes Here'
+              heading='Your work goes here'
               description='Find your name or share a link to see your profile take shape.'
             />
           </div>

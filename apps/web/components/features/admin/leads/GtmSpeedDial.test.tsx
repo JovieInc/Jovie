@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -57,6 +57,23 @@ describe('GtmSpeedDial', () => {
       mutateAsync: vi.fn(),
       isPending: false,
     });
+  });
+
+  it('retries a failed pipeline settings read from the shared state', async () => {
+    const { GtmSpeedDial } = await import('./GtmSpeedDial');
+    const refetch = vi.fn();
+    mockSettingsQuery.mockReturnValue({
+      isError: true,
+      isLoading: false,
+      error: new Error('offline'),
+      refetch,
+    });
+    renderWithProviders(<GtmSpeedDial />);
+    expect(
+      screen.getByRole('status', { name: 'Failed to load pipeline settings.' })
+    ).toHaveAttribute('data-content-state', 'error');
+    fireEvent.click(screen.getByRole('button', { name: 'Try Now' }));
+    expect(refetch).toHaveBeenCalledOnce();
   });
 
   it('shows admin verification state when the settings request is forbidden', async () => {

@@ -1,12 +1,12 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from '@/components/feedback';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { AdminVerificationRequired } from '@/features/admin/AdminVerificationRequired';
 import {
   isForbiddenError,
@@ -128,9 +128,14 @@ export function GtmSpeedDial() {
         {isForbiddenError(settingsQuery.error) ? (
           <AdminVerificationRequired message='Admin verification required to load pipeline settings.' />
         ) : (
-          <p className='text-xs font-book text-destructive'>
-            Failed to load pipeline settings.
-          </p>
+          <EmptyState
+            variant='error'
+            heading='Failed to load pipeline settings.'
+            action={{
+              label: 'Try Now',
+              onClick: () => void settingsQuery.refetch(),
+            }}
+          />
         )}
       </ContentSurfaceCard>
     );

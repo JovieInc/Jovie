@@ -33,7 +33,9 @@ describe('ScreenshotGallery', () => {
     await user.click(screen.getByText('More Filters'));
     await user.click(screen.getByRole('button', { name: 'Investor Ready' }));
     expect(
-      screen.getByText('No screenshots match the current filters.')
+      screen.getByRole('heading', {
+        name: 'No screenshots match the current filters.',
+      })
     ).toBeInTheDocument();
   });
 
@@ -41,7 +43,9 @@ describe('ScreenshotGallery', () => {
     const { container } = render(<ScreenshotGallery screenshots={[]} />);
 
     expect(
-      screen.getByText('No screenshots match the current filters.')
+      screen.getByRole('heading', {
+        name: 'No screenshots match the current filters.',
+      })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

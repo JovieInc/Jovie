@@ -664,9 +664,7 @@ describe('ShellReleasesView', () => {
 
   it('shows the connect-Spotify empty state when not yet connected', () => {
     renderShell([]);
-    expect(
-      screen.getByText(/Connect Spotify To Get Started/)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Bring in your releases/)).toBeInTheDocument();
   });
 
   it('exposes the connect-Spotify empty state as a real heading', () => {
@@ -675,7 +673,7 @@ describe('ShellReleasesView', () => {
     // disconnected state by role=heading 'Connect Spotify' — the same shape
     // the connected empty state already renders.
     expect(
-      screen.getByRole('heading', { name: /Connect Spotify To Get Started/ })
+      screen.getByRole('heading', { name: /Bring in your releases/ })
     ).toBeInTheDocument();
   });
 
@@ -698,7 +696,7 @@ describe('ShellReleasesView', () => {
 
   it('shows the connected empty state when connected with no releases', () => {
     renderShell([], { spotifyConnected: true });
-    expect(screen.getByText(/No Releases Yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Bring in your releases/)).toBeInTheDocument();
     expect(
       screen.getByTestId('shell-releases-empty-state-connected')
     ).not.toHaveAttribute('data-surface-variant');

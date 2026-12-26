@@ -610,7 +610,7 @@ describe('ReleaseProviderMatrix', () => {
         />
       );
       // When connected but no releases and not importing, shows connected empty state
-      expect(screen.getByText('No Releases Yet')).toBeInTheDocument();
+      expect(screen.getByText('Bring in your releases')).toBeInTheDocument();
     });
 
     it('shows releases table when releases exist', () => {
