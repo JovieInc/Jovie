@@ -104,7 +104,7 @@ function UsageWarning() {
     data && !data._stale && !error ? getWeeklyUsageModel(data) : null;
   if (!usage || usage.used <= usage.limit * 0.8) return null;
   return (
-    <div className={cn(styles.detail, 'ps-8.5 pb-1')}>
+    <div className={cn(styles.detail, 'ps-8 pb-1')}>
       Usage remaining · {usage.remainingPercent}%
     </div>
   );
