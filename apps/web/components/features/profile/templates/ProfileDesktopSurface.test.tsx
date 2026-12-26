@@ -12,7 +12,10 @@ import {
 } from '@/tests/fixtures/profile-destinations';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { registerDesktopCaptionTests } from '@/tests/utils/profile-desktop-caption';
-import { registerDesktopHomeGridTests } from '@/tests/utils/profile-desktop-home-grid';
+import {
+  registerDesktopHomeGridTests,
+  registerDesktopInquiryTest,
+} from '@/tests/utils/profile-desktop-home-grid';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
@@ -242,6 +245,7 @@ describe('ProfileDesktopSurface', () => {
   );
   registerDesktopCaptionTests(renderDesktopSurface, artist);
   registerDesktopHomeGridTests(renderDesktopSurface, upcomingShowFixture);
+  registerDesktopInquiryTest(renderDesktopSurface);
 
   it('shows a real wide banner above a smaller circular portrait (JOV-17937)', () => {
     renderDesktopSurface({

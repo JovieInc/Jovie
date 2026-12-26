@@ -17,17 +17,6 @@ export function registerDesktopHomeGridTests(
   ) => void,
   upcomingShow: TourDateViewModel
 ) {
-  it('keeps the inquiry row in Selected work without a release', () => {
-    renderDesktopSurface({
-      artist: inquiryArtist,
-      contacts: [],
-      profileHref: '/ivo',
-    });
-    expect(screen.getByTestId('profile-desktop-work')).toContainElement(
-      screen.getByRole('button', { name: 'Booking & Press' })
-    );
-  });
-
   it('locks the two-column D9kdx home grid (JOV-17937)', () => {
     const onDrawerViewChange = vi.fn();
     renderDesktopSurface({
@@ -101,5 +90,20 @@ export function registerDesktopHomeGridTests(
     expect(screen.getByText('Send support directly.')).toBeVisible();
     screen.getByTestId('profile-desktop-open-payments').click();
     expect(onDrawerViewChange).toHaveBeenCalledWith('pay');
+  });
+}
+
+export function registerDesktopInquiryTest(
+  renderDesktopSurface: Parameters<typeof registerDesktopHomeGridTests>[0]
+) {
+  it('keeps the inquiry row in Selected work without a release', () => {
+    renderDesktopSurface({
+      artist: inquiryArtist,
+      contacts: [],
+      profileHref: '/ivo',
+    });
+    expect(screen.getByTestId('profile-desktop-work')).toContainElement(
+      screen.getByRole('button', { name: 'Booking & Press' })
+    );
   });
 }
