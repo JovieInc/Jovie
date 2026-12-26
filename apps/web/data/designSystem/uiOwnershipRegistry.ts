@@ -300,7 +300,6 @@ const nativeBindingsByEntry: Partial<
         'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
         'apps/ios/Jovie/Features/AppShell/TalkOverlayView.swift',
         'apps/ios/Jovie/Features/Audience/AudienceHighlightsView.swift',
-        'apps/ios/Jovie/Features/Auth/BiometricLockView.swift',
         'apps/ios/Jovie/Features/Calendar/CalendarSurfaceView.swift',
         'apps/ios/Jovie/Features/Dashboard/DashboardView.swift',
         'apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift',
