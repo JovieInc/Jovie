@@ -111,7 +111,6 @@ import {
   PageToolbarActionButton,
   TableEmptyState,
   type ToolbarFilterSuggestion,
-  ToolbarFilterSuggestions,
   UnifiedTable,
   useContainerWidth,
 } from '@/components/organisms/table';
@@ -140,7 +139,6 @@ import type { FilterPill } from '@/components/shell/pill-search.types';
 import { RowWaveform } from '@/components/shell/RowWaveform';
 import { APP_ROUTES } from '@/constants/routes';
 import { useFounderDoor } from '@/contexts/FounderDoorContext';
-import { usePageViewIndex } from '@/contexts/ShellSidebarOverrideContext';
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
 import { useBreakpoint, useBreakpointDown } from '@/hooks/useBreakpoint';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
@@ -251,6 +249,7 @@ import {
 import { RightsholdersList } from './PostReleasePanel';
 import { useLibraryReviewGestures } from './use-library-review-gestures';
 import { useLibraryVisibility } from './useLibraryVisibility';
+import { useWorkViews } from './useWorkViews';
 import { WorkInspectorDocumentsAndActivity } from './WorkInspectorDocumentsAndActivity';
 import {
   YouTubeMerchRelationshipEditor,
@@ -1324,9 +1323,9 @@ function LibraryToolbar({
   onRemoveFilter,
   onClearFilters,
 }: {
-  readonly localViews: React.ReactNode;
-  readonly filterControl: React.ReactNode;
-  readonly suggestions: React.ReactNode;
+  readonly localViews: ReactNode;
+  readonly filterControl: ReactNode;
+  readonly suggestions: ReactNode;
   readonly sort: LibrarySortKey;
   readonly onSort: (sort: LibrarySortKey) => void;
   readonly view: LibraryViewMode;
@@ -3714,30 +3713,12 @@ export function LibrarySurface({
       onOpenChange={setFiltersOpen}
     />
   );
-  const suggestions = (
-    <ToolbarFilterSuggestions
-      data-testid='library-filter-suggestions'
-      suggestions={suggestedFilters}
-      hidden={filtersOpen}
-    />
-  );
-  const indexed = usePageViewIndex({
-    page: 'Work',
+  const { indexed, localSuggestions } = useWorkViews({
     selected: stage,
     onSelect: handleStageChange,
-    views: STAGE_TAB_OPTIONS.map(({ value, label }) => ({
-      id: value,
-      label: value === 'in_progress' ? 'In progress' : label,
-    })),
     filter: filterControl,
-    suggestions: (
-      <ToolbarFilterSuggestions
-        data-testid='library-filter-suggestions'
-        className='mt-2 flex-col items-start opacity-100'
-        suggestions={suggestedFilters}
-        hidden={filtersOpen}
-      />
-    ),
+    suggestions: suggestedFilters,
+    filtersOpen,
   });
 
   if (effectiveAssets.length === 0) {
@@ -3765,7 +3746,7 @@ export function LibrarySurface({
             )
           }
           filterControl={indexed ? null : filterControl}
-          suggestions={indexed ? null : suggestions}
+          suggestions={localSuggestions}
           sort={sort}
           onSort={setSort}
           view={view}
