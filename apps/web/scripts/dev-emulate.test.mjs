@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { once } from 'node:events';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
-import { assertLocal, localUrl, proPrice } from './dev-emulate.mjs';
+import { assertLocal, localUrl } from './dev-emulate.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 
@@ -19,6 +17,7 @@ test('refuses deployed and non-development environments before starting services
     { VERCEL_ENV: 'production' },
     { VERCEL_TARGET_ENV: 'staging' },
     { NODE_ENV: 'production' },
+    { APP_ENV: 'staging' },
   ]) {
     assert.throws(() => assertLocal(env), /local development/);
   }
@@ -35,50 +34,6 @@ test('only explicit local emulator endpoints are accepted', () => {
     assert.throws(() => localUrl(url));
   }
   assert.equal(localUrl('http://127.0.0.1:5000').port, '5000');
-});
-
-test('Pro seed follows the supplied offer and the product created for this run', async t => {
-  const requests = [];
-  const server = createServer(async (req, res) => {
-    let data = '';
-    for await (const chunk of req) data += chunk;
-    requests.push([req.url, Object.fromEntries(new URLSearchParams(data))]);
-    res.end(
-      JSON.stringify({
-        id: req.url === '/v1/products' ? 'prod_local' : 'price_local',
-      })
-    );
-  });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  t.after(() => server.close());
-  const kit = {
-    env: { STRIPE_SECRET_KEY: 'fixture' },
-    url: () => 'http://127.0.0.1:' + server.address().port,
-  };
-  const pro = {
-    displayName: 'Fixture',
-    amountCents: 1234,
-    interval: 'year',
-    intervalCount: 2,
-  };
-  assert.equal(
-    await proPrice(kit, { currency: 'eur', plans: { pro } }),
-    'price_local'
-  );
-  assert.deepEqual(requests, [
-    ['/v1/products', { name: 'Fixture' }],
-    [
-      '/v1/prices',
-      {
-        product: 'prod_local',
-        currency: 'eur',
-        unit_amount: '1234',
-        'recurring[interval]': 'year',
-        'recurring[interval_count]': '2',
-      },
-    ],
-  ]);
 });
 
 test('cloud Run and pnpm dev choose emulation, while configured sessions keep the original command', t => {

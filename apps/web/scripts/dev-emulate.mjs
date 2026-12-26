@@ -4,8 +4,6 @@ import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { register } from 'tsx/esm/api';
 import { startDatabase } from './dev-emulate-db.mjs';
 
 const host = '127.0.0.1';
@@ -16,6 +14,7 @@ export function assertLocal(env) {
     env.VERCEL !== undefined ||
     env.VERCEL_ENV ||
     env.VERCEL_TARGET_ENV ||
+    ['preview', 'staging', 'production'].includes(env.APP_ENV) ||
     (env.NODE_ENV && env.NODE_ENV !== 'development')
   ) {
     throw new Error('dev:emulate is only available in local development');
@@ -36,35 +35,7 @@ export function localUrl(raw) {
   return url;
 }
 
-export async function proPrice(kit, offer) {
-  const stripe = localUrl(kit.url('stripe'));
-  async function create(resource, params) {
-    const response = await fetch(new URL('/v1/' + resource, stripe), {
-      method: 'POST',
-      redirect: 'error',
-      headers: { Authorization: 'Bearer ' + kit.env.STRIPE_SECRET_KEY },
-      body: new URLSearchParams(params),
-    });
-    if (!response.ok)
-      throw new Error(
-        'Could not seed Stripe ' + resource + ': ' + response.status
-      );
-    return response.json();
-  }
-  const pro = offer.plans.pro;
-  const product = await create('products', { name: pro.displayName });
-  const price = await create('prices', {
-    currency: offer.currency,
-    product: product.id,
-    unit_amount: String(pro.amountCents),
-    'recurring[interval]': pro.interval,
-    'recurring[interval_count]': String(pro.intervalCount),
-  });
-  if (!price.id?.startsWith('price_')) throw new Error('Missing Pro price');
-  return price.id;
-}
-
-export async function launch(startEmulators, offer) {
+async function launch(startEmulators) {
   assertLocal(process.env);
   const reservation = createServer();
   reservation.listen(0, host);
@@ -87,6 +58,8 @@ export async function launch(startEmulators, offer) {
     for (const service of services) localUrl(kit.url(service));
     if (
       !kit.env.STRIPE_SECRET_KEY ||
+      !kit.env.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY ||
+      !kit.env.STRIPE_WEBHOOK_SECRET ||
       !kit.env.RESEND_API_KEY ||
       !kit.env.AI_GATEWAY_API_KEY ||
       kit.env.JOVIE_EMULATE !== '1'
@@ -95,7 +68,7 @@ export async function launch(startEmulators, offer) {
         'Expected local Stripe, Resend and AI credentials from the emulator kit'
       );
     }
-    const price = await proPrice(kit, offer);
+    // The kit seeds its recurring Pro price from lib/billing/offer/offer.ts.
     if (stopped) return;
     database = await startDatabase();
     if (stopped) return;
@@ -123,7 +96,6 @@ export async function launch(startEmulators, offer) {
       BETTER_AUTH_SECRET: secret(),
       PII_ENCRYPTION_KEY: secret(),
       URL_ENCRYPTION_KEY: secret(),
-      STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price,
       NEXT_TELEMETRY_DISABLED: '1',
     };
     console.info(
@@ -157,15 +129,11 @@ export async function launch(startEmulators, offer) {
   }
 }
 
-if (
-  process.argv[1] &&
-  pathToFileURL(process.argv[1]).href === import.meta.url
-) {
+export async function main() {
   assertLocal(process.env);
   process.chdir(resolve(import.meta.dirname, '..'));
-  register();
-  require('tsx/cjs/api').register();
+  process.env.TSX_TSCONFIG_PATH = resolve('tsconfig.json');
+  await import('tsx');
   const { startEmulators } = await import('../tests/emulate/kit.ts');
-  const { OFFER } = await import('../lib/billing/offer/offer.ts');
-  await launch(startEmulators, OFFER);
+  await launch(startEmulators);
 }
