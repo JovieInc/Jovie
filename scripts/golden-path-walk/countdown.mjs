@@ -251,7 +251,11 @@ export async function checkHero(page, date, artist) {
   return join;
 }
 
-const context = { serviceWorkers: 'block', timezoneId: 'UTC', locale: 'en-US' };
+const context = Object.freeze({
+  serviceWorkers: 'block',
+  timezoneId: 'UTC',
+  locale: 'en-US',
+});
 
 async function visit(browser, width, url, date, artist) {
   const page = await browser.newPage(

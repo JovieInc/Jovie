@@ -136,10 +136,12 @@ function pageProbe({ globals, dnsSource, gpcSource }) {
   for (const el of document.querySelectorAll(
     'input[type=checkbox], [role=checkbox], [role=switch]'
   )) {
-    const on = el.matches('input')
-      ? el.checked
-      : el.getAttribute('aria-checked') === 'true';
-    if (on && visible(el) && !el.disabled) prechecked.push(label(el));
+    const on =
+      el instanceof HTMLInputElement
+        ? el.checked
+        : el.getAttribute('aria-checked') === 'true';
+    if (on && visible(el) && !el.matches(':disabled'))
+      prechecked.push(label(el));
   }
   const links = [...document.querySelectorAll('a, button')];
   const dnsLink = links.find(a => dns.test(a.textContent || ''));
