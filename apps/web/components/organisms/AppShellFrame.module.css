@@ -5,11 +5,6 @@
   padding-inline: 0;
 }
 
-/* An in-content shell header owns the top edge, just like a frame header. */
-.routeInset:has([data-top-spacing-owner="shell-header"]) {
-  padding-top: 0;
-}
-
 .canvas::after {
   content: "";
   position: absolute;
