@@ -56,7 +56,7 @@ describe('FounderFunnelDrilldown', () => {
     render(<FounderFunnelDrilldown result={baseResult} />);
 
     const table = screen.getByRole('table');
-    expect(table).toHaveAttribute('data-table-row-mode', 'dense');
+    expect(table).toHaveAttribute('data-table-row-mode', 'compact');
     const headers = within(table)
       .getAllByRole('columnheader')
       .map(header => header.textContent);

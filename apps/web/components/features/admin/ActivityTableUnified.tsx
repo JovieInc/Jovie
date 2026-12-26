@@ -214,7 +214,7 @@ export function ActivityTableSkeleton({
           isLoading
           skeletonRows={rows}
           skeletonColumnConfig={ACTIVITY_SKELETON_COLUMN_CONFIG}
-          rowMode='dense'
+          rowMode='compact'
         />
       </div>
     </div>

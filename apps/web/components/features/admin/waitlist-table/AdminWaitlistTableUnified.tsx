@@ -241,7 +241,7 @@ export function AdminWaitlistTableUnified({
         </div>
       }
       getRowId={row => row.id}
-      rowMode='dense'
+      rowMode='compact'
       overscan={5}
       minWidth={`${TABLE_MIN_WIDTHS.LARGE}px`}
       rowSelection={rowSelection}
