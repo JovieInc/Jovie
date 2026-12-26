@@ -101,76 +101,8 @@ vi.mock('@/components/organisms/RichTextEditor', async () => {
 vi.mock('@jovie/ui', async () => {
   const actual = await vi.importActual<typeof import('@jovie/ui')>('@jovie/ui');
 
-  return {
-    ...actual,
-    DropdownMenu: ({ children }: { children: React.ReactNode }) => (
-      <>{children}</>
-    ),
-    DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => (
-      <>{children}</>
-    ),
-    DropdownMenuContent: ({
-      children,
-      className,
-      onCloseAutoFocus: _onCloseAutoFocus,
-      sideOffset: _sideOffset,
-      ...props
-    }: React.HTMLAttributes<HTMLDivElement> & {
-      className?: string;
-      onCloseAutoFocus?: unknown;
-      sideOffset?: unknown;
-    }) => (
-      <div role='menu' className={className} {...props}>
-        {children}
-      </div>
-    ),
-    DropdownMenuSub: ({ children }: { children: React.ReactNode }) => (
-      <>{children}</>
-    ),
-    DropdownMenuSubTrigger: ({
-      children,
-      className,
-      inset: _inset,
-      ...props
-    }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-      className?: string;
-      inset?: unknown;
-    }) => (
-      <button type='button' className={className} {...props}>
-        {children}
-      </button>
-    ),
-    DropdownMenuSubContent: ({
-      children,
-      className,
-      sideOffset: _sideOffset,
-      ...props
-    }: React.HTMLAttributes<HTMLDivElement> & {
-      className?: string;
-      sideOffset?: unknown;
-    }) => (
-      <div role='menu' className={className} {...props}>
-        {children}
-      </div>
-    ),
-    DropdownMenuSeparator: (props: React.HTMLAttributes<HTMLHRElement>) => (
-      <hr {...props} />
-    ),
-    DropdownMenuItem: ({
-      children,
-      className,
-      onSelect,
-      ...props
-    }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-      className?: string;
-      onSelect?: () => void;
-    }) => (
-      <button type='button' className={className} onClick={onSelect} {...props}>
-        {children}
-      </button>
-    ),
-    TooltipShortcut: ({ children }: { children: React.ReactNode }) => children,
-  };
+  const { taskMenuMocks } = await import('./tasks-page-client-mocks');
+  return { ...actual, ...taskMenuMocks };
 });
 
 const { mockCreateTask, mockUseCreate } = vi.hoisted(() => ({
@@ -500,8 +432,8 @@ function HeaderActionsHost() {
   );
 }
 
-function renderPage() {
-  return render(
+function PageHarness() {
+  return (
     <TooltipProvider>
       <HeaderActionsProvider>
         <HeaderActionsHost />
@@ -511,15 +443,12 @@ function renderPage() {
   );
 }
 
+function renderPage() {
+  return render(<PageHarness />);
+}
+
 function rerenderPage(view: ReturnType<typeof render>) {
-  view.rerender(
-    <TooltipProvider>
-      <HeaderActionsProvider>
-        <HeaderActionsHost />
-        <TasksPageClient />
-      </HeaderActionsProvider>
-    </TooltipProvider>
-  );
+  view.rerender(<PageHarness />);
 }
 
 function TasksSearchActivityFixture() {

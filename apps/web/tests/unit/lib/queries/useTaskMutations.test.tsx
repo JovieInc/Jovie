@@ -305,10 +305,8 @@ describe('useTaskMutations', () => {
       queryKeys.tasks.list('profile-1'),
       createTaskList(task)
     );
-    queryClient.setQueryData(
-      queryKeys.tasks.stats('profile-1'),
-      createTaskStats()
-    );
+    const statsKey = queryKeys.tasks.stats('profile-1');
+    queryClient.setQueryData(statsKey, createTaskStats());
 
     const { result } = renderHook(() => useUpdateTaskMutation(), { wrapper });
 
@@ -320,9 +318,7 @@ describe('useTaskMutations', () => {
     });
 
     await waitFor(() => {
-      expect(
-        queryClient.getQueryData<TaskStats>(queryKeys.tasks.stats('profile-1'))
-      ).toEqual({
+      expect(queryClient.getQueryData<TaskStats>(statsKey)).toEqual({
         backlog: 0,
         todo: 0,
         inProgress: 0,
@@ -341,10 +337,7 @@ describe('useTaskMutations', () => {
     await waitFor(() => {
       expect(result.current.isSuccess).toBe(true);
     });
-    expect(
-      queryClient.getQueryState(queryKeys.tasks.stats('profile-1'))
-        ?.isInvalidated
-    ).toBe(true);
+    expect(queryClient.getQueryState(statsKey)?.isInvalidated).toBe(true);
   });
 
   it('updates profile-scoped detail caches optimistically', async () => {

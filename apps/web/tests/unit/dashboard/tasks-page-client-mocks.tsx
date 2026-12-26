@@ -98,3 +98,74 @@ export const MockRichTextEditor = React.forwardRef(function MockRichTextEditor(
     </div>
   );
 });
+
+// Keep menu contents mounted so tests can invoke actions without a portal.
+export const taskMenuMocks = {
+  DropdownMenu: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+  DropdownMenuContent: ({
+    children,
+    className,
+    onCloseAutoFocus: _onCloseAutoFocus,
+    sideOffset: _sideOffset,
+    ...props
+  }: React.HTMLAttributes<HTMLDivElement> & {
+    className?: string;
+    onCloseAutoFocus?: unknown;
+    sideOffset?: unknown;
+  }) => (
+    <div role='menu' className={className} {...props}>
+      {children}
+    </div>
+  ),
+  DropdownMenuSub: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+  DropdownMenuSubTrigger: ({
+    children,
+    className,
+    inset: _inset,
+    ...props
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    className?: string;
+    inset?: unknown;
+  }) => (
+    <button type='button' className={className} {...props}>
+      {children}
+    </button>
+  ),
+  DropdownMenuSubContent: ({
+    children,
+    className,
+    sideOffset: _sideOffset,
+    ...props
+  }: React.HTMLAttributes<HTMLDivElement> & {
+    className?: string;
+    sideOffset?: unknown;
+  }) => (
+    <div role='menu' className={className} {...props}>
+      {children}
+    </div>
+  ),
+  DropdownMenuSeparator: (props: React.HTMLAttributes<HTMLHRElement>) => (
+    <hr {...props} />
+  ),
+  DropdownMenuItem: ({
+    children,
+    className,
+    onSelect,
+    ...props
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    className?: string;
+    onSelect?: () => void;
+  }) => (
+    <button type='button' className={className} onClick={onSelect} {...props}>
+      {children}
+    </button>
+  ),
+  TooltipShortcut: ({ children }: { children: React.ReactNode }) => children,
+};
