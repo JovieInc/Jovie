@@ -108,7 +108,7 @@ describe('profile approvals with the production queue schema', () => {
     const key = approvalQueueKey(identity);
     const first = { key, owner: crypto.randomUUID() };
     const second = { key, owner: crypto.randomUUID() };
-    const now = new Date().toISOString();
+    const now = '2026-12-06T12:00:00.000Z';
     const event = actionEvent(key, 'profile:fixture', null, 'reject');
     const store = dbApprovalQueueStore;
     await store.appendEvents([event]);
