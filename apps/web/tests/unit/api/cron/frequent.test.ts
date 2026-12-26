@@ -101,15 +101,8 @@ vi.mock(
   })
 );
 
-vi.mock('@/lib/stripe/client', () => ({ stripe: {} }));
-vi.mock('@/lib/billing/reconciliation/live-subscription-sweep', () => ({
-  sweepLiveSubscriptionsWithoutAccess: async () => ({
-    fixed: 1,
-    errors: [],
-    truncated: false,
-  }),
-}));
 vi.mock('@/lib/billing/sync-remediation', () => ({
+  runPaidAccessSweep: async () => ({ fixed: 1, errors: [], truncated: false }),
   runBillingSyncRemediation: mockRunBillingSyncRemediation,
 }));
 

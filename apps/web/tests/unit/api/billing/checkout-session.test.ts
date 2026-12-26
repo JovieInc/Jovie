@@ -69,9 +69,6 @@ vi.mock('@/lib/acquisition/artist-offer-funnel.server', () => ({
 vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: mocks.getCachedAuth,
 }));
-vi.mock('@/lib/billing/reconciliation/live-subscription-sweep', () => ({
-  repairFreeAccount: mocks.repair,
-}));
 vi.mock('@/lib/stripe/client', () => ({
   stripe: {
     checkout: { sessions: { retrieve: async () => mocks.session } },
@@ -82,6 +79,7 @@ vi.mock('@/lib/entitlements/server', () => ({
 }));
 vi.mock('@/lib/stripe/customer-sync', () => ({
   getUserBillingInfo: async () => mocks.billing,
+  updateUserBillingStatus: mocks.repair,
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 vi.mock('@/lib/db', () => ({
@@ -320,8 +318,13 @@ describe('GET /api/billing/checkout-session', () => {
     try {
       expect((await (await GET(request())).json()).status).toBe('pending');
       expect(mocks.repair).toHaveBeenCalledExactlyOnceWith(
-        { id: 'app-user-1', billingVersion: 7, stripeCustomerId: 'cus_test' },
-        expect.objectContaining({ plan: 'pro', priceId: 'price_pro' })
+        expect.objectContaining({
+          repairFreeAccount: { id: 'app-user-1', billingVersion: 7 },
+          stripeCustomerId: 'cus_test',
+          plan: 'pro',
+          stripePriceId: 'price_pro',
+          isPro: true,
+        })
       );
       mocks.entitlement.isPro = true;
       mocks.billing.data.isPro = true;

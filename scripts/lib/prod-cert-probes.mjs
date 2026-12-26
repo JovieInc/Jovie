@@ -56,7 +56,7 @@ export function readPricingOptions(body) {
 /** Copy the /billing/success page renders when no payment is verified. */
 const UNCONFIRMED_RETURN_COPY = [
   'Confirming checkout',
-  'Checkout not confirmed',
+  "We couldn't check your payment yet",
 ];
 const PAID_ACTIVE_MARKER = `${PRO_OFFER.displayName} is active`;
 /**

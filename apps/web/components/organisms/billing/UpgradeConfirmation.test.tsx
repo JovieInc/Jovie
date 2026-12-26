@@ -125,7 +125,7 @@ describe('UpgradeConfirmation', () => {
     render(
       <UpgradeConfirmation
         kind='recovery'
-        title='Checkout not confirmed'
+        title="We couldn't check your payment yet"
         subtitle='We could not confirm this checkout.'
         onCheckAgain={onCheckAgain}
       />

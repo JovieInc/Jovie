@@ -1,3 +1,4 @@
+import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
 import { expect, within } from 'storybook/test';
@@ -41,6 +42,20 @@ export const WithBackAndPreview: Story = {
       </button>
     ),
     preview: <UpgradeProfilePreview preview={STORY_PREVIEW} />,
+  },
+};
+
+// Loading, failure and offline all leave the action column in place.
+export const LoadingPreview: Story = {
+  args: { preview: null, children: <Button type='button'>Continue</Button> },
+};
+export const ErrorPreview: Story = {
+  args: { preview: null, children: <Button type='button'>Try Again</Button> },
+};
+export const OfflinePreview: Story = {
+  args: {
+    preview: null,
+    children: <p>Check again before you pay a second time</p>,
   },
 };
 

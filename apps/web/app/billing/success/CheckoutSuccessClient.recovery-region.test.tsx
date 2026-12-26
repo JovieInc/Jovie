@@ -55,7 +55,7 @@ function appendHiddenRecoveryCopy(): HTMLDivElement {
   streamed.hidden = true;
   streamed.id = 'S:0';
   streamed.innerHTML =
-    '<main><div data-testid="checkout-success-recovery">Checkout not confirmed</div></main>';
+    '<main><div data-testid="checkout-success-recovery">We couldn\'t check your payment yet</div></main>';
   document.body.appendChild(streamed);
   return streamed;
 }

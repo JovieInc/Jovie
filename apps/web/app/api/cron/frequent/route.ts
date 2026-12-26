@@ -26,7 +26,10 @@ import {
   getAuthSignupOnboardingCanaryStatus,
   getPublicProfileCanaryStatus,
 } from '@/lib/admin/ops-queries';
-import { runBillingSyncRemediation } from '@/lib/billing/sync-remediation';
+import {
+  runBillingSyncRemediation,
+  runPaidAccessSweep,
+} from '@/lib/billing/sync-remediation';
 import { uploadCleanupCronJobs } from '@/lib/blob/upload-cleanup-cron';
 import { assertCanaryReceiptsFresh } from '@/lib/canaries/receipt-freshness';
 import {
@@ -103,11 +106,7 @@ export async function GET(request: Request) {
   });
 
   const paidAccess = runSubJob('paidAccess', async () => {
-    const { sweepLiveSubscriptionsWithoutAccess } = await import(
-      '@/lib/billing/reconciliation/live-subscription-sweep'
-    );
-    const { stripe } = await import('@/lib/stripe/client');
-    const sweep = await sweepLiveSubscriptionsWithoutAccess(db, stripe);
+    const sweep = await runPaidAccessSweep();
     const count = sweep.fixed + sweep.errors.length;
     if (count || sweep.truncated) {
       const { captureWarning } = await import('@/lib/error-tracking');

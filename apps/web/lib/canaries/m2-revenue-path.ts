@@ -82,7 +82,7 @@ export const M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE =
 export const M2_ACTIVATION_MARKERS = [
   "You're on Jovie Pro",
   'Jovie Pro is active',
-  'Checkout not confirmed',
+  "We couldn't check your payment yet",
   'Confirming checkout',
 ] as const;
 
