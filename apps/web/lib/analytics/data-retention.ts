@@ -18,7 +18,9 @@ import {
   eq,
   inArray,
   isNotNull,
+  isNull,
   lt,
+  or,
   type SQL,
 } from 'drizzle-orm';
 import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core';
@@ -184,7 +186,12 @@ async function cleanupNotificationSubscriptions(
   cutoffDate: Date,
   dryRun: boolean
 ): Promise<number> {
-  const condition = lt(notificationSubscriptions.createdAt, cutoffDate);
+  // Active consent belongs to the artist's list, not the analytics window.
+  const { createdAt, confirmedAt, unsubscribedAt } = notificationSubscriptions;
+  const condition = and(
+    lt(createdAt, cutoffDate),
+    or(isNull(confirmedAt), isNotNull(unsubscribedAt))
+  )!;
   return dryRun
     ? countRows(notificationSubscriptions, condition)
     : batchDelete(notificationSubscriptions, condition);
