@@ -7,7 +7,7 @@ import {
 import { installPublicRouteMocks } from './public-surface-helpers';
 
 export function registerProfileFeaturedShelfCaseTests() {
-  test('phone identity has filled controls and a dimmed portrait behind the name', async ({
+  test('phone identity has a frosted button and bare icons and a dimmed portrait behind the name', async ({
     page,
   }) => {
     await openFeaturedProfile(page, { width: 390, height: 844 });
@@ -32,26 +32,19 @@ export function registerProfileFeaturedShelfCaseTests() {
       .getByTestId('profile-identity-social-row')
       .getByRole('link');
     await expect(social).toHaveCount(2);
-    const faces = await social.evaluateAll(links =>
+    const pill = await header.locator('.profile-glass-pill').boundingBox();
+    expect(pill).toMatchObject({ x: 20, width: 264, height: 40 });
+    const [first, last] = await social.evaluateAll(links =>
       links.map(link => {
-        const box = link.getBoundingClientRect();
-        const inset = Number.parseFloat(getComputedStyle(link).borderLeftWidth);
-        return {
-          left: box.left + inset,
-          right: box.right - inset,
-          size: box.width - 2 * inset,
-          y: box.y,
-        };
+        const { left, right, y } = link.getBoundingClientRect();
+        return { left, right, y };
       })
     );
-    expect(faces.map(face => face.size)).toEqual([40, 40]);
-    expect(faces[1].left - faces[0].right).toBe(12);
-    expect(faces[0].y).toBe(faces[1].y);
-    const pill = await header.locator('.profile-glass-pill').boundingBox();
-    expect(pill?.x).toBe(20);
-    expect(faces[1].right).toBe(370);
-    expect(faces[0].left - (pill?.x ?? 0) - (pill?.width ?? 0)).toBe(12);
-    await expect(social.first().locator('svg')).toHaveCSS('width', '16px');
+    expect(first.left).toBe(294);
+    expect(first.right).toBe(last.left);
+    expect(first.y).toBe(last.y);
+    const glyph = await social.last().locator('svg').boundingBox();
+    expect(glyph).toMatchObject({ x: 350, width: 20, height: 20 });
     await expect(header.getByTestId('profile-identity-link')).toHaveCSS(
       'font-size',
       '28px'
