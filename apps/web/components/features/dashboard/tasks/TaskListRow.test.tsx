@@ -141,6 +141,19 @@ describe('TaskLineRow', () => {
     );
   });
 
+  it('shows the full US completion date for a done row', () => {
+    const finished = createDemoTask({
+      id: 'finished',
+      title: 'Check the mix',
+      status: 'done',
+      completedAt: new Date(2026, 11, 26, 12),
+    });
+    render(<TaskLineRow task={finished} variant='done' onOpen={vi.fn()} />);
+    expect(screen.getByTestId('task-line-row-finished')).toHaveTextContent(
+      'December 26, 2026'
+    );
+  });
+
   it('truncates a very long title instead of wrapping', () => {
     const title = 'Confirm the Copenhagen set time '.repeat(10).trim();
     render(
