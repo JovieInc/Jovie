@@ -1870,7 +1870,7 @@ function ProfilesWorkspaceContent({
       >
         {showSuggestions && possiblePages.length > 0 ? (
           <section aria-label='Possible Pages' className='space-y-2 px-3 py-3'>
-            <h3 className='text-sm font-medium text-primary-token'>
+            <h3 className='text-balance text-sm font-medium text-primary-token'>
               Possible Pages
             </h3>
             {possiblePages.map(page => (
