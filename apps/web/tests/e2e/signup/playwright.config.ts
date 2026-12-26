@@ -4,6 +4,9 @@ const baseURL = 'http://127.0.0.1:4178';
 export default defineConfig({
   testDir: '..',
   testMatch: 'signup-no-dead-ends.spec.ts',
+  // Playwright otherwise fetches the PR base with --depth=1 for report
+  // metadata, breaking merge-base checks later in this shared job.
+  captureGitInfo: { diff: false },
   forbidOnly: true,
   fullyParallel: true,
   retries: 0,

@@ -16,7 +16,7 @@ export function requireSignupProof(steps) {
     id: 'signup',
     shell: 'bash',
     env: { BASE_SHA: '${{ needs.source-base.outputs.sha }}' },
-    run: 'set -euo pipefail\nbase="$(git merge-base "$BASE_SHA" HEAD)"\n# LFS setup can re-shallow history. Keep the exact comparison\n# commit for every browser selector before setting up Playwright.\necho "base=$base" >> "$GITHUB_OUTPUT"\nchanged="$(git diff --no-renames --name-only "$base" HEAD)"\nif grep -qE \'^(apps/web|packages|scripts)/.*([Ss]ign-?[Uu]p|[Ss]ign-?[Ii]n|[Oo]nboarding|[Hh]omepage|[Aa]uth([^a-z]|entication|orization|$)|[Bb]illing|[Cc]heckout|[Ss]tripe|[Pp]ayment|[Cc]laim|[Ww]aitlist|golden-path|spotify-profile-identity|/start/)\' <<< "$changed"; then\n  echo \'walk=true\' >> "$GITHUB_OUTPUT"\n  node apps/web/tests/e2e/signup/ratchet.mjs "$base"\nfi\n',
+    run: 'set -euo pipefail\nbase="$(git merge-base "$BASE_SHA" HEAD)"\n# Resolve once before running browser tests. Keep the comparison\n# commit for every browser selector before setting up Playwright.\necho "base=$base" >> "$GITHUB_OUTPUT"\nchanged="$(git diff --no-renames --name-only "$base" HEAD)"\nif grep -qE \'^(apps/web|packages|scripts)/.*([Ss]ign-?[Uu]p|[Ss]ign-?[Ii]n|[Oo]nboarding|[Hh]omepage|[Aa]uth([^a-z]|entication|orization|$)|[Bb]illing|[Cc]heckout|[Ss]tripe|[Pp]ayment|[Cc]laim|[Ww]aitlist|golden-path|spotify-profile-identity|/start/)\' <<< "$changed"; then\n  echo \'walk=true\' >> "$GITHUB_OUTPUT"\n  node apps/web/tests/e2e/signup/ratchet.mjs "$base"\nfi\n',
   };
   const browser = {
     name: 'Exercise signup on desktop, phone and Instagram',
