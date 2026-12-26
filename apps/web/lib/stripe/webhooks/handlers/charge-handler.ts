@@ -32,6 +32,7 @@ import type { BillingAuditEventType } from '@/lib/stripe/customer-sync/types';
 import { cancelSubscriptionNow } from '@/lib/stripe/subscription-cancel';
 import { logger } from '@/lib/utils/logger';
 
+import { ownerNotFoundError } from '../reconciliation';
 import type {
   HandlerResult,
   SupportedEventType,
@@ -294,6 +295,16 @@ export class ChargeHandler implements WebhookHandler {
       },
     });
 
+    if (result.userNotFound) {
+      throw ownerNotFoundError(`Failed to downgrade user: ${result.error}`, {
+        invoiceId: invoice.id,
+        subscriptionId,
+        customerId: customerId ?? null,
+        chargeId: charge.id,
+        userId,
+      });
+    }
+
     if (!result.success && !result.skipped) {
       await captureCriticalError(
         'Failed to downgrade user after charge reversal',
@@ -515,7 +526,4 @@ export class ChargeHandler implements WebhookHandler {
   }
 }
 
-/**
- * Singleton instance of the ChargeHandler.
- */
 export const chargeHandler = new ChargeHandler();
