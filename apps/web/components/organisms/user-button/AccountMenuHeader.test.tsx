@@ -27,6 +27,7 @@ function renderHeader(props: Partial<AccountMenuHeaderProps> = {}) {
 describe('AccountMenuHeader', () => {
   it('puts the plan badge beside the name on one centred line', async () => {
     const { container } = renderHeader();
+    expect(container).toHaveTextContent('AA Adele Adkins Pro @adele');
     const name = screen.getByTitle('Adele Adkins');
     const badge = screen.getByText('Pro');
     expect(name.parentElement).toBe(badge.parentElement);

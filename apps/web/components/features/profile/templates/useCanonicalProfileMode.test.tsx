@@ -29,6 +29,23 @@ describe('canonicalizeUnofferedPublicProfileMode (JOV-14241)', () => {
       })
     ).toBe('listen');
   });
+
+  it('opens the first remaining tab when Home and Music are hidden (JOV-17949)', () => {
+    expect(
+      canonicalizeUnofferedPublicProfileMode({
+        mode: 'profile',
+        upcomingTourDateCount: 2,
+        hideEmptyCatalogTabs: true,
+      })
+    ).toBe('tour');
+    expect(
+      canonicalizeUnofferedPublicProfileMode({
+        mode: 'listen',
+        upcomingTourDateCount: 0,
+        hideEmptyCatalogTabs: true,
+      })
+    ).toBe('about');
+  });
 });
 
 describe('useCanonicalProfileMode (JOV-14241)', () => {

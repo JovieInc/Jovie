@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "legal-cookies",
   "sources": ["apps/web/app/(dynamic)/legal/cookies/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

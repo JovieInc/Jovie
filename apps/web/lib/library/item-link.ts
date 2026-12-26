@@ -34,6 +34,18 @@ export function resolveItemLink(path: string | undefined, key?: string | null) {
   return { plain, copy: url.href };
 }
 
+export function merchItemPath(handle: string, assetId: string) {
+  const id = assetId.replace(/^merch-/, '');
+  const artist = handle.trim().toLowerCase();
+  if (
+    !/^[a-z0-9_.-]+$/.test(artist) ||
+    !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)
+  )
+    return null;
+  const path = '/' + artist + '/merch/' + id;
+  return resolveItemLink(path) ? path : null;
+}
+
 export function releaseLinkBlocker(asset: ReleaseItem) {
   return publicReleaseBlocker(
     {

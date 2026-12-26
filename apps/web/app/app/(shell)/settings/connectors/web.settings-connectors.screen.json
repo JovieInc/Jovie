@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "settings-connectors",
   "sources": ["apps/web/app/app/(shell)/settings/connectors/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

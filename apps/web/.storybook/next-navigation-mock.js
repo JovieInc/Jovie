@@ -29,7 +29,12 @@ const searchParams = new URLSearchParams();
 const params = {};
 
 export const useRouter = () => router;
-export const usePathname = () => '/test';
+// Vite prebundles next/navigation separately from story modules. Read the
+// route from the shared preview document instead of a module-local override.
+export const usePathname = () =>
+  typeof document === 'undefined'
+    ? router.pathname
+    : (document.documentElement.dataset.storyPathname ?? router.pathname);
 export const useSearchParams = () => searchParams;
 export const useParams = () => params;
 export function redirect() {}

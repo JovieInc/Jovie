@@ -57,6 +57,31 @@ export async function processSpotifyImportRetryJob(
   const payload = spotifyImportRetryPayloadSchema.parse(rawPayload);
   const { creatorProfileId, spotifyArtistId } = payload;
 
+  if (payload.privateUserId) {
+    const { runOnboardingCatalogImport } = await import(
+      '@/lib/onboarding/catalog-import.server'
+    );
+    try {
+      const { imported } = await runOnboardingCatalogImport({
+        profileId: creatorProfileId,
+        spotifyArtistId,
+        spotifyArtistUrl:
+          'https://open.spotify.com/artist/' +
+          encodeURIComponent(spotifyArtistId),
+        userId: payload.privateUserId,
+        privateMatch: true,
+      });
+      return {
+        creatorProfileId,
+        outcome: imported ? 'imported' : 'skipped',
+        imported,
+      };
+    } catch {
+      throw new SpotifyImportStillFailingError(
+        'Private Spotify import still pending'
+      );
+    }
+  }
   const [profile] = await db
     .select({
       spotifyId: creatorProfiles.spotifyId,

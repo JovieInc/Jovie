@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "release-landing",
   "sources": ["apps/web/app/[username]/[slug]/[trackSlug]/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

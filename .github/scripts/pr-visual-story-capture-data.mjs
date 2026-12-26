@@ -5,6 +5,10 @@
  */
 export const stories = [
   [
+    'library-asset-share/LibraryAssetPublicShareSurface.stories.tsx',
+    'public-routes-libraryassetpublicshare--web-058-public-release',
+  ],
+  [
     'admin/CapabilityEvidenceMatrix.tsx',
     'admin-capabilityevidencematrix--configured-unobserved',
   ],
@@ -191,6 +195,16 @@ export const stories = [
 
 // Stories outside components/features, keyed by repository path.
 export const pageStories = [
+  // The legacy public grant lands on the keyed preview. A revoked token
+  // renders the private route's unavailable page before any preview.
+  [
+    'apps/web/app/p/[token]/release-access.tsx',
+    'public-routes-libraryassetpublicshare--legacy-merch-grant',
+  ],
+  [
+    'apps/web/app/p/[token]/page.tsx',
+    'public-routes-libraryassetprivateshare--revoked-merch-grant',
+  ],
   // Release draft inbox (JOV-17922): the hold steps and lazy section render the card.
   [
     'apps/web/app/app/(shell)/ReleaseDraftInboxSectionLazy.tsx',

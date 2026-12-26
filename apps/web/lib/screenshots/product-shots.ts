@@ -107,7 +107,7 @@ const STAGE = '[data-testid="onboarding-stage-framed"]';
 
 const PROFILE_PHONE_CROP = [
   '[data-testid="profile-compact-surface"] [data-testid="profile-identity-portrait"]',
-  '[data-testid="profile-compact-surface"] [data-testid="profile-pac-featured-art"]',
+  '[data-testid="profile-compact-surface"] [data-testid="profile-featured-shelf-cover"]',
 ] as const;
 
 /**
@@ -296,7 +296,7 @@ export const PRODUCT_SHOTS = [
     route: '/demo/showcase/public-profile',
     viewport: 'mobile',
     theme: 'dark',
-    waitFor: '[data-testid="profile-pac-featured-art"]',
+    waitFor: '[data-testid="profile-featured-shelf-cover"]',
     // The mobile layout shows the whole card; the desktop phone card scrolls
     // and cut the release title's second line.
     crop: PROFILE_PHONE_CROP,
@@ -319,7 +319,7 @@ export const PRODUCT_SHOTS = [
     route: '/demo/showcase/public-profile',
     viewport: 'mobile',
     theme: 'dark',
-    waitFor: '[data-testid="profile-pac-featured-art"]',
+    waitFor: '[data-testid="profile-featured-shelf-cover"]',
     crop: PROFILE_PHONE_CROP,
     padding: PROFILE_PHONE_PADDING,
     frame: 'phone',

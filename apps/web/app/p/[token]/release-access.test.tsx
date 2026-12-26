@@ -7,6 +7,7 @@ import { redactSensitiveString } from '@/lib/sentry/redact-sensitive';
 import Page, { metadata } from './release-access';
 
 const mocks = vi.hoisted(() => ({
+  merch: false,
   token: 'first',
   key: 'first',
   open: false,
@@ -41,9 +42,6 @@ vi.mock('@/lib/library/release-access.server', () => ({
   releaseIsOpen: () => mocks.open,
   privateTrackView: mocks.track,
 }));
-vi.mock('@/components/site/PublicPageShell', () => ({
-  PublicPageShell: () => null,
-}));
 vi.mock('@/app/p/[token]/private-asset-share-page-data', () => ({
   getPrivateAssetSharePageData: async (token: string) =>
     token === mocks.token
@@ -52,7 +50,9 @@ vi.mock('@/app/p/[token]/private-asset-share-page-data', () => ({
           view: {
             smartLinkPath: '/finch/song',
             title: 'Hidden title',
-            itemKind: 'release',
+            itemKind: mocks.merch ? 'merch' : 'release',
+            assetId: 'merch-11111111-1111-4111-8111-111111111111',
+            artistHandle: 'finch',
             artworkUrl: 'cover.jpg',
             previewUrl: 'preview.mp3',
           },
@@ -63,6 +63,7 @@ const page = (...segments: string[]) =>
   Page({ params: Promise.resolve({ segments }) });
 const old = (token: string) => Legacy({ params: Promise.resolve({ token }) });
 beforeEach(() => {
+  mocks.merch = false;
   mocks.open = false;
   mocks.key = 'first';
   mocks.token = 'first';
@@ -140,3 +141,35 @@ it('keeps plain requests cached and keyed responses private and script-free', ()
     )
   ).toBe('/finch/song?utm_source=post');
 });
+
+it('binds a merch preview to the exact card and artist and discards a reset key', async () => {
+  mocks.merch = true;
+  const id = '11111111-1111-4111-8111-111111111111';
+  await expect(
+    Legacy({
+      params: Promise.resolve({ token: 'first' }),
+      searchParams: Promise.resolve({ utm_source: 'poster', key: 'wrong' }),
+    })
+  ).rejects.toThrow('307 /finch/merch/' + id + '?utm_source=poster&key=first');
+  expect(
+    JSON.stringify(
+      await generateMetadata({ params: Promise.resolve({ token: 'first' }) })
+    )
+  ).not.toContain('Hidden title');
+  await expect(page('finch', 'merch', id)).resolves.toBeDefined();
+  await expect(page('other', 'merch', id)).rejects.toThrow(
+    '307 /other/merch/' + id + '?utm_source=post'
+  );
+  await expect(page('finch', 'merch', id.slice(0, -1) + '2')).rejects.toThrow(
+    '307 /finch/merch/'
+  );
+  mocks.token = 'second';
+  await expect(old('first')).rejects.toThrow('404');
+  await expect(page('finch', 'merch', id)).rejects.toThrow(
+    '307 /finch/merch/' + id + '?utm_source=post'
+  );
+});
+
+vi.mock('@/lib/library/merch-access.server', () => ({
+  merchIsOpen: () => mocks.open,
+}));

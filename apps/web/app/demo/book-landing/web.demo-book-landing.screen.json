@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "demo-book-landing",
   "sources": ["apps/web/app/demo/book-landing/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }
