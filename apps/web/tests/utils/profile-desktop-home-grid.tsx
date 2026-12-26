@@ -5,6 +5,7 @@ import {
   HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES,
   HOMEPAGE_PROFILE_PREVIEW_RELEASES,
 } from '@/components/features/home/homepage-profile-preview-fixture';
+import { inquiryArtist } from '@/features/profile/booking-press-fixture';
 import type { ProfileDesktopSurface } from '@/features/profile/templates/ProfileDesktopSurface';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import type { LegacySocialLink } from '@/types/db';
@@ -16,6 +17,17 @@ export function registerDesktopHomeGridTests(
   ) => void,
   upcomingShow: TourDateViewModel
 ) {
+  it('keeps the inquiry row in Selected work without a release', () => {
+    renderDesktopSurface({
+      artist: inquiryArtist,
+      contacts: [],
+      profileHref: '/ivo',
+    });
+    expect(screen.getByTestId('profile-desktop-work')).toContainElement(
+      screen.getByRole('button', { name: 'Booking & Press' })
+    );
+  });
+
   it('locks the two-column D9kdx home grid (JOV-17937)', () => {
     const onDrawerViewChange = vi.fn();
     renderDesktopSurface({

@@ -16,7 +16,6 @@ import { registerDesktopHomeGridTests } from '@/tests/utils/profile-desktop-home
 import type { PublicContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
-import { inquiryArtist } from '../booking-press-fixture';
 import {
   PROFILE_LISTEN_DESKTOP_GRID_CLASSNAME,
   PROFILE_LISTEN_DSP_COLUMN_CLASSNAME,
@@ -241,16 +240,6 @@ describe('ProfileDesktopSurface', () => {
       await expectNoA11yViolations(container);
     }
   );
-  it('keeps the inquiry row in Selected work without a release', () => {
-    renderDesktopSurface({
-      artist: inquiryArtist,
-      contacts: [],
-      profileHref: '/ivo',
-    });
-    expect(screen.getByTestId('profile-desktop-work')).toContainElement(
-      screen.getByRole('button', { name: 'Booking & Press' })
-    );
-  });
   registerDesktopCaptionTests(renderDesktopSurface, artist);
   registerDesktopHomeGridTests(renderDesktopSurface, upcomingShowFixture);
 
