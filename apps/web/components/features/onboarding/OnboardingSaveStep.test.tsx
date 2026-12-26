@@ -76,6 +76,16 @@ it('restores the pending step without another send and walks back to the confirm
   heading('Save your page');
   previous();
   expect(editAddress).toHaveBeenCalledTimes(1);
+  code.unmount();
+  sessionStorage.setItem(
+    'save-page:setup:noravale',
+    JSON.stringify({ step: 'session', sent: Date.now() })
+  );
+  mount();
+  heading('Finish signing in');
+  expect(screen.getByText('jov.ie/noravale')).toBeVisible();
+  previous();
+  heading('Save your page');
 });
 
 it('uses the same user turn across restored decisions, even if the assistant id changes', () => {
