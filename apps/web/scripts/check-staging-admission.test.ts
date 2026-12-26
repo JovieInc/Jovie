@@ -1,7 +1,12 @@
 // @vitest-environment node
 import type { Page } from 'playwright';
 import { expect, it, vi } from 'vitest';
-import { checkAdmission, verifyAdmission } from './check-staging-admission';
+import { SHARED_E2E_ARTIST_POOL } from '@/lib/synthetic/prodcert-artist-fixture';
+import {
+  checkAdmission,
+  runAdmissionCli,
+  verifyAdmission,
+} from './check-staging-admission';
 import { reconcileAdmission } from './staging-release-fixture-reconcile';
 
 const sql = vi.hoisted(() => vi.fn());
@@ -28,9 +33,8 @@ it('seeds 1,000 places only on isolated staging and never refills used places', 
   );
 });
 
-it('requires instant access on the confirmed handle and reports the hold', async () => {
+function decisionProbe(decision: () => unknown, status = 200) {
   let handle = '';
-  let kind = 'waitlist';
   const control = {
     fill: async (value: string) => {
       handle = value;
@@ -50,20 +54,28 @@ it('requires instant access on the confirmed handle and reports the hold', async
     getByLabel: () => control,
     getByText: () => control,
     waitForResponse: async () => ({
-      ok: () => true,
-      status: () => 200,
+      ok: () => status >= 200 && status < 300,
+      status: () => status,
       text: async () =>
         'data: ' +
         JSON.stringify({
           output: {
             action: 'propose_next_step',
             claimHandle: handle,
-            decision: { kind, goldenPathHold: 'hold_auto_accept_disabled' },
+            decision: decision(),
           },
         }),
     }),
   } as unknown as Page;
-  const probe = vi.fn(() => checkAdmission(page));
+  return vi.fn(() => checkAdmission(page, SHARED_E2E_ARTIST_POOL));
+}
+
+it('requires instant access on the confirmed handle and reports the hold', async () => {
+  let kind = 'waitlist';
+  const probe = decisionProbe(() => ({
+    kind,
+    goldenPathHold: 'hold_auto_accept_disabled',
+  }));
   await expect(verifyAdmission(probe)).rejects.toThrow(
     'hold_auto_accept_disabled'
   );
@@ -72,8 +84,68 @@ it('requires instant access on the confirmed handle and reports the hold', async
   await expect(verifyAdmission(probe)).rejects.toThrow('got unexpected');
   expect(probe).toHaveBeenCalledTimes(2);
   kind = 'instant_access';
-  await expect(checkAdmission(page)).resolves.toBeUndefined();
+  await expect(probe()).resolves.toBeUndefined();
 });
+
+it('reports a startup failure without logging the loader error', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  try {
+    const code = await runAdmissionCli(async () => {
+      throw new Error('private loader detail');
+    });
+    expect(code).toBe(1);
+    expect(error.mock.calls).toEqual([['::error::admission_startup_failed']]);
+  } finally {
+    error.mockRestore();
+  }
+});
+
+it.each([
+  {
+    decision: { kind: 'waitlist', rationale: 'signup_undecided' },
+    status: 200,
+    expected: 'got waitlist reason=signup_undecided',
+  },
+  {
+    decision: {
+      kind: 'private\n::warning::injected',
+      goldenPathHold: 'hold_capacity_full%0Aprivate',
+      rationale: 'private',
+    },
+    status: 200,
+    expected: 'got unexpected reason=unknown',
+  },
+  {
+    decision: { kind: 'instant_access' },
+    status: 403,
+    expected: 'got instant_access reason=unknown',
+  },
+  {
+    decision: undefined,
+    status: 200,
+    expected: 'got unexpected reason=unknown',
+  },
+])(
+  'blocks once with safe codes: $status $expected',
+  async ({ decision, status, expected }) => {
+    const probe = decisionProbe(() => decision, status);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      expect(await runAdmissionCli(async () => probe)).toBe(1);
+      expect(probe).toHaveBeenCalledTimes(1);
+      expect(log.mock.calls).toEqual([['::notice::admission_probe_started']]);
+      expect(error.mock.calls).toEqual([
+        [`::error::admission_rejected HTTP ${status} ${expected}`],
+      ]);
+    } finally {
+      error.mockRestore();
+      log.mockRestore();
+    }
+  }
+);
 
 it('retries a transient artist lookup once and accepts a successful second check', async () => {
   const probe = vi

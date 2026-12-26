@@ -1,12 +1,38 @@
 import { pathToFileURL } from 'node:url';
-import { chromium, type Page } from 'playwright';
-import { SHARED_E2E_ARTIST_POOL } from '@/lib/synthetic/prodcert-artist-fixture';
+import type { Page } from 'playwright';
 
 const origin = 'https://staging.jov.ie';
 
-class AdmissionRejected extends Error {}
+const holds = [
+  'hold_auto_accept_disabled',
+  'hold_capacity_full',
+  'hold_golden_path_not_green',
+  'hold_learnings_unavailable',
+  'hold_open_learnings',
+  'hold_support_load',
+];
 
-export async function verifyAdmission(probe = runProbe) {
+class AdmissionRejected extends Error {
+  constructor(
+    status: number,
+    decision?: { kind?: unknown; goldenPathHold?: unknown; rationale?: unknown }
+  ) {
+    const kind = ['waitlist', 'instant_access', 'needs_more_info'].find(
+      code => code === decision?.kind
+    );
+    const reason =
+      holds.find(code => code === decision?.goldenPathHold) ??
+      (decision?.rationale === 'signup_undecided'
+        ? 'signup_undecided'
+        : 'unknown');
+    const http = Number.isInteger(status) && status >= 100 && status <= 599;
+    super(
+      `admission_rejected HTTP ${http ? status : 0} got ${kind ?? 'unexpected'} reason=${reason}`
+    );
+  }
+}
+
+export async function verifyAdmission(probe: () => Promise<void>) {
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       await probe();
@@ -22,35 +48,42 @@ export async function verifyAdmission(probe = runProbe) {
   }
 }
 
-// A fresh browser per attempt also clears an interrupted onboarding draft.
-// Bound the entire journey, including a stalled response stream.
-async function runProbe() {
-  const browser = await chromium.launch({ timeout: 15000 });
-  const deadline = setTimeout(() => void browser.close(), 55000);
-  try {
-    await checkAdmission(await browser.newPage());
-  } finally {
-    clearTimeout(deadline);
-    await browser.close();
-  }
+async function loadProbe() {
+  const { chromium } = await import('playwright');
+  const { SHARED_E2E_ARTIST_POOL } = await import(
+    '@/lib/synthetic/prodcert-artist-fixture'
+  );
+  // A fresh browser per attempt also clears an interrupted onboarding draft.
+  // Bound the entire journey, including a stalled response stream.
+  return async () => {
+    const browser = await chromium.launch({ timeout: 15000 });
+    const deadline = setTimeout(() => void browser.close(), 55000);
+    try {
+      await checkAdmission(await browser.newPage(), SHARED_E2E_ARTIST_POOL);
+    } finally {
+      clearTimeout(deadline);
+      await browser.close();
+    }
+  };
 }
 
-export async function checkAdmission(page: Page) {
+export async function checkAdmission(
+  page: Page,
+  artists: readonly { url: string }[]
+) {
   page.setDefaultTimeout(30_000);
   const start = await page.goto(`${origin}/start`, {
     waitUntil: 'load',
   });
   if (!start?.ok() || new URL(page.url()).origin !== origin) {
-    throw new Error(
-      `Staging start failed: ${start?.status()} (${start?.headers()['x-vercel-mitigated'] ?? 'no challenge'})`
-    );
+    throw new Error('staging_start_failed');
   }
   const who = page.locator('[data-onboarding-who-input]');
   const confirm = page.getByTestId('onboarding-music-confirm');
   const conflict = page.getByTestId('onboarding-music-conflict');
   // Other staging journeys may have claimed a fixture. Only an identity
   // conflict may move to another artist, never a failed admission.
-  for (const artist of SHARED_E2E_ARTIST_POOL) {
+  for (const artist of artists) {
     await who.fill(artist.url);
     await page.getByTestId('onboarding-who-use-link').click();
     await confirm.or(conflict).waitFor();
@@ -84,21 +117,34 @@ export async function checkAdmission(page: Page) {
       console.log('Anonymous staging sign-up: instant_access');
       return;
     }
-    throw new AdmissionRejected(
-      `Expected instant_access, got ${output.decision?.kind} (${output.decision?.goldenPathHold ?? 'unknown hold'})`
-    );
+    throw new AdmissionRejected(response.status(), output.decision);
   }
   throw new Error(
     `No anonymous staging admission decision (HTTP ${response.status()})`
   );
 }
 
+export async function runAdmissionCli(load = loadProbe) {
+  try {
+    const probe = await load();
+    console.log('::notice::admission_probe_started');
+    await verifyAdmission(probe);
+    return 0;
+  } catch (error) {
+    console.error(
+      error instanceof AdmissionRejected
+        ? `::error::${error.message}`
+        : '::error::admission_startup_failed'
+    );
+    return 1;
+  }
+}
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  verifyAdmission().catch(error => {
-    console.error(error);
-    process.exitCode = 1;
+  runAdmissionCli().then(code => {
+    if (code) process.exitCode = code;
   });
 }
