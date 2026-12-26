@@ -212,7 +212,10 @@ export function LibraryLoadingState() {
   // fit policy to columns and placeholders so hidden headers have no body cell.
   const { columns, config } = useMemo(() => {
     const visibleIndexes = LIBRARY_CATALOG_SKELETON_COLUMNS.flatMap(
-      (column, index) => (hiddenIds.includes(column.id ?? '') ? [] : [index])
+      (column, index) =>
+        hiddenIds.includes(column.id ?? '') || (phone && column.id === 'artist')
+          ? []
+          : [index]
     );
     return {
       columns: visibleIndexes.map(
@@ -222,7 +225,7 @@ export function LibraryLoadingState() {
         index => LIBRARY_CATALOG_SKELETON_CONFIG[index]
       ),
     };
-  }, [hiddenIds]);
+  }, [hiddenIds, phone]);
   return (
     <WorkspacePage
       aria-busy='true'

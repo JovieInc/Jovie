@@ -195,7 +195,10 @@ export const ContactsTable = memo(function ContactsTable({
             <>
               <AudienceWorkspaceSwitch value='contacts' />
               <span
-                className={cn(PAGE_TOOLBAR_META_TEXT_CLASS, 'ml-2 shrink-0')}
+                className={cn(
+                  PAGE_TOOLBAR_META_TEXT_CLASS,
+                  'ml-2 shrink-0 max-sm:sr-only'
+                )}
                 data-testid='contacts-toolbar-count'
               >
                 {isLoading && contacts.length === 0 ? (

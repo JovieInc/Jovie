@@ -1805,6 +1805,10 @@ function LibraryReleaseTable({
   readonly getContextMenuItems: LibraryContextMenuBuilder;
 }) {
   const phone = useBreakpointDown('sm');
+  const visibleColumns = useMemo(
+    () => (phone ? columns.filter(column => column.id !== 'artist') : columns),
+    [columns, phone]
+  );
   const hierarchy = useMemo(() => groupLibraryDependencies(assets), [assets]);
   const tableData = hierarchy.rows;
   const previewContext = useMemo(
@@ -1824,7 +1828,7 @@ function LibraryReleaseTable({
   const table = (
     <UnifiedTable<LibraryReleaseAsset>
       data={tableData}
-      columns={columns}
+      columns={visibleColumns}
       onRowClick={asset => onSelect(asset.id)}
       onRowToggle={onRowToggle}
       onFocusedRowChange={index => {

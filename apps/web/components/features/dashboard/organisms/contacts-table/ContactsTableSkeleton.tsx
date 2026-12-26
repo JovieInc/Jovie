@@ -39,7 +39,10 @@ export function ContactsTableSkeleton() {
             <>
               <AudienceWorkspaceSwitch value='contacts' />
               <span
-                className={cn(PAGE_TOOLBAR_META_TEXT_CLASS, 'ml-2 shrink-0')}
+                className={cn(
+                  PAGE_TOOLBAR_META_TEXT_CLASS,
+                  'ml-2 shrink-0 max-sm:sr-only'
+                )}
               >
                 <span className='sr-only'>Loading contacts</span>
                 <span
