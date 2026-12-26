@@ -124,6 +124,31 @@ export async function changedShare(
     : judged.filter(Boolean).length / judged.length;
 }
 
+/**
+ * Where the first screen differs, one character per tile: `#` looks different,
+ * `~` moves by itself on main, `.` is the same. Printed so an author can see
+ * what changed without opening the pictures.
+ */
+export async function differenceMap(
+  before: Capture['shots'],
+  after: Capture['shots']
+): Promise<string> {
+  const [first, second, next] = await Promise.all([
+    raster(before[0]),
+    raster(before[1]),
+    raster(after[0]),
+  ]);
+  const restless = changedTiles(first, second);
+  const marks = changedTiles(first, next).map((changed, tile) =>
+    restless[tile] ? '~' : changed ? '#' : '.'
+  );
+  const columns = Math.ceil(first.width / TILE);
+  const lines: string[] = [];
+  for (let at = 0; at < marks.length; at += columns)
+    lines.push(marks.slice(at, at + columns).join(''));
+  return lines.join('\n');
+}
+
 /** True when one flat colour covers the whole screen. */
 export async function isBlank(png: Buffer): Promise<boolean> {
   const { data } = await raster(png);

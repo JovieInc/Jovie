@@ -11,6 +11,7 @@ import {
 import {
   type Capture,
   type Defect,
+  differenceMap,
   isApproved,
   isBlank,
   judge,
@@ -311,6 +312,8 @@ test.describe('homepage picture check', () => {
       const verdict = await judge(main, change, await readReceipt());
       const message = verdictMessage(`${screen.width}px`, verdict);
       console.log(message);
+      if (verdict.changed > 0)
+        console.log(await differenceMap(main.shots, change.shots));
       expect(verdict.kind, message).toBe('pass');
     });
   }

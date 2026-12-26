@@ -4,6 +4,7 @@ import {
   type Capture,
   changedShare,
   type Defect,
+  differenceMap,
   isApproved,
   isBlank,
   judge,
@@ -111,6 +112,15 @@ describe('homepage picture check', () => {
     });
     expect(await changedShare([still, moving], [moving, still])).toBe(0);
     expect(await changedShare([still, still], [moving, still])).toBe(0.5);
+  });
+
+  it('draws where the page differs', async () => {
+    const still = await screen(headline);
+    const edit = await screen({ ...headline, width: 224 });
+    const map = await differenceMap([still, still], [edit, edit]);
+    expect(map.split('\n')).toHaveLength(10);
+    expect(map.split('\n')[2]).toBe('.......#..');
+    expect(map.match(/#/g)).toHaveLength(1);
   });
 
   it('counts a different screen size as fully changed', async () => {
