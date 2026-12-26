@@ -6,6 +6,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { useJovieAuth } from '@/hooks/useJovieAuth';
+import {
+  type AuthOfferHandoff,
+  persistAuthOfferHandoff,
+} from '@/lib/auth/auth-shell-offer';
 import { OnboardingShell, type OnboardingShellProps } from './OnboardingShell';
 import { OnboardingStepFrame } from './OnboardingStepFrame';
 
@@ -19,6 +23,7 @@ type Snapshot = OnboardingSessionSnapshot;
 
 export interface OnboardingSessionBoundaryProps
   extends Omit<OnboardingShellProps, 'hasSavedWaitlistRequest'> {
+  readonly offerHandoff?: AuthOfferHandoff | null;
   /** Account whose durable pending request the server resolved for this page. */
   readonly savedWaitlistRequestIdentityId?: string | null;
   /**
@@ -64,10 +69,14 @@ function restoreDestination(body: unknown, identity: string): string | null {
 /** Resolve history before mounting useChat, and discard it on identity changes. */
 export function OnboardingSessionBoundary({
   initialSnapshot,
+  offerHandoff,
   savedWaitlistRequestIdentityId,
   ...props
 }: OnboardingSessionBoundaryProps) {
   const router = useRouter();
+  useEffect(() => {
+    if (offerHandoff) persistAuthOfferHandoff(offerHandoff);
+  }, [offerHandoff]);
   const { isLoaded, isSignedIn, userId, signOut } = useJovieAuth();
   const identity = isLoaded
     ? (userId ?? 'anonymous')

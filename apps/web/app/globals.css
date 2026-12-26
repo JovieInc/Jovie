@@ -222,6 +222,7 @@ html[data-desktop-runtime="electron"] [data-app-shell-body="true"] {
 
   [data-top-spacing-owner="shell-header"] {
     padding-left: var(--window-header-inset);
+    transition: padding-left var(--duration-slow) var(--ease-out);
   }
 }
 
@@ -234,11 +235,10 @@ html[data-desktop-runtime="electron"]
   padding-top: var(--electron-titlebar-height);
 }
 
-/* Settings now supplies the shared desktop header inside its route panel. */
-html[data-desktop-runtime="electron"]
-  [data-app-shell-content-inset="true"]:has(
-    [data-testid="settings-shell-content"]
-  ) {
+/* Settings supplies its own shell header on the web and in Electron. */
+[data-app-shell-content-inset="true"]:has(
+  [data-testid="settings-shell-content"]
+) {
   padding-top: 0;
 }
 

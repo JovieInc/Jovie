@@ -64,20 +64,32 @@ const run = (evidence, r = range({ billing: true }), extra = {}) =>
   evaluatePromotion({ range: r, evidence, now: NOW, ...extra });
 
 describe('promotion journey gate: valid evidence passes', () => {
+  it('admits the new Pro price only with both candidate receipts when live probes still see the old price', () => {
+    const priceChange = range(
+      { billing: true },
+      { paths: ['apps/web/lib/config/plan-prices.ts'] }
+    );
+    expect(run(set(), priceChange).decision).toBe('pass');
+    for (const journey of ['billing', 'auth']) {
+      expect(
+        run(set({ [journey]: { conclusion: 'failure' } }), priceChange).decision
+      ).toBe('blocked');
+    }
+  });
   it('passes with exact-candidate, fresh, executed auth+billing evidence', () => {
     expect(run(set()).decision).toBe('pass');
   });
-  it('requires nothing for a range that provably affects neither', () => {
+  it('requires a full pass even for a range that affects neither journey', () => {
     const r = run([], range());
-    expect(r.decision).toBe('pass');
-    expect(r.required).toBe(false);
+    expect(r.decision).toBe('blocked');
+    expect(r.required).toBe(true);
   });
   it.each(['ci', 'agent'])(
-    'valid %s-only risk does not inherit auth/billing journeys',
+    'even %s-only repairs must pass on their own SHA',
     surface => {
       expect(run([], range({ [surface]: true }))).toMatchObject({
-        decision: 'pass',
-        required: false,
+        decision: 'blocked',
+        required: true,
       });
     }
   );
@@ -127,7 +139,15 @@ describe('current evidence cannot be replaced by an older green receipt', () => 
   });
   it('accepts a later successful recovery, not a newer unrelated candidate', () => {
     expect(
-      run([...set({ auth: { conclusion: 'failure' } }), later()]).decision
+      run([
+        ...set({ auth: { conclusion: 'failure' } }),
+        later(),
+        later({
+          ...good('billing'),
+          runId: '124',
+          completedAt: later().completedAt,
+        }),
+      ]).decision
     ).toBe('pass');
     expect(
       run([...set(), later({ candidateSha: OTHER, conclusion: 'failure' })])
@@ -249,10 +269,10 @@ describe('manual recovery override', () => {
   it('is never automatic: blocked without a receipt', () => {
     expect(run(blocked).decision).toBe('blocked');
   });
-  it('passes as an audited override with a valid receipt', () => {
+  it('blocks even a valid manual override receipt', () => {
     const r = run(blocked, range({ billing: true }), { override: receipt() });
-    expect(r.decision).toBe('override');
-    expect(r.override.approver).toBe('Tim White');
+    expect(r.decision).toBe('blocked');
+    expect(r.required).toBe(true);
     expect(r.reasons.length).toBeGreaterThan(0);
   });
   it('rejects bot approvers, short reasons, other SHAs and expired receipts', () => {
@@ -371,7 +391,7 @@ const gradeScope = paths =>
     paths,
   });
 
-describe('auth and billing journeys block only releases that can reach them', () => {
+describe('auth and billing journeys block every release', () => {
   it.each([
     [['apps/web/app/(marketing)/compare/page.tsx']],
     [['apps/web/app/(marketing)/blog/page.tsx']],
@@ -381,10 +401,10 @@ describe('auth and billing journeys block only releases that can reach them', ()
         'apps/web/app/(marketing)/support/page.tsx',
       ],
     ],
-  ])('leaf pages ship without journeys: %j', paths => {
+  ])('leaf pages still need journeys: %j', paths => {
     expect(evaluatePromotion({ range: gradeScope(paths) })).toMatchObject({
-      required: false,
-      decision: 'pass',
+      required: true,
+      decision: 'blocked',
     });
   });
 
@@ -410,7 +430,7 @@ describe('auth and billing journeys block only releases that can reach them', ()
 
 const root = resolve(import.meta.dirname, '../../..');
 describe('production journey admission with unreadable artifacts', () => {
-  it('reports unreadable evidence before commissioning without certifying an older pass', () => {
+  it('blocks unreadable evidence before commissioning without certifying an older pass', () => {
     const docs = [...set(), '{"truncated":'];
     const r = runJourneyGate(
       root,
@@ -419,10 +439,10 @@ describe('production journey admission with unreadable artifacts', () => {
       NOW,
       uncommissioned
     );
-    expect(r.status).toBe(0);
+    expect(r.status).toBe(1);
     expect(JSON.parse(r.out)).toMatchObject({
-      decision: 'uncommissioned',
-      required: false,
+      decision: 'blocked',
+      required: true,
       reasons: ['unreadable journey evidence artifacts: 1'],
     });
   });
@@ -447,4 +467,18 @@ describe('production journey admission with unreadable artifacts', () => {
       'release range is not bound to an exact deployed and candidate SHA'
     );
   });
+});
+
+it('requires a green combined run on the fix itself before product acceptance', () => {
+  const gate = docs =>
+    runJourneyGate(root, range({ ci: true }), docs, NOW, uncommissioned);
+  for (const docs of [
+    [],
+    set({ auth: { conclusion: 'failure' } }),
+    set({ billing: { conclusion: 'failure' } }),
+    set({ billing: { runId: 'other' } }),
+    set().map(e => ({ ...e, candidateSha: OTHER })),
+  ])
+    expect(gate(docs).status).toBe(1);
+  expect(gate(set()).status).toBe(0);
 });

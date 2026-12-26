@@ -181,12 +181,14 @@ describe('fan consent at the last shared send boundary', () => {
       .filter(entry => entry.isFile())
       .map(entry => relative('.', join(entry.parentPath, entry.name)))
       .filter(file =>
-        /(?:\bfrom\s*|\b(?:import|require)\s*\(\s*)['"](?:resend|(?:[^'"]*\/)?resend-transport(?:\.js)?)['"]/.test(
+        /(?:\bfrom\s*|\b(?:import|require)\s*\(\s*)['"](?:resend|(?:[^'"]*\/)?(?:resend|cloudflare)-transport(?:\.js)?)['"]/.test(
           readFileSync(file, 'utf8')
         )
       );
     expect(bypasses.sort()).toEqual([
+      'lib/email/gateway/cloudflare-transport.ts',
       'lib/email/gateway/core.ts',
+      'lib/email/gateway/fallback-transport.ts',
       'lib/email/gateway/index.ts',
       'lib/email/gateway/resend-transport.ts',
     ]);

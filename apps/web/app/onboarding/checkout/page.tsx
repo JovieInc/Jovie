@@ -292,7 +292,7 @@ export default async function OnboardingCheckoutPage({
     redirect(getRedirectForState(authResult.state) ?? APP_ROUTES.START);
   }
 
-  // JOV-6675: the Artist Presence upgrade offer surfaces at most once per
+  // JOV-6675: the Jovie Pro upgrade offer surfaces at most once per
   // claimed artist. Any prior seen/accepted/dismissed receipt means the offer
   // was already presented — skip straight to the post-onboarding destination
   // instead of nagging. Only the organic upsell is gated; an explicit

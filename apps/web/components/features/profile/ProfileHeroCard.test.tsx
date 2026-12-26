@@ -15,10 +15,22 @@ vi.mock('@/components/atoms/ImageWithFallback', () => ({
 }));
 
 describe('ProfileHeroCard', () => {
-  it('renders the bounded hero title and primary actions', () => {
+  it('renders the bounded hero title and primary actions', ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ now: new Date('2036-11-01') });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     render(
       <ProfileHeroCard
         artist={PROFILE_STORY_ARTIST}
+        latestRelease={{
+          title: 'Future Glow',
+          artworkUrl: null,
+          releaseType: 'single',
+          releaseDate: '2036-12-01T00:00:00Z',
+        }}
         primaryAction={{
           label: 'Get tickets',
           href: '/timwhite/tour',
@@ -30,6 +42,7 @@ describe('ProfileHeroCard', () => {
       />
     );
 
+    expect(screen.getByText('Coming December 1')).toBeInTheDocument();
     expect(screen.getByTestId('profile-header')).toHaveClass(
       ...PROFILE_HERO_COMPOSITION_CLASSNAME.split(' ')
     );

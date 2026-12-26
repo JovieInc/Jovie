@@ -1,12 +1,5 @@
 import { BRAND_ION_BLUE } from '@/lib/brand/tokens';
-import {
-  darkenHex,
-  getContrastTextOnBrand,
-  hexToRgb,
-  hexToRgba,
-  lightenHex,
-  relativeLuminance,
-} from '@/lib/utils/color';
+import { hexToRgb, relativeLuminance } from '@/lib/utils/color';
 
 /** Ion fallback when no cover exists or the extracted color fails Noir Ion contrast. */
 export const PROFILE_ACCENT_ION_FALLBACK = BRAND_ION_BLUE;
@@ -211,40 +204,11 @@ export function normalizeProfileAccentHex(hex: string): string {
   return clampedHex;
 }
 
+/** @deprecated Legacy previews pass stored accents here. Leave the palette
+ * to design-system.css in both themes, including the standard focus ring.
+ * The portrait itself supplies the only photo colour in the header. */
 export function buildProfileAccentCssVars(
-  accent: ProfileAccentTheme | null | undefined
+  _accent: ProfileAccentTheme | null | undefined
 ): ProfileAccentCssVars {
-  const primaryHex = accent
-    ? normalizeProfileAccentHex(accent.primaryHex)
-    : PROFILE_ACCENT_ION_FALLBACK;
-  const contrastHex = getContrastTextOnBrand(primaryHex);
-  const glowStrong = lightenHex(primaryHex, 0.32);
-  const glowSoft = darkenHex(primaryHex, 0.82);
-
-  return {
-    '--profile-accent-primary': primaryHex,
-    '--profile-accent-on-primary': contrastHex,
-    '--profile-accent-soft': hexToRgba(primaryHex, 0.12),
-    '--profile-accent-soft-strong': hexToRgba(primaryHex, 0.18),
-    '--profile-cover-accent-line': hexToRgba(primaryHex, 0.55),
-    '--profile-tab-active-bg': primaryHex,
-    '--profile-tab-active-fg': contrastHex,
-    '--profile-status-pill-bg': hexToRgba(primaryHex, 0.18),
-    '--profile-status-pill-border': hexToRgba(primaryHex, 0.28),
-    '--profile-status-pill-fg': '#ffffff',
-    '--profile-rail-dot-active': primaryHex,
-    '--profile-rail-dot-inactive': hexToRgba(primaryHex, 0.18),
-    '--profile-stage-glow-a': hexToRgba(glowStrong, 0.24),
-    '--profile-stage-glow-b': hexToRgba(glowSoft, 0.14),
-    '--profile-pearl-primary-bg': primaryHex,
-    '--profile-pearl-primary-fg': contrastHex,
-    '--profile-pearl-bg': hexToRgba(primaryHex, 0.1),
-    '--profile-pearl-bg-hover': hexToRgba(primaryHex, 0.14),
-    '--profile-pearl-bg-active': hexToRgba(primaryHex, 0.2),
-    '--profile-pearl-border': hexToRgba(primaryHex, 0.22),
-    '--profile-composer-border': hexToRgba(primaryHex, 0.16),
-    '--profile-dock-border': hexToRgba(primaryHex, 0.12),
-    '--profile-dock-bg': hexToRgba(primaryHex, 0.08),
-    '--color-focus-ring': primaryHex,
-  };
+  return {};
 }

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "onboarding-renders",
   "sources": ["apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

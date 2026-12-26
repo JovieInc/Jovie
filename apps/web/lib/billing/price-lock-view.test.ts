@@ -25,7 +25,7 @@ const LIST = [
     amount: 1900,
     currency: 'usd',
     interval: 'month',
-    description: 'Artist Presence',
+    description: 'Jovie Pro',
     plan: 'pro',
   },
   {
@@ -63,7 +63,7 @@ describe('applyPriceLockToOptions', () => {
       priceId: 'price_12',
       amount: 1200,
       interval: 'month',
-      description: 'Artist Presence',
+      description: 'Jovie Pro',
     });
     expect(out[1]).toEqual(LIST[1]);
     expect(out).toHaveLength(2);

@@ -175,7 +175,6 @@ async function lockedMatch(
       and(
         eq(creatorProfiles.id, profileId),
         eq(creatorProfiles.userId, userId),
-        eq(creatorProfiles.isPublic, false),
         eq(creatorProfiles.isClaimed, true),
         isNull(creatorProfiles.spotifyId)
       )
@@ -198,7 +197,6 @@ export async function resumePrivateCatalog(
   if (
     !proof ||
     profile.userId !== userId ||
-    profile.isPublic !== false ||
     profile.spotifyId ||
     !isValueBeforePaywallEnabled()
   )
@@ -207,6 +205,7 @@ export async function resumePrivateCatalog(
   const locked = await lockedMatch(tx, profile.id, userId, id);
   if (!locked) return profile;
   const receipt = privateCatalog(locked.settings);
+  if (locked.isPublic && !receipt) return locked;
   const now = Date.now();
   if (
     receipt &&
@@ -350,4 +349,118 @@ async function runPrivateImport(input: OnboardingCatalogImportInput) {
     throw new Error('Private Spotify catalog import incomplete');
   invalidateReleaseCaches(userId, profileId);
   return { imported: result.imported, total: result.total };
+}
+
+// Re-selecting an artist on an admitted account uses the same account-local
+// catalog as chat. No Spotify identity is assigned by a reconnect.
+export async function selectAccountArtist(
+  profileId: string,
+  userId: string,
+  id: string
+) {
+  const { lookupArtistReach, requestClaimVerification } = await import(
+    '@/lib/claim/claim-verification.server'
+  );
+  const { profilePublication } = await import('@/lib/profile/publication');
+  const { invalidateProfileCache } = await import('@/lib/cache/profile');
+  const { readClaimVerification } = await import(
+    '@/lib/claim/claim-verification'
+  );
+  const { buildOnboardingSettings } = await import('./claim-profile-settings');
+  const { followers, name } = await lookupArtistReach(id);
+  const reach =
+    followers !== null && Number.isSafeInteger(followers) && followers >= 0
+      ? followers
+      : -1;
+  const verification = { spotifyArtistId: id, artistName: name, reach };
+  const now = new Date();
+  const { handle, proof } = await withDbSessionTx(
+    async tx => {
+      const [row] = await tx
+        .select()
+        .from(creatorProfiles)
+        .where(
+          and(
+            eq(creatorProfiles.id, profileId),
+            eq(creatorProfiles.userId, userId),
+            eq(creatorProfiles.isClaimed, true),
+            isNull(creatorProfiles.spotifyId)
+          )
+        )
+        .for('update');
+      if (!row || readClaimVerification(row.settings))
+        throw new Error('An existing claim must be resolved first');
+      const base = (row.settings ?? {}) as Record<string, unknown>;
+      const onboarding = base.onboarding as Record<string, unknown> | undefined;
+      const settings = buildOnboardingSettings(
+        base,
+        {
+          artist: null,
+          handle: row.username,
+          socialLinks: [],
+          interviewSignals: [],
+        },
+        String(onboarding?.claimedConversationId ?? ''),
+        now,
+        verification,
+        true
+      );
+      settings.onboarding = {
+        ...onboarding,
+        selectedSpotifyArtistId: id,
+        selectedSpotifyArtistName: name,
+      };
+      const proof = readClaimVerification(settings);
+      settings.privateCatalog = {
+        artistId: id,
+        startedAt: now.getTime(),
+        status: 'pending',
+        fields: {},
+      };
+      await tx
+        .update(creatorProfiles)
+        .set({
+          settings,
+          spotifyFollowers: followers,
+          spotifyUrl:
+            'https://open.spotify.com/artist/' + encodeURIComponent(id),
+          ...(await profilePublication({
+            current: row,
+            settings,
+            tx,
+            eligible: row.isPublic === true,
+          })),
+          updatedAt: now,
+        })
+        .where(eq(creatorProfiles.id, profileId));
+      return { handle: row.usernameNormalized, proof };
+    },
+    { clerkUserId: userId }
+  );
+  await invalidateProfileCache(handle, null, { privacyChanged: true });
+  if (proof)
+    await requestClaimVerification({
+      ...verification,
+      profileId,
+      paid: false,
+      proofOnly: true,
+      expectedRequest: proof.requestedAt,
+      now,
+    });
+  scheduleOnboardingCatalogImport({
+    userId,
+    profileId,
+    spotifyArtistId: id,
+    spotifyArtistUrl:
+      'https://open.spotify.com/artist/' + encodeURIComponent(id),
+    privateMatch: true,
+  });
+  return {
+    success: true,
+    importing: true,
+    imported: 0,
+    artistName: name ?? '',
+    message: 'Importing releases',
+    proofPending: Boolean(proof),
+  };
 }

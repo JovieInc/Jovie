@@ -43,6 +43,7 @@ import {
 import { parseSocialLinkInput } from '@/lib/onboarding/social-link-parse';
 import type { EnrichedFact } from '@/lib/profile-facts/enrichment';
 import { buildSpotifyArtistUrl, getSpotifyArtist } from '@/lib/spotify';
+import { confirmedArtistMetrics } from '@/lib/synthetic/golden-path-reach.server';
 import { ACQUISITION_COOKIE_NAME } from '@/lib/tracking/consent';
 import { logger } from '@/lib/utils/logger';
 import type {
@@ -367,12 +368,9 @@ export async function buildConfirmSpotifyArtistOutput(
           'Spotify artist selected; matching profile data is unavailable right now.',
       };
     }
-    const metrics = normalizeArtistMetrics(
-      {
-        followersObject: artist.followers,
-        followers: artist.followers?.total,
-      },
-      { source: 'spotify_api' }
+    const metrics = await confirmedArtistMetrics(
+      artist.id,
+      artist.followers?.total
     );
     state.spotifyArtistName = artist.name;
     state.spotifyImageUrl = artist.images?.[0]?.url ?? null;
@@ -631,14 +629,6 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
           signals: state.signals,
           turnCount: state.turnCount,
         });
-        if (decision.rationale === 'public_profile_required_for_waitlist') {
-          return {
-            action: 'propose_next_step' as const,
-            decision,
-            summary:
-              'Ask where people find them today (a Spotify artist or any public profile link) before reserving.',
-          };
-        }
         return {
           action: 'propose_next_step',
           decision,

@@ -260,7 +260,7 @@
         "proofs": [
           {
             "file": "apps/web/tests/e2e/claim-checkout.spec.ts",
-            "test": "claim \u2192 test checkout \u2192 webhook grants the $12 Pro entitlement",
+            "test": "claim \u2192 test checkout \u2192 webhook grants the Pro entitlement",
             "runsOn": "dogfood"
           }
         ]

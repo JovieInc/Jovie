@@ -621,8 +621,8 @@ const nextConfig = {
         destination: '/brand#downloads',
         permanent: false,
       },
-      // VIP username redirects
       ...vipUsernameRedirects,
+      { source: '/artist-selection', destination: '/start', permanent: true },
       ...claimAliasRedirects,
     ];
   },

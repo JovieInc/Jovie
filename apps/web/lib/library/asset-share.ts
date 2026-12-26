@@ -4,7 +4,7 @@ import {
   LIBRARY_ASSET_PRIVATE_ROUTE_PREFIX,
   LIBRARY_ASSET_PUBLIC_ROUTE_PREFIX,
 } from './asset-share/constants';
-import { resolveItemLink } from './item-link';
+import { merchItemPath, resolveItemLink } from './item-link';
 
 export type LibraryAssetVisibility = 'public' | 'private';
 
@@ -71,6 +71,7 @@ export function deriveLibraryAssetShareSlug(input: {
 }
 
 export function buildLibraryAssetShareUrl(input: {
+  readonly assetId?: string;
   readonly visibility: LibraryAssetVisibility;
   readonly accessToken: string;
   readonly shareSlug: string;
@@ -80,6 +81,10 @@ export function buildLibraryAssetShareUrl(input: {
 }): string {
   if (input.itemKind === 'release')
     return resolveItemLink(input.smartLinkPath)?.plain ?? '';
+  if (input.itemKind === 'merch') {
+    const path = merchItemPath(input.artistHandle, input.assetId ?? '');
+    return path ? (resolveItemLink(path)?.plain ?? '') : '';
+  }
   if (input.visibility === 'public') {
     return `${BASE_URL}${LIBRARY_ASSET_PUBLIC_ROUTE_PREFIX}/${normalizeHandle(input.artistHandle)}/${input.shareSlug}`;
   }
@@ -108,6 +113,7 @@ export function toLibraryAssetShareViewModel(input: {
     shareSlug: input.shareSlug,
     accessToken: input.accessToken,
     shareUrl: buildLibraryAssetShareUrl({
+      assetId: input.assetId,
       visibility: input.visibility,
       accessToken: input.accessToken,
       shareSlug: input.shareSlug,

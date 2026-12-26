@@ -1,12 +1,15 @@
+import { fork } from 'node:child_process';
+import { once } from 'node:events';
+import { join } from 'node:path';
 import { neon } from '@neondatabase/serverless';
 import { type BrowserContext, expect } from '@playwright/test';
-import {
-  decideClaimVerificationRecord,
-  readClaimVerification,
-  withClaimVerification,
-} from '@/lib/claim/claim-verification';
+import { readClaimVerification } from '@/lib/claim/claim-verification';
 import type { GoldenPathBillingContext } from './golden-path-billing';
-import { prepareGoldenPathEmailOtp } from './golden-path-preview';
+import {
+  assertPreviewCertificationReady,
+  isPreviewCertification,
+  prepareGoldenPathEmailOtp,
+} from './golden-path-preview';
 
 export async function applyApprovalAndRetryClaim({
   databaseUrl,
@@ -26,25 +29,30 @@ export async function applyApprovalAndRetryClaim({
   readonly onboardingCookies: Awaited<ReturnType<BrowserContext['cookies']>>;
   readonly sessionsRevoked: boolean;
 }) {
+  if (
+    databaseUrl !== process.env.DATABASE_URL ||
+    process.env.VERCEL_ENV === 'production'
+  )
+    throw new Error('Unexpected operator database');
   const sql = neon(databaseUrl);
   const pending = readClaimVerification(settings);
-  const approved = decideClaimVerificationRecord(pending, {
-    decision: 'approve',
-    decidedAt: new Date(),
-    decidedBy: null,
-    reason: 'Golden Path approval fixture',
-  });
+  if (isPreviewCertification()) assertPreviewCertificationReady();
+  else if (process.env.E2E_TEST_MODE !== '1') {
+    throw new Error(
+      'Operator fixture requires the isolated Golden Path database'
+    );
+  }
   if (
-    !approved ||
+    pending?.status !== 'pending_verification' ||
     !pending?.proofOnly ||
     pending.spotifyArtistId !== spotifyArtistId
   )
     throw new Error('Expected pending artist proof');
   // Only this run's test profile may render to the anonymous fan. Preserve
   // concurrent import settings and compare the exact proof we just read.
-  const verified = await sql`
+  const scoped = await sql`
       UPDATE creator_profiles cp
-      SET settings = cp.settings || ${JSON.stringify(withClaimVerification({ testProfileDirectUrlExempt: true }, approved))}::jsonb
+      SET settings = cp.settings || '{"testProfileDirectUrlExempt":true}'::jsonb
       FROM users u
       WHERE cp.id = ${profileId} AND cp.user_id = u.id AND u.id = ${appUserId}
         AND u.better_auth_user_id = ${betterAuthUserId} AND u.is_admin IS FALSE
@@ -52,7 +60,17 @@ export async function applyApprovalAndRetryClaim({
         AND cp.settings->'claimVerification' = ${JSON.stringify(pending)}::jsonb
       RETURNING cp.id
     `;
-  expect(verified).toEqual([{ id: profileId }]);
+  expect(scoped).toEqual([{ id: profileId }]);
+
+  // The importer uses dynamic server imports. Run the real decision under
+  // tsx in its own process so Playwright cannot transform the DB modules.
+  const operator = fork(join(__dirname, 'golden-path-operator.ts'), [], {
+    execArgv: ['--import', 'tsx'],
+  });
+  const closed = once(operator, 'close');
+  operator.send(profileId);
+  const [code] = await closed;
+  expect(code, 'Golden Path operator approval failed').toBe(0);
 
   // The local billing walk explicitly revokes every session to test stale cookies.
   if (sessionsRevoked) {
@@ -66,8 +84,7 @@ export async function applyApprovalAndRetryClaim({
       await auth.dispose();
     }
   }
-  // Only the real, authenticated onboarding handoff may attach the identity,
-  // publish the profile and start the import. Replay this run's signed cookie.
+  // Replaying the authenticated handoff must preserve the approved identity.
   expect(onboardingCookies.length).toBeGreaterThan(0);
   await page.context().addCookies(onboardingCookies);
   const retry = await page.request.post('/api/onboarding/claim', { data: {} });

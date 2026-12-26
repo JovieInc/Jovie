@@ -22,7 +22,7 @@
  * suite; this file stays DOM-free so it can also certify server captures.
  */
 
-import { claims } from '@/lib/billing/offer/claims';
+import { claims, requireClaim } from '@/lib/billing/offer/claims';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { getPaidPlanAdditionNames } from '@/lib/billing/public-pricing-features';
 import type {
@@ -35,7 +35,14 @@ import type {
 } from './copy';
 
 /** Paid CTA label: plan plus price, from offer truth (JOV-9692). */
-const PRO_CTA_LABEL = getPublicPriceClaim('pro').ctaLabel;
+const PRO_CLAIM = getPublicPriceClaim('pro');
+const PRO_CTA_LABEL = PRO_CLAIM.ctaLabel;
+/** "<plan> is <price>/month." and the same words with ", self-serve". */
+const PRO_PRICE_SENTENCE = requireClaim('price.pro');
+const PRO_SELF_SERVE_SENTENCE = PRO_PRICE_SENTENCE.replace(
+  /\.$/u,
+  ', self-serve.'
+);
 
 export interface RenderedCopyCoverageEntry {
   readonly surfaceId: string;
@@ -89,7 +96,7 @@ const PRICING_EVIDENCE = {
   freePrice:
     'apps/web/lib/config/plan-prices.ts:ARTIST_VISIBILITY_OFFER.free (priceUsd=0)',
   proPrice:
-    'apps/web/lib/config/plan-prices.ts:ARTIST_VISIBILITY_OFFER.pro.monthlyUsd=12',
+    'apps/web/lib/config/plan-prices.ts:ARTIST_VISIBILITY_OFFER.pro.monthlyUsd',
   proAccess: 'apps/web/lib/billing/offer-truth.ts:PRO_SELF_SERVE_TRUTH',
   enterprise:
     'apps/web/lib/billing/offer-truth.ts:PUBLIC_CUSTOM_PRICE_LABEL + ARTIST_VISIBILITY_OFFER.enterprise',
@@ -150,7 +157,7 @@ export function pricingPageCopyBrief(): MarketingCopyPageBrief {
       },
       {
         id: 'pro-price',
-        statement: 'Artist Presence is $12/month, self-serve.',
+        statement: PRO_SELF_SERVE_SENTENCE,
         evidence: [PRICING_EVIDENCE.proPrice, PRICING_EVIDENCE.proAccess],
       },
       {
@@ -206,13 +213,13 @@ export function pricingPageCopyBrief(): MarketingCopyPageBrief {
       briefSection(
         'plan-pro',
         'offer',
-        'present the Artist Presence plan and its price',
-        'the visitor can request Artist Presence access at the real price',
-        'artist presence plan',
-        'the artist presence plan card',
+        'present the paid plan and its price',
+        'the visitor can request paid access at the real price',
+        'jovie pro plan',
+        'the jovie pro plan card',
         PRO_TRIAL_COPY ? ['pro-price', 'pro-trial'] : ['pro-price'],
         3,
-        [['artist presence']],
+        [['jovie pro']],
         { bodyWordLimit: 8 }
       ),
       briefSection(
@@ -320,7 +327,7 @@ export function pricingPageReviewedDraft(): MarketingCopyPageDraft {
         candidateId: 'pricing-hero-centered-v2',
         controlHeadline: 'Plans and pricing',
         headline: 'Pricing',
-        body: 'Jovie profiles are free forever. Artist Presence is $12/month, self-serve.',
+        body: `Jovie profiles are free forever. ${PRO_SELF_SERVE_SENTENCE}`,
         claimIds: ['free-forever', 'pro-price'],
         lineBindings: [
           ['headline', { outcome: 'choose-plan' }],
@@ -351,10 +358,10 @@ export function pricingPageReviewedDraft(): MarketingCopyPageDraft {
         sectionId: 'plan-pro',
         candidateId: 'pricing-plan-pro-v1',
         controlHeadline: 'Pro plan',
-        headline: 'Artist Presence',
+        headline: PRO_CLAIM.displayName,
         body: `Self-serve. ${claims(['billing.cancel_short', 'billing.refund'])}`,
         supportingText: [
-          '$12/mo',
+          `${PRO_CLAIM.priceLabel}/mo`,
           PRO_CTA_LABEL,
           ...(PRO_TRIAL_COPY ? [PRO_TRIAL_COPY] : []),
           PAID_PLAN_FEATURES_LEAD,
@@ -402,7 +409,7 @@ export function pricingPageReviewedDraft(): MarketingCopyPageDraft {
         candidateId: 'pricing-final-v1',
         controlHeadline: 'Pick a plan',
         headline: 'Get started',
-        body: 'Artist Presence is $12/month. Claim your profile.',
+        body: `${PRO_PRICE_SENTENCE} Claim your profile.`,
         supportingText: [PRO_CTA_LABEL],
         claimIds: ['pro-price'],
         lineBindings: [

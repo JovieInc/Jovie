@@ -326,7 +326,7 @@ function ShellDropdownRoot({
                 />
               ) : null}
               <div
-                role={searchable ? 'menu' : undefined}
+                role={searchable && !isEmpty ? 'menu' : undefined}
                 className={cn(
                   'system-b-shell-dropdown-scroll',
                   searchable && 'pt-0'
@@ -334,9 +334,9 @@ function ShellDropdownRoot({
               >
                 {children}
                 {isEmpty ? (
-                  <div className='system-b-shell-dropdown-empty'>
+                  <output className='system-b-shell-dropdown-empty'>
                     {emptyMessage}
-                  </div>
+                  </output>
                 ) : null}
               </div>
             </EntityHoverContext.Provider>
@@ -764,9 +764,9 @@ function ShellDropdownSubContent({
           <div className='system-b-shell-dropdown-scroll'>
             {children}
             {isEmpty ? (
-              <div className='system-b-shell-dropdown-empty'>
+              <output className='system-b-shell-dropdown-empty'>
                 {emptyMessage}
-              </div>
+              </output>
             ) : null}
           </div>
         </FilterContext.Provider>

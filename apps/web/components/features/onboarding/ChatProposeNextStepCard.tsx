@@ -59,6 +59,7 @@ export interface NextStepCardPayload {
   readonly decision: {
     readonly kind: 'instant_access' | 'waitlist' | 'needs_more_info';
     readonly rationale: string;
+    readonly goldenPathHold?: string;
     readonly score: number;
   };
 }
@@ -401,7 +402,11 @@ export function ChatProposeNextStepCard({
     const copy =
       kind === 'undecided'
         ? 'Create your account to keep this conversation and finish your profile.'
-        : 'Save your spot. Add a verified email to save this request and reserve your name and profile. You are not on the list until the confirmation appears.';
+        : payload.decision.goldenPathHold === 'hold_capacity_full'
+          ? "We've reached today's signup limit. Add a verified email to reserve your name."
+          : payload.decision.goldenPathHold === 'hold_open_learnings'
+            ? "We're fixing open problems before opening more accounts. Add a verified email to reserve your name."
+            : 'Signup checks are on hold. Add a verified email to reserve your name.';
     if (!canRenderClerkUi)
       return <p className='text-mid leading-7 text-primary-token'>{copy}</p>;
     return (

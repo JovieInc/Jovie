@@ -44,7 +44,7 @@ CLEAR = {
         "stages": [{"oracle": "filled"} for _ in range(5)],
         "accounts": {"source": "apps/web/lib/synthetic/prodcert-identities.ts"},
     },
-    "paidOutcome": {"plan": "Artist Presence", "priceSource": "plan-prices.ts", "freeAlternative": "free"},
+    "paidOutcome": {"plan": "Jovie Pro", "priceSource": "plan-prices.ts", "freeAlternative": "free"},
     "privacy": {"crawl": [{"url": "https://jov.ie/signin"}], "policyUrl": "https://jov.ie/legal/privacy"},
     "customerVoice": {"channels": [{"route": "support"}]},
     "waste": {"appId": "jovie"},

@@ -166,6 +166,20 @@ describe('OnboardingWhoStep', () => {
     expect(input).toHaveFocus();
   });
 
+  it('lets Return start the typed page without selecting a near miss', async () => {
+    search.query = 'Nora Vale';
+    search.results = [artist('wrong', 'Nora Vane')];
+    const { onStartFromScratch, onSelectArtist } = renderStep({
+      initialQuery: search.query,
+    });
+    expect(
+      screen.getByRole('button', { name: /Nora Vale.*new here/i })
+    ).toBeVisible();
+    await userEvent.keyboard('{Enter}');
+    expect(onStartFromScratch).toHaveBeenCalledExactlyOnceWith('Nora Vale');
+    expect(onSelectArtist).not.toHaveBeenCalled();
+  });
+
   it('says when nobody matches and keeps the way out', async () => {
     const user = userEvent.setup();
     search.query = 'zzqx';

@@ -6,5 +6,6 @@
     "apps/web/app/onboarding/checkout/page.tsx",
     "apps/web/app/onboarding/checkout/loading.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

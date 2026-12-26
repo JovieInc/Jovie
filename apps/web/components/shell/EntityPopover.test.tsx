@@ -32,6 +32,7 @@ const release = {
   label: 'Sober',
   artist: 'Jovie',
   releaseType: 'Single',
+  releaseDate: '2036-12-01T00:00:00Z',
 } satisfies EntityPopoverData;
 
 const spotifyUrlArtist = {
@@ -48,9 +49,7 @@ afterEach(() => {
 });
 
 function advanceTimers(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
+  act(() => void vi.advanceTimersByTime(ms));
 }
 
 describe('EntityHoverLink', () => {
@@ -91,6 +90,7 @@ describe('EntityHoverLink', () => {
     advanceTimers(200);
 
     expect(screen.getByRole('tooltip').textContent).toContain('Sober');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Dec 1, 2036');
     expect(trigger).toHaveAttribute('type', 'button');
     fireEvent.mouseLeave(trigger);
     advanceTimers(120);

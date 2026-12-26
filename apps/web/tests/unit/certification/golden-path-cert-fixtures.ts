@@ -4,6 +4,11 @@ import type { FounderFunnelData } from '@/lib/admin/founder-funnel';
 import { ARTIST_VISIBILITY_OFFER_CONTRACT_ID } from '@/lib/billing/offer-truth';
 import type { M2RevenuePathReceipt } from '@/lib/canaries/m2-revenue-path';
 import type { CanaryReport } from '@/lib/canaries/public-profile';
+import {
+  PLAN_PRICES,
+  PRO_PLAN_DISPLAY_NAME as PRO_NAME,
+  toCents,
+} from '@/lib/config/plan-prices';
 
 export const NOW = new Date('2026-11-20T06:00:00.000Z');
 export const RECENT = '2026-11-20T05:55:00.000Z';
@@ -145,10 +150,10 @@ export function fakeProdCertFetch(): typeof fetch {
         JSON.stringify({
           pricingOptions: [
             {
-              description: 'Artist Presence',
+              description: PRO_NAME,
               interval: 'month',
               priceId: 'price_live_12',
-              amount: 1200,
+              amount: toCents(PLAN_PRICES.pro.monthly),
               currency: 'usd',
             },
           ],

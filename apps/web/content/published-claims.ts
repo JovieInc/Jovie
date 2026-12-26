@@ -467,7 +467,7 @@ export const SCOPED_CLAIM_SURFACE_HASHES = {
   '/alternatives/link-in-bio':
     'bd6abd37bd0b7e84d3d409434203227f60cf1096449ad8dc706d077456c9cb15',
   '/llms.txt':
-    '5c8cdd1820b86c44cf5807f3e65ba73c24a92a582bb07776a4f97fe39b6d3a55',
+    '071d17484e2caa6e59236c1e66925bd7caea4084ff4b19f7b81d533d28322e75',
   '/llms-full.txt':
-    'a8c7717622df74bc47e6e5cd8a6c9564066849a7c704c7a9b734c6c2f79b454a',
+    '08023e631d55173743fb36ad023fac364a04cd74d2b17a67ad01305ffbbf8001',
 } as const;

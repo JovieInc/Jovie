@@ -17,7 +17,7 @@ describe('agent offer discovery', () => {
     const response = await GET();
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(await response.json()).toMatchObject({
-      price: { amount: 12, currency: 'USD' },
+      price: { amount: 20, currency: 'USD' },
       access: 'Self-serve',
       handoffUrl: expect.stringContaining('agent_intent='),
     });
@@ -25,7 +25,7 @@ describe('agent offer discovery', () => {
   it('keeps price discovery available when the matrix owner is unavailable', async () => {
     read.mockRejectedValue(new Error('owner unavailable'));
     expect(await (await GET()).json()).toMatchObject({
-      price: { amount: 12 },
+      price: { amount: 20 },
       handoffUrl: null,
     });
   });

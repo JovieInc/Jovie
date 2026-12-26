@@ -253,7 +253,6 @@ const MARKETING_PREFIXES = [
 const FULL_PROVIDER_PREFIXES = [
   '/app',
   '/account',
-  '/artist-selection',
   '/billing',
   '/sso-callback',
   '/onboarding',

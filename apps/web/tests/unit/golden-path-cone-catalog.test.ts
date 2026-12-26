@@ -111,8 +111,11 @@ it('proves a held selection through payment and real identity before catalog imp
     approval
   );
   expect(pending).toContain('spotifyId: null');
-  expect(pending).toContain('spotifyUrl: null');
-  expect(pending).toContain('avatarUrl: null');
+  expect(pending).toContain('spotifyUrl: TEST_SPOTIFY_ARTIST.url');
+  expect(pending).toContain('avatarUrl: expect.stringMatching');
+  expect(pending).toContain('privateArtistId: TEST_SPOTIFY_ARTIST.id');
+  expect(pending).toContain('matchesPrivateFields: true');
+  expect(pending).toContain('isPublic: false');
   expect(pending).toContain('selectedSpotifyArtistId: TEST_SPOTIFY_ARTIST.id');
   expect(pending).toContain('ownerClaimCount: 1');
   expect(pending).not.toContain('FROM discog_releases r');
