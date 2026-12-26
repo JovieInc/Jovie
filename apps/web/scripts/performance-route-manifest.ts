@@ -15,6 +15,10 @@ import {
   resolveSeededPublicTrackPath,
 } from './performance-route-resolvers';
 
+// First and largest paint, layout shift, then response time. The local
+// screen walk uses Element Timing and click-to-ready on in-document steps.
+export { default as SIGNUP_SCREENS } from './performance-signup.json';
+
 export type PerfTimingMetricName =
   | 'first-contentful-paint'
   | 'largest-contentful-paint'

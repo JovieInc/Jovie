@@ -2271,8 +2271,19 @@ jobs:
         if: ${{ success() && needs.ci-path-changes.outputs.skip_structural != 'true' }}
         run: python -m pip install --quiet --require-hashes -r .github/requirements/pytest.txt
       - name: Setup Playwright (Chromium)
-        if: ${{ success() && (needs.ci-path-changes.outputs.skip_structural != 'true' || steps.storybook-browser.outputs.run == 'true') }}
+        if: ${{ success() && (needs.ci-path-changes.outputs.skip_structural != 'true' || steps.storybook-browser.outputs.run == 'true' || (github.event_name == 'merge_group' && matrix.shard == 3)) }}
         uses: ./.github/actions/setup-playwright
+      - name: Compare signup screen medians with the committed ceilings
+        if: github.event_name == 'merge_group' && matrix.shard == 3
+        working-directory: apps/web
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          changed="$(git diff --no-renames --name-only "$BASE_SHA" HEAD -- . ../../packages)"
+          if grep -qiE 'signup|sign-up|onboarding|homepage|/start/|auth|billing|checkout|payment|stripe|claim|waitlist|performance-(route-manifest|budgets-guard)' <<< "$changed"; then
+            pnpm exec tsx scripts/performance-budgets-guard.ts --signup "$BASE_SHA"
+          fi
       # Runs while the background cheap lanes finish instead of after them
       # (~55-105s of idle await in merge groups). Fail-fast is kept: a non-zero
       # cheap-lane status stops new structural commands (web reads its own web

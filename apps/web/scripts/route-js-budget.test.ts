@@ -255,7 +255,11 @@ const MEASURED_BASELINES = {
   '/[username]/profile-mode-render/[profileMode]/[marker]': 846,
   '/demo/audience': 844,
   '/demo': 792,
-  '/start': 789,
+  // Dec 26 signup lab, upper measurements across the two local and three queue builds.
+  '/start': 781,
+  '/waitlist': 547,
+  '/onboarding/checkout': 383,
+  '/billing/success': 434,
   // Without the intercepted @auth sign-in and sign-up modals (was 657).
   '/': 567,
 };
@@ -443,6 +447,18 @@ describe('first-load JS budgets', () => {
     raised.raises = { 'firstLoad.baselines./about': validRaise() };
     expect(grownBudgetNumbers(raised, budgets, NOW)).toEqual([]);
     expect(judge(raised, rows, budgets).ok).toBe(true);
+
+    const signup = structuredClone(budgets);
+    signup.firstLoad.baselines['/start'] = 80;
+    const changed = structuredClone(signup);
+    changed.firstLoad.baselines['/start'] = 81;
+    changed.raises = { 'firstLoad.baselines./start': validRaise() };
+    expect(grownBudgetNumbers(changed, signup, NOW)).toEqual([
+      'firstLoad.baselines./start grew 80 -> 81',
+    ]);
+    expect(grownBudgetNumbers(budgets, signup, NOW)).toContain(
+      'firstLoad.baselines./start must keep its signup budget'
+    );
 
     const added = structuredClone(budgets);
     added.firstLoad.baselines['/extra'] = 200;
