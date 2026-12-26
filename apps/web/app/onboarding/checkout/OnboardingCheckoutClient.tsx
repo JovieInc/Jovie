@@ -340,7 +340,7 @@ export function OnboardingCheckoutClient({
         disabled={isLoading}
         variant='primary'
         size='md'
-        className='mt-6 min-w-36'
+        className='mt-6 min-w-32'
         aria-busy={isLoading}
         data-testid='onboarding-checkout-start'
       >
@@ -371,7 +371,7 @@ export function OnboardingCheckoutClient({
         </p>
       ) : null}
       {proofPending ? (
-        <ClaimTerms className='mt-1 text-xs leading-4 text-tertiary-token' />
+        <ClaimTerms className='mt-1 text-pretty text-xs leading-4 text-tertiary-token' />
       ) : null}
     </UpgradeScreen>
   );
