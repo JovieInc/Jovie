@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PATCH } from '@/app/api/mobile/v1/tasks/[id]/route';
+import { GET } from '@/app/api/mobile/v1/tasks/route';
 import {
   TaskMutationAccessError,
   TaskMutationConflictError,
@@ -7,8 +9,6 @@ import {
 import { createDemoTask } from '@/lib/tasks/fixtures/task-sections';
 import { DEFAULT_TASK_WORKSPACE_FILTERS } from '@/lib/tasks/query-defaults';
 import { buildTaskSections } from '@/lib/tasks/task-sections';
-import { PATCH } from './[id]/route';
-import { GET } from './route';
 
 const mocks = vi.hoisted(() => ({
   resolve: vi.fn(),

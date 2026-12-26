@@ -8,7 +8,7 @@ import { PATCH } from '@/app/api/mobile/v1/tasks/[id]/route';
 import { tasks } from '@/lib/db/schema/tasks';
 import { readDecidedApprovals } from './decided-approvals.server';
 
-const client = new PGlite();
+const client = await PGlite.create();
 const database = drizzle(client);
 vi.mock('@/lib/db', () => ({
   get db() {
