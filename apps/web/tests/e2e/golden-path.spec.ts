@@ -739,13 +739,10 @@ async function createFreshUser(page: Page, lockedHandle: string) {
 test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
 
-  // Fresh browser — no inherited auth state
   test.use({ storageState: { cookies: [], origins: [] } });
   test.use({ colorScheme: 'dark' });
-  const assignedViewport = checkoutViewport(
-    process.env.GOLDEN_PATH_CHECKOUT_VIEWPORT
-  );
-  if (assignedViewport) test.use({ viewport: assignedViewport });
+  const size = checkoutViewport(process.env.GOLDEN_PATH_CHECKOUT_VIEWPORT);
+  if (size) test.use({ viewport: size });
   test.afterEach(() => finishStoryboard());
 
   // Teardown: release only the bindings of identities this run created. The
