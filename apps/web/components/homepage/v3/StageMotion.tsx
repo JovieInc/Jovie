@@ -229,7 +229,22 @@ export function StageMotion({
   paletteTarget,
 }: Readonly<{ paletteQuery: string; paletteTarget: string }>) {
   useEffect(() => {
+    // The hero is labelled as one image. Match its label to the source
+    // chosen by the browser, including when the phone rotates.
+    const hero = document.querySelector<HTMLElement>('.hv3-rig--hero');
+    const phone = hero?.querySelector<HTMLSourceElement>(
+      'source[data-phone-label]'
+    );
+    const desktopLabel = hero?.getAttribute('aria-label');
     const layout = () => {
+      if (hero && phone?.dataset.phoneLabel && desktopLabel) {
+        hero.setAttribute(
+          'aria-label',
+          matchMedia(phone.media).matches
+            ? phone.dataset.phoneLabel
+            : desktopLabel
+        );
+      }
       fitStages();
       placeCallouts();
       drawConnectors();
@@ -252,6 +267,7 @@ export function StageMotion({
     }
     return () => {
       alive = false;
+      if (hero && desktopLabel) hero.setAttribute('aria-label', desktopLabel);
       for (const cleanup of cleanups) cleanup();
     };
   }, [paletteQuery, paletteTarget]);

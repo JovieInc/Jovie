@@ -18,7 +18,6 @@ import {
   CLAIM_PROFILE_STARTER_PROMPT,
   getClaimProfileIntent,
 } from '@/data/marketingCtaIntents';
-import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { RealCapture } from './v3/RealCapture';
 import './v3/stage.css';
 import './v3/product-ui.css';
@@ -118,7 +117,6 @@ export function HomepageStoryHero({
   chapters?: readonly HomepageChapter[];
 }>) {
   const primary = resolveHomepageHeroPrimaryAction(copy);
-  const phoneProfile = getMarketingExportImage('public-profile-mobile');
   return (
     <section
       data-pen-section='hero'
@@ -173,30 +171,18 @@ export function HomepageStoryHero({
             selected release. The window stands in it; it shows only as haze
             above the window and as spill below it. */}
         <div aria-hidden className='hv3-keylight' />
-        <div className='hv3-rig hv3-rig--hero'>
-          <span
-            className='sr-only hidden md:block'
-            role='img'
-            aria-label={COPY.hero.windowLabel}
-          />
-          <span
-            className='sr-only md:hidden'
-            role='img'
-            aria-label={phoneProfile.alt}
-          />
+        <div
+          className='hv3-rig hv3-rig--hero'
+          role='img'
+          aria-label={COPY.hero.windowLabel}
+        >
           <div className='hv3-window hv3-edge'>
-            <picture className='absolute inset-0'>
-              <source
-                media='(max-width: 47.9375rem)'
-                srcSet={phoneProfile.publicUrl}
-              />
-              <RealCapture
-                capture='releases'
-                decorative
-                priority
-                sizes='(min-width: 1024px) 70vw, 100vw'
-              />
-            </picture>
+            <RealCapture
+              capture='releases'
+              decorative
+              priority
+              sizes='(min-width: 1024px) 70vw, 100vw'
+            />
             <div className='hv3-sheen' />
           </div>
           {/* What a listener gets from the selected row: its release page,
