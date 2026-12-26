@@ -28,10 +28,7 @@ import {
 } from '@/lib/admin/ops-queries';
 import { runBillingSyncRemediation } from '@/lib/billing/sync-remediation';
 import { uploadCleanupCronJobs } from '@/lib/blob/upload-cleanup-cron';
-import {
-  assertCanaryReceiptsFresh,
-  CanaryReceiptFreshnessError,
-} from '@/lib/canaries/receipt-freshness';
+import { assertCanaryReceiptsFresh } from '@/lib/canaries/receipt-freshness';
 import {
   getReleaseEmailCanaryStatus,
   runReleaseEmailCanary,
@@ -48,7 +45,6 @@ import {
   leads,
 } from '@/lib/db/schema/leads';
 import { processCampaigns } from '@/lib/email/campaigns/processor';
-import { captureError } from '@/lib/error-tracking';
 import { founderWelcomeJob } from '@/lib/founder-welcome/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
@@ -74,54 +70,17 @@ import { settleSummerCards } from '@/lib/ovie/summer-card-filing.server';
 import { reconcileOrdinaryRunPublications } from '@/lib/profile/ordinary-run-withdrawal.server';
 import { proofStatsCronJob } from '@/lib/proof-stats/cron.server';
 import { shippedFixDeployStampCronJob } from '@/lib/recovery/shipped-fix-stamp-cron.server';
-import {
-  probeRedisOperability,
-  RedisOperabilityError,
-} from '@/lib/redis-operability';
+import { probeRedisOperability } from '@/lib/redis-operability';
 import { warmAlphabetCache } from '@/lib/spotify/alphabet-cache';
 import { processPendingEvents } from '@/lib/tracking/forwarding';
 import { logger } from '@/lib/utils/logger';
 import { runScheduledRefreshes } from '@/lib/youtube-library';
 import { scheduleReleaseNotifications } from '../schedule-release-notifications/route';
 import { sendPendingNotifications } from '../send-release-notifications/route';
+import { runSubJob, type SubJobResult } from './run-sub-job';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
-
-interface SubJobResult {
-  success: boolean;
-  skipped?: boolean;
-  error?: string;
-  data?: Record<string, unknown>;
-}
-
-async function runSubJob(
-  name: string,
-  fn: () => Promise<Record<string, unknown>>
-): Promise<SubJobResult> {
-  try {
-    const data = await fn();
-    return { success: true, data };
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : 'Unknown error';
-    logger.error(`[frequent-cron] ${name} failed:`, error);
-    await captureError(`Frequent cron: ${name} failed`, error, {
-      route: '/api/cron/frequent',
-      subjob: name,
-      fingerprint:
-        error instanceof CanaryReceiptFreshnessError
-          ? 'scheduled-acquisition-canary-stale'
-          : undefined,
-      error_class:
-        error instanceof RedisOperabilityError
-          ? `redis_operability_${error.kind}`
-          : error instanceof CanaryReceiptFreshnessError
-            ? 'canary_receipt_stale'
-            : undefined,
-    });
-    return { success: false, error: msg };
-  }
-}
 
 export async function GET(request: Request) {
   const startTime = Date.now();
