@@ -102,14 +102,9 @@ async function resolvePrebuiltSignup(
     .limit(1);
   if (claimed?.userId !== input.userId)
     throw new SpotifyProfileIdentityConflictError();
-  const [secured] = await tx
-    .update(creatorProfiles)
-    .set({ isPublic: false, settings: proof.apply(claimed.settings ?? {}) })
-    .where(eq(creatorProfiles.id, row.id))
-    .returning();
-  if (!secured || secured.isPublic !== false)
-    throw new SpotifyProfileIdentityConflictError();
-  return secured;
+  // persistClaimedProfileRow writes the proof and visibility together with
+  // the address in this transaction.
+  return { ...claimed, settings: proof.apply(claimed.settings ?? {}) };
 }
 
 type CreatorProfile = typeof creatorProfiles.$inferSelect;

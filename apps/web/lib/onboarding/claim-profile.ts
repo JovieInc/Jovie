@@ -6,6 +6,7 @@ import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { withDbSessionTx } from '@/lib/auth/session';
 import {
+  isProofBlockingPublication,
   readClaimVerification,
   requiresClaimVerification,
 } from '@/lib/claim/claim-verification';
@@ -208,6 +209,10 @@ async function persistClaimedProfileRow({
           ? {}
           : {
               ...publication,
+              // A prebuilt page can already be public when the proof starts.
+              ...(unproven && isProofBlockingPublication(settings)
+                ? { isPublic: false }
+                : {}),
               isClaimed: true,
               claimedAt: existingProfile.claimedAt ?? now,
               onboardingCompletedAt:
