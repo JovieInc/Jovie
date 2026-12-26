@@ -29,6 +29,18 @@ export async function openFeaturedProfile(
 }
 
 export function registerProfileFeaturedArtAdmissionTests() {
+  test('the public portrait steps from 96px to 80px at the tablet breakpoint', async ({
+    page,
+  }) => {
+    await openFeaturedProfile(page, { width: 767, height: 900 });
+    const portrait = page.getByTestId('profile-identity-portrait');
+    await expect(portrait).toHaveCSS('width', '96px');
+    await expect(portrait).toHaveCSS('height', '96px');
+    await page.setViewportSize({ width: 768, height: 900 });
+    await expect(portrait).toHaveCSS('width', '80px');
+    await expect(portrait).toHaveCSS('height', '80px');
+  });
+
   for (const state of ['claimed', 'unclaimed-direct']) {
     test(`claim link keeps its server geometry through hydration (${state})`, async ({
       page,

@@ -706,7 +706,7 @@ describe('ProfileCompactTemplate', () => {
     );
   });
 
-  it('shows the artist photo as an 80px portrait with only the verified glyph over it', async () => {
+  it('reserves a 96px phone portrait capped at 80px from md with only the verified glyph', async () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -730,14 +730,14 @@ describe('ProfileCompactTemplate', () => {
     expect(artistPhoto).not.toBeNull();
     expect(artistPhoto?.getAttribute('alt') ?? '').toBe('');
     expect(artistPhoto?.className).not.toContain('grayscale');
-    expect(artistPhoto?.closest('.h-20.w-20')).not.toBeNull();
-    // Verified is a glyph with a tooltip, never the visible word.
+    expect(
+      artistPhoto?.closest('[data-testid="profile-identity-portrait"]')
+    ).toHaveClass('size-24', 'md:max-h-20', 'md:max-w-20');
     const verified = within(identity).getByRole('img', {
       name: 'Verified Jovie Profile',
     });
     expect(verified).toHaveAttribute('title', 'Verified Jovie Profile');
     expect(identity).not.toHaveTextContent(/verified/i);
-    // The cover no longer hosts a photo; it is floating chrome only.
     expect(screen.getByTestId('profile-cover').querySelector('img')).toBeNull();
   });
 
