@@ -205,24 +205,29 @@ extension LightAvatarRenderer {
   func imageAsync() async -> UIImage? {
     if let image = cachedImage() { return image }
     if let task = Self.pending[self] { return await task.value }
-    let task = Task.detached(priority: .userInitiated) { () -> UIImage? in
-      let data = pixels().withUnsafeBytes { Data($0) }
-      guard let provider = CGDataProvider(data: data as CFData),
-        let space = CGColorSpace(name: CGColorSpace.sRGB),
-        let bitmap = CGImage(
-          width: Self.size, height: Self.size, bitsPerComponent: 8, bitsPerPixel: 32,
-          bytesPerRow: Self.size * 4, space: space,
-          bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-          provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent
-        )
-      else { return nil }
-      return UIImage(cgImage: bitmap)
+    // Every waiter must see the cache entry before the shared task finishes.
+    let task = Task {
+      defer { Self.pending[self] = nil }
+      let image = await Task.detached(priority: .userInitiated) { render() }.value
+      if let image { Self.cache.setObject(image, forKey: key) }
+      return image
     }
     Self.pending[self] = task
-    defer { Self.pending[self] = nil }
-    let image = await task.value
-    if let image { Self.cache.setObject(image, forKey: key) }
-    return image
+    return await task.value
+  }
+
+  private nonisolated func render() -> UIImage? {
+    let data = pixels().withUnsafeBytes { Data($0) }
+    guard let provider = CGDataProvider(data: data as CFData),
+      let space = CGColorSpace(name: CGColorSpace.sRGB),
+      let bitmap = CGImage(
+        width: Self.size, height: Self.size, bitsPerComponent: 8, bitsPerPixel: 32,
+        bytesPerRow: Self.size * 4, space: space,
+        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+        provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent
+      )
+    else { return nil }
+    return UIImage(cgImage: bitmap)
   }
 }
 #endif
