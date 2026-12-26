@@ -1,7 +1,6 @@
 'use client';
 
 import { Button, PlainButton } from '@jovie/ui';
-import { JovieO } from '@jovie/ui/brand';
 import type { OperationStatus } from '@jovie/ui/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -13,6 +12,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { LogoLoader } from '@/components/atoms/LogoLoader';
 import {
   type ProfileEditPreview,
   ProfileEditPreviewCard,
@@ -409,7 +409,10 @@ function ToolActivityFeed({
         data-testid={!current ? 'chat-loading-indicator' : undefined}
         data-busy={busy}
       >
-        <JovieO size={16} state={busy || running ? 'thinking' : 'idle'} />
+        <LogoLoader
+          size='compact'
+          decorativeState={busy || running ? 'thinking' : 'idle'}
+        />
         <span
           role='status'
           aria-live='polite'
