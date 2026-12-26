@@ -1,4 +1,4 @@
-import type { Mock } from 'vitest';
+import { type Mock, vi } from 'vitest';
 export function makeRequest(
   body: unknown,
   cookieHeader = '',
@@ -67,4 +67,58 @@ export function mockCompletedStep(rows: Mock, id: string) {
         clientMessageId: 'assistant:' + id,
       },
     ]);
+}
+
+export function installDefaultDbMocks(hoisted: {
+  dbSelectRowsMock: Mock;
+  dbSelectMock: Mock;
+  dbInsertMock: Mock;
+  dbOnConflictDoUpdateMock: Mock;
+  dbUpdateMock: Mock;
+}) {
+  hoisted.dbSelectRowsMock.mockResolvedValue([]);
+  hoisted.dbSelectMock.mockImplementation(() => ({
+    from: () => ({
+      where: () => ({
+        orderBy: () => ({
+          limit: hoisted.dbSelectRowsMock,
+        }),
+      }),
+    }),
+  }));
+  hoisted.dbInsertMock.mockImplementation(() => ({
+    values: () => ({
+      returning: vi.fn().mockResolvedValue([{ id: 'conv_anonymous' }]),
+      onConflictDoNothing: vi.fn().mockResolvedValue(undefined),
+      onConflictDoUpdate:
+        hoisted.dbOnConflictDoUpdateMock.mockResolvedValue(undefined),
+    }),
+  }));
+  hoisted.dbUpdateMock.mockImplementation(() => ({
+    set: () => ({
+      where: vi.fn().mockResolvedValue(undefined),
+    }),
+  }));
+}
+
+export function stubRuntimeEnv({
+  nodeEnv = 'development',
+  vercelEnv,
+  gatewayKey = 'test-gateway-key',
+}: {
+  readonly nodeEnv?: string;
+  readonly vercelEnv?: string;
+  readonly gatewayKey?: string;
+} = {}) {
+  vi.stubEnv('NODE_ENV', nodeEnv);
+  vi.stubEnv('AI_GATEWAY_API_KEY', gatewayKey);
+  vi.stubEnv('VERCEL', '');
+  // These cases pin the LLM dispatch plumbing; the system-1 engine has its own
+  // describe block (JOV-9627).
+  vi.stubEnv('ONBOARDING_SYSTEM1_ENGINE', 'off');
+  if (vercelEnv) {
+    vi.stubEnv('VERCEL_ENV', vercelEnv);
+  } else {
+    vi.stubEnv('VERCEL_ENV', '');
+  }
 }

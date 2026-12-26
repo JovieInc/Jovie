@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   carrierScenario,
+  installDefaultDbMocks,
   makeRequest,
   mockCompletedStep,
+  stubRuntimeEnv,
   userMessage,
 } from './onboarding-handler.fixtures';
 
@@ -148,32 +150,6 @@ vi.mock('@sentry/nextjs', () => ({
   addBreadcrumb: hoisted.addBreadcrumbMock,
 }));
 
-function installDefaultDbMocks() {
-  hoisted.dbSelectRowsMock.mockResolvedValue([]);
-  hoisted.dbSelectMock.mockImplementation(() => ({
-    from: () => ({
-      where: () => ({
-        orderBy: () => ({
-          limit: hoisted.dbSelectRowsMock,
-        }),
-      }),
-    }),
-  }));
-  hoisted.dbInsertMock.mockImplementation(() => ({
-    values: () => ({
-      returning: vi.fn().mockResolvedValue([{ id: 'conv_anonymous' }]),
-      onConflictDoNothing: vi.fn().mockResolvedValue(undefined),
-      onConflictDoUpdate:
-        hoisted.dbOnConflictDoUpdateMock.mockResolvedValue(undefined),
-    }),
-  }));
-  hoisted.dbUpdateMock.mockImplementation(() => ({
-    set: () => ({
-      where: vi.fn().mockResolvedValue(undefined),
-    }),
-  }));
-}
-
 function mockSuccessfulModelReply() {
   hoisted.executeChatTurnMock.mockResolvedValue({
     streamResult: {
@@ -185,28 +161,6 @@ function mockSuccessfulModelReply() {
     toolNames: [],
     modelMessages: [],
   });
-}
-
-function stubRuntimeEnv({
-  nodeEnv = 'development',
-  vercelEnv,
-  gatewayKey = 'test-gateway-key',
-}: {
-  readonly nodeEnv?: string;
-  readonly vercelEnv?: string;
-  readonly gatewayKey?: string;
-} = {}) {
-  vi.stubEnv('NODE_ENV', nodeEnv);
-  vi.stubEnv('AI_GATEWAY_API_KEY', gatewayKey);
-  vi.stubEnv('VERCEL', '');
-  // These cases pin the LLM dispatch plumbing; the system-1 engine has its own
-  // describe block below (JOV-9627).
-  vi.stubEnv('ONBOARDING_SYSTEM1_ENGINE', 'off');
-  if (vercelEnv) {
-    vi.stubEnv('VERCEL_ENV', vercelEnv);
-  } else {
-    vi.stubEnv('VERCEL_ENV', '');
-  }
 }
 
 describe('tryHandleAnonymousOnboardingChat', () => {
@@ -231,7 +185,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     hoisted.appUserMock.mockResolvedValue(null);
     hoisted.findConversationMock.mockResolvedValue(null);
     botCheck.admit.mockResolvedValue({ admitted: false, reason: 'ip_budget' });
-    installDefaultDbMocks();
+    installDefaultDbMocks(hoisted);
   });
 
   describe('fail-open bot check', () => {
@@ -1850,7 +1804,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     stubRuntimeEnv();
     hoisted.appUserMock.mockResolvedValue(null);
     hoisted.findConversationMock.mockResolvedValue(null);
-    installDefaultDbMocks();
+    installDefaultDbMocks(hoisted);
     hoisted.dbSelectRowsMock.mockRejectedValueOnce(new Error('db unavailable'));
 
     const { tryHandleAnonymousOnboardingChat } = await import(
