@@ -57,10 +57,19 @@ describe('ReleasesView certificate', () => {
         }))
       )
     );
-    const headers = screen.getAllByTestId('release-year-header');
-    expect(headers.map(header => header.textContent)).toEqual(['2026', '2025']);
-    for (const header of headers)
-      expect(header).toHaveClass('text-on-media/65');
+    const years = screen.getAllByText(/^202[56]$/);
+    expect(years.map(year => year.textContent)).toEqual([
+      ...Array(8).fill('2026'),
+      ...Array(8).fill('2025'),
+    ]);
+    for (const year of years) expect(year).toHaveClass('profile-song-row-year');
+    const css = readFileSync(
+      join(import.meta.dirname, '../../../../styles/design-system.css'),
+      'utf8'
+    );
+    expect(css).toMatch(
+      /\.profile-song-row-year\s*\{[^}]+var\(--color-on-media\) 65%/
+    );
   });
 
   it('tracks a release click with the row context', async () => {
