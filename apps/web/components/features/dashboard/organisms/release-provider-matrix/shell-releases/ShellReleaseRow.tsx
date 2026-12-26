@@ -380,10 +380,11 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       chrome='shell'
       isSelected={isSelected}
       interactive
-      style={tableRowModeStyle('list')}
+      style={tableRowModeStyle()}
       className={cn(
         'group/row flex items-center gap-3 overflow-hidden rounded-none border-y-0',
         alignment.rowHeight,
+        'max-sm:h-(--phone-list-row-height)!',
         alignment.cellPadding
       )}
     >
@@ -394,13 +395,13 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
         title={release.title}
       >
         {/* Keep the kind whole. If it wraps, only the title line stays visible. */}
-        <div className='flex h-6 min-w-0 flex-wrap content-start items-center gap-1.5 overflow-clip'>
+        <div className='flex h-6 min-w-0 flex-wrap content-start items-center gap-1.5 overflow-clip max-sm:h-auto max-sm:flex-col max-sm:flex-nowrap max-sm:items-start max-sm:gap-0'>
           <EntityHoverLink
             entity={releaseEntity}
             className={cn(
               typography.cellPrimary,
               SHELL_RELEASE_TITLE_SIZE_CLASS,
-              'truncate min-h-6 inline-flex min-w-0 leading-5 hover:no-underline'
+              'truncate min-h-6 inline-flex min-w-0 max-w-full leading-5 hover:no-underline'
             )}
           >
             <span className='min-w-0 truncate'>{release.title}</span>

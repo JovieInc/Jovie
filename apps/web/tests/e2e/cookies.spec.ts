@@ -150,8 +150,8 @@ async function assertConsentActions(
         }),
       };
     });
-    if (enlarged) expect(geometry.faceHeight).toBeGreaterThan(28);
-    else expect(geometry.faceHeight).toBeCloseTo(28, 0);
+    if (enlarged) expect(geometry.faceHeight).toBeGreaterThan(32);
+    else expect(geometry.faceHeight).toBeCloseTo(32, 0);
     expect(geometry.width).toBeGreaterThanOrEqual(44);
     expect(geometry.height).toBeGreaterThanOrEqual(44);
     expect(geometry.owned, 'target edges must hit their own action').toBe(true);

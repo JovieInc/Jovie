@@ -73,6 +73,7 @@ describe('PersonCell', () => {
       container.querySelector('.line-clamp-1.whitespace-normal.break-all')
     ).not.toBeNull();
     expect(container.querySelector('.truncate')).toBeNull();
+    expect(container.querySelector('[style*="--table-row-height"]')).toBeNull();
   });
 
   it('omits the secondary slot and trailing slot when empty', () => {

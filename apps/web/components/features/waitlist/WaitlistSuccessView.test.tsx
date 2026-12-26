@@ -143,7 +143,7 @@ describe('WaitlistSuccessView', () => {
 
     const resume = screen.getByRole('link', { name: 'Review Your Request' });
     expect(resume).toHaveAttribute('data-size', 'lg');
-    expect(resume).toHaveClass('h-auto', 'min-h-7');
+    expect(resume).toHaveClass('h-auto', 'min-h-8');
     expect(resume).toHaveClass(
       'before:h-full',
       'before:min-h-11',

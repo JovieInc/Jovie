@@ -39,14 +39,14 @@
   overflow-wrap: anywhere;
 }
 
-/* Pen oaz9c ghost pills: a 44px tap target around a 28px hairline face, with
+/* Pen oaz9c ghost pills: a 44px tap target around a 32px hairline face, with
    shared geometry so stacked providers match; only the artwork differs. */
 .auth-provider-button {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 8px 0;
+  padding: 6px 0;
   border: 0;
   outline: none;
   background: transparent;
@@ -58,7 +58,7 @@
 .auth-provider-face {
   display: inline-flex;
   width: 100%;
-  min-height: 28px;
+  min-height: 32px;
   align-items: center;
   justify-content: center;
   gap: 8px;

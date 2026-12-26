@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockUpdate } = vi.hoisted(() => ({ mockUpdate: vi.fn() }));
 
+vi.mock('@/lib/stripe/webhooks/utils', () => ({
+  invalidateBillingCache: vi.fn(),
+}));
 vi.mock('@/lib/stripe/client', () => ({ stripe: {} }));
 vi.mock('@/lib/stripe/customer-sync', () => ({
   updateUserBillingStatus: mockUpdate,
@@ -14,7 +17,7 @@ vi.mock('@/lib/stripe/config', () => ({
 vi.mock('@/lib/db/schema/auth', () => ({
   users: {
     id: 'id',
-    clerkId: 'clerkId',
+    billingVersion: 'billingVersion',
     isPro: 'isPro',
     stripeCustomerId: 'stripeCustomerId',
     deletedAt: 'deletedAt',
@@ -62,7 +65,7 @@ describe('sweepLiveSubscriptionsWithoutAccess', () => {
       })
       .mockResolvedValueOnce({ data: [], has_more: false });
     const { db, where } = dbReturning([
-      { id: 'user_locked', clerkId: null, stripeCustomerId: 'cus_locked' },
+      { id: 'user_locked', billingVersion: 7, stripeCustomerId: 'cus_locked' },
     ]);
 
     const result = await sweepLiveSubscriptionsWithoutAccess(db, {
@@ -77,6 +80,8 @@ describe('sweepLiveSubscriptionsWithoutAccess', () => {
     expect(mockUpdate).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         clerkUserId: 'user_locked',
+        repairFreeAccount: { id: 'user_locked', billingVersion: 7 },
+        stripeEventId: 'repair:sub_new:7',
         isPro: true,
         plan: 'max',
         stripeSubscriptionId: 'sub_new',
@@ -103,7 +108,7 @@ describe('sweepLiveSubscriptionsWithoutAccess', () => {
       })
       .mockResolvedValueOnce({ data: [], has_more: false });
     const { db } = dbReturning([
-      { id: 'user_locked', clerkId: 'clerk_1', stripeCustomerId: 'cus_locked' },
+      { id: 'user_locked', billingVersion: 5, stripeCustomerId: 'cus_locked' },
     ]);
 
     const result = await sweepLiveSubscriptionsWithoutAccess(db, {

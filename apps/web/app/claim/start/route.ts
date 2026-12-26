@@ -1,5 +1,6 @@
 import { desc, eq } from 'drizzle-orm';
 import { type NextRequest, NextResponse } from 'next/server';
+import { claimUnavailable } from '@/app/claim/claim-unavailable';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { getOptionalAuth } from '@/lib/auth/cached';
 import {
@@ -139,7 +140,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     `claim-start:${getClientIP(request)}`
   );
   if (!rateLimit.success) {
-    return new NextResponse(
+    return claimUnavailable(
+      request,
       rateLimitDenialMessage(
         rateLimit,
         'Too many requests',

@@ -182,3 +182,33 @@ describe('soft-deleted users (billing-lifecycle TLA-ts model)', () => {
     expect(mocks.apply).toHaveBeenCalledOnce();
   });
 });
+
+it('a repeated repair and a concurrent billing change cannot grant twice', async () => {
+  mocks.apply
+    .mockReset()
+    .mockResolvedValueOnce({ appUserId: USER_ID, deduplicated: false });
+  const account = { ...user, stripeCustomerId: 'cus_test' };
+  const repair = {
+    ...options,
+    stripeCustomerId: 'cus_test',
+    repairFreeAccount: { id: USER_ID, billingVersion: 1 },
+  };
+  mocks.fetch
+    .mockResolvedValueOnce({ success: true, data: account })
+    .mockResolvedValueOnce({
+      success: true,
+      data: { ...account, billingVersion: 2, isPro: true },
+    })
+    .mockResolvedValueOnce({
+      success: true,
+      data: { ...account, stripeCustomerId: 'cus_other' },
+    })
+    .mockResolvedValueOnce({ success: true, data: account });
+  expect((await updateUserBillingStatus(repair)).success).toBe(true);
+  expect((await updateUserBillingStatus(repair)).skipped).toBe(true);
+  expect((await updateUserBillingStatus(repair)).skipped).toBe(true);
+  expect(mocks.apply).toHaveBeenCalledTimes(1);
+  mocks.apply.mockResolvedValueOnce(null);
+  expect((await updateUserBillingStatus(repair)).skipped).toBe(true);
+  expect(mocks.apply).toHaveBeenCalledTimes(2);
+});

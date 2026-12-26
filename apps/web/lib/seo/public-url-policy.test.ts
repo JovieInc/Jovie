@@ -82,6 +82,28 @@ describe('public URL policy (GSC recovery)', () => {
     }
   });
 
+  it.each([
+    ['/company', APP_ROUTES.ABOUT, 308],
+    ['/team', APP_ROUTES.ABOUT, 307],
+    ['/careers', APP_ROUTES.ABOUT, 307],
+    ['/jobs', APP_ROUTES.ABOUT, 307],
+    ['/help', APP_ROUTES.SUPPORT, 308],
+    ['/faq', APP_ROUTES.SUPPORT, 308],
+    ['/contact', APP_ROUTES.SUPPORT, 307],
+    ['/downloads', APP_ROUTES.DOWNLOAD, 308],
+    ['/features', APP_ROUTES.PRODUCT, 308],
+    ['/legal', APP_ROUTES.LEGAL_TERMS, 308],
+  ])('sends the guessed address %s to %s', (path, destination, status) => {
+    expect(getPublicUrlPolicyEntry(path)).toMatchObject({
+      action: 'redirect',
+      destination,
+      status,
+    });
+    // Nobody can own the handle, and the hop ends on a page, not on a hop.
+    expect(isReservedUsername(path.slice(1))).toBe(true);
+    expect(getPublicUrlPolicyEntry(destination)?.action).not.toBe('redirect');
+  });
+
   it('excludes aliases and gone roots from the sitemap', () => {
     const excluded = getSitemapExcludedPublicPaths();
     expect(excluded).toEqual(
