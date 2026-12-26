@@ -26,16 +26,6 @@ vi.mock('@/components/atoms/SwipeToReveal', () => ({
   ),
 }));
 
-vi.mock('@/components/atoms/TruncatedText', () => ({
-  TruncatedText: ({
-    children,
-    className,
-  }: {
-    readonly children: ReactNode;
-    readonly className?: string;
-  }) => <span className={className}>{children}</span>,
-}));
-
 vi.mock('@/lib/library/asset-share/client-mutations', () => ({
   requestLibraryAssetShareMutation: async () => ({
     assetId: 'release-1',
@@ -74,12 +64,17 @@ describe('MobileReleaseList', () => {
 
   it('exposes one first row and edits its title in both phone layouts', async () => {
     const user = userEvent.setup();
+    const longRelease = {
+      ...release,
+      title:
+        'Summer Lights (Anniversary Edition with Bonus Tracks and Commentary)',
+    };
     for (const groupByYear of [false, true]) {
       const onEdit = vi.fn();
       const { unmount } = render(
         <MobileReleaseList
           releases={[
-            release,
+            longRelease,
             { ...release, id: 'release-2', title: 'Moonrise' },
           ]}
           groupByYear={groupByYear}
@@ -90,8 +85,10 @@ describe('MobileReleaseList', () => {
       expect(
         screen.getByTestId('mobile-release-row-release-1')
       ).toContainElement(first);
-      await user.click(within(first).getByText(release.title));
-      expect(onEdit).toHaveBeenCalledExactlyOnceWith(release);
+      const title = within(first).getByText(longRelease.title);
+      expect(title).toHaveAttribute('title', longRelease.title);
+      await user.click(title);
+      expect(onEdit).toHaveBeenCalledExactlyOnceWith(longRelease);
       unmount();
     }
   });

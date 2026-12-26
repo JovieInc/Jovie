@@ -9,7 +9,6 @@ import {
   SwipeToReveal,
   SwipeToRevealGroup,
 } from '@/components/atoms/SwipeToReveal';
-import { TruncatedText } from '@/components/atoms/TruncatedText';
 import {
   ShellListRowButton,
   ShellListRowDisclosureIcon,
@@ -277,12 +276,16 @@ const MobileReleaseRow = memo(function MobileReleaseRow({
           data-testid={isFirst ? 'release-row' : undefined}
         >
           <div className='flex items-center gap-1.5'>
-            <TruncatedText
-              lines={1}
-              className={shellReleaseRowTypography.titleClassName}
+            {/* Keep the click target mounted when a long title truncates. */}
+            <span
+              title={release.title}
+              className={cn(
+                'min-w-0 truncate',
+                shellReleaseRowTypography.titleClassName
+              )}
             >
               {release.title}
-            </TruncatedText>
+            </span>
             {/* Release type badge */}
             <TypeBadge
               label={typeStyle.label}
