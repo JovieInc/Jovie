@@ -11,11 +11,13 @@ import {
   PROOF_PLACE_LABELS,
 } from '@/lib/claim/artist-proof';
 import type { ArtistProof } from '@/lib/claim/artist-proof.server';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { CLAIM_STATUS_ERRORS, type ClaimStatusError } from './claim-status';
 import { GetCodeForm } from './GetCodeForm';
 import { ProofForm } from './ProofForm';
 
 export interface ClaimStatusScreenProps {
+  readonly waitingForSpotify?: boolean;
   readonly proof: ArtistProof | null;
   readonly now: Date;
   readonly error: ClaimStatusError | null;
@@ -83,10 +85,28 @@ export function ClaimStatusScreen(props: ClaimStatusScreenProps) {
 
 function ClaimStatus({
   proof,
+  waitingForSpotify,
   now,
   getCodeAction,
   sendProofAction,
 }: ClaimStatusScreenProps) {
+  if (!proof && waitingForSpotify) {
+    return (
+      <StatusPanel
+        title='Waiting for Spotify'
+        body='Your page stays private while we check your artist details again.'
+      >
+        <div className='flex flex-wrap items-center gap-3'>
+          <Button asChild>
+            <a href={CLAIM_STATUS_HREF}>Check Again</a>
+          </Button>
+          <Button asChild variant='ghost'>
+            <Link href={APP_ROUTES.DASHBOARD}>Open Jovie</Link>
+          </Button>
+        </div>
+      </StatusPanel>
+    );
+  }
   if (!proof) {
     return (
       <StatusPanel

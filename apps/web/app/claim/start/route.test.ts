@@ -218,6 +218,21 @@ describe('GET /claim/start', () => {
     expect((await GET(request(`spotify=${SPOTIFY_ID}`))).status).toBe(429);
   });
 
+  it('keeps the rate limit and offers a private way back on a browser visit', async () => {
+    mocks.limit.mockResolvedValue({ success: false });
+    const req = request(`spotify=${SPOTIFY_ID}`);
+    req.headers.set('accept', 'text/html');
+    const response = await GET(req);
+    expect(response.status).toBe(429);
+    expect(response.headers.get('Content-Type')).toContain('text/html');
+    expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+    const html = await response.text();
+    expect(html).toContain('Try Again');
+    expect(html).toContain('Contact Support');
+    expect(html).not.toContain(SPOTIFY_ID);
+    expect(mocks.recordStage).not.toHaveBeenCalled();
+  });
+
   it('fails closed with 503 when the rate-limit backend is unavailable', async () => {
     mocks.limit.mockResolvedValue({
       success: false,
