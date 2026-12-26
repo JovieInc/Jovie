@@ -60,7 +60,7 @@ describe('UnifiedTable states', () => {
           columns={columns}
           getRowId={row => row.id}
           enableVirtualization={false}
-          rowSelection={{ two: selected }}
+          rowSelection={selected ? { two: true } : {}}
           onToggleRowSelection={onToggleRowSelection}
           onRowClick={onRowClick}
           getContextMenuItems={() => [
