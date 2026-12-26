@@ -1,5 +1,6 @@
 /** Server-safe canonical projection of marketing shells, sections, and recipes. */
 
+import { homepageProofs } from './homepageProofs';
 import {
   MARKETING_CONTAINER_PEN_CONTRACT_BY_WIDTH,
   MARKETING_PEN_CONTRACT_IDS,
@@ -261,11 +262,7 @@ const SECTION_RESOLUTIONS = {
       ]
     ),
     occurrenceProofs: [
-      {
-        variantId: 'left-none',
-        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-        rootBinding: 'data-marketing-variant={entry.variant}',
-      },
+      homepageProofs.hero,
       {
         variantId: 'split-screenshot-right',
         componentPath:
@@ -277,11 +274,7 @@ const SECTION_RESOLUTIONS = {
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
         rootBinding: "sectionVariant='centered-none'",
       },
-      {
-        variantId: 'left-none',
-        componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-        rootBinding: "data-marketing-variant='left-none'",
-      },
+      homepageProofs.editorialHero,
       {
         variantId: 'left-none',
         componentPath: 'apps/web/components/marketing/MarketingHero.tsx',
@@ -374,22 +367,14 @@ const SECTION_RESOLUTIONS = {
       ]
     ),
     occurrenceProofs: [
-      {
-        variantId: 'phone-right',
-        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-        rootBinding: "headingId='home-library'",
-      },
+      homepageProofs.library,
       {
         variantId: 'phone-right',
         componentPath:
           'apps/web/components/marketing/artist-profile/ArtistProfileOpinionatedSection.tsx',
         rootBinding: "sectionVariant='phone-right'",
       },
-      {
-        variantId: 'phone-right',
-        componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-        rootBinding: "data-marketing-variant='phone-right'",
-      },
+      homepageProofs.editorialLibrary,
       {
         variantId: 'phone-left',
         componentPath:
@@ -458,11 +443,7 @@ const SECTION_RESOLUTIONS = {
       'data-pen-contract={MARKETING_PEN_CONTRACT_IDS.section.pricing}'
     ),
     occurrenceProofs: [
-      {
-        variantId: 'tier-cards-recommended',
-        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-        rootBinding: "data-marketing-variant='tier-cards-recommended'",
-      },
+      homepageProofs.pricing,
       {
         variantId: 'tier-cards-recommended',
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
@@ -523,12 +504,7 @@ const SECTION_RESOLUTIONS = {
       },
     ],
     occurrenceProofs: [
-      {
-        variantId: 'final-single-claim',
-        componentPath:
-          'apps/web/components/marketing/MarketingFeatureLayouts.tsx',
-        rootBinding: "data-marketing-variant='final-single-claim'",
-      },
+      homepageProofs.close,
       {
         variantId: 'plan-actions',
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
@@ -544,11 +520,7 @@ const SECTION_RESOLUTIONS = {
         componentPath: 'apps/web/components/site/MarketingTerminalCta.tsx',
         rootBinding: 'data-pen-contract={penContractId}',
       },
-      {
-        variantId: 'final-single-claim',
-        componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-        rootBinding: "data-marketing-variant='final-single-claim'",
-      },
+      homepageProofs.editorialClose,
       {
         variantId: 'included-single',
         componentPath:
@@ -578,22 +550,14 @@ const SECTION_RESOLUTIONS = {
         MARKETING_PEN_CONTRACT_IDS.section.productGalleryReleaseRail,
     },
     occurrenceProofs: [
-      {
-        variantId: 'release-rail',
-        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-        rootBinding: "headingId='home-links'",
-      },
+      homepageProofs.releases,
       {
         variantId: 'profile-grid',
         componentPath:
           'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
         rootBinding: "sectionVariant='profile-grid'",
       },
-      {
-        variantId: 'release-rail',
-        componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-        rootBinding: "data-marketing-variant='release-rail'",
-      },
+      homepageProofs.editorialReleases,
       {
         variantId: 'release-rail',
         componentPath:
@@ -650,11 +614,7 @@ const SECTION_RESOLUTIONS = {
       ]
     ),
     occurrenceProofs: [
-      {
-        variantId: 'product-demo',
-        componentPath: 'apps/web/components/homepage/HomepageSpecSections.tsx',
-        rootBinding: "headingId='home-audience'",
-      },
+      homepageProofs.audience,
       {
         variantId: 'email-only',
         componentPath:
