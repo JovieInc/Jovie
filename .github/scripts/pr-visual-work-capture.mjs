@@ -109,10 +109,6 @@ const WORK_INSPECTOR_STATES = new Map([
     'work-post-release-activity',
   ],
   [
-    'apps/web/app/app/(shell)/library/YouTubeAssetDrawerPanels.tsx',
-    'work-youtube-video-inspector',
-  ],
-  [
     'apps/web/app/app/(shell)/library/YouTubeLinkPanel.tsx',
     'work-youtube-video-inspector',
   ],
@@ -176,6 +172,19 @@ export function workCaptureRouting(file, changedFiles = []) {
     return { route: LIBRARY_WORK_SHARE_CAPTURE_ROUTE };
   if (isKitArtboardCaptureFile(file, changedFiles))
     return { route: KIT_ARTBOARD_CAPTURE_ROUTE };
+  // Files does not show the video inspector. Capture the real editor with
+  // its searchable product menu open alongside the standard Work fixture.
+  if (
+    file === 'apps/web/app/app/(shell)/library/YouTubeAssetDrawerPanels.tsx' ||
+    file === 'apps/web/.storybook/stories/VideoMerch.stories.tsx'
+  ) {
+    return {
+      route: LIBRARY_WORK_CAPTURE_ROUTE,
+      additionalRoutes: [
+        '/iframe.html?id=app-library-video-merch--open-catalog&viewMode=story',
+      ],
+    };
+  }
   const requiredState = WORK_INSPECTOR_STATES.get(file);
   if (requiredState)
     return { route: LIBRARY_WORK_CAPTURE_ROUTE, requiredState };
