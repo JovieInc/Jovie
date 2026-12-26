@@ -403,7 +403,11 @@ function CommonDropdownSubmenuRenderer({
       data-menu-surface='toolbar'
       data-slot='common-dropdown-subcontent'
       aria-busy={item.isLoading || undefined}
-      className={cn(subMenuContentClasses, transformOrigin)}
+      className={cn(
+        subMenuContentClasses,
+        transformOrigin,
+        item.contentClassName
+      )}
       style={layout.style}
       onFocusOutside={event => {
         if (contentRef.current?.contains(event.target as Node)) {

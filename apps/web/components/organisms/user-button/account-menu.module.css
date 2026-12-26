@@ -1,5 +1,4 @@
-.surface.surface,
-:global([data-slot="common-dropdown-subcontent"]):has(.row) {
+.surface.surface {
   background: #232427;
   border: 1px solid rgb(255 255 255 / 7%);
   border-radius: 14px;

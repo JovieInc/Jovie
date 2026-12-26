@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { CommonDropdown } from './common-dropdown';
 
 import { renderRootBody, SearchableContent } from './common-dropdown-renderer';
 
@@ -91,4 +92,33 @@ describe('renderRootBody', () => {
       expect(row).toContainElement(screen.getByRole('status'));
     }
   );
+});
+
+it('applies submenu surface styles only to the portaled content', async () => {
+  render(
+    <CommonDropdown
+      open
+      items={[
+        {
+          type: 'submenu',
+          id: 'help',
+          label: 'Help',
+          contentClassName: 'help-surface',
+          items: [
+            {
+              type: 'action',
+              id: 'support',
+              label: 'Support',
+              onClick: vi.fn(),
+            },
+          ],
+        },
+      ]}
+    />
+  );
+  const trigger = screen.getByRole('menuitem', { name: 'Help' });
+  fireEvent.keyDown(trigger, { key: 'ArrowRight' });
+  const child = await screen.findByRole('menuitem', { name: 'Support' });
+  expect(child.closest('[role="menu"]')).toHaveClass('help-surface');
+  expect(trigger).not.toHaveClass('help-surface');
 });

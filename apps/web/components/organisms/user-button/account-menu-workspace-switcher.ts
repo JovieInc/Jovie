@@ -2,6 +2,7 @@ import type { CommonDropdownItem } from '@jovie/ui';
 import { LayoutGrid } from 'lucide-react';
 import type { CanonicalAppShellWorkspace } from '@/lib/app-shell/workspaces';
 import { getCurrentAppShellWorkspace } from '@/lib/app-shell/workspaces';
+import styles from './account-menu.module.css';
 import {
   ACCOUNT_MENU_LABELS,
   ACCOUNT_MENU_ROW_CLASS,
@@ -17,6 +18,7 @@ export function buildWorkspaceSwitcherSubmenu(input: {
 
   return {
     type: 'submenu',
+    contentClassName: styles.surface,
     id: 'switch-workspace',
     label: ACCOUNT_MENU_LABELS.switchWorkspace,
     icon: LayoutGrid,

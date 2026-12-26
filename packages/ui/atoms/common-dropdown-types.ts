@@ -119,6 +119,8 @@ export interface CommonDropdownRadioGroup extends CommonDropdownBaseItem {
  * Submenu item - nested menu
  */
 export interface CommonDropdownSubmenu extends CommonDropdownBaseItem {
+  /** Applied to the portaled surface, independently of the trigger row. */
+  contentClassName?: string;
   type: 'submenu';
   label: string;
   icon?: LucideIcon | ReactNode;

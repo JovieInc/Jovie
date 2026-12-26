@@ -335,6 +335,7 @@ export function buildDropdownItems({
 
   const privacy: CommonDropdownSubmenu = {
     type: 'submenu',
+    contentClassName: styles.surface,
     id: 'privacy-and-terms',
     label: ACCOUNT_MENU_LABELS.legal,
     icon: BookOpen,
@@ -360,6 +361,7 @@ export function buildDropdownItems({
   items.push(
     {
       type: 'submenu',
+      contentClassName: styles.surface,
       id: 'help',
       label: ACCOUNT_MENU_LABELS.help,
       icon: LifeBuoy,
