@@ -114,3 +114,15 @@ export const Rtl: Story = {
     await openMenu(canvasElement, 'خطة إطلاق الألبوم');
   },
 };
+
+/** A list without an active chat or thread links can still ask before deleting. */
+export const PartialThreadConfirmation: Story = {
+  args: { threads: [THREADS[0]], activeThreadId: null },
+  play: async ({ canvasElement }) => {
+    const body = await openMenu(canvasElement, 'Pitch tasks');
+    await userEvent.click(body.getByRole('menuitem', { name: 'Delete…' }));
+    await expect(
+      await body.findByRole('alertdialog', { name: 'Delete this chat?' })
+    ).toHaveTextContent('Its messages are gone for good.');
+  },
+};
