@@ -610,7 +610,7 @@ export function ReleaseSidebar({
               <DrawerCardActionBar
                 primaryActions={[]}
                 menuItems={contextMenuItems}
-                overflowTriggerPlacement="card-top-right"
+                overflowTriggerPlacement='card-top-right'
                 overflowTriggerIcon='vertical'
                 onClose={onClose}
                 className='border-0 bg-transparent px-0 py-0'

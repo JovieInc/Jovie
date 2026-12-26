@@ -419,7 +419,6 @@ export function ShellReleasesView({
     openEditor,
     closeEditor,
     updateRow,
-    handleCopy,
     handleSync,
     handleRefreshRelease,
     refreshingReleaseId,
@@ -651,13 +650,8 @@ export function ShellReleasesView({
         const options = {
           handlers,
           release,
-          onEdit: openEditor,
-          onCopy: handleCopy,
           artistName,
           ...releaseActionCapabilities,
-          canGenerateAlbumArt: showGenerateAlbumArtAction,
-          onGenerateAlbumArt: handleGenerateAlbumArt,
-          onGeneratePitch: handleGeneratePitch,
         };
         contextMenuItemsByReleaseId.set(
           release.id,
@@ -671,17 +665,7 @@ export function ShellReleasesView({
         );
       }
       return { contextMenuItemsByReleaseId, actionMenusByReleaseId };
-    }, [
-      artistName,
-      handleCopy,
-      handleGenerateAlbumArt,
-      handleGeneratePitch,
-      openEditor,
-      handlers,
-      releaseActionCapabilities,
-      showGenerateAlbumArtAction,
-      visibleReleases,
-    ]);
+    }, [artistName, handlers, releaseActionCapabilities, visibleReleases]);
 
   // ── Spotify connect / import wiring ──
 
