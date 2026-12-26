@@ -68,6 +68,15 @@ async function expectFrame(page: Page, title: string, center: number) {
   expect(tooSmall).toEqual([]);
 }
 
+async function expectSingleDigits(page: Page, digits: string) {
+  const boxes = page.locator('fieldset > div');
+  await expect(boxes.locator('span.absolute')).toHaveText([...digits]);
+  const inputs = boxes.locator('input');
+  await expect(inputs).toHaveCount(6);
+  for (const field of await inputs.all())
+    await expect(field).toHaveCSS('opacity', '0');
+}
+
 async function mockJourney(page: Page, matched: boolean) {
   const handle = matched ? 'ivolindqvist' : 'noravale';
   const kind = matched ? 'instant_access' : 'waitlist';
@@ -181,7 +190,7 @@ async function mockJourney(page: Page, matched: boolean) {
   await page.route('**/api/auth/email-otp/send-verification-otp**', route =>
     route.fulfill({ json: { success: true } })
   );
-  await page.route('**/api/auth/sign-in/email-otp**', route => {
+  await page.route('**/api/auth/sign-in/email-otp**', async route => {
     const body = route.request().postDataJSON();
     expect(body.email).toBe(email);
     if (body.otp !== '424242')
@@ -189,6 +198,8 @@ async function mockJourney(page: Page, matched: boolean) {
         status: 400,
         json: { code: 'INVALID_OTP', message: 'Incorrect code' },
       });
+    await expect(page.getByLabel('Digit 1 of 6')).toBeDisabled();
+    await expectSingleDigits(page, body.otp);
     signedIn = true;
     authenticated++;
     return route.fulfill({ json: { user, token: 'test-session' } });
@@ -297,6 +308,16 @@ for (const width of [390, 1440]) {
           });
         };
         await expect(page.locator('[data-auth-email-method]')).toBeEnabled();
+        const google = page.locator('[data-auth-provider-slot="google"]');
+        await expect(google.locator('img')).toHaveJSProperty('complete', true);
+        await expect
+          .poll(() =>
+            google
+              .locator('img')
+              .evaluate(el => (el as HTMLImageElement).naturalWidth)
+          )
+          .toBeGreaterThan(0);
+        const position = await google.boundingBox();
         await frame('Save your page');
         await expect(page.locator('#auth-email')).toHaveCount(0);
         await expect(
@@ -305,7 +326,9 @@ for (const width of [390, 1440]) {
           )
         ).toHaveCount(0);
         await expect(
-          page.getByText('Signups are paused for a health check.')
+          page
+            .locator('.system-b-onboarding-step-heading')
+            .getByText('Signups are paused for a health check', { exact: true })
         ).toHaveCount(matched ? 0 : 1);
         await expect(
           page.locator('[data-auth-provider-slot="google"] .auth-provider-face')
@@ -333,8 +356,9 @@ for (const width of [390, 1440]) {
           .getByRole('button', { name: 'Continue with Google' })
           .click();
         await expect(
-          page.locator('[data-onboarding-save] [role=alert]')
-        ).toBeVisible();
+          page.locator('.system-b-onboarding-step-heading [role=alert]')
+        ).toHaveText('That didn’t work. Try again or use email');
+        await expect.poll(() => google.boundingBox()).toEqual(position);
         const openEmail = page.getByRole('button', {
           name: 'Continue with email',
         });
@@ -367,7 +391,9 @@ for (const width of [390, 1440]) {
         await back.click();
         await send();
         const first = page.getByLabel('Digit 1 of 6');
-        await first.pressSequentially('111111');
+        await first.pressSequentially('111');
+        await expectSingleDigits(page, '111');
+        await page.keyboard.type('111');
         await expect(
           page.getByText('That code didn’t match. Use the newest email')
         ).toBeVisible();

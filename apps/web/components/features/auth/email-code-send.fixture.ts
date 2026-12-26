@@ -20,6 +20,7 @@ export function setupAuth(
     page,
     openEmail: () => undefined,
     sent: () => undefined,
+    providerFailed: () => undefined,
     wrong: () => undefined,
     start: () => true,
     complete: () => undefined,

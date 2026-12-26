@@ -53,10 +53,10 @@ function restore(key: string): Page {
 
 function holdMessage(reason: string) {
   if (reason === 'hold_capacity_full')
-    return 'Today’s signup limit has been reached.';
+    return 'Today’s signup limit has been reached';
   if (reason === 'hold_open_learnings')
-    return 'Signups are paused while we fix an issue.';
-  return 'Signups are paused for a health check.';
+    return 'Signups are paused while we fix an issue';
+  return 'Signups are paused for a health check';
 }
 
 const claimDetails: Record<ClaimHandoffStatus, string> = {
@@ -64,11 +64,11 @@ const claimDetails: Record<ClaimHandoffStatus, string> = {
   pending: 'Saving your page…',
   'retry-after-webhook': 'Checking your account…',
   claimed: 'Opening the next step…',
-  'no-op': 'Your page hasn’t been saved yet.',
-  error: 'We couldn’t save your page.',
-  'intake-required': 'We couldn’t confirm your artist details.',
-  'waitlist-saved': 'Your address is saved.',
-  'identity-conflict': 'This profile belongs to another account.',
+  'no-op': 'Your page hasn’t been saved yet',
+  error: 'We couldn’t save your page',
+  'intake-required': 'We couldn’t confirm your artist details',
+  'waitlist-saved': 'Your address is saved',
+  'identity-conflict': 'This profile belongs to another account',
 };
 
 function ClaimActions({
@@ -146,9 +146,11 @@ export function OnboardingSaveStep({
   const { username } = preview.artist;
   const key = 'save-page:' + flowId + ':' + username;
   const [page, setPage] = useState<Page>(() => restore(key));
+  const [providerFailed, setProviderFailed] = useState(false);
   const [wrong, setWrong] = useState(false);
   const go = useCallback(
     (next: Page) => {
+      setProviderFailed(false);
       setWrong(false);
       setPage(next);
       try {
@@ -185,6 +187,10 @@ export function OnboardingSaveStep({
       )
     ) : activePage.step === 'email' ? (
       'We’ll send you a code'
+    ) : providerFailed ? (
+      <span role='alert'>That didn’t work. Try again or use email</span>
+    ) : holdReason ? (
+      <span role='status'>{holdMessage(holdReason)}</span>
     ) : (
       'jov.ie/' + username
     );
@@ -214,14 +220,6 @@ export function OnboardingSaveStep({
         className='system-b-onboarding-live-actions w-full max-w-xs px-2'
         data-onboarding-auth-anchor
       >
-        {holdReason && !handoff && activePage.step === 'save' && (
-          <p
-            role='status'
-            className='mb-2 text-center text-sm text-secondary-token'
-          >
-            {holdMessage(holdReason)}
-          </p>
-        )}
         {handoff ? (
           <ClaimActions status={handoff} conversationId={conversationId} />
         ) : canSignIn ? (
@@ -236,6 +234,7 @@ export function OnboardingSaveStep({
               page,
               openEmail: () => go({ step: 'email' }),
               sent: email => go({ step: 'code', email, sent: Date.now() }),
+              providerFailed: setProviderFailed,
               wrong: setWrong,
               start: () => firstVisit(flowId, 'auth_start'),
               complete: () => {

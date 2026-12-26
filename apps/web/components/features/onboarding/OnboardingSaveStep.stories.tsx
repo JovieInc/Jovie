@@ -1,4 +1,3 @@
-import { signedInHandoffCopy } from './chatProposeNextStepCardModel';
 import { savePreview } from './onboardingChatHelpers';
 import '../../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
@@ -57,8 +56,17 @@ export const EmptyEmail: Story = {
   },
 };
 
+export const Loading: Story = { args: { handoff: 'pending' } };
+export const Offline: Story = {
+  args: { handoff: 'error' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('button', { name: 'Try Again' })
+    ).toBeEnabled();
+  },
+};
 export const ErrorSaving: Story = {
-  args: { handoff: signedInHandoffCopy('instant_access', 'error') },
+  args: { handoff: 'no-op' },
 };
 export const PermissionDenied: Story = {
   args: { canSignIn: false },

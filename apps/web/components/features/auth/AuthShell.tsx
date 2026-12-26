@@ -234,6 +234,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
 
       setPendingProvider(provider);
       setOauthError(null);
+      props.savePage?.providerFailed(false);
       if (mode === 'sign-up' && (!props.savePage || props.savePage.start())) {
         trackFunnelStep({
           funnel: 'artist_signup',
@@ -269,7 +270,8 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
       } catch (error) {
         if (oauthAttemptRef.current !== attempt) return;
 
-        setOauthError(getAuthStartErrorMessage(mode));
+        if (props.savePage) props.savePage.providerFailed(true);
+        else setOauthError(getAuthStartErrorMessage(mode));
         setPendingProvider(null);
         if (mode === 'sign-up') {
           trackFunnelStep({
@@ -339,11 +341,6 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
               <p role='status' className='text-center text-secondary-token'>
                 Finishing with{' '}
                 {pendingProvider === 'google' ? 'Google' : 'Apple'}…
-              </p>
-            ) : null}
-            {oauthError ? (
-              <p role='alert' className='text-center text-secondary-token'>
-                {oauthError}
               </p>
             ) : null}
             <AuthLegalText mode={mode} />

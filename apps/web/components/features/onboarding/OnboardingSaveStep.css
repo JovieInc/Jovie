@@ -160,6 +160,8 @@
   gap: 0.875rem;
 }
 [data-onboarding-save] fieldset input {
+  /* Keep the native inputs interactive. The sibling spans paint the digits. */
+  opacity: 0;
   min-width: 2.75rem;
   left: 50%;
   transform: translateX(-50%);
