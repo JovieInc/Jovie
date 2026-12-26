@@ -71,7 +71,7 @@ export function RealCapture({
         width: PHONE_CAPTURE_WIDTH,
         height: Math.round((PHONE_CAPTURE_WIDTH * image.height) / image.width),
       };
-  return (
+  const imageElement = (
     <ImageryStage
       src={image.src}
       alt={decorative ? '' : image.alt}
@@ -81,5 +81,19 @@ export function RealCapture({
       data-real-capture={capture}
       className={cn('hv3-capture', className)}
     />
+  );
+  // Only the first, priority releases capture is the hero. The catalog
+  // chapter further down the page keeps the full releases list at all sizes.
+  if (capture !== 'releases' || !priority) return imageElement;
+  const phone = getMarketingExportImage('public-profile-mobile');
+  return (
+    <picture className='absolute inset-0'>
+      <source
+        media='(max-width: 47.9375rem)'
+        srcSet={phone.publicUrl}
+        data-phone-label={phone.alt}
+      />
+      {imageElement}
+    </picture>
   );
 }

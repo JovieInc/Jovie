@@ -40,6 +40,23 @@ afterEach(() => {
 });
 
 describe('StageMotion', () => {
+  it('tracks the hero picture label at phone width and after rotation', () => {
+    mockReducedMotion(true);
+    const phone = { matches: true };
+    vi.stubGlobal('matchMedia', (query: string) =>
+      query.includes('max-width') ? phone : { matches: true }
+    );
+    document.body.innerHTML = `<div class="hv3-rig--hero" aria-label="Desktop">
+      <picture><source media="(max-width: 47.9375rem)" data-phone-label="Profile"></picture>
+    </div>`;
+    const hero = document.querySelector('.hv3-rig--hero');
+    render(<StageMotion paletteQuery='releases' paletteTarget='Releases' />);
+    expect(hero).toHaveAttribute('aria-label', 'Profile');
+    phone.matches = false;
+    window.dispatchEvent(new Event('resize'));
+    expect(hero).toHaveAttribute('aria-label', 'Desktop');
+  });
+
   it('zooms each stage to the content box between 1024 and 1439', () => {
     const zoomed = { value: true };
     vi.stubGlobal(

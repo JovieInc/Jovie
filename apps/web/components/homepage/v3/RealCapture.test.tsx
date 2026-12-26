@@ -16,6 +16,23 @@ vi.mock('next/image', () => ({
 }));
 
 describe('RealCapture', () => {
+  it('uses the approved phone profile only in the hero', () => {
+    const { container, rerender } = render(
+      <RealCapture capture='releases' sizes='100vw' decorative priority />
+    );
+    const source = container.querySelector('picture source');
+    expect(source).toHaveAttribute('media', '(max-width: 47.9375rem)');
+    expect(source?.getAttribute('srcset')).toContain(
+      '/product-screenshots/profile-phone.png'
+    );
+    expect(container.querySelector('picture img')).toHaveAttribute(
+      'src',
+      HOMEPAGE_REAL_CAPTURES.releases.src
+    );
+    rerender(<RealCapture capture='releases' sizes='100vw' decorative />);
+    expect(container.querySelector('source')).toBeNull();
+  });
+
   it('keeps chapter captures fully visible inside their frames', () => {
     const css = readFileSync(
       resolve(process.cwd(), 'components/homepage/v3/product-ui.css'),
