@@ -14,7 +14,7 @@ import {
   or,
 } from 'drizzle-orm';
 import { db } from '@/lib/db';
-import { notificationSubscriptions } from '@/lib/db/schema/analytics';
+import { hasConfirmedSubscriber } from '@/lib/db/queries/analytics';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
 import { getBatchCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { captureWarning } from '@/lib/error-tracking';
@@ -50,18 +50,7 @@ export async function detectSpotifyReleases(now = new Date()) {
           )
         )
     ),
-    exists(
-      db
-        .select({ one: drizzleSql`1` })
-        .from(notificationSubscriptions)
-        .where(
-          and(
-            eq(notificationSubscriptions.creatorProfileId, creatorProfiles.id),
-            isNotNull(notificationSubscriptions.confirmedAt),
-            isNull(notificationSubscriptions.unsubscribedAt)
-          )
-        )
-    )
+    hasConfirmedSubscriber()
   );
 
   const selected: {

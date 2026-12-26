@@ -19,6 +19,7 @@ const { getEntitlements, importCatalog, captureWarning } = vi.hoisted(() => ({
 
 const postgres = new PGlite();
 
+vi.mock('@/lib/auth/session', () => ({}));
 vi.mock('@/lib/error-tracking', () => ({ captureWarning }));
 vi.mock('@/lib/db', () => ({
   get db() {

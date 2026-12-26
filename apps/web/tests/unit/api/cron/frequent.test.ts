@@ -188,14 +188,6 @@ vi.mock('@/lib/tracking/forwarding', () => ({
   processPendingEvents: mockProcessPendingEvents,
 }));
 
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  },
-}));
-
 vi.mock('@/app/api/cron/schedule-release-notifications/route', () => ({
   scheduleReleaseNotifications: mockScheduleReleaseNotifications,
 }));
