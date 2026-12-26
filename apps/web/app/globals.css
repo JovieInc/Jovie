@@ -2127,42 +2127,50 @@ body {
 @layer components {
   .skeleton {
     background-color: var(--color-skeleton-base);
+    background-image: linear-gradient(
+      96deg,
+      transparent 15%,
+      var(--color-skeleton-shimmer),
+      transparent 85%
+    );
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-size: 40vw 100%;
+    background-position: var(--skeleton-x) 0;
+
+    @media (prefers-reduced-motion: reduce) {
+      background-image: none;
+    }
   }
 
   /* iOS WebKit accepts fixed backgrounds but scrolls them locally. */
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (background-attachment: fixed) and
-      (not (-webkit-touch-callout: none)) {
+  @supports (background-attachment: fixed) and
+    (not (-webkit-touch-callout: none)) {
+    @media (prefers-reduced-motion: no-preference) {
       :root:has(.skeleton) {
         animation: skeleton-light var(--duration-skeleton) linear infinite;
       }
-
-      .skeleton {
-        background-image: linear-gradient(
-          96deg,
-          transparent 15%,
-          var(--color-skeleton-shimmer),
-          transparent 85%
-        );
-        background-repeat: no-repeat;
-        background-attachment: fixed;
-        background-size: 40vw 100%;
-        background-position: var(--skeleton-x) 0;
-      }
-
-      /* Fixed backgrounds become local inside a transformed ancestor. */
-      .skeleton[data-local-background],
-      :where(
-          [style*="transform:"],
-          [class~="transform"],
-          [class*="translate-"],
-          [class*="scale-"],
-          [class*="rotate-"]
-        )
-        .skeleton {
-        background-image: none;
-      }
     }
+  }
+
+  @supports (not (background-attachment: fixed)) or
+    (-webkit-touch-callout: none) {
+    .skeleton {
+      background-image: none;
+    }
+  }
+
+  /* Fixed backgrounds become local inside a transformed ancestor. */
+  .skeleton[data-local-background],
+  :where(
+      [style*="transform:"],
+      [class~="transform"],
+      [class*="translate-"],
+      [class*="scale-"],
+      [class*="rotate-"]
+    )
+    .skeleton {
+    background-image: none;
   }
 }
 
