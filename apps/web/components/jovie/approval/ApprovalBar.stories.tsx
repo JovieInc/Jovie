@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useState } from 'react';
 import { fn } from 'storybook/test';
 import { ApprovalBar } from './ApprovalBar';
-import type { Approval,Decision } from './approval';
+import type { Approval } from './approval';
 
 const first: Approval = {
   kind: 'task',
@@ -23,12 +24,27 @@ export default {
   args: {
     children: 'Ask Jovie anything',
     items: [first],
-    onDecision: fn(async (item: Approval, choice: Decision, reason: string) => { void [item, choice, reason]; }),
+    onDecision: fn(async () => {}),
   },
 } satisfies Meta<typeof ApprovalBar>;
 type Story = StoryObj<typeof ApprovalBar>;
 export const Single: Story = {};
-export const Several: Story = { args: { items: [show, first] } };
+export const Several: Story = {
+  args: { items: [show, first] },
+  render: function Queue(args) {
+    const [items, setItems] = useState(args.items);
+    return (
+      <ApprovalBar
+        {...args}
+        items={items}
+        onDecision={async (item, choice, reason) => {
+          await args.onDecision(item, choice, reason);
+          setItems(rows => rows.filter(row => row.id !== item.id));
+        }}
+      />
+    );
+  },
+};
 export const LongTitle: Story = {
   args: {
     items: [

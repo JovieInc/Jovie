@@ -35,6 +35,7 @@ import { useEntityRecents } from '@/lib/queries/useEntityRecents';
 import { cn } from '@/lib/utils';
 
 import {
+  CHAT_COMPOSER_ADD_FILES_LABEL,
   CHAT_COMPOSER_FORM_ARIA_LABEL,
   CHAT_COMPOSER_INPUT_ARIA_LABEL,
   CHAT_COMPOSER_UPLOAD_AUDIO_HINT,
@@ -644,8 +645,7 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
                 kind: 'action' as const,
                 action: {
                   id: 'attach-files',
-                  // eslint-disable-next-line @jovie/canonical-ui-label-casing -- JOV-16959 uses sentence case throughout Ask Jovie.
-                  label: 'Add files',
+                  label: CHAT_COMPOSER_ADD_FILES_LABEL,
                   description: 'Drop or browse',
                   icon: Paperclip,
                   onSelect: () => {
