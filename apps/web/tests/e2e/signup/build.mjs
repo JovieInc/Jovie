@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { build } from 'vite';
 
 const fixture = file => resolve('tests/e2e/signup', file);
-await build({
+const result = await build({
   publicDir: false,
   configFile: false,
   logLevel: 'error',
@@ -40,7 +40,7 @@ await build({
     ],
   },
   build: {
-    outDir: 'test-results/signup-bundle',
+    write: false,
     minify: true,
     reportCompressedSize: false,
     lib: {
@@ -55,13 +55,18 @@ await build({
 
 // Serve only the test bundle. All service requests are intercepted by Playwright.
 const { createServer } = await import('node:http');
-const { readFileSync } = await import('node:fs');
-const files = new Map(
-  ['js', 'css'].map(ext => [
-    '/signup.' + ext,
-    readFileSync('test-results/signup-bundle/signup.' + ext),
-  ])
-);
+const files = new Map();
+for (const bundle of [result].flat()) {
+  for (const item of bundle.output) {
+    if (item.fileName === 'signup.js' || item.fileName === 'signup.css') {
+      files.set(
+        '/' + item.fileName,
+        item.type === 'chunk' ? item.code : item.source
+      );
+    }
+  }
+}
+if (files.size !== 2) throw Error('Missing signup script or styles');
 createServer((req, res) => {
   const asset = files.get(req.url);
   res.setHeader(
