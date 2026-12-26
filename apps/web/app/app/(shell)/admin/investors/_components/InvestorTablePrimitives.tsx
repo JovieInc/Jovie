@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import {
   TableBody,
   TableCell,
@@ -182,14 +181,12 @@ const INVESTOR_TABLE_SKELETON_COLUMN_CONFIG = [
 
 export function InvestorTableSkeleton() {
   return (
-    <ContentSurfaceCard className='overflow-hidden' surface='table'>
-      <UnifiedTableSkeleton<InvestorPipelineSkeletonRow>
-        columns={INVESTOR_TABLE_SKELETON_COLUMNS}
-        skeletonRows={5}
-        skeletonColumnConfig={INVESTOR_TABLE_SKELETON_COLUMN_CONFIG}
-        rowMode='compact'
-        minWidth={INVESTOR_TABLE_MIN_WIDTH}
-      />
-    </ContentSurfaceCard>
+    <UnifiedTableSkeleton<InvestorPipelineSkeletonRow>
+      columns={INVESTOR_TABLE_SKELETON_COLUMNS}
+      skeletonRows={5}
+      skeletonColumnConfig={INVESTOR_TABLE_SKELETON_COLUMN_CONFIG}
+      rowMode='compact'
+      minWidth={INVESTOR_TABLE_MIN_WIDTH}
+    />
   );
 }

@@ -66,7 +66,7 @@ export default async function InvestorPipelinePage() {
         </div>
       }
     >
-      <Suspense fallback={<InvestorTableSkeleton />}>
+      <Suspense fallback={<TableSkeleton />}>
         <InvestorPipelineTable />
       </Suspense>
       <HypotheticalDilutionPreview />
@@ -234,4 +234,12 @@ function CreateLinkButton() {
 
 function TokenDisplay({ token }: { readonly token: string }) {
   return <TokenCopyButton token={token} />;
+}
+
+function TableSkeleton() {
+  return (
+    <ContentSurfaceCard className='overflow-hidden p-0'>
+      <InvestorTableSkeleton />
+    </ContentSurfaceCard>
+  );
 }
