@@ -3,9 +3,12 @@ import { z } from 'zod';
 import { defineRoute } from '@/lib/api/route-pipeline';
 import {
   APPROVAL_DECISION_VERBS,
+  approvalActionFromVerb,
+  approvalDecisionForAction,
   isTraceparent,
 } from '@/lib/approvals/contract';
 import { decideApproval } from '@/lib/approvals/decide.server';
+import { decideReleaseDraftAtSource } from '@/lib/approvals/release-draft-decision.server';
 import { captureError } from '@/lib/error-tracking';
 import {
   isNativeDecisionSupported,
@@ -59,6 +62,9 @@ export const POST = defineRoute(
     const traceparent = request.headers.get('traceparent');
 
     try {
+      const decision = approvalDecisionForAction(
+        approvalActionFromVerb(body.decision)
+      );
       const result = await decideApproval(
         {
           itemId: id,
@@ -73,11 +79,22 @@ export const POST = defineRoute(
             traceparent && isTraceparent(traceparent) ? traceparent : null,
         },
         {
-          isSupported: isNativeDecisionSupported,
-          deciders: FOUNDER_APPROVAL_DECIDERS,
+          isSupported: item =>
+            isNativeDecisionSupported(item, decision ?? undefined),
+          deciders:
+            auth.scope.workspace === 'customer'
+              ? { 'release-draft': decideReleaseDraftAtSource }
+              : FOUNDER_APPROVAL_DECIDERS,
         }
       );
-      if (!result.ok) return errorResponse(result.error, result.status);
+      if (!result.ok) {
+        return result.error === 'approval_held'
+          ? NextResponse.json(
+              { error: result.error, reason: result.reason },
+              { status: result.status }
+            )
+          : errorResponse(result.error, result.status);
+      }
       return NextResponse.json({
         decision: body.decision,
         action: result.action,
