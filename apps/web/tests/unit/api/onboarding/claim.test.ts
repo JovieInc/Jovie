@@ -745,7 +745,7 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       output: { action: 'handle_confirmed', handle: 'fictionalsun' },
     };
     setupDbSelectForCandidates(
-      [{ id: 'conv_no_link', createdAt: new Date() }],
+      [{ id: 'conv_no_link', createdAt: new Date('2026-05-01') }],
       [{ toolCalls: [handle, decision] }]
     );
     mockSubmitWaitlistAccessRequest.mockResolvedValueOnce({

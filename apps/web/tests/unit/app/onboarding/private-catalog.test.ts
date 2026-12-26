@@ -303,7 +303,7 @@ it('opens two private accounts from one lookup before the network finishes, then
   h.catalog.mockResolvedValueOnce({ albums: [], total: 1, complete: false });
   const paid = markClaimVerificationPaid(
     readClaimVerification(second.profile.settings),
-    new Date()
+    new Date('2026-12-25T12:00:00Z')
   );
   if (!paid) throw new Error('Payment was not recorded');
   const [held] = await h.db
