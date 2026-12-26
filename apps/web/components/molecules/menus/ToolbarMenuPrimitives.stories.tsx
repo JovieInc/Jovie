@@ -3,16 +3,18 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Music } from 'lucide-react';
 import { fn } from 'storybook/test';
-import { ToolbarMenuChoiceItem, ToolbarMenuRow } from './ToolbarMenuPrimitives';
+import { ToolbarMenuRow } from './ToolbarMenuPrimitives';
 
 const meta = {
   title: 'Molecules/Menus/ToolbarMenuPrimitives',
-  component: ToolbarMenuChoiceItem,
+  component: DropdownMenuRadioItem,
   parameters: {
     layout: 'centered',
   },
@@ -29,17 +31,19 @@ const meta = {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className='w-48'>
-          <Story />
+          <DropdownMenuRadioGroup value='newest'>
+            <Story />
+          </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     ),
   ],
   args: {
-    label: 'Newest first',
-    active: false,
+    children: 'Newest first',
+    value: 'oldest',
     onSelect: fn(),
   },
-} satisfies Meta<typeof ToolbarMenuChoiceItem>;
+} satisfies Meta<typeof DropdownMenuRadioItem>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -48,7 +52,7 @@ export const Unselected: Story = {};
 
 export const Selected: Story = {
   args: {
-    active: true,
+    value: 'newest',
   },
 };
 
@@ -60,7 +64,12 @@ export const Disabled: Story = {
 
 export const WithLeadingIcon: Story = {
   args: {
-    leadingVisual: <Music className='h-3.5 w-3.5' />,
+    children: (
+      <>
+        <Music aria-hidden='true' />
+        <span className='truncate'>Newest first</span>
+      </>
+    ),
   },
 };
 

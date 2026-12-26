@@ -11,6 +11,7 @@ import {
 import {
   freshGoldenPathEmail,
   isPreviewCertification,
+  observeSetupStarts,
   prepareGoldenPathEmailOtp,
   preparePreviewLanding,
   preparePreviewOnboarding,
@@ -363,4 +364,37 @@ describe('Golden Path Preview first touch', () => {
       'gp-run123456+e2e@test.jovie.com'
     );
   });
+});
+
+describe('signup funnel on /start', () => {
+  const auth = { step: 'auth_start' };
+  const reached = { step: 'qualified' };
+  const dropped = { step: 'qualified', outcome: 'dropped', reason: 'waitlist' };
+  function observe(
+    ...events: { step: string; outcome?: string; reason?: string }[]
+  ) {
+    const on = vi.fn();
+    const verify = observeSetupStarts({ on } as unknown as Page);
+    const send = on.mock.calls[0][1];
+    for (const event of events) {
+      send({
+        method: () => 'POST',
+        url: () => 'https://example.com/api/journey/step',
+        headers: () => ({ referer: 'https://example.com/start?handle=test' }),
+        postDataJSON: () => ({ funnel: 'artist_signup', ...event }),
+      });
+    }
+    return verify;
+  }
+
+  it.each([
+    ['waitlist:v1', dropped],
+    ['instant_access:v1', reached],
+    ['golden_path_admitted:v1', { ...reached, outcome: 'reached' }],
+  ] as const)(
+    'requires one qualifying event then auth for %s',
+    async (header, event) => {
+      await expect(observe(event, auth)(header)).resolves.toBeUndefined();
+    }
+  );
 });
