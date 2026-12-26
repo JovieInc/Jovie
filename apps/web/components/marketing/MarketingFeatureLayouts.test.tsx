@@ -28,7 +28,9 @@ describe('Shared artist story', () => {
     const user = userEvent.setup();
     const { container, rerender } = render(<MarketingArtistClose />);
     const form = screen.getByRole('form');
-    const field = screen.getByRole<HTMLInputElement>('searchbox');
+    const field = screen.getByRole<HTMLInputElement>('searchbox', {
+      name: 'Artist name for profile search',
+    });
     await user.type(field, 'MØ & Ivo');
     rerender(<MarketingArtistClose />);
     expect(field).toHaveFocus();
