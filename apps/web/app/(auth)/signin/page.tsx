@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { AuthFormSkeleton } from '@/components/molecules/LoadingSkeleton';
+import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
 import { APP_ROUTES } from '@/constants/routes';
 import { getAuthenticatedAuthEntryRedirectFromParams } from '@/lib/auth/access-route-redirect';
 import { CanonicalUserState, resolveUserState } from '@/lib/auth/gate';
@@ -39,10 +40,11 @@ export default async function SignInPage({
     ) &&
     params.continue_checkout !== '1'
   ) {
-    const { SignedOutCheckout } = await import(
-      '@/app/billing/success/SignedOutCheckout'
+    const { signedOutCheckout } = await import(
+      '@/app/billing/success/signed-out-checkout.server'
     );
-    return <SignedOutCheckout returnTo={params.redirect_url} />;
+    const receipt = await signedOutCheckout(params.redirect_url);
+    return <UpgradeConfirmation kind='recovery' {...receipt} />;
   }
 
   return (

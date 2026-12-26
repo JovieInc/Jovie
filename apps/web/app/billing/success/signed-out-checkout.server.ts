@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
+import 'server-only';
 import { APP_ROUTES } from '@/constants/routes';
 import { buildProtectedAuthRedirectUrl } from '@/lib/auth/build-auth-route-url';
 import { apiLimiter, getClientIP } from '@/lib/rate-limit';
@@ -32,11 +32,7 @@ async function paymentReceived(id: string) {
   }
 }
 
-export async function SignedOutCheckout({
-  returnTo,
-}: {
-  readonly returnTo: string;
-}) {
+export async function signedOutCheckout(returnTo: string) {
   const id = new URLSearchParams(
     returnTo.slice(APP_ROUTES.BILLING_SUCCESS.length + 1)
   ).get('session_id');
@@ -47,16 +43,11 @@ export async function SignedOutCheckout({
     APP_ROUTES.BILLING_SUCCESS,
     valid ? `?session_id=${id}` : ''
   );
-  return (
-    <UpgradeConfirmation
-      kind='recovery'
-      title={paid ? 'Payment received' : 'Check your payment'}
-      subtitle={
-        paid
-          ? 'Sign in to open Jovie with the account you used at checkout.'
-          : 'Sign in to check your payment before trying again.'
-      }
-      primary={{ label: 'Sign In', href: href + '&continue_checkout=1' }}
-    />
-  );
+  return {
+    title: paid ? 'Payment received' : 'Check your payment',
+    subtitle: paid
+      ? 'Sign in to open Jovie with the account you used at checkout.'
+      : 'Sign in to check your payment before trying again.',
+    primary: { label: 'Sign In', href: href + '&continue_checkout=1' },
+  };
 }

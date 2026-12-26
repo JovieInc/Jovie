@@ -72,7 +72,7 @@ vi.mock('@/lib/rate-limit', () => ({
 }));
 
 it('acknowledges only settled checkout on another browser and sends sign-in back to that receipt', async () => {
-  const { SignedOutCheckout } = await import('./SignedOutCheckout');
+  const { signedOutCheckout } = await import('./signed-out-checkout.server');
   const id = 'cs_test_12345678901234567890';
   const returnTo = '/billing/success?session_id=' + id;
   signedOut.limit.mockResolvedValue({ success: true });
@@ -85,22 +85,20 @@ it('acknowledges only settled checkout on another browser and sends sign-in back
     .mockResolvedValueOnce({ ...session, payment_status: 'paid' })
     .mockResolvedValueOnce({ ...session, payment_status: 'unpaid' })
     .mockRejectedValueOnce(new Error('offline'));
-  const result = await SignedOutCheckout({ returnTo });
-  expect(result.props.title).toBe('Payment received');
-  expect(result.props.primary.label).toBe('Sign In');
-  const link = new URL(result.props.primary.href, 'https://example.org');
+  const result = await signedOutCheckout(returnTo);
+  expect(result.title).toBe('Payment received');
+  expect(result.primary.label).toBe('Sign In');
+  const link = new URL(result.primary.href, 'https://example.org');
   expect(link.pathname).toBe('/signin');
   expect(link.searchParams.get('redirect_url')).toBe(returnTo);
   expect(link.searchParams.get('continue_checkout')).toBe('1');
-  expect(JSON.stringify(result.props)).not.toContain('private-buyer');
+  expect(JSON.stringify(result)).not.toContain('private-buyer');
   for (const target of [
     returnTo,
     returnTo,
     '/billing/success?session_id=invalid',
   ]) {
-    expect((await SignedOutCheckout({ returnTo: target })).props.title).toBe(
-      'Check your payment'
-    );
+    expect((await signedOutCheckout(target)).title).toBe('Check your payment');
   }
   expect(signedOut.retrieve).toHaveBeenCalledTimes(3);
 });

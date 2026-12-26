@@ -128,3 +128,12 @@ function RtlFrame(Story: () => ReactNode) {
 }
 
 export const Rtl: Story = { decorators: [RtlFrame] };
+
+export const SignedOutPayment: Story = {
+  args: {
+    kind: 'recovery',
+    title: 'Payment received',
+    subtitle: 'Sign in to open Jovie with the account you used at checkout.',
+    primary: { label: 'Sign In', href: '/signin' },
+  },
+};
