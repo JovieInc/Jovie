@@ -30,9 +30,7 @@ describe('<UnpublishedEntityAlerts>', () => {
     );
 
     expect(screen.getByText(/Midnight Drive/)).toBeDefined();
-    expect(
-      screen.getByText(/Want alerts the moment it launches\?/)
-    ).toBeVisible();
+    expect(screen.getByText(/Join the list below\./)).toBeVisible();
   });
 
   it('omits the entity title dash when none is provided', () => {
