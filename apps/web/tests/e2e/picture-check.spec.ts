@@ -14,6 +14,7 @@ import {
   isApproved,
   isBlank,
   judge,
+  newDefects,
   type Verdict,
   verdictMessage,
 } from './utils/picture-check';
@@ -260,6 +261,23 @@ async function readReceipt(): Promise<boolean> {
   });
 }
 
+/**
+ * Visits main twice. A slow background looks still for a moment but different
+ * on the next visit, and only a second visit shows which parts those are.
+ */
+async function captureMain(
+  context: BrowserContext,
+  origin: string
+): Promise<Capture> {
+  const first = await capture(context, origin);
+  const second = await capture(context, origin);
+  const occasional = newDefects(first.defects, second.defects);
+  return {
+    defects: [...first.defects, ...occasional],
+    shots: [first.shots[0], second.shots[0]],
+  };
+}
+
 const originOf = (baseURL: string | undefined) =>
   new URL(baseURL ?? 'http://localhost:3230').origin;
 
@@ -275,18 +293,19 @@ test.describe('homepage picture check', () => {
       baseURL,
     }, testInfo) => {
       const origin = originOf(baseURL);
-      const [main, change] = await Promise.all(
-        [BEFORE_URL, origin].map(async serveFrom => {
-          const context = await openContext(browser, origin, serveFrom, screen);
-          const captured = await capture(context, origin);
-          await context.close();
-          return captured;
-        })
-      );
-      if (!main || !change) throw new Error('A side was not captured');
-      for (const [side, { shots }] of Object.entries({ main, change }))
+      const side = async (serveFrom: string, take: typeof captureMain) => {
+        const context = await openContext(browser, origin, serveFrom, screen);
+        const captured = await take(context, origin);
+        await context.close();
+        return captured;
+      };
+      const [main, change] = await Promise.all([
+        side(BEFORE_URL, captureMain),
+        side(origin, capture),
+      ]);
+      for (const [name, { shots }] of Object.entries({ main, change }))
         writeFileSync(
-          testInfo.outputPath(`homepage-${screen.width}-${side}.png`),
+          testInfo.outputPath(`homepage-${screen.width}-${name}.png`),
           shots[0]
         );
       const verdict = await judge(main, change, await readReceipt());
@@ -385,10 +404,11 @@ test.describe('homepage picture check proves itself', () => {
     test(`${expected}: ${name}`, async ({ browser, baseURL }) => {
       const origin = originOf(baseURL);
       const context = await openContext(browser, origin, BEFORE_URL, screen);
-      const main = await capture(context, origin);
+      const main = await captureMain(context, origin);
       const changed = await capture(context, origin, change);
       await context.close();
       const verdict = await judge(main, changed, approved);
+      console.log(verdictMessage(name, verdict));
       expect(verdict.kind, verdictMessage(name, verdict)).toBe(expected);
       if (defect && verdict.kind === 'broken')
         expect(verdict.defects.map(({ kind }) => kind)).toContain(defect);

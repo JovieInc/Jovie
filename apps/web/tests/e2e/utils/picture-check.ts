@@ -38,7 +38,10 @@ export interface Defect {
 
 export interface Capture {
   readonly defects: readonly Defect[];
-  /** Two shots of the same page; where they differ, the page moves by itself. */
+  /**
+   * Two shots of the same build, main's from two separate visits. Where they
+   * differ, the page moves by itself.
+   */
   readonly shots: readonly [Buffer, Buffer];
 }
 
