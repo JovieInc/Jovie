@@ -2,23 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 import { ApprovalBar } from './ApprovalBar';
-import type { Approval } from './approval';
-
-const first: Approval = {
-  kind: 'task',
-  id: '1',
-  version: 1,
-  name: 'Approve the North Window link',
-  detail: 'Your link for January 15 is ready',
-  deadline: 1,
-};
-const show = {
-  ...first,
-  id: '2',
-  name: 'Riverside at dusk',
-  deadline: 2,
-  show: true,
-};
+import { arabic, first, long, rtl, show } from './fixtures/reviews';
 export default {
   component: ApprovalBar,
   args: {
@@ -45,16 +29,7 @@ export const Several: Story = {
     );
   },
 };
-export const LongTitle: Story = {
-  args: {
-    items: [
-      {
-        ...first,
-        name: 'Approve the North Window link for the spring acoustic tour and the extended live edition recorded in January',
-      },
-    ],
-  },
-};
+export const LongTitle: Story = { args: { items: [long] } };
 export const Concert: Story = { args: { items: [show] } };
 const failure = (message: string): Story => ({
   args: {
@@ -71,23 +46,8 @@ export const Pending: Story = {
 };
 export const Empty: Story = { args: { items: [] } };
 export const RtlOverflow: Story = {
-  args: {
-    items: [
-      {
-        ...first,
-        name: 'الموافقة على الرابط الجديد للحفل القادم في الخامس عشر من يناير'.repeat(
-          3
-        ),
-      },
-    ],
-  },
-  decorators: [
-    Story => (
-      <div dir='rtl'>
-        <Story />
-      </div>
-    ),
-  ],
+  args: { items: [arabic] },
+  decorators: [rtl],
 };
 export const PartialQueue: Story = {
   args: { items: [{ ...first, actionable: false }, show] },

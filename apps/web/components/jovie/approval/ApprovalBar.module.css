@@ -1,19 +1,12 @@
 .bar {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 3.5rem;
   border: 1px solid rgb(255 255 255 / 7%);
-  border-radius: 9999px;
   background: #1a1b1e;
   color: white;
   padding: 5px 8px;
-  gap: 4px;
 }
-.bar button {
+.stage button {
+  border-radius: 999px;
   flex: none;
-  border-radius: 9999px;
   color: inherit;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -33,81 +26,33 @@
   color: #1a1b1e;
   min-width: 5.25rem;
 }
-.copy {
-  flex: 1;
-  min-width: 0;
-}
-.title,
-.detail {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.title {
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.25rem;
-}
 .detail {
   font-size: 0.78125rem;
   line-height: 1.125rem;
   color: rgb(255 255 255 / 65%);
 }
 .slot {
-  position: relative;
-  width: 100%;
   --enter: cubic-bezier(0.22, 1, 0.36, 1);
   --standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
 .stage {
-  position: relative;
   container-type: inline-size;
 }
-.receipt,
-.outgoing {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.receipt {
   padding: 6px 9px;
-  color: white;
-}
-.receipt svg {
-  flex: none;
-}
-.receipt button {
-  border-radius: 999px;
-  color: inherit;
 }
 .outgoing {
-  pointer-events: none;
-  padding: 0;
-  display: block;
   animation: fadeOut 100ms both;
 }
 .fold,
 .slot .expand {
-  position: absolute;
-  top: 50%;
-  margin-top: -20px;
-  left: 9px;
-  width: 40px;
-  height: 40px;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  opacity: 0;
+  left: 9px;
 }
 .slot .expand {
-  pointer-events: auto;
-  opacity: 1;
   background: transparent;
 }
 .slot[data-compact="true"] .fold {
-  opacity: 1;
   background: #1a1b1e;
 }
 .slot[data-compact="true"] .composer {
@@ -142,27 +87,6 @@
     stroke-dashoffset: 100;
   }
 }
-@keyframes quarters {
-  0%,
-  21.25% {
-    stroke-dashoffset: 0;
-  }
-  25%,
-  46.25% {
-    stroke-dashoffset: 25;
-  }
-  50%,
-  71.25% {
-    stroke-dashoffset: 50;
-  }
-  75%,
-  96.25% {
-    stroke-dashoffset: 75;
-  }
-  100% {
-    stroke-dashoffset: 100;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .fold {
     animation: fadeOut 100ms both;
@@ -175,12 +99,11 @@
   }
   .stage[data-decision] .bar > * {
     animation: fadeOut 100ms both;
-  }
-  .stage[data-decision] .bar > * {
     opacity: 1;
   }
   .clock {
-    animation: quarters 4s linear both;
+    animation: empty
+      linear(0 21.25%, 0.25 25% 46.25%, 0.5 50% 71.25%, 0.75 75% 96.25%, 1) both;
     rotate: none;
   }
   .stage[data-reverse="true"] .receipt {
@@ -215,7 +138,7 @@
     opacity: 1;
   }
   .slot[data-compact="true"] .fold {
-    animation: closeMark 240ms var(--enter) both;
+    animation: mark 240ms var(--enter) both;
   }
   .slot[data-compact="true"] .composer {
     animation: compact 250ms var(--standard) both;
@@ -283,7 +206,7 @@
     animation: fadeIn 90ms 420ms backwards;
   }
   .clock {
-    animation: empty 4s linear forwards;
+    animation: empty linear forwards;
   }
   .tick {
     animation: draw 180ms 460ms backwards;
@@ -294,9 +217,7 @@
   .stage[data-reverse="true"] .receipt :is(div, button) {
     animation: leave 110ms both;
   }
-  .stage[data-reverse="true"] .bar button.yes,
-  .stage[data-reverse="true"] .bar button.no,
-  .stage[data-reverse="true"] .bar button.ask {
+  .stage[data-reverse="true"] .bar button:is(.yes, .no, .ask) {
     animation: none;
     opacity: 0;
   }
@@ -367,16 +288,6 @@
   from {
     opacity: 0;
     transform: scale(0.5) rotate(70deg);
-  }
-}
-@keyframes closeMark {
-  from {
-    opacity: 0;
-    transform: rotate(200deg) scale(0.5);
-  }
-  to {
-    opacity: 1;
-    transform: rotate(0deg);
   }
 }
 @property --approval-arc {

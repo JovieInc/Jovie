@@ -12,14 +12,7 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ApprovalBar } from './ApprovalBar';
 import { type Approval, actionableDrafts } from './approval';
 
-const first: Approval = {
-  kind: 'task',
-  version: 1,
-  id: 'first',
-  name: 'North Window',
-  detail: 'Ready for January 15',
-  deadline: 1,
-};
+import { first } from './fixtures/reviews';
 
 function setup(items: Approval[], save = vi.fn().mockResolvedValue(undefined)) {
   function Harness() {

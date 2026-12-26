@@ -2,13 +2,12 @@
 
 import { Button, ConfirmDialog, Input } from '@jovie/ui';
 import { MessageCircle } from 'lucide-react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+  type Review,
+  HOME_LOOP_UNDO_WINDOW_MS as undoMs,
+  useUndoableAnswers,
+} from '@/components/organisms/home-loop/useUndoableAnswers';
 import styles from './ApprovalBar.module.css';
 import { ApprovalMotion } from './ApprovalMotion';
 import { type Approval, byDeadline, type Decision, keyOf } from './approval';
@@ -25,33 +24,21 @@ interface Props {
 
 export function ApprovalBar({ children, items, onDecision }: Props) {
   const [asking, setAsking] = useState<string | null>(null);
-  const [working, setWorking] = useState<{
-    item: Approval;
-    choice: Decision;
-  } | null>(null);
-  const started = useRef(0);
-  const [delay, setDelay] = useState<{
-    item: Approval;
-    choice: Decision;
-    reverse?: boolean;
-    elapsed?: number;
-  } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current !== null) clearTimeout(timer.current);
-    },
-    []
+  const { answers, answer, undo: cancel } = useUndoableAnswers();
+  const [reverse, setReverse] = useState<(Review & { elapsed: number }) | null>(
+    null
   );
-  const locked = useRef(false);
-  const [failed, setFailed] = useState<{
-    key: string;
-    choice: Decision;
-  } | null>(null);
-  const [dialog, setDialog] = useState<{
-    item: Approval;
-    choice: Decision;
-  } | null>(null);
+  useEffect(() => {
+    if (!reverse) return;
+    const timer = setTimeout(() => setReverse(null), 300);
+    return () => clearTimeout(timer);
+  }, [reverse]);
+  const pending = Object.values(answers).find(
+    row => row.review && row.state === 'pending'
+  );
+  const working = pending?.sending ? pending.review : null;
+  const delay = reverse ?? (working ? null : pending?.review);
+  const [dialog, setDialog] = useState<Review | null>(null);
   const [reason, setReason] = useState('');
   const focusAsk = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
@@ -103,45 +90,24 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
       />
     );
 
-  const retry = failed?.key === key ? failed.choice : null;
-  const send = async (choice: Decision) => {
-    if (locked.current) return;
-    locked.current = true;
-    setWorking({ item, choice });
-    setDialog(null);
-    setFailed(null);
-    try {
-      await onDecision(item, choice, reason.trim());
-    } catch {
-      setFailed({ key, choice });
-    } finally {
-      locked.current = false;
-      setWorking(null);
-    }
-  };
+  const retry =
+    answers[key]?.state === 'failed' ? answers[key].review?.choice : null;
   const schedule = (choice: Decision) => {
-    if (timer.current !== null || locked.current) return;
     setDialog(null);
-    started.current = performance.now();
-    setDelay({ item, choice });
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      setDelay(null);
-      void send(choice);
-    }, 4000);
+    answer({
+      id: key,
+      label: choice,
+      review: { item, choice },
+      commit: () => onDecision(item, choice, reason.trim()),
+    });
   };
   const undo = () => {
-    if (!delay || delay.reverse || timer.current === null) return;
-    clearTimeout(timer.current);
-    setDelay({
+    if (!delay || reverse || pending?.started === undefined) return;
+    setReverse({
       ...delay,
-      reverse: true,
-      elapsed: (performance.now() - started.current) / 40,
+      elapsed: ((Date.now() - pending.started) * 100) / undoMs,
     });
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      setDelay(null);
-    }, 300);
+    cancel(key);
   };
   const choose = (choice: Decision) => {
     if (
@@ -171,11 +137,15 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
   return (
     <ApprovalMotion active composer={children}>
       <div
-        className={styles.stage}
+        className={`relative ${styles.stage}`}
         data-decision={delay?.choice}
-        data-reverse={delay?.reverse}
+        data-reverse={!!reverse}
       >
-        <div className={styles.bar} inert={!!delay} aria-hidden={!!delay}>
+        <div
+          className={`box-border flex min-h-14 w-full items-center gap-1 rounded-full ${styles.bar}`}
+          inert={!!delay}
+          aria-hidden={!!delay}
+        >
           <Button
             type='button'
             variant='ghost'
@@ -191,11 +161,18 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
             Approval waiting: {item.name}. {detail} {count}
             {working ? 'Saving' : ''}
           </span>
-          <div className={styles.copy} key={key} aria-hidden='true'>
-            <span className={styles.title} title={item.name}>
+          <div
+            className={`min-w-0 flex-1 ${styles.copy}`}
+            key={key}
+            aria-hidden='true'
+          >
+            <span
+              className='block truncate text-sm font-medium leading-5'
+              title={item.name}
+            >
               {item.name}
             </span>
-            <span className={styles.detail} title={detail}>
+            <span className={`block truncate ${styles.detail}`} title={detail}>
               {retry ? '' : count}
               {detail}
             </span>
@@ -204,8 +181,11 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
           {action('approve', approve)}
         </div>
         {delay && (
-          <div className={styles.receipt}>
+          <div
+            className={`absolute inset-0 flex items-center gap-1 text-on-media ${styles.receipt}`}
+          >
             <svg
+              className='shrink-0'
               width='40'
               height='32'
               viewBox='0 0 32 32'
@@ -215,7 +195,19 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
               strokeWidth='2.4'
             >
               <circle
-                style={{ strokeDashoffset: delay.elapsed }}
+                style={{
+                  strokeDashoffset: reverse?.elapsed,
+                  animationDuration: reverse ? undefined : undoMs + 'ms',
+                }}
+                ref={node => {
+                  if (node)
+                    node.style.animationDelay = reverse
+                      ? ''
+                      : Math.min(
+                          0,
+                          (pending?.started ?? Date.now()) - Date.now()
+                        ) + 'ms';
+                }}
                 className={styles.clock}
                 cx='16'
                 cy='16'
@@ -236,17 +228,19 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
                 }
               />
             </svg>
-            <div className={styles.copy} role='status'>
-              <span className={styles.title}>
+            <div className={`min-w-0 flex-1 ${styles.copy}`} role='status'>
+              <span className='block truncate text-sm font-medium leading-5'>
                 {item.name.replace(/^Approve (the )?/i, '')}{' '}
                 {delay.choice === 'approve' ? 'approved' : 'rejected'}
               </span>
-              <span className={styles.detail}>Sends in 4 seconds</span>
+              <span className={`block truncate ${styles.detail}`}>
+                Sends in {undoMs / 1000} seconds
+              </span>
             </div>
             <Button
               variant='ghost'
               type='button'
-              disabled={delay.reverse}
+              disabled={!!reverse}
               onClick={undo}
             >
               Undo

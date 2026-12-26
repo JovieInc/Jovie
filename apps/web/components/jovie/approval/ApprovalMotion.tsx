@@ -14,6 +14,7 @@ export function ApprovalMotion({
   readonly children?: ReactNode;
   readonly composer: ReactNode;
 }) {
+  const position = 'absolute top-1/2 -mt-5 grid size-10 place-items-center';
   const root = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   const [previous, setPrevious] = useState(active);
@@ -55,7 +56,7 @@ export function ApprovalMotion({
   return (
     <div
       ref={root}
-      className={styles.slot}
+      className={`relative w-full ${styles.slot}`}
       data-compact={small}
       data-changing={changing}
       onFocusCapture={() => setCompact(false)}
@@ -68,13 +69,17 @@ export function ApprovalMotion({
         </div>
       )}
       {active && changing && (
-        <div inert aria-hidden className={styles.outgoing}>
+        <div
+          inert
+          aria-hidden
+          className={`absolute inset-0 pointer-events-none ${styles.outgoing}`}
+        >
           {composer}
         </div>
       )}
       {(small || changing) && (
         <div
-          className={styles.fold}
+          className={`${position} pointer-events-none ${styles.fold}`}
           onAnimationEnd={e => {
             if (e.target === e.currentTarget && e.elapsedTime !== 0.06)
               setChanging(false);
@@ -88,7 +93,7 @@ export function ApprovalMotion({
           variant='ghost'
           type='button'
           aria-label='Open Ask Jovie'
-          className={styles.expand}
+          className={`${position} ${styles.expand}`}
           onClick={() => {
             setCompact(false);
             setChanging(true);

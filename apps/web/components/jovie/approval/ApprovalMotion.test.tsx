@@ -55,5 +55,5 @@ it('turns the O counterclockwise and keeps reduced motion free of transforms', (
     .split('@media (prefers-reduced-motion: reduce)')[1]
     .split('@media')[0];
   expect(reduced).not.toMatch(/transform:|rotate\(/);
-  expect(reduced).toContain('quarters 4s linear');
+  expect(reduced).toContain('96.25%');
 });

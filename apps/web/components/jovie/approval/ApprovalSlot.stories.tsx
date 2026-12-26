@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ApprovalSlot } from './ApprovalSlot';
+import { longContent, rtl } from './fixtures/reviews';
 export default { component: ApprovalSlot } satisfies Meta<typeof ApprovalSlot>;
 export const Empty: StoryObj<typeof ApprovalSlot> = {
   args: { children: 'Ask Jovie anything' },
@@ -11,21 +12,9 @@ export const Offline: StoryObj<typeof ApprovalSlot> = {
   args: { disabled: true, children: 'Reconnect to ask Jovie' },
 };
 export const LongContent: StoryObj<typeof ApprovalSlot> = {
-  args: {
-    children: (
-      <div className='truncate'>
-        {'Ask about the upcoming Riverside show '.repeat(8)}
-      </div>
-    ),
-  },
+  args: { children: longContent },
 };
 export const RtlOverflow: StoryObj<typeof ApprovalSlot> = {
   ...LongContent,
-  decorators: [
-    Story => (
-      <div dir='rtl'>
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [rtl],
 };
