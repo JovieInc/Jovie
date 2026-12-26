@@ -1,6 +1,6 @@
 {
   "schema": "jovie.ai-routing/v1",
-  "updatedAt": "2026-11-19",
+  "updatedAt": "2026-12-24",
   "description": "Single source of truth for which provider serves which model call. Read by apps/web/lib/ai/routing.ts at runtime and by scripts/ai-routing-check.mjs, which flags drift between this file and the live Gateway report, Vercel env flags and the Workers AI relay. Change routing here, never in prose.",
   "providers": {
     "gateway": {
@@ -97,7 +97,7 @@
       "fallback": "workers-ai",
       "models": ["zai/glm-5.3", "zai/glm-5.3-flash"],
       "gatewayKey": "Jovie_Production",
-      "gatewayUsdPerDayMax": 0.5
+      "gatewayUsdPerDayMax": 1.7
     },
     {
       "id": "ci.golden-path-review",
