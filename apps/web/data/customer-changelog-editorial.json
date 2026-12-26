@@ -1,6 +1,30 @@
 {
   "schema": "customer-changelog-editorial/v1",
   "entries": {
+    "customer-update:pricing-signup-plan": {
+      "headline": "Keep your plan through signup",
+      "media": {
+        "kind": "image",
+        "src": "/images/changelog/pricing-signup-plan.webp",
+        "alt": "Free and Jovie Pro plans with separate signup buttons"
+      }
+    },
+    "customer-update:private-artist-match": {
+      "headline": "Preview your artist profile during verification",
+      "media": {
+        "kind": "image",
+        "src": "/images/changelog/private-artist-match.webp",
+        "alt": "Ivo Lindqvist’s private profile preview with a photo and Listen button"
+      }
+    },
+    "customer-update:signup-checkout-fallback": {
+      "headline": "Review the Pro offer after email signup",
+      "media": {
+        "kind": "image",
+        "src": "/images/changelog/signup-checkout-fallback.webp",
+        "alt": "Jovie Pro checkout showing the monthly price and renewal terms"
+      }
+    },
     "customer-update:claim-alias-you-u": {
       "headline": "Claim page opens from /you and /u",
       "lead": "Both links open the claim form, even with capital letters or a query string. Neither name is available as a handle."
