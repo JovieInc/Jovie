@@ -1350,6 +1350,7 @@
   "tests/unit/chat/chat-attachments-style-guard.test.ts",
   "tests/unit/chat/chat-composer-system-b-style-guard.test.ts",
   "tests/unit/chat/chat-context.test.ts",
+  "tests/unit/chat/chat-delete-language.test.ts",
   "tests/unit/chat/chat-file-drop-chip-contrast-guard.test.ts",
   "tests/unit/chat/chat-latency.test.ts",
   "tests/unit/chat/chat-loading-system-b-style-guard.test.ts",

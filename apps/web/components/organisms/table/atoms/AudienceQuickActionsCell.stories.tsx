@@ -32,7 +32,7 @@ export const Default: Story = {
     );
     await expect(args.onExport).toHaveBeenCalled();
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Remove Member' })
+      canvas.getByRole('button', { name: 'Remove From Audience…' })
     );
     await expect(args.onBlock).toHaveBeenCalled();
   },

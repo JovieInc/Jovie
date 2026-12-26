@@ -78,6 +78,7 @@ export interface VirtualizedTableBodyProps<TData extends RowData> {
   /**
    * Context menu handler for row
    */
+  readonly onContextRowOpen?: (index: number) => void;
   readonly onRowContextMenu?: (row: TData, event: React.MouseEvent) => void;
 
   /**
@@ -195,6 +196,7 @@ export function VirtualizedTableBody<TData extends RowData>({
   focusedIndex,
   onFocusChange,
   onRowClick,
+  onContextRowOpen,
   onRowContextMenu,
   onKeyDown,
   onRowShiftClick,
@@ -293,6 +295,7 @@ export function VirtualizedTableBody<TData extends RowData>({
         const wrappedRow = getContextMenuItems ? (
           <TableContextMenu
             key={row.id}
+            onOpen={() => onContextRowOpen?.(rowIndex)}
             getItems={() => getContextMenuItems(rowData)}
             searchable={contextMenuSearchable}
             searchPlaceholder={contextMenuSearchPlaceholder}

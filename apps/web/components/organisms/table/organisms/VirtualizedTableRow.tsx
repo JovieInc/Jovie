@@ -106,7 +106,11 @@ function VirtualizedTableRowComponent<TData extends RowData>({
   Omit<React.ComponentPropsWithoutRef<'tr'>, ManagedTrProps>) {
   const reducedMotion = useContext(ColumnSnapReducedMotionContext);
   const rowData = row.original as TData;
-  const isRowSelected = (row.getIsSelected?.() ?? false) || isSelected;
+  // Radix marks the trigger open for both context clicks and touch holds.
+  const menuOpen =
+    'data-state' in htmlProps && htmlProps['data-state'] === 'open';
+  const isRowSelected =
+    menuOpen || (row.getIsSelected?.() ?? false) || isSelected;
   const { primaryId, node: compactNode } = usePrimaryColumnCompacts(rowData);
 
   // Keep a ref to the forwarded onContextMenu so we can compose it without
@@ -119,6 +123,7 @@ function VirtualizedTableRowComponent<TData extends RowData>({
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLTableRowElement>) => {
       if (
+        menuOpen ||
         e.defaultPrevented ||
         !isTableRowEventTarget(e.target, e.currentTarget)
       )
@@ -130,7 +135,7 @@ function VirtualizedTableRowComponent<TData extends RowData>({
         onRowClick?.(rowData);
       }
     },
-    [onRowClick, onRowShiftClick, rowData, rowIndex]
+    [menuOpen, onRowClick, onRowShiftClick, rowData, rowIndex]
   );
 
   const handleKeyDown = useCallback(
@@ -159,15 +164,13 @@ function VirtualizedTableRowComponent<TData extends RowData>({
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent<HTMLTableRowElement>) => {
-      // Right-click should focus/select the row before opening actions so
-      // side panels and contextual action menus stay in sync.
-      onRowClick?.(rowData);
+      e.currentTarget.focus({ preventScroll: true });
       onFocusChange(rowIndex);
       onRowContextMenu?.(rowData, e);
       // Forward to parent handler (e.g. Radix ContextMenu.Trigger via asChild)
       forwardedContextMenuRef.current?.(e);
     },
-    [onRowClick, rowData, onFocusChange, rowIndex, onRowContextMenu]
+    [rowData, onFocusChange, rowIndex, onRowContextMenu]
   );
 
   const handleRef = useCallback(
@@ -191,7 +194,7 @@ function VirtualizedTableRowComponent<TData extends RowData>({
       ref={handleRef}
       data-index={rowIndex}
       data-testid={getRowTestId?.(rowData, rowIndex)}
-      tabIndex={shouldEnableKeyboardNav ? (isFocused ? 0 : -1) : undefined}
+      tabIndex={shouldEnableKeyboardNav && isFocused ? 0 : -1}
       aria-selected={isRowSelected || htmlProps['aria-selected']}
       className={cn(
         presets.tableRow,

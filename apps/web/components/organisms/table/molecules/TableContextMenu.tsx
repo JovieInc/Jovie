@@ -5,10 +5,6 @@
 import type { CommonDropdownItem } from '@jovie/ui';
 import type React from 'react';
 import {
-  cloneElement,
-  isValidElement,
-  type MouseEventHandler,
-  type ReactElement,
   type ReactNode,
   useCallback,
   useEffect,
@@ -69,6 +65,7 @@ export type ContextMenuItemType =
 export interface TableContextMenuProps {
   /** React children to wrap with context menu functionality */
   readonly children: ReactNode;
+  readonly onOpen?: () => void;
   /** Array of menu items to display in the context menu */
   readonly items?: ContextMenuItemType[];
   /** Lazily resolve menu items when the context menu is opened */
@@ -275,6 +272,7 @@ export function convertContextMenuItems(
 
 export function TableContextMenu({
   children,
+  onOpen,
   items,
   getItems,
   disabled = false,
@@ -340,32 +338,21 @@ export function TableContextMenu({
     return <>{children}</>;
   }
 
-  let triggerChild = children;
-
-  if (getItems && isValidElement(children)) {
-    const contextMenuChild = children as ReactElement<{
-      onContextMenuCapture?: MouseEventHandler<Element>;
-    }>;
-    const originalOnContextMenuCapture =
-      contextMenuChild.props.onContextMenuCapture;
-
-    triggerChild = cloneElement(contextMenuChild, {
-      onContextMenuCapture: event => {
-        originalOnContextMenuCapture?.(event);
-        resolveItems();
-      },
-    });
-  }
-
   return (
     <TableActionMenu
       items={convertedItems}
       trigger='context'
+      onOpenChange={open => {
+        if (!open) return;
+        // Radix opens directly on long press without a contextmenu event.
+        onOpen?.();
+        resolveItems();
+      }}
       searchable={searchable}
       searchPlaceholder={searchPlaceholder}
       searchMode={searchMode}
     >
-      {triggerChild}
+      {children}
     </TableActionMenu>
   );
 }

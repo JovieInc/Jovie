@@ -43,7 +43,7 @@ describe('audience action callback forwarding', () => {
     ['copy-email', 'Copy Email', 'onCopyEmail'],
     ['copy-phone', 'Copy Phone', 'onCopyPhone'],
     ['export-contact', 'Export As vCard', 'onExportVCard'],
-    ['remove-member', 'Remove Member', 'onBlock'],
+    ['remove-member', 'Remove From Audience…', 'onBlock'],
   ] as const)(
     '%s invokes only its matching callback with the selected member',
     (id, label, callbackName) => {

@@ -138,8 +138,8 @@ describe('VirtualizedTableRow', () => {
     const row = screen.getByRole('row');
     fireEvent.contextMenu(row);
 
-    // Internal handlers should fire
-    expect(onRowClick).toHaveBeenCalledWith({ id: '1', name: 'One' });
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(row).toHaveFocus();
     expect(onRowContextMenu).toHaveBeenCalledWith(
       { id: '1', name: 'One' },
       expect.objectContaining({ type: 'contextmenu' })
@@ -165,7 +165,7 @@ describe('VirtualizedTableRow', () => {
     const row = screen.getByRole('row');
     // Should not throw
     fireEvent.contextMenu(row);
-    expect(onRowClick).toHaveBeenCalled();
+    expect(onRowClick).not.toHaveBeenCalled();
   });
 
   it('maps TanStack row selection to shared selected row styling', () => {

@@ -245,6 +245,7 @@ export function AdminWaitlistTableUnified({
       overscan={5}
       minWidth={`${TABLE_MIN_WIDTHS.LARGE}px`}
       rowSelection={rowSelection}
+      onToggleRowSelection={row => toggleSelect(row.id)}
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}
       onLoadMore={onLoadMore}

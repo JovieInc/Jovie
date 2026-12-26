@@ -655,6 +655,7 @@ export function AdminUsersTableUnified(props: Readonly<AdminUsersTableProps>) {
               data={users}
               columns={columns}
               rowSelection={rowSelection}
+              onToggleRowSelection={row => toggleSelect(row.id)}
               isLoading={false}
               emptyState={
                 <ContentSurfaceCard className='mx-4 my-6 flex flex-col items-center gap-3 bg-surface-0 px-4 py-10 text-center'>

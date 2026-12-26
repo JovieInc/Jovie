@@ -528,6 +528,7 @@ export function AdminCreatorProfilesUnified({
                 </div>
               }
               rowSelection={rowSelection}
+              onToggleRowSelection={row => toggleSelect(row.id)}
               getRowId={row => row.id}
               getRowClassName={getRowClassName}
               onRowClick={handleRowClick}

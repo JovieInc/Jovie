@@ -33,7 +33,7 @@ export function AudienceQuickActionsCell({
         },
         {
           id: 'remove',
-          label: 'Remove Member',
+          label: 'Remove From Audience…',
           icon: UserMinus,
           priority: 20,
           placement: 'primary',

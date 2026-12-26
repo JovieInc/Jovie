@@ -77,7 +77,7 @@ export function buildAudienceActions(
           { type: 'separator' as const },
           {
             id: 'remove-member',
-            label: 'Remove Member',
+            label: 'Remove From Audience…',
             icon: ICON_USER_MINUS,
             onClick: () => callbacks.onBlock(member),
             destructive: true,

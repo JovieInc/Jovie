@@ -90,6 +90,7 @@ export function TableActionMenu({
     return (
       <CommonDropdown
         variant='context'
+        onOpenChange={onOpenChange}
         items={dropdownItems}
         modal={modal}
         searchable={searchable}

@@ -1,18 +1,16 @@
 'use client';
 
-import { Archive, Copy } from 'lucide-react';
+import { Copy, Trash2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
 import { type MouseEvent, useCallback, useState } from 'react';
 import type {
   ContextMenuItem,
   ContextMenuState,
 } from '@/components/shell/context-menu.types';
 import type { SidebarThread } from '@/components/shell/SidebarThreadsSection';
-import { APP_ROUTES } from '@/constants/routes';
 import { useClipboard } from '@/hooks/useClipboard';
 import { useNotifications } from '@/lib/hooks/useNotifications';
-import { useDeleteConversationMutation } from '@/lib/queries';
+import { useChatDeletion } from './useChatDeletion';
 
 // The overlay only renders after a right-click, so its code stays out of
 // every shell route's initial JS and loads on the first context menu.
@@ -33,9 +31,11 @@ export type UseChatThreadContextMenuOptions = {
 export function useChatThreadContextMenu(
   options: UseChatThreadContextMenuOptions = {}
 ) {
-  const router = useRouter();
+  const { requestDelete, deleteDialog } = useChatDeletion(
+    options.activeThreadId
+  );
   const notifications = useNotifications();
-  const deleteConversation = useDeleteConversationMutation();
+
   const { copy: copySessionId } = useClipboard({
     onSuccess: () => notifications.success('Session ID copied'),
     onError: () => notifications.error('Could not copy session ID'),
@@ -48,21 +48,6 @@ export function useChatThreadContextMenu(
     setContextMenu(null);
   }, []);
 
-  const archiveThread = useCallback(
-    async (threadId: string) => {
-      try {
-        await deleteConversation.mutateAsync({ conversationId: threadId });
-        notifications.success('Chat archived');
-        if (options.activeThreadId === threadId) {
-          router.push(APP_ROUTES.CHAT);
-        }
-      } catch {
-        notifications.error('Could not archive conversation');
-      }
-    },
-    [deleteConversation, notifications, options.activeThreadId, router]
-  );
-
   const buildMenuItems = useCallback(
     (thread: SidebarThread): ContextMenuItem[] => [
       {
@@ -73,15 +58,15 @@ export function useChatThreadContextMenu(
         },
       },
       {
-        label: 'Archive',
-        icon: Archive,
+        label: 'Delete…',
+        icon: Trash2,
         tone: 'danger',
         onSelect: () => {
-          void archiveThread(thread.id);
+          requestDelete(thread.id);
         },
       },
     ],
-    [archiveThread, copySessionId]
+    [requestDelete, copySessionId]
   );
 
   const onThreadContextMenu = useCallback(
@@ -97,9 +82,14 @@ export function useChatThreadContextMenu(
     [buildMenuItems]
   );
 
-  const contextMenuOverlay = contextMenu ? (
-    <ContextMenuOverlay state={contextMenu} onClose={closeContextMenu} />
-  ) : null;
+  const contextMenuOverlay = (
+    <>
+      {contextMenu ? (
+        <ContextMenuOverlay state={contextMenu} onClose={closeContextMenu} />
+      ) : null}
+      {deleteDialog}
+    </>
+  );
 
   return {
     onThreadContextMenu,

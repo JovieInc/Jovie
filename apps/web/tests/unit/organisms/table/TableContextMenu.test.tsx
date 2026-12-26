@@ -6,9 +6,11 @@ import { TableContextMenu } from '@/components/organisms/table/molecules/TableCo
 const tableActionMenuMock = vi.fn(
   ({
     children,
+    onOpenChange,
     items,
   }: {
     children: ReactNode;
+    onOpenChange?: (open: boolean) => void;
     items: Array<{ id: string; label: string }>;
     searchable?: boolean;
     searchPlaceholder?: string;
@@ -18,7 +20,9 @@ const tableActionMenuMock = vi.fn(
       <div data-testid='context-items'>
         {items.map(item => item.id).join(',')}
       </div>
-      {children}
+      <button type='button' onContextMenu={() => onOpenChange?.(true)}>
+        {children}
+      </button>
     </div>
   )
 );
@@ -26,6 +30,7 @@ const tableActionMenuMock = vi.fn(
 vi.mock('@/components/atoms/table-action-menu/TableActionMenu', () => ({
   TableActionMenu: (props: {
     children: ReactNode;
+    onOpenChange?: (open: boolean) => void;
     items: Array<{ id: string; label: string }>;
   }) => tableActionMenuMock(props),
 }));

@@ -1,6 +1,11 @@
 'use client';
 
-import { Button, CommonDropdown, type CommonDropdownItem } from '@jovie/ui';
+import {
+  Button,
+  CommonDropdown,
+  type CommonDropdownItem,
+  ConfirmDialog,
+} from '@jovie/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Download, ExternalLink, Users } from 'lucide-react';
 import * as React from 'react';
@@ -374,17 +379,8 @@ export const DashboardAudienceTableUnified = memo(
       [actionAdapter, defaultCopyContact]
     );
 
-    const handleBlockMember = React.useCallback(
-      (member: AudienceMember) => {
-        const callback = actionAdapter?.onBlockMember;
-        if (callback) {
-          callback(member);
-          return;
-        }
-        handleRemoveMember(member).catch(() => {});
-      },
-      [actionAdapter, handleRemoveMember]
-    );
+    const [pendingRemoval, handleBlockMember] =
+      React.useState<AudienceMember | null>(null);
 
     const ensureProfileQrSource =
       React.useCallback(async (): Promise<SourceLinkPayload> => {
@@ -881,6 +877,23 @@ export const DashboardAudienceTableUnified = memo(
     }
     return (
       <NowMsProvider>
+        {pendingRemoval && (
+          <ConfirmDialog
+            open
+            onOpenChange={open => {
+              if (!open) handleBlockMember(null);
+            }}
+            title='Remove this person from your audience?'
+            body='This removes their activity from your audience. It won’t cancel their alert sign-up.'
+            confirmLabel='Remove'
+            variant='destructive'
+            onConfirm={() =>
+              actionAdapter?.onBlockMember
+                ? actionAdapter.onBlockMember(pendingRemoval)
+                : handleRemoveMember(pendingRemoval)
+            }
+          />
+        )}
         <AudienceTableStableProvider value={stableContextValue}>
           <AudienceTableVolatileProvider value={volatileContextValue}>
             <PageShell

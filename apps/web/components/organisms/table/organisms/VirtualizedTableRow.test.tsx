@@ -121,7 +121,7 @@ describe('VirtualizedTableRow (colocated)', () => {
     expect(onRowClick).toHaveBeenCalledTimes(1);
   });
 
-  it('focuses and opens the row before its context actions', () => {
+  it('focuses the row without activating it for context actions', () => {
     const onRowClick = vi.fn();
     const onFocusChange = vi.fn();
     const onRowContextMenu = vi.fn();
@@ -135,7 +135,8 @@ describe('VirtualizedTableRow (colocated)', () => {
     );
 
     fireEvent.contextMenu(screen.getByRole('row'));
-    expect(onRowClick).toHaveBeenCalledWith(RELEASE);
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(screen.getByRole('row')).toHaveFocus();
     expect(onFocusChange).toHaveBeenCalledWith(3);
     expect(onRowContextMenu).toHaveBeenCalledWith(
       RELEASE,

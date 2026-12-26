@@ -90,7 +90,7 @@ describe('useChatThreadContextMenu', () => {
     mutateAsync.mockResolvedValue({ ok: true });
   });
 
-  it('opens archive and copy session actions from the thread menu', async () => {
+  it('opens delete and copy session actions from the thread menu', async () => {
     const { container } = renderProbe();
     await expectNoA11yViolations(container);
 
@@ -98,7 +98,7 @@ describe('useChatThreadContextMenu', () => {
 
     await screen.findAllByRole('menuitem');
     expect(container).toContainElement(
-      screen.getByRole('menuitem', { name: 'Archive' })
+      screen.getByRole('menuitem', { name: 'Delete…' })
     );
     await expectNoA11yViolations(container);
 
@@ -106,7 +106,7 @@ describe('useChatThreadContextMenu', () => {
       screen.getByRole('menuitem', { name: 'Copy Session ID' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('menuitem', { name: 'Archive' })
+      screen.getByRole('menuitem', { name: 'Delete…' })
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Copy Session ID' }));
@@ -115,38 +115,54 @@ describe('useChatThreadContextMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
 
     await screen.findAllByRole('menuitem');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete…' }));
+    expect(mutateAsync).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({ conversationId: 'conv-123' });
     });
   });
 
-  it('returns to the chat home after archiving the active thread', async () => {
+  it('cancels without deleting or leaving the chat', async () => {
+    renderProbe({ activeThreadId: 'conv-123' });
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete…' }));
+    expect(screen.getByText('Its messages are gone for good.')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('returns to the chat home after deleting the active thread', async () => {
     renderProbe({ activeThreadId: 'conv-123' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
 
     await screen.findAllByRole('menuitem');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete…' }));
+    expect(mutateAsync).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() =>
-      expect(notifySuccess).toHaveBeenCalledWith('Chat archived')
+      expect(notifySuccess).toHaveBeenCalledWith('Chat deleted')
     );
     expect(push).toHaveBeenCalledWith('/app/chat');
   });
 
-  it('reports a failed archive and stays on the thread', async () => {
+  it('reports a failed delete and stays on the thread', async () => {
     mutateAsync.mockRejectedValueOnce(new Error('network'));
     const { container } = renderProbe({ activeThreadId: 'conv-123' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
 
     await screen.findAllByRole('menuitem');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete…' }));
+    expect(mutateAsync).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() =>
-      expect(notifyError).toHaveBeenCalledWith('Could not archive conversation')
+      expect(notifyError).toHaveBeenCalledWith('Could not delete chat')
     );
     expect(push).not.toHaveBeenCalled();
     expect(notifySuccess).not.toHaveBeenCalled();

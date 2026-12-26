@@ -72,7 +72,7 @@ describe('buildAudienceActions', () => {
         }),
         expect.objectContaining({
           id: 'remove-member',
-          label: 'Remove Member',
+          label: 'Remove From Audience…',
           destructive: true,
         }),
       ])

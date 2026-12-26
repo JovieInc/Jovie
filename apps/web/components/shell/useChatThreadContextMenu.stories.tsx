@@ -5,7 +5,7 @@ import { useChatThreadContextMenu } from './useChatThreadContextMenu';
 
 /**
  * useChatThreadContextMenu — the right-click menu for sidebar chat threads
- * (Copy Session ID, Archive). Stories render a small thread list wired to
+ * (Copy Session ID, Delete…). Stories render a small thread list wired to
  * the hook and open the menu in `play`.
  */
 
@@ -85,7 +85,7 @@ async function openMenu(canvasElement: HTMLElement, name: string) {
   fireEvent.contextMenu(row, { clientX: 40, clientY: 40 });
   const body = within(canvasElement.ownerDocument.body);
   await expect(
-    await body.findByRole('menuitem', { name: 'Archive' })
+    await body.findByRole('menuitem', { name: 'Delete…' })
   ).toBeInTheDocument();
   return body;
 }
@@ -98,12 +98,13 @@ export const Open: Story = {
   },
 };
 
-/** Archive without an API behind Storybook: the request fails and the
- *  hook reports "Could not archive conversation". */
+/** Delete without an API behind Storybook: the request fails and the
+ *  hook reports "Could not delete chat". */
 export const ErrorArchiveFailed: Story = {
   play: async ({ canvasElement }) => {
     const body = await openMenu(canvasElement, 'Pitch tasks');
-    await userEvent.click(body.getByRole('menuitem', { name: 'Archive' }));
+    await userEvent.click(body.getByRole('menuitem', { name: 'Delete…' }));
+    await userEvent.click(await body.findByRole('button', { name: 'Delete' }));
   },
 };
 

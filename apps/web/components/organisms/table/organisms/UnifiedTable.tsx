@@ -713,6 +713,22 @@ function UnifiedTableContent<TData extends RowData>({
     },
     [keyboardRows, onToggleRowSelection]
   );
+  const selectContextRow = useCallback(
+    (index: number) => {
+      const row = keyboardRows[index];
+      rowRefs.get(index)?.focus({ preventScroll: true });
+      setFocusedIndex(index);
+      if (row && hasKeyboardSelection && !row.getIsSelected())
+        toggleRowSelection(index);
+    },
+    [
+      keyboardRows,
+      rowRefs,
+      setFocusedIndex,
+      hasKeyboardSelection,
+      toggleRowSelection,
+    ]
+  );
   const extendRowSelection = useCallback(
     (fromIndex: number, toIndex: number) => {
       // Reads the controlled `rowSelection`; pass it alongside the toggle.
@@ -805,6 +821,7 @@ function UnifiedTableContent<TData extends RowData>({
       const wrappedRowElement = getContextMenuItems ? (
         <TableContextMenu
           key={row.id}
+          onOpen={() => selectContextRow(index)}
           getItems={() => getContextMenuItems(rowData)}
           searchable={contextMenuSearchable}
           searchPlaceholder={contextMenuSearchPlaceholder}
@@ -841,6 +858,7 @@ function UnifiedTableContent<TData extends RowData>({
       focusedIndex,
       onRowClick,
       onRowContextMenu,
+      selectContextRow,
       handleKeyDown,
       setFocusedIndex,
       getRowClassName,
@@ -1103,6 +1121,7 @@ function UnifiedTableContent<TData extends RowData>({
             focusedIndex={focusedIndex}
             onFocusChange={setFocusedIndex}
             onRowClick={onRowClick}
+            onContextRowOpen={selectContextRow}
             onRowContextMenu={onRowContextMenu}
             onKeyDown={handleKeyDown}
             getContextMenuItems={getContextMenuItems}

@@ -153,7 +153,7 @@ export const ContactActions: Story = {
       await body.findByRole('menuitem', { name: 'Copy Email' })
     ).not.toHaveAttribute('aria-disabled', 'true');
     await expect(
-      body.getByRole('menuitem', { name: 'Remove Member' })
+      body.getByRole('menuitem', { name: 'Remove From Audience…' })
     ).toBeVisible();
     await expect(
       body.queryByRole('menuitem', { name: /Send Notification|Block/ })
@@ -169,7 +169,7 @@ export const WithoutRemoval: Story = {
       await body.findByRole('menuitem', { name: 'Export As vCard' })
     ).toBeVisible();
     await expect(
-      body.queryByRole('menuitem', { name: 'Remove Member' })
+      body.queryByRole('menuitem', { name: 'Remove From Audience…' })
     ).toBeNull();
   },
 };
@@ -210,7 +210,7 @@ export const RemoveMember: Story = {
   play: async ({ canvasElement }) => {
     const body = await openActions(canvasElement);
     await userEvent.click(
-      await body.findByRole('menuitem', { name: 'Remove Member' })
+      await body.findByRole('menuitem', { name: 'Remove From Audience…' })
     );
     const canvas = within(canvasElement);
     await expect(canvas.queryByTestId('audience-actions-member')).toBeNull();

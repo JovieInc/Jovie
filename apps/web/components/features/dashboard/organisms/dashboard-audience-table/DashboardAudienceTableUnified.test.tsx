@@ -51,10 +51,11 @@ function RegisteredRightPanel() {
   return useRightPanel();
 }
 
-function renderAudienceInteractions(unified = false) {
+function renderAudienceInteractions(unified = false, remove?: () => void) {
   return renderWithProviders(
     <>
       <DashboardAudienceTableUnified
+        actionAdapter={remove ? { onBlockMember: remove } : undefined}
         mode='members'
         view='all'
         overview={
@@ -88,6 +89,30 @@ describe('DashboardAudienceTableUnified', () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
+
+  it.each(['Cancel', 'Remove'])(
+    'keeps removal behind confirmation: %s',
+    async action => {
+      const remove = vi.fn();
+      renderAudienceInteractions(false, remove);
+      const row = document
+        .querySelector('table [data-table-person-cell]')
+        ?.closest('tr') as HTMLElement;
+      fireEvent.contextMenu(row);
+      const item = await screen.findByRole('menuitem', {
+        name: 'Remove From Audience…',
+      });
+      expect(row).toHaveAttribute('aria-selected', 'true');
+      expect(screen.queryByTestId('audience-member-header-card')).toBeNull();
+      fireEvent.click(item);
+      expect(await screen.findByRole('alertdialog')).toHaveTextContent(
+        'won’t cancel their alert sign-up'
+      );
+      expect(remove).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: action }));
+      expect(remove).toHaveBeenCalledTimes(action === 'Cancel' ? 0 : 1);
+    }
+  );
 
   it.each(['click', 'Enter'])(
     'opens a person by %s from one table and keeps the row after close',

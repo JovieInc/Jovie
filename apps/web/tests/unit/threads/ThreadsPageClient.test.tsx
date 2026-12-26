@@ -227,7 +227,9 @@ describe('ChatsPageClient', () => {
         name: 'Chat Actions for Pitch tasks',
       })
     );
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete…' }));
+    expect(mutateAsync).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({
@@ -236,7 +238,7 @@ describe('ChatsPageClient', () => {
     });
   });
 
-  it('archives all chats after confirmation', async () => {
+  it('deletes all chats after confirmation', async () => {
     mockUseChatConversationsQuery.mockReturnValue({
       data: [
         {
@@ -263,8 +265,11 @@ describe('ChatsPageClient', () => {
 
     render(<ThreadsPageClient />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Archive All Chats' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Archive All' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete All Chats…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(mutateAsync).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete All Chats…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete All' }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledTimes(2);
@@ -275,7 +280,7 @@ describe('ChatsPageClient', () => {
         conversationId: 'thread-newer',
       });
       expect(mockNotificationsSuccess).toHaveBeenCalledWith(
-        'All chats archived'
+        'All chats deleted'
       );
     });
   });

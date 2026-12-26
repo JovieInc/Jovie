@@ -78,7 +78,7 @@ export function ChatsEmptyState({
 export function ChatsPageClient() {
   const [query, setQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [archiveAllOpen, setArchiveAllOpen] = useState(false);
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false);
   const [threadReadAtById, setThreadReadAtById] =
     useState<Record<string, string>>(readThreadReadState);
   const notifications = useNotifications();
@@ -140,18 +140,18 @@ export function ChatsPageClient() {
 
   const unreadCount = sidebarThreads.filter(thread => thread.unread).length;
 
-  const handleArchiveAll = useCallback(async () => {
+  const handleDeleteAll = useCallback(async () => {
     if (sidebarThreads.length === 0) return;
 
-    try {
-      await Promise.all(
-        sidebarThreads.map(thread =>
-          deleteConversation.mutateAsync({ conversationId: thread.id })
-        )
-      );
-      notifications.success('All chats archived');
-    } catch {
-      notifications.error('Could not archive all chats');
+    const results = await Promise.allSettled(
+      sidebarThreads.map(thread =>
+        deleteConversation.mutateAsync({ conversationId: thread.id })
+      )
+    );
+    if (results.some(result => result.status === 'rejected')) {
+      notifications.error('Could not delete all chats');
+    } else {
+      notifications.success('All chats deleted');
     }
   }, [deleteConversation, notifications, sidebarThreads]);
 
@@ -182,9 +182,9 @@ export function ChatsPageClient() {
                   type='button'
                   variant='secondary'
                   size='sm'
-                  onClick={() => setArchiveAllOpen(true)}
+                  onClick={() => setDeleteAllOpen(true)}
                 >
-                  Archive All Chats
+                  Delete All Chats…
                 </Button>
               ) : null}
               <Button asChild variant='secondary' size='sm'>
@@ -245,13 +245,13 @@ export function ChatsPageClient() {
         </div>
       </div>
       <ConfirmDialog
-        open={archiveAllOpen}
-        onOpenChange={setArchiveAllOpen}
-        title='Archive all chats?'
-        description={`This will archive ${sidebarThreads.length} chat${sidebarThreads.length === 1 ? '' : 's'}. You cannot undo this action.`}
-        confirmLabel='Archive All'
+        open={deleteAllOpen}
+        onOpenChange={setDeleteAllOpen}
+        title='Delete all chats?'
+        body={`All messages in these ${sidebarThreads.length} chats are gone for good.`}
+        confirmLabel='Delete All'
         variant='destructive'
-        onConfirm={handleArchiveAll}
+        onConfirm={handleDeleteAll}
         isLoading={deleteConversation.isPending}
       />
       {contextMenuOverlay}

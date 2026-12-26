@@ -23,6 +23,7 @@ import {
 } from './chat-page.test-fixtures';
 
 // Controllable mocks
+const mockDelete = vi.fn();
 const mockReplace = vi.fn();
 const mockSetHeaderBadge = vi.fn();
 const mockSetHeaderActions = vi.fn();
@@ -198,7 +199,7 @@ vi.mock('@/lib/queries/useDashboardSocialLinksQuery', () => {
 });
 
 vi.mock('@/lib/queries/useChatMutations', () => ({
-  useDeleteConversationMutation: () => ({ mutateAsync: vi.fn() }),
+  useDeleteConversationMutation: () => ({ mutateAsync: mockDelete }),
   useCreateConversationMutation: () => ({ mutateAsync: vi.fn() }),
   useAddMessagesMutation: () => ({ mutateAsync: vi.fn() }),
 }));
@@ -481,6 +482,31 @@ describe('ChatPageClient', () => {
     // Should set badge to null on cleanup
     expect(mockSetHeaderBadge).toHaveBeenCalledWith(null);
   });
+
+  it.each(['Cancel', 'Delete'])(
+    'keeps the open chat on cancel or failure (%s)',
+    async action => {
+      mockDelete.mockRejectedValue(new Error('network'));
+      renderChatPage('conv-123');
+      fastRender(mockSetHeaderActions.mock.calls.at(-1)?.[0]);
+      fireEvent.pointerDown(
+        screen.getByRole('button', { name: 'Thread options' }),
+        { button: 0, ctrlKey: false }
+      );
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete…' }));
+      expect(mockDelete).not.toHaveBeenCalled();
+      fireEvent.click(await screen.findByRole('button', { name: action }));
+      if (action === 'Delete') {
+        await waitFor(() =>
+          expect(mockErrorNotification).toHaveBeenCalledWith(
+            'Could not delete chat'
+          )
+        );
+        expect(mockDelete).toHaveBeenCalledWith({ conversationId: 'conv-123' });
+      } else expect(mockDelete).not.toHaveBeenCalled();
+      expect(mockRouter.push).not.toHaveBeenCalled();
+    }
+  );
 
   it('registers header actions on mount', () => {
     renderChatPage('conv-123');
