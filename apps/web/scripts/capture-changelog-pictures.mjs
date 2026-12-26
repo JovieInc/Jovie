@@ -2,7 +2,6 @@
 // Add synthetic stories and their 16:9 crops here. Never use an account session.
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
-import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { assertChangelogFonts } from '../../../scripts/lib/customer-changelog-editorial.mjs';
 
@@ -84,48 +83,60 @@ async function renderedFonts(page, clip) {
   return [...faces].sort();
 }
 
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH,
-});
-const captures = {};
-const pictures = new Map();
-try {
-  for (const { name, story, readyText, clip } of shots) {
-    const page = await browser.newPage({
-      viewport: { width: 1180, height: 850 },
-      deviceScaleFactor: 2,
-      colorScheme: 'dark',
-      reducedMotion: 'reduce',
-    });
-    await page.route('**/*', route =>
-      new URL(route.request().url()).origin === origin
-        ? route.continue()
-        : route.abort()
-    );
-    await page.goto(origin + '/iframe.html?viewMode=story&id=' + story);
-    await page
-      .locator('#storybook-root')
-      .getByText(readyText, { exact: true })
-      .first()
-      .waitFor();
-    await page.evaluate(loadProductFonts);
-    const fonts = await renderedFonts(page, clip);
-    const image = await page.screenshot({ clip, animations: 'disabled' });
-    const bytes = await sharp(image).webp({ quality: 95 }).toBuffer();
-    const src = '/images/changelog/' + name + '.webp';
-    const sha256 = createHash('sha256').update(bytes).digest('hex');
-    captures[src] = { sha256, fonts };
-    pictures.set(src, bytes);
-    await page.close();
-  }
-  // Validate the full set before replacing any published image.
-  for (const [src, bytes] of pictures) {
-    writeFileSync(new URL('../public' + src, import.meta.url), bytes);
-  }
-  writeFileSync(
-    new URL('../data/customer-changelog-captures.json', import.meta.url),
-    JSON.stringify(captures, null, 2) + '\n'
+export async function captureStory(page, { story, readyText, clip }) {
+  await page.route('**/*', route =>
+    new URL(route.request().url()).origin === origin
+      ? route.continue()
+      : route.abort()
   );
-} finally {
-  await browser.close();
+  await page.goto(origin + '/iframe.html?viewMode=story&id=' + story);
+  await page
+    .locator('#storybook-root')
+    .getByText(readyText, { exact: true })
+    .first()
+    .waitFor();
+  await page.evaluate(loadProductFonts);
+  const fonts = await renderedFonts(page, clip);
+  const image = await page.screenshot({ clip, animations: 'disabled' });
+  return { image, fonts };
+}
+
+if (import.meta.main) {
+  const { chromium } = await import('playwright');
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+  });
+  const captures = {};
+  const pictures = new Map();
+  try {
+    for (const { name, story, readyText, clip } of shots) {
+      const page = await browser.newPage({
+        viewport: { width: 1180, height: 850 },
+        deviceScaleFactor: 2,
+        colorScheme: 'dark',
+        reducedMotion: 'reduce',
+      });
+      const { image, fonts } = await captureStory(page, {
+        story,
+        readyText,
+        clip,
+      });
+      const bytes = await sharp(image).webp({ quality: 95 }).toBuffer();
+      const src = '/images/changelog/' + name + '.webp';
+      const sha256 = createHash('sha256').update(bytes).digest('hex');
+      captures[src] = { sha256, fonts };
+      pictures.set(src, bytes);
+      await page.close();
+    }
+    // Validate the full set before replacing any published image.
+    for (const [src, bytes] of pictures) {
+      writeFileSync(new URL('../public' + src, import.meta.url), bytes);
+    }
+    writeFileSync(
+      new URL('../data/customer-changelog-captures.json', import.meta.url),
+      JSON.stringify(captures, null, 2) + '\n'
+    );
+  } finally {
+    await browser.close();
+  }
 }
