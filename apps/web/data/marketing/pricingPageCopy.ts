@@ -13,7 +13,7 @@ const benefits = [
   ],
   ['The first week of every release.', 'Which music apps people picked.'],
   ['Your list, to keep.', 'Download every email.'],
-  ['A verified badge.', "Once we've checked it's you."],
+  ['A verified badge.', 'Once we’ve checked it’s you.'],
 ];
 
 export function pricingStory(
@@ -28,19 +28,19 @@ export function pricingStory(
         ? `Two weeks of ${plan}, free.`
         : `${trialDays} days of ${plan}, free.`,
     keep: `Keep it for ${price} ${cadence}.`,
-    fallback: "If you don't, your page stays free.",
+    fallback: 'If you don’t, your page stays free.',
     start: 'Start Free',
     ready: 'Ready now?',
     buy: `Get ${plan} today`,
     benefits,
     countdown: {
-      title: "People join before it's out.",
+      title: 'People join before it’s out.',
       body: 'Share the countdown, and start release day with a list.',
     },
     alt: 'Paper Satellites by Ivo Lindqvist with a release countdown and Get Updates button',
     results: {
       title: 'Know which app to post.',
-      body: "Every release's first week, counted by music app.",
+      body: 'Every release’s first week, counted by music app.',
     },
     report: 'Release results',
     closing: ['Start with', 'your next release.'],

@@ -95,7 +95,7 @@ test.describe('Pricing Page', () => {
     await expect(page).toHaveTitle(/Pricing/);
     await expect(main.locator('h1,h2')).toHaveText([
       'Two weeks of Pro, free.',
-      "People join before it's out.",
+      'People join before it’s out.',
       'Know which app to post.',
       'Start with your next release.',
     ]);

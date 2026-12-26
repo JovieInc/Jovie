@@ -10,7 +10,7 @@
   "followPrefixes": ["apps/web/app/(home)/", "apps/web/app/(marketing)/", "apps/web/app/brand/", "apps/web/app/layout.tsx", "apps/web/app/manifest.ts", "apps/web/app/llms.txt/", "apps/web/app/llms-full.txt/", "apps/web/components/homepage/", "apps/web/components/marketing/", "apps/web/components/site/", "apps/web/components/organisms/", "apps/web/components/features/home/", "apps/web/data/", "apps/web/content/", "apps/web/lib/billing/offer-truth.ts", "apps/web/lib/config/plan-prices.ts"],
   "allowedPhrases": [
     {"phrase": "Which music apps people picked.", "reason": "JOV-17979 approved label describing the service selection in Release results."},
-    {"phrase": "Every release's first week, counted by music app.", "reason": "JOV-17979 approved description of the grouping in Release results."},
+    {"phrase": "Every release’s first week, counted by music app.", "reason": "JOV-17979 approved description of the grouping in Release results."},
     {"phrase": "Jovie Pro", "reason": "Plan name from offer truth (plan-prices, offer-truth). A product noun, not audience targeting; the rest of the line is still checked."}
   ],
   "audienceAllowlist": [
