@@ -217,6 +217,15 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['tests/e2e/signup/vitest.config.mts'],
   },
   {
+    id: 'signup-browser',
+    name: 'signup browser walk and artifact guard',
+    command:
+      'export GITHUB_WORKSPACE="$PWD" && cd apps/web && RUNNER_TEMP="$(mktemp -d)" node ../../.github/scripts/guard-playwright-artifacts.mjs --run -- timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts',
+    when: /^(?:apps\/web|packages|scripts)\/.*(?:sign-?up|sign-?in|onboarding|homepage|auth|billing|checkout|stripe|payment|claim|waitlist|golden-path|spotify-profile-identity|\/start\/)/i,
+    covers: ['tests/e2e/signup/playwright.config.ts'],
+    heavy: true,
+  },
+  {
     id: 'onboarding-browser',
     name: 'onboarding recovery browser proof',
     command:
