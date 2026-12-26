@@ -2,10 +2,12 @@
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { captureCriticalError } from '@/lib/error-tracking';
 import {
   beginOtpDelivery,
   reconcileOtpDelivery,
   recordOtpReport,
+  recordSendFailure,
 } from './otp-delivery.server';
 
 const graphql = vi.hoisted(() => vi.fn());
@@ -18,6 +20,10 @@ vi.mock('@/lib/db', () => ({
   get db() {
     return holder.db;
   },
+}));
+vi.mock('@/lib/db/legacy-transaction', () => ({
+  runAtomicDbOperation: (operation: (tx: unknown) => Promise<unknown>) =>
+    (holder.db as ReturnType<typeof drizzle>).transaction(operation),
 }));
 vi.mock('@/lib/env-server', () => ({
   env: {
@@ -35,7 +41,7 @@ beforeAll(async () => {
   client = new PGlite();
   holder.db = drizzle(client);
   await client.exec(
-    'create table test_account_leases(owner text, purpose text, created_at timestamp, released_at timestamp); create table webhook_events(id uuid primary key default gen_random_uuid(), provider text, event_type text, event_id text, payload jsonb, processed boolean, processed_at timestamp, error text, created_at timestamp default now(), unique(provider,event_id))'
+    'create table users(id uuid primary key, email text, deleted_at timestamp); create table test_account_leases(owner text, purpose text, created_at timestamp, released_at timestamp); create table webhook_events(id uuid primary key default gen_random_uuid(), provider text, event_type text, event_id text, payload jsonb, processed boolean, processed_at timestamp, error text, created_at timestamp default now(), unique(provider,event_id))'
   );
 }, 120_000);
 afterAll(async () => client?.close());
@@ -104,6 +110,83 @@ it('matches signed tags out of order, opens once for dropped reports and closes 
       proof: 'delivered',
     });
     expect(actions).toEqual(['create', 'update', 'update', 'update']);
+  } finally {
+    graphql.mockReset();
+  }
+});
+
+it('alerts once per stuck sign-in using only the app account ID and allows a later incident', async () => {
+  const accountId = 'd57d7a50-bebc-4d40-9aff-4a14366efb40';
+  const email = 'otp-account@example.test';
+  await client.query('insert into users(id, email) values ($1, $2)', [
+    accountId,
+    email,
+  ]);
+  graphql.mockImplementation(async (query: string) =>
+    query.includes('query OtpRepair')
+      ? {
+          issues: { nodes: [{ state: { type: 'unstarted' } }] },
+          team: { states: { nodes: [{ type: 'completed', id: 'done' }] } },
+        }
+      : { change: { success: true } }
+  );
+  const alert = vi.mocked(captureCriticalError);
+  alert.mockClear();
+  try {
+    const now = Date.now();
+    const dropped = await beginOtpDelivery(now - 180_000, email);
+    const [record] = (
+      await client.query<{ payload: Record<string, unknown> }>(
+        'select payload from webhook_events where event_id = $1',
+        [dropped]
+      )
+    ).rows;
+    expect(record.payload).toEqual({
+      requestId: dropped,
+      requestedAt: now - 180_000,
+      accountId,
+    });
+
+    await Promise.all([reconcileOtpDelivery(), reconcileOtpDelivery()]);
+    const failed = await beginOtpDelivery(now - 5000, email);
+    await recordSendFailure(failed);
+    await reconcileOtpDelivery();
+    expect(alert).toHaveBeenCalledExactlyOnceWith(
+      'Sign-in code delivery is stuck',
+      expect.any(Error),
+      { accountId }
+    );
+
+    const recovered = await beginOtpDelivery(now - 2000, email);
+    await recordOtpReport(
+      'email.delivered',
+      {
+        requestId: recovered,
+        at: now - 1000,
+        messageId: 'fixture-delivered',
+      },
+      now
+    );
+    await reconcileOtpDelivery();
+    expect(alert).toHaveBeenCalledTimes(1);
+
+    const delayed = await beginOtpDelivery(now, email);
+    await recordOtpReport(
+      'email.delivery_delayed',
+      {
+        requestId: delayed,
+        at: now + 1,
+        messageId: 'fixture-delayed',
+      },
+      now + 2
+    );
+    await reconcileOtpDelivery();
+    expect(alert).toHaveBeenCalledTimes(2);
+    expect(alert).toHaveBeenLastCalledWith(
+      'Sign-in code delivery is stuck',
+      expect.any(Error),
+      { accountId }
+    );
   } finally {
     graphql.mockReset();
   }

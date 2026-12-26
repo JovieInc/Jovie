@@ -6,6 +6,8 @@ export interface Attempt {
   delayedAt?: number;
   bouncedAt?: number;
   failed?: boolean;
+  accountId?: string;
+  accountAlertedAt?: number;
 }
 
 interface ProviderEvent {
@@ -33,6 +35,41 @@ export function otpReceipt({ data, created_at }: ProviderEvent) {
 }
 
 export const DEADLINE_MS = 120_000;
+/** Oldest outstanding failed attempt per account in the delivery window. */
+export function stuckSignInAttempts(rows: Attempt[], now: number): Attempt[] {
+  const active = new Map<string, { attempt: Attempt; alerted: boolean }>();
+  const chronological = [...rows].sort(
+    (a, b) =>
+      a.requestedAt - b.requestedAt || a.requestId.localeCompare(b.requestId)
+  );
+  for (const row of chronological) {
+    if (!row.accountId) continue;
+    if (row.deliveredAt && row.deliveredAt >= row.requestedAt) {
+      active.delete(row.accountId);
+      continue;
+    }
+    const incident = active.get(row.accountId);
+    if (incident) {
+      incident.alerted ||= Boolean(row.accountAlertedAt);
+      continue;
+    }
+    if (
+      row.failed ||
+      row.bouncedAt ||
+      row.delayedAt ||
+      now >= row.requestedAt + DEADLINE_MS
+    ) {
+      active.set(row.accountId, {
+        attempt: row,
+        alerted: Boolean(row.accountAlertedAt),
+      });
+    }
+  }
+  return [...active.values()]
+    .filter(incident => !incident.alerted)
+    .map(incident => incident.attempt);
+}
+
 export function deliverySummary(rows: Attempt[], now: number) {
   const result = {
     requests: rows.length,
