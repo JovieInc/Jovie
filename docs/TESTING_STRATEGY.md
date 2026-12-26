@@ -365,6 +365,12 @@ its committed baselines match. Don't loosen thresholds. Adopt CI's own render in
    same name, and reports unknown or ambiguous names instead of guessing.
 3. Review the image diff and commit the updated baselines in the same PR.
 
+Record the homepage approval in a private Linear issue. In the public receipt,
+set `approvalRecord` to the issue and record date, for example
+`JOV-18182, approval recorded 2026-11-14`. Keep conversation identifiers and
+links private. Preserve the approver, ISO time, exact answer and reviewed source
+digest. The baseline workflow includes the pointer in its commit message.
+
 **Homepage pictures skip steps 2 and 3**, because the adopt tool refuses them.
 They need Tim's approval recorded in
 `docs/design-system/approvals/homepage-visual-approval.json`
