@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import type { UIMessage } from 'ai';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearPlanIntent, getPlanIntentRecord } from '@/lib/auth/plan-intent';
 import type { OnboardingShellProps } from './OnboardingShell';
 
 const mocks = vi.hoisted(() => ({
@@ -87,6 +88,15 @@ beforeEach(() => {
 });
 
 describe('onboarding identity boundary', () => {
+  it('keeps plan intent on restore', async ({ onTestFinished }) => {
+    onTestFinished(clearPlanIntent);
+    const offer = { plan: 'pro', interval: 'month', artist: null } as const;
+    render(
+      <OnboardingSessionBoundary sessionLabel='pending' offerHandoff={offer} />
+    );
+    await screen.findByText('Saved artist progress');
+    expect(getPlanIntentRecord()).toEqual(offer);
+  });
   it('mounts the chat only after durable history is read and suppresses stale starter intent', async () => {
     let resolve!: (response: Response) => void;
     mocks.fetch.mockReturnValue(

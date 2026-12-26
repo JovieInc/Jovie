@@ -291,6 +291,16 @@
       "tables": ["creatorProfiles"]
     },
     {
+      "id": "accounts.inbox-lease-pool",
+      "entity": "canary inbox account leftovers",
+      "module": "apps/web/lib/accounts/inbox-lease-pool.ts",
+      "exports": [
+        "forgetHalfCreatedInboxIdentities",
+        "forgetInboxWaitlistEntries"
+      ],
+      "tables": ["baUsers", "waitlistEntries"]
+    },
+    {
       "id": "claim.decision-lease",
       "entity": "claim decision lease",
       "module": "apps/web/lib/claim/claim-decision-lease.server.ts",

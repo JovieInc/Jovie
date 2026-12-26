@@ -32,7 +32,7 @@ test.describe('claim card at phone width', () => {
           route.fulfill({ json: RESULTS })
         );
 
-        await page.goto('/claim', { waitUntil: 'domcontentloaded' });
+        await page.goto('/claim?claim=1', { waitUntil: 'domcontentloaded' });
         const heading = page.getByRole('heading', {
           level: 1,
           name: 'Claim Your Artist Profile',
@@ -65,7 +65,7 @@ test.describe('claim card at phone width', () => {
       route.fulfill({ json: RESULTS })
     );
 
-    await page.goto('/claim', { waitUntil: 'domcontentloaded' });
+    await page.goto('/claim?claim=1', { waitUntil: 'domcontentloaded' });
     await page.getByTestId('claim-artist-search').fill('stub');
     await expect(page.getByTestId('claim-artist-results')).toBeVisible();
 

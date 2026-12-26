@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ContentSurfaceCard } from './ContentSurfaceCard';
 
@@ -126,7 +127,7 @@ describe('ContentSurfaceCard', () => {
   it('has no axe violations as a plain, labelled section or nested surface', async () => {
     const { container } = render(
       <ContentSurfaceCard as='section' aria-label='Plan summary'>
-        <p>Artist Presence</p>
+        <p>{PRO_NAME}</p>
         <ContentSurfaceCard surface='nested'>Nested content</ContentSurfaceCard>
       </ContentSurfaceCard>
     );

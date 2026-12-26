@@ -104,10 +104,14 @@ export async function sendStreamEmail(
   try {
     return await runGateway(request, deps);
   } catch (error) {
-    await captureError('[email-gateway] send failed', error, {
-      stream: request.stream,
-      purpose: request.purpose,
-    });
+    await captureError(
+      '[email-gateway] send failed',
+      request.purpose === 'auth-otp' ? new Error('OTP send failed') : error,
+      {
+        stream: request.stream,
+        purpose: request.purpose,
+      }
+    );
     return {
       status: 'error',
       stream: request.stream,

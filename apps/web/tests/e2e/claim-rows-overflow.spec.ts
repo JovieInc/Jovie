@@ -50,7 +50,7 @@ test.describe('claim search rows at phone width', () => {
           route.fulfill({ json: RESULTS })
         );
 
-        await page.goto('/claim', { waitUntil: 'networkidle' });
+        await page.goto('/claim?claim=1', { waitUntil: 'networkidle' });
         await page
           .getByTestId('claim-artist-search')
           .pressSequentially('artist');

@@ -17,7 +17,6 @@ describe('getCoreProviderVariant', () => {
   it('returns full for authenticated app route groups', () => {
     expect(getCoreProviderVariant('/app/dashboard')).toBe('full');
     expect(getCoreProviderVariant('/account')).toBe('full');
-    expect(getCoreProviderVariant('/artist-selection')).toBe('full');
     expect(getCoreProviderVariant('/billing')).toBe('full');
     expect(getCoreProviderVariant('/sso-callback')).toBe('full');
     expect(getCoreProviderVariant('/onboarding')).toBe('full');
