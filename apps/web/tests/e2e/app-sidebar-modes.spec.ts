@@ -2,14 +2,10 @@ import { expect, test } from '@playwright/test';
 import { SIDEBAR_MODES } from '@/tests/helpers/sidebar-modes';
 import { setTestAuthBypassSession } from '../helpers/auth';
 
-test.use({
-  storageState: { cookies: [], origins: [] },
-  reducedMotion: 'reduce',
-});
-test.skip(
-  process.env.E2E_USE_TEST_AUTH_BYPASS !== '1',
-  'Requires the synthetic creator fixture'
-);
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
+test.use({ storageState: { cookies: [], origins: [] } });
 
 const destinations = [
   'app',
