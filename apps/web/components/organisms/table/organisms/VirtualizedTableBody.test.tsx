@@ -72,6 +72,23 @@ function Body({
 }
 
 describe('VirtualizedTableBody (colocated)', () => {
+  it('passes the menu row index without opening a panel', () => {
+    const onContextRowOpen = vi.fn();
+    const onRowClick = vi.fn();
+    render(
+      <Body
+        data={RELEASES}
+        onContextRowOpen={onContextRowOpen}
+        onRowClick={onRowClick}
+        getContextMenuItems={() => [
+          { id: 'view', label: 'View', onClick: vi.fn() },
+        ]}
+      />
+    );
+    fireEvent.contextMenu(screen.getByText(RELEASES[1].title));
+    expect(onContextRowOpen).toHaveBeenCalledWith(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
   it('selects a row on click and extends a range on shift-click', async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();

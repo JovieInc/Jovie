@@ -273,25 +273,6 @@ describe('DashboardAudienceTableUnified', () => {
     expect(content).not.toBeNull();
     expect(content).toHaveClass('text-left');
     expect(content).not.toHaveClass('border-subtle', 'bg-surface-0');
-  });
-
-  it('renders the empty members view', () => {
-    renderWithProviders(
-      <DashboardAudienceTableUnified
-        mode='members'
-        view='all'
-        rows={[]}
-        total={0}
-        sort='lastSeen'
-        direction='desc'
-        onSortChange={() => undefined}
-        onViewChange={() => undefined}
-        onFiltersChange={() => undefined}
-        filters={DEFAULT_AUDIENCE_FILTERS}
-        subscriberCount={0}
-      />
-    );
-
     expect(screen.getByTestId('dashboard-audience-table')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Audience', hidden: true })

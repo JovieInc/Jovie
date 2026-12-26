@@ -313,13 +313,8 @@ export const DashboardAudienceTableUnified = memo(
       toast.success('Contact exported as vCard');
     }, []);
 
-    const handleExportMember = React.useCallback(
-      (member: AudienceMember) => {
-        const callback = actionAdapter?.onExportMember ?? defaultExportMember;
-        callback(member);
-      },
-      [actionAdapter, defaultExportMember]
-    );
+    const handleExportMember =
+      actionAdapter?.onExportMember ?? defaultExportMember;
 
     const {
       mode: panelMode,
@@ -344,13 +339,8 @@ export const DashboardAudienceTableUnified = memo(
       [setSelectedMember, openPanel]
     );
 
-    const handleViewProfile = React.useCallback(
-      (member: AudienceMember) => {
-        const callback = actionAdapter?.onViewProfile ?? defaultViewProfile;
-        callback(member);
-      },
-      [actionAdapter, defaultViewProfile]
-    );
+    const handleViewProfile =
+      actionAdapter?.onViewProfile ?? defaultViewProfile;
 
     const defaultCopyContact = React.useCallback((member: AudienceMember) => {
       const contact = canShareContactOut(member)
@@ -370,14 +360,8 @@ export const DashboardAudienceTableUnified = memo(
       });
     }, []);
 
-    const handleCopyContact = React.useCallback(
-      (member: AudienceMember) => {
-        const callback =
-          actionAdapter?.onSendNotification ?? defaultCopyContact;
-        callback(member);
-      },
-      [actionAdapter, defaultCopyContact]
-    );
+    const handleCopyContact =
+      actionAdapter?.onSendNotification ?? defaultCopyContact;
 
     const [pendingRemoval, handleBlockMember] =
       React.useState<AudienceMember | null>(null);

@@ -378,7 +378,6 @@ export function AdminCreatorProfilesUnified({
     }
   }, [sidebarOpen, selectedId, profilesWithActions, setDraftContact]);
 
-  // Row selection state for TanStack Table
   const rowSelection = useMemo(() => {
     return Object.fromEntries(
       Array.from(selectedIds).map(id => [id, true as const])

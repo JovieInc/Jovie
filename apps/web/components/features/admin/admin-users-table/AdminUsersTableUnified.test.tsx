@@ -109,16 +109,19 @@ vi.mock('@/components/organisms/table', () => ({
   ),
   TableBulkActionsToolbar: () => null,
   UnifiedTable: ({
+    onToggleRowSelection,
     columns,
     rowMode,
   }: {
     columns: Array<{ id: string; meta?: { cellContentClassName?: string } }>;
     rowMode?: string;
+    onToggleRowSelection?: (row: typeof userRow) => void;
   }) => {
     capturedDesktopColumnIds = columns.map(column => column.id);
     return (
       <div
         data-testid='desktop-table'
+        data-selectable={Boolean(onToggleRowSelection)}
         data-row-mode={rowMode}
         data-multiline-columns={columns
           .filter(column =>
@@ -241,7 +244,10 @@ describe('AdminUsersTableUnified', () => {
         'data-row-mode',
         'compact'
       );
-      expect(screen.getByTestId('desktop-table')).toBeInTheDocument();
+      expect(screen.getByTestId('desktop-table')).toHaveAttribute(
+        'data-selectable',
+        'true'
+      );
       expect(screen.queryByRole('heading', { name: 'Users' })).toBeNull();
       expect(screen.getByText(/Showing 1–1 of 1 users/)).toBeInTheDocument();
       const exportButton = screen.getByRole('button', {

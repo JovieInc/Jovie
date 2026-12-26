@@ -204,35 +204,26 @@ vi.mock('@/lib/queries/useChatMutations', () => ({
   useAddMessagesMutation: () => ({ mutateAsync: vi.fn() }),
 }));
 
-function renderChatPage(conversationId?: string, isFirstSession?: boolean) {
-  return fastRender(
-    <DashboardDataProvider value={baseDashboardData}>
-      <ChatPageClient
-        conversationId={conversationId}
-        isFirstSession={isFirstSession}
-      />
-    </DashboardDataProvider>
-  );
-}
-
-function releaseConversation() {
-  return (
-    <DashboardDataProvider value={baseDashboardData}>
-      <ChatPageClient
-        conversationId='conv-123'
-        initialConversationTitle='Release Planning Conversation'
-      />
-    </DashboardDataProvider>
-  );
-}
-
-function chatWithData(data: DashboardData = baseDashboardData) {
+function chatWithData(
+  data: DashboardData = baseDashboardData,
+  props: React.ComponentProps<typeof ChatPageClient> = {}
+) {
   return (
     <DashboardDataProvider value={data}>
-      <ChatPageClient />
+      <ChatPageClient {...props} />
     </DashboardDataProvider>
   );
 }
+function renderChatPage(conversationId?: string, isFirstSession?: boolean) {
+  return fastRender(
+    chatWithData(baseDashboardData, { conversationId, isFirstSession })
+  );
+}
+const releaseConversation = () =>
+  chatWithData(baseDashboardData, {
+    conversationId: 'conv-123',
+    initialConversationTitle: 'Release Planning Conversation',
+  });
 
 function ProfileRail() {
   const { isOpen, open } = usePreviewPanelState();
@@ -273,12 +264,6 @@ describe('ChatPageClient', () => {
     mockJovieChatShouldThrow = false;
   });
 
-  it('renders JovieChat with profileId from selected profile', () => {
-    const { getByTestId } = renderChatPage();
-    const chat = getByTestId('jovie-chat');
-    expect(chat.getAttribute('data-profile-id')).toBe('profile-1');
-  });
-
   it('does not mark chat ready when the chat surface throws', () => {
     mockJovieChatShouldThrow = true;
 
@@ -291,10 +276,11 @@ describe('ChatPageClient', () => {
     expect(mockNavigationReady).not.toHaveBeenCalled();
   });
 
-  it('passes conversationId to JovieChat', () => {
+  it('passes the selected profile and conversation to JovieChat', () => {
     const { getByTestId } = renderChatPage('conv-123');
     const chat = getByTestId('jovie-chat');
     expect(chat.getAttribute('data-conversation-id')).toBe('conv-123');
+    expect(chat.getAttribute('data-profile-id')).toBe('profile-1');
   });
 
   it('uses history.replaceState for the first conversation on the chat root', () => {
@@ -488,7 +474,9 @@ describe('ChatPageClient', () => {
     async action => {
       mockDelete.mockRejectedValue(new Error('network'));
       renderChatPage('conv-123');
-      fastRender(mockSetHeaderActions.mock.calls.at(-1)?.[0]);
+      const actions = mockSetHeaderActions.mock.calls.at(-1)?.[0];
+      expect(React.isValidElement(actions)).toBe(true);
+      fastRender(actions);
       fireEvent.pointerDown(
         screen.getByRole('button', { name: 'Thread options' }),
         { button: 0, ctrlKey: false }
@@ -507,19 +495,6 @@ describe('ChatPageClient', () => {
       expect(mockRouter.push).not.toHaveBeenCalled();
     }
   );
-
-  it('registers header actions on mount', () => {
-    renderChatPage('conv-123');
-
-    const headerActions = mockSetHeaderActions.mock.calls.at(-1)?.[0];
-
-    expect(headerActions).not.toBeNull();
-    expect(headerActions).toEqual(
-      expect.objectContaining({
-        type: expect.anything(),
-      })
-    );
-  });
 
   it('leaves the new-chat header action slot clear for the shell-owned rail toggle', () => {
     renderChatPage();

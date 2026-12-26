@@ -23,8 +23,10 @@ describe('TableContextMenu (colocated)', () => {
   it('opens on right-click and runs the chosen action', async () => {
     const user = userEvent.setup();
     const onCopy = vi.fn();
+    const onOpen = vi.fn();
     renderRow(
       <TableContextMenu
+        onOpen={onOpen}
         items={[
           { id: 'copy', label: 'Copy Link', onClick: onCopy },
           { type: 'separator' },
@@ -42,6 +44,7 @@ describe('TableContextMenu (colocated)', () => {
     );
 
     openMenu();
+    expect(onOpen).toHaveBeenCalledOnce();
     const copy = await screen.findByRole('menuitem', { name: /Copy Link/ });
     expect(screen.getByRole('menuitem', { name: /Delete/ })).toHaveAttribute(
       'aria-disabled',

@@ -1,4 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -42,6 +48,37 @@ function table(data: CatalogRow[], emptyState?: ReactNode) {
 }
 
 describe('UnifiedTable states', () => {
+  it.each([true, false])(
+    'selects only an unselected context target (selected=%s)',
+    async selected => {
+      const onToggleRowSelection = vi.fn();
+      const onRowClick = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <UnifiedTable
+          data={RELEASES}
+          columns={columns}
+          getRowId={row => row.id}
+          enableVirtualization={false}
+          rowSelection={{ two: selected }}
+          onToggleRowSelection={onToggleRowSelection}
+          onRowClick={onRowClick}
+          getContextMenuItems={() => [
+            { id: 'view', label: 'View', onClick: vi.fn() },
+          ]}
+        />
+      );
+      const row = screen
+        .getByText(RELEASES[1].title)
+        .closest('tr') as HTMLElement;
+      fireEvent.contextMenu(row);
+      await screen.findByRole('menuitem');
+      expect(onToggleRowSelection).toHaveBeenCalledTimes(selected ? 0 : 1);
+      expect(onRowClick).not.toHaveBeenCalled();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(row).toHaveFocus());
+    }
+  );
   it('provides a named scroll stop only while the table overflows', () => {
     const table = (caption: string) => (
       <UnifiedTable

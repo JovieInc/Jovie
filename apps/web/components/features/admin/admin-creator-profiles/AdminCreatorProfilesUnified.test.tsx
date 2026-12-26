@@ -1,6 +1,6 @@
 import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { RightPanelProvider } from '@/contexts/RightPanelContext';
@@ -124,6 +124,9 @@ describe('creator people rows', () => {
       .getByText('Ari Lane')
       .closest('[data-table-person-cell]');
     expect(person).toHaveTextContent('Ari Lane@ari');
+    const row = screen.getByText('Ari Lane').closest('tr') as HTMLElement;
+    fireEvent.contextMenu(row);
+    expect(row).toHaveAttribute('aria-selected', 'true');
     expect(
       person?.querySelector('[data-slot="app-avatar-frame"]')
     ).toHaveAttribute('data-size', 'sm');

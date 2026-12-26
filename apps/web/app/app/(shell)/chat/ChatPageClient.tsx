@@ -35,7 +35,7 @@ import { ChatWorkspaceSurface } from '@/components/jovie/ChatWorkspaceSurface';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { ErrorBoundary } from '@/components/providers/ErrorBoundary';
-import { useChatDeletion } from '@/components/shell/useChatDeletion';
+import { useChatDeletion } from '@/components/shell/useChatThreadContextMenu';
 import { APP_ROUTES } from '@/constants/routes';
 import { useFounderDoor } from '@/contexts/FounderDoorContext';
 import { useSetHeaderActions } from '@/contexts/HeaderActionsContext';

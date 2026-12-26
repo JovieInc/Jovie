@@ -422,28 +422,7 @@ function HiddenHeaderSortStatus({
   );
 }
 
-/**
- * UnifiedTable - TanStack Table wrapper with virtualization and atomic design
- *
- * Features:
- * - TanStack Table integration for powerful table features
- * - TanStack Virtual for performance with large datasets
- * - Loading skeletons with no layout shift
- * - Row selection, sorting, filtering
- * - Perfect vertical alignment
- * - Linear.app-inspired design
- *
- * Example:
- * ```tsx
- * <UnifiedTable
- *   data={users}
- *   columns={columns}
- *   isLoading={isLoading}
- *   rowSelection={rowSelection}
- *   onRowSelectionChange={setRowSelection}
- * />
- * ```
- */
+/** Virtualized TanStack table with controlled selection, sorting and filtering. */
 function UnifiedTableContent<TData extends RowData>({
   data,
   columns,

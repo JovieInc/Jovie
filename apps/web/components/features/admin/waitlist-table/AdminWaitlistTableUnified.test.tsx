@@ -1,5 +1,5 @@
 import { TooltipProvider } from '@jovie/ui';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WaitlistEntryRow } from '@/lib/admin/types';
@@ -100,6 +100,13 @@ describe('AdminWaitlistTableUnified', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Select row 1' })).toBeNull();
     await expectNoA11yViolations(container);
+  });
+
+  it('selects a waitlist row without activating it on right-click', () => {
+    renderTable({ entries: [entry()], total: 1 });
+    const first = screen.getByRole('checkbox', { name: 'Select row 1' });
+    fireEvent.contextMenu(first.closest('tr') as HTMLElement);
+    expect(first).toBeChecked();
   });
 
   it('selects one row and then every row with its own selection state', async () => {

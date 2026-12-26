@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Copy, Trash2 } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
@@ -6,6 +6,24 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { TableActionMenu } from './TableActionMenu';
 
 describe('TableActionMenu', () => {
+  it('reports context menu opening and keyboard dismissal', async () => {
+    const onOpenChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <TableActionMenu
+        trigger='context'
+        onOpenChange={onOpenChange}
+        items={[{ id: 'copy', label: 'Copy', onClick: vi.fn() }]}
+      >
+        <button type='button'>Row</button>
+      </TableActionMenu>
+    );
+    fireEvent.contextMenu(screen.getByText('Row'));
+    await screen.findByRole('menuitem');
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
   it('opens from its trigger and runs the chosen action', async () => {
     const user = userEvent.setup();
     const onCopy = vi.fn();

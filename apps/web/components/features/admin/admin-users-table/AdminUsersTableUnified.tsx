@@ -228,7 +228,6 @@ export function AdminUsersTableUnified(props: Readonly<AdminUsersTableProps>) {
     clearSelection,
   } = useRowSelection(rowIds);
 
-  // TanStack Table row selection state
   const rowSelection = useMemo(() => {
     return Object.fromEntries(
       Array.from(selectedIds).map(id => [id, true as const])
