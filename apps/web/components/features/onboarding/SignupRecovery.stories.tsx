@@ -5,10 +5,12 @@ import { SignupRecovery } from './SignupRecovery';
 const meta = {
   title: 'Onboarding/SignupRecovery',
   component: SignupRecovery,
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole('button', { name: 'Try Again' })
+      canvas.getByRole('button', {
+        name: args.context === 'billing/success' ? 'Check Again' : 'Try Again',
+      })
     ).toBeEnabled();
     await expect(canvas.getByRole('link')).toBeVisible();
     await expect(canvas.getByTestId('onboarding-step-frame')).toBeVisible();

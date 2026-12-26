@@ -51,7 +51,7 @@ export function SignupRecovery({
         <OnboardingStepHeading title={title} detail={detail} />
         <div className='system-b-onboarding-live-actions'>
           <Button type='button' onClick={() => globalThis.location.reload()}>
-            Try Again
+            {context === 'billing/success' ? 'Check Again' : 'Try Again'}
           </Button>
           <Button asChild variant='ghost'>
             <a href={support ? APP_ROUTES.SUPPORT : APP_ROUTES.DASHBOARD}>
