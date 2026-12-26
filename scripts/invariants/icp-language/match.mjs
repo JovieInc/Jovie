@@ -144,7 +144,6 @@ const HOME_STORY = new Set([
   'Each person opens it in their own music app.',
   'Which music apps people picked',
   'Start with your artist name.',
-  'Artist Name',
   'Artist name',
   'Artist Search',
   'Find Artist',
