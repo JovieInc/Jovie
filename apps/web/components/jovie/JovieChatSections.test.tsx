@@ -370,6 +370,9 @@ describe('ChatComposerSurface page composer anchor', () => {
     const anchor = document.querySelector('[data-o-anchor="composer"]');
     expect(anchor).not.toBeNull();
     expect(anchor?.closest('form')).toBe(input.closest('form'));
+    expect(anchor?.closest('button')).toHaveAccessibleName(
+      'Add files and more'
+    );
   });
 });
 

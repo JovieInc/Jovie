@@ -211,6 +211,7 @@ describe('chat attachment ownership', () => {
           },
         });
       });
+      expect(h.inputProps?.onFileAttach).toBeTypeOf('function');
       expect(h.inputProps?.pendingFiles).toHaveLength(1);
       expect(h.inputProps?.pendingFiles?.[0].status).toBe('ready');
       const input = screen.getByRole('textbox', { name: 'Draft' });

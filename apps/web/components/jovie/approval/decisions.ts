@@ -86,10 +86,13 @@ export async function decide(
       return post(`/api/dsp/matches/${id}/${yes ? 'confirm' : 'reject'}`, {
         profileId: item.profileId,
       });
-    default:
-      return post(
-        `/api/suggestions/${item.kind === 'social_link' ? 'social-links' : 'playlist-fallback'}/${id}/${decision}`,
-        { profileId: item.profileId }
-      );
+    case 'social_link':
+      return post(`/api/suggestions/social-links/${id}/${decision}`, {
+        profileId: item.profileId,
+      });
+    case 'playlist_fallback':
+      return post(`/api/suggestions/playlist-fallback/${id}/${decision}`, {
+        profileId: item.profileId,
+      });
   }
 }
