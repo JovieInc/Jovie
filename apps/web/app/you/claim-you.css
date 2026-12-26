@@ -30,29 +30,18 @@
   isolation: isolate;
   padding-inline: 20px;
 }
-.claim-you-copy {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  justify-items: center;
+.claim-you-page .story-words {
+  padding-inline: 0;
 }
-.claim-you-copy :is(h1, h2) {
-  margin: 0;
-  font: 500 44px / 1.08 var(--font-display);
+.claim-you-page .story-words :is(h1, h2) {
+  font-family: var(--font-display);
   letter-spacing: -0.026em;
-  text-wrap: balance;
 }
-.claim-you-copy h1 {
-  font-size: 60px;
-}
-.claim-you-copy p {
-  font-size: 18px;
-  line-height: 1.35;
-  margin: 10px 0 0;
-  text-wrap: balance;
+.claim-you-page .story-words p {
   color: rgb(255 255 255 / 75%);
 }
-.claim-you-copy small {
+.claim-you-hero small {
+  display: block;
   font-size: 13px;
   color: rgb(255 255 255 / 70%);
 }
@@ -79,23 +68,11 @@
   inset: -24px;
 }
 .claim-you-phone {
-  position: relative;
-  overflow: hidden;
-  margin-inline: auto;
-  background: var(--canvas);
-  border-radius: var(--radius-4xl, 36px);
   box-shadow: 0 18px 70px rgb(0 0 0 / 55%);
 }
 .claim-you-phone img {
   width: 100%;
   height: auto;
-}
-.claim-you-phone::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 1px solid rgb(255 255 255 / 14%);
 }
 .claim-you-hero .claim-you-phone {
   margin-top: 66px;
@@ -106,13 +83,14 @@
 .claim-you-search {
   position: relative;
   width: min(100%, 440px);
-  margin-top: 24px;
+  margin: 24px auto 0;
 }
 .claim-you-search-control {
   position: relative;
 }
 .claim-you-search-control input {
   width: 100%;
+  margin: 0;
   height: 54px;
   padding-inline: 48px 18px;
   border: 1px solid rgb(255 255 255 / 19%);
@@ -201,8 +179,8 @@
   width: min(100%, 308px);
   aspect-ratio: 390 / 844;
 }
-.claim-you-close {
-  padding-top: 90px;
+.claim-you-page .claim-you-close {
+  padding-block: 90px 0;
   min-height: 730px;
 }
 .claim-you-close::before {
@@ -212,7 +190,7 @@
   filter: blur(16px);
   inset: -20px;
 }
-.claim-you-close h2 {
+.claim-you-page .claim-you-close .story-words h2 {
   font-size: 52px;
 }
 .claim-you-legal {
@@ -237,14 +215,14 @@
     padding-top: 94px;
     min-height: 865px;
   }
-  .claim-you-copy h1 {
+  .claim-you-page .story-words h1 {
     font-size: clamp(30px, 9.75vw, 38px);
   }
-  .claim-you-copy h2 {
+  .claim-you-page .story-words h2 {
     font-size: 30px;
     max-width: 270px;
   }
-  .claim-you-copy p {
+  .claim-you-page .story-words p {
     font-size: 16px;
     max-width: 274px;
   }
@@ -259,11 +237,11 @@
     padding-top: 68px;
     min-height: 800px;
   }
-  .claim-you-release h2 {
+  .claim-you-release .story-words h2 {
     max-width: 256px;
     text-wrap: wrap;
   }
-  .claim-you-release p {
+  .claim-you-release .story-words p {
     max-width: 290px;
   }
   .claim-you-wheel {
@@ -285,7 +263,7 @@
     padding-top: 57px;
     min-height: 730px;
   }
-  .claim-you-signup p {
+  .claim-you-signup .story-words p {
     max-width: 215px;
   }
   .claim-you-audience {
@@ -300,11 +278,11 @@
     position: absolute;
     bottom: 0;
   }
-  .claim-you-close {
+  .claim-you-page .claim-you-close {
     min-height: 595px;
     padding-top: 54px;
   }
-  .claim-you-close h2 {
+  .claim-you-page .claim-you-close .story-words h2 {
     font-size: 36px;
     max-width: 320px;
     text-wrap: balance;
@@ -317,7 +295,7 @@
       center,
       center 54%;
   }
-  .claim-you-close p {
+  .claim-you-page .claim-you-close .story-words p {
     max-width: 350px;
     font-size: 15px;
   }
@@ -347,10 +325,29 @@
   }
 }
 @media (min-width: 380px) and (max-width: 767px) {
-  .claim-you-copy :is(h2, p) {
+  .claim-you-page .story-words :is(h2, p) {
     white-space: pre-line;
   }
 }
 .claim-you-hero .claim-you-phone img {
   mask-image: linear-gradient(black 57%, transparent 73%);
+}
+
+/* The final search sits near the bottom edge, especially with a keyboard open. */
+.claim-you-close .claim-you-search-results {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.claim-you-search-results .claim-you-search-row {
+  display: flex;
+  width: 100%;
+}
+.claim-you-search-control:focus-within {
+  border-radius: 999px;
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.claim-you-search-control input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }

@@ -9,21 +9,21 @@ if (free.priceUsd !== 0) {
 
 export const CLAIM_YOU_COPY = {
   hero: {
-    heading: 'Claim your profile.',
-    body: 'Find your artist on Spotify,\nand your releases come with you.',
+    title: 'Claim your profile.',
+    support: 'Find your artist on Spotify,\nand your releases come with you.',
     note: `${free.displayName}. No card.`,
   },
   release: {
-    heading: 'Every release gets\nits own link.',
-    body: 'Send it to anyone.\nIt opens in the music app they pick.',
+    title: 'Every release gets\nits own link.',
+    support: 'Send it to anyone.\nIt opens in the music app they pick.',
   },
   signup: {
-    heading: 'Keep the people\nwho visit.',
-    body: 'They leave an email\nand join your audience.',
+    title: 'Keep the people\nwho visit.',
+    support: 'They leave an email\nand join your audience.',
   },
   close: {
-    heading: "It's free,\nand it stays free.",
-    body: `Pro is ${pro.priceLabel} a month if you want more.\nYour first two weeks include it, with no card.`,
+    title: "It's free,\nand it stays free.",
+    support: `Pro is ${pro.priceLabel} a month if you want more.\nYour first two weeks include it, with no card.`,
   },
   login: 'Log in',
   privacy: 'Privacy',
