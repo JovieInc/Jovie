@@ -503,7 +503,7 @@ export function ProfileUnifiedDrawer({
 
           {renderedView === 'releases' && canOpenReleasesDrawer && (
             <ReleasesView
-              releases={visibleReleases}
+              releases={releases}
               artistId={artist.id}
               artistHandle={artist.handle}
               artistName={artist.name}

@@ -55,9 +55,12 @@ import { expectPendingDashboard } from './helpers/golden-path-pending-dashboard'
 import {
   assertPreviewCertificationReady,
   cleanupPreviewGoldenPathInvitations,
+  editSavedAddress,
   freshGoldenPathEmail,
   isPreviewCertification,
   issuePreviewGoldenPathInvitation,
+  observeSetupCompletion,
+  observeSetupStarts,
   type PreviewGoldenPathInvitation,
   prepareGoldenPathEmailOtp,
   preparePreviewLanding,
@@ -435,6 +438,7 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
     email,
     entryPath: `/start?handle=entry-${lockedHandle}`,
     recovery: {
+      lockedHandle,
       initialEmail: email.replace('gp-', 'gp-abandoned-'),
       resendCode: true,
     },
@@ -446,12 +450,10 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
   });
 
   try {
-    // The server-restored card shows the locked handle even with a stale entry URL.
-    await expect(
-      page.getByRole('heading', {
-        name: new RegExp(`^(Claim|Reserve) @${lockedHandle}$`),
-      })
-    ).toBeVisible();
+    await expect(page.getByTestId('onboarding-step-headline')).toHaveText(
+      'Check your email'
+    );
+    const verifyFunnel = await observeSetupCompletion(sql);
 
     // The claim hands off to checkout; a handle-free /start is not observable.
     const claimResponsePromise = page.waitForResponse(
@@ -464,6 +466,7 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
     const { betterAuthUserId } = await preparedAuth.submit();
     const claimResponse = await claimResponsePromise;
     expect(claimResponse.status()).toBe(200);
+    await verifyFunnel();
     await expect(page).toHaveURL(
       url => url.pathname === APP_ROUTES.ONBOARDING_CHECKOUT,
       { timeout: 30_000 }
@@ -589,7 +592,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
 
   const addressStep = page.getByTestId('onboarding-address-step');
   await expect(addressStep).toBeVisible({ timeout: 60_000 });
-  await addressStep.getByLabel('Your Address').fill(handle);
+  await editSavedAddress(page, handle);
   await expect(addressStep.getByText('It’s yours if you want it')).toBeVisible({
     timeout: 30_000,
   });
@@ -608,16 +611,11 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   // Keep → auth (#26243 / JOV-14011): after accepting the match handle the
   // scripted engine hands off to auth/waitlist/checkout — it must not open
   // the social-link enrichment card again.
-  expect(confirmedHandleResponse.headers()['x-onboarding-fallback']).toMatch(
-    /^(instant_access|golden_path_admitted|waitlist):/
-  );
+  const fallback = confirmedHandleResponse.headers()['x-onboarding-fallback'];
+  expect(fallback).toMatch(/^(instant_access|golden_path_admitted|waitlist):/);
   await expect(page.getByTestId('onboarding-social-link')).toHaveCount(0);
   await expect(
-    page
-      .locator('[data-auth-shell-compact="true"]')
-      .or(page.getByTestId('chat-propose-checkout-card'))
-      .or(page.getByText(/You're in\.|Save your spot\./))
-      .first()
+    page.locator('[data-onboarding-save] [data-auth-shell-compact="true"]')
   ).toBeVisible({ timeout: 60_000 });
 
   const confirmedRequestBody = confirmedHandleResponse
@@ -694,9 +692,12 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
       timeout: 30_000,
     })
     .toBe(handle);
-  await expect(input).toHaveAttribute('placeholder', 'Reply to Jovie…');
+  await expect(page.getByTestId('onboarding-step-headline')).toHaveText(
+    'Save your page'
+  );
+  await expect(input).toHaveCount(0);
 
-  return { conversationId, previewText };
+  return { conversationId, previewText, fallback };
 }
 
 async function createFreshUser(page: Page, lockedHandle: string) {
@@ -843,7 +844,8 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // STEP 2: Start the canonical anonymous chat journey
     const randomSuffix = Math.random().toString(36).slice(2, 8);
     const uniqueHandle = `t${Date.now().toString(36)}${randomSuffix}`;
-    const { conversationId, previewText } =
+    const verifyStarts = observeSetupStarts(page);
+    const { conversationId, previewText, fallback } =
       await driveAnonymousOnboardingJourney(page, uniqueHandle);
     const onboardingCookies = (await page.context().cookies()).filter(
       cookie => cookie.name === 'jovie_onboarding_session'
@@ -888,6 +890,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       uniqueHandle
     );
 
+    await verifyStarts(fallback);
     expect(claimPayload).toMatchObject({
       claimed: 1,
       conversationId,

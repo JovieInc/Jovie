@@ -72,6 +72,7 @@ export function AuthProviderButtonSlot({
             height={16}
             alt=''
             aria-hidden='true'
+            loading='eager'
             unoptimized
           />
         )}
