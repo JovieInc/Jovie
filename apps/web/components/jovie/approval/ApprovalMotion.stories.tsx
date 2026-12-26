@@ -18,3 +18,6 @@ export const RtlOverflow: StoryObj<typeof ApprovalMotion> = {
   ...LongContent,
   decorators: [rtl],
 };
+export const Empty: StoryObj<typeof ApprovalMotion> = {
+  args: { active: false, composer: 'Ask Jovie anything' },
+};
