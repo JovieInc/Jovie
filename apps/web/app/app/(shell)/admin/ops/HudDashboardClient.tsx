@@ -7,11 +7,6 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from '@jovie/ui';
 import {
   Copy,
@@ -25,6 +20,7 @@ import {
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { FixedChoiceField } from '@/app/app/(shell)/FixedChoiceField';
 import { HudCashMrrBand } from '@/components/features/admin/hud/HudCashMrrBand';
 import { HudExceptionsStrip } from '@/components/features/admin/hud/HudExceptionsStrip';
 import { HudNoiseDisclosure } from '@/components/features/admin/hud/HudNoiseDisclosure';
@@ -590,37 +586,25 @@ function HermesDispatchControls({
           placeholder={DISPATCH_SOURCE_PLACEHOLDER}
           className='min-h-10 rounded-lg border border-subtle bg-surface-0 px-3 text-app text-primary-token outline-none'
         />
-        <Select
+        <FixedChoiceField
+          label='Runtime'
           value={runtime}
-          onValueChange={value => setRuntime(value as HermesCliRuntime)}
-        >
-          <SelectTrigger aria-label='Runtime'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {aiOps.dispatch.runtimes.map(option => (
-              <SelectItem key={option} value={option}>
-                {option}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
+          options={aiOps.dispatch.runtimes}
+          onValueChange={setRuntime}
+        />
+        <FixedChoiceField
+          label='Kind'
           value={kind}
-          onValueChange={value => setKind(value as HermesDispatchKind)}
-        >
-          <SelectTrigger aria-label='Kind'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='investigation'>investigation</SelectItem>
-            <SelectItem value='bug_patch'>bug_patch</SelectItem>
-            <SelectItem value='code_review'>code_review</SelectItem>
-            <SelectItem value='qa'>qa</SelectItem>
-            <SelectItem value='triage'>triage</SelectItem>
-            <SelectItem value='support_draft'>support_draft</SelectItem>
-          </SelectContent>
-        </Select>
+          options={[
+            'investigation',
+            'bug_patch',
+            'code_review',
+            'qa',
+            'triage',
+            'support_draft',
+          ]}
+          onValueChange={setKind}
+        />
       </div>
       <div className='flex flex-wrap gap-2'>
         <Button

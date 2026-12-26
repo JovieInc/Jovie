@@ -1,17 +1,6 @@
 'use client';
 
-import {
-  Badge,
-  Button,
-  ConfirmDialog,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Switch,
-} from '@jovie/ui';
+import { Badge, Button, ConfirmDialog, Input, Switch } from '@jovie/ui';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -21,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
+import { FixedChoiceField } from '@/app/app/(shell)/FixedChoiceField';
 import { SpotifyAccountIdentity } from '@/components/features/admin/SpotifyAccountIdentity';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { APP_ROUTES } from '@/constants/routes';
@@ -463,25 +453,13 @@ function EngineTabContent({
               onChange={event => setIntervalValue(event.target.value)}
               className='h-8 w-20'
             />
-            <Select
+            <FixedChoiceField
+              id='playlist-generation-interval-unit'
+              label='Playlist Generation Interval Unit'
               value={intervalUnit}
-              onValueChange={value => setIntervalUnit(value as IntervalUnit)}
-            >
-              <SelectTrigger
-                id='playlist-generation-interval-unit'
-                aria-label='Playlist Generation Interval Unit'
-                className='w-auto'
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {INTERVAL_UNITS.map(unit => (
-                  <SelectItem key={unit} value={unit}>
-                    {unit}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              options={INTERVAL_UNITS}
+              onValueChange={setIntervalUnit}
+            />
           </div>
         </div>
 
