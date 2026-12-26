@@ -31,8 +31,19 @@ vi.mock(
   })
 );
 vi.mock('@/components/features/admin/layout/AdminPage', () => ({
-  AdminPage: ({ children }: { readonly children: ReactNode }) => (
-    <main>{children}</main>
+  AdminPage: ({
+    actions,
+    children,
+    layout,
+  }: {
+    readonly actions?: ReactNode;
+    readonly children: ReactNode;
+    readonly layout?: string;
+  }) => (
+    <main data-layout={layout}>
+      {actions}
+      {children}
+    </main>
   ),
 }));
 
@@ -49,9 +60,10 @@ describe('guarded Ovie Operator Inbox destination', () => {
   it('links to the design review inbox without changing the Summer queue', async () => {
     const { default: InboxPage } = await import('./page');
     render(await InboxPage({ searchParams: Promise.resolve({}) }));
-    expect(
-      screen.getByRole('link', { name: 'Design Review Inbox' })
-    ).toHaveAttribute('href', '/app/ov/design-review');
+    expect(screen.getByRole('link', { name: 'Design Review' })).toHaveAttribute(
+      'href',
+      '/app/ov/design-review'
+    );
   });
 
   it('renders the pilot workbench when pilot=1', async () => {
@@ -81,6 +93,11 @@ describe('guarded Ovie Operator Inbox destination', () => {
     const { default: InboxPage } = await import('./page');
     render(await InboxPage({ searchParams: Promise.resolve({}) }));
     expect(requireCurrentAdminPageAccess).toHaveBeenCalledOnce();
+    // List and document scroll on their own, so the page takes the viewport.
+    expect(screen.getByRole('main')).toHaveAttribute(
+      'data-layout',
+      'workspace'
+    );
     expect(screen.getByTestId('existing-unified-inbox')).toHaveAttribute(
       'data-show-heading',
       'false'

@@ -92,6 +92,13 @@ describe('OvieInbox markdown images (JOV-16947)', () => {
     expect(container.querySelector('img')).toBeNull();
     render(<OvieInboxBody body='Plain **markdown** body.' />);
   });
+  it('fills the reading column in a document and stays short in a card', () => {
+    const body = '![proof](/api/admin/hud/linear-upload/asset/proof.png)';
+    const reader = render(<OvieInboxBody body={body} variant='document' />);
+    expect(reader.container.querySelector('button')).toHaveClass('w-full');
+    const card = render(<OvieInboxBody body={body} />);
+    expect(card.container.querySelector('button')).not.toHaveClass('w-full');
+  });
   it('renders linear portfolio bodies through the markdown detail pane', async () => {
     const linearPortfolio: OvieInboxCase = {
       ...penDraftCase(),
