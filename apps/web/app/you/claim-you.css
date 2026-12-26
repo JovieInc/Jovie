@@ -54,8 +54,13 @@
   position: absolute;
   z-index: -1;
   mask-image:
-    linear-gradient(transparent -20%, var(--color-accent-blue) 63%),
+    linear-gradient(transparent, var(--color-accent-blue) 69%),
     linear-gradient(var(--color-accent-blue) 63%, transparent 95%);
+  mask-size:
+    100% 120%,
+    100% 100%;
+  mask-position: bottom;
+  mask-repeat: no-repeat;
   mask-composite: intersect;
   opacity: 0.49;
   background:
@@ -190,6 +195,7 @@
   mask-image:
     linear-gradient(transparent, var(--color-accent-blue) 65%),
     linear-gradient(var(--color-accent-blue) 65%, transparent 165%);
+  mask-size: 100% 100%;
   opacity: 0.34;
   background: url("/img/claim-page/sea.webp") center 44% / 100% 172% no-repeat;
   filter: blur(16px);
