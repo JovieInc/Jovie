@@ -1,4 +1,5 @@
 import { sql as drizzleSql, inArray, type SQL } from 'drizzle-orm';
+import { chatConversations } from '@/lib/db/schema/chat';
 import { tasks } from '@/lib/db/schema/tasks';
 import { DEFAULT_RELEASE_TASK_TEMPLATE } from './default-template';
 
@@ -56,5 +57,10 @@ export function untouchedLaunchTaskOfReleasedMusic(): SQL {
 
 /** Every task list and count reads through this filter. */
 export function visibleTaskCondition(): SQL {
-  return drizzleSql`NOT ${untouchedLaunchTaskOfReleasedMusic()}`;
+  // Older welcome chats also left searchable work records for interviews.
+  return drizzleSql`NOT ${untouchedLaunchTaskOfReleasedMusic()} AND NOT EXISTS (
+    SELECT 1 FROM ${chatConversations}
+    WHERE ${chatConversations.id} = ${tasks.conversationId}
+      AND ${chatConversations.sessionId} IS NOT NULL
+  )`;
 }
