@@ -193,7 +193,7 @@ export const CONNECTOR_REGISTRY = validateConnectorRegistry({
     transport: 'oauth',
     label: 'YouTube',
     description:
-      'Import videos into Work and update thumbnails after you approve them. Reply to comments on YouTube.',
+      'Import videos into Work and change thumbnails after you approve them. Reply to comments on YouTube.',
     iconKey: 'youtube',
     oauthBundle: 'youtube',
     artistProfile: DSP_PROFILE_CATALOG.youtube.artistProfile,

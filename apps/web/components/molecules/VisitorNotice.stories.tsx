@@ -27,7 +27,8 @@ export const Private: Story = {
       handle: 'paper-satellites',
       published: false,
     });
-    return blocker ? <VisitorNotice blocker={blocker} /> : null;
+    if (!blocker) throw new Error('Expected a private profile');
+    return <VisitorNotice blocker={blocker} />;
   },
 };
 
