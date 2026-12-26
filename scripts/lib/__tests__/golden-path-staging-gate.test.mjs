@@ -4,6 +4,11 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  resolveCurrentProPriceId,
+  SUPERSEDED_PRO_PRICE_IDS,
+} from '../../../apps/web/lib/stripe/price-id-mapping.ts';
+import { readOffer } from '../../stripe-test-offer-price.mjs';
+import {
   auditComment,
   buildBypassAudit,
   decideGate,
@@ -263,6 +268,19 @@ describe('fetchLinearIssue', () => {
 const root = resolve(import.meta.dirname, '../../..');
 const sha = 'b'.repeat(40);
 const deploymentId = 'dpl_fixture';
+const retiredPrices = Object.keys(SUPERSEDED_PRO_PRICE_IDS);
+const [retired] = retiredPrices;
+const current = resolveCurrentProPriceId(retired);
+const otherAccount = retiredPrices
+  .map(resolveCurrentProPriceId)
+  .find(id => id !== current);
+const pro = {
+  priceId: current,
+  amount: readOffer().amount,
+  currency: 'usd',
+  interval: 'month',
+  plan: 'pro',
+};
 
 describe('Golden Path final staging identity', () => {
   it.each([
@@ -275,6 +293,51 @@ describe('Golden Path final staging identity', () => {
     ['production', 'failed'],
     ['moved', 'superseded'],
   ])('records %s as %s', (scenario, state) => {
+    const { run, reads, receipt } = runSurface(scenario, 'price_fixture', [
+      { ...pro, priceId: 'price_fixture' },
+    ]);
+    expect(reads).toBe('xxx');
+    expect(receipt).toMatchObject({ state, steps: ['surface'] });
+    expect(run.status).toBe(state === 'failed' ? 1 : 0);
+  });
+
+  it('accepts only the current offer for each retired or current configuration', () => {
+    expect(otherAccount).toBeTruthy();
+    for (const configured of [...retiredPrices, current]) {
+      const { run, receipt } = runSurface('exact', configured, [
+        { ...pro, priceId: resolveCurrentProPriceId(configured) },
+        { ...pro, priceId: 'price_max', plan: 'max' },
+      ]);
+      expect(receipt).toMatchObject({ state: 'passed', steps: ['surface'] });
+      expect(run.status).toBe(0);
+    }
+  });
+
+  it.each([
+    ['retired price', [{ ...pro, priceId: retired }]],
+    ['other account', [{ ...pro, priceId: otherAccount }]],
+    ['wrong amount', [{ ...pro, amount: pro.amount - 1 }]],
+    ['wrong currency', [{ ...pro, currency: 'eur' }]],
+    ['wrong interval', [{ ...pro, interval: 'year' }]],
+    ['wrong plan', [{ ...pro, plan: 'max' }]],
+    ['missing offer', []],
+    ['duplicate', [pro, pro]],
+    ['ambiguous offer', [pro, { ...pro, priceId: otherAccount }]],
+    ['conflicting amount', [pro, { ...pro, amount: pro.amount - 1 }]],
+    ['live mode', [pro], 'pk_live_fixture'],
+    ['mixed mode', [pro], 'pk_test_fixture pk_live_fixture'],
+  ])('refuses %s before checkout', (_label, options, mode) => {
+    const { run, receipt } = runSurface('exact', retired, options, mode);
+    expect(receipt).toMatchObject({
+      state: 'failed',
+      failingStep: 'surface',
+      steps: [],
+    });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('refusing paid walk');
+  });
+
+  function runSurface(scenario, configured, options, mode = 'pk_test_fixture') {
     const dir = mkdtempSync(resolve(tmpdir(), 'walk-identity-'));
     try {
       const file = resolve(dir, 'result.json');
@@ -289,8 +352,8 @@ describe('Golden Path final staging identity', () => {
           if (new URL(url).origin !== 'https://staging.jov.ie' || new Headers(options.headers).has('x-vercel-protection-bypass')) throw Error('unexpected request');
           switch (new URL(url).pathname) {
             case '/': return new Response('/_next/static/test.js');
-            case '/_next/static/test.js': return new Response('pk_test_fixture');
-            case '/api/stripe/pricing-options': return Response.json({ pricingOptions: [{priceId: 'price_fixture'}] });
+            case '/_next/static/test.js': return new Response(process.env.MODE);
+            case '/api/stripe/pricing-options': return Response.json({ pricingOptions: JSON.parse(process.env.OFFERS) });
             case '/api/health/build-info': break;
             default: throw Error('unexpected path');
           }
@@ -326,7 +389,9 @@ describe('Golden Path final staging identity', () => {
             WALK_RESULT_FILE: file,
             WALK_EXPECTED_SHA: sha,
             PROD_CERT_DEPLOYMENT_ID: deploymentId,
-            STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: 'price_fixture',
+            STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: configured,
+            OFFERS: JSON.stringify(options),
+            MODE: mode,
             PLAYWRIGHT_VERCEL_BYPASS_SECRET: 'fixture-only',
             SCENARIO: scenario,
           },
@@ -334,11 +399,13 @@ describe('Golden Path final staging identity', () => {
       );
       const receipt = readFileSync(file, 'utf8');
       expect(run.stdout + run.stderr + receipt).not.toContain('fixture-only');
-      expect(readFileSync(resolve(dir, 'reads'), 'utf8')).toBe('xxx');
-      expect(JSON.parse(receipt)).toMatchObject({ state, steps: ['surface'] });
-      expect(run.status).toBe(state === 'failed' ? 1 : 0);
+      return {
+        run,
+        reads: readFileSync(resolve(dir, 'reads'), 'utf8'),
+        receipt: JSON.parse(receipt),
+      };
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }
 });

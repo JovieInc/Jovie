@@ -145,9 +145,13 @@ alias_moved_on() {
 # --- surface ---------------------------------------------------------------
 if wants surface; then
   probed_sha="$(
-    CANARY_BASE_URL="$CANARY_BASE_URL" CANARY_TEST_PRICE="$CANARY_TEST_PRICE" node - <<'NODE'
+    cd "$REPO_ROOT" || exit 1
+    CANARY_BASE_URL="$CANARY_BASE_URL" CANARY_TEST_PRICE="$CANARY_TEST_PRICE" node --input-type=module - <<'NODE'
+import { resolveCurrentProPriceId } from './apps/web/lib/stripe/price-id-mapping.ts';
+import { readOffer } from './scripts/stripe-test-offer-price.mjs';
+
 const host = process.env.CANARY_BASE_URL.replace(/\/$/, '');
-const price = process.env.CANARY_TEST_PRICE;
+const price = resolveCurrentProPriceId(process.env.CANARY_TEST_PRICE);
 if (!price) throw new Error('Stripe test price is missing from Preview – jovie configuration.');
 const get = async (path) => {
   const identity = path === '/api/health/build-info';
@@ -186,10 +190,16 @@ if (!mode.has('pk_test') || mode.has('pk_live')) {
   process.exit(1);
 }
 const options = await (await get('/api/stripe/pricing-options')).json();
-const ids = (options.pricingOptions || []).map((o) => o.priceId);
-if (!ids.includes(price)) {
+const { amount } = readOffer();
+const candidates = Array.isArray(options?.pricingOptions)
+  ? options.pricingOptions.filter(option => option?.priceId === price ||
+      (option?.plan === 'pro' && option.interval === 'month'))
+  : [];
+const [offer] = candidates;
+if (candidates.length !== 1 || offer.priceId !== price || offer.plan !== 'pro' ||
+    offer.amount !== amount || offer.currency !== 'usd' || offer.interval !== 'month') {
   console.error(
-    `::error::Canary TEST surface pricing-options missing configured Stripe TEST price; refusing paid walk.`
+    '::error::Canary TEST surface needs exactly one matching monthly Pro TEST price; refusing paid walk.'
   );
   process.exit(1);
 }
@@ -204,7 +214,7 @@ if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha)) {
   process.exit(1);
 }
 console.error(
-  `canary_test_surface_ok origin=${host} sha=${sha} env=${bi.environment} price=${price}`
+  `canary_test_surface_ok origin=${host} sha=${sha} env=${bi.environment}`
 );
 process.stdout.write(sha);
 NODE
