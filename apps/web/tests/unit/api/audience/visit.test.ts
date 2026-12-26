@@ -62,12 +62,6 @@ vi.mock('@/lib/db', () => ({
   invalidateColumnExistenceCache: mockInvalidateColumnExistenceCache,
 }));
 
-vi.mock('@/lib/db/schema', () => ({
-  audienceMembers: {},
-  audienceReferrers: {},
-  creatorProfiles: {},
-}));
-
 vi.mock('@/lib/ingestion/session', () => ({
   withSystemIngestionSession: mockWithSystemIngestionSession,
 }));
