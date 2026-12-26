@@ -1,0 +1,57 @@
+.frame {
+  position: relative;
+}
+.track {
+  position: relative;
+}
+.hint,
+.undo {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  background: #1a1b1e;
+  color: white;
+  padding-inline: 1.125rem;
+  font-size: 0.875rem;
+}
+.hint {
+  opacity: 0.7;
+}
+.hint[data-ready="true"] {
+  opacity: 1;
+}
+.hint[data-left="true"] {
+  justify-content: flex-end;
+}
+.undo {
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-right: 0.5rem;
+  border: 1px solid rgb(255 255 255 / 7%);
+}
+.undo span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.undo button {
+  flex: none;
+  background: white;
+  color: #1a1b1e;
+  height: 2.5rem;
+  border-radius: 999px;
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .frame {
+    touch-action: pan-y pinch-zoom;
+  }
+  .frame:has(.hint) {
+    overflow: hidden;
+    border-radius: 999px;
+  }
+  .track[data-dragging="false"] {
+    transition: transform var(--duration-slow) var(--ease-spring);
+  }
+}
