@@ -6,14 +6,14 @@ test.use({ colorScheme: 'dark' });
 
 for (const width of [1470, 1440, 1024, 390]) {
   for (const story of ['whats-new', 'long-content-whats-new']) {
-    test(`What's New keeps its artwork and action at ${width}px (${story})`, async ({
+    test(`What’s new keeps its artwork and action at ${width}px (${story})`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(
         `/iframe.html?id=shell-sidebardockcards--${story}&viewMode=story`
       );
-      const card = page.getByRole('region', { name: "What's New" });
+      const card = page.getByRole('region', { name: 'What’s new' });
       await expect(card).toBeVisible();
       await expect(card.getByRole('link')).toHaveAttribute(
         'href',

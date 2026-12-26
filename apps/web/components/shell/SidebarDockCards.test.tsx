@@ -70,7 +70,7 @@ describe('SidebarDock cards on the sidebar surface', () => {
       'px-3',
       'pb-(--space-2-5)'
     );
-    const card = await screen.findByRole('region', { name: "What's New" });
+    const card = await screen.findByRole('region', { name: 'What’s new' });
     expect(card.tagName).toBe('SECTION');
     expect(card).toHaveAttribute('data-dock-card', 'whats-new');
     expect(card.querySelector('img')).toHaveAttribute(
@@ -93,7 +93,7 @@ describe('SidebarDock cards on the sidebar surface', () => {
     fireEvent.click(
       within(card).getByRole('button', { name: "Dismiss what's new" })
     );
-    expect(screen.queryByRole('region', { name: "What's New" })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'What’s new' })).toBeNull();
     expect(localStorage.getItem(sidebarDockSeenKey('one'))).toBe(release.id);
   });
 
@@ -109,7 +109,7 @@ describe('SidebarDock cards on the sidebar surface', () => {
         onDismiss={vi.fn()}
       />
     );
-    const card = await screen.findByRole('region', { name: "What's New" });
+    const card = await screen.findByRole('region', { name: 'What’s new' });
     expect(within(card).getByRole('heading')).toHaveTextContent(title);
     expect(within(card).getByText('October 15, 2026')).toBeVisible();
     const image = card.querySelector('img');

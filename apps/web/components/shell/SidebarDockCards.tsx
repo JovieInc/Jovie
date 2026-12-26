@@ -4,7 +4,7 @@ import { Button, IconButton } from '@jovie/ui';
 import { X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { CHANGELOG_FALLBACK } from '@/lib/customer-changelog-hero';
 
@@ -54,12 +54,13 @@ export function DockWhatsNewCard({
   onOpen,
   onDismiss,
 }: DockWhatsNewCardProps) {
+  const labelId = useId();
   const [failed, setFailed] = useState<string>();
   const src = picture && picture !== failed ? picture : CHANGELOG_FALLBACK;
   return (
     <section
       data-dock-card='whats-new'
-      aria-label="What's New"
+      aria-labelledby={labelId}
       className='relative isolate flex min-h-40 min-w-0 flex-col items-start justify-between gap-1 overflow-hidden rounded-xl bg-ink-on-media p-3 text-xs text-on-media'
     >
       <Image
@@ -72,10 +73,10 @@ export function DockWhatsNewCard({
       />
       <div
         aria-hidden='true'
-        className='absolute inset-0 -z-10 bg-linear-to-r from-ink-on-media/90 to-ink-on-media/40'
+        className='absolute inset-0 -z-10 bg-ink-on-media/50'
       />
       <div className='flex w-full items-center justify-between'>
-        <span>What’s new</span>
+        <span id={labelId}>What’s new</span>
         <IconButton
           type='button'
           size='sm'

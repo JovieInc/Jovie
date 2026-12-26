@@ -1,6 +1,6 @@
 import '../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fireEvent, fn } from 'storybook/test';
 import { DesktopUpdateControl } from '@/components/organisms/desktop-update/DesktopUpdateControl';
 import type { DesktopUpdateControlState } from '@/lib/desktop/desktop-update-control-state';
 import {
@@ -101,7 +101,7 @@ export const FallbackArtwork: Story = {
     />
   ),
   play: async ({ canvas }) => {
-    const card = canvas.getByRole('region', { name: "What's New" });
+    const card = canvas.getByRole('region', { name: 'What’s new' });
     await expect(card.querySelector('img')).toHaveAttribute(
       'src',
       expect.stringContaining('/images/changelog/sidebar-announcement.webp')
@@ -112,6 +112,28 @@ export const FallbackArtwork: Story = {
     await expect(
       canvas.getByRole('link', { name: /Read update/ })
     ).toHaveAttribute('href', '/changelog');
+  },
+};
+export const ErrorLoadingPicture: Story = {
+  render: () => (
+    <DockWhatsNewCard
+      title='Keep your Spotify link during setup'
+      deck='December 25, 2026'
+      picture='/images/hero/changelog-version.webp'
+      onOpen={fn()}
+      onDismiss={fn()}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole('region', { name: 'What’s new' });
+    const image = card.querySelector('img');
+    if (!image) throw new Error('Missing update picture');
+    await fireEvent.error(image);
+    await expect(card.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
+    );
+    await expect(canvas.getByRole('link')).toBeVisible();
   },
 };
 export const Stacked: Story = {
