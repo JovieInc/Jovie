@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { trackServerEvent } from '@/lib/analytics/runtime-aware';
+import { defineRoute, publicAccess } from '@/lib/api/route-pipeline';
 import { inquiryRecipient, inquiryTerritory } from '@/lib/contacts/inquiry';
 import { db } from '@/lib/db';
 import { profileInquiries } from '@/lib/db/schema/profile-inquiries';
 import { sendStreamEmail } from '@/lib/email/gateway';
-import { parseJsonBody } from '@/lib/http/parse-json';
 import { findBestTerritoryMatch } from '@/lib/inbox/territory';
 import { isEmailSuppressed } from '@/lib/notifications/suppression';
 import { createRateLimiter } from '@/lib/rate-limit/rate-limiter';
@@ -61,47 +61,52 @@ function failed(status: number, data?: Submission) {
   return Response.json({ sent: false }, { status });
 }
 
-export async function POST(request: Request) {
-  try {
-    const ip = getClientIP(request);
-    const blocked = await limitStatus(visitor, ip);
-    if (blocked) return failed(blocked);
-    const parsed = await parseJsonBody(request, {
-      route: '/api/profile/inquiry',
+export const POST = defineRoute(
+  {
+    route: '/api/profile/inquiry',
+    access: publicAccess(),
+    rateLimit: async ({ request }) => {
+      const blocked = await limitStatus(visitor, getClientIP(request));
+      return blocked ? failed(blocked) : null;
+    },
+    body: {
+      schema: inquirySchema,
       maxBodySize: 16384,
       redactParseErrors: true,
-    });
-    if (!parsed.ok) return failed(parsed.response.status);
-    const input = inquirySchema.safeParse(parsed.data);
-    if (!input.success) return failed(400);
-    const data = input.data;
-    const verification = isTurnstileConfigured()
-      ? await verifyTurnstileToken(
-          data.token,
-          ip,
-          new URL(request.url).hostname
-        )
-      : { success: false, reason: 'turnstile_not_configured' };
-    if (
-      !verification.success &&
-      classifyTurnstileFailure(verification) === 'rejected'
-    )
-      return failed(403, data);
-    if (!verification.success) {
-      const reduced = await limitStatus(outage, ip);
-      if (reduced) return failed(reduced, data);
+      invalidBody: () => ({ sent: false }),
+    },
+  },
+  async ({ request, body: data }) => {
+    try {
+      const ip = getClientIP(request);
+      const verification = isTurnstileConfigured()
+        ? await verifyTurnstileToken(
+            data.token,
+            ip,
+            new URL(request.url).hostname
+          )
+        : { success: false, reason: 'turnstile_not_configured' };
+      if (
+        !verification.success &&
+        classifyTurnstileFailure(verification) === 'rejected'
+      )
+        return failed(403, data);
+      if (!verification.success) {
+        const reduced = await limitStatus(outage, ip);
+        if (reduced) return failed(reduced, data);
+      }
+      const senderLimit = await limitStatus(sender, data.email);
+      if (senderLimit) return failed(senderLimit, data);
+      return await deliver(
+        data,
+        !verification.success,
+        request.headers.get('x-vercel-ip-country')
+      );
+    } catch {
+      return failed(503);
     }
-    const senderLimit = await limitStatus(sender, data.email);
-    if (senderLimit) return failed(senderLimit, data);
-    return await deliver(
-      data,
-      !verification.success,
-      request.headers.get('x-vercel-ip-country')
-    );
-  } catch {
-    return failed(503);
   }
-}
+);
 
 async function deliver(
   data: Submission,

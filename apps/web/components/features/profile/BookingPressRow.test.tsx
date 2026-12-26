@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { InquiryRecipient } from '@/lib/contacts/inquiry';
-import type { Artist } from '@/types/db';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+
 import { BookingPressRow } from './BookingPressRow';
+import { inquiryArtist } from './booking-press-fixture';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 vi.mock('@/components/atoms/InvisibleTurnstile', () => ({
@@ -16,10 +19,8 @@ const booking: InquiryRecipient = {
 const press: InquiryRecipient = { category: 'press', territories: [] };
 
 function show(inquiryRecipients: InquiryRecipient[]) {
-  const artist = { id: 'fixture', inquiryRecipients } as Artist;
+  const artist = { ...inquiryArtist, inquiryRecipients };
   const view = render(<BookingPressRow artist={artist} />);
-  const dialog = view.container.querySelector('dialog');
-  if (dialog) dialog.showModal = () => dialog.setAttribute('open', '');
   return view;
 }
 afterEach(() => vi.unstubAllGlobals());
@@ -35,6 +36,28 @@ describe('Booking and Press', () => {
     fireEvent.click(screen.getByRole('button', { name }));
     expect(screen.getByText('Send to ' + name)).toBeVisible();
     expect(screen.queryByText('Book a Show')).toBeNull();
+  });
+  it('keeps booking inputs on blur and parent rerender', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<BookingPressRow artist={inquiryArtist} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Booking & Press' }));
+    const values = {
+      Date: '2027-03-06',
+      City: 'Oslo',
+      'Venue or event': 'Harbour Hall',
+      'Your email': 'nora@example.com',
+      'Anything else': 'Evening',
+    };
+    for (const [label, value] of Object.entries(values)) {
+      const field = screen.getByLabelText(label);
+      if (label === 'Date') fireEvent.change(field, { target: { value } });
+      else await user.type(field, value);
+      fireEvent.blur(field);
+    }
+    rerender(<BookingPressRow artist={{ ...inquiryArtist }} />);
+    for (const [label, value] of Object.entries(values))
+      expect(screen.getByLabelText(label)).toHaveValue(value);
+    await expectNoA11yViolations(screen.getByRole('dialog'));
   });
   it('retains failed input and the request key until confirmed', async () => {
     const post = vi

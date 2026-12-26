@@ -1,3 +1,4 @@
+import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { publicInquiryRecipients } from '@/lib/contacts/inquiry';
 import type { CreatorContact } from '@/lib/db/schema/profiles';
@@ -85,14 +86,15 @@ const media = {
 };
 function submit(data: unknown = booking) {
   return POST(
-    new Request('https://example.com/api/profile/inquiry', {
+    new NextRequest('https://example.com/api/profile/inquiry', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         'x-vercel-ip-country': 'NO',
       },
       body: JSON.stringify(data),
-    })
+    }),
+    {}
   );
 }
 beforeEach(() => {

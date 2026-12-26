@@ -1,6 +1,15 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import {
+  Input,
+  PlainButton,
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+  Textarea,
+} from '@jovie/ui';
 import { ChevronRight, Mail, X } from 'lucide-react';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { InvisibleTurnstile } from '@/components/atoms/InvisibleTurnstile';
@@ -22,57 +31,74 @@ interface RowProps {
 }
 
 export function BookingPressRow({ artist, afterShelf, desktop }: RowProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const heading = useId();
-  const [open, setOpen] = useState(false);
   const recipients = artist.inquiryRecipients;
   if (!recipients?.length) return null;
   const booking = recipients.some(item => item.category === 'booking');
   const both = booking && recipients.some(item => item.category === 'press');
   const title = both ? 'Booking & Press' : booking ? 'Booking' : 'Press';
   return (
-    <>
-      <PlainButton
-        type='button'
-        className='inquiry-row'
-        data-after-shelf={afterShelf}
-        data-desktop={desktop}
-        aria-haspopup='dialog'
-        onClick={() => {
-          setOpen(true);
-          dialog.current?.showModal();
-          track('profile_inquiry_open', { profileId: artist.id });
-        }}
+    <Sheet>
+      <SheetTrigger asChild>
+        <PlainButton
+          type='button'
+          className='inquiry-row'
+          data-after-shelf={afterShelf}
+          data-desktop={desktop}
+          aria-haspopup='dialog'
+          onClick={() => {
+            track('profile_inquiry_open', { profileId: artist.id });
+          }}
+        >
+          <Mail size={19} aria-hidden />
+          {title}
+          <ChevronRight size={17} aria-hidden />
+        </PlainButton>
+      </SheetTrigger>
+      <SheetContent
+        side='bottom'
+        className='mx-auto w-full max-w-md'
+        overlayProps={{ className: 'inquiry-overlay' }}
+        hideClose
+        aria-describedby={undefined}
       >
-        <Mail size={19} aria-hidden />
-        {title}
-        <ChevronRight size={17} aria-hidden />
-      </PlainButton>
-      <dialog
-        ref={dialog}
-        className='inquiry-sheet'
-        aria-labelledby={heading}
-        onClose={() => setOpen(false)}
-      >
-        <header>
-          <h2 id={heading}>{title}</h2>
-          <PlainButton
-            type='button'
-            aria-label='Close'
-            onClick={() => dialog.current?.close()}
-          >
-            <X size={20} />
-          </PlainButton>
-        </header>
-        {open && (
+        <div className='inquiry-sheet'>
+          <header>
+            <SheetTitle>{title}</SheetTitle>
+            <SheetClose asChild>
+              <PlainButton aria-label='Close'>
+                <X size={20} />
+              </PlainButton>
+            </SheetClose>
+          </header>
           <InquiryForm
             recipients={recipients}
             both={both}
             profileId={artist.id}
           />
-        )}
-      </dialog>
-    </>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+// Structured contact fields share the same label, required state and validation.
+function InquiryField({
+  children,
+  ...props
+}: Readonly<{
+  children: string;
+  name: 'venue' | 'outlet' | 'email' | 'date' | 'deadline';
+  type: 'text' | 'email' | 'date';
+  maxLength?: number;
+  autoComplete?: string;
+  required?: boolean;
+}>) {
+  const id = useId();
+  return (
+    <label htmlFor={id}>
+      {children}
+      <Input id={id} required {...props} />
+    </label>
   );
 }
 
@@ -88,6 +114,8 @@ function InquiryForm({
   const [category, select] = useState<InquiryCategory>(
     both ? 'booking' : recipients[0].category
   );
+  const cityId = useId();
+  const messageId = useId();
   const [city, setCity] = useState('');
   const [status, setStatus] = useState<
     'idle' | 'invalid' | 'sending' | 'failed'
@@ -147,7 +175,12 @@ function InquiryForm({
       setStatus('failed');
     }
   }
-  if (sent) return <p role='status'>{sent}</p>;
+  if (sent)
+    return (
+      <p className='text-pretty' role='status'>
+        {sent}
+      </p>
+    );
   return (
     <>
       <InvisibleTurnstile onToken={setToken} resetSignal={reset} />
@@ -172,13 +205,13 @@ function InquiryForm({
           )}
           {booking ? (
             <div className='inquiry-pair'>
-              <label>
+              <InquiryField name='date' type='date'>
                 Date
-                <input name='date' type='date' required />
-              </label>
-              <label>
+              </InquiryField>
+              <label htmlFor={cityId}>
                 City
-                <input
+                <Input
+                  id={cityId}
                   name='city'
                   value={city}
                   onChange={e => setCity(e.target.value)}
@@ -188,31 +221,27 @@ function InquiryForm({
               </label>
             </div>
           ) : null}
-          {booking ? (
-            <label key='venue'>
-              Venue or event
-              <input name='venue' required maxLength={160} />
-            </label>
-          ) : (
-            <label key='outlet'>
-              Your outlet
-              <input name='outlet' required maxLength={160} />
-            </label>
-          )}
-          <label>
+          <InquiryField
+            key={category}
+            name={booking ? 'venue' : 'outlet'}
+            type='text'
+            maxLength={160}
+          >
+            {booking ? 'Venue or event' : 'Your outlet'}
+          </InquiryField>
+          <InquiryField
+            name='email'
+            type='email'
+            autoComplete='email'
+            maxLength={254}
+          >
             Your email
-            <input
-              name='email'
-              type='email'
-              autoComplete='email'
-              maxLength={254}
-              required
-            />
-          </label>
+          </InquiryField>
           {booking ? (
-            <label key='details'>
+            <label htmlFor={messageId} key='details'>
               Anything else
-              <textarea
+              <Textarea
+                id={messageId}
                 name='details'
                 rows={1}
                 placeholder='Fee, set length, other details'
@@ -221,25 +250,37 @@ function InquiryForm({
             </label>
           ) : (
             <>
-              <label>
+              <label htmlFor={messageId}>
                 What you need
-                <textarea name='need' rows={3} required maxLength={1500} />
+                <Textarea
+                  id={messageId}
+                  name='need'
+                  rows={3}
+                  required
+                  maxLength={1500}
+                />
               </label>
-              <label>
+              <InquiryField name='deadline' type='date' required={false}>
                 Deadline (optional)
-                <input name='deadline' type='date' />
-              </label>
+              </InquiryField>
             </>
           )}
-          <input hidden name='website' autoComplete='off' tabIndex={-1} />
+          <Input
+            type='hidden'
+            name='website'
+            autoComplete='off'
+            tabIndex={-1}
+          />
 
           {status === 'invalid' && (
-            <p role='alert'>
+            <p className='text-pretty' role='alert'>
               Fill in the required fields and check your email address.
             </p>
           )}
           {status === 'failed' && (
-            <p role='alert'>Your request wasn’t sent. Please try again.</p>
+            <p className='text-pretty' role='alert'>
+              Your request wasn’t sent. Please try again.
+            </p>
           )}
           <PlainButton className='inquiry-send' type='submit'>
             {busy

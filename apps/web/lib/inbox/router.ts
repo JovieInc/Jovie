@@ -20,9 +20,11 @@ import { sendStreamEmail } from '@/lib/email/gateway';
 import { logger } from '@/lib/utils/logger';
 import { CATEGORY_TO_CONTACT_ROLE, INBOX_DOMAIN } from './constants';
 
-import { findBestTerritoryMatch } from './territory';
+import { findBestTerritoryMatch as matchTerritory } from './territory';
 
-export { findBestTerritoryMatch };
+export const findBestTerritoryMatch = matchTerritory<
+  typeof creatorContacts.$inferSelect
+>;
 
 interface RouteResult {
   success: boolean;

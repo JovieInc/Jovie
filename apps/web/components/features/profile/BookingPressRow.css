@@ -24,31 +24,10 @@
 }
 .inquiry-sheet {
   color-scheme: dark;
-  position: fixed;
-  inset: auto 0 0;
-  margin: 0 auto;
-  width: min(100%, 440px);
-  max-width: 100%;
-  max-height: 95dvh;
-  background: #191a1e;
-  color: #f5f5f6;
-  border: 0;
-  border-radius: 24px 24px 0 0;
-  padding: 20px 20px max(32px, env(safe-area-inset-bottom));
-  overscroll-behavior: contain;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
 }
-.inquiry-sheet::backdrop {
+.inquiry-overlay {
   background: rgb(0 0 0 / 62%);
-}
-body:has(.inquiry-sheet[open]) {
-  overflow: hidden;
-}
-@media (min-width: 768px) {
-  .inquiry-sheet {
-    inset: 0;
-    margin: auto;
-    border-radius: 24px;
-  }
 }
 .inquiry-sheet header,
 .inquiry-switch,
@@ -107,7 +86,7 @@ body:has(.inquiry-sheet[open]) {
   line-height: 18px;
   color: #acadb3;
 }
-.inquiry-sheet input:not([hidden]),
+.inquiry-sheet input:not([type="hidden"]),
 .inquiry-sheet textarea {
   display: block;
   box-sizing: border-box;

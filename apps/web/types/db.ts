@@ -154,7 +154,6 @@ export interface ArtistSettings extends Record<string, unknown> {
   notifications?: { artistEmailReady?: boolean };
 }
 
-// Backwards compatibility - Artist interface mapped from CreatorProfile
 export interface Artist {
   inquiryRecipients?: readonly import('@/lib/contacts/inquiry').InquiryRecipient[];
   id: string;
