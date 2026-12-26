@@ -61,7 +61,9 @@ const withDeclinedCard: Decorator = Story => (
 );
 type Story = StoryObj<typeof meta>;
 
-export const Offer: Story = {};
+export const Offer: Story = { args: { trialDaysRemaining: 9 } };
+
+export const TrialOver: Story = { args: { trialDaysRemaining: null } };
 
 export const YearlyPriceOn: Story = {
   args: { annualPriceId: 'price_story_year', annualAmount: 9600 },
@@ -102,7 +104,16 @@ export const AlreadyOnPlan: Story = { args: { alreadyOnPlan: true } };
 export const NoPhoto: Story = { args: { preview: STORY_PREVIEW_NO_PHOTO } };
 
 export const LongArtistName: Story = {
-  args: { preview: STORY_PREVIEW_LONG_NAME },
+  args: {
+    preview: {
+      ...STORY_PREVIEW_LONG_NAME,
+      artist: {
+        ...STORY_PREVIEW_LONG_NAME.artist,
+        displayName:
+          STORY_PREVIEW_LONG_NAME.artist.displayName?.slice(0, 40) ?? null,
+      },
+    },
+  },
 };
 
 export const PaymentDeclined: Story = {

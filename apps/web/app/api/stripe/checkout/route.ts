@@ -390,12 +390,12 @@ export async function POST(request: NextRequest) {
     let successUrl: string;
     let cancelUrl: string;
     if (isClaimFlow) {
-      successUrl = billingReceiptUrl;
+      successUrl = `${billingReceiptUrl}&source=onboarding`;
       cancelUrl = `${baseUrl}${claimStateHref('checkout_canceled')}`;
     } else if (checkoutSource === 'onboarding') {
       // An unpublished profile cannot open the signed-in app shell yet.
       // The billing receipt confirms payment independently of profile access.
-      successUrl = billingReceiptUrl;
+      successUrl = `${billingReceiptUrl}&source=onboarding`;
       cancelUrl = `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
     } else if (checkoutSource === 'in_app') {
       // Navigation is not payment proof: the destination's existing entitlement

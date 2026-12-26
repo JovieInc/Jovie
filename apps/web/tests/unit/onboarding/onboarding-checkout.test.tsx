@@ -2,12 +2,23 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { cloneElement, isValidElement, type ReactElement } from 'react';
+import {
+  cloneElement,
+  isValidElement,
+  type ReactElement,
+  StrictMode,
+} from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkoutStartLabel } from '@/app/onboarding/checkout/checkout-copy';
 import { cadencePhrase } from '@/lib/billing/offer/claims';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
-import { getPlanDisplayName } from '@/lib/entitlements/registry';
+import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
+import { PRICING } from '@/lib/config/pricing';
+import {
+  getEntitlements,
+  getPlanDisplayName,
+  PRICING_COMPARISON,
+} from '@/lib/entitlements/registry';
 import { formatAmountNoCents } from '@/lib/utils/format-number';
 
 const {
@@ -154,20 +165,34 @@ describe('OnboardingCheckoutClient', () => {
     });
   });
 
-  it('leads with the plan, the price, two lines and one button', () => {
+  it('leads with the price, the plan, three paid differences and one button', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Jovie Pro' })
+      screen.getByRole('heading', { level: 1, name: '$12 a month' })
     ).toBeInTheDocument();
     expect(screen.getByText('$12')).toBeInTheDocument();
     expect(screen.getByText('a month')).toBeInTheDocument();
     const lines = screen.getByTestId('onboarding-checkout-offer-lines');
-    expect(lines.querySelectorAll('li')).toHaveLength(2);
-    expect(lines).toHaveTextContent('Countdown pages before every release');
-    expect(lines).toHaveTextContent(
-      "A verified badge, once our team checks it's you"
+    const pro = getEntitlements('pro').limits;
+    const free = getEntitlements('free').limits;
+    const badge = PRICING_COMPARISON.flatMap(group => group.features).find(
+      row => row.name === 'Verified badge'
     );
+    expect(badge).toMatchObject({ free: false, pro: true });
+    expect(pro.analyticsRetentionDays).toBeGreaterThan(
+      free.analyticsRetentionDays!
+    );
+    expect(pro.aiWeeklyMessageLimit).toBeGreaterThan(
+      free.aiWeeklyMessageLimit!
+    );
+    expect(
+      Array.from(lines.querySelectorAll('li'), node => node.textContent)
+    ).toEqual([
+      `90 days of numbers, not 30`,
+      `${pro.aiWeeklyMessageLimit} messages to Jovie a week, not ${free.aiWeeklyMessageLimit}`,
+      "A verified badge, once we confirm it's you",
+    ]);
     expect(
       screen.getByRole('button', { name: 'Start for $12' })
     ).toBeInTheDocument();
@@ -190,9 +215,12 @@ describe('OnboardingCheckoutClient', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: getPlanDisplayName('pro'),
+        name: `${formatAmountNoCents(defaultProps.monthlyAmount)} ${cadencePhrase('month')}`,
       })
     ).toBeInTheDocument();
+    expect(screen.getByTestId('onboarding-checkout-plan')).toHaveTextContent(
+      getPlanDisplayName('pro')
+    );
     const price = screen.getByTestId('onboarding-checkout-price');
     expect(price).toHaveTextContent(
       formatAmountNoCents(defaultProps.monthlyAmount)
@@ -207,6 +235,61 @@ describe('OnboardingCheckoutClient', () => {
     );
   });
 
+  it('binds the headline and Start to the same monthly Stripe price and records each action once', async () => {
+    const offer = ARTIST_VISIBILITY_OFFER.pro;
+    const cents = toCents(offer.monthlyUsd);
+    expect(PRICING.pro.monthly.amount).toBe(cents);
+    const price = formatAmountNoCents(cents);
+    for (const file of [
+      checkoutClientSourcePath,
+      'app/onboarding/checkout/checkout-copy.ts',
+    ]) {
+      const source = readFileSync(resolve(appRoot, file), 'utf8');
+      expect(source).not.toMatch(/Jovie Pro|\$\d|\b(?:180|90|70|30|15)\b/);
+    }
+    render(
+      <StrictMode>
+        <OnboardingCheckoutClient
+          {...defaultProps}
+          monthlyAmount={PRICING.pro.monthly.amount}
+        />
+      </StrictMode>
+    );
+    expect(screen.getByRole('heading')).toHaveTextContent(`${price} a month`);
+    expect(screen.getByTestId('onboarding-checkout-plan')).toHaveTextContent(
+      offer.displayName
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: checkoutStartLabel(price) })
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toMatchObject({
+      priceId: defaultProps.monthlyPriceId,
+      source: 'onboarding',
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Not Now' }));
+    for (const event of ['shown', 'initiated', 'skipped']) {
+      expect(
+        trackMock.mock.calls.filter(
+          ([name]) => name === `onboarding_checkout_${event}`
+        )
+      ).toHaveLength(1);
+    }
+  });
+
+  it('shows the approved billing timing only during an active trial', () => {
+    const { rerender } = render(
+      <OnboardingCheckoutClient {...defaultProps} trialDaysRemaining={1} />
+    );
+    expect(screen.getByTestId('onboarding-checkout-trial')).toHaveTextContent(
+      'If you upgrade during your trial, billing starts today.'
+    );
+    rerender(
+      <OnboardingCheckoutClient {...defaultProps} trialDaysRemaining={null} />
+    );
+    expect(screen.queryByTestId('onboarding-checkout-trial')).toBeNull();
+  });
+
   it('keeps the renewal terms and the free-page promise by the button', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
     const cta = screen.getByRole('button', { name: 'Start for $12' });
@@ -218,9 +301,7 @@ describe('OnboardingCheckoutClient', () => {
       cta.compareDocumentPosition(terms) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(
-      screen.getByText(
-        'Your Jovie profile stays free forever and keeps audience capture.'
-      )
+      screen.getByText('Jovie profiles are free forever.')
     ).toBeInTheDocument();
   });
 

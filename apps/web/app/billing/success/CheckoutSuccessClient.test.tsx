@@ -129,6 +129,28 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     ).toBeInTheDocument();
   });
 
+  it('opens the artist page after sign-up even with a stale conversation', async () => {
+    setSearchParams('source=onboarding&session_id=cs_test');
+    mockValidatedSessionPlan('pro', true, {
+      returnChatThreadId: 'e2346d43-612a-4adc-8771-8bff98aa33c4',
+    });
+    mockBilling('pro');
+    render(
+      <CheckoutSuccessPage
+        nextStep={{
+          kind: 'page',
+          label: 'Open Page',
+          href: '/artist',
+          pageHref: '/artist',
+        }}
+      />
+    );
+    expect(
+      await screen.findByRole('link', { name: 'Open Page' })
+    ).toHaveAttribute('href', '/artist');
+    expect(screen.queryByRole('link', { name: /conversation/i })).toBeNull();
+  });
+
   it('links the confirmed buyer to the conversation supplied by the receipt', async () => {
     const threadId = 'e2346d43-612a-4adc-8771-8bff98aa33c4';
     setSearchParams('session_id=cs_test&return_to=https://evil.test');
@@ -301,7 +323,9 @@ describe('CheckoutSuccessPage — what the plan turned on', () => {
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
     expect(
-      await screen.findByText('Countdown pages and full numbers are on.')
+      await screen.findByText(
+        'You have more messages and a longer history for your numbers.'
+      )
     ).toBeInTheDocument();
     // Delivery is switched off, so a buyer is not told it is on.
     expect(screen.queryByText(/release emails/i)).not.toBeInTheDocument();
