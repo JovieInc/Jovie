@@ -270,12 +270,21 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
   } else if (state.endsWith('recovery')) {
     await visible(
       page.getByRole('heading', {
-        name: 'Your conversation could not be restored.',
+        name: 'Let’s pick up where you left off',
+        exact: true,
       })
     );
-    for (const name of ['Try Again', 'Log Out'])
-      await visible(page.getByRole('button', { name }));
-    await visible(page.getByRole('link', { name: 'Open Jovie' }));
+    await visible(
+      page.getByText('We couldn’t load your last step', { exact: true })
+    );
+    for (const name of ['Try Again', 'Start Over'])
+      await visible(page.getByRole('button', { name, exact: true }));
+    if (
+      (await page.getByRole('link', { name: 'Open Jovie' }).count()) ||
+      (await page.getByRole('button', { name: 'Log Out' }).count())
+    ) {
+      throw new Error('Recovery showed unverified account actions');
+    }
   } else if (state.includes('waitlist')) {
     await visible(
       page.getByRole('heading', {
