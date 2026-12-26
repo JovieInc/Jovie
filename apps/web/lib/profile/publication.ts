@@ -180,7 +180,7 @@ export async function protectedArtistName(name: string) {
   const reach =
     artist.followerCount ||
     (
-      await import('@/lib/claim/claim-verification.server').then(m =>
+      await import('@/lib/claim/artist-reach.server').then(m =>
         m.lookupArtistReach(artist.spotifyId)
       )
     ).followers;
@@ -228,7 +228,7 @@ async function renamedArtist(
     const profileId = current.id;
     scheduleAfter(async () => {
       const { requestClaimVerification } = await import(
-        '@/lib/claim/claim-verification.server'
+        '@/lib/claim/artist-reach.server'
       );
       await requestClaimVerification({
         ...input,
