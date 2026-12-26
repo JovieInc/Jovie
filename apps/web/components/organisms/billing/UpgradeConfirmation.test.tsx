@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { UpgradeConfirmation } from './UpgradeConfirmation';
 
@@ -22,7 +23,7 @@ describe('UpgradeConfirmation', () => {
     const { container } = render(
       <UpgradeConfirmation
         kind='success'
-        title="You're on Artist Presence"
+        title={`You're on ${PRO_NAME}`}
         subtitle='Countdown pages and full numbers are on.'
         primary={{ label: 'Open Countdown Page', href: '/ivo/next' }}
         secondary={{ label: 'Open Page', href: '/ivo' }}
@@ -38,7 +39,7 @@ describe('UpgradeConfirmation', () => {
 
     expect(screen.getByTestId('checkout-success-paid')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: "You're on Artist Presence" })
+      screen.getByRole('heading', { name: `You're on ${PRO_NAME}` })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Open Countdown Page' })

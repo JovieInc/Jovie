@@ -1,3 +1,4 @@
+import { PLAN_PRICES } from '@/lib/config/plan-prices';
 import type {
   HomeLoopAsk,
   HomeLoopCopy,
@@ -127,7 +128,7 @@ export const HOME_LOOP_FIXTURE_DONE: readonly HomeLoopDoneItem[] = [
 ];
 
 const BUSY_TITLES = [
-  'Checkout for the $12 plan',
+  `Checkout for the $${PLAN_PRICES.pro.monthly} plan`,
   'Claim guard for large artists',
   'Merge-queue startup guard',
   'Lanes pytest sharding',
