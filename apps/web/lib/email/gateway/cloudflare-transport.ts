@@ -1,3 +1,4 @@
+// api-budget: cloudflare-api 200/hr - one send per outgoing email, never retried; 0 until its settings exist
 /**
  * Cloudflare Email Service transport. Like the Resend transport, only the send
  * gateway calls it. It stays off until both settings exist, and it never
