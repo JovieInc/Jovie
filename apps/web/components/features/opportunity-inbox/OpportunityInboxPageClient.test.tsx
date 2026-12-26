@@ -177,6 +177,10 @@ describe('OpportunityInboxPageClient', () => {
     expect(scroll).toContainElement(content);
     expect(scroll).toContainElement(screen.getByText('Admin notice'));
     expect(content).toContainElement(survey);
+    expect(
+      scroll.querySelectorAll('.system-b-opportunity-inbox-page')
+    ).toHaveLength(1);
+    expect(content.querySelector('[class*="overflow-y-auto"]')).toBeNull();
     expect(chat.compareDocumentPosition(survey)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );

@@ -1,3 +1,4 @@
+import { Input } from '@jovie/ui';
 import '@/app/globals.css';
 import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
@@ -21,3 +22,25 @@ const meta = {
 
 export default meta;
 export const Composer: StoryObj<typeof meta> = {};
+
+export const LongContent: StoryObj<typeof meta> = {
+  args: {
+    children: (
+      <Input
+        className='w-full'
+        aria-label='Ask Jovie'
+        defaultValue={'Help me plan my next release. '.repeat(12)}
+      />
+    ),
+  },
+};
+
+export const RtlDocument: StoryObj<typeof meta> = {
+  decorators: [
+    Story => (
+      <div dir='rtl'>
+        <Story />
+      </div>
+    ),
+  ],
+};

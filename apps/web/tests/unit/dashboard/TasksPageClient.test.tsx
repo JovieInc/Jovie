@@ -493,26 +493,23 @@ function HeaderActionsHost() {
   );
 }
 
-function renderPage() {
-  return render(
+function pageTree(content = <TasksPageClient />) {
+  return (
     <TooltipProvider>
       <HeaderActionsProvider>
         <HeaderActionsHost />
-        <TasksPageClient />
+        {content}
       </HeaderActionsProvider>
     </TooltipProvider>
   );
 }
 
+function renderPage() {
+  return render(pageTree());
+}
+
 function rerenderPage(view: ReturnType<typeof render>) {
-  view.rerender(
-    <TooltipProvider>
-      <HeaderActionsProvider>
-        <HeaderActionsHost />
-        <TasksPageClient />
-      </HeaderActionsProvider>
-    </TooltipProvider>
-  );
+  view.rerender(pageTree());
 }
 
 function TasksSearchActivityFixture() {
@@ -529,14 +526,7 @@ function TasksSearchActivityFixture() {
   );
 }
 function renderPageInActivity() {
-  return render(
-    <TooltipProvider>
-      <HeaderActionsProvider>
-        <HeaderActionsHost />
-        <TasksSearchActivityFixture />
-      </HeaderActionsProvider>
-    </TooltipProvider>
-  );
+  return render(pageTree(<TasksSearchActivityFixture />));
 }
 
 // The page warms the editor before a person can open a task.
@@ -587,18 +577,6 @@ describe('TasksPageClient', () => {
     vi.useRealTimers();
   });
 
-  it('opens the Home task instead of the first row', () => {
-    mockTasksData = [mockTaskTwo, mockPitchTask];
-    render(
-      <ShellIndexHarness sidebar={{ state: 'open', isMobile: false }}>
-        <TasksPageClient initialTaskId={mockPitchTask.id} />
-      </ShellIndexHarness>
-    );
-    expect(
-      within(screen.getByTestId('task-document-pane')).getByRole('article')
-    ).toHaveAccessibleName(mockPitchTask.title);
-  });
-
   describe('sidebar index (JOV-17988)', () => {
     it.each([
       ['open', { state: 'open', isMobile: false }, 'sidebar-index', 3],
@@ -638,16 +616,21 @@ describe('TasksPageClient', () => {
       mockUseCreate.mockImplementation(real.useCreateTaskMutation);
     });
     afterEach(resetBrowserQueryClientForTests);
-    const shellPage = () => (
+    const shellPage = (initialTaskId?: string) => (
       <QueryProvider>
         <ShellIndexHarness sidebar={openSidebar}>
-          <TasksPageClient />
+          <TasksPageClient initialTaskId={initialTaskId} />
         </ShellIndexHarness>
       </QueryProvider>
     );
     const index = () => screen.getByTestId('shell-index');
     const documentTitle = () =>
       within(screen.getByTestId('task-document-pane')).getByRole('article');
+    it('opens the Home task instead of the first row', () => {
+      mockTasksData = [mockTaskTwo, mockPitchTask];
+      render(shellPage(mockPitchTask.id));
+      expect(documentTitle()).toHaveAccessibleName(mockPitchTask.title);
+    });
     const indexRowIds = () =>
       within(index())
         .queryAllByTestId(/^task-line-row-/)

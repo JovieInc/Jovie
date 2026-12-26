@@ -1623,46 +1623,20 @@ export function TasksPageClient({
     [moveTask]
   );
 
+  // The requested document can be outside the first page of the list.
+  const linkedTask =
+    initialTaskId === selectedTaskId &&
+    (loadingTask || Boolean(selectedTaskData));
   useEffect(() => {
-    if (isBoardMode) {
-      return;
-    }
-
-    if (
-      isLoading ||
-      (initialTaskId === selectedTaskId && (loadingTask || selectedTaskData))
-    ) {
-      return;
-    }
-
-    if (tasks.length === 0) {
-      if (
-        selectedTaskId !== null &&
-        (editorSaveStatus === 'idle' || editorSaveStatus === 'saved')
-      ) {
-        setSelectedTaskId(null);
-      }
-      return;
-    }
-
-    const hasVisibleSelection = tasks.some(task => task.id === selectedTaskId);
-    if (selectedTaskId === null) {
-      return;
-    }
-
-    if (
-      !hasVisibleSelection &&
-      (editorSaveStatus === 'idle' || editorSaveStatus === 'saved')
-    ) {
+    if (isBoardMode || isLoading || linkedTask || !selectedTaskId) return;
+    if (editorSaveStatus !== 'idle' && editorSaveStatus !== 'saved') return;
+    if (!tasks.some(task => task.id === selectedTaskId))
       setSelectedTaskId(null);
-    }
   }, [
     editorSaveStatus,
-    initialTaskId,
     isBoardMode,
     isLoading,
-    loadingTask,
-    selectedTaskData,
+    linkedTask,
     selectedTaskId,
     tasks,
   ]);
