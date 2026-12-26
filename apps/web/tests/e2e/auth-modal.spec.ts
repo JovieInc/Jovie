@@ -149,6 +149,53 @@ async function expectSharedAuthSurface(page: import('@playwright/test').Page) {
 }
 
 test.describe('Intercepted auth modal', () => {
+  for (const viewport of [
+    { width: 375, height: 812 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`keeps the homepage header behind mobile sign-in at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await prepareHomepage(page);
+      const header = page.getByTestId('header-nav');
+      const initialLayer = await header.evaluate(
+        el => getComputedStyle(el).zIndex
+      );
+      const menu = page.getByRole('button', { name: 'Open menu' });
+      await menu.click();
+      await page
+        .getByRole('navigation', { name: 'Mobile Navigation' })
+        .getByRole('link', { name: 'Log in', exact: true })
+        .click();
+
+      await expect(page).toHaveURL(url => url.pathname === APP_ROUTES.SIGNIN);
+      const dialog = page.locator('[data-auth-modal-shell]');
+      await expect(dialog).toBeVisible();
+      const headerLayer = await header.evaluate(el =>
+        Number(getComputedStyle(el).zIndex)
+      );
+      for (const surface of [dialog, page.locator('[data-modal-backdrop]')]) {
+        const layer = await surface.evaluate(el =>
+          Number(getComputedStyle(el).zIndex)
+        );
+        expect(headerLayer).toBeLessThan(layer);
+      }
+
+      await expect(
+        dialog.getByRole('button', { name: 'Back to homepage' })
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page).toHaveURL(url => url.pathname === '/');
+      await expect(dialog).toBeHidden();
+      await expect(header).toHaveCSS('z-index', initialLayer);
+      await menu.click();
+      await expect(
+        page.getByRole('dialog', { name: 'Mobile Navigation' })
+      ).toBeVisible();
+    });
+  }
+
   test('opens sign-in from the homepage header', async ({ page }) => {
     await openInterceptedModal(page, 'signin');
 
