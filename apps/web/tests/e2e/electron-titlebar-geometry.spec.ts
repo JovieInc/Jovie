@@ -1,25 +1,6 @@
-/**
- * Geometry tests for the Electron titlebar.
- *
- * These tests run in the browser (not in an actual Electron shell) and verify:
- * 1. The titlebar DOM structure — sidebar-cell contains back/forward,
- *    sidebar toggle; the page header shares the same top edge.
- *    Page headers remain inside
- *    the elevated content card below).
- * 2. No duplicate sidebar toggles — Electron gets exactly one titlebar toggle
- *    and zero web sidebar-header controls.
- * 3. The sidebar-cell width equals the CSS sidebar-width token, confirming rail alignment.
- *    (In a real Electron run the canonical shell CSS `padding-left` rule takes effect;
- *    in the browser we verify the column structure is present and correctly attributed.)
- *
- * Run:
- *   doppler run --project jovie-web --config dev -- env E2E_USE_TEST_AUTH_BYPASS=1 \
- *     pnpm --filter @jovie/web exec playwright test \
- *     tests/e2e/electron-titlebar-geometry.spec.ts --project=chromium
- *
+/** Shared control, inset and route checks under the Electron preload marker.
  * @smoke
  */
-
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { registerElectronTitlebarFullscreenTest } from './utils/electron-titlebar-fullscreen';

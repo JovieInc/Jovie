@@ -107,6 +107,11 @@ describe('DesktopTitlebar', () => {
     unmount();
 
     renderTitlebar(false);
+    expect(screen.getByTestId('electron-titlebar-row')).toHaveAttribute(
+      'data-main-header-inset',
+      'true'
+    );
+    expect(screen.getByTestId('electron-nav-pill')).toHaveClass('ms-2.5');
     expect(
       screen.getByRole('button', { name: 'Expand sidebar' })
     ).toHaveAttribute('data-rail-preview-trigger', 'false');
