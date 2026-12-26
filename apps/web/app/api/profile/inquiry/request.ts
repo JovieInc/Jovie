@@ -60,7 +60,7 @@ export function quotedText(text: string) {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
-    .replace(/[.@:/\\。．]/gu, '$&\u200b')
+    .replace(/[.@:/\\。．]/gu, '\u200b$&\u200b')
     .split(/[\r\n\u2028\u2029]/u)
     .map(line => '> ' + line)
     .join('\n');

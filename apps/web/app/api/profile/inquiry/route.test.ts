@@ -87,7 +87,10 @@ function submit(data: unknown = booking) {
   return POST(
     new Request('https://example.com/api/profile/inquiry', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        'x-vercel-ip-country': 'NO',
+      },
       body: JSON.stringify(data),
     })
   );
@@ -159,6 +162,21 @@ describe('profile inquiries', () => {
     expect(f.save.mock.invocationCallOrder[0]).toBeLessThan(
       f.send.mock.invocationCallOrder[0]
     );
+  });
+  it('matches press to the country and withholds recipient email', async () => {
+    f.contacts.mockResolvedValue([
+      press,
+      { ...press, territories: ['Norway'], email: 'local@example.com' },
+    ]);
+    expect(await (await submit(media)).json()).toEqual({ sent: true });
+    expect(f.send).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'local@example.com' })
+    );
+  });
+  it('does not write when durable limits are unavailable', async () => {
+    f.limit.mockResolvedValue({ success: true, degraded: true });
+    expect((await submit()).status).toBe(503);
+    expect(f.save).not.toHaveBeenCalled();
   });
   it('refuses unclaimed pages and injected destinations', async () => {
     f.profile.mockResolvedValue({ isPublic: true, isClaimed: false });
