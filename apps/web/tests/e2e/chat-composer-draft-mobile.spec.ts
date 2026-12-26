@@ -8,7 +8,7 @@
  * text entry on iOS are caught before they ship.
  *
  * Runs in the mobile parity lane (MOBILE_SMOKE_SPECS →
- * playwright.config.smoke.mobile.ts) and skips cleanly without
+ * playwright.config.smoke.mobile.ts) and requires
  * E2E_USE_TEST_AUTH_BYPASS=1.
  *
  * Run:
@@ -20,7 +20,7 @@
 
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import {
   smokeNavigateWithRetry,
   waitForHydration,
@@ -70,12 +70,6 @@ async function expectInsideViewport(locator: ReturnType<Page['locator']>) {
 }
 
 test.describe('Chat composer draft — iOS visibility', () => {
-  test.beforeAll(() => {
-    if (!hasClerkCredentials()) {
-      test.skip(true, 'Test auth bypass not configured');
-    }
-  });
-
   test('empty state: composer draft is visible and accepts text entry', async ({
     page,
   }) => {
@@ -110,10 +104,9 @@ test.describe('Chat composer draft — iOS visibility', () => {
 
     // Blur the composer, then tap it back — the retained draft must stay
     // visible inside the iOS viewport and accept more text.
-    await page
-      .locator('main')
-      .first()
-      .tap({ position: { x: 8, y: 8 } });
+    // The top-left tap target is the mobile menu, which traps focus.
+    await textarea.blur();
+    await expect(textarea).not.toBeFocused();
     await expectInsideViewport(textarea);
 
     await textarea.tap();

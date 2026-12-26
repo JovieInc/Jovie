@@ -129,9 +129,6 @@ jobs:
         env:
           DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
           NODE_ENV: test
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
-          E2E_CLERK_USER_USERNAME: ${{ secrets.E2E_CLERK_USER_USERNAME }}
-          E2E_CLERK_USER_PASSWORD: ${{ secrets.E2E_CLERK_USER_PASSWORD }}
 
       - name: Seed authenticated release fixtures
         run: pnpm --filter=@jovie/web run seed:test-data --ready-creator-releases-only
@@ -219,9 +216,6 @@ jobs:
         env:
           DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
           NODE_ENV: test
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
-          E2E_CLERK_USER_USERNAME: ${{ secrets.E2E_CLERK_USER_USERNAME }}
-          E2E_CLERK_USER_PASSWORD: ${{ secrets.E2E_CLERK_USER_PASSWORD }}
 
       - name: Seed authenticated release fixtures
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' }}
@@ -276,7 +270,9 @@ jobs:
           # absolute redirect jumped 127.0.0.1 -> localhost and dropped
           # host-only cookies set on the first hop (the pending-claim cookie
           # in claim-prebuilt.smoke).
-          PORT=3100 HOSTNAME=127.0.0.1 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/e2e-full-web.log" 2>&1 &
+          # Keep the stand-ins alive for the lifetime of this loopback server.
+          node "$GITHUB_WORKSPACE/scripts/emulate.mjs" --services stripe,resend,google,apple,slack,ai -- \
+            node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/e2e-full-web.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/e2e-full-web.pid"
           for _ in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:3100/api/dev/test-auth/session >/dev/null; then
@@ -312,7 +308,6 @@ jobs:
           BASE_URL: http://127.0.0.1:3100
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:3100
           NEXT_PUBLIC_BETTER_AUTH_URL: http://127.0.0.1:3100
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
           E2E_USE_TEST_AUTH_BYPASS: '1'
           E2E_FAST_ONBOARDING: '1'
           E2E_TEST_AUTH_PERSONA: creator
@@ -391,7 +386,7 @@ jobs:
           # Playwright global + GNU timeout stay inside the shard wall budget
           # (scripts/lib/e2e-matrix-topology.mjs). Do not widen these to "fix" flakes.
           if [ -n "$TEST_FILTER" ]; then
-            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 14m pnpm playwright test --global-timeout=720000 "$TEST_FILTER" --project=${{ matrix.browser }} 2>&1 | tee "$log"
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 14m node "$GITHUB_WORKSPACE/scripts/emulate.mjs" --services stripe,resend,google,apple,slack,ai -- pnpm playwright test --global-timeout=720000 "$TEST_FILTER" --project=${{ matrix.browser }} 2>&1 | tee "$log"
           else
             # The nightly-tagged chaos lane remains owned by nightly-tests.yml.
             # @red is the intentional Sentry failure lane. The OAuth suite is a
@@ -427,19 +422,22 @@ jobs:
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
           PLAYWRIGHT_ARTIFACT_REPORT_PATHS: 'true'
           NODE_ENV: test
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
-          E2E_CLERK_USER_USERNAME: ${{ secrets.E2E_CLERK_USER_USERNAME }}
-          E2E_CLERK_USER_PASSWORD: ${{ secrets.E2E_CLERK_USER_PASSWORD }}
           FLAGS_SECRET: ${{ secrets.FLAGS_SECRET }}
-          # Bypass real Clerk FAPI; Playwright webServer also sets MOCK/PROXY flags.
-          # Required so auth.setup + dashboard resolvers do not need sk_live_ keys.
           E2E_USE_TEST_AUTH_BYPASS: '1'
           E2E_TEST_AUTH_PERSONA: creator-ready
+          E2E_EXPECT_AI_ECHO: '1'
           E2E_TEST_MODE: '1'
           NEXT_PUBLIC_AUTH_MOCK: '1'
           NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
           NEXT_PUBLIC_E2E_MODE: '1'
           NEXT_PUBLIC_FEATURE_THEME_SWITCHING: '1'
+
+      - name: Stop standalone E2E server and stand-ins
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/e2e-full-web.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/e2e-full-web.pid")" 2>/dev/null || true
+          fi
 
       - name: File login-timeout remediation
         if: ${{ always() && steps.e2e-matrix.outcome == 'failure' }}

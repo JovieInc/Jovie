@@ -14,7 +14,7 @@
 
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import {
   smokeNavigateWithRetry,
   waitForHydration,
@@ -361,12 +361,6 @@ async function readComposerVisualMetrics(page: Page) {
 }
 
 test.describe('Chat composer — Variant F surface morph', () => {
-  test.beforeAll(() => {
-    if (!hasClerkCredentials()) {
-      test.skip(true, 'Clerk credentials not configured');
-    }
-  });
-
   test('A: empty -> typing surface morph', async ({ page }) => {
     await openComposer(page);
 
@@ -432,23 +426,13 @@ test.describe('Chat composer — Variant F surface morph', () => {
     expect(surfaceMode === 'empty' || surfaceMode === 'typing').toBe(true);
   });
 
-  test('C: direct slash entry to entity (skipped on builds without /release direct-entry)', async ({
-    page,
-  }) => {
-    // PR #5 introduces `/release ` as a direct entry to the entity picker.
-    // On builds where it hasn't merged yet the surface stays in `root` mode
-    // — we skip rather than fail in that case.
+  test('C: direct slash entry to entity', async ({ page }) => {
     await openComposer(page);
 
     const textarea = page.locator(COMPOSER_TEXTAREA);
     await textarea.click();
     await page.keyboard.press('/');
     await page.keyboard.type('release ');
-
-    const mode = await composerSurface(page).getAttribute('data-surface-mode');
-    if (mode !== 'entity') {
-      test.skip(true, '/release direct-entry not on this build');
-    }
 
     await expectSurfaceMode(page, 'entity');
   });

@@ -5,12 +5,12 @@
  * chat tool, which are gated behind paid plans (aiCanUseTools).
  *
  * Run:
- *   doppler run -- pnpm exec playwright test chat-pitch-generation --project=chromium
+ *   E2E_USE_TEST_AUTH_BYPASS=1 pnpm exec playwright test chat-pitch-generation --project=chromium
  */
 
 import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import { ensureTestUserFree, setTestUserPlan } from './helpers/plan-helpers';
 import {
   chatComposerInputLocator,
@@ -20,12 +20,6 @@ import {
 
 test.describe
   .serial('Chat pitch generation (paid tier)', () => {
-    test.beforeAll(() => {
-      if (!hasClerkCredentials()) {
-        test.skip(true, 'Clerk credentials not configured');
-      }
-    });
-
     test.afterAll(async ({ browser }) => {
       // Clean up: reset test user to free plan
       const page = await browser.newPage();
@@ -57,16 +51,10 @@ test.describe
       // Upgrade test user to pro
       await setTestUserPlan(page, 'pro');
 
-      // Reload to bust React Query + billing cache
-      await page.reload({ waitUntil: 'domcontentloaded' });
+      // Sign-in lands on the app shell. Open chat after changing the plan
+      // so this test also works when the sidebar has no New Chat link.
+      await smokeNavigateWithRetry(page, APP_ROUTES.CHAT, { timeout: 60_000 });
       await waitForHydration(page);
-
-      // Navigate to a fresh chat thread
-      const newChatLink = page.getByRole('link', { name: /new chat/i });
-      if (await newChatLink.isVisible()) {
-        await newChatLink.click();
-        await waitForHydration(page);
-      }
 
       // Prompt suggestion pills are not part of this shell convergence wave.
       // The paid tool remains reachable through the composer.
@@ -91,7 +79,8 @@ test.describe
       // Type a pitch request in the chat input
       const chatInput = chatComposerInputLocator(page);
       await expect(chatInput).toBeVisible({ timeout: 15_000 });
-      await chatInput.fill('Generate a playlist pitch for my latest release.');
+      const prompt = 'Generate a playlist pitch for my latest release.';
+      await chatInput.fill(prompt);
 
       // Send the message
       const sendButton = page.getByRole('button', { name: /send message/i });
@@ -105,6 +94,11 @@ test.describe
       // the free-plan upgrade gate.
       const reply = page.getByTestId('chat-message-reply').last();
       await expect(reply).toBeVisible({ timeout: 60_000 });
+      // A missing gateway also renders a reply bubble (recovery text).
+      // Emulate echoes the user turn when no custom rule matches.
+      if (process.env.E2E_EXPECT_AI_ECHO === '1') {
+        await expect(reply).toContainText(prompt);
+      }
       await expect(reply).not.toContainText(/available on the .* plan/i);
     });
 

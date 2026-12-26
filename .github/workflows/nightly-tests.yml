@@ -166,9 +166,6 @@ jobs:
         env:
           DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
           NODE_ENV: test
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
-          E2E_CLERK_USER_USERNAME: ${{ secrets.E2E_CLERK_USER_USERNAME }}
-          E2E_CLERK_USER_PASSWORD: ${{ secrets.E2E_CLERK_USER_PASSWORD }}
 
       - name: Build nightly QA standalone server
         run: pnpm turbo build --filter=@jovie/web
@@ -200,7 +197,9 @@ jobs:
           # so chaos and the nightly suite share one process. HOSTNAME must be
           # loopback: GitHub sets it to the runner name, and the test-auth
           # gate rejects that host.
-          PORT=3100 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/nightly-qa-web.log" 2>&1 &
+          # Keep the stand-ins alive for the lifetime of this loopback server.
+          node "$GITHUB_WORKSPACE/scripts/emulate.mjs" --services stripe,resend,google,apple,slack,ai -- \
+            node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/nightly-qa-web.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/nightly-qa-web.pid"
           for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:3100/api/dev/test-auth/session >/dev/null; then
@@ -232,12 +231,11 @@ jobs:
           DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
           NODE_ENV: test
           VERCEL_ENV: development
-          HOSTNAME: localhost
+          HOSTNAME: 127.0.0.1
           PORT: '3100'
           BASE_URL: http://127.0.0.1:3100
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:3100
           NEXT_PUBLIC_BETTER_AUTH_URL: http://127.0.0.1:3100
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
           E2E_USE_TEST_AUTH_BYPASS: '1'
           E2E_FAST_ONBOARDING: '1'
           E2E_TEST_AUTH_PERSONA: creator
@@ -269,9 +267,9 @@ jobs:
         env:
           DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
           NODE_ENV: test
+          E2E_USE_TEST_AUTH_BYPASS: '1'
           ROUTE_QA_BASE_URL: http://127.0.0.1:3100
           ROUTE_QA_OUTPUT_DIR: nightly-route-qa
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
 
       - name: Validate nightly E2E test filter
         id: validate-test-filter
@@ -309,8 +307,6 @@ jobs:
           E2E_SKIP_WARMUP: '1'
           # Match the local QA server: fresh users use persisted Better Auth fixtures.
           E2E_USE_TEST_AUTH_BYPASS: '1'
-          E2E_CLERK_USER_USERNAME: ${{ secrets.E2E_CLERK_USER_USERNAME }}
-          E2E_CLERK_USER_PASSWORD: ${{ secrets.E2E_CLERK_USER_PASSWORD }}
           FLAGS_SECRET: ${{ secrets.FLAGS_SECRET }}
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
           # Keep required evidence off the chaos blob/JSON paths.
@@ -343,7 +339,6 @@ jobs:
           DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
           NODE_ENV: test
           BASE_URL: http://127.0.0.1:3100
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
           E2E_USE_TEST_AUTH_BYPASS: '1'
           E2E_FAST_ONBOARDING: '1'
           E2E_TEST_AUTH_PERSONA: creator

@@ -846,6 +846,8 @@ export function isStaleGoldenPathTestUser(
  * timeout, so concurrent golden-path runs cannot delete each other's users.
  */
 export async function purgeStaleClerkTestUsers() {
+  // Better Auth fixture users live in the test database only.
+  if (process.env.E2E_USE_TEST_AUTH_BYPASS === '1') return;
   const secretKey = process.env.CLERK_SECRET_KEY;
   if (!secretKey || secretKey.includes('mock')) return;
 

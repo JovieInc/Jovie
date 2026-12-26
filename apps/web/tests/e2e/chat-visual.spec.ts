@@ -16,7 +16,7 @@
 
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { ensureSignedInUser, hasClerkCredentials } from '../helpers/auth';
+import { ensureSignedInUser } from '../helpers/auth';
 import {
   smokeNavigateWithRetry,
   waitForHydration,
@@ -32,12 +32,6 @@ function getVisibleComposerSurface(page: Page) {
 }
 
 test.describe('Chat composer visual regression', () => {
-  test.beforeAll(() => {
-    if (!hasClerkCredentials()) {
-      test.skip(true, 'Clerk credentials not configured');
-    }
-  });
-
   test.beforeEach(async ({ page }) => {
     await ensureSignedInUser(page);
     await smokeNavigateWithRetry(page, APP_ROUTES.CHAT, { timeout: 60_000 });
