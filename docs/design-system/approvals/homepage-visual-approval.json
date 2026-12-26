@@ -1,20 +1,14 @@
 {
   "schema": "jovie-homepage-baseline-approval/v1",
   "approvedBy": "tim",
-  "approvedAt": "2026-11-14T05:45:11Z",
-  "approvalMessage": "cmsg_01AgKv1abQyxVAdD8PvqKyxsSvwzNkzDj5vSS1uyLXyjY7",
-  "question": "Fix the image framing (the fan-facing release page leads instead of the app's release table) and draft 2-3 headline options?",
-  "answer": "Do both",
+  "approvedAt": "2026-12-26T21:09:26Z",
+  "approvalMessage": "cmsg_01AgKv1abQyxVAdD8PvqKyxsP8VgsYqk7As5DaQzazMGNk",
+  "question": "The homepage is open, with the phone version beside the computer one. It isn't live, and it waits for your OK.",
+  "answer": "Home pages go.",
   "evidence": [
-    "Builds on the hero Tim approved for #24671 and the Claim your profile switch in #25255",
-    "Standing rule (Tim, 2026-11-21): design and marketing changes ship on green, screenshots after",
-    "Before: production hero at 1440x900, 2026-11-28T19:33Z (release table leads, fan page cut off at the fold)",
-    "Change: the fan release page stands whole in the right column beside the headline, straight on; the app window drops below the buttons. Headline copy unchanged",
-    "Preview checked at 1512x945, 1440x900 and 1024x768 on 2026-11-28T19:53Z",
-    "After screenshot goes to Tim once the change is live, with the headline options",
-    "Re-pinned after merging main: #27020 moved the five release covers under apps/web/public/img/releases/ to Git LFS (same images, pointer blobs), so only the digest changed"
+    "Tim spoke on a call after seeing the full-page phone and computer renders of 277513938e. Speech recognition transcribed his answer, and Claude passed it on."
   ],
-  "pr": 27008,
-  "reviewedCommit": "a82d2ef69fc4544a1c2ee9ce4ea93a30297715db",
-  "sourcesDigest": "9c1a7ddce9fa98bb1a7bd695874dd5120687855ba0e5b176d3dfe0c87656582c"
+  "pr": 29979,
+  "reviewedCommit": "277513938e",
+  "sourcesDigest": "a856bf6542fbd5f7236fa59ff3829c78be753ab49411aa7ce7f38bbca33179c6"
 }

@@ -80,6 +80,12 @@ export async function checkAdmission(page: Page) {
     }
     if (output?.action !== 'propose_next_step' || output.claimHandle !== handle)
       continue;
+    if (
+      output.decision?.kind === 'waitlist' &&
+      output.decision.rationale === 'signup_undecided' &&
+      !output.decision.goldenPathHold
+    )
+      continue;
     if (response.ok() && output.decision?.kind === 'instant_access') {
       console.log('Anonymous staging sign-up: instant_access');
       return;
