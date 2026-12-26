@@ -1,5 +1,10 @@
 import { expect, it, vi } from 'vitest';
-import { deliverySummary, otpReceipt, reconcileRepair } from './otp-delivery';
+import {
+  deliverySummary,
+  otpReceipt,
+  reconcileRepair,
+  stuckSignInAttempts,
+} from './otp-delivery';
 
 const id = 'f764fbbc-5094-4a39-82c2-f17a3cb9a512';
 const start = Date.UTC(2026, 1, 1);
@@ -82,4 +87,16 @@ it('restricts signed provider receipts to identifiers and timestamps', () => {
   expect(
     otpReceipt({ ...event, data: { ...event.data, tags: {} } })
   ).toBeNull();
+});
+
+it('does not alert again when an earlier attempt arrives after an account was already alerted', () => {
+  const accountId = 'a3d35700-fb56-43c3-80d9-26464eba280b';
+  const earlier = { ...request, accountId, failed: true };
+  const alerted = {
+    ...earlier,
+    requestId: 'second-fixture',
+    requestedAt: start + 1000,
+    accountAlertedAt: start + 2000,
+  };
+  expect(stuckSignInAttempts([alerted, earlier], start + 3000)).toEqual([]);
 });

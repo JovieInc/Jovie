@@ -37,6 +37,13 @@ vi.mock('next/headers', () => ({
 }));
 vi.mock('@/lib/claim/claim-verification.server', () => ({
   getClaimVerificationReach: claimVerification.getReach,
+  lookupArtistReach: async (id: string) => ({
+    followers:
+      id === 'FictionalSun0000000001'
+        ? await claimVerification.getReach()
+        : 50000,
+    name: null,
+  }),
   requestClaimVerification: claimVerification.request,
 }));
 vi.mock('@/lib/auth/session', () => ({
@@ -212,8 +219,9 @@ describe('materializeClaimedOnboardingProfile — held artist handle fallback & 
   });
 
   it.each([620, 90000])(
-    'fills the first private app at %i followers',
+    'fills the first app at %i followers',
     async followers => {
+      claimVerification.getReach.mockResolvedValueOnce(followers);
       const id = 'FictionalSun0000000001';
       const url = 'https://open.spotify.com/artist/' + id;
       const artist = { id, name: 'Fictional Sun', followers, url };
@@ -254,7 +262,7 @@ describe('materializeClaimedOnboardingProfile — held artist handle fallback & 
         name: artist.name,
         scheduled: 1,
         preview: 1,
-        public: false,
+        public: followers < 50000,
         identity: null,
       });
     }
@@ -283,6 +291,7 @@ describe('materializeClaimedOnboardingProfile — held artist handle fallback & 
     });
 
     expect(result).toEqual({
+      proofPending: true,
       profileId: 'profile_held',
       handle: 'signalartist',
       status: 'created',
@@ -319,7 +328,7 @@ describe('materializeClaimedOnboardingProfile — held artist handle fallback & 
     });
   });
 
-  it('keeps the selected name and catalog preview private at either reach', async () => {
+  it('keeps the selected name and catalog preview at either reach', async () => {
     const catalogPreview = {
       total: 2,
       releases: [

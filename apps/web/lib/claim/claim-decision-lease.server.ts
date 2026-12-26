@@ -160,6 +160,7 @@ export async function recordRejection(
     );
     const {
       privateCatalog: _receipt,
+      signupMatch: _match,
       onboarding,
       ...rest
     } = profile.settings ?? {};

@@ -301,8 +301,14 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     await page.getByTestId('onboarding-checkout-skip').click();
     // Step 4 (JOV-17962): their page, then Done opens the welcome chat.
     await expect(page).toHaveURL(`${origin}${DEFAULT_ONBOARDING_RETURN_TO}`);
+    // The operator approved this artist before the offer tab was resumed.
+    const finishedPage = page.getByTestId('onboarding-live-step');
+    await expect(finishedPage).toHaveAttribute('data-live-state', 'live');
     await expect(
-      page.getByRole('heading', { name: 'Your page is ready' })
+      finishedPage.getByRole('heading', {
+        name: 'Your page is live',
+        exact: true,
+      })
     ).toBeVisible();
     await expect(page.getByTestId('onboarding-live-page')).toContainText(
       artistName

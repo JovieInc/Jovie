@@ -59,7 +59,10 @@ vi.mock('@/lib/waitlist/access-request', () => ({
   submitWaitlistAccessRequest: h.submitWaitlist,
 }));
 vi.mock('@/lib/waitlist/golden-path-admission.server', () => ({
-  decideGoldenPathAdmissionForArtist: async () => ({ admit: false }),
+  readGoldenPathTurnContext: async () => ({
+    verdict: 'BLOCKED',
+    holdReason: null,
+  }),
   requiresProofBeforePublic: async () => h.proof,
 }));
 
@@ -174,7 +177,7 @@ describe('POST /api/onboarding/claim for an artist admitted after their receipt'
       expect.objectContaining({
         userId: h.userId,
         conversationId,
-        visibility: 'public',
+        visibility: 'unproven',
       })
     );
     expect(h.submitWaitlist).not.toHaveBeenCalled();
@@ -195,7 +198,12 @@ describe('POST /api/onboarding/claim for an artist admitted after their receipt'
   });
 
   it('keeps the page private until an artist who needs proof has given it', async () => {
-    h.proof = true;
+    h.materialize.mockResolvedValueOnce({
+      profileId: 'profile-1',
+      handle: 'artist',
+      status: 'created',
+      proofPending: true,
+    });
 
     const { body } = await claim();
 

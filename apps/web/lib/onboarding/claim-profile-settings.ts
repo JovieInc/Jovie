@@ -2,9 +2,15 @@ import { z } from 'zod';
 import {
   buildClaimVerificationRequest,
   readClaimVerification,
+  requiresClaimVerification,
   withClaimVerification,
 } from '@/lib/claim/claim-verification';
 import { generateProofCode } from '@/lib/claim/proof-code';
+import {
+  buildReachHold,
+  isUnknownClaimReach,
+  signupMatch,
+} from '@/lib/claim/reach-hold';
 import type { creatorProfiles } from '@/lib/db/schema/profiles';
 import type { MusicFetchArtistResult } from '@/lib/dsp-enrichment/providers/musicfetch';
 import type { ClaimedOnboardingState } from '@/lib/onboarding/claimed-state';
@@ -59,6 +65,25 @@ export function buildOnboardingSettings(
       existing.status === 'awaiting_payment')
   )
     return next;
+  if (unproven) {
+    const unknown = isUnknownClaimReach(verification.reach);
+    next.signupMatch = {
+      id: verification.spotifyArtistId,
+      followers: unknown ? null : verification.reach,
+    };
+    if (unknown)
+      return withClaimVerification(
+        next,
+        buildReachHold({
+          ...verification,
+          paid: false,
+          proofOnly: true,
+          proofCode: generateProofCode(),
+          now: claimedAt,
+        })
+      );
+    if (!requiresClaimVerification(verification.reach)) return next;
+  }
   return withClaimVerification(
     next,
     buildClaimVerificationRequest({
@@ -155,6 +180,15 @@ export function privateCatalog(settings: unknown): PrivateCatalog | null {
 
 export function pendingPrivateArtist(settings: unknown) {
   const proof = readClaimVerification(settings);
+  const match = signupMatch(settings);
+  if (
+    !proof &&
+    match?.eligible &&
+    isRecord(settings) &&
+    isRecord(settings.onboarding) &&
+    settings.onboarding.selectedSpotifyArtistId === match.id
+  )
+    return { spotifyArtistId: match.id, artistName: null };
   return proof?.proofOnly &&
     !('decisionLease' in proof) &&
     proof.status === 'pending_verification' &&
@@ -222,3 +256,5 @@ export function removePrivateMatchFields(
   if (clear.displayName === null) clear.displayName = profile.username;
   return clear;
 }
+
+// A selection seeds this account, but never assigns the unique Spotify id.
