@@ -707,15 +707,10 @@ export async function listEmailSubscriberExportCandidates(
           )
         )
     : null;
-  const selectedEmails = selected
-    ? [
-        ...new Set(
-          selected.flatMap(({ email }) =>
-            email ? [email.trim().toLowerCase()] : []
-          )
-        ),
-      ]
-    : null;
+  const emails = selected?.flatMap(({ email }) =>
+    email ? [email.trim().toLowerCase()] : []
+  );
+  const selectedEmails = emails ? [...new Set(emails)] : null;
   if (selectedEmails?.length === 0) return [];
   return tx
     .select({
