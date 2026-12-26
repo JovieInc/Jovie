@@ -22,6 +22,17 @@ final class PRVisualUITests: XCTestCase {
     capture("pr-visual-audience-loading", app: app)
   }
 
+  func testAudienceLargeText() {
+    let size = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    let loading = launch("-ui-testing-audience", extraArguments: ["-loading-audience"] + size)
+    XCTAssertTrue(loading.otherElements["audience-loading"].waitForExistence(timeout: 8))
+    capture("pr-visual-audience-loading-large-text", app: loading)
+    loading.terminate()
+    let app = launch("-ui-testing-audience", extraArguments: size)
+    XCTAssertTrue(app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8))
+    capture("pr-visual-audience-large-text", app: app)
+  }
+
   func testLibraryRecordingDay() {
     let app = launch("-ui-testing-library")
     let collections = app.buttons["library-home-collections"]

@@ -90,6 +90,18 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testAudienceLoading',
     attachment: 'pr-visual-audience-loading',
   },
+  'ios-audience-large-text': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceLargeText',
+    attachment: 'pr-visual-audience-large-text',
+  },
+  'ios-audience-loading-large-text': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceLargeText',
+    attachment: 'pr-visual-audience-loading-large-text',
+  },
   'ios-calendar': {
     files: ['Calendar/CalendarSurfaceView.swift'],
     test: 'JovieUITests/testCalendarLaunchShowsSurface',
