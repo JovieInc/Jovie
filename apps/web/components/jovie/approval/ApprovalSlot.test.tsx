@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ApprovalSlot } from './ApprovalSlot';
 import { decide } from './decisions';
 
@@ -22,11 +23,13 @@ vi.mock('./decisions', () => ({
 }));
 it('removes the verified decision from the active profile cache', async () => {
   const client = new QueryClient();
-  render(
+  const { container } = render(
     <QueryClientProvider client={client}>
       <ApprovalSlot>Ask</ApprovalSlot>
     </QueryClientProvider>
   );
+  await screen.findByText('Review');
+  await expectNoA11yViolations(container);
   await userEvent.click(
     await screen.findByRole('button', { name: 'Approve Review' })
   );

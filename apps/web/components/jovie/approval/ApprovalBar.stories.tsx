@@ -56,7 +56,7 @@ export const LongTitle: Story = {
   },
 };
 export const Concert: Story = { args: { items: [show] } };
-export const Retry: Story = {
+export const OfflineRetry: Story = {
   args: {
     onDecision: async () => {
       throw new Error('Offline');
@@ -65,4 +65,38 @@ export const Retry: Story = {
 };
 export const Pending: Story = {
   args: { onDecision: () => new Promise<void>(() => {}) },
+};
+export const Empty: Story = { args: { items: [] } };
+export const ErrorSaving: Story = {
+  args: {
+    onDecision: async () => {
+      throw new Error('Save failed');
+    },
+  },
+};
+export const PermissionDenied: Story = {
+  args: {
+    onDecision: async () => {
+      throw new Error('Permission denied');
+    },
+  },
+};
+export const RtlOverflow: Story = {
+  args: {
+    items: [
+      {
+        ...first,
+        name: 'الموافقة على الرابط الجديد للحفل القادم في الخامس عشر من يناير'.repeat(
+          3
+        ),
+      },
+    ],
+  },
+  decorators: [
+    Story => (
+      <div dir='rtl'>
+        <Story />
+      </div>
+    ),
+  ],
 };

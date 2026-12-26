@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ApprovalBar } from './ApprovalBar';
 import { type Approval } from './approval';
 
@@ -108,4 +109,27 @@ describe('Approval takeover', () => {
       expect(screen.getByRole('textbox')).toBeVisible();
     }
   );
+});
+
+it('keeps the YouTube rejection reason across queue updates', async () => {
+  const user = userEvent.setup();
+  const video: Approval = { ...first, kind: 'youtube' };
+  const save = vi.fn().mockResolvedValue(undefined);
+  const bar = (items: Approval[]) => (
+    <ApprovalBar items={items} onDecision={save}>
+      Ask
+    </ApprovalBar>
+  );
+  const view = render(bar([video]));
+  await expectNoA11yViolations(view.container);
+  await user.click(screen.getByRole('button', { name: 'Reject North Window' }));
+  const input = screen.getByRole('textbox', { name: 'Reason' });
+  await user.type(input, 'Different recording');
+  view.rerender(bar([video, { ...first, id: 'more', deadline: 2 }]));
+  expect(input).toHaveFocus();
+  expect(input).toHaveValue('Different recording');
+  await user.tab();
+  expect(input).toHaveValue('Different recording');
+  await user.keyboard('{Escape}');
+  expect(save).not.toHaveBeenCalled();
 });

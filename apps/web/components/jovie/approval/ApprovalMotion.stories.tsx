@@ -10,3 +10,23 @@ export const Handoff: StoryObj<typeof ApprovalMotion> = {
     composer: 'Ask Jovie anything',
   },
 };
+export const LongContent: StoryObj<typeof ApprovalMotion> = {
+  args: {
+    ...Handoff.args,
+    children: (
+      <div className='truncate'>
+        {'North Window live at Riverside '.repeat(8)}
+      </div>
+    ),
+  },
+};
+export const RtlOverflow: StoryObj<typeof ApprovalMotion> = {
+  ...LongContent,
+  decorators: [
+    Story => (
+      <div dir='rtl'>
+        <Story />
+      </div>
+    ),
+  ],
+};
