@@ -60,6 +60,9 @@ describe('AuthProviderButtons states', () => {
     });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('data-auth-provider-pending', 'true');
+    expect(button.querySelector('[data-auth-provider-face]')).toHaveClass(
+      'auth-provider-face'
+    );
     await user.click(button);
     expect(onClick).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);

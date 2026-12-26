@@ -121,6 +121,7 @@ export type ButtonSize = (typeof BUTTON_SIZE_NAMES)[number];
 
 /** Standard text actions grow with enlarged labels. Header chrome has its own face. */
 export const ACTION_BUTTON_VISIBLE_HEIGHT_PX = 32;
+export const ACTION_BUTTON_MIN_HEIGHT_CLASSNAME = 'min-h-8';
 export const HEADER_BUTTON_VISIBLE_HEIGHT_PX = 28;
 export const HEADER_CONTROL_SLOT_CLASSNAME =
   'inline-flex h-8 items-center justify-center';

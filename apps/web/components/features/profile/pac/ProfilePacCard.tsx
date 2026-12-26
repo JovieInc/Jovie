@@ -2,6 +2,7 @@
 
 // @coverage-via apps/web/components/organisms/entity-card/EntityCard.test.tsx
 
+import { ACTION_BUTTON_MIN_HEIGHT_CLASSNAME } from '@jovie/ui/atoms/button-contract';
 import {
   Bell,
   HandHeart,
@@ -205,8 +206,10 @@ type PrimaryPillShape = 'compact' | 'card';
 
 const CARD_PILL_HIT_CLASS_NAME =
   'group flex h-11 w-full touch-manipulation items-center focus-visible:outline-none disabled:cursor-not-allowed';
-const CARD_PILL_FACE_CLASS_NAME =
-  'flex h-7 w-full items-center justify-center gap-1.5 rounded-full bg-(--profile-mode-card-cta-bg) px-4 text-mid font-medium leading-none text-(--profile-mode-card-cta-fg) transition-opacity duration-subtle group-hover:opacity-90 group-focus-visible:ring-2 group-focus-visible:ring-focus group-disabled:opacity-60';
+const CARD_PILL_FACE_CLASS_NAME = cn(
+  ACTION_BUTTON_MIN_HEIGHT_CLASSNAME,
+  'flex w-full items-center justify-center gap-1.5 rounded-full bg-(--profile-mode-card-cta-bg) px-4 text-mid font-medium leading-none text-(--profile-mode-card-cta-fg) transition-opacity duration-subtle group-hover:opacity-90 group-focus-visible:ring-2 group-focus-visible:ring-focus group-disabled:opacity-60'
+);
 
 function PrimaryPill({
   children,
