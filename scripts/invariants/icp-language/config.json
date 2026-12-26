@@ -11,7 +11,8 @@
   "allowedPhrases": [
     {"phrase": "Which music apps people picked.", "reason": "JOV-17979 approved label describing the service selection in Release results."},
     {"phrase": "Every release’s first week, counted by music app.", "reason": "JOV-17979 approved description of the grouping in Release results."},
-    {"phrase": "Jovie Pro", "reason": "Plan name from offer truth (plan-prices, offer-truth). A product noun, not audience targeting; the rest of the line is still checked."}
+    {"phrase": "Jovie Pro", "reason": "Plan name from offer truth (plan-prices, offer-truth). A product noun, not audience targeting; the rest of the line is still checked."},
+    {"phrase": "Apple Music", "reason": "The name of a streaming service, like Spotify. A product noun, not audience targeting; the rest of the line is still checked."}
   ],
   "audienceAllowlist": [
     {"path": "apps/web/app/(marketing)/solutions/", "reason": "solutions/[audience] landing pages"},
