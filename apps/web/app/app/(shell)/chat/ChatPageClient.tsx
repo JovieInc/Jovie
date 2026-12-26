@@ -24,7 +24,7 @@ import {
   usePreviewPanelState,
 } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
-import { useChatSidebarIndex } from '@/components/jovie/ChatSidebarIndex';
+import { ChatSidebarIndex } from '@/components/jovie/ChatSidebarIndex';
 import { ChatWorkspaceSurface } from '@/components/jovie/ChatWorkspaceSurface';
 import { NEW_CHAT_LABEL } from '@/components/jovie/chat-history-switcher';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
@@ -336,8 +336,6 @@ export function ChatPageClient({
     previewLinks,
     dspConnections
   );
-
-  useChatSidebarIndex(currentConversationId);
 
   const headerActions = useMemo(
     () => (
@@ -735,6 +733,7 @@ export function ChatPageClient({
 
   return (
     <ChatEntityPanelProvider resetKey={conversationId ?? null}>
+      <ChatSidebarIndex conversationId={currentConversationId} />
       <ChatEntityRightPanelHost
         enablePreviewPanel={enablePreviewPanel}
         enableChatEntityPanels

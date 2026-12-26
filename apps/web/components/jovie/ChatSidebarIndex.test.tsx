@@ -11,7 +11,8 @@ import {
   ShellSidebarOverrideProvider,
   useShellContextualIndex,
 } from '@/contexts/ShellSidebarOverrideContext';
-import { useChatSidebarIndex } from './ChatSidebarIndex';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { ChatSidebarIndex } from './ChatSidebarIndex';
 
 const state = vi.hoisted(() => ({
   chats: ['Spring release', 'Tour', 'Press'].map((title, i) => ({
@@ -25,6 +26,8 @@ const state = vi.hoisted(() => ({
   path: '/app/chat',
   empty: false,
   error: false,
+  loading: false,
+  offline: false,
   retry: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({
@@ -38,15 +41,18 @@ vi.mock('@/components/shell/useChatThreadContextMenu', () => ({
 }));
 vi.mock('@/lib/queries/useChatConversationsQuery', () => ({
   useChatConversationsQuery: () => ({
-    data: state.error ? undefined : state.empty ? [] : state.chats,
+    data:
+      state.error || state.loading || state.offline
+        ? undefined
+        : state.empty
+          ? []
+          : state.chats,
     isError: state.error,
+    isLoading: state.loading,
+    isPaused: state.offline,
     refetch: state.retry,
   }),
 }));
-function Page() {
-  useChatSidebarIndex(null);
-  return null;
-}
 function Host() {
   const index = useShellContextualIndex();
   return index ? (
@@ -56,10 +62,10 @@ function Host() {
   ) : null;
 }
 function mount() {
-  render(
+  return render(
     <SidebarProvider defaultOpen>
       <ShellSidebarOverrideProvider>
-        <Page />
+        <ChatSidebarIndex conversationId={null} />
         <Host />
       </ShellSidebarOverrideProvider>
     </SidebarProvider>
@@ -72,6 +78,8 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-04-06T12:00:00Z'));
   state.empty = false;
   state.error = false;
+  state.loading = false;
+  state.offline = false;
   state.path = '/app/chat';
   localStorage.clear();
 });
@@ -139,3 +147,16 @@ it('marks only the selected conversation read', async () => {
   expect(readThreadReadState()['1']).toBe(state.chats[1].updatedAt);
   expect(readThreadReadState()['0']).toBe('2020-01-01');
 });
+
+it.each(['loaded', 'empty', 'loading', 'error', 'offline'] as const)(
+  'has no axe violations when %s',
+  async mode => {
+    if (mode !== 'loaded') state[mode] = true;
+    const { container } = mount();
+    if (mode === 'loading')
+      expect(screen.getByRole('status')).toHaveTextContent('Loading chats');
+    if (mode === 'offline')
+      expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expectNoA11yViolations(container);
+  }
+);

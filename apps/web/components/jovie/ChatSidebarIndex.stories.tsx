@@ -17,7 +17,7 @@ import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
 import { AppFlagProvider } from '@/lib/flags/client';
 import { APP_FLAG_DEFAULTS } from '@/lib/flags/contracts';
 import { queryKeys } from '@/lib/queries/keys';
-import { useChatSidebarIndex } from './ChatSidebarIndex';
+import { ChatSidebarIndex } from './ChatSidebarIndex';
 
 const artist = {
   ...unifiedSidebarStoryData.creatorProfiles[0],
@@ -42,7 +42,6 @@ const titles = [
   'Newsletter draft',
 ];
 function ChatFrame({ saved }: { readonly saved: boolean }) {
-  useChatSidebarIndex(saved ? '0' : null);
   return (
     <AppShellFrame
       sidebar={<UnifiedSidebar section='dashboard' variant='jovie' />}
@@ -82,19 +81,57 @@ function ChatFrame({ saved }: { readonly saved: boolean }) {
 function Fixture({
   saved,
   empty,
+  mode,
 }: {
   readonly saved: boolean;
   readonly empty: boolean;
+  readonly mode?: 'loading' | 'offline' | 'error' | 'denied' | 'long' | 'rtl';
 }) {
   const [client] = useState(() => {
     const cache = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     });
+    if (
+      mode === 'loading' ||
+      mode === 'offline' ||
+      mode === 'error' ||
+      mode === 'denied'
+    ) {
+      const failed = mode === 'error' || mode === 'denied';
+      cache.setQueryDefaults(queryKeys.chat.conversations(), {
+        retryOnMount: false,
+      });
+      cache
+        .getQueryCache()
+        .build(cache, { queryKey: queryKeys.chat.conversations() })
+        .setState({
+          status: failed ? 'error' : 'pending',
+          fetchStatus: failed
+            ? 'idle'
+            : mode === 'offline'
+              ? 'paused'
+              : 'fetching',
+          error: failed
+            ? new Error(mode === 'denied' ? 'Forbidden' : 'Unavailable')
+            : null,
+          errorUpdatedAt: Date.now(),
+        });
+      return cache;
+    }
+    const fixtureTitles =
+      mode === 'long'
+        ? [
+            'Setlist, rehearsal schedule and travel budget for the autumn tour',
+            ...titles,
+          ]
+        : mode === 'rtl'
+          ? ['خطة جولة المهرجانات الصيفية في أوروبا وميزانية الرحلة', ...titles]
+          : titles;
     cache.setQueryData(
       queryKeys.chat.conversations(),
       empty
         ? []
-        : titles.map((title, i) => ({
+        : fixtureTitles.map((title, i) => ({
             id: String(i),
             title,
             updatedAt: new Date(
@@ -114,7 +151,11 @@ function Fixture({
               <JovieAuthValuesProvider>
                 <HeaderActionsProvider>
                   <ShellSidebarOverrideProvider>
-                    <div className='h-screen w-full'>
+                    <div
+                      dir={mode === 'rtl' ? 'rtl' : undefined}
+                      className='h-screen w-full'
+                    >
+                      <ChatSidebarIndex conversationId={saved ? '0' : null} />
                       <ChatFrame saved={saved} />
                     </div>
                   </ShellSidebarOverrideProvider>
@@ -145,3 +186,26 @@ export const Saved: Story = {
   parameters: { nextjs: { navigation: { pathname: '/app/chat/0' } } },
 };
 export const Empty: Story = { args: { empty: true } };
+
+const pending: Story['beforeEach'] = () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (input, options) =>
+    String(input).includes('/api/chat/conversations')
+      ? new Promise<Response>(() => undefined)
+      : original(input, options);
+  return () => {
+    globalThis.fetch = original;
+  };
+};
+export const Loading: Story = {
+  args: { mode: 'loading' },
+  beforeEach: pending,
+};
+export const ErrorLoading: Story = { args: { mode: 'error' } };
+export const PermissionDenied: Story = { args: { mode: 'denied' } };
+export const Offline: Story = {
+  args: { mode: 'offline' },
+  beforeEach: pending,
+};
+export const LongContent: Story = { args: { mode: 'long' } };
+export const RtlOverflow: Story = { args: { mode: 'rtl' } };

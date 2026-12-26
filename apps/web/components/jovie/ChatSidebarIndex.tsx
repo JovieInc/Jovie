@@ -35,7 +35,9 @@ import {
   getChatThreadIdFromPath,
 } from './chat-history-switcher';
 
-export function useChatSidebarIndex(conversationId: string | null | undefined) {
+export function ChatSidebarIndex({
+  conversationId,
+}: Readonly<{ conversationId: string | null }>) {
   const pathname = usePathname();
   const sidebar = useContext(SidebarContext);
   const activeId = conversationId ?? getChatThreadIdFromPath(pathname);
@@ -89,9 +91,10 @@ export function useChatSidebarIndex(conversationId: string | null | undefined) {
     [enabled, query, activeId]
   );
   useRegisterShellSidebarOverride(override);
+  return null;
 }
 
-export function ChatSidebarList({
+function ChatSidebarList({
   query,
   activeId,
 }: Readonly<{ query: string; activeId: string | null }>) {
@@ -117,7 +120,15 @@ export function ChatSidebarList({
     readAtById,
   }).filter(row => chatHistoryRowMatches(row.title, query));
   const failed = Boolean((isError || isPaused) && !data);
-  if (isLoading && !data) return null;
+  if (isLoading && !data)
+    return (
+      <div
+        role='status'
+        className='flex h-(--app-shell-sidebar-row-height) items-center px-2 text-xs text-tertiary-token'
+      >
+        Loading chats…
+      </div>
+    );
   if (!rows.length)
     return (
       <p

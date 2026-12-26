@@ -22,7 +22,7 @@ for (const theme of ['light', 'dark']) {
         await expect(rows.getByText('Today')).toBeVisible();
         await expect(rows.getByText('Earlier')).toBeVisible();
         await expect(rows.getByRole('link')).toHaveCount(9);
-        const menu = rows.getByRole('button').first();
+        const menu = rows.getByRole('button', { includeHidden: true }).first();
         const slot = menu.locator('..');
         await expect(slot).toHaveCSS('opacity', story === 'saved' ? '1' : '0');
         await rows.getByRole('link').first().focus();
