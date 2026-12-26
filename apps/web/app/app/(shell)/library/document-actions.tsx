@@ -13,6 +13,7 @@ import { useCallback, useState } from 'react';
 import { toast } from '@/components/feedback';
 import { Dialog, DialogBody, DialogTitle } from '@/components/organisms/Dialog';
 import type { ContextMenuItemType } from '@/components/organisms/table';
+import { RELEASE_CTAS } from '@/lib/creator/segment-registry';
 import {
   DOCUMENT_DRAFT_KEY_PREFIX,
   type CreatorDocumentListItem as Doc,
@@ -52,7 +53,7 @@ export function buildDocumentActions(
     },
     {
       id: 'attach',
-      label: 'Attach To Release…',
+      label: RELEASE_CTAS.attach.text,
       icon: <Link2 />,
       onClick: ops.attach,
     },

@@ -2,6 +2,7 @@
 
 import { ExternalLink, Link2, QrCode } from 'lucide-react';
 import type { ContextMenuItemType } from '@/components/organisms/table';
+import { RELEASE_CTAS } from '@/lib/creator/segment-registry';
 import {
   downloadWorkQr,
   trackWorkMenu,
@@ -103,7 +104,7 @@ export function buildLinksStewardshipActions(
     const { onOpenEntity } = callbacks;
     items.push({
       id: 'open-entity',
-      label: 'Open Release',
+      label: RELEASE_CTAS.open.text,
       icon: ICON_OPEN,
       onClick: () => onOpenEntity(row),
     });
