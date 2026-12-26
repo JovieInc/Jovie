@@ -84,6 +84,11 @@ export function useAudienceInfiniteQuery({
     segments: filters.segments,
   };
 
+  // A fresh server page must supersede an older infinite list on remount.
+  const newest =
+    sort === 'lastSeen' && direction === 'desc'
+      ? initialData?.rows[0]
+      : undefined;
   return useInfiniteQuery<
     AudiencePageResponse,
     Error,
@@ -93,6 +98,7 @@ export function useAudienceInfiniteQuery({
   >({
     queryKey: [
       ...queryKeys.audience.members(profileId, { ...filterParams, view }),
+      ...(newest ? [newest.id, newest.lastSeenAt, newest.visits] : []),
     ] as unknown[],
     queryFn: async ({ pageParam, signal }) => {
       const params = buildAudienceMembersParams({

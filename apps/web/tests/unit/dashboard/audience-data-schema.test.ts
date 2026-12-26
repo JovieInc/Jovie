@@ -1,13 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
-import { __testing } from '@/app/app/(shell)/dashboard/audience/audience-data';
+import {
+  __testing,
+  getAudienceServerData,
+} from '@/app/app/(shell)/dashboard/audience/audience-data';
 import { audienceMembers } from '@/lib/db/schema/analytics';
 
 vi.mock('next/cache', () => ({
-  unstable_cache: (callback: () => unknown) => callback,
+  unstable_cache: (read: () => unknown, parts: string[]) => () => {
+    const key = JSON.stringify(parts);
+    if (!pages.has(key)) pages.set(key, read());
+    return pages.get(key);
+  },
 }));
 
 vi.mock('@/lib/auth/session', () => ({
-  withDbSessionTx: vi.fn(),
+  withDbSessionTx: (read: (tx: unknown) => unknown) => read({}),
 }));
 
 vi.mock('@/lib/db', () => ({ doesColumnExist: vi.fn() }));
@@ -80,4 +87,39 @@ describe('audience data schema compatibility', () => {
       audienceMembers.hasActiveAlerts
     );
   });
+});
+
+const pages = new Map<string, unknown>();
+const snapshot = vi.hoisted(() => vi.fn());
+vi.mock('@/app/app/(shell)/dashboard/audience/audience-columns', () => ({
+  readWithAudienceColumns: snapshot,
+}));
+vi.mock('@/lib/audience/share-gate.server', () => ({
+  loadSharedContactKeys: async () => ({ emails: new Map(), phones: new Map() }),
+}));
+
+it('shows a committed campaign on reopening the same newest page, even with a warm cache', async () => {
+  let visits = 1;
+  snapshot.mockImplementation(async () => ({
+    mode: 'members',
+    rows: [{ id: 'guest', visits, utmParams: { campaign: 'cert-' + visits } }],
+  }));
+  const read = (pageSize: string, sort = 'lastSeen') =>
+    getAudienceServerData({
+      userId: 'owner',
+      selectedProfileId: 'artist',
+      searchParams: { pageSize, sort, direction: 'desc' },
+    });
+  await read('20');
+  await read('21');
+  await read('21', 'visits');
+  visits++;
+  for (const size of ['20', '21']) {
+    expect((await read(size)).rows[0]).toMatchObject({
+      visits: 2,
+      utmParams: { campaign: 'cert-2' },
+    });
+  }
+  await read('21', 'visits');
+  expect(snapshot).toHaveBeenCalledTimes(5);
 });
