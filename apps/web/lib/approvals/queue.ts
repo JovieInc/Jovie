@@ -47,6 +47,7 @@ import {
   type ProducedApproval,
   type QueuedApproval,
 } from './queue-types';
+import { isReleaseDraftActionable } from './release-draft-item';
 
 export * from './queue-types';
 
@@ -111,10 +112,19 @@ export function createApprovalQueue(options: {
     const type = ask.itemType
       ? approvalItemType(ask.itemType, identity.workspace, producer.source)
       : defaultApprovalItemType(identity.workspace, producer.source);
-    if (!type) {
+    if (!type?.effect.trim()) {
       return {
         item: null,
         issue: `${producer.source} sent an item type the ${identity.workspace} inbox does not register.`,
+      };
+    }
+    if (
+      producer.source === 'release-draft' &&
+      !isReleaseDraftActionable(ask.payload)
+    ) {
+      return {
+        item: null,
+        issue: 'A release draft has no audience or delivery channel.',
       };
     }
     const origin = ask.origin ?? null;
@@ -248,7 +258,11 @@ export function createApprovalQueue(options: {
         if (result.inserted) opened += 1;
         closed += result.superseded.length;
       }
-      const pending = new Set(asks.map(ask => ask.sourceRef));
+      const pending = new Set(
+        (producer.source === 'release-draft' ? candidates : asks).map(
+          item => item.sourceRef
+        )
+      );
       for (const item of before) {
         if (item.source !== producer.source || pending.has(item.sourceRef)) {
           continue;

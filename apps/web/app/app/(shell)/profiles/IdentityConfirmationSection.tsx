@@ -4,15 +4,10 @@ import { Button } from '@jovie/ui';
 import { useState } from 'react';
 import { PRESENCE_BUTTON_DESKTOP_DENSITY } from '@/components/features/presence/PresenceStatusParts';
 import { DrawerSection } from '@/components/molecules/drawer';
+import { getPresenceHandle } from '@/lib/profile-surfaces/presence-handle';
 import type { IdentityDecision } from './connection-suggestion-helpers';
 import type { ProfileWorkspaceSurfaceRow } from './data';
-
-const IDENTITY_SOURCE_LABELS: Readonly<Record<string, string>> = {
-  creator_profile: 'Jovie profile',
-  dsp_match: 'DSP match',
-  identity_link: 'public identity link',
-  social_link: 'linked social profile',
-};
+import { PresenceIdentityPhoto } from './PresenceIdentityPhoto';
 
 export function IdentityConfirmationSection({
   row,
@@ -24,31 +19,8 @@ export function IdentityConfirmationSection({
   const [pendingDecision, setPendingDecision] =
     useState<IdentityDecision | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const evidence = row.identityEvidence ?? {
-    sourceCount: 0,
-    sourceTypes: [],
-    confidence: null,
-  };
-  const sourceSummary = evidence.sourceTypes
-    .map(
-      sourceType =>
-        IDENTITY_SOURCE_LABELS[sourceType] ?? sourceType.replaceAll('_', ' ')
-    )
-    .join(', ');
-  const confidence =
-    evidence.confidence === null
-      ? null
-      : `${Math.round(evidence.confidence * 100)}% match`;
-  const evidenceSummary =
-    evidence.sourceCount === 0
-      ? 'No source has confirmed this identity yet.'
-      : [
-          `${evidence.sourceCount} live ${evidence.sourceCount === 1 ? 'source' : 'sources'}`,
-          sourceSummary,
-          confidence,
-        ]
-          .filter(Boolean)
-          .join(' · ');
+  const reason = row.identityEvidence?.reason;
+  if (!reason) return null;
 
   const decide = async (decision: IdentityDecision) => {
     setPendingDecision(decision);
@@ -67,7 +39,22 @@ export function IdentityConfirmationSection({
       <div className='space-y-3 px-1'>
         <div className='space-y-1'>
           <p className='text-sm font-medium text-primary-token'>Is this you?</p>
-          <p className='text-xs text-tertiary-token'>{evidenceSummary}</p>
+          <div className='flex items-center gap-2'>
+            {row.identityPhoto?.kind === 'profile' ? (
+              <PresenceIdentityPhoto
+                subject={row}
+                artistName={row.label}
+                size='sm'
+              />
+            ) : null}
+            <p className='break-words text-sm text-primary-token'>
+              {[row.label, getPresenceHandle(row)].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          <p className='text-xs text-secondary-token'>{reason}</p>
+          <p className='text-xs text-secondary-token'>
+            Yes marks this page as yours.
+          </p>
         </div>
         <div className='grid grid-cols-3 gap-2'>
           {(['yes', 'no', 'unsure'] as const).map(decision => (

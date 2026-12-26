@@ -9,6 +9,7 @@ import {
   inArray,
   isNull,
   lte,
+  ne,
   or,
 } from 'drizzle-orm';
 import { type DbOrTransaction, db } from '@/lib/db';
@@ -176,7 +177,16 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
     const rows = await db
       .selectDistinct({ dedupeKey: approvalQueueItems.dedupeKey })
       .from(approvalQueueItems)
-      .where(inArray(approvalQueueItems.dedupeKey, [...keys]));
+      .where(
+        and(
+          inArray(approvalQueueItems.dedupeKey, [...keys]),
+          // An unanswered text may regain an audience after a zero count or outage.
+          or(
+            ne(approvalQueueItems.source, 'release-draft'),
+            inArray(approvalQueueItems.state, ['open', 'decided'])
+          )
+        )
+      );
     return new Set(rows.map(row => row.dedupeKey));
   },
 

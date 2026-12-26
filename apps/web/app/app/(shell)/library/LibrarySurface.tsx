@@ -248,6 +248,7 @@ import {
   normalizeLibrarySearchQuery,
 } from './library-text-search';
 import { RightsholdersList } from './PostReleasePanel';
+import { Drafts, ReleaseDraftCopies } from './ReleaseDraftCopies';
 import { useLibraryReviewGestures } from './use-library-review-gestures';
 import { useLibraryVisibility } from './useLibraryVisibility';
 import { WorkInspectorDocumentsAndActivity } from './WorkInspectorDocumentsAndActivity';
@@ -2507,6 +2508,9 @@ function AssetDrawer({
                   </InspectorSection>
                 ) : null}
 
+                {open && workKind === 'release' ? (
+                  <ReleaseDraftCopies releaseId={current.id} />
+                ) : null}
                 {privateShareOpen && canShare && !isYouTubeVideo ? (
                   <div ref={privateShareRef} data-testid='work-private-share'>
                     <LibraryShareDropCreator
@@ -3659,45 +3663,49 @@ export function LibrarySurface({
     [router]
   );
 
+  const releaseCopies = useContext(Drafts);
   const assetDrawerPanel = useMemo(
     () => (
       <MediaViewer.LibraryMediaViewerScope value={mediaViewer.open}>
-        <AssetDrawer
-          selection={selection}
-          setSelection={setSelection}
-          asset={selectedAsset}
-          open={drawerOpen}
-          onClose={closeAssetDrawer}
-          activePreviewId={activePreviewId}
-          playingPreviewId={playingPreviewId}
-          onTogglePreview={handleTogglePreview}
-          onAudioUploaded={handleAudioUploaded}
-          onArtworkUploaded={handleArtworkUploaded}
-          getContextMenuItems={getContextMenuItems}
-          profileId={profileId}
-          approvalSavingIds={approvalSavingIds}
-          artistHandle={artistHandle}
-          shareCandidates={effectiveAssets.filter(
-            item => getLibraryItemKind(item) === 'release'
-          )}
-          workLaunches={workLaunches}
-          merchProducts={effectiveAssets.flatMap(asset =>
-            getLibraryItemKind(asset) === 'merch' &&
-            asset.source?.provider === 'merch'
-              ? [{ id: asset.source.canonicalId, title: asset.title }]
-              : []
-          )}
-          relationships={relationships}
-          postReleaseBundle={postReleaseBundle}
-          onApprovalStatusChange={handleApprovalStatusChange}
-          onVisibilityChange={changeVisibility}
-          savingVisibility={savingVisibilityIds}
-          onShareChange={handleShareChange}
-        />
+        <Drafts value={releaseCopies}>
+          <AssetDrawer
+            selection={selection}
+            setSelection={setSelection}
+            asset={selectedAsset}
+            open={drawerOpen}
+            onClose={closeAssetDrawer}
+            activePreviewId={activePreviewId}
+            playingPreviewId={playingPreviewId}
+            onTogglePreview={handleTogglePreview}
+            onAudioUploaded={handleAudioUploaded}
+            onArtworkUploaded={handleArtworkUploaded}
+            getContextMenuItems={getContextMenuItems}
+            profileId={profileId}
+            approvalSavingIds={approvalSavingIds}
+            artistHandle={artistHandle}
+            shareCandidates={effectiveAssets.filter(
+              item => getLibraryItemKind(item) === 'release'
+            )}
+            workLaunches={workLaunches}
+            merchProducts={effectiveAssets.flatMap(asset =>
+              getLibraryItemKind(asset) === 'merch' &&
+              asset.source?.provider === 'merch'
+                ? [{ id: asset.source.canonicalId, title: asset.title }]
+                : []
+            )}
+            relationships={relationships}
+            postReleaseBundle={postReleaseBundle}
+            onApprovalStatusChange={handleApprovalStatusChange}
+            onVisibilityChange={changeVisibility}
+            savingVisibility={savingVisibilityIds}
+            onShareChange={handleShareChange}
+          />
+        </Drafts>
       </MediaViewer.LibraryMediaViewerScope>
     ),
     [
       activePreviewId,
+      releaseCopies,
       approvalSavingIds,
       artistHandle,
       closeAssetDrawer,

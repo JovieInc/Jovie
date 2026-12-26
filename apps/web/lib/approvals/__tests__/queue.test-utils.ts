@@ -45,7 +45,16 @@ export function createMemoryApprovalQueueStore() {
       return items.get(id) ?? null;
     },
     async existingDedupeKeys(keys) {
-      const all = new Set([...items.values()].map(item => item.dedupeKey));
+      const all = new Set(
+        [...items.values()]
+          .filter(
+            item =>
+              item.source !== 'release-draft' ||
+              item.state === 'open' ||
+              item.state === 'decided'
+          )
+          .map(item => item.dedupeKey)
+      );
       return new Set(keys.filter(key => all.has(key)));
     },
     async findBySourceRef(identity, source, sourceRef) {

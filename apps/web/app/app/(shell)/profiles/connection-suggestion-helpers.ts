@@ -81,14 +81,10 @@ export function suggestionIdentityKey(
   return suggestionIdentity(suggestion).trim().toLowerCase().replace(/^@/, '');
 }
 
-export function formatConfidence(confidence: number | null): string | null {
-  if (confidence === null) return null;
-  return `${Math.round(confidence * 100)}% match`;
-}
-
 export function suggestionContext(suggestion: ConnectionSuggestion): string {
-  const confidence = formatConfidence(suggestion.confidence);
-  return [suggestion.subtitle, confidence].filter(Boolean).join(' · ');
+  return (
+    suggestion.subtitle || 'Check this page before adding it to your profile.'
+  );
 }
 
 export function sortConnectionSuggestions(

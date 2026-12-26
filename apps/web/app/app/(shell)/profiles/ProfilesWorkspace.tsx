@@ -605,6 +605,12 @@ function ConnectionRail({
                         ) : null}
                       </div>
                     ) : null}
+                    {row.rowType === 'surface' &&
+                    row.identityEvidence?.settled ? (
+                      <p className='text-xs text-secondary-token'>
+                        {row.identityEvidence.reason}
+                      </p>
+                    ) : null}
                     {sourceIdentity?.pageTitle ? (
                       <p className='truncate text-xs text-secondary-token'>
                         {sourceIdentity.pageTitle}
@@ -1143,13 +1149,27 @@ function ProfilesWorkspaceContent({
       lastObservedAt: null,
     };
   }, [pendingCandidate]);
+  const possiblePages = useMemo(
+    () =>
+      observedRows.filter(
+        (row): row is ProfileWorkspaceSurfaceRow =>
+          row.rowType === 'surface' &&
+          row.kind !== 'jovie' &&
+          !row.id.startsWith('preview:') &&
+          row.qualificationStatus === 'suggested' &&
+          !row.identityEvidence?.reason
+      ),
+    [observedRows]
+  );
   const sourceRows = useMemo(
     () =>
       (pendingRow
         ? [pendingRow, ...persistedAcceptedRows, ...observedRows]
         : [...persistedAcceptedRows, ...observedRows]
-      ).filter(row => row.rowType === 'surface'),
-    [pendingRow, persistedAcceptedRows, observedRows]
+      ).filter(
+        row => row.rowType === 'surface' && !possiblePages.includes(row)
+      ),
+    [pendingRow, persistedAcceptedRows, observedRows, possiblePages]
   );
   const { selected, setSelected, rows } = usePresenceWorkspaceController({
     sourceRows,
@@ -1707,7 +1727,8 @@ function ProfilesWorkspaceContent({
   const selectedSourceIdentity = selectedSourceQuery?.data;
   const selectedSourceLoading = selectedSourceQuery?.isFetching ?? false;
   const refetchSelectedSource = selectedSourceQuery?.refetch;
-  const suggestedCount = connectionSuggestionsQuery.data?.length ?? null;
+  const suggestedCount =
+    (connectionSuggestionsQuery.data?.length ?? 0) + possiblePages.length;
   const suggestionsLoading = connectionSuggestionsQuery.isLoading;
   const photoSyncRow = useMemo(() => {
     if (!photoSyncRowId) return null;
@@ -1896,7 +1917,29 @@ function ProfilesWorkspaceContent({
         hidden={!showSuggestions}
         className='max-h-1/2 shrink-0 overflow-y-auto overscroll-contain'
       >
-        {showSuggestions ? (
+        {showSuggestions && possiblePages.length > 0 ? (
+          <section aria-label='Possible Pages' className='space-y-2 px-3 py-3'>
+            <h3 className='text-sm font-medium text-primary-token'>
+              Possible Pages
+            </h3>
+            {possiblePages.map(page => (
+              <a
+                className='block break-words text-sm underline'
+                key={page.id}
+                href={page.url}
+                target='_blank'
+                rel='noopener noreferrer'
+              >
+                <span>{page.label}</span> ·{' '}
+                {getPresenceHandle(page) ?? page.url}
+              </a>
+            ))}
+          </section>
+        ) : null}
+        {showSuggestions &&
+        (!possiblePages.length ||
+          connectionSuggestions.length ||
+          connectionSuggestionsQuery.isError) ? (
           <SuggestedConnectionsReview
             groups={suggestedGroups}
             isLoading={connectionSuggestionsQuery.isLoading}

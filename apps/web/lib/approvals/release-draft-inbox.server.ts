@@ -4,6 +4,7 @@ import { listDistributionDraftsForRun } from '@/lib/release-to-revenue/distribut
 import { logger } from '@/lib/utils/logger';
 import { approvalQueue } from './queue.server';
 import {
+  isReleaseDraftActionable,
   type ReleaseDraftInboxItem,
   type ReleaseDraftPayload,
   releaseDraftPayloadSchema,
@@ -41,12 +42,14 @@ export async function loadReleaseDraftInboxItems(
 ): Promise<readonly ReleaseDraftInboxItem[]> {
   const scope = { workspace: 'customer', recipientUserId: userId } as const;
   try {
-    await approvalQueue.refill(scope, { force: true });
+    const refill = await approvalQueue.refill(scope, { force: true });
+    if (refill?.failedSources.includes('release-draft')) return [];
     const open = await approvalQueue.listOpen(scope);
     const items = open.flatMap(item => {
       if (item.source !== 'release-draft') return [];
       const payload = releaseDraftPayloadSchema.safeParse(item.payload);
-      if (!payload.success) return [];
+      if (!payload.success || !isReleaseDraftActionable(payload.data))
+        return [];
       return [{ item, payload: payload.data }];
     });
     const sends = await readSends(

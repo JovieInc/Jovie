@@ -7,6 +7,7 @@ import type {
 } from '@/components/features/presence/types';
 import { db } from '@/lib/db';
 import { dspArtistMatches } from '@/lib/db/schema/dsp-enrichment';
+import { socialAccounts, socialLinks } from '@/lib/db/schema/links';
 import {
   profileSearchProviderHealth,
   profileSearchQueries,
@@ -30,6 +31,7 @@ import {
   selectAdditionalMonitoredSurfaceIds,
   selectCanonicalProfileSurfaces,
 } from '@/lib/profile-surfaces/contracts';
+import { identityEvidenceFor } from '@/lib/profile-surfaces/identity-evidence';
 import {
   findSurfaceDspMatch,
   resolveIdentityPhoto,
@@ -317,6 +319,37 @@ export async function loadProfilesWorkspaceData(input: {
         inArray(dspArtistMatches.status, ['confirmed', 'auto_confirmed'])
       )
     );
+  const [accounts, links] = await Promise.all([
+    db
+      .select({
+        platform: socialAccounts.platform,
+        handle: socialAccounts.handle,
+        url: socialAccounts.url,
+      })
+      .from(socialAccounts)
+      .where(
+        and(
+          eq(socialAccounts.creatorProfileId, input.profileId),
+          eq(socialAccounts.status, 'confirmed')
+        )
+      ),
+    db
+      .select({
+        platform: socialLinks.platform,
+        url: socialLinks.url,
+        state: socialLinks.state,
+        isActive: socialLinks.isActive,
+        sourcePlatform: socialLinks.sourcePlatform,
+        evidence: socialLinks.evidence,
+      })
+      .from(socialLinks)
+      .where(eq(socialLinks.creatorProfileId, input.profileId)),
+  ]);
+  const explain = identityEvidenceFor(
+    accounts,
+    links,
+    profileRows[0]?.displayName ?? null
+  );
   const surfaceRows: ProfileWorkspaceSurfaceRow[] = surfaces.map(surface => {
     const rank = rankFor(surface.id, latestRun?.id);
     const preference = preferenceBySurface.get(surface.id);
@@ -329,8 +362,10 @@ export async function loadProfilesWorkspaceData(input: {
           : preference === 'paused'
             ? 'paused'
             : 'locked';
-    const qualificationStatus =
-      surface.qualificationStatus as ProfileQualificationStatus;
+    const evidence = explain(surface, sourceTypesBySurface.get(surface.id));
+    const qualificationStatus = evidence.settled
+      ? 'qualified'
+      : (surface.qualificationStatus as ProfileQualificationStatus);
     const dspMatch = findSurfaceDspMatch(surface, dspMatches);
     const observedAt =
       surface.lastObservedAt?.toISOString() ??
@@ -381,6 +416,7 @@ export async function loadProfilesWorkspaceData(input: {
           ? socialSourceIds.has(surface.id)
           : undefined,
       identityEvidence: {
+        ...evidence,
         sourceCount: sourceCountBySurface.get(surface.id) ?? 0,
         sourceTypes: [...(sourceTypesBySurface.get(surface.id) ?? [])].sort(),
         confidence:
