@@ -68,6 +68,16 @@ export async function readReturnOptions(
   };
 }
 
+// The public gate can be off while an account is still on hold.
+export async function readAccountEntryId(appUserId: string) {
+  const [account] = await db
+    .select({ entryId: users.waitlistEntryId })
+    .from(users)
+    .where(eq(users.id, appUserId))
+    .limit(1);
+  return account?.entryId ?? null;
+}
+
 /** Whether this account may be decided again when the person comes back. */
 export async function canReconsiderHeldAccount(
   appUserId: string

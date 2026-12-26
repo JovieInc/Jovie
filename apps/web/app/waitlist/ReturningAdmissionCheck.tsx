@@ -2,7 +2,18 @@
 
 import { Button } from '@jovie/ui';
 import { useEffect, useState } from 'react';
-import { useOnboardingClaim } from '@/components/features/onboarding/useOnboardingClaim';
+import {
+  type ClaimStatus,
+  useOnboardingClaim,
+} from '@/components/features/onboarding/useOnboardingClaim';
+
+function isBusy(status: ClaimStatus) {
+  return (
+    status === 'pending' ||
+    status === 'retry-after-webhook' ||
+    status === 'claimed'
+  );
+}
 
 /** The claim endpoint owns eligibility and the checkout handoff. */
 export function ReturningAdmissionCheck({
@@ -14,10 +25,7 @@ export function ReturningAdmissionCheck({
 }) {
   const [attempt, setAttempt] = useState(0);
   const status = useOnboardingClaim(attempt, checkOnMount || attempt > 0);
-  const busy =
-    status === 'pending' ||
-    status === 'retry-after-webhook' ||
-    status === 'claimed';
+  const busy = isBusy(status);
   useEffect(() => {
     if (busy || (status === 'idle' && checkOnMount)) return;
     const untilReset = placesOpenAt ? Date.parse(placesOpenAt) - Date.now() : 0;
@@ -30,25 +38,37 @@ export function ReturningAdmissionCheck({
   }, [attempt, busy, checkOnMount, placesOpenAt, status]);
 
   return (
+    <AdmissionControl status={status} onCheck={() => setAttempt(n => n + 1)} />
+  );
+}
+
+export function AdmissionControl({
+  status,
+  onCheck,
+}: {
+  readonly status: ClaimStatus;
+  readonly onCheck: () => void;
+}) {
+  return (
     <>
       <Button
         type='button'
         variant='primary'
         size='lg'
-        disabled={busy}
-        onClick={() => setAttempt(n => n + 1)}
+        disabled={isBusy(status)}
+        onClick={onCheck}
       >
         Check Again
       </Button>
       <span role='status' className='sr-only'>
-        {busy
+        {isBusy(status)
           ? 'Checking access…'
           : status === 'no-op'
             ? 'Sign-up is still paused.'
             : ''}
       </span>
       {status === 'error' ? (
-        <p role='alert' className='mt-2 text-sm'>
+        <p role='alert' className='mt-2 text-pretty text-sm'>
           We couldn’t check just now. We’ll try again.
         </p>
       ) : null}
