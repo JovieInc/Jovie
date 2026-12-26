@@ -39,7 +39,7 @@ async function preparePopulatedTasks(page, timeout) {
   });
   const title = visible(workspace.getByLabel(/^Task title$/i));
   await title.waitFor({ state: 'visible', timeout });
-  if ((await title.inputValue()) !== TASKS_CAPTURE_FIXTURE_TITLE)
+  if ((await title.textContent()) !== TASKS_CAPTURE_FIXTURE_TITLE)
     throw new Error('Selected task detail did not match its populated row');
   await title.scrollIntoViewIfNeeded();
   return {

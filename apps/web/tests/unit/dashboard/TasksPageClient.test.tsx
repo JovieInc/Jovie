@@ -834,7 +834,7 @@ describe('TasksPageClient', () => {
     renderPage();
     openTask(task);
     const title = screen.getByLabelText('Task Title');
-    expect(title).toHaveClass('[overflow-wrap:anywhere]');
+    expect(title).toHaveClass('wrap-anywhere');
     expect(title.textContent).toBe(task.title);
   });
 

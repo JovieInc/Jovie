@@ -25,3 +25,13 @@
     outline: 2px solid Highlight;
   }
 }
+
+.fields [contenteditable="plaintext-only"]:empty::before {
+  content: attr(aria-placeholder);
+}
+
+@media (min-width: 40rem) {
+  .fields [contenteditable="plaintext-only"] {
+    font-size: 1.75rem;
+  }
+}

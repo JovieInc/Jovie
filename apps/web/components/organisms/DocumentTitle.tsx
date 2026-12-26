@@ -60,7 +60,7 @@ export function DocumentTitle({
       aria-placeholder={placeholder}
       contentEditable='plaintext-only'
       tabIndex={0}
-      className='min-w-0 flex-1 whitespace-pre-wrap text-2xl leading-tight font-semibold tracking-tight text-primary-token [overflow-wrap:anywhere] sm:text-[1.75rem] empty:before:pointer-events-none empty:before:text-tertiary-token empty:before:content-[attr(aria-placeholder)]'
+      className='min-w-0 flex-1 whitespace-pre-wrap text-2xl leading-tight font-semibold tracking-tight text-primary-token wrap-anywhere empty:before:pointer-events-none empty:before:text-tertiary-token'
       onKeyDown={event => {
         if (event.key === 'Enter' && !event.nativeEvent.isComposing)
           event.preventDefault();

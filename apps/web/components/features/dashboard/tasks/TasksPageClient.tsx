@@ -415,7 +415,7 @@ function TaskDocumentPanel({
             </button>
           ) : null}
           {navigation}
-          <div className='grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]'>
+          <div className='flex min-w-0 flex-wrap items-start gap-x-2 gap-y-4'>
             <DocumentTitle
               key={task.id}
               id={TASK_DOCUMENT_TITLE_ID}
@@ -428,12 +428,12 @@ function TaskDocumentPanel({
             <Button
               type='button'
               size='sm'
-              className='col-span-full order-last justify-self-start rounded-full sm:order-none sm:col-auto'
+              className='order-last rounded-full sm:order-none'
               onClick={() => onUpdateStatus(task.id, primaryAction.status)}
             >
               {primaryAction.label}
             </Button>
-            <div className='col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary-token sm:gap-x-5'>
+            <div className='w-full flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary-token sm:gap-x-5'>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <TaskMetaTrigger ariaLabel='Change Task Assignee'>
@@ -526,14 +526,14 @@ function TaskDocumentPanel({
 
             {agentPreview ? (
               <p
-                className='col-span-full whitespace-pre-wrap text-pretty text-base leading-7 text-primary-token'
+                className='w-full whitespace-pre-wrap text-pretty text-base leading-7 text-primary-token'
                 data-testid='task-panel-agent-preview'
               >
                 {agentPreview}
               </p>
             ) : null}
 
-            <div className='relative col-span-full'>
+            <div className='relative w-full'>
               <LazyRichTextEditor
                 key={task.id}
                 ref={descriptionEditorRef}

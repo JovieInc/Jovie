@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Input } from '@jovie/ui';
-import { ChevronDown, ChevronUp, Plus, Settings2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Settings2 } from 'lucide-react';
 import { type FormEvent, useEffect, useRef } from 'react';
 import {
   TableFilterDropdown,
@@ -228,7 +228,7 @@ export function TaskDocumentNavigation({
           tooltipLabel='Previous Task'
           disabled={!canSelectPrevious}
           iconOnly
-          icon={<ChevronUp className='h-3.5 w-3.5' />}
+          icon={<ArrowUp className='h-3.5 w-3.5' />}
           className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
         />
         <PageToolbarActionButton
@@ -238,7 +238,7 @@ export function TaskDocumentNavigation({
           tooltipLabel='Next Task'
           disabled={!canSelectNext}
           iconOnly
-          icon={<ChevronDown className='h-3.5 w-3.5' />}
+          icon={<ArrowDown className='h-3.5 w-3.5' />}
           className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
         />
       </div>
