@@ -858,15 +858,8 @@ export async function getAudienceServerData(params: {
     segments,
   } = params;
 
-  // Map view to internal mode
-  const mode: AudienceMode = 'members';
+  if (!selectedProfileId) return buildEmptyAudienceData('members', view);
 
-  if (!selectedProfileId) {
-    return buildEmptyAudienceData(mode, view);
-  }
-
-  // Build a stable cache key from all query parameters.
-  // Segments are sorted to ensure consistent key regardless of URL order.
   const segmentsKey = segments
     ? [...segments].sort((a, b) => a.localeCompare(b)).join(',')
     : '';
@@ -889,31 +882,35 @@ export async function getAudienceServerData(params: {
     segmentsKey,
   ];
 
-  // Bounded waits (JOV-8791 / resilience.spec.ts): a wedged read must reject
-  // so the route renders its error state, never park the document on the
-  // loading skeleton forever (matrix run 41165879189 — chromium shard 4 sat
-  // on AppShellSkeleton past the observation window).
+  // A new visit moves a member to the front and can replace its campaign.
+  // Read that page on demand instead of flushing every view on public traffic.
+  const query = parseMemberQueryParams(searchParams);
+  const newest =
+    query.sort === 'lastSeen' &&
+    query.direction === 'desc' &&
+    query.page === 1 &&
+    !query.cursor &&
+    !memberId;
+  const read = () =>
+    fetchAudienceData(
+      userId,
+      selectedProfileId,
+      searchParams,
+      includeDetails,
+      memberId,
+      view,
+      segments
+    );
   const cached = await withTimeout(
-    unstable_cache(
-      () =>
-        fetchAudienceData(
-          userId,
-          selectedProfileId,
-          searchParams,
-          includeDetails,
-          memberId,
-          view,
-          segments
-        ),
-      cacheKeyParts,
-      {
-        revalidate: CACHE_TTL.MEDIUM, // 300 seconds (5 minutes)
-        tags: [
-          CACHE_TAGS.AUDIENCE_DATA,
-          createAudienceDataTag(selectedProfileId),
-        ],
-      }
-    )(),
+    newest
+      ? read()
+      : unstable_cache(read, cacheKeyParts, {
+          revalidate: CACHE_TTL.MEDIUM,
+          tags: [
+            CACHE_TAGS.AUDIENCE_DATA,
+            createAudienceDataTag(selectedProfileId),
+          ],
+        })(),
     { timeoutMs: 10_000, context: 'Audience data read' }
   );
 

@@ -37,6 +37,25 @@ describe('auth client SSR baseURL hardening', () => {
     return (mod.authClient as { baseURL?: string }).baseURL;
   }
 
+  it('rechecks browser session data on auth entry without changing other requests', async () => {
+    await loadSsrBaseUrl();
+    const { authClient } = await import('@/lib/auth/client');
+    const options = authClient as unknown as {
+      fetchOptions: { onRequest: (context: { url: URL }) => void };
+    };
+    for (const path of ['/signin', '/signup', '/app']) {
+      vi.stubGlobal('window', { location: new URL(path, 'https://jov.ie') });
+      const session = { url: new URL('https://jov.ie/api/auth/get-session') };
+      const otp = { url: new URL('https://jov.ie/api/auth/sign-in/email-otp') };
+      options.fetchOptions.onRequest(session);
+      options.fetchOptions.onRequest(otp);
+      expect(session.url.searchParams.get('disableCookieCache')).toBe(
+        path === '/app' ? null : 'true'
+      );
+      expect(otp.url.search).toBe('');
+    }
+  });
+
   it('passes a valid URL for a host-only env value', async () => {
     process.env.NEXT_PUBLIC_BETTER_AUTH_URL = 'staging.jov.ie';
     const baseURL = await loadSsrBaseUrl();

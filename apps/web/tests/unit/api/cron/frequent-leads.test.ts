@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET as runFrequentCron } from '@/app/api/cron/frequent/route';
+import { remindClaimProofReviews } from '@/lib/claim/claim-proof-reminder.server';
 
 const {
   mockDbExecute,
@@ -336,6 +338,22 @@ describe('GET /api/cron/frequent lead qualification', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+  });
+
+  it('alerts when the proof reminder pass reports a failure', async () => {
+    const failure = new Error('Reminder delivery failed');
+    vi.mocked(remindClaimProofReviews).mockRejectedValueOnce(failure);
+    const response = await runFrequentCron(
+      new Request('http://localhost/api/cron/frequent', {
+        headers: { Authorization: 'Bearer test-secret' },
+      })
+    );
+    expect(response.status).toBe(207);
+    expect(mockCaptureError).toHaveBeenCalledWith(
+      'Frequent cron: claimProofReminder failed',
+      failure,
+      expect.objectContaining({ subjob: 'claimProofReminder' })
+    );
   });
 
   it('qualifies admin-added leads while discovery is off', async () => {

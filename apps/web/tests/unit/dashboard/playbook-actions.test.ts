@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 
 const {
   mockInsertValues,
@@ -77,7 +78,7 @@ describe('startPlaybook', () => {
 
   it('enforces both Tasks entitlements before writing', async () => {
     mockRequireReleasePlanGenerationAccess.mockRejectedValueOnce(
-      new Error('Release plans require the Artist Presence plan.')
+      new Error(`Release plans require the ${PRO_NAME} plan.`)
     );
 
     await expect(
@@ -86,7 +87,7 @@ describe('startPlaybook', () => {
         projectName: 'Book',
         targetDate: '2027-01-15',
       })
-    ).rejects.toThrow('Artist Presence plan');
+    ).rejects.toThrow(`${PRO_NAME} plan`);
     expect(mockRequireTasksWorkspaceAccess).toHaveBeenCalled();
     expect(mockInsertValues).not.toHaveBeenCalled();
   });

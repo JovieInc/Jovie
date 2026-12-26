@@ -34,6 +34,9 @@ describe('SmartLinkClaimView', () => {
     expect(
       screen.getByRole('link', { name: 'Back to the link' })
     ).toHaveAttribute('href', '/l/abcd2345');
+    expect(
+      screen.getByRole('link', { name: 'Find your artist' })
+    ).toHaveAttribute('href', '/start');
     await expectNoA11yViolations(container);
   });
 

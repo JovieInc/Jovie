@@ -34,7 +34,12 @@ it.each([false, true])(
       expect(headings[0]).toHaveClass(
         'text-xl',
         'sm:text-base',
+        'sm:pb-1',
         'font-semibold'
+      );
+      expect(headings[0]?.parentElement).toHaveAttribute(
+        'data-top-spacing-owner',
+        'shell-header'
       );
       expect(headings[0]?.parentElement).toHaveClass(
         'h-(--app-shell-header-height)'

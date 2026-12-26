@@ -118,7 +118,9 @@ describe('WaitlistPage', () => {
 
     await expect(WaitlistPage()).rejects.toThrow('NEXT_REDIRECT');
     expect(mockResolveUserState).not.toHaveBeenCalled();
-    expect(mockRedirect).toHaveBeenCalledExactlyOnceWith('/claim?plan=pro');
+    expect(mockRedirect).toHaveBeenCalledExactlyOnceWith(
+      '/start?plan=pro&interval=month'
+    );
   });
 
   test('renders the waitlist receipt without reading waitlist when the gate is off (JOV-6449)', async () => {

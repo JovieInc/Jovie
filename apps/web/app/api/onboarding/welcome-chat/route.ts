@@ -126,6 +126,8 @@ export async function POST(request: Request) {
           };
         }
 
+        // Preserve the profile link for funnel attribution. The interview
+        // itself must never become the welcome thread or a chat work record.
         const orphanWhere = onboardingSessionId
           ? and(
               eq(chatConversations.userId, user.id),
@@ -161,12 +163,6 @@ export async function POST(request: Request) {
                 isNull(chatConversations.creatorProfileId)
               )
             );
-
-          return {
-            conversationId: claimedConversation.id,
-            messageId: null as string | null,
-            reused: true,
-          };
         }
 
         const [
@@ -286,7 +282,7 @@ export async function POST(request: Request) {
     );
 
     // JOV-4514: durable work record for the conversation. Covers the
-    // newly-created, reused, and orphan-claimed paths above; idempotent.
+    // newly-created and reused paths above; idempotent.
     // Non-fatal: the welcome chat must still work if it fails.
     try {
       await ensureChatWorkRecord({

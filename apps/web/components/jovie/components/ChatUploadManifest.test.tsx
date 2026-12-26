@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { PendingFile } from '../hooks/useChatFileAttachments';
 import { ChatUploadManifest } from './ChatUploadManifest';
@@ -220,18 +221,18 @@ describe('ChatUploadManifest', () => {
     expect(screen.queryByText('-25%')).not.toBeInTheDocument();
   });
 
-  it('names the canonical Artist Presence plan on the locked-files pay gate', () => {
+  it('names the canonical paid plan on the locked-files pay gate', () => {
     renderManifest({ lockedCount: 2, isPro: false });
 
     expect(screen.getByText('2 files locked')).toBeInTheDocument();
     expect(
-      screen.getByText('Upgrade to Artist Presence for unlimited file uploads')
+      screen.getByText(`Upgrade to ${PRO_NAME} for unlimited file uploads`)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeEnabled();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     );
     expect(checkout.mutate).toHaveBeenCalledWith(
       { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },
@@ -370,7 +371,7 @@ describe('ChatUploadManifest', () => {
   it('does not offer another subscription for paid users with locked files', () => {
     renderManifest({ lockedCount: 2, isPro: true });
     expect(
-      screen.queryByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.queryByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).not.toBeInTheDocument();
     expect(checkout.mutate).not.toHaveBeenCalled();
   });
