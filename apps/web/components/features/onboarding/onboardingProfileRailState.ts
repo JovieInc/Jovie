@@ -1,5 +1,8 @@
 import type { CanonicalArtistMetrics } from '@/lib/onboarding/canonical-metrics';
-import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
+import {
+  type OnboardingCatalogPreview,
+  toPreviewPublicReleases,
+} from '@/lib/onboarding/catalog-preview';
 import type { OnboardingProfileDraft } from '@/lib/onboarding/profile-draft';
 import type { OnboardingDspMatch } from './OnboardingToolArtifacts';
 
@@ -79,4 +82,24 @@ export function resolvePreviewArtist(
   // before any artist or link is attached.
   if (!state.handle) return null;
   return { id: `handle-${state.handle}`, name: state.handle, url: '' };
+}
+
+export function savePreview(
+  username: string,
+  artist: OnboardingProfileArtist | null,
+  scratchName: string
+) {
+  return {
+    artist: {
+      id: artist?.id ?? username,
+      username,
+      displayName: artist?.name || scratchName || username,
+      avatarUrl: artist?.imageUrl ?? null,
+      bio: null,
+      isVerified: false,
+    },
+    releases: artist
+      ? toPreviewPublicReleases(artist.catalog, artist.name)
+      : [],
+  };
 }

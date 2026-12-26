@@ -119,26 +119,26 @@ describe('OnboardingSessionBoundary states', () => {
 
   it('shows a retryable failure when the server errors, and retries on request', async () => {
     const user = userEvent.setup();
-    mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    mocks.fetch.mockResolvedValue(new Response(null, { status: 500 }));
     const { container } = renderBoundary();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Your conversation could not be restored.'
+      'Let’s pick up where you left off'
     );
     expect(restoreMarker()).toHaveAttribute('data-restore-error', 'status:500');
-    expect(screen.getByRole('button', { name: 'Log Out' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Log Out' })).toBeNull();
     await expectNoA11yViolations(container);
 
     mocks.fetch.mockResolvedValueOnce(snapshot([turn('m1', 'user', 'Hi')]));
     await user.click(screen.getByRole('button', { name: 'Try Again' }));
     expect(await screen.findByRole('listitem')).toHaveTextContent('Hi');
-    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    expect(mocks.fetch).toHaveBeenCalledTimes(3);
   });
 
   it('marks an offline read as a network failure', async () => {
     mocks.fetch.mockRejectedValue(new TypeError('Failed to fetch'));
     const { container } = renderBoundary();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'could not be restored'
+      'We couldn’t load your last step'
     );
     expect(restoreMarker()).toHaveAttribute(
       'data-restore-error',
@@ -151,7 +151,7 @@ describe('OnboardingSessionBoundary states', () => {
     mocks.fetch.mockResolvedValue(new Response(null, { status: 403 }));
     const { container } = renderBoundary();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'could not be restored'
+      'We couldn’t load your last step'
     );
     expect(restoreMarker()).toHaveAttribute('data-restore-error', 'status:403');
     expect(
@@ -160,17 +160,15 @@ describe('OnboardingSessionBoundary states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('offers anonymous visitors retry and sign-in without a logout action', async () => {
+  it('offers anonymous visitors retry and restart without account actions', async () => {
     mocks.auth.isSignedIn = false;
     mocks.auth.userId = null;
     mocks.fetch.mockResolvedValue(new Response(null, { status: 503 }));
     const { container } = renderBoundary();
     await screen.findByRole('alert');
     expect(screen.getByRole('button', { name: 'Try Again' })).toBeEnabled();
-    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute(
-      'href',
-      '/signin'
-    );
+    expect(screen.getByRole('button', { name: 'Start Over' })).toBeEnabled();
+    expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Log Out' })).toBeNull();
     await expectNoA11yViolations(container);
   });

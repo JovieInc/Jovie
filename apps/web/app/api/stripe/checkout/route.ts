@@ -360,10 +360,6 @@ export async function POST(request: NextRequest) {
     const isClaimFlow =
       checkoutSource === 'onboarding' &&
       request.cookies.get(CLAIM_FLOW_COOKIE)?.value === '1';
-    const onboardingReceiptRequested =
-      checkoutSource === 'onboarding' &&
-      parsedBody.data.showBillingReceipt === true;
-
     const upgradeReturnTo = normalizeUpgradeReturnTo(rawReturnTo);
     const returnChatThreadId =
       checkoutSource === 'in_app'
@@ -378,7 +374,7 @@ export async function POST(request: NextRequest) {
         ? `in_app:${returnKey}`
         : isClaimFlow
           ? 'claim'
-          : onboardingReceiptRequested
+          : checkoutSource === 'onboarding'
             ? 'onboarding-receipt'
             : (checkoutSource ?? 'default');
     const correlationPart = checkoutCorrelationIdempotencyPart(correlation);
@@ -399,9 +395,7 @@ export async function POST(request: NextRequest) {
     } else if (checkoutSource === 'onboarding') {
       // An unpublished profile cannot open the signed-in app shell yet.
       // The billing receipt confirms payment independently of profile access.
-      successUrl = onboardingReceiptRequested
-        ? billingReceiptUrl
-        : `${baseUrl}${onboardingReturnTo}&upgrade=success&session_id={CHECKOUT_SESSION_ID}${planIdSuffix}`;
+      successUrl = billingReceiptUrl;
       cancelUrl = `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
     } else if (checkoutSource === 'in_app') {
       // Navigation is not payment proof: the destination's existing entitlement

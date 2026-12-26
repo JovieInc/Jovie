@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { cloneElement, isValidElement, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -341,6 +341,20 @@ describe('OnboardingCheckoutClient', () => {
     const busy = screen.getByRole('button', { name: 'Opening Checkout…' });
     expect(busy).toBeDisabled();
     expect(busy).toHaveAttribute('aria-busy', 'true');
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(screen.getByTestId('onboarding-checkout-start')).toBeEnabled();
+    expect(screen.getByTestId('onboarding-checkout-skip')).toBeEnabled();
+  });
+
+  it('returns an expired session to the same offer after sign-in', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue({ ok: false, status: 401 });
+    render(<OnboardingCheckoutClient {...defaultProps} />);
+    await user.click(screen.getByTestId('onboarding-checkout-start'));
+    expect(hrefState.current).toBe(
+      '/signin?redirect_url=%2Fonboarding%2Fcheckout'
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('clears paid intent and moves on to the normalized free path from Not Now', async () => {

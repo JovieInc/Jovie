@@ -1,3 +1,5 @@
+export const CHANGELOG_FALLBACK = '/images/changelog/sidebar-announcement.webp';
+
 /** The existing version-post hero authority; consumers inherit, never select. */
 const CHANGELOG_POST_HERO = {
   kind: 'image',

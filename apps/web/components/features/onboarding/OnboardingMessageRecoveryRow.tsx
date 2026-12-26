@@ -1,12 +1,14 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { Button, PlainButton } from '@jovie/ui';
 import { RefreshCw, WifiOff } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { ChatError } from '@/components/jovie/types';
 import { APP_ROUTES } from '@/constants/routes';
 import { formatTimeRemaining } from '@/lib/utils/date-formatting';
+
+import { REQUEST_EXHAUSTED } from './onboardingChatTransport.request';
 
 interface OnboardingMessageRecoveryRowProps {
   readonly chatError: ChatError;
@@ -64,6 +66,30 @@ export function OnboardingMessageRecoveryRow({
     retryAfterDeadline !== null
       ? formatTimeRemaining(retryAfterDeadline)
       : null;
+
+  if (
+    chatError.errorCode === REQUEST_EXHAUSTED ||
+    chatError.errorCode === 'ONBOARDING_STEP_LIMITED'
+  ) {
+    return (
+      <div
+        role='alert'
+        data-testid='onboarding-message-recovery'
+        className='flex flex-col items-center gap-3 text-center'
+      >
+        <p className='text-app text-secondary-token'>
+          We couldn’t save your choice
+        </p>
+        <Button
+          type='button'
+          onClick={handleRetry}
+          disabled={isBusy || isSubmitted}
+        >
+          Try Again
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div

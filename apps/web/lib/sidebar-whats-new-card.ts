@@ -91,3 +91,18 @@ export function resolveSidebarWhatsNewCard(
 
   return { kind: 'plain', title, summary: trimSummary(entry) };
 }
+
+/** Prefer a short, complete deck. A publication date fits when the lead is a paragraph. */
+export function sidebarWhatsNewDeck(entry: WhatsNewEntry): string | undefined {
+  const summary = trimSummary(entry);
+  if (summary && summary.length <= 26) return summary;
+  const date = new Date(entry.date + 'T00:00:00Z');
+  return Number.isNaN(date.getTime())
+    ? undefined
+    : date.toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+}

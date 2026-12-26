@@ -1,14 +1,8 @@
-import { plainButtonFocusClassName } from '@jovie/ui';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
 import type { ShareContext, ShareLaunchResult } from '@/lib/share/types';
-import {
-  PUBLIC_SHARE_DIRECT_ITEM_CLASS,
-  PUBLIC_SHARE_DRAWER_ITEM_CLASS,
-  PUBLIC_SHARE_MENU_ITEM_CLASS,
-  PublicShareActionList,
-  PublicShareMenu,
-} from './PublicShareMenu';
+import { PublicShareActionList, PublicShareMenu } from './PublicShareMenu';
 
 const { launchMock, toastMock } = vi.hoisted(() => ({
   launchMock:
@@ -114,24 +108,13 @@ describe('PublicShareActionList', () => {
   });
 
   it('aligns rows to the drawer header they sit under', () => {
-    const { rerender } = render(<PublicShareActionList context={context} />);
+    render(<PublicShareActionList context={context} />);
     const row = () => screen.getAllByRole('button')[0];
-    // Rows are PlainButtons, so they carry the shared press state and its
-    // keyboard focus ring first.
-    const withFocus = (rowClass: string) =>
-      `press ${plainButtonFocusClassName} ${rowClass}`;
-    expect(row().className).toBe(withFocus(PUBLIC_SHARE_MENU_ITEM_CLASS));
-
-    // Under a back button: icons centre under it, labels on the title edge.
-    rerender(
-      <PublicShareActionList context={context} drawerHeader='secondary' />
+    expect(row()).toHaveClass(
+      ...PROFILE_DRAWER_MENU_ITEM_CLASS.split(' '),
+      'press'
     );
-    expect(row().className).toBe(withFocus(PUBLIC_SHARE_DRAWER_ITEM_CLASS));
-    expect(row().className).toContain('gap-6');
-
-    // No back button: icons start on the title edge.
-    rerender(<PublicShareActionList context={context} drawerHeader='direct' />);
-    expect(row().className).toBe(withFocus(PUBLIC_SHARE_DIRECT_ITEM_CLASS));
-    expect(row().className).toContain('-mx-3 px-3');
+    expect(row()).toHaveClass('gap-4', 'profile-drawer-row', 'text-base');
+    expect(row().className).not.toMatch(/\bpx-/);
   });
 });

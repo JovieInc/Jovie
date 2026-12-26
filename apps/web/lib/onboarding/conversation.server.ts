@@ -9,6 +9,7 @@ import {
 } from '@/lib/chat/tool-events';
 import { db } from '@/lib/db';
 import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
+import { savedOnboardingStep } from '@/lib/rate-limit/onboarding-step';
 import { deriveClaimedOnboardingStateFromToolEvents } from './claimed-state';
 
 export interface OnboardingConversationPrincipal {
@@ -86,6 +87,12 @@ export async function readOnboardingMessages(
 
   return transcript.flatMap(row => {
     if (row.role !== 'user' && row.role !== 'assistant') return [];
+    // A draft is an internal checkpoint, not a response to the artist.
+    if (
+      row.role === 'assistant' &&
+      row.clientMessageId?.startsWith('assistant:draft:')
+    )
+      return [];
     const parts: UIMessage['parts'] = row.content
       ? [{ type: 'text', text: row.content }]
       : [];
@@ -105,7 +112,10 @@ export async function readOnboardingMessages(
         )
       );
     }
-    return [{ id: row.clientMessageId ?? row.id, role: row.role, parts }];
+    const id = row.clientMessageId ?? row.id;
+    const metadata =
+      row.role === 'user' ? savedOnboardingStep(row.toolCalls) : undefined;
+    return [{ id, role: row.role, parts, ...(metadata ? { metadata } : {}) }];
   });
 }
 
