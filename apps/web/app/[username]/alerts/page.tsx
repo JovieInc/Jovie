@@ -22,7 +22,7 @@ export async function generateMetadata({
   const { username } = await params;
   const result = await getProfileAndLinks(username);
   if (!result.profile) {
-    return { title: `Join the list — ${APP_NAME}` };
+    return { title: `Join the list · ${APP_NAME}` };
   }
 
   const artistName = result.profile.display_name ?? result.profile.username;

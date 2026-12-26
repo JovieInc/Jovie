@@ -455,7 +455,7 @@ function SubscribedState({
       </h2>
       <p className='text-secondary-token mt-2 text-sm'>
         {channel === 'sms'
-          ? 'Reply STOP to opt out anytime.'
+          ? 'Text back "stop" to opt out anytime.'
           : 'Unsubscribe anytime from any email.'}
       </p>
     </div>
