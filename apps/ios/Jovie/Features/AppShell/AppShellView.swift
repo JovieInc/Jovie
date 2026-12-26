@@ -958,7 +958,7 @@ struct AppShellView<
   @ViewBuilder
   private var nonChatPagedContent: some View {
     switch selectedTab {
-    case .chat:
+    case .chat, .profile:
       profileContent
     case .library:
       libraryPagedContent
@@ -966,8 +966,6 @@ struct AppShellView<
       calendarContent(openAudienceChat)
     case .inbox:
       inboxContent(openAudienceChat)
-    case .profile:
-      profileContent
     case .audience:
       audienceContent(openAudienceChat)
         .environment(\.openAudienceProfile, { selectTab(.profile) })
