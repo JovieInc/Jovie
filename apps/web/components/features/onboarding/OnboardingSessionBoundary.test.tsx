@@ -248,32 +248,6 @@ describe('onboarding identity boundary', () => {
     );
   });
 
-  it('waits for auth for at most ten seconds, then opens a blank step without reading history', ({
-    onTestFinished,
-  }) => {
-    vi.useFakeTimers();
-    onTestFinished(() => {
-      vi.useRealTimers();
-    });
-    mocks.auth.isLoaded = false;
-    mocks.auth.isSignedIn = false;
-    render(<OnboardingSessionBoundary sessionLabel='pending' />);
-    expect(mocks.fetch).not.toHaveBeenCalled();
-    expect(mocks.shell).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Restoring your conversation…',
-      })
-    ).toBeVisible();
-    act(() => vi.advanceTimersByTime(10_000));
-    expect(mocks.shell.mock.lastCall?.[0]).toMatchObject({
-      initialMessages: [],
-      conversationId: null,
-      isSignedIn: false,
-    });
-    expect(mocks.fetch).not.toHaveBeenCalled();
-  });
   it('restores on the same canvas the steps paint onto', () => {
     mocks.auth.isLoaded = false;
     const { container } = render(

@@ -1963,6 +1963,25 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       }
       expect(hoisted.checkAnonymousChatRateLimitMock).not.toHaveBeenCalled();
       expect(hoisted.executeChatTurnMock).not.toHaveBeenCalled();
+      // A retry after a lost reply reads the saved result without another
+      // script dispatch or overwriting the existing tool output.
+      const writes = hoisted.dbOnConflictDoUpdateMock.mock.calls.length;
+      hoisted.dbSelectRowsMock
+        .mockResolvedValueOnce([{ id: 'conv_anonymous' }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([
+          {
+            role: 'assistant',
+            content: 'Saved',
+            clientMessageId: 'assistant:' + messages[1].id,
+          },
+        ]);
+      const duplicate = await send(messages[1]);
+      expect(duplicate?.status).toBe(409);
+      expect(await duplicate?.json()).toMatchObject({
+        errorCode: 'ONBOARDING_CONTEXT_CHANGED',
+      });
+      expect(hoisted.dbOnConflictDoUpdateMock).toHaveBeenCalledTimes(writes);
       for (const message of messages) {
         expect(
           (

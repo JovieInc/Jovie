@@ -119,7 +119,7 @@ describe('OnboardingSessionBoundary states', () => {
 
   it('shows a retryable failure when the server errors, and retries on request', async () => {
     const user = userEvent.setup();
-    mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    mocks.fetch.mockResolvedValue(new Response(null, { status: 500 }));
     const { container } = renderBoundary();
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Your conversation could not be restored.'
@@ -131,7 +131,7 @@ describe('OnboardingSessionBoundary states', () => {
     mocks.fetch.mockResolvedValueOnce(snapshot([turn('m1', 'user', 'Hi')]));
     await user.click(screen.getByRole('button', { name: 'Try Again' }));
     expect(await screen.findByRole('listitem')).toHaveTextContent('Hi');
-    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    expect(mocks.fetch).toHaveBeenCalledTimes(3);
   });
 
   it('marks an offline read as a network failure', async () => {

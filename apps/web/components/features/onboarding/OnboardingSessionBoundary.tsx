@@ -286,7 +286,6 @@ export function OnboardingSessionBoundary({
     })();
     return () => {
       cancelled = true;
-
       controller.abort();
     };
   }, [identity, revision, restoreAttempt, router, restoring, linking]);

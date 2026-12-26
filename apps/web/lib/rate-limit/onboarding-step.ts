@@ -32,10 +32,15 @@ export type OnboardingStep = z.infer<typeof stepSchema>;
 /** Metadata alone cannot exempt typed chat. Match the entire single-part
  * button payload and allow only the deterministic script to answer it. */
 export function onboardingStep(message?: UIMessage): OnboardingStep | null {
-  if (message?.role !== 'user' || message.parts.length !== 1 || !message.id)
+  if (
+    message?.role !== 'user' ||
+    message.parts.length !== 1 ||
+    typeof message.id !== 'string' ||
+    !message.id
+  )
     return null;
   const part = message.parts[0];
-  if (part.type !== 'text' || typeof part.text !== 'string') return null;
+  if (part?.type !== 'text' || typeof part.text !== 'string') return null;
   const parsed = stepSchema.safeParse(message.metadata);
   if (!parsed.success) return null;
   const step = parsed.data;

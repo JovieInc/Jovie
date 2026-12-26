@@ -12,6 +12,7 @@ import {
   isGatewayInsufficientFundsError,
 } from '@/lib/ai/gateway-errors';
 import {
+  CONTINUE_WITHOUT_SPOTIFY_COPY,
   ONBOARDING_WIDGET_EVENTS,
   type OnboardingWidgetEventType,
   parseWidgetEventFromMetadata,
@@ -417,10 +418,41 @@ export function restoreOnboardingStep(
   // seconds. Never turn it into an accepted artist or a saved address.
   if (last?.role === 'user') {
     const event = parseWidgetEventFromMetadata(last.metadata);
-    if (event?.onboardingEvent === ONBOARDING_WIDGET_EVENTS.HANDLE_CONFIRMED)
-      return messages.slice(0, -1);
+    if (event?.onboardingEvent === ONBOARDING_WIDGET_EVENTS.HANDLE_CONFIRMED) {
+      const prior = messages.slice(0, -1);
+      // An address can be edited after the proposal. Seed that draft, then
+      // let the normal availability query check it again before Continue.
+      const proposal = prior.findLast(m =>
+        getToolParts(m).some(p => isHandleCheckOutput(p.output))
+      );
+      if (!proposal || !event.handle) return prior;
+      return prior.map(message =>
+        message !== proposal
+          ? message
+          : {
+              ...message,
+              parts: message.parts.map(part => {
+                if (
+                  !('output' in part) ||
+                  !isHandleCheckOutput(part.output) ||
+                  part.output.action !== 'check_handle'
+                )
+                  return part;
+                return {
+                  ...part,
+                  output: { ...part.output, handle: event.handle },
+                };
+              }),
+            }
+      );
+    }
     draft = onboardingDraft(last) || draft;
-    if (!draft && !event && !asRecord(last.metadata)?.spotifyArtistId)
+    if (
+      !draft &&
+      !event &&
+      !asRecord(last.metadata)?.spotifyArtistId &&
+      getMessageText(last) !== CONTINUE_WITHOUT_SPOTIFY_COPY
+    )
       return messages;
   } else if (messages.length) return messages;
   return draft ? openArtistDraft(draft) : [];

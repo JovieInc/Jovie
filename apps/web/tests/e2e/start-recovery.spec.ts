@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { onboardingStep } from '../../lib/rate-limit/onboarding-step';
 
 const name = 'Mira Quill';
 const empty = {
@@ -156,3 +157,126 @@ for (const [status, errorCode, button, attempts] of [
     }
   );
 }
+
+// Simulate an exhausted typed-chat budget. Exercise the same payload
+// classifier as the route against messages serialized by the real SDK.
+test('step buttons keep working on a shared carrier after a lost response', async ({
+  page,
+}) => {
+  const handle = 'miraquill';
+
+  await page.route('**/api/handle/check**', route =>
+    route.fulfill({ json: { available: true, handle } })
+  );
+  await page.goto('/start');
+  const input = page.getByRole('combobox');
+  await input.fill(name);
+  const turns = new Map<string, import('ai').UIMessage>();
+  let posts = 0;
+  await page.route('**/api/chat', route => {
+    const turn: import('ai').UIMessage = route
+      .request()
+      .postDataJSON()
+      .messages.at(-1);
+    if (!onboardingStep(turn))
+      return route.fulfill({
+        status: 429,
+        json: { error: 'Too many anonymous chat requests' },
+      });
+    turns.set(turn.id, turn);
+    posts++;
+    if (posts === 1) return route.abort();
+    return route.fulfill({
+      status: 409,
+      json: { errorCode: 'ONBOARDING_CONTEXT_CHANGED' },
+    });
+  });
+  await page.route('**/api/onboarding/conversation', route => {
+    const [choice, confirmed] = turns.values();
+    const parts = [
+      {
+        type: 'tool-checkHandle',
+        toolCallId: 'address',
+        state: 'output-available',
+        input: { handle },
+        output: { action: 'check_handle', handle },
+      },
+    ];
+    const messages = [
+      choice,
+      { id: 'suggestion', role: 'assistant', parts },
+      ...(confirmed ? [confirmed] : []),
+    ];
+    return route.fulfill({ json: { ...empty, messages } });
+  });
+  await page.getByTestId('onboarding-who-scratch').click();
+  const field = page.getByRole('textbox', { name: 'Your Address' });
+  await expect(field).toHaveValue(handle);
+  expect(turns.size).toBe(1);
+  expect(posts).toBe(2);
+  await field.fill('quillmusic');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect.poll(() => turns.size).toBe(2);
+  await expect(field).toHaveValue('quillmusic');
+  await expect(field).toBeEnabled();
+  await expect(page.locator('textarea')).toHaveCount(0);
+  await expect(page.getByText(/Too many anonymous chat/)).toHaveCount(0);
+});
+
+test('a repeated artist pick opens the saved music step on a shared carrier', async ({
+  page,
+}) => {
+  const artist = {
+    id: pick.metadata.spotifyArtistId,
+    name,
+    url: 'https://open.spotify.com/artist/' + pick.metadata.spotifyArtistId,
+    followers: 180,
+  };
+  await page.route('**/api/spotify/search**', route =>
+    route.fulfill({ json: [artist] })
+  );
+  await page.goto('/start');
+  await page.route('**/api/chat', route => {
+    const turn = route.request().postDataJSON().messages.at(-1);
+    return onboardingStep(turn)
+      ? route.fulfill({
+          status: 409,
+          json: { errorCode: 'ONBOARDING_CONTEXT_CHANGED' },
+        })
+      : route.fulfill({
+          status: 429,
+          json: { error: 'Too many anonymous chat requests' },
+        });
+  });
+  await page.route('**/api/onboarding/conversation', route =>
+    route.fulfill({
+      json: {
+        ...empty,
+        messages: [
+          pick,
+          {
+            id: 'assistant:artist-1',
+            role: 'assistant',
+            parts: [
+              {
+                type: 'tool-confirmSpotifyArtist',
+                toolCallId: 'artist',
+                state: 'output-available',
+                input: pick.metadata,
+                output: {
+                  action: 'spotify_artist_confirmed',
+                  spotifyArtistId: artist.id,
+                  artist,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    })
+  );
+  await page.getByRole('combobox').fill(name);
+  await page.getByRole('option').first().click();
+  await expect(page.getByRole('button', { name: 'That’s Me' })).toBeEnabled();
+  await expect(page.locator('textarea')).toHaveCount(0);
+});
