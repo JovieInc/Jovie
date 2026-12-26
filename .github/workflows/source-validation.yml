@@ -470,9 +470,31 @@ jobs:
       # (component-rendered-evaluator). Gating this step on reuse failed those
       # edits with "Executable doesn't exist" (#21956, #21946, #21774, #21725),
       # so it carries the same (absent) condition as that step.
+      - name: Detect signup, billing and auth changes
+        if: matrix.lane == 'components'
+        id: signup
+        shell: bash
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          base="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
+          changed="$(git diff --no-renames --name-only "$base" HEAD)"
+          if grep -qE '^(apps/web|packages|scripts)/.*([Ss]ign-?[Uu]p|[Ss]ign-?[Ii]n|[Oo]nboarding|[Hh]omepage|[Aa]uth([^a-z]|entication|orization|$)|[Bb]illing|[Cc]heckout|[Ss]tripe|[Pp]ayment|[Cc]laim|[Ww]aitlist|golden-path|spotify-profile-identity|/start/)' <<< "$changed"; then
+            echo 'walk=true' >> "$GITHUB_OUTPUT"
+            node apps/web/tests/e2e/signup/ratchet.mjs "$base"
+          fi
       - name: Setup Playwright (Chromium)
         if: matrix.lane == 'components'
         uses: ./.github/actions/setup-playwright
+        with:
+          webkit: ${{ steps.signup.outputs.walk == 'true' && 'true' || 'false' }}
+      - name: Exercise signup on desktop, phone and Instagram
+        if: matrix.lane == 'components' && steps.signup.outputs.walk == 'true'
+        working-directory: apps/web
+        run: |
+          pnpm exec vitest run --config tests/e2e/signup/vitest.config.mts
+          timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts
       - name: Verify pending artist dashboard in Chromium
         if: (matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')
         timeout-minutes: 5
