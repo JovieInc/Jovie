@@ -201,6 +201,22 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['scripts/layout-guard-pen-contracts.mjs'],
   },
   {
+    id: 'signup-ratchet',
+    name: 'signup known failures only shrink',
+    command:
+      'node apps/web/tests/e2e/signup/ratchet.mjs "$(git merge-base origin/{base} HEAD)"',
+    when: /^(?:apps\/web|packages|scripts)\/.*(?:sign-?up|sign-?in|onboarding|homepage|auth|billing|checkout|stripe|payment|claim|waitlist|golden-path|spotify-profile-identity|\/start\/)/i,
+    covers: ['apps/web/tests/e2e/signup/ratchet.mjs'],
+  },
+  {
+    id: 'signup-machine',
+    name: 'signup step machine',
+    command:
+      'pnpm --filter @jovie/web exec vitest run --config tests/e2e/signup/vitest.config.mts',
+    when: /^(?:apps\/web|packages|scripts)\/.*(?:sign-?up|sign-?in|onboarding|homepage|auth|billing|checkout|stripe|payment|claim|waitlist|golden-path|spotify-profile-identity|\/start\/)/i,
+    covers: ['tests/e2e/signup/vitest.config.mts'],
+  },
+  {
     id: 'onboarding-browser',
     name: 'onboarding recovery browser proof',
     command:

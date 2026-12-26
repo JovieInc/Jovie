@@ -475,10 +475,13 @@ jobs:
         id: signup
         shell: bash
         env:
-          BASE_BRANCH: ${{ github.base_ref }}
+          BASE_SHA: ${{ needs.source-base.outputs.sha }}
         run: |
           set -euo pipefail
-          base="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
+          base="$(git merge-base "$BASE_SHA" HEAD)"
+          # LFS setup can re-shallow history. Keep the exact comparison
+          # commit for every browser selector before setting up Playwright.
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           changed="$(git diff --no-renames --name-only "$base" HEAD)"
           if grep -qE '^(apps/web|packages|scripts)/.*([Ss]ign-?[Uu]p|[Ss]ign-?[Ii]n|[Oo]nboarding|[Hh]omepage|[Aa]uth([^a-z]|entication|orization|$)|[Bb]illing|[Cc]heckout|[Ss]tripe|[Pp]ayment|[Cc]laim|[Ww]aitlist|golden-path|spotify-profile-identity|/start/)' <<< "$changed"; then
             echo 'walk=true' >> "$GITHUB_OUTPUT"
@@ -500,10 +503,10 @@ jobs:
         timeout-minutes: 5
         shell: bash
         env:
-          BASE_BRANCH: ${{ github.base_ref }}
+          BASE_SHA: ${{ steps.signup.outputs.base }}
         run: |
           set -euo pipefail
-          changed_files="$(git diff --no-renames --name-only "origin/$BASE_BRANCH...HEAD")"
+          changed_files="$(git diff --no-renames --name-only "$BASE_SHA" HEAD)"
           if grep -qE '^apps/web/(lib/auth/|app/app/\(shell\)/|lib/onboarding/|scripts/pending-dashboard\.|tests/e2e/helpers/golden-path-pending-dashboard\.|lib/e2e/test-artist-visibility\.)' <<< "$changed_files"; then
             env -i HOME="$HOME" PATH="$PATH" CI=true PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-}" bash apps/web/scripts/pending-dashboard.sh
           fi
@@ -512,7 +515,7 @@ jobs:
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-          BASE_BRANCH: ${{ github.base_ref }}
+          BASE_SHA: ${{ steps.signup.outputs.base }}
           PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
           PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
@@ -520,8 +523,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          base_sha="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
-          changed_files="$(git diff --name-only "$base_sha" HEAD)"
+          changed_files="$(git diff --name-only "$BASE_SHA" HEAD)"
           if ! grep -qE '^apps/web/(components/features/onboarding/.*\.[tj]sx?|tests/e2e/storybook-onboarding-recovery\.spec\.ts)$' <<< "$changed_files"; then
             exit 0
           fi
