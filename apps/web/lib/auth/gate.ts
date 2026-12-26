@@ -360,6 +360,7 @@ async function createUserWithRetry(
       email,
       maxRetries,
       operation: 'createUserWithRetry',
+      errorCode: CanonicalUserState.USER_CREATION_FAILED,
       errorMessage: lastError?.message,
       errorType: lastError?.constructor?.name ?? 'unknown',
       dbErrorCode,

@@ -1478,7 +1478,6 @@
   "tests/unit/dashboard/AnalyticsSidebar.test.ts",
   "tests/unit/dashboard/LegacyInsightsPage.test.ts",
   "tests/unit/dashboard/PresenceRedirectPage.test.ts",
-  "tests/unit/dashboard/artist-selection-system-b-style-guard.test.ts",
   "tests/unit/dashboard/audience-block-actions.test.ts",
   "tests/unit/dashboard/audience-data-schema.test.ts",
   "tests/unit/dashboard/chat-social-actions-system-b-style-guard.test.ts",

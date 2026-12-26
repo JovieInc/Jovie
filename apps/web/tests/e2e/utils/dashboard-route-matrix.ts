@@ -596,7 +596,6 @@ export const EXCLUDED_ROUTES: Record<string, string> = {
   '/demo/onboarding': 'Internal demo',
   '/demo/showcase/:surface': 'Internal demo',
   '/error/user-creation-failed': 'Error page (covered by error.tsx)',
-  '/artist-selection': 'Internal flow',
   '/artists': 'Internal listing',
   '/claim/:token': 'One-time claim flow',
   '/out/:id': 'Redirect-only',
