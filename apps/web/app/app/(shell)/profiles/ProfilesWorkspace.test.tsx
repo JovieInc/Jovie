@@ -417,9 +417,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     ).toBe(pendingRows[0].id);
     const rail = renderRegisteredRail();
     expect(screen.getByText('Is this you?')).toBeVisible();
-    expect(
-      screen.getByText('Your music catalog lists this page.')
-    ).toBeVisible();
+    expect(screen.getByText('Your catalog lists this page.')).toBeVisible();
     for (const name of ['Yes', 'No', 'Unsure']) {
       expect(screen.getByRole('button', { name })).toBeEnabled();
     }

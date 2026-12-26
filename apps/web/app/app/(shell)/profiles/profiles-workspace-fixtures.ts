@@ -122,5 +122,5 @@ export const catalogEvidence = {
   sourceCount: 1,
   sourceTypes: ['identity_link'],
   confidence: 0.7,
-  reason: 'Your music catalog lists this page.',
+  reason: 'Your catalog lists this page.',
 };
