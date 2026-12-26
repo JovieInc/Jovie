@@ -16,6 +16,7 @@ const MUSIC_STEP_CONFIRM_LABEL = 'That’s Me';
 const MUSIC_STEP_REJECT_LABEL = 'Not me';
 /** A lookup still running after this long says so. */
 export const MUSIC_STEP_SLOW_AFTER_MS = 4000;
+const CONFIRM_DEADLINE_MS = 3000;
 
 type Cover = {
   readonly id: string;
@@ -107,6 +108,15 @@ export function OnboardingMusicStep({
   const [failed, setFailed] = useState(false);
   const busy = disabled || loading || pending;
 
+  useEffect(() => {
+    if (!pending || !conflict) return;
+    const timer = setTimeout(() => {
+      setFailed(true);
+      setPending(false);
+    }, CONFIRM_DEADLINE_MS);
+    return () => clearTimeout(timer);
+  }, [pending, conflict]);
+
   async function proceed() {
     if (!artist || busy) return;
     if (!conflict && !unclaimed) return onConfirm();
@@ -133,7 +143,7 @@ export function OnboardingMusicStep({
         {
           headers: { 'X-Jovie-Onboarding': 'music' },
           redirect: 'error',
-          timeout: 15000,
+          timeout: CONFIRM_DEADLINE_MS,
         }
       );
       if (response.status !== 204) throw new Error('Claim unavailable');
