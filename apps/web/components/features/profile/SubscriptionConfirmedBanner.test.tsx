@@ -111,7 +111,12 @@ describe('SubscriptionConfirmedBanner', () => {
         vi.fn()
       )
     );
-    expect(screen.getByRole('status')).toHaveTextContent('Check your email');
+    const pending = screen.getByRole('status');
+    expect(pending).toHaveTextContent('Check your email to confirm');
+    expect(pending).not.toHaveTextContent('You’re on the list');
+    expect(pending).toHaveAttribute('data-variant', 'info');
+    expect(pending).toHaveClass('bg-surface-1', 'border-default');
+    expect(pending.querySelector('.lucide-circle-check')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Resend' })).toBeNull();
     act(() => vi.advanceTimersByTime(30000));
     expect(screen.getByRole('button', { name: 'Resend' })).toBeEnabled();
@@ -126,6 +131,27 @@ describe('SubscriptionConfirmedBanner', () => {
     });
     expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
     expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  it('never claims a signup succeeded when the email was not sent', () => {
+    render(<SubscriptionConfirmedBanner artistId='send-failure' />);
+    act(() =>
+      rememberSignup(
+        'send-failure',
+        {
+          success: true,
+          message: '',
+          durationMs: 1,
+          emailDispatched: false,
+          pendingConfirmation: true,
+        },
+        vi.fn()
+      )
+    );
+    const failure = screen.getByRole('status');
+    expect(failure).not.toHaveTextContent('You’re on the list');
+    expect(failure).toHaveTextContent('We couldn’t send the email');
+    expect(failure).not.toHaveAttribute('data-variant', 'success');
   });
 
   it('renders nothing when the confirmation query is absent', () => {

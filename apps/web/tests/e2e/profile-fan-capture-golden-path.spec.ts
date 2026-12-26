@@ -191,7 +191,9 @@ async function runEmailGoldenPath(
     await setupProfileSubscribePage(page, viewport);
     await submitEmailStep(page, testEmail, { waitForSubscribe: true });
     const banner = page.getByTestId('subscription-confirmed-banner');
-    await expect(banner).toContainText('You’re on the list');
+    await expect(banner).toContainText('Check your email to confirm');
+    await expect(banner).not.toContainText('You’re on the list');
+    await expect(banner).toHaveAttribute('data-variant', 'info');
     const token = await getFanCaptureLink(creatorProfileId, testEmail);
     const browser = page.context().browser();
     if (!browser) throw new Error('Expected browser');
