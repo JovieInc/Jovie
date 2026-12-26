@@ -553,6 +553,7 @@ needs an auditable PR-body marker line — `api-breaking: <reason>`.
 |-------|---------|------|-------------|
 | `/api/webhooks/linear` | POST | `webhook` | Linear issue updates |
 | `/api/webhooks/resend` | POST | `webhook` | Resend delivery events |
+| `/api/webhooks/resend-inbound` | POST | `webhook` | Resend inbound email |
 | `/api/webhooks/sentry` | POST | `webhook` | Sentry issue alerts |
 | `/api/webhooks/printful` | POST | `webhook` | Printful merch fulfillment status updates |
 | `/api/webhooks/stripe-connect` | POST | `webhook` | Stripe Connect events |

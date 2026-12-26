@@ -83,7 +83,7 @@
       {
         "id": "support-email",
         "kind": "email",
-        "route": "Inactive artist inbound adapter in lib/email/gateway/artist-inbound-handler.server.ts. No public receiver.",
+        "route": "apps/web/app/api/webhooks/resend-inbound (support@, help@, team@, contact@) -> lib/customer-voice -> Summer",
         "status": "pending"
       },
       {

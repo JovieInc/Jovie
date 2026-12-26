@@ -41,7 +41,7 @@ import { findThread } from '@/lib/inbox/threading';
 import { decodeBase64WebhookSecret } from '@/lib/security/webhook-secret-encoding';
 import { logger } from '@/lib/utils/logger';
 
-import { receivingUrl } from './resend-receiving';
+export const runtime = 'nodejs';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
@@ -89,8 +89,7 @@ async function processInboundEmail(
       })
       .returning({ id: emailThreads.id });
 
-    if (!newThread) throw new Error('Inbox thread insert returned no row');
-    threadId = newThread.id;
+    threadId = newThread!.id;
   }
 
   await db.insert(inboundEmails).values({
@@ -210,8 +209,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Only process email.received events
-  if (payload.type !== 'email.received') {
+  // The proof reads received mail directly. Never route a leased code
+  // into an artist inbox or a customer support conversation.
+  if (
+    payload.type !== 'email.received' ||
+    payload.data.to?.some(recipient =>
+      /^signup\+synthetic-canary-(?<lease>[a-f0-9]{20})@(?:inbound|notify)\.jov\.ie$/iu.test(
+        recipient
+      )
+    )
+  ) {
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
   }
 
@@ -360,17 +367,20 @@ async function fetchFullEmail(
   }
 
   try {
-    const response = await serverFetch(receivingUrl(emailId), {
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-      },
-      timeoutMs: 10_000,
-      context: 'Resend received email fetch',
-      retry: {
-        maxRetries: 1,
-        baseDelayMs: 300,
-      },
-    });
+    const response = await serverFetch(
+      `https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+        },
+        timeoutMs: 10_000,
+        context: 'Resend received email fetch',
+        retry: {
+          maxRetries: 1,
+          baseDelayMs: 300,
+        },
+      }
+    );
 
     if (!response.ok) {
       logger.warn('Failed to fetch full email from Resend', {
