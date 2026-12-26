@@ -13,7 +13,7 @@ import { captureError, captureWarning } from '@/lib/error-tracking';
 import { buildLeadBuildHold } from '@/lib/leads/lead-build-hold';
 import { mergeProfileTheme } from '@/lib/profile/profile-theme';
 import { buildThemeWithProfileAccent } from '@/lib/profile/profile-theme.server';
-import { profilePublication } from '@/lib/profile/publication';
+import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
 import type { ProfileData, ProfileUpdateData } from './types';
@@ -52,7 +52,7 @@ async function applyProfileUpdate(
   if (!existingProfile) return null;
   const visibility = {
     ...(isPublic === false ? { isPublic: false } : {}),
-    ...(await profilePublication({
+    ...(await publicationForEdit({
       current: existingProfile,
       displayName: updates.displayName,
       editOnly: !publish,

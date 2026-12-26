@@ -16,7 +16,7 @@ const pendingProof = buildSelfServeClaimProof({
   settings: {},
   spotifyArtistId: 'synthetic-artist',
   artistName: 'Synthetic Artist',
-  followers: 100,
+  followers: 50_000,
   proofCode: 'synthetic-proof',
   now,
 });

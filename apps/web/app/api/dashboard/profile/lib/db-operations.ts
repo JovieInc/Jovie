@@ -19,7 +19,7 @@ import {
   mergeProfileTheme,
   type ProfileThemeRecord,
 } from '@/lib/profile/profile-theme';
-import { profilePublication } from '@/lib/profile/publication';
+import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 import { NO_STORE_HEADERS } from './constants';
 
 export interface UpdateProfileRecordsParams {
@@ -256,7 +256,7 @@ export async function updateProfileRecords({
   }
 
   const { isPublic, ...fields } = dbProfileUpdates;
-  const visibility = await profilePublication({
+  const visibility = await publicationForEdit({
     current: existingProfile,
     tx,
     settings: mergedSettings,
