@@ -10,7 +10,7 @@ const { mockProfileHref } = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => APP_ROUTES.CHAT,
+  usePathname: () => APP_ROUTES.DASHBOARD,
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -65,7 +65,7 @@ describe('DashboardMobileTabs', () => {
   it('renders a current phone link without desktop shortcut or pending state', () => {
     render(<DashboardMobileTabs />);
     const link = screen.getByRole('link', { name: 'Home' });
-    expect(link).toHaveAttribute('href', APP_ROUTES.CHAT);
+    expect(link).toHaveAttribute('href', APP_ROUTES.DASHBOARD);
     expect(link).toHaveAttribute('aria-current', 'page');
     expect(link).not.toHaveAttribute('aria-keyshortcuts');
     expect(link).not.toHaveAttribute('aria-busy');
