@@ -317,6 +317,24 @@ describe('fresh public authority after a warm response', () => {
     expect(mocks.authority).not.toHaveBeenCalled();
   });
 
+  it('allows only the direct page of the exact leased public profile until withdrawal', async () => {
+    mocks.profile.mockResolvedValue({
+      ...profile(),
+      userEmail: 'walk@example.com',
+    });
+    const row = { id: 'profile-1', isPublic: true, signupWalk: true };
+    mocks.authority.mockResolvedValue([row]);
+    const direct = () => getProfileAndLinks('testartist', 'direct');
+    expect(await direct()).toMatchObject({ status: 'ok', signupWalk: true });
+    expect((await getProfileAndLinks('testartist')).status).toBe('not_found');
+    mocks.authority.mockResolvedValueOnce([{ ...row, id: 'other' }]);
+    expect((await direct()).status).toBe('not_found');
+    mocks.authority.mockResolvedValueOnce([{ ...row, isPublic: false }]);
+    expect((await direct()).status).toBe('not_found');
+    mocks.authority.mockResolvedValueOnce([]);
+    expect((await direct()).status).toBe('not_found');
+  });
+
   it('serves the warm body without re-reading it while publication holds', async () => {
     expect((await getProfileAndLinks('testartist')).status).toBe('ok');
     expect((await getProfileAndLinks('testartist')).status).toBe('ok');

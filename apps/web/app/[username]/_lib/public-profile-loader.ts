@@ -18,7 +18,10 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { resolveEffectivePlan } from '@/lib/entitlements/creator-plan';
 import { checkBoolean } from '@/lib/entitlements/registry';
 import { calculateRequiredProfileCompletion } from '@/lib/profile/completion';
-import { ORDINARY_RUN_PUBLICATION_ALLOWED_SQL } from '@/lib/profile/ordinary-run-publication';
+import {
+  ORDINARY_RUN_PUBLICATION_ALLOWED_SQL,
+  SIGNUP_WALK_SCOPE_SQL,
+} from '@/lib/profile/ordinary-run-publication';
 import { mergeProfileTheme } from '@/lib/profile/profile-theme';
 import { isYoungAudienceProfile } from '@/lib/profile/public-profile-access';
 import { shouldHideTestProfileFromDirectUrl } from '@/lib/profile/test-profile-policy';
@@ -54,6 +57,7 @@ export interface PublicProfileLoaderResult {
    */
   readonly creatorMetaPixelId: string | null;
   readonly genres: string[] | null;
+  readonly signupWalk?: boolean;
   readonly latestRelease: DiscogRelease | null;
   readonly pressPhotos: PressPhoto[];
   readonly status: 'ok' | 'not_found' | 'error';
@@ -155,7 +159,8 @@ const ERROR_RESULT: PublicProfileLoaderResult = {
  * complete authoritative read on its own.
  */
 const fetchProfileAndLinks = async (
-  username: string
+  username: string,
+  signupProfileId?: string
 ): Promise<PublicProfileLoaderResult> => {
   if (isReservedUsername(username)) {
     return RESERVED_PROFILE_NOT_FOUND;
@@ -187,29 +192,17 @@ const fetchProfileAndLinks = async (
       };
     }
 
-    // Test/e2e/golden-path accounts are never publicly viewable (canary
-    // fixtures are exempt by exact handle/email/setting). Same 404 as a
-    // missing profile so nothing leaks.
-    if (
+    // A lease is valid only for the freshly checked profile, never a cached body.
+    if (signupProfileId !== undefined) {
+      if (result.id !== signupProfileId) return NOT_FOUND_RESULT;
+    } else if (
       shouldHideTestProfileFromDirectUrl({
         handle: username,
         ownerEmail: result.userEmail,
         settings: result.settings,
       })
-    ) {
-      return {
-        profile: null,
-        links: [],
-        contacts: [],
-        creatorIsPro: false,
-        creatorClerkId: null,
-        creatorMetaPixelId: null,
-        genres: null,
-        latestRelease: null,
-        pressPhotos: [],
-        status: 'not_found',
-      };
-    }
+    )
+      return NOT_FOUND_RESULT;
 
     const creatorIsPro = Boolean(result.userIsPro);
     const creatorClerkId =
@@ -268,6 +261,7 @@ const fetchProfileAndLinks = async (
       creatorMetaPixelId,
       genres: result.genres ?? null,
       latestRelease,
+      ...(signupProfileId ? { signupWalk: true } : {}),
       pressPhotos: result.pressPhotos ?? [],
       status: 'ok',
     };
@@ -300,6 +294,7 @@ const PUBLICATION_AUTHORITY_TIMEOUT_MS = 5_000;
 const PROFILE_BODY_CACHE_TTL_SECONDS = 3600;
 
 interface PublicationAuthority {
+  readonly signupWalk: boolean;
   readonly id: string;
   readonly isPublic: unknown;
   readonly isClaimed: boolean | null;
@@ -324,6 +319,7 @@ async function readPublicationAuthority(
         .select({
           id: creatorProfiles.id,
           isPublic: creatorProfiles.isPublic,
+          signupWalk: drizzleSql<boolean>`${drizzleSql.raw(SIGNUP_WALK_SCOPE_SQL)}`,
           isClaimed: creatorProfiles.isClaimed,
           userIsPro: users.isPro,
           userClerkId: users.clerkId,
@@ -449,12 +445,13 @@ function shouldBypassProfileBodyCache(): boolean {
  * when current storage says this exact profile id is published.
  */
 async function loadPublicProfile(
-  username: string
+  username: string,
+  surface?: 'direct'
 ): Promise<PublicProfileLoaderResult> {
   if (isReservedUsername(username) || isPrivateLaunchFixtureHandle(username))
     return RESERVED_PROFILE_NOT_FOUND;
   const bypassBodyCache = shouldBypassProfileBodyCache();
-  if (bypassBodyCache && !shouldBypassPublicProfileQaCache()) {
+  if (!surface && bypassBodyCache && !shouldBypassPublicProfileQaCache()) {
     return fetchProfileAndLinks(username);
   }
 
@@ -476,6 +473,11 @@ async function loadPublicProfile(
   }
   if (!authority.value || !isReadablePublicProfile(username, authority.value))
     return NOT_FOUND_RESULT;
+  if (authority.value.signupWalk === true) {
+    return surface === 'direct'
+      ? fetchProfileAndLinks(username, authority.value.id)
+      : NOT_FOUND_RESULT;
+  }
   if (cachedBody?.profile?.id === authority.value.id) {
     return withFreshEntitlements(cachedBody, authority.value);
   }
@@ -485,7 +487,10 @@ async function loadPublicProfile(
 
 /** Per-request deduplication of the fresh-authority profile load. */
 export const getProfileAndLinks = cache(
-  async (username: string): Promise<PublicProfileLoaderResult> => {
-    return loadPublicProfile(username.toLowerCase());
+  async (
+    username: string,
+    surface?: 'direct'
+  ): Promise<PublicProfileLoaderResult> => {
+    return loadPublicProfile(username.toLowerCase(), surface);
   }
 );
