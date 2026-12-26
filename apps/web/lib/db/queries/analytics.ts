@@ -45,6 +45,7 @@ import {
 import { cacheQuery } from '@/lib/db/cache';
 import { apiQuery, dashboardQuery } from '@/lib/db/query-timeout';
 import {
+  audienceActions,
   audienceMembers,
   clickEvents,
   dailyProfileViews,
@@ -52,6 +53,7 @@ import {
 } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { recipientPreferences } from '@/lib/db/schema/recipient-preferences';
 import { sqlTimestamp } from '@/lib/db/sql-helpers';
 import type {
   AnalyticsRange,
@@ -852,4 +854,61 @@ export async function hasUnownedAudienceRelationship(
     ))
   `);
   return result.rows[0]?.invalid !== '0';
+}
+
+// The visit writer buckets totals at UTC midnight. Timestamped visits can
+// split those buckets at local midnight only when the two sources agree.
+export async function getProfileViewDays(
+  scope: AuthorizedAnalyticsProfile,
+  days: 7 | 14,
+  now = new Date()
+): Promise<number[] | undefined> {
+  assertAuthorizedAnalyticsProfile(scope);
+  await setupDbSession(scope.userId);
+  if (!(await doesTableExist('daily_profile_views'))) return undefined;
+  const { rows } = await db.execute<{
+    age: number;
+    views: number;
+    verified: boolean;
+  }>(drizzleSql`
+ with artist as (
+   select coalesce(${recipientPreferences.timezone}, 'UTC') as zone,
+          ${now.toISOString()}::timestamptz as instant
+   from ${users}
+   left join ${recipientPreferences} on ${recipientPreferences.betterAuthUserId} = ${users.betterAuthUserId}
+   where ${users.id} = ${scope.userId}
+ ), bounds as (
+   select *, (instant at time zone zone)::date as today from artist
+ ), buckets as (
+   select zone, today, instant, d::date as utc_day, coalesce(${dailyProfileViews.viewCount},0) as total
+   from bounds cross join lateral generate_series(
+     ((today - ${days - 1}::int)::timestamp at time zone zone at time zone 'UTC')::date::timestamp,
+     instant at time zone 'UTC', interval '1 day'
+   ) as d
+   left join ${dailyProfileViews} on ${dailyProfileViews.creatorProfileId} = ${scope.profileId}
+     and ${dailyProfileViews.viewDate} = d::date
+ )
+ select today - coalesce(local_day,utc_day) as age,
+   case when zone = 'UTC' then total else coalesce(visits,0) end as views,
+   zone = 'UTC' or coalesce(sum(visits) over (partition by utc_day),0) = total as verified
+ from buckets left join lateral (
+   select (${audienceActions.timestamp} at time zone zone)::date as local_day, count(*)::int as visits
+   from ${audienceActions}
+   join ${audienceMembers} on ${audienceMembers.id} = ${audienceActions.audienceMemberId}
+   where zone <> 'UTC' and ${audienceActions.creatorProfileId} = ${scope.profileId}
+     and ${audienceMembers.creatorProfileId} = ${scope.profileId}
+     and not (coalesce(${audienceMembers.tags}, '[]'::jsonb) @> '["bot"]'::jsonb)
+     and ${audienceActions.eventType} = 'profile_visited'
+     and ${audienceActions.timestamp} >= (utc_day::timestamp at time zone 'UTC')
+     and ${audienceActions.timestamp} < ((utc_day + 1)::timestamp at time zone 'UTC')
+     and ${audienceActions.timestamp} <= instant
+   group by 1
+ ) events on true
+ `);
+  if (!rows.length || rows.some(row => !row.verified)) return undefined;
+  const counts = new Array<number>(days).fill(0);
+  for (const { age, views } of rows) {
+    if (age >= 0 && age < days) counts[days - 1 - age] += views;
+  }
+  return counts;
 }

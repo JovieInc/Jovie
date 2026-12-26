@@ -19,6 +19,7 @@ describe('buildMobileAudienceHighlights', () => {
         if (input.range === '7d') {
           return {
             range: '7d',
+            profileViewDays: [60, 0, 0, 0, 0, 0, 0, 0, 120, 0, 0, 0, 0, 0],
             view: 'traffic',
             analytics: {
               profile_views: 120,
@@ -65,6 +66,31 @@ describe('buildMobileAudienceHighlights', () => {
     expect(payload.chatPrompt).toContain('audience');
   });
 
+  it.each([
+    { days: [0, 0, 0, 0, 0, 0, 0], total: 0, delta: null },
+    { days: [0, 0, 0, 0, 17, 0, 0], total: 17, delta: null },
+    {
+      days: [10, 10, 10, 10, 10, 10, 10, 8, 7, 6, 5, 4, 3, 2],
+      total: 35,
+      delta: '-50% vs last week',
+    },
+    { days: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], total: 1, delta: null },
+  ])(
+    'sums the last seven local days and compares only a measured week ($total)',
+    async ({ days, total, delta }) => {
+      hoisted.readAuthorizedDashboardAnalyticsMock.mockResolvedValue({
+        range: '7d',
+        profileViewDays: days,
+        analytics: { profile_views: 999 },
+      });
+      const { buildMobileAudienceHighlights } = await modulePromise;
+      const result = await buildMobileAudienceHighlights('owner');
+      expect(result.profileViewsByDay).toEqual(days.slice(-7));
+      expect(result.heroValue).toBe(total);
+      expect(result.heroDeltaLabel).toBe(delta);
+    }
+  );
+
   it('omits the week-over-week delta when retention clamps both windows together', async () => {
     hoisted.readAuthorizedDashboardAnalyticsMock.mockResolvedValue({
       range: '7d',
@@ -86,5 +112,6 @@ describe('buildMobileAudienceHighlights', () => {
 
     expect(payload.heroValue).toBe(120);
     expect(payload.heroDeltaLabel).toBeNull();
+    expect(payload.profileViewsByDay).toBeUndefined();
   });
 });
