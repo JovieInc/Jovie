@@ -4,57 +4,6 @@
     ".github/scripts/mutation-next-target.mjs": {
       "metric:mutation_score": 1
     },
-    "apps/web/app/(auth)/signin/page.tsx": {
-      "display:isPro": 1
-    },
-    "apps/web/app/(auth)/signup/page.tsx": {
-      "display:isPro": 1
-    },
-    "apps/web/app/(dynamic)/start/page.tsx": {
-      "display:isPro": 1
-    },
-    "apps/web/app/@auth/(.)signin/page.tsx": {
-      "display:isPro": 1
-    },
-    "apps/web/app/@auth/(.)signup/page.tsx": {
-      "display:isPro": 1
-    },
-    "apps/web/app/[username]/s/[platform]/route.ts": {
-      "counter:social": 1
-    },
-    "apps/web/app/api/audience/click/route.ts": {
-      "counter:clicks": 1
-    },
-    "apps/web/app/api/profile/view/route.ts": {
-      "counter:profile-view": 2
-    },
-    "apps/web/app/app/(shell)/calendar/CalendarPageClient.tsx": {
-      "display:releases": 1
-    },
-    "apps/web/app/app/(shell)/library/CreatorPlacementsPanel.tsx": {
-      "display:count": 1
-    },
-    "apps/web/app/investor-portal/_components/InvestorStickyBar.tsx": {
-      "display:investorCount": 1
-    },
-    "apps/web/app/s/[code]/route.ts": {
-      "counter:visits": 1
-    },
-    "apps/web/components/features/admin/CapabilityEvidenceMatrix.tsx": {
-      "display:count": 1
-    },
-    "apps/web/components/features/admin/WhatShipped.tsx": {
-      "display:items": 1
-    },
-    "apps/web/components/features/admin/admin-creator-profiles/hooks/useBulkActions.ts": {
-      "display:queuedCount": 1
-    },
-    "apps/web/components/features/admin/campaigns/InviteCampaignManager.tsx": {
-      "display:uniqueClicks": 1
-    },
-    "apps/web/components/features/admin/customer-recovery/CustomerRecoveryPanel.tsx": {
-      "display:plan": 1
-    },
     "apps/web/components/features/admin/hud/FounderConversionHud.tsx": {
       "metric:merges_per_day": 2
     },
@@ -63,89 +12,6 @@
     },
     "apps/web/components/features/admin/leads/LeadGtmInsights.tsx": {
       "metric:free_to_paid_conversion_rate": 1
-    },
-    "apps/web/components/features/admin/lists/OvieListWorkspace.tsx": {
-      "display:members": 2
-    },
-    "apps/web/components/features/dashboard/dashboard-analytics/DashboardAnalytics.tsx": {
-      "display:tip_link_visits": 1
-    },
-    "apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx": {
-      "display:pendingCount": 2
-    },
-    "apps/web/components/features/dashboard/organisms/AnalyticsSidebar.tsx": {
-      "display:tip_link_visits": 1
-    },
-    "apps/web/components/features/dashboard/organisms/SettingsBillingSection.tsx": {
-      "display:isPro": 1
-    },
-    "apps/web/components/features/dashboard/organisms/dsp-presence/CatalogHealthSection.tsx": {
-      "display:matchedCount": 1
-    },
-    "apps/web/components/features/dashboard/organisms/onboarding-v2/useOnboardingV2Artist.ts": {
-      "display:releaseCount": 2
-    },
-    "apps/web/components/features/dashboard/organisms/release-provider-matrix/hooks/useImportPolling.ts": {
-      "display:serverCount": 1
-    },
-    "apps/web/components/features/dashboard/organisms/useSettingsContext.tsx": {
-      "display:isPro": 1
-    },
-    "apps/web/components/features/dashboard/release-tasks/ReleaseTaskChecklist.tsx": {
-      "display:tasks": 1
-    },
-    "apps/web/components/features/demo/DemoAudienceWorkspace.tsx": {
-      "display:tipCount": 2
-    },
-    "apps/web/components/features/onboarding/OnboardingMusicStep.tsx": {
-      "display:releases": 2
-    },
-    "apps/web/components/features/opportunity-inbox/home-catalog.ts": {
-      "display:weeklyStreams": 3
-    },
-    "apps/web/components/features/opportunity-inbox/useHomeCatalog.ts": {
-      "display:tasks": 1
-    },
-    "apps/web/components/features/profile/profile-surface-state.ts": {
-      "display:releases": 1
-    },
-    "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx": {
-      "display:releases": 2
-    },
-    "apps/web/components/features/teleprompter-studio/StudioDock.tsx": {
-      "display:takeCount": 1
-    },
-    "apps/web/components/jovie/components/EntityResolutionProvider.tsx": {
-      "display:dataUpdateCount": 1,
-      "display:errorUpdateCount": 1
-    },
-    "apps/web/components/organisms/BillingDashboard.tsx": {
-      "display:plan": 1
-    },
-    "apps/web/components/organisms/billing/PlanComparisonSection.tsx": {
-      "display:currentPlan": 1
-    },
-    "apps/web/components/organisms/desktop-update/DesktopUpdateModal.tsx": {
-      "display:items": 1
-    },
-    "apps/web/components/organisms/o-presence/useOUpdates.ts": {
-      "display:count": 1
-    },
-    "apps/web/components/organisms/release-sidebar/ReleaseSmartLinkAnalytics.tsx": {
-      "display:last7DaysClicks": 1,
-      "display:totalClicks": 1
-    },
-    "apps/web/components/organisms/table/atoms/AudienceLtvCell.tsx": {
-      "display:streamingClicks": 1
-    },
-    "apps/web/components/organisms/user-button/useUserButton.ts": {
-      "display:isPro": 1
-    },
-    "apps/web/components/shell/SidebarOPresence.tsx": {
-      "display:attendCount": 1
-    },
-    "apps/web/components/ui/contribution-graph.tsx": {
-      "display:count": 1
     },
     "apps/web/lib/acquisition/artist-offer-funnel.ts": {
       "percentile-helper": 1
@@ -171,36 +37,14 @@
     "apps/web/lib/agent-os/fleet-hardening.ts": {
       "percentile-helper": 1
     },
-    "apps/web/lib/analytics/authorized-read.ts": {
-      "display:profile_views": 1
-    },
-    "apps/web/lib/analytics/metric-definitions.ts": {
-      "display:capture_rate": 1,
-      "display:identified_users": 1,
-      "display:listen_clicks": 1,
-      "display:profile_views": 2,
-      "display:subscribers": 1,
-      "display:total_clicks": 1,
-      "display:unique_users": 2
-    },
     "apps/web/lib/analytics/navigation-telemetry.server.ts": {
       "percentile-helper": 1
-    },
-    "apps/web/lib/app-shell/ConnectedTasksNavCount.tsx": {
-      "display:waitingTaskCount": 1
-    },
-    "apps/web/lib/db/queries/analytics.ts": {
-      "counter:clicks": 1
     },
     "apps/web/lib/demand/outcome-fulfillment.ts": {
       "percentile-helper": 1
     },
     "apps/web/lib/hud/metrics.ts": {
       "metric:company_runway": 4
-    },
-    "apps/web/lib/inbox/useWaitingAvailability.ts": {
-      "display:pendingCount": 1,
-      "display:total": 2
     },
     "apps/web/lib/monitoring/interaction-latency.ts": {
       "percentile-helper": 1
@@ -211,10 +55,6 @@
     "apps/web/lib/ovie/company-history/metric-sources.server.ts": {
       "metric:paid_users": 1,
       "metric:signups": 1
-    },
-    "apps/web/lib/ovie/company-history/shipping-chart.tsx": {
-      "display:count": 2,
-      "display:total": 1
     },
     "apps/web/lib/ovie/company-operations.ts": {
       "metric:mrr_derived": 2
@@ -234,20 +74,8 @@
     "apps/web/lib/ovie/summer-chart-cards.ts": {
       "metric:mrr_derived": 1
     },
-    "apps/web/lib/queries/usePlanGate.ts": {
-      "display:isPro": 1
-    },
-    "apps/web/lib/queries/useRecentReleasesQuery.ts": {
-      "display:releases": 1
-    },
     "apps/web/lib/recovery/report.ts": {
       "percentile-helper": 1
-    },
-    "apps/web/lib/services/profile/index.ts": {
-      "counter:profile-view": 1
-    },
-    "apps/web/lib/services/profile/mutations.ts": {
-      "counter:profile-view": 1
     },
     "apps/web/scripts/performance-interaction-report.ts": {
       "percentile-helper": 1

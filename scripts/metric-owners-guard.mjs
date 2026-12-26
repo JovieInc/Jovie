@@ -369,11 +369,11 @@ const sortEntries = entries =>
   Object.fromEntries(
     Object.entries(entries)
       .filter(([, rules]) => Object.keys(rules).length)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .sort(([a], [b]) => a.localeCompare(b))
       .map(([file, rules]) => [
         file,
         Object.fromEntries(
-          Object.entries(rules).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+          Object.entries(rules).sort(([a], [b]) => a.localeCompare(b))
         ),
       ])
   );
@@ -433,29 +433,28 @@ function readBaseBaseline(root, ref, baselineRel) {
   }
 }
 
-// When a rule first ships, prove each requested allowance against the trusted
-// base blob. Never seed an existing rule or trust a count from the PR itself.
-function initialScreenCounts(root, ref, baseline, previous) {
-  const read = file =>
-    spawnSync('git', ['show', '--end-of-options', ref + ':' + file], {
-      cwd: root,
-      encoding: 'utf8',
-    });
-  const guard = read('scripts/metric-owners-guard.mjs');
-  if (guard.status !== 0 || guard.stdout.includes('function screenHits('))
-    return;
-  for (const [file, entries] of Object.entries(baseline)) {
+// The JSON budget is shrink-only. For new screen rules derive the same
+// file/rule counts from the trusted base, never from the proposed checkout.
+// Once a hit disappears on main there is no stale allowance to reuse.
+function screenBaseline(root, ref, counts, baseline) {
+  const result = { ...baseline };
+  for (const [file, entries] of Object.entries(counts)) {
     if (!Object.keys(entries).some(rule => /^(counter|display):/u.test(rule)))
       continue;
-    const blob = read(file);
+    const blob = spawnSync(
+      'git',
+      ['show', '--end-of-options', ref + ':' + file],
+      { cwd: root, encoding: 'utf8', maxBuffer: 1 << 24 }
+    );
+    // A new file (or unreadable base) gets zero allowances.
     if (blob.status !== 0) continue;
+    const existing = {};
     screenHits(file, blob.stdout, (rule, n) => {
-      if (n > 0) {
-        previous[file] ??= {};
-        previous[file][rule] = (previous[file][rule] ?? 0) + n;
-      }
+      if (n > 0) existing[rule] = (existing[rule] ?? 0) + n;
     });
+    result[file] = { ...baseline[file], ...existing };
   }
+  return result;
 }
 
 function trackedFiles(cwd) {
@@ -546,7 +545,6 @@ export function main(argv = process.argv.slice(2), io = {}) {
       : {};
     if (baseRef) {
       const baseBaseline = readBaseBaseline(root, baseRef, baselineRel);
-      initialScreenCounts(root, baseRef, baseline, baseBaseline);
       const growth = violations(baseline, baseBaseline);
       if (growth.length) {
         error(`metric-owners-guard: ${baselineRel} may only shrink:`);
@@ -567,7 +565,23 @@ export function main(argv = process.argv.slice(2), io = {}) {
         }
       });
     const counts = scan(io.files ?? trackedFiles(root), rules, read);
-    const bad = violations(counts, baseline);
+    if (argv.includes('--list-screen-hits')) {
+      for (const [file, hits] of Object.entries(counts)) {
+        for (const [rule, n] of Object.entries(hits)) {
+          if (/^(counter|display):/u.test(rule))
+            log(file + ' ' + rule + ' ' + n);
+        }
+      }
+    }
+    const bad = violations(
+      counts,
+      screenBaseline(
+        root,
+        baseRef ?? process.env.SOURCE_GUARD_TRUSTED_REF ?? 'origin/main',
+        counts,
+        baseline
+      )
+    );
 
     if (argv.includes('--write-baseline')) {
       const write = io.write ?? ((path, text) => writeFileSync(path, text));
@@ -595,9 +609,7 @@ export function main(argv = process.argv.slice(2), io = {}) {
     }
 
     if (bad.length) {
-      error(
-        'metric-owners-guard: a company metric is recomputed outside its owner (canon/metrics.json):'
-      );
+      error('metric-owners-guard: new metric ownership or display violations:');
       for (const v of bad)
         error(
           `  ${v.file} ${v.rule}: ${v.found} found, ${v.allowed} allowed. ${describeRule(v.rule, rules)}`
