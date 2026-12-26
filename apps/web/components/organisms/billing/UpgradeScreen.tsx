@@ -2,7 +2,6 @@
 
 import { type ReactNode, Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
-import '../../../styles/system-b-app.css';
 import { OnboardingStepFrame } from '@/components/features/onboarding/OnboardingStepFrame';
 import { cn } from '@/lib/utils';
 

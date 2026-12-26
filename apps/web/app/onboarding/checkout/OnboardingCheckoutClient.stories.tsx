@@ -1,3 +1,4 @@
+import '../../../styles/system-b-app.css';
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { type ReactNode, useEffect } from 'react';
 import { expect, userEvent, within } from 'storybook/test';

@@ -1,6 +1,5 @@
 'use client';
 
-import '../../../styles/system-b-app.css';
 import { OnboardingPagePreview } from '@/components/features/onboarding/OnboardingLiveStep';
 import { ClientProviders } from '@/components/providers/ClientProviders';
 import {
