@@ -2,6 +2,10 @@
 
 import { SimpleTooltip } from '@jovie/ui';
 import { ArrowLeftRight, Sparkles, Star } from 'lucide-react';
+import {
+  meetsVisitThreshold,
+  readProfileVisits,
+} from '@/lib/audience/profile-visits';
 import { cn } from '@/lib/utils';
 
 export interface AudienceReturningCellProps {
@@ -27,8 +31,9 @@ export function AudienceReturningCell({
   visits,
   className,
 }: AudienceReturningCellProps) {
-  const isReturning = visits > 1;
-  const isFirst = visits === 1;
+  const reading = readProfileVisits(visits);
+  const isReturning = meetsVisitThreshold(reading, 'returning');
+  const isFirst = reading.state === 'measured' && reading.value === 1;
 
   let icon: React.ReactElement;
   let label: string;

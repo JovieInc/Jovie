@@ -1,8 +1,10 @@
 'use client';
 
-// @coverage-via apps/web/tests/unit/dashboard/audience-table/AudienceEngagementCell.test.tsx
 import { SimpleTooltip } from '@jovie/ui';
 import { Flame, Minus, TrendingUp } from 'lucide-react';
+import { AudienceIntentBadge } from '@/features/dashboard/atoms/AudienceIntentBadge';
+// @coverage-via apps/web/tests/unit/dashboard/audience-table/AudienceEngagementCell.test.tsx
+import { readProfileVisits } from '@/lib/audience/profile-visits';
 import { cn } from '@/lib/utils';
 import type { AudienceIntentLevel } from '@/types';
 
@@ -32,6 +34,9 @@ export function AudienceEngagementCell({
 }: AudienceEngagementCellProps) {
   const { icon: IconComponent, color, label } = INTENT_ICONS[intentLevel];
 
+  const reading = readProfileVisits(visits);
+  if (reading.state !== 'measured')
+    return <AudienceIntentBadge intentLevel={intentLevel} />;
   return (
     <SimpleTooltip
       content={`${visits} ${visits === 1 ? 'visit' : 'visits'} · ${label}`}
