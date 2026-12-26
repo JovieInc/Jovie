@@ -61,7 +61,7 @@ describe('WaitlistOutcomeView has no payment ask (invite-only GTM)', () => {
       expect(screen.queryByTestId('waitlist-start-pro-checkout')).toBeNull();
       expect(screen.queryByTestId('waitlist-start-pro-note')).toBeNull();
       expect(container.textContent).not.toMatch(
-        /skip the waitlist|payment|checkout|\$\d|\/month|Artist Presence|Start Pro|credit card|\bcard\b/i
+        /skip the waitlist|payment|checkout|\$\d|\/month|Jovie Pro|Start Pro|credit card|\bcard\b/i
       );
       expect(checkout.mutate).not.toHaveBeenCalled();
     }

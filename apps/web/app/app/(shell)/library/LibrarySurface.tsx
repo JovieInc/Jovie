@@ -41,6 +41,7 @@ import { parseAsString, useQueryState } from 'nuqs';
 import {
   type ComponentPropsWithRef,
   createContext,
+  lazy,
   type MouseEvent,
   memo,
   type ReactNode,
@@ -70,7 +71,6 @@ import { ArtworkFrame } from '@/components/atoms/ArtworkFrame';
 import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
-import { LibraryFilesPanel } from '@/components/features/library/LibraryFilesPanel';
 import {
   formatLibraryItemType,
   formatLibraryStatus,
@@ -263,6 +263,11 @@ import {
   YouTubeOptimizationPanel,
 } from './YouTubeAssetDrawerPanels';
 import { YouTubeLinkPanel } from './YouTubeLinkPanel';
+
+const LibraryFilesPanel = lazy(async () => ({
+  default: (await import('@/components/features/library/LibraryFilesPanel'))
+    .LibraryFilesPanel,
+}));
 
 const EMPTY_RELATIONSHIPS: readonly LibraryRelationshipView[] = [];
 const LIBRARY_CONTENT_INSET_CLASS =
@@ -664,11 +669,7 @@ function createLibraryActionColumn() {
   });
 }
 
-// Dense Tracks-catalog table (JOV-4846): status · artwork · title · artist ·
-// type · BPM · key · energy · rating · length · waveform · DSP providers,
-// recreated from the /exp/shell-v1 Tracks table in the shared layer. The
-// action menu column is appended here because it needs this surface's
-// entity-action context.
+// Dense Tracks catalog plus the surface's entity action menu (JOV-4846).
 export const LIBRARY_CATALOG_COLUMNS = [
   ...LIBRARY_CATALOG_TABLE_COLUMNS,
   createLibraryActionColumn(),
@@ -2132,11 +2133,7 @@ function ApprovalStatusEditor({
   );
 }
 
-/**
- * Name the header link by where it goes. A release without its own target
- * falls back to its public smart-link page, which "Open Full View" misnamed
- * as an in-app view.
- */
+// A release can open a public smart link instead of an in-app view.
 export function workPrimaryActionLabel(
   asset: Pick<LibraryReleaseAsset, 'primaryActionHref'>
 ): string {
@@ -2219,8 +2216,7 @@ function AssetDrawer({
     if (asset) setStickyAsset(asset);
   }, [asset]);
 
-  // Keep the last object only while the drawer closes for its exit animation.
-  // An open drawer with no resolved selection must never show the prior work.
+  // Retain the previous work only during the exit animation.
   const current = asset ?? (open ? null : stickyAsset);
   const workKind = current ? getLibraryItemKind(current) : null;
   const isMerch = workKind === 'merch';
@@ -2243,7 +2239,10 @@ function AssetDrawer({
   const closedTabIndex = open ? undefined : -1;
   const currentId = current?.id ?? null;
   const selected = selection.objectId === currentId;
-  const activeTab = selected ? selection.tab : 'overview';
+  // Keep Overview mounted while the Files editor loads. Reset immediately on selection changes.
+  const tab = selected ? selection.tab : 'overview';
+  const loadedTab = useDeferredValue(tab, 'overview');
+  const activeTab = tab === 'files' ? loadedTab : tab;
   const handleTabChange = useCallback(
     (tab: WorkInspectorTabId) => setSelection({ objectId: currentId, tab }),
     [currentId, setSelection]

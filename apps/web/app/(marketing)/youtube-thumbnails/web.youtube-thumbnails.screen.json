@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-youtube-thumbnails",
   "sources": ["apps/web/app/(marketing)/youtube-thumbnails/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

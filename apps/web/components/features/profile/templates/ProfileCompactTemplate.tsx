@@ -22,6 +22,10 @@ import type {
   ProfileMode,
   ProfileSurfacePresentation,
 } from '@/features/profile/contracts';
+import {
+  hasCompactCatalogReleases,
+  shouldHideEmptyCatalogTabs,
+} from '@/features/profile/nav/visible-profile-tabs';
 import type { DrawerView } from '@/features/profile/ProfileUnifiedDrawer';
 import {
   getPublicProfileHistoryExitDelta,
@@ -354,7 +358,20 @@ export function ProfileCompactTemplate({
   const [requestedMode, setRequestedMode] = useState<ProfileMode>(() =>
     getInitialModeFromLocation(mode, false)
   );
-  useCanonicalProfileMode(requestedMode, setRequestedMode, tourDates.length);
+  const hideEmptyCatalogTabs = shouldHideEmptyCatalogTabs({
+    isDesktopLayout,
+    catalogLoadFailed,
+    hasCatalogReleases: hasCompactCatalogReleases(
+      releases ?? [],
+      latestRelease
+    ),
+  });
+  useCanonicalProfileMode(
+    requestedMode,
+    setRequestedMode,
+    tourDates.length,
+    hideEmptyCatalogTabs
+  );
   // Strip detector wake for the history effect below (see the effect).
   const [historyWakeTick, setHistoryWakeTick] = useState(0);
   const desktopMenuButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -944,7 +961,6 @@ export function ProfileCompactTemplate({
       });
       return;
     }
-
     const nextDepth = profileHistoryDepthRef.current + 1;
     profileHistoryDepthRef.current = nextDepth;
     recordRuntimeTrace('profile-history', 'mode-push', {
@@ -970,7 +986,6 @@ export function ProfileCompactTemplate({
     historyWakeTick,
     embeddedPreview,
   ]);
-
   const selectProfileMode = (nextMode: ProfileMode) => {
     clearCloseResetTimer();
     setRequestedMode(nextMode);
@@ -987,7 +1002,6 @@ export function ProfileCompactTemplate({
         setRequestedMode(nextMode);
         return;
       }
-
       suppressNextHistorySyncRef.current = true;
       drawerOpenRef.current = true;
       drawerViewRef.current = nextView;
@@ -996,7 +1010,6 @@ export function ProfileCompactTemplate({
     },
     [clearCloseResetTimer]
   );
-
   const handleDrawerOpenChange = useCallback(
     (nextOpen: boolean) => {
       if (!nextOpen) {
@@ -1015,14 +1028,12 @@ export function ProfileCompactTemplate({
         }, DRAWER_CLOSE_RESET_DELAY_MS);
         return;
       }
-
       clearCloseResetTimer();
       drawerOpenRef.current = true;
       setDrawerOpen(true);
     },
     [clearCloseResetTimer, isDesktopLayout]
   );
-
   const handleDrawerViewChange = useCallback(
     (nextView: DrawerView) => {
       clearCloseResetTimer();
@@ -1031,7 +1042,6 @@ export function ProfileCompactTemplate({
         setRequestedMode(nextMode);
         return;
       }
-
       suppressNextHistorySyncRef.current = true;
       drawerOpenRef.current = true;
       drawerViewRef.current = nextView;
@@ -1040,7 +1050,6 @@ export function ProfileCompactTemplate({
     },
     [clearCloseResetTimer]
   );
-
   const handlePlayClick = useCallback(() => {
     if (mergedDSPs.length === 0) {
       clearCloseResetTimer();
@@ -1050,7 +1059,6 @@ export function ProfileCompactTemplate({
     clearCloseResetTimer();
     setRequestedMode('listen');
   }, [clearCloseResetTimer, mergedDSPs.length]);
-
   const isSignedIn = useIsAuthenticated();
   const handleBack = useCallback(() => {
     const historyLength = globalThis.history.length;
@@ -1065,33 +1073,27 @@ export function ProfileCompactTemplate({
       arrivalHistoryLength,
       internalHistoryDepth,
     });
-
     if (action === 'profile-root') {
       setRequestedMode('profile');
       return;
     }
-
     if (action === 'history-back') {
       globalThis.history.back();
       return;
     }
-
     if (action === 'history-exit') {
       globalThis.history.go(
         getPublicProfileHistoryExitDelta(internalHistoryDepth)
       );
       return;
     }
-
     if (action === 'app-fallback') {
       globalThis.location.assign(APP_ROUTES.DASHBOARD);
     }
   }, [isSignedIn, requestedMode]);
-
   const handleDesktopSurfaceReady = useCallback(() => {
     setDesktopSurfaceReady(true);
   }, []);
-
   const handleShare = useCallback(async () => {
     const profileUrl = `${BASE_URL}/${artist.handle}`;
     try {
@@ -1109,7 +1111,6 @@ export function ProfileCompactTemplate({
     }
     setRequestedMode('profile');
   }, [artist.handle, artist.name]);
-
   // Only the desktop layout needs the shell-level sr-only h1: there the
   // compact surface renders its heading as a <p> (renderSemanticHeading is
   // false), so the shell h1 is the document's single h1. On mobile the

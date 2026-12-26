@@ -77,6 +77,31 @@ import { getRequestSession } from '@/lib/auth/request-session';
 import StartPage from './page';
 
 describe('StartPage', () => {
+  it.each([
+    [false, '/onboarding/checkout?plan=pro&interval=month&source=intent'],
+    [true, '/app/settings/billing'],
+  ] as const)(
+    'uses the signup handoff for an active account (paid=%s)',
+    async (isPro, path) => {
+      mocks.resolveUserState.mockResolvedValueOnce({
+        state: 'ACTIVE',
+        context: { isPro },
+      });
+      await expect(
+        StartPage({
+          searchParams: Promise.resolve({ plan: 'pro', interval: 'month' }),
+        })
+      ).rejects.toThrow('redirect:' + path);
+    }
+  );
+  it('passes signup intent to anonymous onboarding', async () => {
+    const page = await StartPage({
+      searchParams: Promise.resolve({ plan: 'pro', interval: 'month' }),
+    });
+    expect(page.props).toMatchObject({
+      offerHandoff: { plan: 'pro', interval: 'month' },
+    });
+  });
   afterEach(() => {
     vi.unstubAllEnvs();
     mocks.requestHeaders = null;

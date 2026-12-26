@@ -180,6 +180,37 @@ describe('claim review reminders', () => {
     });
   });
 
+  it.each(['rejected', 'unsent'])(
+    'finishes the pass before alerting on a %s send',
+    async failure => {
+      await issueArtistProofCode(userId);
+      await sendProof();
+      const record = await claim();
+      await h.db.insert(creatorProfiles).values({
+        creatorType: 'artist',
+        username: 'another',
+        usernameNormalized: 'another',
+        isPublic: false,
+        settings: { claimVerification: record },
+      });
+      h.slack.mockClear();
+      if (failure === 'rejected')
+        h.slack.mockRejectedValueOnce(new Error('down'));
+      else h.slack.mockResolvedValueOnce({ status: 'error', error: 'down' });
+      const late = new Date('2026-12-23T08:00:00Z');
+      await expect(remindClaimProofReviews(late)).rejects.toThrow('down');
+      expect(h.slack).toHaveBeenCalledTimes(2);
+      const failed = h.slack.mock.calls[0]?.[0].text;
+      await expect(remindClaimProofReviews(late)).resolves.toEqual({
+        reminded: 1,
+      });
+      expect(h.slack).toHaveBeenLastCalledWith({ text: failed });
+      await expect(remindClaimProofReviews(late)).resolves.toEqual({
+        reminded: 0,
+      });
+    }
+  );
+
   it('says when the review is already late', async () => {
     await issueArtistProofCode(userId);
     await sendProof();

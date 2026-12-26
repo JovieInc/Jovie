@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// One production sign-up as a leased test artist, up to the admission decision.
-// The repository is public, so this prints only fixed step names and one fixed
-// result. Everything the walk and the lease service return (address, code,
-// release token, claim response, video) stays in a private folder that is
-// deleted before exit.
 import { spawn } from 'node:child_process';
 import {
   appendFileSync,
@@ -18,6 +13,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tsImport } from 'tsx/esm/api';
+// One production sign-up as a leased test artist, up to the admission decision.
+// The repository is public, so this prints only fixed step names and one fixed
+// result. Everything the walk and the lease service return (address, code,
+// release token, claim response, video) stays in a private folder that is
+// deleted before exit.
+import { customerReport, customerWidth } from './first-customer.mjs';
 
 const ORIGIN = 'https://jov.ie';
 const LEASE_OWNER = 'signup-admission';
@@ -69,7 +70,7 @@ export function publicReport(steps, exitCode) {
  *   selectArtist: () => Promise<{ name: string, url: string }>,
  *   lease: (action: string, body: object) => Promise<any>,
  *   walk: (env: Record<string, string>) => Promise<{ steps: unknown, exitCode: number | null }>,
- *   print: (line: string) => void, runId: string
+ *   print: (line: string) => void, runId: string, reportSteps?: typeof publicReport
  * }} deps
  */
 export async function runSignupAdmission({
@@ -78,6 +79,7 @@ export async function runSignupAdmission({
   walk,
   print,
   runId,
+  reportSteps = publicReport,
 }) {
   let artist;
   try {
@@ -107,7 +109,7 @@ export async function runSignupAdmission({
       ARTIST: artist.name,
       ARTIST_SPOTIFY: artist.url,
     });
-    const report = publicReport(steps, exitCode);
+    const report = reportSteps(steps, exitCode);
     for (const line of report.lines) print(line);
     passed = report.passed;
   } catch {
@@ -120,6 +122,7 @@ export async function runSignupAdmission({
       });
       print('test account: released for cleanup');
     } catch {
+      if (reportSteps === customerReport) passed = false;
       print('test account: not released; its lease expires within 2 hours');
     }
   }
@@ -152,7 +155,7 @@ async function walkOnce(dir, env) {
             OUT: out,
             FLOW: './flow-signup-admission.mjs',
           },
-          stdio: ['ignore', log, log],
+          stdio: env.CUSTOMER_RUN ? 'ignore' : ['ignore', log, log],
           timeout: WALK_LIMIT_MS,
         }
       );
@@ -174,6 +177,8 @@ async function walkOnce(dir, env) {
 }
 
 async function main() {
+  const width = customerWidth(process.env);
+  const runId = `signup-${process.env.GITHUB_RUN_ID ?? Date.now()}${width ? '-' + width : ''}`;
   const { callTestAccountLease } = await loadWeb(
     'lib/accounts/test-account-lease-client.ts'
   );
@@ -208,9 +213,28 @@ async function main() {
           secret: process.env.CRON_SECRET,
           body,
         }),
-      walk: env => walkOnce(dir, env),
+      walk: async env => {
+        if (!width) return walkOnce(dir, env);
+        const [lease] = await sql`SELECT 1 AS active FROM test_account_leases
+          WHERE email=${env.EMAIL} AND owner=${LEASE_OWNER} AND run_id=${runId}
+            AND purpose='walk' AND expires_at > now() AND released_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM users WHERE email=${env.EMAIL})`;
+        if (
+          !lease ||
+          !/^browse-ready\+synthetic-prodcert-l[a-f0-9]{20}@jov\.ie$/u.test(
+            env.EMAIL
+          )
+        )
+          throw new Error('Not a fresh lease');
+        return walkOnce(dir, {
+          ...env,
+          MOBILE: width === 390 ? '1' : '',
+          CUSTOMER_RUN: runId,
+        });
+      },
+      reportSteps: width ? customerReport : publicReport,
       print,
-      runId: `signup-${process.env.GITHUB_RUN_ID ?? Date.now()}`,
+      runId,
     });
   } finally {
     rmSync(dir, { recursive: true, force: true });

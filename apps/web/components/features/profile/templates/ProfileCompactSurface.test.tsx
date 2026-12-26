@@ -18,6 +18,7 @@ import {
   SPOTIFY_PROFILE_DSP,
   TIKTOK_PROFILE_LINK as tiktokLink,
 } from '@/tests/fixtures/profile-destinations';
+import { mockReleases } from '@/tests/unit/profile/fixtures/profile-compact-template';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 
@@ -184,7 +185,6 @@ const mockUseIsAuthenticated = vi.hoisted(() => vi.fn(() => false));
 vi.mock('@/hooks/useIsAuthenticated', () => ({
   useIsAuthenticated: () => mockUseIsAuthenticated(),
 }));
-
 function renderSurface(
   overrides: Partial<React.ComponentProps<typeof ProfileCompactSurface>> = {}
 ) {
@@ -204,6 +204,7 @@ function renderSurface(
       onShare={vi.fn()}
       profileHref='/timwhite'
       renderInteractiveOverlays={false}
+      releases={mockReleases}
       {...overrides}
     />
   );

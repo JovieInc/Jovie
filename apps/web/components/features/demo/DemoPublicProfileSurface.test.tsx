@@ -9,7 +9,7 @@ import {
 } from './DemoPublicProfileSurface';
 
 describe('DemoPublicProfileSurface', () => {
-  it('renders one featured card from the registered artist catalog', () => {
+  it('renders one featured shelf from the registered artist catalog', () => {
     render(<DemoPublicProfileSurface />);
 
     const release = INTERNAL_DJ_DEMO_PERSONA.releases.find(
@@ -17,18 +17,16 @@ describe('DemoPublicProfileSurface', () => {
     );
     if (!release)
       throw new Error('Registered demo catalog is missing Night Ferry');
-    const cards = screen.getAllByTestId('profile-pac');
-    expect(cards).toHaveLength(1);
-    const card = cards[0];
-    expect(card).toHaveAttribute('data-presentation', 'featured');
-    expect(card).toHaveTextContent(release.title);
-    expect(
-      within(card).getByRole('link', { name: 'Listen now' })
-    ).toHaveAttribute(
+    const shelves = screen.getAllByTestId('profile-featured-shelf');
+    expect(shelves).toHaveLength(1);
+    const shelf = shelves[0];
+    expect(shelf).toHaveTextContent(release.title);
+    expect(within(shelf).getByRole('link', { name: 'Listen' })).toHaveAttribute(
       'href',
       `/${INTERNAL_DJ_DEMO_PERSONA.profile.handle}/${release.slug}`
     );
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Events' })).toBeInTheDocument();
   });
 
   it('renders no unowned address, personal account or payment link', () => {

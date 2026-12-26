@@ -353,7 +353,7 @@ describe('ChatMessage', () => {
     expect(timelineLines[1]).toHaveAttribute('data-edge', 'last');
     expect(timelineLines[0]).toHaveClass('system-b-chat-activity-timeline');
     expect(screen.getByText("Couldn't send your feedback")).toBeInTheDocument();
-    expect(screen.getByText('Feedback failed.')).toBeInTheDocument();
+    expect(screen.queryByText('Feedback failed.')).not.toBeInTheDocument();
   });
 
   it('renders merch option artifacts with selectable option cards', () => {

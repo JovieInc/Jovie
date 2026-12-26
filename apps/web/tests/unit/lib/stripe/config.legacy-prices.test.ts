@@ -57,7 +57,7 @@ describe('stripe config legacy price mappings', () => {
     expect(getAvailablePricing()).toEqual([
       expect.objectContaining({
         priceId: 'price_visibility',
-        amount: 1200,
+        amount: 2000,
         interval: 'month',
       }),
     ]);
@@ -70,7 +70,10 @@ describe('stripe config legacy price mappings', () => {
   });
 
   it('keeps the retired $199 Artist Presence prices resolving to pro, never checkout', async () => {
-    vi.stubEnv('STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY', 'price_artist_12');
+    vi.stubEnv(
+      'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY',
+      'price_artist_current'
+    );
     const { getActivePriceIds, getPlanFromPriceId, getPriceMappingDetails } =
       await import('@/lib/stripe/config');
 
@@ -85,10 +88,10 @@ describe('stripe config legacy price mappings', () => {
       });
       expect(getActivePriceIds()).not.toContain(retired);
     }
-    expect(getActivePriceIds()).toEqual(['price_artist_12']);
-    expect(getPriceMappingDetails('price_artist_12')).toMatchObject({
+    expect(getActivePriceIds()).toEqual(['price_artist_current']);
+    expect(getPriceMappingDetails('price_artist_current')).toMatchObject({
       plan: 'pro',
-      amount: 1200,
+      amount: 2000,
       interval: 'month',
     });
   });

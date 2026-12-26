@@ -1,6 +1,7 @@
 import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, userEvent, within } from 'storybook/test';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import {
   LocalCheckoutApi,
   STORY_PRICE_ID,
@@ -52,7 +53,7 @@ export const DefaultPriceCheckout: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const button = await canvas.findByRole('button', {
-      name: 'Upgrade to Artist Presence',
+      name: `Upgrade to ${PRO_NAME}`,
     });
     await userEvent.click(button);
     await expect(
@@ -139,8 +140,7 @@ export const OfflineCheckout: Story = {
 
 export const LongContentLabel: Story = {
   args: {
-    children:
-      'Upgrade to Artist Presence and unlock every fan notification channel',
+    children: `Upgrade to ${PRO_NAME} and unlock every fan notification channel`,
   },
   render: args => (
     <div className='w-64'>
@@ -165,7 +165,7 @@ export const ComposedButton: Story = {
     asChild: true,
     children: (
       <Button type='button' variant='secondary'>
-        Upgrade to Artist Presence
+        Upgrade to {PRO_NAME}
       </Button>
     ),
   },

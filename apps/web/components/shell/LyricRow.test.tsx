@@ -19,6 +19,15 @@ const baseProps = {
 };
 
 describe('LyricRow', () => {
+  it('names an empty seek target by its one-based line number', () => {
+    render(
+      <LyricRow {...baseProps} line={{ ...baseProps.line, text: '  ' }} />
+    );
+    expect(
+      screen.getByRole('button', { name: 'Seek to line 3' })
+    ).toBeInTheDocument();
+  });
+
   it('renders the line text in display mode', () => {
     render(<LyricRow {...baseProps} />);
     expect(

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET as runFrequentCron } from '@/app/api/cron/frequent/route';
+import { remindClaimProofReviews } from '@/lib/claim/claim-proof-reminder.server';
 
 const {
   mockDbExecute,
@@ -231,10 +233,14 @@ describe('GET /api/cron/frequent lead qualification', () => {
       },
     ];
     mockUnqualifiedLeadRows.current = [];
-    // The `leads` table mock is the only one with a `status` column; every
-    // other select in the route reads the pipeline settings row.
+    // Keep the lead rows distinct from the support reminder's feedback rows.
     mockDbSelect.mockImplementation(() => ({
       from: vi.fn((table: unknown) => {
+        if (typeof table === 'object' && table !== null && 'message' in table) {
+          return {
+            where: () => ({ orderBy: () => ({ limit: async () => [] }) }),
+          };
+        }
         const limit = vi
           .fn()
           .mockImplementation(async () =>
@@ -336,6 +342,22 @@ describe('GET /api/cron/frequent lead qualification', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+  });
+
+  it('alerts when the proof reminder pass reports a failure', async () => {
+    const failure = new Error('Reminder delivery failed');
+    vi.mocked(remindClaimProofReviews).mockRejectedValueOnce(failure);
+    const response = await runFrequentCron(
+      new Request('http://localhost/api/cron/frequent', {
+        headers: { Authorization: 'Bearer test-secret' },
+      })
+    );
+    expect(response.status).toBe(207);
+    expect(mockCaptureError).toHaveBeenCalledWith(
+      'Frequent cron: claimProofReminder failed',
+      failure,
+      expect.objectContaining({ subjob: 'claimProofReminder' })
+    );
   });
 
   it('qualifies admin-added leads while discovery is off', async () => {

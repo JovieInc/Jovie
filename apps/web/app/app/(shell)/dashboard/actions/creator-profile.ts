@@ -20,7 +20,7 @@ import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { type CreatorProfile, creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
-import { profilePublication } from '@/lib/profile/publication';
+import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 import { isContentClean } from '@/lib/validation/content-filter';
 
 const EXPECTED_PROFILE_ACTION_ERRORS = new Set([
@@ -101,7 +101,7 @@ async function applyCreatorProfileUpdate(
 
       let visibility: { isPublic?: boolean } =
         requestedVisibility === false ? { isPublic: false } : {};
-      if (requestedVisibility === true) {
+      if (requestedVisibility === true || updates.displayName) {
         const [current] = await db
           .select()
           .from(creatorProfiles)
@@ -113,8 +113,16 @@ async function applyCreatorProfileUpdate(
           )
           .limit(1);
         if (!current) throw new TypeError('Profile not found');
-        visibility = await profilePublication({ current, ownerRequest: true });
-        if (visibility.isPublic === false)
+        visibility = {
+          ...visibility,
+          ...(await publicationForEdit({
+            current,
+            ownerRequest: true,
+            displayName: updates.displayName,
+            editOnly: requestedVisibility !== true,
+          })),
+        };
+        if (requestedVisibility === true && visibility.isPublic === false)
           throw new Error('Profile publication requires verification');
       }
       // Update the creator profile
@@ -149,7 +157,7 @@ async function applyCreatorProfileUpdate(
       await invalidateProfileCache(
         updatedProfile.usernameNormalized,
         undefined,
-        { privacyChanged: visibilityWrite }
+        { privacyChanged: visibilityWrite || visibility.isPublic === false }
       );
 
       return updatedProfile;

@@ -189,17 +189,16 @@ describe('ProfileCompactSurface states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows the Music tab for an artist with no releases', async () => {
+  it('hides Home and Music when the artist has no releases', async () => {
     const { container } = renderSurface({
       activeMode: 'listen',
       releases: [],
       latestRelease: null,
     });
 
-    expect(screen.getByTestId('profile-compact-surface')).toHaveAttribute(
-      'data-mode',
-      'listen'
-    );
+    expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Music' })).toBeNull();
+    expect(screen.queryByTestId('profile-featured-shelf')).toBeNull();
     expect(screen.queryByText('Never Say A Word')).toBeNull();
     await expectNoA11yViolations(container);
   });

@@ -47,7 +47,8 @@ async function fixture(
   sha: string,
   failed = false,
   proof = sha,
-  renewing = false
+  renewing = false,
+  liveProbeFailed = false
 ) {
   const run = {
     id: 9,
@@ -56,7 +57,7 @@ async function fixture(
     created_at: '2026-09-20T00:00:00Z',
     status: renewing ? 'in_progress' : 'completed',
     run_attempt: renewing ? 3 : 2,
-    conclusion: failed ? 'failure' : 'success',
+    conclusion: failed || liveProbeFailed ? 'failure' : 'success',
   };
   const zip = new JSZip();
   for (const journey of ['auth', 'billing'])
@@ -96,6 +97,12 @@ async function fixture(
       return Response.json({
         jobs: [
           {
+            name: 'Live artist-site certificate',
+            run_id: 9,
+            run_attempt: 2,
+            conclusion: liveProbeFailed ? 'failure' : 'success',
+          },
+          {
             name: 'Golden Path (manual)',
             run_id: 9,
             run_attempt: 2,
@@ -124,6 +131,14 @@ it('ignores a failing non-live push and dates a renewed proof by execution', asy
     run: { headSha: a, conclusion: 'success', createdAt: at },
   });
   expect(mock.fetch.mock.calls[0][0]).toContain('head_sha=' + a);
+});
+it('admits the served price change when only the live certificate failed before promotion', async () => {
+  await fixture(a, false, a, false, true);
+  expect(await read()).toMatchObject({
+    run: { headSha: a, conclusion: 'success', createdAt: at },
+  });
+  await fixture(a, false, b, false, true);
+  expect(await read()).toEqual({ status: 'observed', run: null });
 });
 it('rejects missing, failed and mismatched proof for the live build', async () => {
   mock.fetch.mockResolvedValueOnce(Response.json({ workflow_runs: [] }));

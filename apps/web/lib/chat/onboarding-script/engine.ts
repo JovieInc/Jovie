@@ -723,14 +723,15 @@ export async function decideFallbackTurn(
     ? parseWidgetEventFromMetadata(latest.metadata)
     : null;
 
-  // None of These or a typed skip at the picker → handle (JOV-14240, JOV-16140).
   const priorPicker = findLatestToolOutput(uiMessages, 'open_artist_picker');
   const typedSkip =
     !state.spotifyArtistId && isTypedSpotifySkip(priorPicker, latest);
   if (isNoneOfTheseEvent(latestEvent) || typedSkip) {
     const queryHint =
-      typeof priorPicker?.query === 'string' ? priorPicker.query : '';
+      latestEvent?.scratchName ??
+      (typeof priorPicker?.query === 'string' ? priorPicker.query : '');
     return buildSpotifySkipTurn({
+      scratchName: latestEvent?.scratchName,
       pick,
       handle:
         requestedHandleFrom(uiMessages, latest, true) ??

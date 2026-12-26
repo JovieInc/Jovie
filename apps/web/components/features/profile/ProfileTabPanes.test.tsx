@@ -28,6 +28,8 @@ function Harness({
     <div data-testid='scroll' style={{ overflowY: 'auto' }}>
       <ProfileTabPanes
         tabs={tabs}
+        footer={<span>Profile footer</span>}
+        hasHome={tabs.includes('listen')}
         activeTab={tab}
         onTabChange={next => {
           onTabChange(next);
@@ -36,6 +38,8 @@ function Harness({
         renderTabBar={(lit, onSelect) => (
           <BottomTabBar
             activeTab={lit}
+            hasHome={tabs.includes('listen')}
+            hasMusic={tabs.includes('listen')}
             hasTourDates={tabs.includes('tour')}
             onTabSelect={onSelect}
           />
@@ -61,6 +65,12 @@ function scrollTo(top: number) {
 }
 
 describe('ProfileTabPanes (JOV-17936)', () => {
+  it('places the footer below the songs inside the scroll floor, outside the slide', () => {
+    render(<Harness />);
+    expect(screen.getByTestId('profile-tab-panes').lastElementChild).toBe(
+      screen.getByText('Profile footer')
+    );
+  });
   it('lists the swipeable tabs without Home, skipping missing events and music', () => {
     expect(getProfileContentTabs({ hasTourDates: true })).toEqual([
       'listen',
@@ -87,8 +97,10 @@ describe('ProfileTabPanes (JOV-17936)', () => {
   });
 
   it('lights the next tab for a person without music', () => {
-    render(<Harness tabs={['tour', 'about']} />);
+    render(<Harness initialTab='tour' tabs={['tour', 'about']} />);
     scrollTo(12);
+    expect(lit()).toEqual(['Events']);
+    scrollTo(0);
     expect(lit()).toEqual(['Events']);
   });
 
@@ -113,6 +125,15 @@ describe('ProfileTabPanes (JOV-17936)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Home' }));
     expect(onTabChange).toHaveBeenLastCalledWith('profile');
     expect(lit()).toEqual(['Home']);
+  });
+
+  it('lights About when that is the only remaining pane', () => {
+    render(<Harness initialTab='about' tabs={['about']} />);
+    expect(lit()).toEqual(['About']);
+    expect(screen.getByTestId('profile-tab-panes')).toHaveAttribute(
+      'data-pane',
+      'about'
+    );
   });
 
   it('opens a tab link on that tab, with only it reachable', async () => {

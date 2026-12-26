@@ -49,7 +49,7 @@ const meta: Meta<typeof ProfileHomeRail> = {
 
 export default meta;
 
-export const FeaturedCard: StoryObj<typeof ProfileHomeRail> = {};
+export const FeaturedShelf: StoryObj<typeof ProfileHomeRail> = {};
 
 export const Subscribed: StoryObj<typeof ProfileHomeRail> = {
   args: {
@@ -57,12 +57,12 @@ export const Subscribed: StoryObj<typeof ProfileHomeRail> = {
   },
 };
 
-/** Empty: no release, show, merch or tip, so no card renders (only the screen-reader heading). */
+/** Empty: no release, so no shelf renders (only the screen-reader heading). */
 export const EmptyNoCardSubject: StoryObj<typeof ProfileHomeRail> = {
   args: { latestRelease: null, hasPlayableDestinations: false },
 };
 
-/** Partial: the release has no artwork, so the card falls back to its artwork placeholder. */
+/** Partial: the release has no artwork, so the shelf drops the square. */
 export const PartialNoArtwork: StoryObj<typeof ProfileHomeRail> = {
   args: {
     latestRelease: {
@@ -75,7 +75,7 @@ export const PartialNoArtwork: StoryObj<typeof ProfileHomeRail> = {
   },
 };
 
-/** Long content: a long release title wraps inside the featured card. */
+/** Long content: a long release title wraps beside the cover. */
 export const LongReleaseTitle: StoryObj<typeof ProfileHomeRail> = {
   args: {
     latestRelease: {
@@ -89,8 +89,8 @@ export const LongReleaseTitle: StoryObj<typeof ProfileHomeRail> = {
   },
 };
 
-/** RTL: the featured card mirrors under a right-to-left document. */
-export const RtlFeaturedCard: StoryObj<typeof ProfileHomeRail> = {
+/** RTL: the featured shelf mirrors under a right-to-left document. */
+export const RtlFeaturedShelf: StoryObj<typeof ProfileHomeRail> = {
   decorators: [
     Story => (
       <div dir='rtl' lang='ar'>

@@ -1,0 +1,94 @@
+{
+  "message": {
+    "picture": "https://linear.app/jovie/issue/JOV-17949#comment-0be3ec7b-c1e0-4fa7-ae0d-03cc134fe65a",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-25T13:55:00-08:00",
+    "states": [
+      "confirmation",
+      "retryable error with input preserved",
+      "email action confirmation",
+      "artist and general messages"
+    ]
+  },
+  "list": {
+    "picture": "https://linear.app/jovie/issue/JOV-17949#comment-0be3ec7b-c1e0-4fa7-ae0d-03cc134fe65a",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-25T13:55:00-08:00",
+    "states": [
+      "populated",
+      "search from 12 rows",
+      "no results with reset",
+      "empty with a message"
+    ]
+  },
+  "reading": {
+    "picture": "https://linear.app/jovie/issue/JOV-17949#comment-0be3ec7b-c1e0-4fa7-ae0d-03cc134fe65a",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-25T13:55:00-08:00",
+    "states": [
+      "reading with date",
+      "current section",
+      "section picker open on phone"
+    ]
+  },
+  "form": {
+    "picture": "https://linear.app/jovie/issue/JOV-17949#comment-0be3ec7b-c1e0-4fa7-ae0d-03cc134fe65a",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-25T13:55:00-08:00",
+    "states": [
+      "initial",
+      "ready to send",
+      "field error with input preserved",
+      "sent message",
+      "cancel plan confirmation"
+    ]
+  },
+  "app": {
+    "picture": "https://linear.app/jovie/issue/JOV-17949#comment-f17e1bd9-e0db-404d-9f48-240a57b8eb10",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-25T13:55:00-08:00",
+    "states": [
+      "artist found and page live",
+      "artist found and page private",
+      "artist not found",
+      "empty",
+      "loading",
+      "failed with and without existing content"
+    ]
+  },
+  "artist": {
+    "picture": "https://linear.app/jovie/issue/JOV-17936#comment-4cca850b-5905-47a2-9c65-075b47d5b827",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-25T13:55:00-08:00",
+    "states": [
+      "phone profile with a featured release",
+      "song rows",
+      "About with and without a second photo",
+      "sparse About"
+    ]
+  },
+  "marketing": {
+    "picture": "https://linear.app/jovie/issue/JOV-17951#comment-43954f4b-bd62-475d-99d1-c5d06a3fdfbd",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-25T13:55:00-08:00",
+    "states": [
+      "desktop and phone",
+      "centred product proof",
+      "phone and full-width product shots"
+    ]
+  },
+  "step": {
+    "picture": "https://linear.app/jovie/issue/JOV-17962#comment-17888a2a-e5ba-42a0-8e5b-dc2f8d464f80",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-25T13:55:00-08:00",
+    "states": [
+      "loading and slow",
+      "provider down",
+      "no match and ambiguous match",
+      "resume and signed out",
+      "claimed and waitlisted",
+      "long name and right-to-left text",
+      "keyboard only, reduced motion and screen reader"
+    ]
+  }
+}

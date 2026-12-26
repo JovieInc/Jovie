@@ -13,8 +13,8 @@ export interface PaintedBox extends CaptureBox {
 const EDGE_SLACK_PX = 4;
 
 const RELEASE_CARD_CONTENT = [
-  '[data-testid="profile-pac"] h2',
-  '[data-testid="profile-pac"] :text-is("Listen now"), [data-testid="profile-pac"] :text-is("Coming soon")',
+  '[data-testid="profile-featured-shelf-title"]',
+  '[data-testid="profile-featured-shelf-listen"]',
 ] as const;
 
 /** Pages describe these pictures as showing the release and its button. */

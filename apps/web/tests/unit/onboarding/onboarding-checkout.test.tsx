@@ -154,18 +154,20 @@ describe('OnboardingCheckoutClient', () => {
     });
   });
 
-  it('leads with the plan, the price, three lines and one button', () => {
+  it('leads with the plan, the price, two lines and one button', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Artist Presence' })
+      screen.getByRole('heading', { level: 1, name: 'Jovie Pro' })
     ).toBeInTheDocument();
     expect(screen.getByText('$12')).toBeInTheDocument();
     expect(screen.getByText('a month')).toBeInTheDocument();
     const lines = screen.getByTestId('onboarding-checkout-offer-lines');
-    expect(lines.querySelectorAll('li')).toHaveLength(3);
+    expect(lines.querySelectorAll('li')).toHaveLength(2);
     expect(lines).toHaveTextContent('Countdown pages before every release');
-    expect(lines).toHaveTextContent('180 days of numbers, down to the city');
+    expect(lines).toHaveTextContent(
+      "A verified badge, once our team checks it's you"
+    );
     expect(
       screen.getByRole('button', { name: 'Start for $12' })
     ).toBeInTheDocument();
@@ -420,7 +422,7 @@ describe('OnboardingCheckoutClient', () => {
   it('says the artist is already on the plan instead of selling it', () => {
     render(<OnboardingCheckoutClient {...defaultProps} alreadyOnPlan />);
     expect(
-      screen.getByRole('heading', { name: "You're on Artist Presence" })
+      screen.getByRole('heading', { name: "You're on Jovie Pro" })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute(
       'href',

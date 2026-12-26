@@ -46,7 +46,7 @@ export function formatReleaseMeta(
   releaseType: string | null | undefined,
   releaseDate: string | Date | null | undefined
 ) {
-  const year = toDateValue(releaseDate)?.getFullYear();
+  const year = releaseDate ? new Date(releaseDate).getUTCFullYear() : null;
   const normalizedType =
     !releaseType || releaseType.length === 0
       ? 'Release'

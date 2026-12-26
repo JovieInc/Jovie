@@ -128,3 +128,18 @@ export const RtlWaitlist: Story = {
     ),
   ],
 };
+
+/** Signup reached capacity before the visitor chose a handle. */
+export const PartialSignupAtCapacity: Story = {
+  args: {
+    payload: {
+      action: 'propose_next_step',
+      decision: {
+        kind: 'waitlist',
+        goldenPathHold: 'hold_capacity_full',
+        rationale: 'Daily signup limit reached.',
+        score: 0,
+      },
+    },
+  },
+};

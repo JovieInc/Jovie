@@ -43,9 +43,12 @@ export const EmptyFilterNoMatches: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
-    const input = await within(canvasElement).findByRole('textbox', {
-      name: 'Filter Dropdown Items',
-    });
+    const input = await within(canvasElement.ownerDocument.body).findByRole(
+      'textbox',
+      {
+        name: 'Filter Dropdown Items',
+      }
+    );
     await userEvent.type(input, 'zzzz');
   },
 };

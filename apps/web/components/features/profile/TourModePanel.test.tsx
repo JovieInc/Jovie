@@ -4,7 +4,11 @@ import { track } from '@/lib/analytics';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PROFILE_STORY_ARTIST } from './profile-story-fixture';
-import { TourEventAlertsAction, TourModePanel } from './TourModePanel';
+import {
+  ProfileEventRows,
+  TourEventAlertsAction,
+  TourModePanel,
+} from './TourModePanel';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
@@ -282,4 +286,28 @@ describe('TourEventAlertsAction', () => {
     ).toBeDisabled();
     expect(screen.queryByTestId('mock-event-alerts-cta')).toBeNull();
   });
+});
+
+it('orders phone events by date and keeps cancelled shows out of ticket links', () => {
+  render(
+    <ProfileEventRows
+      artist={PROFILE_STORY_ARTIST}
+      tourDates={[
+        makeTourDate({
+          id: 'later',
+          venueName: 'Later show',
+          startDate: '2030-09-12T20:00:00.000Z',
+          ticketStatus: 'cancelled',
+        }),
+        makeTourDate(),
+      ]}
+    />
+  );
+  const rows = screen.getByTestId('profile-event-rows');
+  expect(rows.firstElementChild).toHaveTextContent('The Novo');
+  expect(rows.lastElementChild).toHaveTextContent('Cancelled');
+  expect(screen.getByRole('link')).toHaveAccessibleName(
+    'Tickets for The Novo, Los Angeles, CA on Aug 20'
+  );
+  expect(screen.queryByText('Upcoming')).not.toBeInTheDocument();
 });

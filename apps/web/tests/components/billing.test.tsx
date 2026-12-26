@@ -129,9 +129,7 @@ describe('Billing Components', () => {
     it('renders with default props', () => {
       mockUseFeatureFlag.mockReturnValue(false);
       renderWithQueryClient(<UpgradeButton />);
-      expect(
-        screen.getByText('Upgrade to Artist Presence')
-      ).toBeInTheDocument();
+      expect(screen.getByText('Upgrade to Jovie Pro')).toBeInTheDocument();
       expect(screen.getByRole('button')).toBeInTheDocument();
     });
 
@@ -177,7 +175,7 @@ describe('Billing Components', () => {
         .mockResolvedValueOnce(Response.json({ url }));
       renderWithQueryClient(<UpgradeButton />);
       const button = await screen.findByRole('button', {
-        name: 'Upgrade to Artist Presence',
+        name: 'Upgrade to Jovie Pro',
       });
       fireEvent.click(button);
       await waitFor(() => expect(window.location.href).toBe(url));

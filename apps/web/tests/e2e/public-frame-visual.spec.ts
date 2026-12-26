@@ -30,7 +30,6 @@ const REFERENCE_ROUTE = '/pricing';
 const PUBLIC_PAGES: readonly { route: string; edge: string | null }[] = [
   { route: '/', edge: null },
   { route: '/pricing', edge: null },
-  { route: '/playlists', edge: 'main h1' },
   { route: '/artist-profiles', edge: 'main h1' },
   { route: '/solutions/artists', edge: 'main h1' },
   { route: '/brand', edge: 'main h1' },
@@ -41,6 +40,7 @@ const PUBLIC_PAGES: readonly { route: string; edge: string | null }[] = [
 
 /** One probe per not-found boundary a public URL can land on. */
 const NOT_FOUND_PROBES = [
+  '/playlists', // no published playlists in the empty fixture
   '/blog/nope-public-frame', // (marketing) not-found
   '/playlists/nope-public-frame', // [username]/[slug] not-found
   '/legal/nope-public-frame', // [username]/[slug] not-found

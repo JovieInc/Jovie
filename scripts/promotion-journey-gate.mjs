@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // CLI for the pre-promotion auth/billing journey gate (JOV-5937).
-//   gate:     --range range.json --evidence a.json [--evidence b.json ...] [--override receipt.json]
+//   gate:     --range range.json --evidence a.json [--evidence b.json ...]
 //   override: override --candidate <sha> --approver <name> --reason <text> [--issue JOV-n] --out receipt.json
-// Exit 0 = pass, uncommissioned, or audited manual override; exit 1 = blocked.
+// Exit 0 = pass; exit 1 = blocked.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { readCommissioningPolicy } from './lib/golden-path-commissioning.mjs';
 import {
@@ -45,15 +45,10 @@ if (sub === 'override') {
     range: readJson(opts.range),
     evidence,
     unreadableEvidence,
-    override: opts.override ? readJson(opts.override) : null,
     now,
     commissioning: readCommissioningPolicy(opts['commissioning-policy']),
   });
   if (opts.out) writeFileSync(opts.out, `${JSON.stringify(result, null, 2)}\n`);
   console.log(JSON.stringify(result, null, 2));
-  if (result.decision === 'uncommissioned')
-    console.warn(
-      '::warning::Golden Path qualification is uncommissioned. See the journey decision for the failures.'
-    );
-  process.exit(result.decision === 'blocked' ? 1 : 0);
+  process.exit(result.decision === 'pass' ? 0 : 1);
 }

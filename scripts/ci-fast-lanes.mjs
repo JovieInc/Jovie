@@ -2149,7 +2149,8 @@ function typecheckReceiptSkip() {
   return null;
 }
 
-const timedCompiler = `/usr/bin/time -f "ci-peak-kb=%M" /bin/sh -c 'exec "$@"' sh`;
+const gnuTime = existsSync('/usr/bin/time') ? '/usr/bin/time' : 'time';
+const timedCompiler = `${gnuTime} -f "ci-peak-kb=%M" /bin/sh -c 'exec "$@"' sh`;
 
 function runTypecheck() {
   // --force is mandatory (JOV-3499). Gate guard scans this file + ci.yml.

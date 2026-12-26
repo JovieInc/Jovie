@@ -1,8 +1,7 @@
 // Promotion gate for golden-path journey evidence (extends JOV-5937;
 // release-integrity repair 2, founder decision 2026-10-21).
 //
-// A candidate whose range artifact (`jovie.release-range-risk/v1`) affects
-// a golden-path consequence, or is unknown, requires (once commissioned) successful,
+// Every production candidate requires successful,
 // exact-candidate evidence for BOTH the auth and billing journeys, produced by
 // a run that actually executed them. Never counted: dispatch success, skipped
 // tests, mocked providers, expired quarantine exclusions, exit-0 placeholders,
@@ -23,15 +22,9 @@
 //     providers: [{ name, mode }], quarantinedExclusions: [{ path, expiresAt }] }
 //
 // Pre-promotion gating lives here. Post-deploy smoke/recovery is separate
-// (production-controller). The only bypass is a MANUAL recovery override
-// receipt with a named human approver and reason; it is never automatic.
-// Before the complete E2E guarantee is commissioned, this qualification reports
-// its failures as uncommissioned. Independent correctness gates are unchanged.
-
-import {
-  commissioningProblem,
-  qualificationIsUncommissioned,
-} from './golden-path-commissioning.mjs';
+// (production-controller). No release can use a manual override or an
+// unfinished product qualification in place of a measured pass.
+import { commissioningProblem } from './golden-path-commissioning.mjs';
 
 import {
   CLOCK_SKEW_MS,
@@ -45,20 +38,14 @@ export { EVIDENCE_SCHEMA };
 export const OVERRIDE_SCHEMA = 'jovie.promotion-recovery-override/v1';
 export const GATE_SCHEMA = 'jovie.promotion-journey-gate/v1';
 export const JOURNEY_POLICY_VERSION =
-  'jovie.promotion-journey-policy/2026-12-06.1';
+  'jovie.promotion-journey-policy/2026-12-25.1';
 export const REQUIRED_JOURNEYS = ['auth', 'billing'];
 export const OVERRIDE_TTL_MS = 60 * 60 * 1000;
 const AUTOMATION_APPROVER =
   /bot|github-actions|automation|system|claude|agent|hermes/i;
 
-// Bounded consequence mapping over the existing range-risk receipt, not a
-// replacement risk classifier. These surfaces still select the Web lane, medium
-// release evidence and exact-route browser/visual checks. Auth and billing
-// journeys block only a release that can reach auth, billing or signup (Tim,
-// 2026-11-06), so the COMPLETE range must be leaf pages outside those flows.
-// This is an allowlist of pages that hold no claim, signup or checkout form;
-// the name check is only a backstop. Profile pages stay out: their templates
-// and loaders carry the claim footer and owner state under ordinary names.
+// Range classification remains useful for risk reporting. It cannot exempt
+// a production candidate from proving the journey.
 const JOURNEY_FREE_UI_SURFACE =
   /^apps\/web\/(?:app\/\(marketing\)\/(?:(?:about|alternatives|api-versioning|blog|changelog|cli|compare|developers|engineering|integrations|proof|support|voice)\/|artist-profiles\/page\.tsx$)|screenshot-catalog\/)/;
 const JOURNEY_PROTECTED_PATH =
@@ -139,14 +126,6 @@ export function journeysRequired(range) {
   );
 }
 
-// The legacy auth/billing receipts qualify one combined E2E spec. Independent
-// auth, billing, security and migration checks are outside this policy.
-export function blockingJourneyEvidenceRequired(range, commissioning) {
-  return (
-    journeysRequired(range) && !qualificationIsUncommissioned(commissioning)
-  );
-}
-
 export function validateOverride(override, candidateSha, nowMs) {
   const r = [];
   if (!override || override.schema !== OVERRIDE_SCHEMA)
@@ -206,15 +185,14 @@ export function createRecoveryOverride({
 }
 
 /**
- * @returns {{schema, decision: 'pass'|'blocked'|'override'|'uncommissioned', required: boolean,
- *   reasons: string[], perJourney: Record<string,string[]>, candidateSha, override?}}
+ * @returns {{schema, decision: 'pass'|'blocked', required: boolean,
+ *   reasons: string[], perJourney: Record<string,string[]>, candidateSha}}
  */
 export function evaluatePromotion({
   range,
   evidence = [],
   unreadableEvidence = 0,
   now = new Date(),
-  override = null,
   commissioning = undefined,
 }) {
   const nowMs = now.getTime();
@@ -238,12 +216,10 @@ export function evaluatePromotion({
       reasons: [`commissioning: ${policyProblem}`],
       perJourney: {},
     };
-  // Report-only qualification never waives exact release identity.
   if (
-    qualificationIsUncommissioned(commissioning) &&
-    (range?.schema !== 'jovie.release-range-risk/v1' ||
-      !SHA.test(String(candidateSha)) ||
-      !SHA.test(String(range?.baseDeployedSha ?? '')))
+    range?.schema !== 'jovie.release-range-risk/v1' ||
+    !SHA.test(String(candidateSha)) ||
+    !SHA.test(String(range?.baseDeployedSha ?? ''))
   )
     return {
       ...base,
@@ -254,15 +230,7 @@ export function evaluatePromotion({
       ],
       perJourney: {},
     };
-  if (!journeysRequired(range)) {
-    return {
-      ...base,
-      decision: 'pass',
-      required: false,
-      reasons: [],
-      perJourney: {},
-    };
-  }
+  const runIds = new Set();
   /** @type {Record<string, string[]>} */
   const perJourney = {};
   for (const journey of REQUIRED_JOURNEYS) {
@@ -285,6 +253,7 @@ export function evaluatePromotion({
     const current = executions.length
       ? executions.filter(e => Date.parse(e.completedAt) === latest)
       : candidates;
+    for (const record of current) runIds.add(record.runId);
     const results = current.map(e =>
       validateEvidence(e, journey, range ?? {}, nowMs)
     );
@@ -295,39 +264,13 @@ export function evaluatePromotion({
   const reasons = Object.entries(perJourney).flatMap(([j, rs]) =>
     rs.map(x => `${j}: ${x}`)
   );
+  if (runIds.size > 1)
+    reasons.push('auth and billing must pass in the same run');
   if (unreadableEvidence > 0)
     reasons.push(
       `unreadable journey evidence artifacts: ${unreadableEvidence}`
     );
   if (reasons.length === 0)
     return { ...base, decision: 'pass', required: true, reasons, perJourney };
-  if (qualificationIsUncommissioned(commissioning))
-    return {
-      ...base,
-      decision: 'uncommissioned',
-      required: false,
-      reasons,
-      perJourney,
-    };
-  if (override && unreadableEvidence === 0) {
-    const problems = validateOverride(override, candidateSha, nowMs);
-    if (problems.length === 0) {
-      return {
-        ...base,
-        decision: 'override',
-        required: true,
-        reasons,
-        perJourney,
-        override,
-      };
-    }
-    return {
-      ...base,
-      decision: 'blocked',
-      required: true,
-      reasons: [...reasons, ...problems.map(p => `override: ${p}`)],
-      perJourney,
-    };
-  }
   return { ...base, decision: 'blocked', required: true, reasons, perJourney };
 }

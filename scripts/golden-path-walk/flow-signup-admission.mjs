@@ -40,6 +40,7 @@ export default async function flow({
   ORIGIN,
   sql,
   decisionMs = DECISION_MS,
+  customer = false,
 }) {
   const origin = new URL(ORIGIN).origin;
   const timeout = 60_000;
@@ -48,6 +49,7 @@ export default async function flow({
   /** @type {ReturnType<typeof classifyClaim>} */
   let admission = null;
   let profileId = null;
+  let naturallyPublic = false;
   let settle = () => {};
   const settled = new Promise(resolve => {
     settle = () => resolve(undefined);
@@ -65,9 +67,23 @@ export default async function flow({
     const body = await response.json().catch(() => null);
     const decided = classifyClaim({ ok: response.ok(), body, handle });
     if (decided === null) return;
+    naturallyPublic =
+      customer &&
+      response.ok() &&
+      body?.profile?.profileId &&
+      body.profile.handle === handle &&
+      !body.proofPending &&
+      !body.waitlist &&
+      !body.admissionPending &&
+      !body.waitlistIntakeRequired &&
+      !body.profileError;
     admission = decided;
     profileId = body?.profile?.profileId ?? null;
-    if (decided === 'admitted-awaiting-proof' || decided === 'waitlisted')
+    if (
+      naturallyPublic ||
+      decided === 'admitted-awaiting-proof' ||
+      decided === 'waitlisted'
+    )
       settle();
   }
 
@@ -95,6 +111,26 @@ export default async function flow({
     clearTimeout(timer);
 
     if (waitlist.visited()) admission = 'waitlisted';
+    if (
+      customer &&
+      !waitlist.visited() &&
+      (naturallyPublic || admission === 'admitted-awaiting-proof')
+    ) {
+      const { finishCustomer } = await import('./first-customer.mjs');
+      await finishCustomer({
+        page,
+        snap,
+        sql,
+        email,
+        handle,
+        profileId,
+        artist: ARTIST,
+        origin,
+        publicPage: Boolean(naturallyPublic),
+      });
+      assert.ok(!waitlist.visited());
+      return;
+    }
     if (admission === 'admitted-awaiting-proof') {
       const [row] =
         await sql`SELECT is_public FROM creator_profiles WHERE id = ${profileId}`;

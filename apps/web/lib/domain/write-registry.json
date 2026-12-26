@@ -119,6 +119,20 @@
       "tables": ["creatorProfiles"]
     },
     {
+      "id": "profile.private-catalog",
+      "entity": "private artist match",
+      "module": "apps/web/lib/onboarding/catalog-import.server.ts",
+      "exports": ["resumePrivateCatalog", "runOnboardingCatalogImport"],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "release.private-catalog",
+      "entity": "private matched releases and links",
+      "module": "apps/web/lib/onboarding/catalog-preview.server.ts",
+      "exports": ["savePrivateCatalog", "removePrivateCatalog"],
+      "tables": ["discogReleases", "discogRecordings", "socialLinks"]
+    },
+    {
       "id": "profile.spotify-import-status",
       "entity": "profile",
       "module": "apps/web/lib/onboarding/spotify-import-retry.ts",
@@ -277,10 +291,24 @@
       "tables": ["creatorProfiles"]
     },
     {
+      "id": "accounts.inbox-lease-pool",
+      "entity": "canary inbox account leftovers",
+      "module": "apps/web/lib/accounts/inbox-lease-pool.ts",
+      "exports": [
+        "forgetHalfCreatedInboxIdentities",
+        "forgetInboxWaitlistEntries"
+      ],
+      "tables": ["baUsers", "waitlistEntries"]
+    },
+    {
       "id": "claim.decision-lease",
       "entity": "claim decision lease",
       "module": "apps/web/lib/claim/claim-decision-lease.server.ts",
-      "exports": ["reserveClaimDecision", "releaseClaimDecision"],
+      "exports": [
+        "reserveClaimDecision",
+        "releaseClaimDecision",
+        "recordRejection"
+      ],
       "tables": ["creatorProfiles"]
     },
     {

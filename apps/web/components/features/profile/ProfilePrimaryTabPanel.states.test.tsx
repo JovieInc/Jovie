@@ -35,8 +35,8 @@ vi.mock('@/features/profile/AboutSection', () => ({
   AboutSection: () => <p data-testid='mock-about-section'>About copy</p>,
 }));
 
-vi.mock('@/features/profile/views/ReleasesView', () => ({
-  ReleasesView: () => <div data-testid='mock-releases-view' />,
+vi.mock('@/features/profile/views/ProfileSongRows', () => ({
+  ProfileSongRows: () => <div data-testid='mock-releases-view' />,
 }));
 
 const originalLocation = globalThis.location;

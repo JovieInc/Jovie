@@ -69,7 +69,9 @@ describe('waitlist receipt reload', () => {
     mocks.resolve.mockResolvedValue({ state: 'UNAUTHENTICATED', context: {} });
     mocks.signupClosed.mockReturnValue(false);
 
-    await expect(WaitlistPage()).rejects.toThrow('redirect:/claim?plan=pro');
+    await expect(WaitlistPage()).rejects.toThrow(
+      'redirect:/start?plan=pro&interval=month'
+    );
     expect(mocks.access).not.toHaveBeenCalled();
   });
 
@@ -163,7 +165,9 @@ describe('waitlist receipt reload', () => {
     mocks.resolve.mockResolvedValue({ state: 'UNAUTHENTICATED', context: {} });
     mocks.signupClosed.mockReturnValue(false);
 
-    await expect(WaitlistPage()).rejects.toThrow('redirect:/claim?plan=pro');
+    await expect(WaitlistPage()).rejects.toThrow(
+      'redirect:/start?plan=pro&interval=month'
+    );
     expect(mocks.access).not.toHaveBeenCalled();
   });
 
@@ -182,7 +186,9 @@ describe('waitlist receipt reload', () => {
     mocks.resolve.mockClear();
     mocks.signupClosed.mockReturnValue(false);
 
-    await expect(WaitlistPage()).rejects.toThrow('redirect:/claim?plan=pro');
+    await expect(WaitlistPage()).rejects.toThrow(
+      'redirect:/start?plan=pro&interval=month'
+    );
     expect(mocks.resolve).not.toHaveBeenCalled();
   });
 });

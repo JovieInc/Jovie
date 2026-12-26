@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ProfileEventRows,
   TourDrawerContent,
   TourModePanel,
 } from '@/components/features/profile/TourModePanel';
@@ -314,4 +315,19 @@ describe('TourModePanel', () => {
     expect(screen.getByText('Apr')).toBeInTheDocument();
     expect(screen.getByText('25')).toBeInTheDocument();
   });
+});
+
+it('keeps Tickets on the full event row and labels sold out dates without a link', () => {
+  render(
+    <ProfileEventRows
+      artist={artist}
+      tourDates={[{ ...nycDate, ticketStatus: 'sold_out' }, londonDate]}
+    />
+  );
+  const tickets = screen.getByRole('link', { name: /Tickets for The O2/ });
+  expect(tickets).toHaveAttribute('href', londonDate.ticketUrl);
+  fireEvent.click(tickets);
+  expect(ticketClickMock).toHaveBeenCalled();
+  expect(screen.getByText('Sold Out').closest('a')).toBeNull();
+  expect(screen.getAllByRole('link')).toHaveLength(1);
 });
