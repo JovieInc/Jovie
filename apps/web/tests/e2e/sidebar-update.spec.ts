@@ -2,7 +2,10 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { build } from 'vite';
 import { SHELL_RAIL_MOTION_MS } from '../../components/shell/rail-motion';
-import { configureShellNavigation } from './utils/shell-navigation';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
 
 configureShellNavigation('no-preference');
 
@@ -330,6 +333,7 @@ test('peek floats above the route without allocating space', async ({
   const rail = page.locator('#shell-left-rail');
   const main = page.locator('main');
   await expect(rail).toHaveAttribute('data-rail-phase', 'closed');
+  await waitForShellLayout(page);
   const before = await main.boundingBox();
   await page.locator('[data-rail-toggle="left"]').hover();
   await expect(rail).toHaveAttribute('data-rail-phase', 'open');
