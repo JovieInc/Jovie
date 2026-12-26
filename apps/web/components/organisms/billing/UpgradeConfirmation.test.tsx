@@ -18,6 +18,21 @@ vi.mock('next/link', () => ({
 const PREVIEW = <figure data-testid='preview'>Page</figure>;
 
 describe('UpgradeConfirmation', () => {
+  it('gives a signed-out buyer just one way back to the receipt', () => {
+    const href = '/signin?redirect_url=%2Fbilling%2Fsuccess';
+    render(
+      <UpgradeConfirmation
+        kind='recovery'
+        title='Payment received'
+        subtitle='Sign in to continue.'
+        primary={{ label: 'Sign In', href }}
+      />
+    );
+    expect(screen.getByRole('link')).toHaveAccessibleName('Sign In');
+    expect(screen.getByRole('link')).toHaveAttribute('href', href);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('leads a paid buyer to the next step, with the page second and the payment record', async () => {
     const onRequest = vi.fn();
     const { container } = render(

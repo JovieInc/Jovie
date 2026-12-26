@@ -421,23 +421,19 @@ describe('useOnboardingClaim', () => {
         })
     );
     vi.stubGlobal('fetch', fetchMock);
-    const timeoutSpy = vi
-      .spyOn(AbortSignal, 'timeout')
-      .mockImplementation((ms: number) => {
-        expect(ms).toBe(CLAIM_TIMEOUT_MS);
-        const controller = new AbortController();
-        queueMicrotask(() => controller.abort());
-        return controller.signal;
-      });
-
-    render(renderClaimHarness(0));
-
-    await waitFor(() =>
-      expect(screen.getByTestId('claim-status')).toHaveTextContent('error')
-    );
-    expect(replaceMock).not.toHaveBeenCalled();
-    expect(timeoutSpy).toHaveBeenCalledWith(CLAIM_TIMEOUT_MS);
-    timeoutSpy.mockRestore();
+    vi.useFakeTimers();
+    try {
+      render(renderClaimHarness(0));
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await act(() => vi.advanceTimersByTimeAsync(CLAIM_TIMEOUT_MS));
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      await act(() => vi.advanceTimersByTimeAsync(CLAIM_TIMEOUT_MS));
+      expect(screen.getByTestId('claim-status')).toHaveTextContent('error');
+      expect(replaceMock).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('fires exactly one POST per unique claimTrigger and does not fire again for the same trigger after completion', async () => {

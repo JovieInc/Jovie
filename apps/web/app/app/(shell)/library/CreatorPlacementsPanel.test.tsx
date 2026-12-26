@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
 
@@ -123,6 +124,7 @@ describe('CreatorPlacementsPanel', () => {
   });
 
   it('imports only songs the artist confirmed', async () => {
+    const user = userEvent.setup();
     const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
       if (!init?.method || init.method === 'GET')
         return respond({ placements });
@@ -152,9 +154,16 @@ describe('CreatorPlacementsPanel', () => {
     expect(
       await screen.findByText('Several editions, choose one', { exact: false })
     ).toBeTruthy();
-    const selects = screen.getAllByRole('combobox') as HTMLSelectElement[];
-    expect(selects[0]?.value).toBe(REC_MAY);
-    expect(selects[1]?.value).toBe('');
+    const matches = screen.getAllByRole('button', { name: /Match for/ });
+    expect(matches[0]).toHaveTextContent('May Fit · USS1Z2400001');
+    expect(matches[1]).toHaveTextContent('Leave unmatched');
+    await user.click(
+      screen.getByRole('button', { name: /Match for May Fit \(Sped Up\)/ })
+    );
+    expect(
+      screen.getByRole('menuitemradio', { name: 'Leave unmatched' })
+    ).toHaveAttribute('aria-checked', 'true');
+    await user.keyboard('{Escape}');
     fireEvent.click(screen.getByRole('button', { name: 'Import 1 title' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
     const importCall = fetchMock.mock.calls.find(

@@ -14,7 +14,7 @@ We recommend pitching 4-6 weeks before your release date for editorial playlist 
 
 For Release Radar specifically, submit at least 7 days before release. Release Radar shows your new track to anyone who follows your profile and can feature songs for up to 4 weeks. This is a separate, algorithmic playlist — different from editorial placement.
 
-You can only pitch one unreleased song at a time through Spotify for Artists, and once a track goes live, it becomes ineligible for pitching. Most streaming platforms refresh playlists weekly, with the heaviest activity occurring around new release cycles. The only quiet period for playlist updates is the Christmas and New Year window.
+You can only pitch one unreleased song at a time through Spotify's artist dashboard, and once a track goes live, it becomes ineligible for pitching. Most streaming platforms refresh playlists weekly, with the heaviest activity occurring around new release cycles. The only quiet period for playlist updates is the Christmas and New Year window.
 
 ## Writing an Effective Pitch
 
@@ -64,7 +64,7 @@ Use platform-specific tools like Spotify Canvas for visual storytelling, Artist 
 
 ## Engagement and Fan Development
 
-Focus on converting casual listeners into active fans through strategic engagement campaigns. Run pre-save campaigns that capture email addresses and drive platform follows. The lifetime value of a platform follower far exceeds single-stream metrics because followers receive your new releases in their personalized playlists automatically.
+Focus on converting casual listeners into active fans through strategic engagement campaigns. Before each release, run a countdown page that collects email addresses. The lifetime value of a platform follower far exceeds single-stream metrics because followers receive your new releases in their personalized playlists automatically.
 
 Monitor engagement metrics beyond stream counts. Track save rates, playlist additions, completion rates, and skip rates to understand how deeply your music resonates. High save rates indicate strong fan connection, while completion rates show whether tracks maintain listener attention. Use this data to inform future release decisions and identify which songs deserve promotional focus.
 

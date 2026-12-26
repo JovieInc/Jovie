@@ -1,5 +1,7 @@
 #!/usr/bin/env tsx
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import type { GuardEnv } from '@/lib/startup/db-host-guard';
 import { CRAWL_CONTENT_FIXTURE } from '@/lib/synthetic/crawl-content-fixture';
 import { assertStagingReleaseFixtureDatabase } from '@/lib/synthetic/staging-release-fixture';
 
@@ -28,6 +30,7 @@ async function main() {
       'Staging test artist reconciliation failed. Check draft ownership and waitlist state.'
     );
   });
+  if (apply && result.converged) await reconcileAdmission(process.env);
   process.stdout.write(
     `${JSON.stringify(
       {
@@ -46,11 +49,41 @@ async function main() {
   if (apply && !result.converged) process.exitCode = 1;
 }
 
-main()
-  .then(() => process.exit(process.exitCode ?? 0))
-  .catch(error => {
-    process.stderr.write(
-      `${error instanceof Error ? error.message : String(error)}\n`
-    );
-    process.exit(1);
+export async function reconcileAdmission(env: GuardEnv) {
+  // Migration 0134 only updated existing rows. Schema-only branches can
+  // create the closed default later. Allow room for staging test traffic
+  // without refilling used places or changing production's limit of 10.
+  assertStagingReleaseFixtureDatabase(env);
+  const databaseUrl = env.DATABASE_URL;
+  if (!databaseUrl) throw new Error('Missing staging database URL.');
+  const { neon } = await import('@neondatabase/serverless');
+  const sql = neon(databaseUrl);
+  await sql`
+      INSERT INTO waitlist_settings
+        (id, auto_accept_enabled, auto_accept_daily_limit, auto_accept_after_days, auto_accept_resets_at)
+      VALUES (1, true, 1000, 1, date_trunc('day', now() AT TIME ZONE 'UTC') + interval '1 day')
+      ON CONFLICT (id) DO UPDATE SET
+        auto_accept_enabled = excluded.auto_accept_enabled,
+        auto_accept_daily_limit = excluded.auto_accept_daily_limit,
+        auto_accept_after_days = excluded.auto_accept_after_days,
+        updated_at = now()
+      WHERE (waitlist_settings.auto_accept_enabled, waitlist_settings.auto_accept_daily_limit,
+             waitlist_settings.auto_accept_after_days) IS DISTINCT FROM (true, 1000, 1)
+    `.catch(() => {
+    throw new Error('Failed to reconcile staging admission settings.');
   });
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  main()
+    .then(() => process.exit(process.exitCode ?? 0))
+    .catch(error => {
+      process.stderr.write(
+        `${error instanceof Error ? error.message : String(error)}\n`
+      );
+      process.exit(1);
+    });
+}

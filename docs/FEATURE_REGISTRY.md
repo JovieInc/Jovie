@@ -65,7 +65,7 @@ create rollout flags, billing entitlements, or admin certification items.
 | Smart Links | Vanity URLs / content slugs | Shipped | Free+ | None | Custom slug support |
 | Smart Links | Auto DSP detection & linking | Shipped | Free+ | None | MusicFetch integration |
 | Smart Links | "Use This Sound" pages | Shipped | Free+ | None | /{username}/{slug}/sounds — TikTok, Reels, Shorts |
-| Smart Links | Spotify pre-save campaigns | Shipped (internal v1 default-on) | Free+ | Former key: `smartlink_pre_save_campaigns` | Product rollout flag defaults on |
+| Smart Links | Native Spotify pre-save | Not offered (decision, Dec 26, 2026) | None | Former key: `smartlink_pre_save_campaigns` | No button calls it; the callback, daily job and stored tokens remain until removal is ordered |
 | Release Workflows | Auto-sync from Spotify | Shipped | Free+ | None | Base ingestion flow |
 | Release Workflows | Manual release creation | Shipped | Free+ | None | Entitlement-backed (`canCreateManualReleases`) |
 | Release Workflows | Pre-release and countdown pages | Shipped | Pro+ | None | Entitlement-backed (`canAccessFutureReleases`) |
