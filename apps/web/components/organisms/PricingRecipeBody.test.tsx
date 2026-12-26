@@ -67,7 +67,7 @@ describe('PricingRecipeBody', () => {
     );
     expect(
       screen.getAllByRole('link', { name: 'Start Jovie Pro, $20/mo' })[0]
-    ).toHaveAttribute('href', '/claim?plan=pro');
+    ).toHaveAttribute('href', '/start?plan=pro&interval=month');
     expect(
       container.querySelector(
         `[data-offer-contract="${ARTIST_VISIBILITY_OFFER_CONTRACT_ID}"]`
@@ -207,7 +207,7 @@ describe('PricingRecipeBody', () => {
       within(finalSection).getByRole('link', {
         name: 'Start Jovie Pro, $20/mo',
       })
-    ).toHaveAttribute('href', '/claim?plan=pro');
+    ).toHaveAttribute('href', '/start?plan=pro&interval=month');
     expect(screen.queryByRole('link', { name: 'Contact sales' })).toBeNull();
     expect(
       screen.queryByText('Public Jovie profile and audience capture.')
@@ -298,7 +298,7 @@ describe('PricingRecipeBody', () => {
     expect(proCard?.textContent).toContain('/mo');
     expect(proCard?.textContent).toContain(proPlan?.ctaLabel ?? '');
     expect(proCard?.querySelector('a')?.getAttribute('href')).toBe(
-      '/claim?plan=pro'
+      '/start?plan=pro&interval=month'
     );
   });
 

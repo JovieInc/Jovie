@@ -150,8 +150,8 @@ function rootFromArgs(argv) {
   return path.resolve(root);
 }
 
-function changedFilesFromEnv(env = process.env) {
-  return (env.CHANGED_FILES ?? '')
+function changedFilesFromInput(input) {
+  return input
     .split('\n')
     .map(file => file.trim())
     .filter(Boolean);
@@ -182,7 +182,11 @@ function main(argv, env = process.env) {
       console.error(error instanceof Error ? error.message : String(error));
       return 2;
     }
-    return changedFilesOnSurface(changedFilesFromEnv(env), surface).length > 0
+    const input = argv.includes('--stdin')
+      ? fs.readFileSync(0, 'utf8')
+      : (env.CHANGED_FILES ?? '');
+    return changedFilesOnSurface(changedFilesFromInput(input), surface).length >
+      0
       ? 0
       : 1;
   }

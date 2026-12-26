@@ -18,6 +18,7 @@ import {
   seedDogfoodArtists,
 } from './helpers/claim-dogfood-fixtures';
 import { ensureUserIsFree } from './helpers/ensure-user-is-free';
+import { enterProSignup } from './helpers/pricing-signup';
 import { PRO_AMOUNT, PRO_AMOUNT_CENTS } from './helpers/pro-offer';
 import {
   createCheckoutSession,
@@ -61,12 +62,8 @@ test.describe('Self-serve artist profile checkout', () => {
     await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
     const proCard = page.getByTestId('marketing-pricing-plan-pro');
     await expect(proCard).toContainText(PRO_AMOUNT);
-    await expect(proCard.getByRole('link').first()).toHaveAttribute(
-      'href',
-      '/claim?plan=pro'
-    );
-
-    await page.goto('/claim?plan=pro', { waitUntil: 'domcontentloaded' });
+    await enterProSignup(page);
+    await page.goto('/claim?claim=1', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('claim-artist-search')).toBeVisible();
     await expect(page.getByTestId('claim-create-profile')).toHaveAttribute(
       'href',
@@ -105,7 +102,7 @@ test.describe('Self-serve artist profile checkout', () => {
       'pro'
     );
 
-    await page.goto('/claim', { waitUntil: 'domcontentloaded' });
+    await page.goto('/claim?claim=1', { waitUntil: 'domcontentloaded' });
     const { sessionId } = await createCheckoutSession(page, priceId, {
       source: 'onboarding',
       returnTo: '/chat?from=onboarding',
@@ -248,7 +245,8 @@ test.describe('Claim checkout dogfood', () => {
       await expect(proCard).toContainText(PRO_AMOUNT);
       await postPricingView(page, acquisitionId);
       await proCard.getByRole('link').first().click();
-      await expect(page).toHaveURL(/\/claim\?plan=pro/);
+      await expect(page).toHaveURL(/\/start\?plan=pro&interval=month/);
+      await page.goto('/claim?claim=1', { waitUntil: 'domcontentloaded' });
 
       const options = page.getByTestId('claim-artist-option');
       // Typing before hydration is dropped; retype until the search answers.
@@ -343,7 +341,7 @@ test.describe('Claim checkout dogfood', () => {
       await requestDogfoodClaimVerification(profileId, artist, acquisitionId);
 
       // Pro Stripe test checkout, paid with Stripe's test PaymentMethod.
-      await page.goto('/claim', { waitUntil: 'domcontentloaded' });
+      await page.goto('/claim?claim=1', { waitUntil: 'domcontentloaded' });
       const { sessionId } = await createCheckoutSession(page, priceId, {
         source: 'onboarding',
         returnTo: '/chat?from=onboarding',

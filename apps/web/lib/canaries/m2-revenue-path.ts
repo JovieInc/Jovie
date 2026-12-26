@@ -53,7 +53,7 @@ export const M2_REVENUE_PATH_ROUTES = {
   signedOut: '/',
   claimPricing: '/pricing',
   claimSignup: '/signup?plan=pro&interval=month',
-  claimEntry: '/claim',
+  claimEntry: '/claim?claim=1',
   claimStart: '/claim/start',
   pricingOptions: '/api/stripe/pricing-options',
   checkout: '/api/stripe/checkout',

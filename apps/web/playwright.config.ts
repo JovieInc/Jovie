@@ -136,11 +136,13 @@ export default defineConfig({
   captureGitInfo: { commit: false, diff: false },
   testDir: './tests/e2e',
   testMatch: '**/*.spec.ts',
-  // Nightly, Storybook, and the staging docs journey have dedicated configs.
+  // Nightly, Storybook, the staging docs journey and the inbox delivery
+  // proof have dedicated configs.
   testIgnore: [
     '**/nightly/**',
     '**/storybook-*.spec.ts',
     '**/canary-release-documents-journey.spec.ts',
+    '**/prod-inbox-delivery.spec.ts',
   ],
   fullyParallel: !shouldSerializeLocalBypassRuns,
   forbidOnly: isCI,

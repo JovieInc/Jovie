@@ -37,7 +37,7 @@ export const SUPERSEDED_PRO_PRICE_IDS: Readonly<Record<string, string>> = {
   // Live account, 2026-10-20 list price -> 2026-12-25 list price.
   price_1USkk3AAI1NrDqJSrdoP9BdJ: 'price_1TG8IVAAI1NrDqJS2VVD5S09',
   // Test account acct_1T1DV0ASl9B9udHv, the same change.
-  price_1USkjzASl9B9udHvEYkZLYZp: 'price_TEST20PENDING',
+  price_1USkjzASl9B9udHvEYkZLYZp: 'price_1UqkkoASl9B9udHvBvv02mfO',
 };
 
 /** The current list price id for a configured id, following retirements. */

@@ -16,7 +16,7 @@ import {
 } from '@/lib/billing/offer-truth';
 
 async function renderClaimPage() {
-  render(await ClaimPage({ searchParams: Promise.resolve({}) }));
+  render(await ClaimPage({ searchParams: Promise.resolve({ claim: '1' }) }));
 }
 
 describe('claim page layout', () => {

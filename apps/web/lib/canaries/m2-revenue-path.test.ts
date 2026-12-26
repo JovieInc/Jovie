@@ -418,7 +418,7 @@ describe('runM2RevenuePathCanary', () => {
             headers: { location: 'https://jov.ie/claim' },
           });
         }
-        if (url.endsWith('/claim')) {
+        if (url.endsWith('/claim?claim=1')) {
           return htmlResponse(200, CLAIM_HTML);
         }
         if (url.endsWith('/') || url.endsWith('jov.ie')) {
@@ -491,7 +491,7 @@ describe('runM2RevenuePathCanary', () => {
             headers: { location: 'https://jov.ie/claim' },
           });
         }
-        if (url.endsWith('/claim')) {
+        if (url.endsWith('/claim?claim=1')) {
           return htmlResponse(200, CLAIM_HTML);
         }
         if (url.endsWith('/') || url.endsWith('jov.ie')) {
