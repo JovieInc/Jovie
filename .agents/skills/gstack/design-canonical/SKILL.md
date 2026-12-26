@@ -3,10 +3,11 @@ name: design-canonical
 preamble-tier: 3
 version: 1.0.0
 description: |
-  Canonical design operating system for all Jovie agents and Ovie. Use first for
-  any UX, product design, visual audit, design system, mockup, or design-plan
-  task; legacy design skills now layer their mode-specific workflow on top of
-  this shared audit-first, anti-slop, cross-platform contract. (gstack)
+  Design audit workflow for Jovie agents and Ovie, layered under the
+  design-system skill (use that first) and the taste sheet. Use for any UX,
+  product design, visual audit, mockup, or design-plan task; legacy design
+  skills layer their mode-specific workflow on top of this shared
+  audit-first, anti-slop, cross-platform contract. (gstack)
 allowed-tools:
   - Bash
   - Read
