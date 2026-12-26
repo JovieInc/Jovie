@@ -3,7 +3,10 @@ import { PGlite } from '@electric-sql/pglite';
 import { sql as drizzleSql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { expect, it } from 'vitest';
-import { deriveIntentLevel } from '@/app/api/audience/lib/audience-utils';
+import {
+  deriveIntentLevel,
+  resolveAudienceIntent,
+} from '@/app/api/audience/lib/audience-utils';
 import {
   audienceIntent,
   audienceTags,
@@ -39,7 +42,9 @@ it('keeps the same made-up audience in the list, daily chart, cities and funnel'
       list.filter(row => row.intent === 'high').map(row => row.id)
     ).toEqual(['phone']);
     expect(list.find(row => row.id === 'old-burst')?.tags).toContain('unsure');
-    expect(deriveIntentLevel(5, 3, ['unsure'])).toBe('medium');
+    expect(resolveAudienceIntent(deriveIntentLevel(5, 3), ['unsure'])).toBe(
+      'medium'
+    );
     for (const group of [
       drizzleSql`date(first_seen_at)`,
       drizzleSql`geo_city`,

@@ -92,11 +92,6 @@ vi.mock('@/lib/utils/ip-extraction', () => ({
   extractClientIP: vi.fn().mockReturnValue('203.0.113.1'),
 }));
 
-vi.mock(import('@/app/api/audience/lib/audience-utils'), async original => ({
-  ...(await original()),
-  createFingerprint: vi.fn().mockReturnValue('fingerprint'),
-}));
-
 describe('POST /api/track', () => {
   beforeEach(() => {
     vi.clearAllMocks();

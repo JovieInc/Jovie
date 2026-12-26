@@ -43,6 +43,7 @@ import {
   deriveIntentLevel,
   getActionWeight,
   mergeAudienceTags,
+  resolveAudienceIntent,
   trafficTags,
 } from '../lib/audience-utils';
 
@@ -378,7 +379,7 @@ export async function POST(request: NextRequest) {
         : (member.engagementScore ?? 0) + weight;
       const intentLevel = isBotMember
         ? 'low'
-        : deriveIntentLevel(member.visits ?? 0, actionCount, tags);
+        : deriveIntentLevel(member.visits ?? 0, actionCount);
 
       const metadataWithTipValue =
         linkType === 'tip'
@@ -413,7 +414,7 @@ export async function POST(request: NextRequest) {
           lastSeenAt: now,
           updatedAt: now,
           engagementScore: updatedScore,
-          intentLevel,
+          intentLevel: resolveAudienceIntent(intentLevel, tags),
           deviceType: normalizedDevice,
           geoCity: city ?? member.geoCity ?? null,
           geoCountry: country ?? member.geoCountry ?? null,

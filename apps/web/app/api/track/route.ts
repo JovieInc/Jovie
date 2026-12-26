@@ -39,6 +39,7 @@ import {
   deriveIntentLevel,
   getActionWeight,
   mergeAudienceTags,
+  resolveAudienceIntent,
   trafficTags,
 } from '../audience/lib/audience-utils';
 import { recordSmartLinkTap } from './smart-link';
@@ -225,7 +226,7 @@ async function upsertAudienceMember(
     : (resolvedMember.engagementScore ?? 0) + weight;
   const intentLevel = isBotMember
     ? 'low'
-    : deriveIntentLevel(resolvedMember.visits ?? 0, actionCount, tags);
+    : deriveIntentLevel(resolvedMember.visits ?? 0, actionCount);
 
   await tx
     .update(audienceMembers)
@@ -233,7 +234,7 @@ async function upsertAudienceMember(
       lastSeenAt: now,
       updatedAt: now,
       engagementScore: updatedScore,
-      intentLevel,
+      intentLevel: resolveAudienceIntent(intentLevel, tags),
       deviceType: opts.audienceDeviceType,
       geoCity: opts.geoCity ?? resolvedMember.geoCity ?? null,
       geoCountry: opts.geoCountry ?? resolvedMember.geoCountry ?? null,

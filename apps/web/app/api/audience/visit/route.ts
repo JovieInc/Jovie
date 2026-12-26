@@ -56,6 +56,7 @@ import {
   createFingerprint,
   deriveIntentLevel,
   mergeAudienceTags,
+  resolveAudienceIntent,
   trafficTags,
   trimHistory,
 } from '../lib/audience-utils';
@@ -602,7 +603,7 @@ export async function POST(request: NextRequest) {
             : (existing?.visits ?? 0) + 1;
           const updatedIntent = isBotAudienceMember
             ? 'low'
-            : deriveIntentLevel(updatedVisits, actionCount, mergedTags);
+            : deriveIntentLevel(updatedVisits, actionCount);
           const updatedScore = isBotAudienceMember
             ? (existing?.engagementScore ?? 0)
             : (existing?.engagementScore ?? 0) + 1;
@@ -677,7 +678,7 @@ export async function POST(request: NextRequest) {
                 lastSeenAt: now,
                 updatedAt: now,
                 engagementScore: updatedScore,
-                intentLevel: updatedIntent,
+                intentLevel: resolveAudienceIntent(updatedIntent, mergedTags),
                 geoCity: geoCityValue,
                 geoCountry: geoCountryValue,
                 deviceType: normalizedDevice,
@@ -703,7 +704,7 @@ export async function POST(request: NextRequest) {
                 lastSeenAt: now,
                 visits: updatedVisits,
                 engagementScore: updatedScore,
-                intentLevel: updatedIntent,
+                intentLevel: resolveAudienceIntent(updatedIntent, mergedTags),
                 geoCity: geoCityValue,
                 geoCountry: geoCountryValue,
                 deviceType: normalizedDevice,
@@ -748,7 +749,7 @@ export async function POST(request: NextRequest) {
                   : racedMember.engagementScore + 1;
                 const racedIntent = racedIsBot
                   ? 'low'
-                  : deriveIntentLevel(racedVisits, racedActionCount, racedTags);
+                  : deriveIntentLevel(racedVisits, racedActionCount);
                 const racedReferrers = Array.isArray(
                   racedMember.referrerHistory
                 )
@@ -769,7 +770,7 @@ export async function POST(request: NextRequest) {
                     lastSeenAt: now,
                     updatedAt: now,
                     engagementScore: racedScore,
-                    intentLevel: racedIntent,
+                    intentLevel: resolveAudienceIntent(racedIntent, racedTags),
                     geoCity: resolvedGeoCity ?? racedMember.geoCity ?? null,
                     geoCountry:
                       resolvedGeoCountry ?? racedMember.geoCountry ?? null,

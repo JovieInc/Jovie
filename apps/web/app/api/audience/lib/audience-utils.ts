@@ -37,21 +37,9 @@ export function createFingerprint(
   return hash.digest('hex');
 }
 
-export function trafficTags(result: {
-  isBot: boolean;
-  visitor?: string;
-}): string[] {
-  if (result.isBot) return ['bot'];
-  return result.visitor === 'unsure' ? ['unsure'] : [];
-}
-
-export function deriveIntentLevel(
-  visits: number,
-  actionCount: number,
-  tags: readonly string[] = []
-) {
+export function deriveIntentLevel(visits: number, actionCount: number) {
   if (visits >= 3 || actionCount >= 2) {
-    return tags.includes('unsure') ? ('medium' as const) : ('high' as const);
+    return 'high' as const;
   }
   if (visits === 2 || actionCount === 1) {
     return 'medium' as const;
@@ -61,6 +49,21 @@ export function deriveIntentLevel(
 
 export function getActionWeight(linkType?: string) {
   return ACTION_WEIGHTS[linkType ?? 'other'] ?? 1;
+}
+
+export function trafficTags(result: {
+  isBot: boolean;
+  visitor?: string;
+}): string[] {
+  if (result.isBot) return ['bot'];
+  return result.visitor === 'unsure' ? ['unsure'] : [];
+}
+
+export function resolveAudienceIntent(
+  level: ReturnType<typeof deriveIntentLevel>,
+  tags: readonly string[]
+) {
+  return level === 'high' && tags.includes('unsure') ? 'medium' : level;
 }
 
 export function trimHistory<T>(items: T[], maxItems = 3) {
