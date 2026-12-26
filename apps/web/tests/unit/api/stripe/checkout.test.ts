@@ -484,8 +484,12 @@ describe('POST /api/stripe/checkout', () => {
       })
     );
     const legacyCall = mockCreateCheckoutSession.mock.calls[0][0] as {
+      cancelUrl: string;
       idempotencyKey: string;
     };
+    expect(new URL(legacyCall.cancelUrl).searchParams.get('attempt')).toMatch(
+      /^[a-f0-9]{32}$/
+    );
     expect(legacyCall.idempotencyKey).toMatch(
       /^checkout:user_123:price_123:default:\d+$/
     );

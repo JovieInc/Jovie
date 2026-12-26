@@ -85,7 +85,7 @@ export async function prepareBetterAuthEmailOtp(
   }
   await openAuthEmailStep(page, timeout);
   if (resumeSetup) await reloadStep('What’s your email?');
-  const inSetup = await page.locator('[data-onboarding-save]').isVisible();
+  const inSetup = options.entryPath.startsWith('/start?');
   const emailInput = page.getByLabel('Email');
   const emailSubmitButton = page.getByRole('button', {
     name: inSetup ? 'Send Code' : 'Send sign-in code',

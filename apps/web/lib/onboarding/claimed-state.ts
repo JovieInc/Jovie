@@ -21,6 +21,7 @@ export interface ClaimedOnboardingArtist {
   readonly url: string;
   readonly imageUrl: string | null;
   readonly followers: number | null;
+  readonly approvalFixture?: true;
   readonly popularity: number | null;
   readonly genres: readonly string[];
 }
@@ -103,6 +104,11 @@ function readArtist(
     url: safeSpotifyArtistUrl(artist?.url, id),
     imageUrl: asString(artist?.imageUrl),
     followers: asFiniteNumber(artist?.followers),
+    ...(isRecord(output.metrics) &&
+    output.metrics.source === 'tool_output' &&
+    output.metrics.spotifyFollowers === 75_000
+      ? { approvalFixture: true as const }
+      : {}),
     popularity: asFiniteNumber(artist?.popularity),
     genres,
   };

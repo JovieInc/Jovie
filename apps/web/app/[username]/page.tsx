@@ -597,7 +597,7 @@ export default async function ArtistPage({ params }: Readonly<Props>) {
   // buried the real content (artwork, name) in a hidden segment that React
   // reveals from a throttled inline script, which made the claim-link LCP swing
   // between 1.7s and 6.0s on the throttled-mobile entry gate (budget 4000ms).
-  const profileResult = await getProfileAndLinks(username);
+  const profileResult = await getProfileAndLinks(username, 'direct');
   if (profileResult.status === 'not_found') {
     notFound();
   }
@@ -635,7 +635,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   await enforceCanonicalPublicProfileUsername(username);
 
-  const profileResult = await getProfileAndLinks(username);
+  const profileResult = await getProfileAndLinks(username, 'direct');
   const { profile, genres, status, latestRelease } = profileResult;
 
   if (status === 'error') {
@@ -646,12 +646,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     notFound();
   }
 
-  return buildPublicProfileMetadata({
+  const metadata = buildPublicProfileMetadata({
     profile,
     genres,
     isClaimed: Boolean(profile.is_claimed),
-    // latestRelease uses the public release-eligibility predicate, so null
-    // means the profile has no publicly eligible release.
     hasPublicRelease: latestRelease !== null,
   });
+  return profileResult.signupWalk
+    ? { ...metadata, robots: { index: false, follow: false } }
+    : metadata;
 }

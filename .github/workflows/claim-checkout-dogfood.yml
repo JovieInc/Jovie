@@ -7,7 +7,7 @@ name: Claim Checkout Dogfood
 # Tim, 2026-10-21: the end-to-end claim check is a dogfood process run by
 # browser automation, not by hand. tests/e2e/claim-checkout.spec.ts covers
 # pricing -> /claim search -> fixture artist -> claim start -> signed-in
-# $12 Stripe test checkout -> signed webhook -> Pro entitlement, and the
+# Pro Stripe test checkout -> signed webhook -> Pro entitlement, and the
 # high-reach branch (>=50k followers): pending_verification -> Ovie inbox card
 # -> reject with a Stripe test-mode refund -> approve. Fixture artists only.
 #
@@ -164,7 +164,7 @@ jobs:
         id: journey
         env:
           # Stripe TEST mode only. The spec fails closed on a live key, another
-          # account, or a price that is not the $12 test fixture.
+          # account, or a price that is not the offer's test fixture.
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}

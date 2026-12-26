@@ -41,7 +41,7 @@ export function AccountMenuHeader({
           size='xs'
           className='shrink-0'
         />
-      </span>
+      </span>{' '}
       <div className='min-w-0 flex-1'>
         <div className='flex min-w-0 items-center gap-1.5'>
           <span
@@ -49,13 +49,13 @@ export function AccountMenuHeader({
             className='min-w-0 truncate text-app font-medium leading-5 text-primary-token'
           >
             {displayName}
-          </span>
+          </span>{' '}
           {isPro && (
             <Badge variant='secondary' size='sm' className='shrink-0'>
               Pro
             </Badge>
           )}
-        </div>
+        </div>{' '}
         {secondaryLine ? (
           <p
             title={secondaryLine}

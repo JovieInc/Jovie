@@ -415,7 +415,12 @@ export async function POST(request: NextRequest) {
       cancelUrl = `${baseUrl}/billing/youtube-thumbnails?checkout=cancel`;
     } else {
       successUrl = billingReceiptUrl;
-      cancelUrl = `${baseUrl}/billing/cancel`;
+      // Stripe substitutes its session placeholder only on success. Keep retries stable.
+      const attempt = createHash('sha256')
+        .update(idempotencyKey)
+        .digest('hex')
+        .slice(0, 32);
+      cancelUrl = `${baseUrl}/billing/cancel?attempt=${attempt}`;
     }
 
     const session = await withStripeRetry('createCheckoutSession', () =>

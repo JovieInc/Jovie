@@ -42,6 +42,39 @@ function table(data: CatalogRow[], emptyState?: ReactNode) {
 }
 
 describe('UnifiedTable states', () => {
+  it('provides a named scroll stop only while the table overflows', () => {
+    const table = (caption: string) => (
+      <UnifiedTable
+        data={RELEASES}
+        columns={columns}
+        caption={caption}
+        enableVirtualization={false}
+        getRowId={row => row.id}
+      />
+    );
+    const { rerender } = render(table('Library'));
+    const viewport = screen.getByRole('table').parentElement;
+    if (!viewport) throw new Error('Missing table scroll viewport');
+    expect(viewport).not.toHaveAttribute('tabindex');
+    Object.defineProperty(viewport, 'scrollWidth', {
+      configurable: true,
+      value: 640,
+    });
+    rerender(table('Library tracks'));
+    expect(screen.getByRole('region', { name: 'Library tracks' })).toBe(
+      viewport
+    );
+    viewport.focus();
+    expect(viewport).toHaveFocus();
+    Object.defineProperty(viewport, 'clientWidth', {
+      configurable: true,
+      value: 640,
+    });
+    rerender(table('Library'));
+    expect(viewport).not.toHaveAttribute('tabindex');
+    expect(viewport).not.toHaveAttribute('role');
+  });
+
   it('defaults to the canonical dense row mode', () => {
     render(table(RELEASES));
     expect(screen.getByRole('table')).toHaveAttribute(

@@ -11,7 +11,11 @@ vi.mock('@/tests/helpers/vercel-preview', async importOriginal => ({
 vi.mock('@playwright/test', async importOriginal => ({
   ...(await importOriginal<typeof import('@playwright/test')>()),
   expect: Object.assign(
-    () => ({ toBeVisible: async () => undefined, toBeTruthy: () => undefined }),
+    (target: { isEnabled(): Promise<boolean> }) => ({
+      toBeEnabled: async () => expect(await target.isEnabled()).toBe(true),
+      toBeVisible: async () => undefined,
+      toBeTruthy: () => undefined,
+    }),
     {
       poll: (read: () => Promise<boolean>) => ({
         toBe: async (value: boolean) => expect(await read()).toBe(value),

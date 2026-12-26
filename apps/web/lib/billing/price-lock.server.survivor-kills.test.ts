@@ -181,7 +181,7 @@ describe('ensurePriceLockForUser L78 survivor kills', () => {
 
     expect(hoisted.inserted[0]).toMatchObject({
       source: 'checkout',
-      monthlyAmountCents: 1200,
+      monthlyAmountCents: 2000,
       stripePriceIdMonthly: 'price_12',
     });
   });
@@ -202,7 +202,7 @@ describe('ensurePriceLockForUser L78 survivor kills', () => {
 
     expect(hoisted.inserted[0]).toMatchObject({
       source: 'checkout',
-      monthlyAmountCents: 1200,
+      monthlyAmountCents: 2000,
       stripePriceIdMonthly: 'price_12',
     });
   });

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-waitlist-invite",
   "sources": ["apps/web/app/waitlist/invite/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

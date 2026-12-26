@@ -259,10 +259,12 @@ export async function GET(_req: Request, { params }: RouteParams) {
     lines.push('## Latest Release', '', `- **Title**: ${latestRelease.title}`);
     if (latestRelease.releaseType)
       lines.push(`- **Type**: ${latestRelease.releaseType}`);
-    if (latestRelease.releaseDate)
-      lines.push(
-        `- **Released**: ${toDateOnlySafe(latestRelease.releaseDate)}`
-      );
+    if (latestRelease.releaseDate) {
+      const day = toDateOnlySafe(latestRelease.releaseDate);
+      const label =
+        day > toDateOnlySafe(new Date()) ? 'Release date' : 'Released';
+      lines.push(`- **${label}**: ${day}`);
+    }
     lines.push(`- **Link**: ${latestReleaseUrl}`);
     lines.push('');
   }

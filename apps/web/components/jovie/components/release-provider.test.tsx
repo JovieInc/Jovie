@@ -38,7 +38,7 @@ const catalog: StoryRelease[] = [
     id: 'rel_2',
     title: 'Daylight',
     artistNames: ['Guest Singer'],
-    releaseDate: '2026-08-01T12:00:00Z',
+    releaseDate: '2026-08-01T00:00:00Z',
     releaseType: 'ep',
     artworkUrl: '/daylight.png',
   },

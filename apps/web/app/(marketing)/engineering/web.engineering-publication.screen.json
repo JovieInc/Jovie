@@ -6,5 +6,6 @@
     "apps/web/app/(marketing)/engineering/page.tsx",
     "apps/web/app/(marketing)/engineering/[slug]/page.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

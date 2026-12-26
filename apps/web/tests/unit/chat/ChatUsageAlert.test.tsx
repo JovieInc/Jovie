@@ -75,7 +75,7 @@ describe('ChatUsageAlert', () => {
       getByText("You're out of messages for this week")
     ).toBeInTheDocument();
     expect(
-      getByRole('button', { name: /Upgrade to Artist Presence/ })
+      getByRole('button', { name: /Upgrade to Jovie Pro/ })
     ).toBeInTheDocument();
   });
 
@@ -97,7 +97,7 @@ describe('ChatUsageAlert', () => {
 
     expect(getByRole('link', { name: 'View plans' })).toBeInTheDocument();
     expect(
-      queryByRole('button', { name: /Upgrade to Artist Presence/ })
+      queryByRole('button', { name: /Upgrade to Jovie Pro/ })
     ).not.toBeInTheDocument();
   });
 

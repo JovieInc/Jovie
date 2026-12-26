@@ -234,6 +234,27 @@ export async function prepareGoldenPathEmailOtp(
   });
 }
 
+// The separate provider recovery probe on /signup is outside the /start flow.
+export function observeSetupStarts(page: Page) {
+  const steps: string[] = [];
+  page.on('request', request => {
+    if (
+      request.method() !== 'POST' ||
+      new URL(request.url()).pathname !== '/api/journey/step' ||
+      new URL(request.headers().referer ?? page.url()).pathname !== '/start'
+    )
+      return;
+    const { funnel, step, outcome } = request.postDataJSON();
+    if (
+      funnel === 'artist_signup' &&
+      (!outcome || outcome === 'reached') &&
+      (step === 'auth_start' || step === 'qualified')
+    )
+      steps.push(step);
+  });
+  return () => expect.poll(() => steps).toEqual(['qualified', 'auth_start']);
+}
+
 // Funnel rows deliberately carry no user identifier. Only the serial test
 // database isolates this synthetic signup. Never count a shared preview.
 export async function observeSetupCompletion(

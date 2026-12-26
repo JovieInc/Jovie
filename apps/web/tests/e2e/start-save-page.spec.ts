@@ -105,7 +105,14 @@ async function mockJourney(page: Page, matched: boolean) {
             {
               action: 'propose_next_step',
               claimHandle: handle,
-              decision: { kind, rationale: 'fixture', score: matched ? 80 : 0 },
+              decision: {
+                kind,
+                goldenPathHold: matched
+                  ? undefined
+                  : 'hold_golden_path_not_green',
+                rationale: 'fixture',
+                score: matched ? 80 : 0,
+              },
             },
           ],
         ]
@@ -284,6 +291,21 @@ for (const width of [390, 1440]) {
         };
         await expect(page.locator('[data-auth-email-method]')).toBeEnabled();
         await frame('Save your page');
+        await expect(page.locator('#auth-email')).toHaveCount(0);
+        await expect(
+          page.getByText(
+            /Signup checks are on hold|Save your spot|Optional, does not change signup|Add Instagram|Share Audience Size|Reserve @|Reply to Jovie/i
+          )
+        ).toHaveCount(0);
+        await expect(
+          page.getByText('Signups are paused for a health check.')
+        ).toHaveCount(matched ? 0 : 1);
+        await expect(
+          page.locator('[data-auth-provider-slot="google"] .auth-provider-face')
+        ).toHaveCSS('border-width', '0px');
+        await expect(
+          page.locator('[data-auth-provider-slot="apple"] .auth-provider-face')
+        ).toHaveCSS('border-width', '0px');
         const preview = page.getByTestId('onboarding-live-page');
         await expect(preview).toBeVisible();
         await expect(preview.locator('img')).toHaveCount(0);

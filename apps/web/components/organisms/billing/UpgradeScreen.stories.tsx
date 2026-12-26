@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { UpgradeProfilePreview } from './UpgradeProfilePreview';
 import { UpgradeScreen } from './UpgradeScreen';
 import { STORY_PREVIEW } from './upgrade-story-fixtures';
@@ -51,9 +52,7 @@ export const LongContent: Story = {
     children: (
       <>
         <h1 className='text-2xl font-medium tracking-tight text-primary-token'>
-          {
-            "You're on Artist Presence, Ivo Lindqvist and the Midnight Harbour Lights Orchestra"
-          }
+          {`You're on ${PRO_NAME}, Ivo Lindqvist and the Midnight Harbour Lights Orchestra`}
         </h1>
         <p className='mt-2 text-sm text-secondary-token'>
           A much longer supporting line that wraps across several lines on a

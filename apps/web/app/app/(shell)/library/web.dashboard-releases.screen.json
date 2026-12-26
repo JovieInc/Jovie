@@ -6,5 +6,6 @@
     "apps/web/app/app/(shell)/library/LibraryPageClient.tsx",
     "apps/web/app/app/(shell)/releases/loading.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

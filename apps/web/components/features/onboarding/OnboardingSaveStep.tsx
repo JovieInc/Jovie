@@ -44,6 +44,14 @@ function restore(key: string): Page {
   return { step: 'save' };
 }
 
+function holdMessage(reason: string) {
+  if (reason === 'hold_capacity_full')
+    return 'Today’s signup limit has been reached.';
+  if (reason === 'hold_open_learnings')
+    return 'Signups are paused while we fix an issue.';
+  return 'Signups are paused for a health check.';
+}
+
 export function OnboardingSaveStep({
   preview,
   flowId,
@@ -52,8 +60,10 @@ export function OnboardingSaveStep({
   accessKind,
   canSignIn = true,
   handoff,
+  holdReason,
 }: SavePageProps & {
   readonly canSignIn?: boolean;
+  readonly holdReason?: string;
   readonly handoff?: string;
   readonly accessKind: 'waitlist' | 'claim';
 }) {
@@ -116,6 +126,14 @@ export function OnboardingSaveStep({
         className='system-b-onboarding-live-actions w-full max-w-xs px-2'
         data-onboarding-auth-anchor
       >
+        {holdReason && !handoff && activePage.step === 'save' && (
+          <p
+            role='status'
+            className='mb-2 text-center text-sm text-secondary-token'
+          >
+            {holdMessage(holdReason)}
+          </p>
+        )}
         {handoff ? (
           <p
             role='status'

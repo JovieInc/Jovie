@@ -223,7 +223,6 @@
       "/signin": 603,
       "/[username]/shop": 600,
       "/[username]/merch/[cardId]": 599,
-      "/artist-selection": 598,
       "/[username]/notifications": 597,
       "/onboarding/checkout": 595,
       "/blog/[slug]": 592,

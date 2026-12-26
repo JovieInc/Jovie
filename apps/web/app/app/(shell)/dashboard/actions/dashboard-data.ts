@@ -816,7 +816,8 @@ async function fetchDashboardBaseWithSession(
     : selectDashboardProfile(creatorData);
 
   if (
-    selected.isPublic === false &&
+    (selected.isPublic === false ||
+      privateCatalog(selected.settings)?.status === 'pending') &&
     !selected.spotifyId &&
     pendingPrivateArtist(selected.settings) &&
     privateCatalog(selected.settings)?.status !== 'complete'

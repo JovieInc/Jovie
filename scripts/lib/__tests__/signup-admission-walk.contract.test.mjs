@@ -1,5 +1,14 @@
 import { EventEmitter } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  blocked,
+  customerFailure,
+  customerReport,
+  customerWidth,
+  isLiveCheckout,
+  openLiveCheckout,
+  steady,
+} from '../../golden-path-walk/first-customer.mjs';
 import flow, {
   classifyClaim,
 } from '../../golden-path-walk/flow-signup-admission.mjs';
@@ -237,5 +246,179 @@ describe('public output', () => {
     const report = publicReport(given, code);
     expect(report.passed).toBe(false);
     expect(report.lines.at(-1)).toBe('result: failed');
+  });
+});
+
+describe('manual first-customer pictures', () => {
+  const env = {
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_WORKFLOW: 'Staging release pictures',
+    GITHUB_REPOSITORY: 'JovieInc/Jovie',
+    GITHUB_REF: 'refs/heads/main',
+    CUSTOMER_WIDTH: '390',
+  };
+  it('requires the trusted dispatch and a fixed viewport', () => {
+    expect(customerWidth({})).toBe(0);
+    expect(customerWidth(env)).toBe(390);
+    expect(customerWidth({ ...env, CUSTOMER_WIDTH: '1440' })).toBe(1440);
+    for (const overrides of [
+      { GITHUB_EVENT_NAME: 'pull_request' },
+      { GITHUB_REPOSITORY: 'other/Jovie' },
+      { GITHUB_REF: 'refs/heads/other' },
+      { CUSTOMER_WIDTH: '1470' },
+    ]) {
+      expect(() => customerWidth({ ...env, ...overrides })).toThrow();
+    }
+  });
+  it('blocks audience writes, approvals and Stripe confirmation', () => {
+    for (const path of [
+      '/api/audience/visit',
+      '/api/profile/view',
+      '/api/admin/approve',
+      '/api/analytics/pageview',
+    ]) {
+      expect(blocked(new URL(path, 'https://jov.ie'))).toBe(true);
+    }
+    expect(
+      blocked(
+        new URL('https://api.stripe.com/v1/payment_intents/example/confirm')
+      )
+    ).toBe(true);
+    expect(blocked(new URL('https://jov.ie/app/contacts?tab=audience'))).toBe(
+      false
+    );
+  });
+  it('accepts only a live hosted checkout URL', () => {
+    const live = 'https://checkout.stripe.com/c/pay/cs_live_fixture';
+    expect(isLiveCheckout(new URL(live))).toBe(true);
+    // Seen on jov.ie on 2026-12-26: a paying page the walk called a failure.
+    expect(isLiveCheckout(new URL(live.replace('/c/', '/g/')))).toBe(true);
+    for (const other of [
+      live.replace('/c/', '/x/'),
+      live.replace('live', 'test'),
+      live.replace('.com/', '.com.example/'),
+      live + '/confirm',
+    ]) {
+      expect(isLiveCheckout(new URL(other))).toBe(false);
+    }
+  });
+  it('requires every stop in order and reports a private page and missing email evidence', () => {
+    const steps = [
+      'homepage',
+      'who are you step',
+      'artist catalog preview',
+      'handle confirmed',
+      'signup otp step',
+      'signed in',
+      'app filled',
+      'audience',
+      'pricing',
+      'monthly offer',
+      'stripe checkout',
+      'profile live',
+    ].map(title => ({ title, url: TOKEN }));
+    expect(customerReport(steps, 0).passed).toBe(true);
+    expect(customerReport(steps.slice(1), 0).passed).toBe(false);
+    expect(customerReport(steps, 1).passed).toBe(false);
+    steps.at(-1).title = 'page still private';
+    const report = customerReport([...steps, { title: EMAIL, url: CODE }], 0);
+    expect(report.passed).toBe(true);
+    expect(report.result).toBe('page still private');
+    expect(report.lines.join(' ')).toContain('Email delivery: not proven');
+    expect(report.lines.join(' ')).toContain('page still private');
+    for (const value of [EMAIL, CODE, TOKEN])
+      expect(report.lines.join(' ')).not.toContain(value);
+  });
+});
+
+describe('first-customer stops', () => {
+  const PRICE = 'price_fixture';
+  function browser({ ok = true, goesTo, priceId = PRICE }) {
+    const route = {
+      request: () => ({
+        method: () => 'POST',
+        postDataJSON: () => ({ priceId }),
+      }),
+      abort: vi.fn(),
+      continue: vi.fn(),
+    };
+    let handler;
+    const page = {
+      route: vi.fn(async (_url, fn) => {
+        handler = fn;
+      }),
+      // Leaving for Stripe discards the body, so reading it must never matter.
+      waitForResponse: vi.fn(async () => ({
+        ok: () => ok,
+        json: () => {
+          throw new Error('Response body is unavailable for redirect');
+        },
+      })),
+      waitForURL: vi.fn(async matches => {
+        if (!matches(new URL(goesTo))) throw new Error('Timeout 30000ms');
+      }),
+    };
+    return { page, route, start: { click: vi.fn(async () => handler(route)) } };
+  }
+  it('follows the browser to live Stripe without reading the discarded answer', async () => {
+    const { page, route, start } = browser({
+      goesTo: 'https://checkout.stripe.com/c/pay/cs_live_fixture',
+    });
+    await openLiveCheckout(page, start, PRICE);
+    expect(route.continue).toHaveBeenCalledOnce();
+  });
+  it.each([
+    [
+      'a claim page',
+      { goesTo: 'https://jov.ie/claim' },
+      'stripe page load',
+      'timeout',
+    ],
+    [
+      'a refused checkout',
+      { ok: false, goesTo: 'https://jov.ie/onboarding/checkout' },
+      'checkout answer not ok',
+      'check failed',
+    ],
+    [
+      'another price',
+      {
+        priceId: 'price_other',
+        goesTo: 'https://checkout.stripe.com/c/pay/cs_live_fixture',
+      },
+      'checkout answer not ok',
+      'check failed',
+    ],
+  ])('names the stop for %s', async (_name, options, stage, kind) => {
+    const { page, start } = browser(options);
+    const error = await openLiveCheckout(page, start, PRICE).catch(e => e);
+    const failure = customerFailure(error);
+    expect(failure).toEqual({ title: 'stopped', stage, kind });
+    const report = customerReport([{ title: 'monthly offer' }, failure], 1);
+    expect(report.passed).toBe(false);
+    expect(report.lines).toContain(`Stopped at: ${stage} (${kind})`);
+  });
+  it('acts again when a streamed page swapped, and only then', async () => {
+    const swapped = new Error('Element is not attached to the DOM');
+    const once = vi.fn().mockRejectedValueOnce(swapped).mockResolvedValue('ok');
+    await expect(steady(once)).resolves.toBe('ok');
+    const always = vi.fn().mockRejectedValue(swapped);
+    await expect(steady(always)).rejects.toBe(swapped);
+    expect(always).toHaveBeenCalledTimes(3);
+    const slow = vi.fn().mockRejectedValue(new Error('Timeout 30000ms'));
+    await expect(steady(slow)).rejects.toThrow('Timeout');
+    expect(slow).toHaveBeenCalledOnce();
+  });
+  it('never prints words from the error or an unknown stop', () => {
+    const lines = customerReport(
+      [
+        customerFailure(new Error(`${EMAIL} ${TOKEN} ${CODE}`)),
+        { title: 'stopped', stage: EMAIL, kind: TOKEN },
+      ].reverse(),
+      1
+    ).lines.join(' ');
+    expect(lines).toContain('Stopped at: unknown (other error)');
+    for (const value of [EMAIL, CODE, TOKEN])
+      expect(lines).not.toContain(value);
   });
 });

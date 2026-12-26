@@ -129,7 +129,7 @@ function redirectWithClaimCookies(
 /**
  * GET /claim/start?spotify=<artistId> | ?new=1
  *
- * Entry of the $12/month self-serve claim. Records the `claim-start` funnel
+ * Entry of the paid self-serve claim. Records the `claim-start` funnel
  * stage, captures Pro monthly intent, then routes to the existing
  * proof-checked claim, sign-up, onboarding or checkout step.
  */

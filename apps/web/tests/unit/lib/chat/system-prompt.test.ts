@@ -304,7 +304,7 @@ describe('buildSystemPrompt', () => {
       aiWeeklyMessageLimit: 70,
       accountContext: {
         plan: 'pro',
-        displayPlan: 'Artist Presence',
+        displayPlan: 'Jovie Pro',
         isPro: true,
         billingVerification: 'verified',
         planMismatch: {
@@ -335,7 +335,7 @@ describe('buildSystemPrompt', () => {
     expect(prompt).toContain('## Account & Access');
     expect(prompt).not.toContain('tim@jov.ie');
     expect(prompt).not.toContain('Account Email');
-    expect(prompt).toContain('- **Plan:** Artist Presence');
+    expect(prompt).toContain('- **Plan:** Jovie Pro');
     expect(prompt).toContain('- **Merch Creation:** Available');
     expect(prompt).toContain(
       '- **AI Usage This Week:** 7 used, 63 remaining of 70'

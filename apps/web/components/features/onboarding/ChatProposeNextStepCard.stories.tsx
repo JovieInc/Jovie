@@ -175,3 +175,17 @@ function saving(status: 'pending' | 'error' | 'retry-after-webhook'): Story {
 export const LoadingClaim: Story = saving('pending');
 export const PartialAwaitingAccount: Story = saving('retry-after-webhook');
 export const OfflineClaimFailed: Story = saving('error');
+/** Signup reached capacity before the visitor chose a handle. */
+export const PartialSignupAtCapacity: Story = {
+  args: {
+    payload: {
+      action: 'propose_next_step',
+      decision: {
+        kind: 'waitlist',
+        goldenPathHold: 'hold_capacity_full',
+        rationale: 'Daily signup limit reached.',
+        score: 0,
+      },
+    },
+  },
+};

@@ -43,7 +43,7 @@ describe('ProfileInlineNotificationsCTA accessibility', () => {
     await user.type(await screen.findByRole('textbox'), 'fan@example.com');
     await user.click(screen.getByRole('button', { name: 'Submit' }));
     expect(
-      await screen.findByText('Check your email to confirm updates.')
+      await screen.findByText('Check your email to confirm')
     ).toBeVisible();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(submit).toHaveBeenCalledWith(

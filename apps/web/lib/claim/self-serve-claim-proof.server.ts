@@ -74,6 +74,7 @@ export function prepareSelfServeClaimProof(input: {
   const record =
     profile.isAdmin !== true && attachesIdentity
       ? buildSelfServeClaimProof({
+          attachesIdentity,
           settings: input.settings,
           spotifyArtistId: input.spotifyArtistId,
           artistName: input.artistName,

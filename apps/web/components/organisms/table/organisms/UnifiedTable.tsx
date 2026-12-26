@@ -36,6 +36,7 @@ import {
 } from '../column-priority-context';
 import { COLUMN_SNAP_STAGGER_CAP } from '../column-snap';
 import { useColumnPriorityLayout } from '../hooks/useColumnPriorityLayout';
+import { useTableScrollRoot } from '../hooks/useTableScrollRoot';
 import { GroupedTableBody } from '../molecules/GroupedTableBody';
 import { LoadingTableBody } from '../molecules/LoadingTableBody';
 import {
@@ -512,17 +513,9 @@ function UnifiedTableContent<TData extends RowData>({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const tableContainerRef = useRef<HTMLDivElement>(null);
   const [rowRefs] = useState(() => new Map<number, HTMLTableRowElement>());
-  const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
-  const setTableContainerRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (tableContainerRef.current === node) return;
-      tableContainerRef.current = node;
-      setScrollRoot(node);
-    },
-    [setScrollRoot]
-  );
+  const { tableContainerRef, scrollRoot, setTableContainerRef } =
+    useTableScrollRoot(caption);
 
   // Columns that declare a priority lay themselves out from this container.
   // A caller can hide more columns. Priority only hides; it does not force a

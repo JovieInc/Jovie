@@ -173,10 +173,11 @@ describe('AlertGrowthLanding', () => {
     expect(screen.queryByRole('button', { name: 'Text Me' })).toBeNull();
     await user.type(screen.getByLabelText('Email address'), 'fan@example.com');
     await user.click(screen.getByRole('button', { name: 'Get alerts' }));
-    expect(await screen.findByText('You’re on the list')).toBeVisible();
     expect(
-      screen.getByText('Check your email to confirm updates.')
+      await screen.findByText('Check your email to confirm')
     ).toBeVisible();
+    expect(screen.queryByText('You’re on the list')).toBeNull();
+    expect(screen.queryByTestId('alerts-landing-success')).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
