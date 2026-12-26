@@ -60,17 +60,37 @@ describe('@critical ChargeHandler', () => {
   });
 
   it('alerts on a later claim refund failure without changing billing', async () => {
-    const event = {
+    const event: Stripe.RefundFailedEvent = {
       id: 'evt_refund_failed',
+      object: 'event',
+      api_version: null,
+      created: 1,
+      livemode: false,
+      pending_webhooks: 1,
+      request: null,
       type: 'refund.failed',
       data: {
         object: {
           id: 're_claim',
+          object: 'refund',
+          amount: 1000,
+          balance_transaction: null,
+          charge: 'ch_claim',
+          created: 1,
+          currency: 'usd',
+          customer: null,
+          customer_account: null,
+          payment_intent: 'pi_claim',
+          payment_method: null,
+          reason: null,
+          receipt_number: null,
+          source_transfer_reversal: null,
+          transfer_reversal: null,
           metadata: { source: 'claim_verification_rejected' },
           status: 'failed',
         },
       },
-    } as Stripe.RefundFailedEvent;
+    };
     await expect(
       handler.handle({
         event,
