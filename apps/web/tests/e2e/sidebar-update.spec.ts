@@ -2,7 +2,10 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { build } from 'vite';
 import { SHELL_RAIL_MOTION_MS } from '../../components/shell/rail-motion';
-import { configureShellNavigation } from './utils/shell-navigation';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
 
 configureShellNavigation('no-preference');
 
@@ -110,8 +113,8 @@ for (const mac of [true, false]) {
           );
 
           const box = root.getBoundingClientRect();
-          if (box.width !== full && box.width !== 0)
-            faults.add('intermediate rail width');
+          const column = rect('[data-sidebar="sidebar"]');
+          if (column.width !== full) faults.add('resized column');
           if (desktop) {
             const lights = rect('[data-window-buttons]');
             for (const s of [
@@ -135,8 +138,8 @@ for (const mac of [true, false]) {
               const r = label.getBoundingClientRect();
               if (
                 label.scrollWidth > label.clientWidth ||
-                r.right > box.right ||
-                r.left < box.left ||
+                r.right > column.right + 1 ||
+                r.left < column.left - 1 ||
                 !r.width
               )
                 faults.add('clipped ' + label.textContent);
@@ -198,3 +201,144 @@ for (const mac of [true, false]) {
     }
   });
 }
+
+for (const width of [1440, 1470]) {
+  test(`rail travel and logo at ${width}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 920 });
+    await page.route('http://localhost/shell*', r =>
+      r.fulfill({ contentType: 'text/html', body: html })
+    );
+    await page.goto('http://localhost/shell');
+    const toggle = page.locator('[data-rail-toggle="left"]');
+    const rail = page.locator('#shell-left-rail');
+    const logo = rail.locator('[data-sidebar-footer-logo]');
+    await logo.hover();
+    const before = await logo.boundingBox();
+    expect(before).not.toBeNull();
+    await page.mouse.down();
+    await expect(logo).toHaveCSS('filter', /brightness/);
+    expect.soft(await logo.boundingBox()).toEqual(before);
+    await page.mouse.up();
+    const capture = async (name: string) => {
+      await info.attach(name, {
+        body: await page.screenshot({ path: info.outputPath(name + '.png') }),
+        contentType: 'image/png',
+      });
+    };
+    await capture('start');
+    for (const direction of ['close', 'open', 'reverse']) {
+      const frames = await toggle.evaluate(async button => {
+        const column = document.querySelector('[data-sidebar="sidebar"]')!;
+        const main = document.querySelector('main')!;
+        const sample = () => [
+          column.getBoundingClientRect().right,
+          main.getBoundingClientRect().left,
+        ];
+        const start = sample();
+        // Sample when React commits the new target, independent of frame rate.
+        const root = document.getElementById('shell-left-rail')!;
+        await new Promise<void>(resolve => {
+          const observer = new MutationObserver(() => {
+            observer.disconnect();
+            resolve();
+          });
+          observer.observe(root, { attributeFilter: ['data-state'] });
+          (button as HTMLElement).click();
+        });
+        const motions = document
+          .getAnimations()
+          .filter(
+            a =>
+              a instanceof CSSTransition &&
+              ['width', 'transform', 'opacity', 'margin-left'].includes(
+                a.transitionProperty
+              )
+          );
+        for (const a of motions) {
+          a.pause();
+          a.currentTime = Number(a.effect!.getTiming().duration) / 2;
+        }
+        return { start, middle: sample() };
+      });
+      expect(frames.middle[1] - frames.middle[0]).toBeCloseTo(
+        frames.start[1] - frames.start[0],
+        1
+      );
+      await capture(direction + '-middle');
+      if (direction === 'reverse')
+        await toggle.evaluate(button => (button as HTMLElement).click());
+      await page.evaluate(() => {
+        for (const a of document.getAnimations())
+          if (a.playState === 'paused') a.play();
+      });
+      await expect(rail).toHaveAttribute(
+        'data-rail-phase',
+        direction === 'close' ? 'closed' : 'open'
+      );
+      const end = await page.evaluate(() => [
+        document
+          .querySelector('[data-sidebar="sidebar"]')!
+          .getBoundingClientRect().right,
+        document.querySelector('main')!.getBoundingClientRect().left,
+      ]);
+      for (const [i, mid] of frames.middle.entries()) {
+        const start = frames.start[i];
+        if (direction === 'reverse') {
+          expect(mid).toBeLessThan(start);
+          expect(end[i]).toBeCloseTo(start);
+        } else {
+          expect(mid).toBeGreaterThan(Math.min(start, end[i]));
+          expect(mid).toBeLessThan(Math.max(start, end[i]));
+        }
+      }
+      await capture(direction + '-end');
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await logo.focus();
+    await page.keyboard.press('Control+b');
+    await expect(toggle).toBeFocused();
+    await expect(rail).toHaveAttribute('inert', '');
+    expect(
+      await rail.evaluate(el =>
+        el
+          .getAnimations({ subtree: true })
+          .filter(
+            a =>
+              a instanceof CSSTransition &&
+              ['width', 'transform'].includes(a.transitionProperty)
+          )
+      )
+    ).toHaveLength(0);
+    await page.goto('http://localhost/shell?closed');
+    await expect(rail).toHaveAttribute('data-rail-phase', 'closed');
+    await capture('both-closed');
+    await toggle.click();
+    await expect(rail).toHaveAttribute('data-rail-phase', 'open');
+    await capture('inspector-closed');
+  });
+}
+
+test('peek floats above the route without allocating space', async ({
+  page,
+}) => {
+  await page.route('http://localhost/shell*', r =>
+    r.fulfill({ contentType: 'text/html', body: html })
+  );
+  await page
+    .context()
+    .addCookies([
+      { name: 'sidebar:state', value: 'false', url: 'http://localhost' },
+    ]);
+  await page.goto('http://localhost/shell?peek');
+  const rail = page.locator('#shell-left-rail');
+  const main = page.locator('main');
+  await expect(rail).toHaveAttribute('data-rail-phase', 'closed');
+  await waitForShellLayout(page);
+  const before = await main.boundingBox();
+  await page.locator('[data-rail-toggle="left"]').hover();
+  await expect(rail).toHaveAttribute('data-rail-phase', 'open');
+  await expect(rail.locator('[data-sidebar-footer-logo]')).toBeInViewport();
+  expect(await main.boundingBox()).toEqual(before);
+  await page.mouse.move(600, 400);
+  await expect(rail).toHaveAttribute('data-rail-phase', 'closed');
+});

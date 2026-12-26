@@ -35,6 +35,8 @@ describe('LogoLink', () => {
 
     const link = screen.getByRole('link', { name: 'Jovie' });
     expect(link).toHaveAttribute('href', '/app');
+    expect(link).toHaveClass('press');
+    expect(link).toHaveAttribute('data-press-scale', 'none');
     expect(link).toHaveAttribute('data-testid', 'app-logo-link');
     expect(link.querySelector('svg')).toHaveAttribute('width', '32');
     expect(link.querySelector('svg')).toHaveAttribute('height', '32');

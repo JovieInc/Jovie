@@ -79,8 +79,8 @@ it('restores the saved unpinned preference as fully hidden', () => {
   expect(rail).toHaveAttribute('data-rail-pinned', 'false');
   expect(rail).toHaveAttribute('inert');
   expect(rail).toHaveStyle({ width: '0px' });
-  expect(rail).toHaveClass('hidden');
-  expect(rail).not.toHaveClass('transition-shell-rail-allocation');
+  expect(rail).toHaveClass('invisible');
+  expect(rail).toHaveClass('transition-shell-rail-allocation');
   expect(rail).not.toHaveClass('transition-[width]');
 });
 

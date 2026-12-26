@@ -27,7 +27,8 @@ export function LogoLink({
     <Link
       href={href}
       prefetch={prefetch}
-      className={cn('flex items-center space-x-2', className)}
+      className={cn('press flex items-center space-x-2', className)}
+      data-press-scale='none'
       aria-label='Jovie'
       data-testid={`${dataTestId}-link`}
     >

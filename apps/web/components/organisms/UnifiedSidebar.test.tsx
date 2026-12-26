@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -301,6 +301,21 @@ describe('UnifiedSidebar contextual index', () => {
     expect(
       index.querySelector('[data-sidebar-contextual-list]')
     ).toHaveTextContent('First Frost pitch');
+  });
+
+  it('keeps the contextual list in place during the exit', async () => {
+    renderUnifiedSidebar({
+      pathname: APP_ROUTES.DASHBOARD,
+      section: 'dashboard',
+      contextualContent: <button type='button'>Review pitch</button>,
+    });
+    const pitch = await screen.findByText('Review pitch');
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+    expect(pitch.closest('[data-rail-phase]')).toHaveAttribute(
+      'data-rail-phase',
+      'closing'
+    );
+    await waitFor(() => expect(pitch).not.toBeInTheDocument());
   });
 
   it('unmounts the contextual column when the sidebar is closed', () => {
