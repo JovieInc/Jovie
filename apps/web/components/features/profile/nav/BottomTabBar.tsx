@@ -17,7 +17,7 @@
  * the accessible name (Tim, Dec 23, 8:26 PM PT: "Icons"):
  *   1. Home   (mode: profile) — House
  *   2. Music  (mode: listen), only when there is music — Music2
- *   3. Events (mode: tour), only when the profile has events — CalendarDays
+ *   3. Events (mode: tour), only when the profile has events — Calendar
  *   4. About  (mode: about) — UserRound
  * Get updates is an action, not a destination. Two, three or four tabs all
  * split the row into equal columns.
@@ -31,7 +31,7 @@
 
 import { PlainButton } from '@jovie/ui';
 import {
-  CalendarDays,
+  Calendar,
   House,
   type LucideIcon,
   Music2,
@@ -54,7 +54,7 @@ import { getVisibleProfileTabs } from './visible-profile-tabs';
 const TAB_ICONS: Readonly<Record<BottomTabKey, LucideIcon>> = {
   profile: House,
   listen: Music2,
-  tour: CalendarDays,
+  tour: Calendar,
   about: UserRound,
 };
 

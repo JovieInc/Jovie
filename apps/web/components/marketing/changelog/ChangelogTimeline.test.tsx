@@ -40,6 +40,24 @@ const RELEASES: readonly ChangelogRelease[] = [
 ];
 
 describe('ChangelogTimeline', () => {
+  it('renders the published picture on the matching date page bullet', () => {
+    const release = RELEASES[0];
+    if (!release) throw new Error('Missing fixture');
+    const customerOutcomes = release.customerOutcomes?.map(item => ({
+      ...item,
+      entryId: 'customer-update:pricing-signup-plan',
+    }));
+    render(
+      <ChangelogTimeline
+        releases={[{ ...release, customerOutcomes }]}
+        showEntryHeader={false}
+      />
+    );
+    expect(screen.getByRole('img', { name: /Jovie Pro/ })).toHaveAttribute(
+      'src',
+      expect.stringContaining('/images/changelog/pricing-signup-plan.webp')
+    );
+  });
   it('renders the deterministic release state and every populated section', () => {
     const { container } = render(<ChangelogTimeline releases={RELEASES} />);
 
@@ -80,7 +98,13 @@ describe('ChangelogTimeline', () => {
     expect(screen.getAllByText('Stable compact layout.')).toHaveLength(2);
     expect(container).not.toHaveTextContent('**');
     expect(container).not.toHaveTextContent('`');
-    expect(container.querySelector('img')).not.toBeInTheDocument();
+    expect(container.querySelector('img[src=x]')).not.toBeInTheDocument();
+    expect(
+      container.querySelector('.changelog-entry-media img')
+    ).toHaveAttribute(
+      'src',
+      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
+    );
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeVisible();
     expect(container.firstElementChild).toHaveAttribute(
       'data-reduced-motion',

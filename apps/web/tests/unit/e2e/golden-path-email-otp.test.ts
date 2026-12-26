@@ -11,7 +11,11 @@ vi.mock('@/tests/helpers/vercel-preview', async importOriginal => ({
 vi.mock('@playwright/test', async importOriginal => ({
   ...(await importOriginal<typeof import('@playwright/test')>()),
   expect: Object.assign(
-    () => ({ toBeVisible: async () => undefined, toBeTruthy: () => undefined }),
+    (target: { isEnabled(): Promise<boolean> }) => ({
+      toBeEnabled: async () => expect(await target.isEnabled()).toBe(true),
+      toBeVisible: async () => undefined,
+      toBeTruthy: () => undefined,
+    }),
     {
       poll: (read: () => Promise<boolean>) => ({
         toBe: async (value: boolean) => expect(await read()).toBe(value),
@@ -61,12 +65,20 @@ function renderedAuth() {
   const unroute = vi.fn();
   const page = {
     goto: vi.fn(),
-    getByLabel: (label: string) =>
-      label === 'Email' ? input : { pressSequentially: typeCode },
-    getByRole: (_role: string, options: { name: string }) =>
-      options.name === 'Change email'
+    getByLabel: (label: string) => {
+      expect(label).toBe('Digit 1 of 6');
+      return { pressSequentially: typeCode };
+    },
+    getByRole: (role: string, options: { name: string; exact?: boolean }) => {
+      if (role === 'textbox') {
+        expect(options).toEqual({ name: 'Email', exact: true });
+        return input;
+      }
+      expect(role).toBe('button');
+      return options.name === 'Change email'
         ? { click: async () => undefined }
-        : button,
+        : button;
+    },
     // Full /signin and /signup open email as its own step (JOV-17935).
     locator: vi.fn(() => ({
       first: () => ({

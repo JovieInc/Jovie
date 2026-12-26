@@ -101,6 +101,10 @@ export function reportUnmappedVerifyError(error: unknown): void {
   }
 }
 
+export function isInvalidOtp(error: unknown) {
+  return readErrorCode(error) === 'invalid_otp';
+}
+
 export function isSpentCodeError(error: unknown): boolean {
   const code = readErrorCode(error);
   return code !== undefined && SPENT_CODE_ERRORS.has(code);

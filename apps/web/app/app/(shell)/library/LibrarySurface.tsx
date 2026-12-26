@@ -6,6 +6,8 @@ import {
   type CommonDropdownItem,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
   IconButton,
   Sheet,
@@ -100,10 +102,6 @@ import {
   WORK_INSPECTOR_TABS,
   type WorkInspectorTabId,
 } from '@/components/molecules/inspector';
-import {
-  TOOLBAR_MENU_CONTENT_CLASS,
-  ToolbarMenuChoiceItem,
-} from '@/components/molecules/menus/ToolbarMenuPrimitives';
 import { useTrackAudioPlayer } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
 import {
   PAGE_TOOLBAR_END_GROUP_CLASS,
@@ -2106,13 +2104,15 @@ function ApprovalStatusEditor({
         align='start'
         sideOffset={4}
         data-menu-surface='toolbar'
-        className={TOOLBAR_MENU_CONTENT_CLASS}
       >
-        {LIBRARY_APPROVAL_STATUSES.map(status => (
-          <ToolbarMenuChoiceItem
-            key={status}
-            active={status === asset.approvalStatus}
-            leadingVisual={
+        <DropdownMenuRadioGroup value={asset.approvalStatus}>
+          {LIBRARY_APPROVAL_STATUSES.map(status => (
+            <DropdownMenuRadioItem
+              key={status}
+              value={status}
+              onSelect={() => void handleSelect(status)}
+              disabled={isDisabled || status === asset.approvalStatus}
+            >
               <span
                 aria-hidden='true'
                 className={cn(
@@ -2120,14 +2120,10 @@ function ApprovalStatusEditor({
                   libraryApprovalStatusDotClasses(status)
                 )}
               />
-            }
-            label={formatLibraryApprovalStatus(status)}
-            onSelect={() => {
-              void handleSelect(status);
-            }}
-            disabled={isDisabled || status === asset.approvalStatus}
-          />
-        ))}
+              {formatLibraryApprovalStatus(status)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
