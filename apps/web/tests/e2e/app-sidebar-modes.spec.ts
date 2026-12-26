@@ -83,10 +83,6 @@ for (const route of destinations) {
 test('Mac page titles share one left edge across content widths', async ({
   page,
 }, testInfo) => {
-  test.skip(
-    process.env.E2E_USE_TEST_AUTH_BYPASS !== '1',
-    'Requires synthetic creator session'
-  );
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 920 });
   await installElectronRuntime(page);
