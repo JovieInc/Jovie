@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { tsImport } from 'tsx/esm/api';
+import { kinds, stages } from './customer-stops.mjs';
 
 const web = createRequire(
   new URL('../../apps/web/package.json', import.meta.url)
@@ -28,41 +29,6 @@ const stops = [
   'page still private',
 ];
 
-// The repository is public, so a stop is named from these fixed lists only.
-// Never publish the error itself: it can hold an address or a checkout link.
-const stages = [
-  'before sign-in finished',
-  'signed in',
-  'public page',
-  'release list',
-  'audience numbers',
-  'audience details',
-  'live price list',
-  'pricing page load',
-  'pricing card',
-  'pricing card price',
-  'pricing picture',
-  'pricing button',
-  'upgrade page',
-  'upgrade page price',
-  'upgrade page picture',
-  'checkout answer',
-  'checkout answer not ok',
-  'stripe page load',
-  'stripe plan name',
-  'stripe price',
-  'stripe picture',
-];
-/** @type {[string, RegExp][]} */
-const kinds = [
-  ['timeout', /Timeout|timed out/i],
-  ['interrupted navigation', /interrupted by another|ERR_ABORTED/i],
-  ['page replaced', /context was destroyed|not attached|detached/i],
-  ['page closed', /has been closed|Target closed/i],
-  ['more than one match', /strict mode violation/i],
-  ['network error', /net::ERR_/i],
-  ['check failed', /AssertionError|ERR_ASSERTION/],
-];
 let stage = stages[0];
 function at(name) {
   assert.ok(stages.includes(name));
@@ -410,12 +376,19 @@ export async function checkGuestPage(guest, snap, handle, artist, publicPage) {
   }
   assert.equal(response?.status(), 200);
   assert.ok(publicPage, 'Private profile was visible to a guest');
-  await guest
-    .getByRole('heading', { level: 1, name: artist, exact: true })
-    .waitFor();
+  // Phones and computers lay the artist out differently: only the name's test
+  // id is shared, and the photo sits beside the name, not inside it.
+  at('public page name');
+  const name = onScreen(guest, 'profile-header');
+  await name.waitFor();
+  assert.equal((await name.innerText()).trim(), artist);
+  at('public page photo');
   const photo = guest
-    .getByTestId('profile-header')
-    .locator('img:visible')
+    .locator(
+      ['profile-identity-portrait', 'profile-desktop-cover']
+        .map(id => `[data-testid="${id}"] img:visible`)
+        .join(', ')
+    )
     .first();
   await photo.waitFor();
   await photo.evaluate(async image => {
@@ -427,6 +400,7 @@ export async function checkGuestPage(guest, snap, handle, artist, publicPage) {
     )
       throw new Error('Missing artist photo');
   });
+  at('public page picture');
   await snap('profile live', {}, guest);
 }
 
