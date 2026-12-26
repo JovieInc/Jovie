@@ -91,6 +91,22 @@ describe('RightDrawer', () => {
     mockUseBreakpointDown.mockReturnValue(false);
   });
 
+  it('keeps the inspector beside the route at 800px in Electron', () => {
+    document.documentElement.dataset.desktopRuntime = 'electron';
+    mockUseBreakpointDown.mockImplementation(size => size === 'lg');
+    try {
+      const { container } = render(
+        <RightDrawer isOpen width={320} ariaLabel='Details'>
+          Content
+        </RightDrawer>
+      );
+      expect(container).toContainElement(screen.getByLabelText('Details'));
+      expect(mockUseBreakpointDown).toHaveBeenLastCalledWith('md');
+    } finally {
+      delete document.documentElement.dataset.desktopRuntime;
+    }
+  });
+
   it('uses the soft shell shadow on desktop and retains the mobile sheet shadow', () => {
     const view = render(
       <RightDrawer isOpen width={360} ariaLabel='Details'>

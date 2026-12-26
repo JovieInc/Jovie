@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   audioAction: vi.fn(),
   framePlaceholder: false,
   isMobile: false,
+  isElectron: false,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -33,7 +34,7 @@ vi.mock('@/hooks/useBreakpoint', () => ({
 }));
 vi.mock('@/lib/desktop/electron-runtime', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/desktop/electron-runtime')>()),
-  useIsElectronRuntime: () => false,
+  useIsElectronRuntime: () => mocks.isElectron,
 }));
 vi.mock('./AppShellFrame', () => ({
   AppShellFrame: ({
@@ -178,7 +179,16 @@ function Shell({
 
 describe('AuthShell', () => {
   afterEach(() => {
+    mocks.isElectron = false;
     mocks.pathname = '/';
+  });
+
+  it('omits the phone navigation in a compact desktop window', () => {
+    mocks.isElectron = true;
+    render(<Shell />);
+    expect(
+      screen.queryByRole('navigation', { name: 'Dashboard Tabs' })
+    ).not.toBeInTheDocument();
   });
 
   it('starts on main and opens and closes each mobile pane by swipe', () => {

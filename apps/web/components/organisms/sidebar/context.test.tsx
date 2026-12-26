@@ -10,7 +10,7 @@ import { SidebarProvider, useSidebar } from './context';
 
 const viewport = vi.hoisted(() => ({ mobile: true }));
 vi.mock('@/hooks/useBreakpoint', () => ({
-  useBreakpointDown: () => viewport.mobile,
+  useBreakpointDown: (size: string) => size === 'lg' && viewport.mobile,
 }));
 
 afterEach(() => {
@@ -36,6 +36,24 @@ function Controls() {
 }
 
 describe('sidebar resize state', () => {
+  it('keeps the desktop pin at tablet widths in Electron', () => {
+    viewport.mobile = true;
+    document.documentElement.dataset.desktopRuntime = 'electron';
+    try {
+      render(
+        <SidebarProvider defaultOpen={false}>
+          <Controls />
+        </SidebarProvider>
+      );
+      const button = screen.getByRole('button', { name: 'Toggle' });
+      fireEvent.click(button);
+      expect(button).toHaveAttribute('data-desktop-open', 'true');
+      expect(button).toHaveAttribute('data-mobile-open', 'false');
+    } finally {
+      delete document.documentElement.dataset.desktopRuntime;
+    }
+  });
+
   it('dismisses the mobile sheet on desktop resize without changing pinned desktop intent', () => {
     viewport.mobile = true;
     const { rerender } = render(

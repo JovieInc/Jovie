@@ -133,6 +133,7 @@ describe('DashboardHeader', () => {
     );
 
     const action = screen.getByRole('button', { name: 'Help' });
+    expect(screen.queryByRole('button', { name: 'Page Actions' })).toBeNull();
     expect(action).toBeInTheDocument();
     expect(action.closest('[data-shell-primary-action]')).toBeInTheDocument();
   });

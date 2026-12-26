@@ -63,6 +63,10 @@ it.each([false, true])(
         'shell-header'
       );
       expect(titlebar).toHaveAttribute('data-electron-drag-region', 'true');
+      expect(headings[0]?.parentElement).toHaveAttribute(
+        'data-electron-drag-region',
+        'true'
+      );
       expect(titlebar).toContainElement(headings[0] as HTMLElement);
     } else {
       expect(titlebar).not.toBeInTheDocument();
