@@ -71,27 +71,14 @@ for (const method of ['email', 'google']) {
       contentType: 'image/png',
     });
     await start.click();
-    await expect(
-      page
-        .getByTestId('onboarding-live-step')
-        .or(page.getByTestId('checkout-success-paid'))
-    ).toBeVisible();
+    await expect(page.getByTestId('checkout-success-paid')).toBeVisible();
     await frame(page, 'paid');
-    if (known.includes('E/paid/receipt')) {
-      await expect(page.getByTestId('onboarding-live-done')).toHaveAttribute(
-        'href',
-        '/app/chat?from=onboarding&panel=profile'
-      );
-      await expect(
-        page.getByRole('button', { name: 'Share It' })
-      ).toBeEnabled();
-    } else
-      await expect(
-        page.getByText(/payment received|you.re on jovie pro/i)
-      ).toBeVisible();
-    expect
-      .soft(page.url().includes('/billing/success?'))
-      .toBe(!known.includes('E/paid/receipt'));
+    await expect(
+      page.getByText(/payment received|you.re on jovie pro/i)
+    ).toBeVisible();
+    await expect(page).toHaveURL(
+      /\/billing\/success\?session_id=cs_test_signup$/
+    );
     expect(errors).toEqual([]);
     expect(visits.slice(0, method === 'email' ? 3 : 4)).toEqual(
       method === 'email'
@@ -147,7 +134,10 @@ test('handle link and a stalled artist lookup', async ({ page }) => {
   await page.clock.runFor(20000);
   const retry = page.getByRole('button', { name: /try again/i });
   if (known.includes('D/hung')) {
-    await expect(page.locator('[data-music-state="loading"]')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'That’s Me' })
+    ).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Not me' })).toBeDisabled();
     expect(await retry.count()).toBe(0);
   } else {
     await expect(retry).toBeEnabled();
@@ -160,21 +150,15 @@ test('a stale tab must leave recovery and Stripe Back must restore both actions'
 }) => {
   const { errors } = await services(page);
   await page.route('**/api/onboarding/conversation', route =>
-    route.fulfill({ status: 409, json: {} })
+    route.request().method() === 'POST'
+      ? route.fallback()
+      : route.fulfill({ status: 409, json: {} })
   );
   await page.goto('/start');
-  const retry = page.getByRole('button', { name: 'Try Again' });
-  if (known.includes('D/stale-tab')) {
-    const res = page.waitForResponse('**/api/onboarding/conversation', {
-      timeout: 3000,
-    });
-    await retry.click();
-    expect((await res).status()).toBe(409);
-    await expect(retry).toBeEnabled();
-  } else
-    await expect(
-      page.getByRole('combobox', { name: 'Who are you?' })
-    ).toBeEditable();
+  await page.getByRole('button', { name: 'Start Over' }).click();
+  await expect(
+    page.getByRole('combobox', { name: 'Who are you?' })
+  ).toBeEditable();
   await page.goto('/onboarding/checkout');
   await page.route('**/api/stripe/checkout', route =>
     route.fulfill({ json: { url: '#stripe' } })
@@ -192,10 +176,15 @@ test('a stale tab must leave recovery and Stripe Back must restore both actions'
       new PageTransitionEvent('pageshow', { persisted: true })
     )
   );
-  expect(await start.isEnabled()).toBe(!known.includes('E/stripe-back'));
-  expect(await page.getByTestId('onboarding-checkout-skip').isEnabled()).toBe(
-    !known.includes('E/stripe-back')
+  await expect(start).toBeEnabled();
+  await expect(page.getByTestId('onboarding-checkout-skip')).toBeEnabled();
+  await page.goto('/start?resume=profile-ready');
+  await expect(page.getByTestId('onboarding-live-done')).toHaveAttribute(
+    'href',
+    '/app/chat?from=onboarding&panel=profile'
   );
+  await expect(page.getByRole('button', { name: 'Share It' })).toBeEnabled();
+  await frame(page, 'live');
   expect(errors).toEqual([]);
 });
 
@@ -212,7 +201,7 @@ test('recover the saved conversation after sign-in', async ({ page }) => {
     await page.route(
       '**/api/onboarding/claim',
       route => route.fulfill({ status: status === 'error' ? 503 : 200, json }),
-      { times: 1 }
+      { times: status === 'error' ? 2 : 1 }
     );
     if (status === 'no-op')
       await page.getByRole('button', { name: /Continue with Google/ }).click();

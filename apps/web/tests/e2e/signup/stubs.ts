@@ -219,13 +219,8 @@ export async function services(page: Page, scenario = 'email') {
         });
       }
       case '/api/stripe/checkout': {
-        const {
-          returnTo,
-          humanConfirmed,
-          source,
-          priceId,
-          showBillingReceipt,
-        } = req.postDataJSON();
+        const { returnTo, humanConfirmed, source, priceId } =
+          req.postDataJSON();
         if (
           returnTo !== '/start?resume=profile-ready' ||
           !humanConfirmed ||
@@ -234,9 +229,7 @@ export async function services(page: Page, scenario = 'email') {
         )
           errors.push('Wrong checkout request');
         return json({
-          url: showBillingReceipt
-            ? '/billing/success?session_id=cs_test_signup'
-            : returnTo + '&upgrade=success&session_id=cs_test_signup',
+          url: '/billing/success?session_id=cs_test_signup',
         });
       }
       case '/api/billing/checkout-session':

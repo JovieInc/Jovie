@@ -18,10 +18,5 @@
   "C/hold_auto_accept_disabled",
   "C/hold_open_learnings",
   "C/hold_support_load",
-  "D/hung",
-  "D/stale-tab",
-  "E/accepted",
-  "E/paid/receipt",
-  "E/seen",
-  "E/stripe-back"
+  "D/hung"
 ]

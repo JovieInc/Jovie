@@ -184,7 +184,7 @@ it('walks every guarded step, including restored choices, holds and payment', as
       [kind, event]
     );
     expect(await hasOnboardingUpgradeOfferState(kind)).toBe(
-      kind === 'dismissed' || known.includes('E/' + kind)
+      kind === 'dismissed'
     );
   }
   for (const status of ['pending', 'unconfirmed', 'confirmed'] as const) {
