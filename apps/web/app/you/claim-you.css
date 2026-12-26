@@ -58,11 +58,11 @@
     linear-gradient(transparent -20%, var(--color-accent-blue) 63%),
     linear-gradient(var(--color-accent-blue) 63%, transparent 95%);
   mask-composite: intersect;
-  opacity: 0.62;
+  opacity: 0.49;
   background:
     url("/img/demo-artists/ivo-lindqvist/white-building.webp") center 65% / 122%
     181% no-repeat;
-  filter: blur(16px);
+  filter: blur(16px) saturate(1.1) hue-rotate(6deg);
   inset: -24px;
 }
 .claim-you-phone {
@@ -190,7 +190,7 @@
   mask-image:
     linear-gradient(transparent, var(--color-accent-blue) 65%),
     linear-gradient(var(--color-accent-blue) 65%, transparent 165%);
-  opacity: 0.54;
+  opacity: 0.34;
   background: url("/img/claim-page/sea.webp") center 44% / 100% 172% no-repeat;
   filter: blur(16px);
   inset: -20px;
@@ -293,6 +293,7 @@
     text-wrap: balance;
   }
   .claim-you-close::before {
+    opacity: 0.21;
     background-size: 240% 165%;
     background-position: center 54%;
   }
