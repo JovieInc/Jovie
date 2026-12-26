@@ -1,6 +1,39 @@
 // The 404 page has no fixture route: it is what an unknown path renders, with
 // HTTP 404. The retired editor falls through to the streaming public
 // not-found boundary, which can commit HTTP 200 before the miss resolves.
+//
+// A route door registered after the availability baseline froze renders that
+// same boundary while the certification ledger leaves it hidden. Capture
+// expects the miss until the door is certified and the route returns 200.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const DOOR_REGISTRY_PATH = 'apps/web/data/availability/door-registry.json';
+const AVAILABILITY_BASELINE_PATH =
+  'apps/web/data/availability/availability-baseline.gen.json';
+
+/** Static route paths whose registered door is still outside the frozen baseline. */
+export function hiddenRegisteredDoorRoutes(root = REPO_ROOT) {
+  const registryPath = resolve(root, DOOR_REGISTRY_PATH);
+  const baselinePath = resolve(root, AVAILABILITY_BASELINE_PATH);
+  // Partial checkouts (routing fixtures) omit availability data. Capture of a
+  // real tree always has both files, so a missing file means no hidden door.
+  if (!existsSync(registryPath) || !existsSync(baselinePath)) return new Set();
+  const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
+  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
+  const routes = new Set();
+  for (const door of Object.keys(registry.doors ?? {})) {
+    if (!door.startsWith('route:') || baseline.doors?.[door]) continue;
+    const path = door.slice('route:'.length);
+    if (!path.includes('[')) routes.add(path);
+  }
+  return routes;
+}
+
+const HIDDEN_REGISTERED_DOOR_ROUTES = hiddenRegisteredDoorRoutes();
 
 // demo/showcase/[surface] calls notFound() for an id outside
 // DEMO_SHOWCASE_SURFACE_IDS, so this renders app/not-found.tsx.
@@ -42,7 +75,11 @@ export function routeNotFoundSurface(file, routes) {
 }
 
 export function isNotFoundCaptureRoute(route) {
-  return route === RETIRED_EDITOR_CAPTURE_ROUTE || BOTH.includes(route);
+  return (
+    route === RETIRED_EDITOR_CAPTURE_ROUTE ||
+    BOTH.includes(route) ||
+    HIDDEN_REGISTERED_DOOR_ROUTES.has(route)
+  );
 }
 
 /**

@@ -40,7 +40,7 @@ describe('public URL policy (GSC recovery)', () => {
     });
   });
 
-  it('marks only root /music and /shows gone and hops /you and /u to /claim', () => {
+  it('marks only root /music and /shows gone and ships both claim routes', () => {
     expect(resolvePublicUrlGone('/music')).toBe(true);
     expect(resolvePublicUrlGone('/shows')).toBe(true);
     expect(resolvePublicUrlGone('/tim/music')).toBe(false);
@@ -48,21 +48,17 @@ describe('public URL policy (GSC recovery)', () => {
     expect(resolvePublicUrlGone('/product')).toBe(false);
     expect(resolvePublicUrlGone('/you')).toBe(false);
     expect(getPublicUrlPolicyEntry('/you')).toMatchObject({
-      action: 'redirect',
-      destination: APP_ROUTES.CLAIM,
-      status: 307,
+      action: 'shipping',
       owner: 'web',
     });
     expect(getPublicUrlPolicyEntry('/u')).toMatchObject({
-      action: 'redirect',
-      destination: APP_ROUTES.CLAIM,
-      status: 307,
+      action: 'shipping',
       owner: 'web',
     });
     expect(getPublicUrlPolicyEntry('/YOU')).toMatchObject({
-      destination: APP_ROUTES.CLAIM,
-      status: 307,
+      action: 'shipping',
     });
+    expect(getPublicUrlPolicyEntry('/you')).not.toHaveProperty('destination');
   });
 
   it('leaves /product Design Ready and reserves the /you and /u aliases', () => {
@@ -116,7 +112,7 @@ describe('public URL policy (GSC recovery)', () => {
       ])
     );
     expect(excluded).not.toContain('/product');
-    expect(excluded).toContain('/you');
+    expect(excluded).not.toContain('/you');
     expect(excluded).toContain('/u');
     expect(excluded).not.toContain(APP_ROUTES.LEGAL_PRIVACY);
   });
@@ -138,7 +134,7 @@ describe('public URL policy (GSC recovery)', () => {
       ).toMatchObject({
         source: entry.path,
         destination: entry.destination,
-        permanent: entry.status !== 307,
+        permanent: true,
       });
     }
   });

@@ -1,0 +1,356 @@
+.claim-you-page {
+  --canvas: #050608;
+  --edge: max(20px, (100% - 1248px) / 2);
+  position: relative;
+  overflow: clip;
+  background: var(--canvas);
+  color: var(--color-text-primary-token);
+  text-align: center;
+}
+.claim-you-header,
+.claim-you-legal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: absolute;
+  inset-inline: var(--edge);
+  z-index: 2;
+  height: 68px;
+  font-size: 13px;
+}
+.claim-you-header a,
+.claim-you-legal a,
+.claim-you-search-create {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.claim-you-page section {
+  position: relative;
+  isolation: isolate;
+  padding-inline: 20px;
+}
+.claim-you-copy {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+}
+.claim-you-copy :is(h1, h2) {
+  margin: 0;
+  font: 500 44px / 1.08 var(--font-display);
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+.claim-you-copy h1 {
+  font-size: 60px;
+}
+.claim-you-copy p {
+  font-size: 18px;
+  line-height: 1.35;
+  margin: 10px 0 0;
+  text-wrap: balance;
+  color: rgb(255 255 255 / 75%);
+}
+.claim-you-copy small {
+  font-size: 13px;
+  color: rgb(255 255 255 / 70%);
+}
+.claim-you-hero {
+  padding-top: 122px;
+  min-height: 1030px;
+}
+.claim-you-hero::before,
+.claim-you-close::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(3, 10, 18, 0.84),
+      rgba(5, 18, 35, 0.58) 46%,
+      rgba(0, 0, 0, 0.38) 63%,
+      var(--canvas) 95%
+    ),
+    url("/img/demo-artists/ivo-lindqvist/white-building.webp") center 65% / 122%
+    181% no-repeat;
+  filter: blur(16px);
+  inset: -24px;
+}
+.claim-you-phone {
+  position: relative;
+  overflow: hidden;
+  margin-inline: auto;
+  background: var(--canvas);
+  border-radius: var(--radius-4xl, 36px);
+  box-shadow: 0 18px 70px rgb(0 0 0 / 55%);
+}
+.claim-you-phone img {
+  width: 100%;
+  height: auto;
+}
+.claim-you-phone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgb(255 255 255 / 14%);
+}
+.claim-you-hero .claim-you-phone {
+  margin-top: 66px;
+  width: min(100%, 372px);
+  aspect-ratio: 372 / 585;
+  mask-image: linear-gradient(black 73%, transparent);
+}
+.claim-you-search {
+  position: relative;
+  width: min(100%, 440px);
+  margin-top: 24px;
+}
+.claim-you-search-control {
+  position: relative;
+}
+.claim-you-search-control input {
+  width: 100%;
+  height: 54px;
+  padding-inline: 48px 18px;
+  border: 1px solid rgb(255 255 255 / 19%);
+  border-radius: 999px;
+  font-size: 16px;
+  background: rgb(10 14 18 / 88%);
+  color: inherit;
+}
+.claim-you-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 20px;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0.8;
+}
+.claim-you-search-results {
+  position: absolute;
+  top: 58px;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  max-height: min(38vh, 300px);
+  overflow: auto;
+  text-align: left;
+  padding: 12px;
+  background: var(--color-bg-base);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+}
+.claim-you-search-create {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.claim-you-release,
+.claim-you-signup {
+  background: radial-gradient(
+    ellipse at 50% 54%,
+    rgb(17 175 255 / 9%),
+    transparent 68%
+  );
+}
+.claim-you-release {
+  padding-top: 80px;
+  min-height: 900px;
+}
+.claim-you-wheel {
+  display: flex;
+  align-items: flex-end;
+  gap: 32px;
+  max-width: 994px;
+  margin: 52px auto 0;
+}
+.claim-you-wheel .claim-you-phone {
+  width: 34%;
+  aspect-ratio: 338 / 616;
+}
+.claim-you-wheel .claim-you-phone:not(:nth-child(2)) {
+  width: 29%;
+  aspect-ratio: 290 / 560;
+  opacity: 0.5;
+}
+.claim-you-wheel img {
+  transform: translateY(-3%);
+}
+.claim-you-signup {
+  padding-top: 138px;
+  min-height: 1070px;
+}
+.claim-you-audience {
+  position: relative;
+  margin: 60px auto 0;
+  max-width: 1248px;
+}
+.claim-you-audience > img {
+  position: absolute;
+  width: 100%;
+  top: 47%;
+  transform: translateY(-50%);
+  border-radius: var(--radius-xl);
+}
+.claim-you-audience .claim-you-phone {
+  width: min(100%, 308px);
+  aspect-ratio: 390 / 844;
+}
+.claim-you-close {
+  padding-top: 90px;
+  min-height: 730px;
+}
+.claim-you-close::before {
+  background:
+    linear-gradient(var(--canvas), rgb(5 6 8 / 46%) 65%, rgb(0 0 0 / 65%)),
+    url("/img/claim-page/sea.webp") center 44% / 100% 172% no-repeat;
+  filter: blur(16px);
+  inset: -20px;
+}
+.claim-you-close h2 {
+  font-size: 52px;
+}
+.claim-you-legal {
+  bottom: 0;
+  gap: 26px;
+  font-size: 12px;
+  color: rgb(255 255 255 / 74%);
+}
+.claim-you-legal p {
+  margin-right: auto;
+}
+@media (max-width: 767px) {
+  .claim-you-hero::before {
+    background-size:
+      auto,
+      275% 124%;
+    background-position:
+      center,
+      center 20%;
+  }
+  .claim-you-hero {
+    padding-top: 94px;
+    min-height: 865px;
+  }
+  .claim-you-copy h1 {
+    font-size: clamp(30px, 9.75vw, 38px);
+  }
+  .claim-you-copy h2 {
+    font-size: 30px;
+    max-width: 270px;
+  }
+  .claim-you-copy p {
+    font-size: 16px;
+    max-width: 274px;
+  }
+  .claim-you-search {
+    margin-top: 18px;
+  }
+  .claim-you-hero .claim-you-phone {
+    margin-top: 25px;
+    aspect-ratio: 350 / 508;
+  }
+  .claim-you-release {
+    padding-top: 68px;
+    min-height: 800px;
+  }
+  .claim-you-release h2 {
+    max-width: 256px;
+    text-wrap: wrap;
+  }
+  .claim-you-release p {
+    max-width: 290px;
+  }
+  .claim-you-wheel {
+    margin-top: 36px;
+  }
+  .claim-you-wheel .claim-you-phone:not(:nth-child(2)),
+  .claim-you-audience > img,
+  .claim-you-legal p {
+    display: none;
+  }
+  .claim-you-wheel .claim-you-phone {
+    width: min(100%, 334px);
+    aspect-ratio: 334 / 530;
+  }
+  .claim-you-wheel img {
+    transform: translateY(-4%);
+  }
+  .claim-you-signup {
+    padding-top: 57px;
+    min-height: 730px;
+  }
+  .claim-you-signup p {
+    max-width: 215px;
+  }
+  .claim-you-audience {
+    margin-top: 0;
+  }
+  .claim-you-audience .claim-you-phone {
+    width: min(100%, 358px);
+    aspect-ratio: 358 / 490;
+    mask-image: linear-gradient(transparent, black 24%);
+  }
+  .claim-you-audience .claim-you-phone img {
+    position: absolute;
+    bottom: 0;
+  }
+  .claim-you-close {
+    min-height: 595px;
+    padding-top: 54px;
+  }
+  .claim-you-close h2 {
+    font-size: 36px;
+    max-width: 320px;
+    text-wrap: balance;
+  }
+  .claim-you-close::before {
+    background-size:
+      auto,
+      240% 165%;
+    background-position:
+      center,
+      center 54%;
+  }
+  .claim-you-close p {
+    max-width: 350px;
+    font-size: 15px;
+  }
+  .claim-you-legal {
+    justify-content: center;
+  }
+}
+.claim-you-audience .claim-you-phone img:first-child {
+  opacity: 0.76;
+  top: 0;
+  bottom: auto;
+}
+.claim-you-audience .claim-you-phone img:last-child {
+  position: absolute;
+  bottom: -29%;
+  left: 0;
+  clip-path: inset(34% 0 0 round 20px);
+  background: var(--canvas);
+}
+@media (max-width: 767px) {
+  .claim-you-audience .claim-you-phone img:first-child {
+    top: auto;
+    bottom: 2%;
+  }
+  .claim-you-audience .claim-you-phone img:last-child {
+    bottom: -47%;
+  }
+}
+@media (min-width: 380px) and (max-width: 767px) {
+  .claim-you-copy :is(h2, p) {
+    white-space: pre-line;
+  }
+}
+.claim-you-hero .claim-you-phone img {
+  mask-image: linear-gradient(black 57%, transparent 73%);
+}
