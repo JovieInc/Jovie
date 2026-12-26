@@ -822,7 +822,7 @@ describe('ChatEntityRightPanelHost', () => {
     expect(screen.getByText('Brooklyn Steel')).toBeInTheDocument();
   });
 
-  it('renders the canonical entity header for release panels', () => {
+  function renderReleasePanel(isPublicLink: boolean) {
     mockPreviewPanelOpen = false;
     mockUseRegisterRightPanel.mockClear();
     mockUseReleaseEntityQuery.mockReturnValue({
@@ -832,6 +832,7 @@ describe('ChatEntityRightPanelHost', () => {
         releaseType: 'single',
         status: 'released',
         slug: 'lost-in-the-light',
+        isPublicLink,
         smartLinkPath: '/r/lost-in-the-light',
         profileId: 'profile-1',
         totalTracks: 1,
@@ -854,7 +855,10 @@ describe('ChatEntityRightPanelHost', () => {
     const registeredPanel = mockUseRegisterRightPanel.mock.calls.at(-1)?.[0];
     expect(registeredPanel).not.toBeNull();
     render(registeredPanel as React.ReactElement);
+  }
 
+  it('renders the canonical entity header for release panels', () => {
+    renderReleasePanel(true);
     expect(screen.getByTestId('chat-release-entity-panel')).toHaveTextContent(
       'Release'
     );
@@ -864,39 +868,7 @@ describe('ChatEntityRightPanelHost', () => {
     'gates compact header actions on public release access (%s)',
     async isPublicLink => {
       const user = userEvent.setup();
-      mockPreviewPanelOpen = false;
-      mockUseRegisterRightPanel.mockClear();
-      mockUseReleaseEntityQuery.mockReturnValue({
-        data: {
-          id: 'release-1',
-          title: 'Lost In The Light',
-          releaseType: 'single',
-          status: 'released',
-          slug: 'lost-in-the-light',
-          isPublicLink,
-          smartLinkPath: '/r/lost-in-the-light',
-          profileId: 'profile-1',
-          totalTracks: 1,
-          providers: [],
-        },
-        isLoading: false,
-      });
-
-      render(
-        <ChatEntityPanelProvider>
-          <OpenReleaseTarget />
-          <ChatEntityRightPanelHost
-            enablePreviewPanel={false}
-            enableChatEntityPanels
-            profileId='profile-1'
-          />
-        </ChatEntityPanelProvider>
-      );
-
-      const registeredPanel = mockUseRegisterRightPanel.mock.calls.at(-1)?.[0];
-      expect(registeredPanel).not.toBeNull();
-      render(registeredPanel as React.ReactElement);
-
+      renderReleasePanel(isPublicLink);
       await user.click(screen.getByRole('button', { name: 'More actions' }));
 
       const menu = await screen.findByRole('menu');
