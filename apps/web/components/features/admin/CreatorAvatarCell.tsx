@@ -57,6 +57,7 @@ export function CreatorAvatarCell({
     <div className='flex items-center gap-2'>
       <div className='relative'>
         <AvatarUploadable
+          seed={profileId}
           src={previewUrl}
           alt={`Avatar for @${username}`}
           name={username}

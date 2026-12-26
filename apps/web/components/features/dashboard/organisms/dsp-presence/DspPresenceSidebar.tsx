@@ -72,13 +72,14 @@ function SidebarEntityHeader({
   readonly onClose: () => void;
 }) {
   const label = PROVIDER_LABELS[item.providerId];
-
+  const { selectedProfile } = useDashboardData();
   return (
     <EntityHeader
       layout='grid'
       className='pb-2 pt-3'
       thumbnail={
         <EntityHeaderThumbnail
+          seed={selectedProfile?.id}
           variant='person'
           name={item.externalArtistName ?? label}
           src={item.externalArtistImageUrl}

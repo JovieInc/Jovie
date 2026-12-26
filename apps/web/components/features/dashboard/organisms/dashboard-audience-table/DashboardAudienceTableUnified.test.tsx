@@ -407,7 +407,7 @@ describe('DashboardAudienceTableUnified', () => {
     expect(person).toHaveTextContent('Maya Okaformaya@example.com');
     expect(
       person?.querySelector('[data-slot="app-avatar-frame"]')
-    ).toHaveAttribute('data-size', 'sm');
+    ).toHaveAttribute('data-size', 'sidebar');
     // x selects the focused row and raises the bulk bar over the toolbar.
     const bulkBar = () =>
       document.querySelector('[data-state][aria-hidden]') as HTMLElement;

@@ -79,9 +79,10 @@ function AddCreatorSearch({
           {creators.slice(0, 6).map(creator => (
             <li
               key={creator.id}
-              className='flex min-h-10 items-center gap-3 px-4 py-1'
+              className='group/muted flex min-h-10 items-center gap-3 px-4 py-1'
             >
               <Avatar
+                seed={creator.id}
                 src={creator.avatarUrl}
                 alt=''
                 name={creatorDisplayName(creator)}

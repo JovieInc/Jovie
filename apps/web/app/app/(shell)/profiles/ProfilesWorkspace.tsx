@@ -431,6 +431,7 @@ function ConnectionRail({
                     variant={
                       identityPhoto?.kind === 'generic' ? 'artwork' : 'person'
                     }
+                    seed={data.profileId}
                     src={identityPhoto?.url}
                     name={entityName}
                     alt={
@@ -1521,6 +1522,7 @@ function ProfilesWorkspaceContent({
                 />
               ) : (
                 <PresenceIdentityPhoto
+                  seed={profileId}
                   subject={row}
                   artistName={artistName ?? row.label}
                   size='sm'
@@ -1684,6 +1686,7 @@ function ProfilesWorkspaceContent({
     ],
     [
       artistName,
+      profileId,
       ownRowId,
       providerAvailable,
       editJovieProfile,

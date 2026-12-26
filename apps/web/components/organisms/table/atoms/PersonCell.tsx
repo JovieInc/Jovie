@@ -7,7 +7,10 @@ import { Avatar } from '@/components/molecules/Avatar';
 import { cn } from '../table.styles';
 
 export interface PersonCellProps {
-  /** Name shown in the row; also seeds the fallback initials. */
+  readonly seed?: string | null;
+  readonly avatarName?: string | null;
+  readonly avatarSize?: 'sm' | 'sidebar';
+  /** Name shown in the row and the default source of initials. */
   readonly name: string;
   readonly nameHref?: string;
   /** One quiet fact after the name (handle, email, company, role). */
@@ -29,6 +32,9 @@ export interface PersonCellProps {
  */
 export const PersonCell = React.memo(function PersonCell({
   name,
+  seed,
+  avatarName = name,
+  avatarSize = 'sm',
   nameHref,
   secondary,
   avatarUrl,
@@ -43,10 +49,11 @@ export const PersonCell = React.memo(function PersonCell({
       data-table-person-cell=''
     >
       <Avatar
+        seed={seed}
         src={avatarUrl}
         alt=''
-        name={anonymous ? undefined : name}
-        size='sm'
+        name={anonymous ? undefined : (avatarName ?? undefined)}
+        size={avatarSize}
         verified={verified}
       />
       {/* Clamp, never nowrap (cells inherit nowrap): auto-layout tables size

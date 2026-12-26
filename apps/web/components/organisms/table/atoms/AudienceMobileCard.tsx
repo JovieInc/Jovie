@@ -1,19 +1,15 @@
 'use client';
 
-import { AVATAR_PERSON_RADIUS_CLASSNAME, Button, PlainButton } from '@jovie/ui';
+import { Button, PlainButton } from '@jovie/ui';
 import { Copy } from 'lucide-react';
 import React, { useCallback } from 'react';
 import { TruncatedText } from '@/components/atoms/TruncatedText';
 import { AudienceLastCell } from '@/components/features/dashboard/organisms/dashboard-audience-table/cells/AudienceLastCell';
 import {
-  getMonogramInitials,
-  getMonogramTone,
-} from '@/components/features/dashboard/organisms/dashboard-audience-table/cells/initials';
-import {
   canMessageAudienceMember,
   getAudienceDisplayName,
-  isAudienceMemberAnonymous,
 } from '@/components/features/dashboard/organisms/dashboard-audience-table/row-contract';
+import { Avatar } from '@/components/molecules/Avatar';
 import { describeAudienceLastAction } from '@/lib/audience/overview';
 import { cn } from '@/lib/utils';
 
@@ -43,10 +39,7 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
   onTap,
   onAction,
 }: AudienceMobileCardProps) {
-  const isAnonymous = isAudienceMemberAnonymous(member);
   const displayName = getAudienceDisplayName(member);
-  const monogram = isAnonymous ? '◯' : getMonogramInitials(displayName);
-  const tone = getMonogramTone(displayName);
   const canCopyContact = Boolean(onAction) && canMessageAudienceMember(member);
 
   const handleCardClick = useCallback(() => onTap(member), [member, onTap]);
@@ -63,7 +56,7 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
   return (
     <div
       className={cn(
-        'relative flex h-(--audience-row) w-full items-center gap-3 px-5 transition-[background-color,color] duration-subtle',
+        'group/muted relative flex h-(--audience-row) w-full items-center gap-3 px-5 transition-[background-color,color] duration-subtle',
         isSelected ? 'audience-current' : 'active:bg-surface-0'
       )}
     >
@@ -76,16 +69,13 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
         className='absolute inset-0 outline-none focus-visible:bg-surface-0 focus-visible:ring-1 focus-visible:ring-(--app-shell-border)'
       />
 
-      <div
-        className={cn(
-          'pointer-events-none relative z-0 flex audience-phone-face size-(--audience-tile) shrink-0 items-center justify-center text-xs font-semibold tabular-nums self-center',
-          AVATAR_PERSON_RADIUS_CLASSNAME,
-          tone
-        )}
-        aria-hidden='true'
-      >
-        <span>{monogram}</span>
-      </div>
+      <Avatar
+        className='pointer-events-none'
+        seed={member.id}
+        alt=''
+        name={member.displayName ?? undefined}
+        size='lg'
+      />
 
       <div className='pointer-events-none relative z-0 flex-1 min-w-0 flex flex-col justify-center gap-1'>
         <div className='flex items-center justify-between gap-2 min-w-0'>

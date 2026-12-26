@@ -2,6 +2,8 @@
 
 import { cn } from '@jovie/ui/lib/utils';
 import * as React from 'react';
+import { avatarBase, avatarPixels, hasAvatarName } from '../lib/light-avatar';
+import { AVATAR_ROW_CLASS } from '../lib/muted-until-hover';
 
 import {
   AVATAR_OUTLINE_CLASSNAME,
@@ -32,6 +34,8 @@ export type AvatarStatus = 'online' | 'away' | 'offline';
 type AvatarImageStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
 interface AvatarContextValue {
+  seed?: string;
+  name?: string;
   readonly size: AvatarSize;
   readonly shape: AvatarShape;
   readonly imageStatus: AvatarImageStatus;
@@ -47,6 +51,8 @@ const AvatarContext = React.createContext<AvatarContextValue | null>(null);
 // ---------------------------------------------------------------------------
 
 export interface AvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
+  readonly seed?: string;
+  readonly name?: string;
   readonly size?: AvatarSize;
   readonly ring?: boolean;
   /** Person/user avatars are circular; release artwork is rounded-square. */
@@ -57,6 +63,8 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
 const Avatar = React.forwardRef<HTMLSpanElement, AvatarProps>(
   (
     {
+      seed,
+      name,
       size = 'md',
       ring = false,
       shape = 'person',
@@ -76,12 +84,14 @@ const Avatar = React.forwardRef<HTMLSpanElement, AvatarProps>(
       () => ({
         size,
         shape,
+        seed,
+        name,
         imageStatus,
         setImageStatus,
         hasFallback,
         setHasFallback,
       }),
-      [size, shape, imageStatus, hasFallback]
+      [seed, name, size, shape, imageStatus, hasFallback]
     );
     return (
       <span
@@ -101,7 +111,10 @@ const Avatar = React.forwardRef<HTMLSpanElement, AvatarProps>(
         {...props}
       >
         <AvatarContext.Provider value={contextValue}>
-          {children}
+          {children ??
+            (isPerson && seed ? (
+              <PersonFallback seed={seed} name={name} size={px} />
+            ) : null)}
         </AvatarContext.Provider>
       </span>
     );
@@ -231,7 +244,17 @@ const AvatarFallback = React.forwardRef<HTMLSpanElement, AvatarFallbackProps>(
           getAvatarShapeClassName(resolvedShape, getAvatarSizePx(resolvedSize))
         )}
         {...props}
-      />
+      >
+        {resolvedShape === 'person' && context?.seed ? (
+          <PersonFallback
+            seed={context.seed}
+            name={context.name}
+            size={getAvatarSizePx(resolvedSize)}
+          />
+        ) : (
+          props.children
+        )}
+      </span>
     );
   }
 );
@@ -306,7 +329,53 @@ function getInitials(name: string): string {
   ).toUpperCase();
 }
 
+export function PersonFallback({
+  seed,
+  name,
+  size,
+}: Readonly<{ seed?: string | null; name?: string | null; size: number }>) {
+  const initials =
+    size >= 24 && hasAvatarName(name) ? getInitials(name ?? '') : '';
+  const dimension = size <= 40 ? 64 : size;
+  const showInitials = Boolean(initials);
+  const paint = React.useCallback(
+    (node: HTMLCanvasElement | null) => {
+      if (!node || !seed || typeof ImageData === 'undefined') return;
+      const context = node.getContext('2d');
+      if (context)
+        context.putImageData(
+          new ImageData(avatarPixels(seed, dimension, showInitials), dimension),
+          0,
+          0
+        );
+    },
+    [seed, dimension, showInitials]
+  );
+  return (
+    <span
+      aria-hidden='true'
+      className={cn(
+        'relative flex h-full w-full items-center justify-center overflow-hidden rounded-full font-semibold select-none',
+        seed ? 'text-on-media' : 'bg-surface-2 text-secondary-token'
+      )}
+    >
+      {seed && (
+        <canvas
+          ref={paint}
+          width={dimension}
+          height={dimension}
+          className={cn('absolute inset-0 h-full w-full', AVATAR_ROW_CLASS)}
+          style={{ backgroundColor: avatarBase(seed) }}
+        />
+      )}
+      {initials && <span className='relative select-none'>{initials}</span>}
+    </span>
+  );
+}
+
 export interface UserAvatarProps {
+  readonly agent?: boolean;
+  readonly seed?: string | null;
   /** Image URL — if omitted or fails, initials are shown. */
   readonly src?: string;
   /** Full name used for initials and alt text. */
@@ -319,6 +388,8 @@ export interface UserAvatarProps {
 }
 
 function UserAvatar({
+  agent = false,
+  seed,
   src,
   name = '',
   size = 'md',
@@ -327,7 +398,7 @@ function UserAvatar({
   className,
 }: UserAvatarProps) {
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
-  const initials = name ? getInitials(name) : '?';
+
   const altText = name || 'Avatar';
 
   return (
@@ -341,7 +412,15 @@ function UserAvatar({
         />
       ) : (
         <AvatarFallback role='img' aria-label={altText}>
-          {initials}
+          {agent ? (
+            getInitials(name)
+          ) : (
+            <PersonFallback
+              seed={seed}
+              name={name}
+              size={getAvatarSizePx(size)}
+            />
+          )}
         </AvatarFallback>
       )}
       {status && <AvatarStatusDot status={status} />}

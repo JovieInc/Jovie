@@ -258,6 +258,9 @@ function TaskAssigneeInline({
   withChevron?: boolean;
   compact?: boolean;
 }>) {
+  const { selectedProfile } = useDashboardData();
+  const assigneeSeed =
+    assigneeKind === 'jovie' ? undefined : selectedProfile?.id;
   const meta = getTaskAssigneeVisual(assigneeKind, artistName);
   const accent = getAccentCssVars(meta.accent);
 
@@ -273,7 +276,12 @@ function TaskAssigneeInline({
           boxShadow: `0 0 0 1px color-mix(in oklab, ${accent.solid} 18%, transparent)`,
         }}
       >
-        <UserAvatar name={meta.avatarName} size='xs' />
+        <UserAvatar
+          agent={assigneeKind === 'jovie'}
+          seed={assigneeSeed}
+          name={meta.avatarName}
+          size='xs'
+        />
       </span>
       {compact ? (
         <span className='sr-only'>{meta.label}</span>
@@ -329,9 +337,19 @@ function TaskAssigneeLeadingVisual({
   assigneeKind: TaskAssigneeKind;
   artistName?: string | null;
 }>) {
+  const { selectedProfile } = useDashboardData();
+  const assigneeSeed =
+    assigneeKind === 'jovie' ? undefined : selectedProfile?.id;
   const meta = getTaskAssigneeVisual(assigneeKind, artistName);
 
-  return <UserAvatar name={meta.avatarName} size='xs' />;
+  return (
+    <UserAvatar
+      agent={assigneeKind === 'jovie'}
+      seed={assigneeSeed}
+      name={meta.avatarName}
+      size='xs'
+    />
+  );
 }
 
 const TaskMetaTrigger = forwardRef<

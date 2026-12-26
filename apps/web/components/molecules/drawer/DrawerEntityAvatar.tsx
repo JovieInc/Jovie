@@ -1,6 +1,7 @@
 import { EntityHeaderThumbnail } from './EntityHeader';
 
 export interface DrawerEntityAvatarProps {
+  readonly seed?: string | null;
   readonly name: string;
   readonly src?: string | null;
   readonly verified?: boolean;
@@ -9,6 +10,7 @@ export interface DrawerEntityAvatarProps {
 
 /** Compatibility adapter: compact person rails share the canonical identity owner. */
 export function DrawerEntityAvatar({
+  seed,
   name,
   src,
   verified,
@@ -17,6 +19,7 @@ export function DrawerEntityAvatar({
   return (
     <EntityHeaderThumbnail
       variant='person'
+      seed={seed}
       name={name}
       src={src}
       verified={verified}

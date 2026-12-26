@@ -203,10 +203,11 @@ export function SettingsProfileSection({
           </span>
           <div className='flex justify-start sm:pt-0.5'>
             <AvatarUploadable
+              seed={artist.id}
               key={artist.id}
               src={artist.image_url}
               alt={artist.name || 'Profile photo'}
-              name={artist.name || artist.handle}
+              name={artist.name || undefined}
               size='sm'
               uploadable
               showHoverOverlay

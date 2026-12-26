@@ -195,7 +195,8 @@ describe('Avatar Component', () => {
           />
         );
 
-        expect(screen.getByText(expected)).toBeInTheDocument();
+        if (name) expect(screen.getByText(expected)).toBeInTheDocument();
+        else expect(screen.queryByText('?')).not.toBeInTheDocument();
         unmount();
       });
     });
@@ -287,7 +288,7 @@ describe('Avatar Component', () => {
 
       const avatar = container.querySelector('[data-slot="app-avatar"]');
       expect(avatar).toHaveStyle({ width: '16px', height: '16px' });
-      expect(screen.getByText('TW')).toBeInTheDocument();
+      expect(screen.queryByText('TW')).not.toBeInTheDocument();
     });
 
     it('accepts custom style props', () => {

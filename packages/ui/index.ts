@@ -57,6 +57,7 @@ export {
   getAvatarShapeClassName,
   getAvatarSizePx,
   getInitials,
+  PersonFallback,
   UserAvatar,
 } from './atoms/avatar';
 // Badge

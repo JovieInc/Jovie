@@ -108,6 +108,21 @@ function TaskPriorityInline({
   );
 }
 
+export function TaskAvatar({
+  task,
+  name,
+}: Readonly<{ task: TaskView; name: string }>) {
+  const agent = task.assigneeKind === 'jovie';
+  return (
+    <UserAvatar
+      agent={agent}
+      seed={agent ? undefined : (task.assigneeUserId ?? task.creatorProfileId)}
+      name={name}
+      size='xs'
+    />
+  );
+}
+
 function TaskAssigneeInline({
   task,
   artistName,
@@ -130,7 +145,7 @@ function TaskAssigneeInline({
           boxShadow: `0 0 0 1px color-mix(in oklab, ${accent.solid} 18%, transparent)`,
         }}
       >
-        <UserAvatar name={meta.avatarName} size='xs' />
+        <TaskAvatar task={task} name={meta.avatarName} />
       </span>
       <span className='truncate'>{meta.label}</span>
     </span>

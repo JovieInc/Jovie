@@ -789,6 +789,7 @@ export function ProfileCompactSurface({
             ) : null}
             {publicPhone ? (
               <CompactArtistIdentity
+                seed={artist.id}
                 name={artist.name}
                 imageUrl={resolvedHeroImageUrl}
               />
@@ -875,6 +876,7 @@ export function ProfileCompactSurface({
             tabIndex={isHomeMode ? undefined : 0}
           >
             <ProfileIdentityHeader
+              seed={artist.id}
               publicPhone={publicPhone}
               name={artist.name}
               handle={artist.handle}

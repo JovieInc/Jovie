@@ -250,6 +250,7 @@ export const ContactDetailSidebar = memo(function ContactDetailSidebar({
             metaOverflow='scroll'
             thumbnail={
               <DrawerEntityAvatar
+                seed={contact?.id}
                 name={contactDisplayName}
                 testId='contact-entity-avatar-frame'
               />

@@ -6,6 +6,7 @@ export const ACCOUNT_MENU_HEADER_ROW_CLASS =
   'h-auto min-w-0 gap-2 px-(--space-2-5) py-1.5';
 
 export interface AccountMenuHeaderProps {
+  readonly seed?: string;
   readonly displayName: string;
   readonly userInitials: string;
   readonly userImageUrl: string | undefined;
@@ -22,6 +23,7 @@ export interface AccountMenuHeaderProps {
  * header never reserves an empty row.
  */
 export function AccountMenuHeader({
+  seed,
   displayName,
   userInitials,
   userImageUrl,
@@ -35,6 +37,7 @@ export function AccountMenuHeader({
     <>
       <span className={INSET_PANEL_ICON_COLUMN}>
         <Avatar
+          seed={seed}
           src={userImageUrl}
           alt={displayName || 'User avatar'}
           name={displayName || userInitials}

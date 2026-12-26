@@ -30,11 +30,13 @@ export const PROFILE_SUMMARY_CLASSNAME =
  * one inset, then stats and property sections from data the rail already has.
  */
 export function ProfileBentoView({
+  seed,
   previewData,
   profileUrl,
   onManageConnections,
   onEditProfile: _onEditProfile,
 }: Readonly<{
+  seed?: string;
   previewData: PreviewPanelData;
   profileUrl: string;
   onManageConnections?: (destination: string) => void;
@@ -55,6 +57,7 @@ export function ProfileBentoView({
         <EntityHeader
           thumbnail={
             <EntityHeaderThumbnail
+              seed={seed}
               variant='person'
               src={previewData.avatarUrl}
               name={title}
@@ -115,12 +118,14 @@ export function ProfileBentoView({
 }
 
 export function ProfileSidebarHeaderCard({
+  seed,
   previewData,
   profileUrl,
   onClose,
   onDone,
   overflowActions,
 }: Readonly<{
+  seed?: string;
   previewData: PreviewPanelData;
   profileUrl: string;
   onClose: () => void;
@@ -174,6 +179,7 @@ export function ProfileSidebarHeaderCard({
           metaOverflow='scroll'
           thumbnail={
             <EntityHeaderThumbnail
+              seed={seed}
               variant='person'
               src={previewData.avatarUrl}
               name={primaryLabel}

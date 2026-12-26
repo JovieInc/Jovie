@@ -1,7 +1,7 @@
 'use client';
 
 // @coverage-via apps/web/components/molecules/drawer/EntityHeader.test.tsx
-import { getAvatarArtworkRadiusClassName, getInitials } from '@jovie/ui';
+import { getAvatarArtworkRadiusClassName, PersonFallback } from '@jovie/ui';
 import { Calendar } from 'lucide-react';
 import type { ComponentType, ReactNode } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
@@ -28,9 +28,7 @@ import { DrawerMediaThumb } from './DrawerMediaThumb';
  * actions slot. Detail rows below this header are the compressed tail —
  * they must never repeat a fact this header already states.
  *
- * JOV-6842: single owner of rail header anatomy. EntityHeaderCard,
- * DrawerHeader, AudienceMemberHeader, and ContactDetailHeader call sites are
- * folded onto it; the retired files are removed by the follow-up deletion PR.
+ * JOV-6842: single owner of rail header anatomy.
  * `layout='chrome'` = utility title bar; variants fail CI (JOV-6777).
  */
 
@@ -43,6 +41,7 @@ export type EntityHeaderThumbnailVariant =
   | 'connection';
 
 export interface EntityHeaderThumbnailProps {
+  readonly seed?: string | null;
   /** Semantic identity: circular people, complete square artwork, calendar events. */
   readonly variant: EntityHeaderThumbnailVariant;
   readonly src?: string | null;
@@ -78,6 +77,7 @@ function eventDateStamp(value?: string | null) {
 
 /** One identity/media treatment, independent of the surrounding card anatomy. */
 export function EntityHeaderThumbnail({
+  seed,
   variant,
   src,
   alt,
@@ -121,8 +121,8 @@ export function EntityHeaderThumbnail({
           imageClassName='rounded-full'
           priority={priority}
           fallback={
-            <span className='text-sm font-semibold tracking-tight text-secondary-token'>
-              {getInitials(name ?? '')}
+            <span className='h-full w-full text-sm font-semibold tracking-tight text-secondary-token'>
+              <PersonFallback seed={seed} name={name} size={size} />
             </span>
           }
         />

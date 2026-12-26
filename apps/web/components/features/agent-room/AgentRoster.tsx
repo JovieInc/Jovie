@@ -49,6 +49,7 @@ function AgentRosterRow({ agent }: Readonly<{ agent: AgentRoomAgentView }>) {
       data-presence={agent.presence}
     >
       <UserAvatar
+        agent
         name={agent.name}
         size='sm'
         status={AGENT_PRESENCE_DOT[agent.presence]}

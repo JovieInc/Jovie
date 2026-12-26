@@ -43,7 +43,7 @@ function EventRow({
       data-testid='agent-room-event'
       data-kind={event.kind}
     >
-      <UserAvatar name={event.agentName} size='sm' />
+      <UserAvatar agent name={event.agentName} size='sm' />
       <div className='min-w-0 flex-1'>
         <div className='flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-2xs'>
           <span className='text-app font-semibold text-primary-token'>

@@ -11,7 +11,6 @@ import {
   isAudienceMemberAnonymous,
 } from '../row-contract';
 
-import { getMonogramTone } from './initials';
 export interface AudienceFanCellProps {
   readonly member: AudienceMember;
 }
@@ -29,7 +28,9 @@ export const AudienceFanCell = memo(function AudienceFanCell({
   return (
     <IdentityCell
       name={displayName}
-      className={getMonogramTone(displayName)}
+      seed={member.id}
+      avatarSize='sidebar'
+      avatarName={member.displayName ?? null}
       secondary={
         member.emailPending
           ? 'Email pending'

@@ -117,6 +117,7 @@ export function TriageDeck({
         {Math.min(decided.size + 1, total)} of {total}
       </p>
       <Avatar
+        seed={current.creatorId}
         src={creator?.avatarUrl ?? null}
         alt=''
         name={name}

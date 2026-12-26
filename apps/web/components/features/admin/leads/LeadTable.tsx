@@ -47,7 +47,6 @@ const STATUS_OPTIONS = [
   { value: 'rejected', label: 'Rejected' },
 ] as const;
 
-// Client-side filter searches across handle, display name, and email
 const leadFilterFn = createMultiFieldFilterFn<AdminLead>([
   r => r.linktreeHandle,
   r => r.displayName,
@@ -142,6 +141,7 @@ function renderNameHandleCell({ row }: { row: { original: AdminLead } }) {
   const lead = row.original;
   return (
     <PersonCell
+      seed={lead.id}
       name={lead.displayName || lead.linktreeHandle}
       secondary={
         <a

@@ -21,9 +21,10 @@ import type { LegacySocialLink } from '@/types/db';
 
 // Reserve the left side throughout the scroll so the actions never move.
 export function CompactArtistIdentity({
+  seed,
   name,
   imageUrl,
-}: Pick<ProfileIdentityHeaderProps, 'name' | 'imageUrl'>) {
+}: Pick<ProfileIdentityHeaderProps, 'name' | 'imageUrl' | 'seed'>) {
   const identity = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = identity.current;
@@ -71,6 +72,7 @@ export function CompactArtistIdentity({
       data-testid='profile-compact-artist'
     >
       <EntityHeaderThumbnail
+        seed={seed}
         variant='person'
         name={name}
         alt=''
@@ -96,6 +98,7 @@ export function CompactArtistIdentity({
  * fans keep Listen as the primary pill when there is somewhere to listen.
  */
 export interface ProfileIdentityHeaderProps {
+  readonly seed?: string;
   readonly name: string;
   readonly handle: string;
   readonly imageUrl: string | null;
@@ -139,6 +142,7 @@ const SOCIAL_ICON_CLASS_NAME =
   'inline-flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-tertiary-token transition-colors duration-subtle hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 
 export function ProfileIdentityHeader({
+  seed,
   name,
   handle,
   imageUrl,
@@ -179,6 +183,7 @@ export function ProfileIdentityHeader({
         default='none'
       >
         <EntityHeaderThumbnail
+          seed={seed}
           variant='person'
           name={name}
           alt=''
@@ -195,6 +200,7 @@ export function ProfileIdentityHeader({
       {publicPhone && imageUrl ? (
         <div className='profile-phone-backdrop' aria-hidden='true'>
           <EntityHeaderThumbnail
+            seed={seed}
             variant='person'
             src={imageUrl}
             alt=''

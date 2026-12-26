@@ -185,7 +185,11 @@ function createColumns(): ColumnDef<AdminAssetRow, unknown>[] {
         }
         return (
           <div className='flex items-center gap-2'>
-            <Avatar size='md'>
+            <Avatar
+              seed={asset.ownerUserId ?? undefined}
+              name={asset.ownerDisplayName ?? undefined}
+              size='md'
+            >
               {asset.ownerAvatarUrl ? (
                 <AvatarImage src={asset.ownerAvatarUrl} alt='' />
               ) : null}

@@ -1,8 +1,6 @@
 'use client';
 
-// EntityPopover — hover-revealed entity preview anchored to a dropdown row
-// (or any other DOM element). Used by ShellDropdown.EntityItem; also exported
-// so the release drawer + chat @-mentions can reuse the same vocabulary.
+// Entity preview anchored to a dropdown row, drawer or chat mention.
 //
 // Positioning is computed manually from the anchor's bounding rect — keeps
 // the surface tightly anchored to the row without dragging in @floating-ui's
@@ -398,6 +396,7 @@ function CardArtwork({
     entity.kind === 'teammate';
   return (
     <EntityHeaderThumbnail
+      seed={entity.id}
       variant={
         person ? 'person' : entity.kind === 'event' ? 'event' : 'artwork'
       }

@@ -36,6 +36,7 @@ export function renderNameCell({
 
   return (
     <PersonCell
+      seed={user.id}
       name={displayName}
       secondary={name ? user.email : null}
       className='group'

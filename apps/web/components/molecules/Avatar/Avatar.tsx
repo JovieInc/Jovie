@@ -9,6 +9,7 @@ import {
   getAvatarShapeClassName,
   getAvatarSizePx,
   getInitials,
+  PersonFallback,
 } from '@jovie/ui';
 import Image from 'next/image';
 import React, { forwardRef, useMemo, useState } from 'react';
@@ -17,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { shouldBypassImageOptimization } from '@/lib/utils/dsp-images';
 
 export interface AvatarProps {
+  readonly seed?: string | null;
   /** Avatar image source URL */
   readonly src?: string | null;
   /** Alt text for the image */
@@ -51,16 +53,12 @@ const BLUR_DATA_URLS = {
   96: 'data:image/webp;base64,UklGRoQCAABXRUJQVlA4WAoAAAAgAAAAPwAAPwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAaSQBuAGMALgAgADIAMAAxADZWUDhUAAAALwAAAP8QEI0AAAAgHyAQg4CARGQ=',
 } as const;
 
-function generateInitials(name?: string): string {
-  if (!name) return '?';
-  return getInitials(name);
-}
-
 const AvatarImage = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
   {
     src,
     alt,
     name,
+    seed,
     size = 'md',
     shape = 'person',
     verified = false,
@@ -85,7 +83,7 @@ const AvatarImage = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
     // Fallback to the largest available blur placeholder
     return BLUR_DATA_URLS[96] || BLUR_DATA_URLS[48];
   }, [width]);
-  const initials = generateInitials(name);
+
   const unoptimized = src ? shouldBypassImageOptimization(src) : false;
   const placeholderProps = shouldUseBlurPlaceholder
     ? ({ placeholder: 'blur', blurDataURL } as const)
@@ -122,9 +120,11 @@ const AvatarImage = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
           aria-hidden={alt ? undefined : true}
         >
           <BaseAvatarFallback size={size} shape={shape}>
-            <span aria-hidden='true' className='select-none'>
-              {initials}
-            </span>
+            {shape === 'person' ? (
+              <PersonFallback seed={seed} name={name} size={width} />
+            ) : (
+              getInitials(name ?? '')
+            )}
           </BaseAvatarFallback>
         </BaseAvatar>
         {verified && shape === 'person' && (

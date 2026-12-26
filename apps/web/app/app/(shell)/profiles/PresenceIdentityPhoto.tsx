@@ -20,6 +20,7 @@ import { shouldUseSocialIconRowMark } from '@/lib/social-icons/row-mark';
 import { cn } from '@/lib/utils';
 
 interface PresenceIdentityPhotoProps {
+  readonly seed?: string | null;
   readonly subject: PresenceIdentitySubject;
   readonly artistName: string;
   readonly size?: 'sm' | 'lg' | 'xl';
@@ -117,6 +118,7 @@ function CompactPlatformGlyph({
 }
 
 export function PresenceIdentityPhoto({
+  seed,
   subject,
   artistName,
   size = 'lg',
@@ -160,6 +162,7 @@ export function PresenceIdentityPhoto({
         </span>
       ) : (
         <Avatar
+          seed={seed}
           key={`${photo.url ?? 'missing'}:${photo.observedAt ?? ''}`}
           src={size !== 'sm' || photo.kind === 'profile' ? photo.url : null}
           alt='' // The source-aware outer frame owns the accessible identity.

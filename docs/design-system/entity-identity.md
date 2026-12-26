@@ -86,3 +86,18 @@ cover cross-object/digest rejection, retained comments/proof, preview failures,
 duplicate submission and reconnect. These are local component contracts, not
 shipping-build, browser-layout or native certification. The existing AM-019
 assurance row indexes the detectors; rendered and native evidence is still owed.
+
+## People without photos
+
+Pass the stable person or profile ID as `seed`. Audience uses `member.id` on
+desktop, phone and in the inspector. Never derive it from a label, address,
+phone number or handle. Missing IDs keep the neutral surface. A missing or
+failed portrait uses `PersonFallback` and the shared `packages/ui/lib/light-avatar.ts`
+recipe. Only a real name at 24 px or larger gets initials. Visitor and
+subscriber labels leave the pattern unobstructed.
+
+Use `group/muted` on the row. The canvas alone rests at 70% opacity and
+saturation in dark mode, 92% opacity and 60% saturation in light mode. Hover,
+focus, selection and opening restore full color in 150 ms, immediately with
+reduced motion. Headers and inspectors stay full color. The 64 px raster is
+reused through 40 px. Larger portraits render at their displayed size.

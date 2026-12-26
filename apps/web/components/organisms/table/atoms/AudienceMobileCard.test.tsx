@@ -20,11 +20,10 @@ describe('AudienceMobileCard', () => {
       />
     );
     expect(screen.getByText('1 visit')).toBeInTheDocument();
-    const avatar = screen.getByText('JR', { exact: true }).parentElement;
-    expect(avatar).toHaveClass(
-      AVATAR_PERSON_RADIUS_CLASSNAME,
-      'audience-phone-face'
-    );
+    const avatar = container.querySelector('[data-slot="app-avatar"]');
+    expect(avatar).toHaveClass(AVATAR_PERSON_RADIUS_CLASSNAME);
+    expect(avatar?.querySelector('canvas')).toBeInTheDocument();
+    expect(avatar?.textContent).toBe('JR');
     expect(avatar).toHaveAttribute('aria-hidden', 'true');
 
     await user.click(
@@ -94,11 +93,10 @@ describe('AudienceMobileCard', () => {
     expect(
       screen.queryByRole('button', { name: /copy contact/i })
     ).not.toBeInTheDocument();
-    const avatar = screen.getByText('◯', { exact: true }).parentElement;
-    expect(avatar).toHaveClass(
-      AVATAR_PERSON_RADIUS_CLASSNAME,
-      'audience-phone-face'
-    );
+    const avatar = container.querySelector('[data-slot="app-avatar"]');
+    expect(avatar).toHaveClass(AVATAR_PERSON_RADIUS_CLASSNAME);
+    expect(avatar?.querySelector('canvas')).toBeInTheDocument();
+    expect(avatar?.textContent).toBe('');
     expect(avatar).toHaveAttribute('aria-hidden', 'true');
 
     await user.click(screen.getByRole('button', { name: /view details/i }));

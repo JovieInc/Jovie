@@ -111,24 +111,11 @@ export function computeMemberAvatarSrc(
   member: { type: string; email?: string | null } | null
 ): string | null {
   if (!member || member.type === 'anonymous') {
-    return '/avatars/default-user.png';
+    return null;
   }
   const normalizedEmail = member.email?.trim();
   if (normalizedEmail) {
     return getGravatarUrl(normalizedEmail);
   }
   return null;
-}
-
-/**
- * Compute avatar name for audience member
- */
-export function computeMemberAvatarName(
-  member: { type: string; id?: string } | null,
-  title: string
-): string {
-  if (!member || member.type === 'anonymous') {
-    return 'Anonymous user';
-  }
-  return title || member.id || 'Audience member';
 }

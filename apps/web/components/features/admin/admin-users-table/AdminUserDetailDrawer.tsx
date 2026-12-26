@@ -106,6 +106,7 @@ export function AdminUserDetailDrawer({
               layout='grid'
               thumbnail={
                 <UserAvatar
+                  seed={user.id}
                   name={user.name ?? user.email ?? 'User'}
                   size='lg'
                 />

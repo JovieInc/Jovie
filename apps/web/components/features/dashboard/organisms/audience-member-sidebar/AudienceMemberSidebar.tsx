@@ -20,7 +20,7 @@ import { AudienceMemberActivityFeed } from './AudienceMemberActivityFeed';
 import { AudienceMemberDetails } from './AudienceMemberDetails';
 import { AudienceMemberReferrers } from './AudienceMemberReferrers';
 import type { AudienceMemberSidebarProps } from './types';
-import { computeMemberAvatarName, computeMemberAvatarSrc } from './utils';
+import { computeMemberAvatarSrc } from './utils';
 
 type AudienceTab = 'details' | 'activity' | 'sources';
 
@@ -93,8 +93,9 @@ export function AudienceMemberSidebar({
             titleClassName='text-base leading-5 tracking-tighter'
             thumbnail={
               <DrawerEntityAvatar
+                seed={member?.id}
                 src={computeMemberAvatarSrc(member)}
-                name={computeMemberAvatarName(member, primaryLabel)}
+                name={member?.displayName ?? ''}
                 testId='audience-entity-avatar-frame'
               />
             }

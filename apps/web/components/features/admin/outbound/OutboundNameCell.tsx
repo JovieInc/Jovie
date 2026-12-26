@@ -10,7 +10,13 @@ export function OutboundNameCell({ row }: Readonly<{ row: OutboundRow }>) {
   const nonArtist = row.flags.includes('possible_non_artist');
   return (
     <span className='flex min-w-0 items-center gap-2'>
-      <Avatar src={row.avatarUrl} alt='' name={row.name} size='md' />
+      <Avatar
+        seed={row.leadId}
+        src={row.avatarUrl}
+        alt=''
+        name={row.name}
+        size='md'
+      />
       <span className='max-w-44 truncate text-app font-medium text-primary-token'>
         {row.name}
       </span>

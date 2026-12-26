@@ -56,6 +56,7 @@ export interface BuildDropdownItemsParams {
     upgrade: boolean;
     signOut: boolean;
   };
+  seed?: string;
   userImageUrl: string | undefined;
   displayName: string;
   userInitials: string;
@@ -100,6 +101,7 @@ export function sanitizeInstallUrl(value: unknown): string | null {
 export function buildDropdownItems({
   billingStatus,
   loading,
+  seed,
   userImageUrl,
   displayName,
   userInitials,
@@ -144,6 +146,7 @@ export function buildDropdownItems({
       className: ACCOUNT_MENU_HEADER_ROW_CLASS,
       content: (
         <AccountMenuHeader
+          seed={seed}
           displayName={displayName}
           userInitials={userInitials}
           userImageUrl={userImageUrl}

@@ -260,6 +260,7 @@ function OutboundRailContent({
             <EntityHeader
               thumbnail={
                 <EntityHeaderThumbnail
+                  seed={row.leadId}
                   variant='person'
                   src={row.avatarUrl}
                   name={row.name}

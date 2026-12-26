@@ -173,7 +173,7 @@ export const presets = {
   ),
   tableRow: cn(
     alignment.rowHeight,
-    'system-b-table-row-shell',
+    'group/muted system-b-table-row-shell',
     rowState.base,
     rowState.hover,
     rowState.focusWithin

@@ -19,7 +19,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { PlainButton, UserAvatar } from '@jovie/ui';
+import { PlainButton } from '@jovie/ui';
 import { Layers, Plus } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
 import { ReleaseDueBadge } from '@/components/molecules/ReleaseDueBadge';
@@ -37,7 +37,7 @@ import type {
 } from '@/lib/tasks/types';
 import { getAccentCssVars } from '@/lib/ui/accent-palette';
 import { cn } from '@/lib/utils';
-import { PriorityBars } from './TaskListRow';
+import { PriorityBars, TaskAvatar } from './TaskListRow';
 import { TaskRowActionMenu } from './TaskRowActionMenu';
 import {
   getTaskAssigneeVisual,
@@ -343,12 +343,10 @@ function SortableTaskBoardCard({
   return (
     <div
       ref={setNodeRef}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-      }}
+      data-selected={selected}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'group/task-board-card-shell relative',
+        'group/muted group/task-board-card-shell relative',
         isDragging && 'opacity-45'
       )}
     >
@@ -460,7 +458,7 @@ const TaskBoardCard = memo(function TaskBoardCard({
         </span>
         {showAssigneeChip ? (
           <span className='inline-flex min-w-0 items-center gap-1.5 rounded-full border border-subtle px-1.5 py-0.5 text-tertiary-token'>
-            <UserAvatar name={assignee.avatarName} size='xs' />
+            <TaskAvatar task={task} name={assignee.avatarName} />
             <span className='truncate'>{assignee.label}</span>
           </span>
         ) : null}

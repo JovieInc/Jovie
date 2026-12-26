@@ -33,7 +33,7 @@ describe('PersonCell', () => {
     expect(screen.getByText('Anonymous Fan')).toBeVisible();
     expect(
       container.querySelector('[data-slot="app-avatar"]')
-    ).toHaveTextContent('?');
+    ).toHaveTextContent(/^$/);
     expect(container).not.toHaveTextContent('AF');
   });
 
@@ -65,8 +65,8 @@ describe('PersonCell', () => {
     expect(
       container.querySelector('[data-slot="app-avatar-frame"]')
     ).toHaveAttribute('data-size', 'sm');
-    // Initials stand in when there is no photo, so every person row has a face.
-    expect(container).toHaveTextContent('AL');
+    // At 20px only the pattern fits.
+    expect(container).not.toHaveTextContent('AL');
     // One clamped line that can still shrink: nowrap (`truncate`) text sets the
     // auto-layout table's min-content width and pushes the table off-screen.
     expect(

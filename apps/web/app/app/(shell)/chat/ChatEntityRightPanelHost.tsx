@@ -111,30 +111,23 @@ function formatReleaseDate(value: string | undefined): string | null {
 function releaseTypeLabel(type: ReleaseViewModel['releaseType']): string {
   if (type === 'ep') return 'EP';
   if (type === 'music_video') return 'Music Video';
-  return type
-    .replaceAll('_', ' ')
+  return titleCase(type);
+}
+
+function titleCase(value: string) {
+  return value
+    .replaceAll(/[-_]/g, ' ')
     .replaceAll(/\b\w/g, letter => letter.toUpperCase());
 }
 
-function contextKindLabel(kind: ChatRailContextKind): string {
-  if (kind === 'tour-date') return 'Tour Date';
-  return kind
-    .replaceAll('-', ' ')
-    .replaceAll(/\b\w/g, letter => letter.toUpperCase());
-}
-
-function ChatRailContextIcon({
-  kind,
-}: Readonly<{ kind: ChatRailContextKind }>) {
+function ChatRailContextIcon(props: Readonly<{ kind: ChatRailContextKind }>) {
+  const { kind } = props;
   if (kind === 'profile') return <UserRound className='h-3.5 w-3.5' />;
   if (kind === 'release') return <Layers className='h-3.5 w-3.5' />;
-  if (kind === 'event' || kind === 'tour-date') {
-    return <Calendar className='h-3.5 w-3.5' />;
-  }
-  return <Music2 className='h-3.5 w-3.5' />;
+  const Icon = kind === 'event' || kind === 'tour-date' ? Calendar : Music2;
+  return <Icon className='h-3.5 w-3.5' />;
 }
 
-// Keep title and metadata on separate lines within the editorial card.
 function ChatContextCardCopy({
   title,
   meta,
@@ -229,6 +222,7 @@ function ChatProfileContextCard({
         <EntityHeaderThumbnail
           variant='person'
           name={title}
+          seed={profile?.id}
           src={profile?.avatarUrl}
           size={36}
           alt=''
@@ -304,7 +298,7 @@ function ChatEntityContextCard({
     Boolean(profileSpotifyArtistId) &&
     target.id === profileSpotifyArtistId;
 
-  const dismissLabel = `Dismiss ${contextKindLabel(target.kind)} context`;
+  const dismissLabel = `Dismiss ${titleCase(target.kind)} context`;
 
   const content = (
     <>
@@ -313,7 +307,7 @@ function ChatEntityContextCard({
       </div>
       <ChatContextCardCopy
         title={title}
-        meta={`${contextKindLabel(target.kind)} Context`}
+        meta={`${titleCase(target.kind)} Context`}
       />
     </>
   );
@@ -897,7 +891,12 @@ function ChatContactEntityPanelLoader({
       entityHeader={
         <EntityHeader
           thumbnail={
-            <EntityHeaderThumbnail variant='person' name={title} size={40} />
+            <EntityHeaderThumbnail
+              seed={target.id}
+              variant='person'
+              name={title}
+              size={40}
+            />
           }
           eyebrow='Contact'
           title={title}

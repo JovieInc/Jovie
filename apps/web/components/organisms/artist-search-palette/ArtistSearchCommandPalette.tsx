@@ -6,6 +6,7 @@ import {
   Dialog,
   DialogContent,
   HostDrawnInput,
+  PersonFallback,
 } from '@jovie/ui';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Command } from 'cmdk';
@@ -21,7 +22,6 @@ import {
   useArtistSearchQuery,
 } from '@/lib/queries';
 import { cn } from '@/lib/utils';
-import { getInitials } from '@/lib/utils/initials';
 
 type DspProvider = 'spotify' | 'apple_music';
 type ArtistResult = SpotifyArtistResult | AppleMusicArtistResult;
@@ -56,10 +56,12 @@ const SKELETON_META_WIDTHS = ['w-20', 'w-16', 'w-24'] as const;
 
 /** Module-scoped component: artist avatar with loading shimmer, error fallback, and placeholder */
 function ArtistResultImage({
+  seed,
   imageUrl,
   name,
   platform,
 }: {
+  readonly seed: string;
   readonly imageUrl?: string;
   readonly name: string;
   readonly platform: 'spotify' | 'applemusic';
@@ -76,9 +78,7 @@ function ArtistResultImage({
     return (
       <div className='w-10 h-10 rounded-full bg-surface-2 overflow-hidden shrink-0 flex items-center justify-center'>
         {hasError && imageUrl ? (
-          <span className='text-xs font-medium text-secondary-token select-none leading-none'>
-            {getInitials(name)}
-          </span>
+          <PersonFallback seed={seed} name={name} size={40} />
         ) : (
           <SocialIcon
             platform={platform}
@@ -367,11 +367,12 @@ function ArtistSearchDialogBody({
                 value={`${artist.name} ${artist.id}`}
                 onSelect={() => handleSelect(artist)}
                 className={cn(
-                  'mb-1 flex cursor-pointer items-center gap-3 rounded-xl border border-transparent px-4 py-2.5 transition-colors last:mb-0',
+                  'group/muted mb-1 flex cursor-pointer items-center gap-3 rounded-xl border border-transparent px-4 py-2.5 transition-colors last:mb-0',
                   'data-[selected=true]:border-(--app-shell-frame-seam) data-[selected=true]:bg-surface-1 hover:bg-surface-2/50'
                 )}
               >
                 <ArtistResultImage
+                  seed={artist.id}
                   imageUrl={artist.imageUrl}
                   name={artist.name}
                   platform={config.platform}

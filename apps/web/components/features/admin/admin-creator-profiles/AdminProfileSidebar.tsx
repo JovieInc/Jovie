@@ -202,6 +202,7 @@ export function AdminProfileSidebar({
             metaClassName='text-xs text-secondary-token'
             thumbnail={
               <EntityHeaderThumbnail
+                seed={profile.id}
                 variant='person'
                 src={profile.avatarUrl}
                 alt={`${profile.displayName ?? profile.username} avatar`}

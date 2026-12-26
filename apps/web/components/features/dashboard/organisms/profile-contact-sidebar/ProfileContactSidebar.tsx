@@ -259,8 +259,6 @@ function getConflictVersion(error: unknown): number | undefined {
     : undefined;
 }
 
-/** Convert preview-panel links into the LegacySocialLink shape the public surface expects. */
-
 /**
  * Read-only "show off your profile" view: the shared phone-preview bento with a
  * Live badge, a More dropdown (open / copy / UTM builder), live view/click stats
@@ -1252,6 +1250,7 @@ export function ProfileContactSidebar({
       >
         {emailSignatureModal}
         <ProfileBentoView
+          seed={selectedProfile?.id}
           previewData={previewData}
           profileUrl={profileUrl}
           onManageConnections={handleManageConnections}
@@ -1269,6 +1268,7 @@ export function ProfileContactSidebar({
       entityHeaderSurface='flat'
       entityHeader={
         <ProfileSidebarHeaderCard
+          seed={selectedProfile?.id}
           previewData={previewData}
           profileUrl={profileUrl}
           onClose={close}

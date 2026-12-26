@@ -1,10 +1,4 @@
 :root {
-  --audience-face-0: #3a4a5c;
-  --audience-face-1: #54405c;
-  --audience-face-2: #3b4f4a;
-  --audience-face-3: #5a4650;
-  --audience-face-4: #444a66;
-  --audience-face-5: #4e4a42;
   --audience-tile: 2.125rem;
   --audience-row: var(--phone-list-row-height);
   --audience-unit: 0.5625rem;
@@ -24,16 +18,6 @@
   max-width: 20rem !important;
   z-index: var(--z-index-sheet);
   height: auto;
-}
-.audience-workspace [data-slot="app-avatar-frame"],
-.audience-workspace [data-slot="app-avatar"] {
-  min-width: 1.75rem;
-  min-height: 1.75rem;
-}
-.audience-phone-face,
-.audience-workspace [data-slot="app-avatar"] > span {
-  background: var(--face);
-  color: var(--color-on-media);
 }
 [data-testid="audience-member-sidebar"][data-rail-presentation="push"] > div {
   max-width: 100% !important;

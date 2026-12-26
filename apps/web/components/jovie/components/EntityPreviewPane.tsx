@@ -239,6 +239,7 @@ function PreviewArtwork({ entity }: { readonly entity: EntityRef }) {
   const person = entity.kind === 'artist';
   return (
     <EntityHeaderThumbnail
+      seed={entity.id}
       variant={
         person ? 'person' : entity.kind === 'event' ? 'event' : 'artwork'
       }

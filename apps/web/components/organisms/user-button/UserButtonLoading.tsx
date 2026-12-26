@@ -111,6 +111,7 @@ export function UserButtonLoadingPlaceholder({
 }
 
 export interface UserButtonTriggerAvatarProps {
+  readonly seed?: string;
   /** The compact row centres the avatar on the nav icon column. */
   readonly calm: boolean;
   readonly src: string | undefined;
@@ -120,6 +121,7 @@ export interface UserButtonTriggerAvatarProps {
 
 /** The avatar in the sidebar account row. */
 export function UserButtonTriggerAvatar({
+  seed,
   calm,
   src,
   name,
@@ -127,6 +129,7 @@ export function UserButtonTriggerAvatar({
 }: UserButtonTriggerAvatarProps) {
   const avatar = (
     <Avatar
+      seed={seed}
       src={src}
       alt={alt}
       name={name}
@@ -144,11 +147,13 @@ export function UserButtonTriggerAvatar({
 
 export function getFooterAccountTriggerProps({
   displayName,
+  seed,
   userImageUrl,
   footerStatus,
   dockStatus,
 }: Readonly<{
   displayName: string;
+  readonly seed?: string;
   userImageUrl?: string;
   footerStatus: NonNullable<UserButtonProps['footerStatus']>;
   dockStatus: UserButtonProps['dockStatus'];
@@ -183,7 +188,13 @@ export function getFooterAccountTriggerProps({
             aria-hidden='true'
           >
             {footerStatus.mark ?? (
-              <Avatar src={userImageUrl} alt='' name={displayName} size='xs' />
+              <Avatar
+                seed={seed}
+                src={userImageUrl}
+                alt=''
+                name={displayName}
+                size='xs'
+              />
             )}
           </span>
         </span>
@@ -194,6 +205,7 @@ export function getFooterAccountTriggerProps({
 }
 
 export function getNamedAccountTriggerProps({
+  seed,
   userImageUrl,
   displayName,
   userInitials,
@@ -201,6 +213,7 @@ export function getNamedAccountTriggerProps({
   dockStatus,
   isMenuOpen,
 }: Readonly<{
+  readonly seed?: string;
   userImageUrl?: string;
   displayName: string;
   userInitials: string;
@@ -226,6 +239,7 @@ export function getNamedAccountTriggerProps({
         ) : null}
         {dockStatus?.badges}
         <UserButtonTriggerAvatar
+          seed={seed}
           calm={calm}
           src={userImageUrl}
           name={displayName || userInitials}

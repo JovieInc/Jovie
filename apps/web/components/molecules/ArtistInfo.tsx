@@ -61,6 +61,7 @@ export function ArtistInfo({
   const avatarContent = (
     <div className='rounded-full border border-(--profile-pearl-border) bg-(--profile-pearl-bg) p-1 shadow-(--profile-pearl-shadow) backdrop-blur-xl'>
       <Avatar
+        seed={artist.id}
         src={artist.image_url || ''}
         alt={artist.name}
         name={artist.name}
@@ -68,7 +69,6 @@ export function ArtistInfo({
         priority
         verified={false}
         sizes={avatarResponsiveSizes}
-        className='ring-0 shadow-none'
       />
     </div>
   );

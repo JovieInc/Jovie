@@ -55,6 +55,7 @@ function ArtistRow({ artist }: ArtistRowProps) {
   const content = (
     <>
       <Avatar
+        seed={artist.id}
         src={artist.imageUrl ?? null}
         alt={artist.name}
         name={artist.name}
@@ -79,7 +80,7 @@ function ArtistRow({ artist }: ArtistRowProps) {
   );
 
   const rowClassName =
-    'flex min-h-11 items-center gap-3 rounded-xl border border-subtle bg-surface-1 px-3 py-2';
+    'group/muted flex min-h-11 items-center gap-3 rounded-xl border border-subtle bg-surface-1 px-3 py-2';
 
   if (takenByOther) {
     return (

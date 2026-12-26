@@ -29,13 +29,13 @@ function ContactIdentityCell({
   if (phone)
     return (
       <div className='min-w-0'>
-        <PersonCell name={name} />
+        <PersonCell seed={contact.id} name={name} />
         <div className='truncate pl-7 text-app leading-4 text-tertiary-token'>
           {getContactRoleLabel(contact.role, contact.customLabel)}
         </div>
       </div>
     );
-  return <PersonCell name={name} />;
+  return <PersonCell seed={contact.id} name={name} />;
 }
 
 function copyToClipboard(text: string, label: string) {

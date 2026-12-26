@@ -25,11 +25,13 @@ import { cn } from '@/lib/utils';
 import type { ProfilesWorkspaceData, ProfileWorkspaceSurfaceRow } from './data';
 
 function PhotoCompareSlot({
+  seed,
   label,
   url,
   name,
   testId,
 }: Readonly<{
+  seed: string;
   label: string;
   url: string | null;
   name: string;
@@ -42,6 +44,7 @@ function PhotoCompareSlot({
     >
       <EntityHeaderThumbnail
         variant='person'
+        seed={seed}
         src={url ?? undefined}
         name={name}
         alt={`${label} photo for ${name}`}
@@ -279,6 +282,7 @@ export function PresencePhotoSyncRail({
           thumbnail={
             <EntityHeaderThumbnail
               variant='person'
+              seed={data.profileId}
               src={displayProposedUrl ?? displayCurrentUrl ?? undefined}
               name={data.artist.name}
               alt={`Fix Photo for ${preview.destinationLabel}`}
@@ -311,12 +315,14 @@ export function PresencePhotoSyncRail({
       >
         <div className='flex items-start justify-center gap-6 py-2'>
           <PhotoCompareSlot
+            seed={data.profileId}
             label='Current'
             url={displayCurrentUrl}
             name={data.artist.name}
             testId='presence-photo-sync-current'
           />
           <PhotoCompareSlot
+            seed={data.profileId}
             label={proposedLabel}
             url={displayProposedUrl}
             name={data.artist.name}

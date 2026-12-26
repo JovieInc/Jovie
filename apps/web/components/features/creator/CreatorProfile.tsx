@@ -40,6 +40,7 @@ export function CreatorProfile({ username }: Readonly<{ username: string }>) {
         <div className='relative'>
           <div className='absolute inset-0 -z-10 rounded-lg bg-surface-2/40 dark:bg-surface-2/30 blur-sm' />
           <Avatar
+            seed={creator.id}
             src={creator.avatarUrl}
             alt={creator.displayName || creator.username}
             name={creator.displayName || creator.username}

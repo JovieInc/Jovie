@@ -1,6 +1,7 @@
 'use client';
 
 import { ComboboxOption as HeadlessComboboxOption } from '@headlessui/react';
+import { PersonFallback } from '@jovie/ui';
 import {
   MENU_ITEM_BASE,
   MENU_ITEM_SELECTED,
@@ -9,7 +10,6 @@ import { Check } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { getInitials } from '@/lib/utils/initials';
 import type { ComboboxOption } from './types';
 
 interface ComboboxOptionItemProps {
@@ -19,9 +19,11 @@ interface ComboboxOptionItemProps {
 
 /** Option image with loading shimmer and error fallback */
 function OptionImage({
+  seed,
   imageUrl,
   name,
 }: {
+  readonly seed: string;
   readonly imageUrl?: string;
   readonly name: string;
 }) {
@@ -39,9 +41,7 @@ function OptionImage({
         className='h-8 w-8 rounded-full bg-surface-2 flex-shrink-0 flex items-center justify-center'
         aria-hidden='true'
       >
-        <span className='text-3xs font-medium text-secondary-token select-none leading-none'>
-          {getInitials(name)}
-        </span>
+        <PersonFallback seed={seed} name={name} size={32} />
       </div>
     );
   }
@@ -79,7 +79,7 @@ export function ComboboxOptionItem({ option, index }: ComboboxOptionItemProps) {
       className={({ focus, selected }) =>
         cn(
           MENU_ITEM_BASE,
-          'w-full pr-8',
+          'group/muted w-full pr-8',
           (focus || selected) && MENU_ITEM_SELECTED
         )
       }
@@ -88,7 +88,11 @@ export function ComboboxOptionItem({ option, index }: ComboboxOptionItemProps) {
     >
       {({ selected }) => (
         <div className='flex min-w-0 flex-1 items-center gap-3'>
-          <OptionImage imageUrl={option.imageUrl} name={option.name} />
+          <OptionImage
+            seed={option.id}
+            imageUrl={option.imageUrl}
+            name={option.name}
+          />
           <span className='truncate text-app font-normal'>{option.name}</span>
           {selected && (
             <span

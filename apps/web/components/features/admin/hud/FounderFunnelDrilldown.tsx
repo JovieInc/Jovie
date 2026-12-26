@@ -43,6 +43,7 @@ const FOUNDER_FUNNEL_COLUMNS = [
       if (!name) return <EmptyCell />;
       return (
         <PersonCell
+          seed={row.original.id}
           name={name}
           secondary={shownName && email ? email : undefined}
         />

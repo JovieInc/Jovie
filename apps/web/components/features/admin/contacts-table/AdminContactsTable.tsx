@@ -139,8 +139,14 @@ const ADMIN_CONTACT_COLUMNS = [
     header: 'Name',
     cell: ({ row }) => (
       <PersonCell
+        seed={
+          row.original.creatorProfileId ??
+          row.original.userId ??
+          row.original.leadId ??
+          row.original.waitlistEntryId
+        }
         name={personDisplayName(row.original)}
-        anonymous={!row.original.avatarUrl}
+        anonymous={!row.original.displayName}
         avatarUrl={row.original.avatarUrl}
       />
     ),

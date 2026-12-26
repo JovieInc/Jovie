@@ -92,7 +92,7 @@ describe('Avatar', () => {
   it('uses a neutral accessible fallback when no identity is available', () => {
     render(<UserAvatar status='offline' />);
 
-    expect(screen.getByText('?')).toBeInTheDocument();
+    expect(screen.queryByText('?')).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'offline status' })).toBeVisible();
   });
 
@@ -124,7 +124,9 @@ describe('Avatar', () => {
       fireEvent.error(image);
 
       const fallback = screen.getByRole('img', { name: 'Tim White' });
-      expect(fallback).toHaveTextContent('TW');
+      expect(fallback).toHaveTextContent(
+        getAvatarSizePx(size) >= 24 ? 'TW' : /^$/
+      );
       expect(image).not.toBeInTheDocument();
       expect(fallback.parentElement).toBe(frame);
       expect(frame).toHaveClass('align-middle');
@@ -143,7 +145,7 @@ describe('Avatar', () => {
 
     fireEvent.error(screen.getByRole('img', { name: 'Avatar' }));
 
-    expect(screen.getByRole('img', { name: 'Avatar' })).toHaveTextContent('?');
+    expect(screen.getByRole('img', { name: 'Avatar' })).toHaveTextContent(/^$/);
   });
 
   it('retries a replacement portrait and can recover a previously failed URL', () => {
@@ -286,7 +288,7 @@ describe('Avatar', () => {
     expect(fixture).toHaveClass('rounded-md');
     expect(fixture).not.toHaveClass('rounded-full');
 
-    const identity = screen.getByText('TW');
+    const identity = screen.getByText('TW').parentElement;
     expect(identity).toHaveClass('rounded-full');
     expect(identity).not.toHaveClass('rounded-md');
 
@@ -346,7 +348,7 @@ describe('Avatar state stories', () => {
   it('shows a neutral fallback for an empty identity', () => {
     render(<UserAvatar size='lg' />);
 
-    expect(screen.getByRole('img', { name: 'Avatar' })).toHaveTextContent('?');
+    expect(screen.getByRole('img', { name: 'Avatar' })).toHaveTextContent(/^$/);
   });
 
   it('shows initials for a name without an image (partial identity)', () => {

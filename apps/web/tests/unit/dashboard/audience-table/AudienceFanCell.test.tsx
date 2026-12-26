@@ -127,16 +127,16 @@ describe('AudienceFanCell', () => {
     // A neutral face, not initials that read as a real person ("AF").
     expect(
       document.querySelector('[data-slot="app-avatar"]')?.textContent
-    ).toBe('?');
+    ).toBe('');
   });
 
-  it('renders one line with a 20px face for the dense people row', () => {
+  it('renders one line with a 28px face for the dense people row', () => {
     render(
       <AudienceFanCell member={{ ...baseMember, emailVisibleToArtist: true }} />
     );
     expect(
       document.querySelector('[data-slot="app-avatar-frame"]')
-    ).toHaveAttribute('data-size', 'sm');
+    ).toHaveAttribute('data-size', 'sidebar');
     expect(
       document.querySelector('[data-table-person-cell]')
     ).toHaveTextContent('Tim Whitetim@example.com');
@@ -183,3 +183,15 @@ describe('AudienceFanCell', () => {
     expect(monogram?.textContent).toBe('田');
   });
 });
+
+it.each(['Visitor', 'Subscriber', 'Promo Subscriber'])(
+  'shows the seeded pattern without a letter for saved %s',
+  displayName => {
+    const { container } = render(
+      <AudienceFanCell member={{ ...baseMember, displayName }} />
+    );
+    const avatar = container.querySelector('[data-slot="app-avatar"]');
+    expect(avatar?.textContent).toBe('');
+    expect(avatar?.querySelector('canvas')).toHaveAttribute('width', '64');
+  }
+);

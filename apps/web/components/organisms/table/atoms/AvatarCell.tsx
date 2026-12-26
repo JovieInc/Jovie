@@ -61,6 +61,7 @@ interface AvatarCellProps {
  * Memoized: rendered for every visible row of large virtualized tables.
  */
 export const AvatarCell = React.memo(function AvatarCell({
+  profileId,
   username,
   avatarUrl,
   displayName,
@@ -86,6 +87,7 @@ export const AvatarCell = React.memo(function AvatarCell({
 
   return (
     <PersonCell
+      seed={profileId}
       name={displayName || `@${username}`}
       nameHref={
         !displayName && !disableUsernameLink ? `/${username}` : undefined

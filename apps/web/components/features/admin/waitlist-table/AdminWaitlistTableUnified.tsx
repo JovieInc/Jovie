@@ -139,7 +139,8 @@ export function AdminWaitlistTableUnified({
       columnHelper.accessor('fullName', {
         id: 'name',
         header: 'Name',
-        cell: ({ getValue }) => renderNameCell(getValue()),
+        cell: ({ getValue, row }) =>
+          renderNameCell(getValue(), row.original.id),
         size: 180,
       }),
 

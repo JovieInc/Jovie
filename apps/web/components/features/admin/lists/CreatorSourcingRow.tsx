@@ -62,11 +62,12 @@ export function CreatorSourcingRow({
   const suggested = member.state === 'suggested';
   return (
     <li
-      className='flex min-h-8 items-center gap-3 border-b border-subtle px-4 py-1'
+      className='group/muted flex min-h-8 items-center gap-3 border-b border-subtle px-4 py-1'
       data-testid='creator-sourcing-row'
       data-state={member.state}
     >
       <Avatar
+        seed={member.creatorId}
         src={creator?.avatarUrl ?? null}
         alt=''
         name={name}

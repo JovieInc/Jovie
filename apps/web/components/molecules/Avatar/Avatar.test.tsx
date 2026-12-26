@@ -77,7 +77,10 @@ describe('Avatar', () => {
     // The initials are decorative shorthand for the labelled role=img — they
     // must stay hidden from the accessibility tree so ancestor/own labels
     // keep containing their visible text (axe label-content-name-mismatch).
-    expect(screen.getByText('TW')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('TW').parentElement).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
     expect(
       (container.querySelector('[data-slot="app-avatar-frame"]') as HTMLElement)
         .style.width
@@ -106,12 +109,12 @@ describe('Avatar', () => {
     );
   });
 
-  it('renders a question mark when neither image nor name is known', async () => {
+  it('renders a neutral fallback when neither image nor name is known', async () => {
     const { container } = render(<Avatar src={null} alt='Unknown artist' />);
 
     expect(
       screen.getByRole('img', { name: 'Unknown artist' })
-    ).toHaveTextContent('?');
+    ).toHaveTextContent(/^$/);
     await expectNoA11yViolations(container);
   });
 

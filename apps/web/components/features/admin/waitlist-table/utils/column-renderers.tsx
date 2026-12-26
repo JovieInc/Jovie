@@ -27,8 +27,8 @@ import {
 /**
  * Renders the waitlist person on the shared one-line people row
  */
-export function renderNameCell(value: string) {
-  return <PersonCell name={value} />;
+export function renderNameCell(value: string, id?: string) {
+  return <PersonCell seed={id} name={value} />;
 }
 
 /**

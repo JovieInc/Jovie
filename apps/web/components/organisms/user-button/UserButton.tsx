@@ -214,6 +214,7 @@ export function UserButton({
   }
 
   const dropdownItems = buildDropdownItems({
+    seed: user?.id,
     billingStatus,
     loading,
     userImageUrl,
@@ -259,6 +260,7 @@ export function UserButton({
     (footerStatus ? (
       <PlainButton
         {...getFooterAccountTriggerProps({
+          seed: user?.id,
           userImageUrl,
           displayName,
           footerStatus,
@@ -269,6 +271,7 @@ export function UserButton({
       <PlainButton
         type='button'
         {...getNamedAccountTriggerProps({
+          seed: user?.id,
           userImageUrl,
           displayName,
           userInitials,
@@ -284,6 +287,7 @@ export function UserButton({
         className='h-10 w-10 rounded-full border border-sidebar-border bg-sidebar-surface hover:bg-sidebar-surface-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-sidebar-ring/40'
       >
         <Avatar
+          seed={user?.id}
           src={userImageUrl}
           alt={displayName || 'User avatar'}
           name={displayName || userInitials}
