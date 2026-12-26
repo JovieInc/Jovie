@@ -26,6 +26,7 @@ export type { ArtistSearchState } from './useUnifiedArtistSearchQuery';
 export interface UseArtistSearchQueryOptions {
   /** Debounce delay in ms (default 300) */
   debounceMs?: number;
+  lookupPolicy?: { timeout: number; retries: number };
   /** Max results to fetch (default 5) */
   limit?: number;
   /** Min query length to trigger search (default 1) */
@@ -58,12 +59,13 @@ const shouldBypassDebounce = (query: string) =>
 async function fetchArtistSearch(
   query: string,
   limit: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  timeout?: number
 ): Promise<SpotifyArtistResult[]> {
   try {
     return await fetchWithTimeout<SpotifyArtistResult[]>(
       `/api/spotify/search?q=${encodeURIComponent(query)}&limit=${limit}`,
-      { signal }
+      { signal, timeout }
     );
   } catch (error) {
     if (error instanceof FetchError) {
@@ -93,7 +95,8 @@ export function useArtistSearchQuery(
     ...rest,
     minQueryLength,
     queryKey: queryKeys.spotify.artistSearch,
-    searchFn: fetchArtistSearch,
+    searchFn: (query, limit, signal) =>
+      fetchArtistSearch(query, limit, signal, options.lookupPolicy?.timeout),
     shouldBypassDebounce,
   });
 }

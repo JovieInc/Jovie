@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
+import { APP_ROUTES } from '@/constants/routes';
 import { page, track } from '@/lib/analytics';
 import type {
   UpgradeNextStep,
@@ -212,7 +213,14 @@ export function CheckoutSuccessClient({
           returnChatHref: receipt.returnChatHref,
           nextStep,
         })
-      : null;
+      : view.kind === 'recovery' &&
+          view.reason !== 'not_entitled' &&
+          sessionStatus !== 'open'
+        ? {
+            primary: { href: APP_ROUTES.DASHBOARD, label: 'Open Jovie' },
+            secondary: null,
+          }
+        : null;
 
   return (
     <UpgradeConfirmation
@@ -229,7 +237,7 @@ export function CheckoutSuccessClient({
           : null
       }
       openCheckoutUrl={openCheckoutUrl}
-      onCheckAgain={checkoutSessionId ? retry : null}
+      onCheckAgain={checkoutSessionId && !isSessionPlanPending ? retry : null}
       verification={
         view.kind === 'success' &&
         billingData?.isPro &&

@@ -32,7 +32,8 @@ describe('YouTubeMerchRelationshipEditor', () => {
   const fetchMock = vi.fn<typeof fetch>();
 
   beforeEach(() => {
-    vi.resetAllMocks();
+    vi.clearAllMocks();
+    fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
   });
 
@@ -41,12 +42,17 @@ describe('YouTubeMerchRelationshipEditor', () => {
   it('clears an unsubmitted merch choice when switching videos with the same relationships', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<YouTubeMerchRelationshipEditor {...props} />);
-    await user.selectOptions(screen.getByRole('combobox'), merchCardId);
+    await user.click(screen.getByRole('button', { name: 'Choose merch' }));
+    await user.click(
+      screen.getByRole('menuitemradio', { name: 'Tour hoodie' })
+    );
     expect(screen.getByRole('button', { name: 'Tag' })).toBeEnabled();
 
     rerender(<YouTubeMerchRelationshipEditor {...props} videoId='video-2' />);
 
-    expect(screen.getByRole('combobox')).toHaveValue('');
+    expect(
+      screen.getByRole('button', { name: /Choose merch/ })
+    ).toHaveTextContent('Choose merch');
     expect(screen.getByRole('button', { name: 'Tag' })).toBeDisabled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -54,7 +60,10 @@ describe('YouTubeMerchRelationshipEditor', () => {
   it('resets the choice and updates tags when relationships refresh', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<YouTubeMerchRelationshipEditor {...props} />);
-    await user.selectOptions(screen.getByRole('combobox'), merchCardId);
+    await user.click(screen.getByRole('button', { name: 'Choose merch' }));
+    await user.click(
+      screen.getByRole('menuitemradio', { name: 'Tour hoodie' })
+    );
 
     rerender(
       <YouTubeMerchRelationshipEditor
@@ -63,10 +72,14 @@ describe('YouTubeMerchRelationshipEditor', () => {
       />
     );
     expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Choose merch/ })
+    ).not.toBeInTheDocument();
 
     rerender(<YouTubeMerchRelationshipEditor {...props} relationships={[]} />);
-    expect(screen.getByRole('combobox')).toHaveValue('');
+    expect(
+      screen.getByRole('button', { name: /Choose merch/ })
+    ).toHaveTextContent('Choose merch');
     expect(screen.getByRole('button', { name: 'Tag' })).toBeDisabled();
   });
 
@@ -92,7 +105,9 @@ describe('YouTubeMerchRelationshipEditor', () => {
       merchCardId,
     });
     expect(init).toEqual({ method: 'DELETE' });
-    expect(await screen.findByRole('combobox')).toHaveValue('');
+    expect(
+      await screen.findByRole('button', { name: /Choose merch/ })
+    ).toHaveTextContent('Choose merch');
     expect(
       screen.queryByRole('button', { name: 'Remove' })
     ).not.toBeInTheDocument();
@@ -104,7 +119,10 @@ describe('YouTubeMerchRelationshipEditor', () => {
     fetchMock.mockResolvedValue(Response.json({ relationship }));
     render(<YouTubeMerchRelationshipEditor {...props} />);
 
-    await user.selectOptions(screen.getByRole('combobox'), merchCardId);
+    await user.click(screen.getByRole('button', { name: 'Choose merch' }));
+    await user.click(
+      screen.getByRole('menuitemradio', { name: 'Tour hoodie' })
+    );
     await user.click(screen.getByRole('button', { name: 'Tag' }));
 
     expect(fetchMock).toHaveBeenCalledWith('/api/library/relationships', {
@@ -117,7 +135,9 @@ describe('YouTubeMerchRelationshipEditor', () => {
       }),
     });
     expect(await screen.findByRole('button', { name: 'Remove' })).toBeEnabled();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Choose merch/ })
+    ).not.toBeInTheDocument();
     expect(feedback.success).toHaveBeenCalledWith('Merch tagged in video');
   });
 
@@ -148,7 +168,9 @@ describe('YouTubeMerchRelationshipEditor', () => {
       expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled();
       expect(feedback.success).not.toHaveBeenCalled();
       await user.click(screen.getByRole('button', { name: 'Remove' }));
-      expect(await screen.findByRole('combobox')).toHaveValue('');
+      expect(
+        await screen.findByRole('button', { name: /Choose merch/ })
+      ).toHaveTextContent('Choose merch');
       expect(feedback.success).toHaveBeenCalledWith('Merch tag removed');
     }
   );
@@ -166,7 +188,9 @@ describe('YouTubeMerchRelationshipEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
     resolve(Response.json({ ok: true }));
-    expect(await screen.findByRole('combobox')).toBeEnabled();
+    expect(
+      await screen.findByRole('button', { name: /Choose merch/ })
+    ).toBeEnabled();
   });
 
   it('prevents a disabled editor from removing tags', () => {

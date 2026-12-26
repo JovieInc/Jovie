@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { CatalogPicker } from '@/components/features/library/CatalogPicker';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   framesInReadingOrder,
@@ -410,20 +411,16 @@ export function KitArtboard({ initialBoard, collection }: Props) {
                   </Button>
                   {frame.decision === 'kept' && elements.length > 0 && (
                     <span className='flex w-full items-center gap-1'>
-                      <select
-                        aria-label='Element For Canon'
-                        className='min-w-0 flex-1 rounded-md bg-surface-0 px-1 py-1 text-xs text-primary-token'
+                      <CatalogPicker
+                        label='Element For Canon'
+                        placeholder='Element for canon'
                         value={canonElementId}
-                        onChange={event =>
-                          setCanonElementId(event.target.value)
-                        }
-                      >
-                        {elements.map(element => (
-                          <option key={element.id} value={element.id}>
-                            {element.name}
-                          </option>
-                        ))}
-                      </select>
+                        onValueChange={setCanonElementId}
+                        options={elements.map(element => ({
+                          value: element.id,
+                          label: element.name,
+                        }))}
+                      />
                       <Button
                         type='button'
                         size='sm'

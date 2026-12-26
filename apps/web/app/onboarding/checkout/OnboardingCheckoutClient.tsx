@@ -8,6 +8,7 @@ import { ClaimTerms } from '@/app/claim/ClaimTerms';
 import { recordOnboardingUpgradeOfferDecision } from '@/app/onboarding/actions/upgrade-offer';
 import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
 import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
+import { APP_ROUTES } from '@/constants/routes';
 import {
   emitProofClaimEvent,
   hasStoredProofClaimAttribution,
@@ -15,6 +16,7 @@ import {
 } from '@/lib/acquisition/proof-claim-client';
 import { PROOF_CLAIM_FUNNEL_EVENTS } from '@/lib/acquisition/proof-claim-funnel';
 import { track } from '@/lib/analytics';
+import { buildProtectedAuthRedirectUrl } from '@/lib/auth/build-auth-route-url';
 import { clearPlanIntent, type PlanIntentTier } from '@/lib/auth/plan-intent';
 import {
   cadencePhrase,
@@ -164,6 +166,14 @@ export function OnboardingCheckoutClient({
     }
   }, [alreadyOnPlan, plan, spotifyFollowers, hasAnnualOption, isDefaultUpsell]);
 
+  useEffect(() => {
+    const resume = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsLoading(false);
+    };
+    globalThis.addEventListener('pageshow', resume);
+    return () => globalThis.removeEventListener('pageshow', resume);
+  }, []);
+
   const handleCheckout = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -185,6 +195,7 @@ export function OnboardingCheckoutClient({
     try {
       const response = await fetch('/api/stripe/checkout', {
         method: 'POST',
+        signal: AbortSignal.timeout(15_000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           priceId: currentPriceId,
@@ -196,6 +207,14 @@ export function OnboardingCheckoutClient({
         }),
       });
 
+      if (response.status === 401) {
+        globalThis.location.href = buildProtectedAuthRedirectUrl(
+          APP_ROUTES.SIGNIN,
+          APP_ROUTES.ONBOARDING_CHECKOUT,
+          globalThis.location.search
+        );
+        return;
+      }
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as {
           error?: string;
@@ -226,17 +245,22 @@ export function OnboardingCheckoutClient({
     proofPending,
   ]);
 
-  const handleSkip = useCallback(() => {
+  const handleSkip = useCallback(async () => {
     track('onboarding_checkout_skipped', {
       plan,
       intent_source: isDefaultUpsell ? 'upsell_intercept' : 'paid_intent',
     });
     if (profileId) {
-      void recordOnboardingUpgradeOfferDecision(
-        profileId,
-        'dismissed',
-        plan
-      ).catch(() => {});
+      // Give the dismissal time to persist before navigating away, but never
+      // trap a free artist on the offer if the analytics sink is unavailable.
+      await Promise.race([
+        recordOnboardingUpgradeOfferDecision(
+          profileId,
+          'dismissed',
+          plan
+        ).catch(() => null),
+        new Promise(resolve => setTimeout(resolve, 2500)),
+      ]);
     }
     clearPlanIntent();
     globalThis.location.href = returnTo;

@@ -26,7 +26,6 @@ const changed = 'jovie:fan-confirmation';
 const key = (artist: string) => `fan-confirmation:${artist}`;
 
 function save(artist: string, state?: State) {
-  forgetFanLink();
   if (state) pending.set(artist, state);
   else pending.delete(artist);
   try {
@@ -59,12 +58,31 @@ async function check(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ artist, token, action }),
     cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
   });
   const data = await response.json();
-  if (response.ok && (data.state === 'confirmed' || data.state === 'pending'))
+  if (
+    response.ok &&
+    (data.state === 'confirmed' ||
+      (action === 'status' && data.state === 'pending'))
+  )
     return data;
   if (response.status === 400 && data.state === 'invalid') return data;
   throw new Error('Could not check confirmation');
+}
+
+async function confirmLink(artist: string, entry: State) {
+  if (!entry.token || pending.get(artist) !== entry) return;
+  const saving: State = { ...entry, view: 'saving' };
+  save(artist, saving);
+  try {
+    const result = await check(artist, entry.token, 'confirm');
+    if (pending.get(artist) === saving)
+      save(artist, { view: result.state, receipt: result.receipt });
+  } catch {
+    if (pending.get(artist) === saving)
+      save(artist, { ...entry, view: 'retry' });
+  }
 }
 
 export function useFanConfirmation(artist: string) {
@@ -72,25 +90,32 @@ export function useFanConfirmation(artist: string) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!artist) return;
-    const token = currentFanLink();
-    if (token) pending.set(artist, { view: 'confirm', token });
-    else if (!pending.has(artist)) {
+    if (!pending.has(artist)) {
       try {
         const receipt = sessionStorage.getItem(key(artist));
         if (receipt) pending.set(artist, { view: 'pending', receipt });
       } catch {}
     }
     const read = () => setState(pending.get(artist));
-    const onHashChange = () => {
-      const next = currentFanLink();
-      if (!next) return;
-      pending.set(artist, { view: 'confirm', token: next });
-      read();
-    };
     const refresh = async () => {
       const entry = pending.get(artist);
-      if (!entry?.receipt || entry.view === 'sending' || document.hidden)
+      if (
+        document.hidden ||
+        document.visibilityState === 'hidden' ||
+        ('prerendering' in document && document.prerendering)
+      )
         return;
+      if (entry?.view === 'confirm') {
+        if (
+          document.visibilityState !== 'visible' ||
+          window.self !== window.top
+        ) {
+          save(artist, { ...entry, view: 'retry' });
+          return;
+        }
+        return confirmLink(artist, entry);
+      }
+      if (!entry?.receipt || entry.view === 'sending') return;
       try {
         const result = await check(artist, entry.receipt, 'status');
         if (pending.get(artist) !== entry) return;
@@ -99,19 +124,32 @@ export function useFanConfirmation(artist: string) {
           save(artist, { view: 'confirmed', receipt: entry.receipt });
       } catch {}
     };
-    read();
-    void refresh();
+    const readLink = () => {
+      const token = currentFanLink();
+      if (!token) return false;
+      forgetFanLink();
+      if (pending.get(artist)?.token === token) return false;
+      save(artist, { view: 'confirm', token });
+      return true;
+    };
+    const onHashChange = () => {
+      if (readLink()) void refresh();
+    };
     window.addEventListener(changed, read);
+    if (!readLink()) read();
+    void refresh();
     window.addEventListener('hashchange', onHashChange);
     window.addEventListener('pageshow', refresh);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
+    document.addEventListener('prerenderingchange', refresh);
     return () => {
       window.removeEventListener(changed, read);
       window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('pageshow', refresh);
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
+      document.removeEventListener('prerenderingchange', refresh);
     };
   }, [artist]);
 
@@ -126,18 +164,7 @@ export function useFanConfirmation(artist: string) {
   }, [state?.resendAt]);
 
   async function confirm() {
-    if (!state?.token || pending.get(artist) !== state) return;
-    const saving: State = { ...state, view: 'saving' };
-    pending.set(artist, saving);
-    setState(saving);
-    try {
-      const result = await check(artist, state.token, 'confirm');
-      if (pending.get(artist) === saving)
-        save(artist, { view: result.state, receipt: result.receipt });
-    } catch {
-      if (pending.get(artist) === saving)
-        save(artist, { ...state, view: 'retry' });
-    }
+    if (state?.view === 'retry') await confirmLink(artist, state);
   }
   async function resend() {
     if (
