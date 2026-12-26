@@ -6,7 +6,10 @@ import * as Sentry from '@sentry/nextjs';
 import { eq } from 'drizzle-orm';
 import { cache } from 'react';
 import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
-import { getRequestSession } from '@/lib/auth/request-session';
+import {
+  getRequestSession,
+  type RequestSessionRead,
+} from '@/lib/auth/request-session';
 import { ensurePriceLockForUserSafely } from '@/lib/billing/price-lock.server';
 import { isPublicationPending } from '@/lib/claim/claim-verification';
 import { db } from '@/lib/db';
@@ -509,7 +512,10 @@ async function handleMissingDbUser(
  * short-circuit the session read. The app user's `betterAuthUserId` is
  * resolved from the DB.
  */
-async function resolveAuthIdentity(knownAppUserId?: string): Promise<{
+async function resolveAuthIdentity(
+  knownAppUserId: string | undefined,
+  sessionRead: RequestSessionRead
+): Promise<{
   clerkUserId: string | null;
   email: string | null;
   /** Only a verified email may adopt an existing users row (JOV-17551). */
@@ -563,7 +569,7 @@ async function resolveAuthIdentity(knownAppUserId?: string): Promise<{
   }
 
   try {
-    const session = await getRequestSession();
+    const session = await getRequestSession(sessionRead);
     if (!session) {
       return { clerkUserId: null, email: null, emailVerified: false };
     }
@@ -716,8 +722,12 @@ async function resolveUserStateInternal(
 
   // Resolve identity before starting optional DB work. Anonymous returns and
   // identity failures must not leave a rejecting waitlist lookup unobserved.
-  const { clerkUserId, email, emailVerified } =
-    await resolveAuthIdentity(knownClerkUserId);
+  // Read-only entry gates (including /signin) must let a revoked browser
+  // authenticate again, even while its signed session cache is still valid.
+  const { clerkUserId, email, emailVerified } = await resolveAuthIdentity(
+    knownClerkUserId,
+    createDbUserIfMissing ? 'cookie' : 'fresh'
+  );
 
   if (!clerkUserId) {
     return createUnauthenticatedAuthGateResult();
