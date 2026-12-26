@@ -23,8 +23,8 @@ const screens = {
     support: true,
   },
   'billing/success': {
-    title: 'Checking your payment',
-    detail: 'Check your payment here before paying again.',
+    title: "We couldn't check your payment yet",
+    detail: 'Check again before you pay a second time',
     support: false,
   },
   'onboarding/checkout': {
