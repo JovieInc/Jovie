@@ -133,7 +133,22 @@
   text-align: center;
 }
 
-.sidebar-pen-nav [data-nav-section="primary"],
+/* Share Search's outer edges without moving the icon or label columns. */
+[data-pen-sidebar] [data-sidebar="header"]:has(.sidebar-pen-header-bell) {
+  padding-inline-end: var(--sidebar-contextual-edge);
+}
+
+.sidebar-pen-nav {
+  padding-inline: var(--sidebar-contextual-edge);
+}
+
+.sidebar-pen-nav [data-navigation-item-id] {
+  padding-inline: calc(
+    var(--app-shell-sidebar-inset) -
+    var(--sidebar-contextual-edge)
+  );
+}
+
 .sidebar-pen-settings {
   padding-inline: var(--app-shell-sidebar-inset);
 }
@@ -190,11 +205,7 @@
 
 .group[data-collapsible="icon"]
   [data-pen-sidebar]
-  :is(
-    .sidebar-pen-nav [data-nav-section="primary"],
-    .sidebar-pen-settings,
-    .sidebar-pen-search-row
-  ) {
+  :is(.sidebar-pen-nav, .sidebar-pen-settings, .sidebar-pen-search-row) {
   padding-inline: 0;
 }
 
@@ -273,7 +284,7 @@
 
 [data-pen-sidebar]
   [data-sidebar-contextual-rail]
-  :is(.sidebar-pen-nav [data-nav-section="primary"], .sidebar-pen-entry) {
+  :is(.sidebar-pen-nav, .sidebar-pen-entry, [data-navigation-item-id]) {
   padding-inline: 0;
 }
 

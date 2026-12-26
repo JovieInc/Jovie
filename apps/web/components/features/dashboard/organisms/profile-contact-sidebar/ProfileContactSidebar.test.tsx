@@ -493,10 +493,9 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
 
   it('keeps explicit mobile dismissal in the read-only profile preview', () => {
     renderSidebar();
-    expect(screen.getByTestId('profile-contact-sidebar')).toHaveAttribute(
-      'data-mobile-dismissal',
-      'true'
-    );
+    const rail = screen.getByTestId('profile-contact-sidebar');
+    expect(rail).not.toHaveAttribute('data-content-bleed');
+    expect(rail).toHaveAttribute('data-mobile-dismissal', 'true');
   });
 
   it.each(['failed', 'stalled'])(
@@ -537,6 +536,7 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     const rail = screen.getByTestId('profile-contact-sidebar-skeleton');
     expect(rail).toHaveAttribute('id', 'shell-artist-profile-rail');
     expect(rail).toHaveAttribute('data-close-handler', 'present');
+    expect(rail).not.toHaveAttribute('data-content-bleed');
     expect(rail).toHaveAttribute('data-mobile-dismissal', 'true');
     expect(
       screen.getByTestId('profile-contact-sidebar-skeleton')

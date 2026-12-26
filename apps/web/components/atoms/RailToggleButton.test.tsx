@@ -62,6 +62,13 @@ describe('RailToggleButton', () => {
     expect(button).toHaveAttribute('aria-expanded', 'true');
     expect(button).toHaveAttribute('aria-pressed', 'true');
     await expectNoA11yViolations(container);
+    await user.click(button);
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute('data-pointer-focus');
+    await user.keyboard('{Enter}');
+    expect(button).toHaveFocus();
+    expect(button).not.toHaveAttribute('data-pointer-focus');
+    expect(button).toHaveClass('focus-visible:ring-2');
   });
 
   it('uses one static chrome contract for a left rail', async () => {
