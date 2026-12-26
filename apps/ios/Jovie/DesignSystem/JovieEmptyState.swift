@@ -52,7 +52,7 @@ struct JovieEmptyState: View {
 
       if let action {
         Button(action: action.perform) {
-          Text(action.label).padding(.horizontal, 18)
+          Text(action.label).padding(.horizontal, JovieSpacing.large)
         }
         .buttonStyle(JoviePillButtonStyle(filled: filled))
         .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
@@ -98,7 +98,7 @@ struct JovieEmptyState: View {
       ZStack {
         ForEach([-1.0, 1.0], id: \.self) { direction in
           Capsule()
-            .fill(.white.opacity(0.14))
+            .fill(JovieColor.textPrimary.opacity(0.14))
             .frame(width: 90, height: 360)
             .rotationEffect(.degrees(direction * 26))
             .blur(radius: 14)
@@ -127,7 +127,7 @@ private extension View {
       startPoint: .top, endPoint: .bottom
     ))
     .overlay {
-      self.foregroundStyle(.white)
+      self.foregroundStyle(JovieColor.textPrimary)
         .overlay { self.offset(y: 1).blendMode(.destinationOut) }
         .compositingGroup()
         .mask(LinearGradient(colors: [.white.opacity(0.3), .clear],
