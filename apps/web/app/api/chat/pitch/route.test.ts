@@ -1,5 +1,8 @@
+import { NextRequest } from 'next/server';
 import { beforeEach, expect, it, vi } from 'vitest';
 
+const userId = '00000000-0000-4000-8000-000000000001';
+const profileId = '00000000-0000-4000-8000-000000000002';
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   write: vi.fn(),
@@ -12,6 +15,7 @@ vi.mock('@/lib/db', () => ({
   db: {
     select: () => ({
       from: () => ({
+        leftJoin: () => ({ leftJoin: () => ({ where: mocks.access }) }),
         innerJoin: () => ({ where: () => ({ limit: mocks.read }) }),
       }),
     }),
@@ -22,14 +26,17 @@ vi.mock('@/lib/db', () => ({
     }),
   },
 }));
-vi.mock('@/lib/auth/cached', () => ({
-  getCachedAuth: () => ({ userId: 'owner' }),
+vi.mock('@/lib/auth/require-auth', () => ({
+  requireAuth: () => ({ userId }),
 }));
-vi.mock('@/lib/auth/profile-access', () => ({
-  getExactProfileAccess: mocks.access,
-}));
+
 vi.mock('@/lib/chat/account-context', () => ({
-  resolveChatAccountContext: () => ({ plan: 'pro' }),
+  resolveChatAccountContext: () => ({
+    plan: 'pro',
+    billingVerification: 'verified',
+    isPro: mocks.paid(),
+    planLimits: { booleans: { aiCanUseTools: true } },
+  }),
 }));
 vi.mock('@/lib/chat/artist-context.server', () => ({
   fetchArtistContext: () => ({ artistRules: [] }),
@@ -37,7 +44,7 @@ vi.mock('@/lib/chat/artist-context.server', () => ({
 vi.mock('@/lib/chat/catalog-query', () => ({
   resolveChatRelease: () => ({ id: 'release', title: 'Rain' }),
 }));
-vi.mock('@/lib/chat/tool-access', () => ({ canUsePaidChatTools: mocks.paid }));
+
 vi.mock('@/lib/flags/server', () => ({ checkGatesForUser: () => [false] }));
 vi.mock('@/lib/rate-limit', () => ({
   generalLimiter: { limit: () => ({ success: true }) },
@@ -53,7 +60,7 @@ function message(count: number) {
   return [
     {
       id: 'id',
-      profileId: 'artist',
+      profileId,
       calls: [
         {
           toolName: 'generateReleasePitch',
@@ -79,7 +86,7 @@ function message(count: number) {
 }
 function post(action: string | null = 'Shorter') {
   return POST(
-    new Request('https://example.test/api/chat/pitch', {
+    new NextRequest('https://example.test/api/chat/pitch', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -95,7 +102,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.read.mockResolvedValue(message(5));
   mocks.write.mockResolvedValue([{ id: 'id' }]);
-  mocks.access.mockResolvedValue({ ok: true });
+  mocks.access.mockResolvedValue([
+    { userId, profileId, claimUserId: userId, claimRole: 'owner' },
+  ]);
   mocks.paid.mockReturnValue(true);
   mocks.limit.mockResolvedValue({ success: true });
   mocks.generatePitchDraft.mockResolvedValue({
@@ -122,7 +131,7 @@ it('reserves the last slot before generation and refuses a seventh even after re
   expect(mocks.generatePitchDraft).toHaveBeenCalledOnce();
 });
 it('does not call the model without access, paid tools, quota or an atomic reservation', async () => {
-  mocks.access.mockResolvedValueOnce({ ok: false });
+  mocks.access.mockResolvedValueOnce([]);
   expect((await post()).status).toBe(404);
   mocks.paid.mockReturnValueOnce(false);
   expect((await post()).status).toBe(403);

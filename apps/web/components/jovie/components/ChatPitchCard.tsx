@@ -102,9 +102,7 @@ function PitchEditor({
         setUnsaved(false);
       } catch {
         if (action)
-          setError(
-            'Couldn’t rewrite this pitch. Your text is still here. Try again.'
-          );
+          setError('The pitch hasn’t changed. Try again in a moment.');
         else setUnsaved(true);
       } finally {
         if (action) setBusy(null);
@@ -199,7 +197,7 @@ function PitchEditor({
                 persist(draft, action);
                 if (!toolCallId) {
                   setBusy(null);
-                  setError('Open this pitch in chat to rewrite it.');
+                  setError('Open this pitch in chat to make changes.');
                 }
               }}
             >
@@ -224,8 +222,8 @@ function PitchEditor({
           {busy && busy !== 'copy' ? 'Rewriting…' : null}
           {tooLong && !exhausted ? (
             <span>
-              To rewrite, keep the subject within 120 characters and the pitch
-              within 2,000.
+              For another draft, keep the subject within 120 characters and the
+              pitch within 2,000.
             </span>
           ) : null}
           {exhausted ? (
