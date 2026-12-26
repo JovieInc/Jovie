@@ -36,7 +36,7 @@ function SystemIcon({ className }: Readonly<{ className: string }>) {
   );
 }
 
-function LoadingStateWithSystem() {
+export function LoadingStateWithSystem() {
   return (
     <div className='space-y-3'>
       <div className='space-y-3'>
