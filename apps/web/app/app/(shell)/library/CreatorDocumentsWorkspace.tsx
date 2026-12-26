@@ -378,7 +378,7 @@ function DocumentEditor({
             <DocumentTitle
               onMount={onTitleMount}
               label='Document Title'
-              placeholder='Untitled document'
+              placeholder='Add a title'
               value={title}
               onChange={nextTitle => {
                 editVersionRef.current += 1;

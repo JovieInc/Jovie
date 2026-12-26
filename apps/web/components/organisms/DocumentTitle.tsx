@@ -2,6 +2,7 @@
 
 import {
   type FocusEvent,
+  type HTMLAttributes,
   type PointerEvent,
   useLayoutEffect,
   useRef,
@@ -50,27 +51,30 @@ export function DocumentTitle({
     return () => onMount?.(null);
   }, [onMount]);
 
+  const titleField: HTMLAttributes<HTMLDivElement> = {
+    role: 'textbox',
+    contentEditable: 'plaintext-only',
+    tabIndex: 0,
+    'aria-label': label,
+    'aria-placeholder': placeholder,
+    'aria-multiline': false,
+    onKeyDown(event) {
+      if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+        event.preventDefault();
+    },
+    onInput(event) {
+      const node = event.currentTarget;
+      const title = (node.textContent ?? '').replace(/[\r\n]+/g, ' ');
+      if (!title || node.textContent !== title) node.textContent = title;
+      onChange(title);
+    },
+  };
   return (
-    // biome-ignore lint/a11y/useSemanticElements: A wrapping plaintext heading needs contenteditable and an explicit accessible role.
     <div
       ref={field}
       id={id}
-      role='textbox'
-      aria-label={label}
-      aria-placeholder={placeholder}
-      contentEditable='plaintext-only'
-      tabIndex={0}
+      {...titleField}
       className='min-w-0 flex-1 whitespace-pre-wrap text-2xl leading-tight font-semibold tracking-tight text-primary-token wrap-anywhere empty:before:pointer-events-none empty:before:text-tertiary-token'
-      onKeyDown={event => {
-        if (event.key === 'Enter' && !event.nativeEvent.isComposing)
-          event.preventDefault();
-      }}
-      onInput={event => {
-        const node = event.currentTarget;
-        const title = (node.textContent ?? '').replace(/[\r\n]+/g, ' ');
-        if (!title || node.textContent !== title) node.textContent = title;
-        onChange(title);
-      }}
     />
   );
 }
