@@ -111,9 +111,15 @@ test('emits exact-head public screen evidence', async ({ page }) => {
         waitUntil: 'domcontentloaded',
         timeout: 120_000,
       });
-      expect(response?.status(), `${screen.screenId} ${screen.route}`).toBe(
-        emptyCatalog ? 404 : 200
-      );
+      if (emptyCatalog) {
+        expect(response?.status(), `${screen.screenId} ${screen.route}`).toBe(
+          404
+        );
+      } else {
+        expect(response?.status(), `${screen.screenId} ${screen.route}`).toBe(
+          200
+        );
+      }
       const finalUrl = new URL(page.url());
       // Closed public signup (canon/PRODUCT.md, 2026-11-02) hands the
       // anonymous /start entry to the waitlist role form; the proof follows
