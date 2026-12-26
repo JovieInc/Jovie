@@ -84,7 +84,8 @@ describe('MobileReleaseList', () => {
     );
 
     const row = screen.getByTestId('mobile-release-row-release-1');
-    expect(row.parentElement).toHaveClass('pb-px', 'last:pb-0');
+    expect(row).toHaveClass('h-(--phone-list-row-height)');
+    expect(row.parentElement).not.toHaveClass('pb-px');
     expect(row.parentElement).not.toHaveClass('border-b');
     await user.click(row);
     expect(onEdit).toHaveBeenCalledWith(release);
