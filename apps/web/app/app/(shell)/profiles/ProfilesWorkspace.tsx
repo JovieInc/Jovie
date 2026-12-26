@@ -72,6 +72,7 @@ import {
 import { APP_ROUTES } from '@/constants/routes';
 import { useFounderDoor } from '@/contexts/FounderDoorContext';
 import { SettingsProfileSection } from '@/features/dashboard/organisms/settings-profile-section';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithDraft } from '@/lib/chat/open-chat-with-prompt';
 import { fixForRow } from '@/lib/presence-loop/adapter';
@@ -1378,6 +1379,7 @@ function ProfilesWorkspaceContent({
       requestRemoval,
     ]
   );
+  const modalInspector = useBreakpointDown('lg');
   const ownRow = rows.find(row => row.kind === 'jovie');
   const artistName = data?.artist.name;
   const providerAvailable = data?.providerAvailable ?? false;
@@ -1661,7 +1663,7 @@ function ProfilesWorkspaceContent({
               <h2
                 tabIndex={-1}
                 ref={inventoryTitleRef}
-                className='text-balance text-app font-semibold'
+                className='line-clamp-2 text-balance text-app font-semibold'
               >
                 {PROFILE_LABELS.connected}
                 {savedProfileCount ? (
@@ -1741,6 +1743,9 @@ function ProfilesWorkspaceContent({
           setSelected(row);
         }}
         onRowContextMenu={(row, event) => {
+          // The table selects on right-click. A modal inspector would trap
+          // focus underneath the context menu on narrow screens.
+          if (modalInspector) setSelected(null);
           if (row.id.startsWith('preview:')) {
             event.preventDefault();
             event.stopPropagation();

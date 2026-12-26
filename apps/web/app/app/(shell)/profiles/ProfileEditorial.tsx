@@ -144,7 +144,7 @@ export function ProfileEditorial({
           {name ? (
             <h1
               aria-label={name}
-              className='text-balance break-words font-bold leading-tight tracking-tight'
+              className='line-clamp-2 text-balance break-words font-bold leading-tight tracking-tight'
             >
               {onEdit ? (
                 <button
