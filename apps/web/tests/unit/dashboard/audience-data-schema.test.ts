@@ -8,6 +8,11 @@ import { audienceMembers } from '@/lib/db/schema/analytics';
 vi.mock('next/cache', () => ({
   unstable_cache: (read: () => unknown, parts: string[]) => () => {
     const key = JSON.stringify(parts);
+    if (expiredPage) {
+      // Next returns the expired value once while refreshing in the background.
+      pages.set(key, read());
+      return expiredPage;
+    }
     if (!pages.has(key)) pages.set(key, read());
     return pages.get(key);
   },
@@ -133,4 +138,20 @@ it('shows a committed campaign on reopening the same newest page, even with a wa
   }
   await read('21', 'visits');
   expect(snapshot).toHaveBeenCalledTimes(5);
+});
+
+let expiredPage: unknown;
+it('shows the latest visitor on the first default list read after cache expiry', async () => {
+  expiredPage = { mode: 'members', rows: [{ id: 'previous' }] };
+  snapshot.mockResolvedValue({ mode: 'members', rows: [{ id: 'latest' }] });
+  try {
+    const first = await getAudienceServerData({
+      userId: 'owner',
+      selectedProfileId: 'artist',
+      searchParams: {},
+    });
+    expect(first.rows[0]?.id).toBe('latest');
+  } finally {
+    expiredPage = undefined;
+  }
 });
