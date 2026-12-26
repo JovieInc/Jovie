@@ -238,7 +238,7 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
             </svg>
             <div className={styles.copy} role='status'>
               <span className={styles.title}>
-                {item.name}{' '}
+                {item.name.replace(/^Approve (the )?/i, '')}{' '}
                 {delay.choice === 'approve' ? 'approved' : 'rejected'}
               </span>
               <span className={styles.detail}>Sends in 4 seconds</span>

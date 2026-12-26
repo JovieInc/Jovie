@@ -176,6 +176,9 @@
   .stage[data-decision] .bar > * {
     animation: fadeOut 100ms both;
   }
+  .stage[data-decision] .bar > * {
+    opacity: 1;
+  }
   .clock {
     animation: quarters 4s linear both;
     rotate: none;
@@ -192,6 +195,9 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .outgoing :global(.composer-plus) {
+    animation: fadeOut 130ms both;
+  }
   .outgoing,
   .stage[data-decision] .bar > * {
     animation: leave 110ms var(--standard) both;
@@ -236,9 +242,11 @@
   .bar .copy {
     animation: next 260ms var(--enter) both;
   }
-  .slot[data-changing="true"] .copy,
-  .receipt .copy {
+  .slot[data-changing="true"] .copy {
     animation: arrive 220ms var(--enter) 130ms backwards;
+  }
+  .receipt .copy {
+    animation: arrive 220ms var(--enter) 400ms backwards;
   }
   .yes {
     animation: pill 300ms var(--enter) backwards;
@@ -246,8 +254,10 @@
   .yes span {
     animation: fadeIn 120ms 170ms backwards;
   }
-  .no,
   .receipt button {
+    animation: fadeIn 150ms 420ms backwards;
+  }
+  .no {
     animation: fadeIn 150ms 200ms backwards;
   }
   .stage[data-decision="approve"] .yes,
@@ -257,15 +267,16 @@
     color: transparent;
     animation:
       pill 200ms var(--standard) reverse both,
-      travel 280ms var(--enter) 200ms forwards;
+      travel 280ms var(--enter) 200ms forwards,
+      fadeOut 70ms 410ms forwards;
   }
   .stage[data-decision="reject"] .no {
     background: #393a3d;
     --offset: 88px;
-    animation-duration: 160ms, 300ms;
-    animation-delay: 0ms, 160ms;
+    animation-duration: 160ms, 300ms, 70ms;
+    animation-delay: 0ms, 160ms, 390ms;
   }
-  .stage[data-decision] button span {
+  .stage[data-decision] .bar button span {
     animation: fadeOut 100ms both;
   }
   .receipt svg {
@@ -283,7 +294,9 @@
   .stage[data-reverse="true"] .receipt :is(div, button) {
     animation: leave 110ms both;
   }
-  .stage[data-reverse="true"] .bar button {
+  .stage[data-reverse="true"] .bar button.yes,
+  .stage[data-reverse="true"] .bar button.no,
+  .stage[data-reverse="true"] .bar button.ask {
     animation: none;
     opacity: 0;
   }
@@ -295,7 +308,6 @@
 @keyframes travel {
   to {
     transform: translateX(calc(-100cqw + 38px + 50% + var(--offset, 0px)));
-    opacity: 0;
   }
 }
 @keyframes refill {
