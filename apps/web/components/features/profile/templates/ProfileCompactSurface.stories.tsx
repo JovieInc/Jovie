@@ -1,4 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import {
+  getDemoProfileAdmissionArtist,
+  getDemoProfileAdmissionReleases,
+  getDemoProfileAdmissionSocialLinks,
+} from '@/features/profile/fixtures/demo-profile-admission-fixture';
 import type { PublicRelease } from '@/features/profile/releases/types';
 import {
   PROFILE_STORY_ARTIST,
@@ -98,7 +103,11 @@ export const HomeFeaturedListen: StoryObj<typeof ProfileCompactSurface> = {
 export const ProofClaimBar: StoryObj<typeof ProfileCompactSurface> = {
   render: renderInPhoneColumn,
   args: {
-    socialLinks: STORY_SOCIAL_LINKS,
+    // Exercise claim focus with a visible tab strip. About-only hides it.
+    artist: getDemoProfileAdmissionArtist(),
+    profileHref: '/artist',
+    socialLinks: getDemoProfileAdmissionSocialLinks(),
+    releases: getDemoProfileAdmissionReleases({ releases: 'one' }),
     activeMode: 'profile',
     proofClaimCta: { href: '/start', label: 'Claim yours' },
   },

@@ -135,6 +135,7 @@ describe('DemoTimWhiteProfileSurface', () => {
     );
 
     expect(source).toContain('export function DemoTimWhiteProfileSurface');
+    expect(source).not.toContain('buildProfileAccentCssVars');
   });
 
   it(

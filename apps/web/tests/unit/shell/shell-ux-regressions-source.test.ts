@@ -251,7 +251,12 @@ describe('shell UX regressions source contracts (JOV-3958/3959/3960)', () => {
     // Shared closed/opening/open/closing lifecycle is surfaced for
     // certification on both rails, and the closing phase keeps the drawer
     // visible so opacity + travel stage against the width give-back.
-    expect(sidebarPrimitive).toContain('useRailMotionPhase');
+    expect(
+      readFileSync(
+        path.join(webRoot, 'components/organisms/sidebar/context.tsx'),
+        'utf8'
+      )
+    ).toContain('useRailMotionPhase');
     expect(sidebarPrimitive).toContain('data-rail-phase');
     expect(drawer).toContain('useRailMotionPhase');
     expect(drawer).toContain('data-rail-phase');

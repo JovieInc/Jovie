@@ -17,6 +17,7 @@ import { useArtistSearchQuery } from '@/lib/queries/useArtistSearchQuery';
 import { extractSpotifyArtistId } from '@/lib/spotify/artist-id';
 import { cn } from '@/lib/utils';
 import { OnboardingStepHeading } from './OnboardingStepFrame';
+import { ONBOARDING_LOOKUP } from './onboardingChatTransport.request';
 import {
   getArtistSearchFailureCopy,
   selectionFromSpotifyResult,
@@ -112,6 +113,7 @@ export function OnboardingWhoStep({
   const [slow, setSlow] = useState(false);
   const chosenRef = useRef(false);
   const artistSearch = useArtistSearchQuery({
+    lookupPolicy: ONBOARDING_LOOKUP,
     debounceMs: 200,
     limit: 5,
     minQueryLength: 1,

@@ -308,6 +308,9 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       .toEqual([{ name: 'onboarding_upgrade_offer_seen' }]);
     await expect(page.getByTestId('onboarding-checkout-skip')).toBeVisible();
     await captureBranch(page, 'first-offer');
+    await page.reload();
+    await expect(page).toHaveURL(offerUrl);
+    await expect(page.getByTestId('onboarding-checkout-start')).toBeEnabled();
     await expect(
       page.getByText(artistName, { exact: true }).first()
     ).toBeVisible();

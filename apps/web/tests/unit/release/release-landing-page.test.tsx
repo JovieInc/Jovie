@@ -123,7 +123,7 @@ describe('@critical ReleaseLandingPage', () => {
       'href',
       '/timwhite/midnight-drive/download?utm_source=jovie'
     );
-    expect(screen.getByText('Use this sound')).toBeDefined();
+    expect(screen.getByText('Use This Sound')).toBeDefined();
   });
 
   it('appends utm_source=jovie to provider links when no utmParams prop is given', () => {

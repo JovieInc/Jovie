@@ -174,7 +174,7 @@ it('records offer seen and renders for a first-time claimed artist', async () =>
   });
 });
 
-it('shows the offer exactly once: a prior receipt skips the upsell', async () => {
+it('skips the organic upsell after Not Now', async () => {
   mocks.profile.mockResolvedValue({ selectedProfile: PROFILE });
   mocks.hasOfferState.mockResolvedValue(true);
   await expect(

@@ -174,5 +174,10 @@ describe('AppShellFrame certificate', () => {
     );
     const mount = container.querySelector('[data-app-shell-sidebar-mount]');
     expect(mount).toHaveClass('min-w-0', 'overflow-x-clip');
+    expect(mount).toHaveClass(
+      'transition-shell-rail-allocation',
+      'duration-slow',
+      'ease-out'
+    );
   });
 });

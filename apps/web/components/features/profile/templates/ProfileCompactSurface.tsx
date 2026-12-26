@@ -369,10 +369,13 @@ export function ProfileCompactSurface({
     (requestedPrimaryTab === 'tour' && !hasTourDates)
       ? 'profile'
       : requestedPrimaryTab;
-  const isPhone = useBreakpointDown('md');
-  const hasCatalogReleases = releases.length > 0 || Boolean(latestRelease);
+  const publicPhone =
+    useBreakpointDown('md') &&
+    presentation === 'standalone' &&
+    renderMode === 'interactive';
+  const hasHome = releases.length > 0 || Boolean(latestRelease);
   const activeVisiblePrimaryTab =
-    !hasCatalogReleases &&
+    !hasHome &&
     (offeredPrimaryTab === 'profile' ||
       (offeredPrimaryTab === 'listen' && !catalogLoadFailed))
       ? catalogLoadFailed
@@ -417,7 +420,6 @@ export function ProfileCompactSurface({
     isReturnVisit: false,
     isInteractive: renderMode === 'interactive',
   });
-  const showTabStrip = showBottomNav && renderMode !== 'preview';
   const isPreviewEmbedded =
     renderMode === 'preview' && presentation === 'embedded';
   const shouldUseOverflowScroll = useProfileMobileOverflow({
@@ -478,15 +480,18 @@ export function ProfileCompactSurface({
       }),
     [artist.handle, artist.name, resolvedHeroImageUrl]
   );
-  const hasTip = surfaceState.hasTip;
-  const hasReleases = surfaceState.hasReleases;
-  const catalogTabs = { hasTourDates, hasCatalogReleases, catalogLoadFailed };
-  const hasHome = hasCatalogReleases;
-  const hasMusicDestination = hasCatalogReleases || catalogLoadFailed;
-  const contentTabs = compactCatalogContentTabs(catalogTabs);
+  const contentTabs = compactCatalogContentTabs({
+    hasTourDates,
+    hasCatalogReleases: hasHome,
+    catalogLoadFailed,
+  });
+  const hasMusicDestination = hasHome || catalogLoadFailed;
+  const showTabStrip =
+    showBottomNav &&
+    renderMode === 'interactive' &&
+    (!publicPhone || hasMusicDestination || hasTourDates);
   const usesPanes =
     showTabStrip &&
-    renderMode === 'interactive' &&
     (isHomeMode || contentTabs.some(tab => tab === activeVisiblePrimaryTab));
   const IdentityHeading =
     renderMode === 'preview' || !renderSemanticHeading ? 'p' : 'h1';
@@ -623,8 +628,6 @@ export function ProfileCompactSurface({
   const homeLatestRelease =
     latestRelease ??
     toHomeLatestRelease([...releases].sort(newestReleaseFirst)[0]);
-  const hasListenDestination =
-    mergedDSPs.length > 0 || Boolean(homeLatestRelease) || releases.length > 0;
   // Founder accent rotation across the mode cards. The featured Listen card
   // shows artwork (release art or the profile photo), so it anchors the
   // rotation and the other mode cards continue from it.
@@ -648,6 +651,7 @@ export function ProfileCompactSurface({
     onTabSelect: (tab: ProfilePrimaryTab) => void
   ) => (
     <BottomTabBar
+      className={publicPhone ? 'after:mask-b-from-0%' : undefined}
       activeTab={activeTab}
       hasTourDates={hasTourDates}
       hasMusic={hasMusicDestination}
@@ -661,14 +665,7 @@ export function ProfileCompactSurface({
     mode: Exclude<typeof activeVisiblePrimaryTab, 'profile'>,
     featuredSlug?: string | null
   ) => {
-    if (
-      mode === 'tour' &&
-      isPhone &&
-      presentation === 'standalone' &&
-      renderMode === 'interactive' &&
-      !hasCatalogReleases &&
-      !catalogLoadFailed
-    ) {
+    if (mode === 'tour' && publicPhone && !hasMusicDestination) {
       return <ProfileEventRows artist={artist} tourDates={tourDates} />;
     }
     const listed = featuredSlug
@@ -733,7 +730,7 @@ export function ProfileCompactSurface({
       resolveNearbyTour={resolveNearbyTour}
       merchCards={merchCards}
       releases={releases}
-      hasTip={hasTip}
+      hasTip={surfaceState.hasTip}
       pacArtPriority={!resolvedHeroImageUrl}
       featuredAccent={modeCardAccents.listen}
       renderTrailing={
@@ -752,7 +749,7 @@ export function ProfileCompactSurface({
         shouldUseOverflowScroll ? 'scroll' : undefined
       }
       data-tab-bar-arm={profilePacAssignment.tabBar}
-      data-tab-bar-visible={showBottomNav ? 'true' : 'false'}
+      data-tab-bar-visible={showTabStrip ? 'true' : 'false'}
     >
       <div
         ref={setNotificationsPortalContainer}
@@ -760,6 +757,7 @@ export function ProfileCompactSurface({
         data-testid='profile-compact-surface'
         data-mode={activeVisiblePrimaryTab}
         data-presentation={presentation}
+        data-public-phone={publicPhone || undefined}
         data-render-mode={renderMode}
         data-profile-overflow-mode={
           shouldUseOverflowScroll ? 'scroll' : undefined
@@ -865,11 +863,11 @@ export function ProfileCompactSurface({
               'profile-content-scroll-region overflow-y-auto overscroll-contain md:overscroll-auto',
               // Bleed the scrollport to the shell edge so cards and swiped
               // panes clip there, and lock the cross axis (JOV-6573, JOV-7123).
-              (isHomeMode || isMusicMode || usesPanes) &&
+              (publicPhone || isHomeMode || isMusicMode || usesPanes) &&
                 '-mx-(--page-pad) min-w-0 overflow-x-clip px-(--page-pad) touch-pan-y',
               'min-h-0 flex-1',
               isHomeMode && 'profile-home-content-scroll',
-              isHomeMode && 'flex flex-col',
+              (isHomeMode || (publicPhone && isMusicMode)) && 'flex flex-col',
               CONTENT_SAFE_AREA_BOTTOM_PADDING,
               !isHomeMode &&
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70'
@@ -878,6 +876,7 @@ export function ProfileCompactSurface({
             tabIndex={isHomeMode ? undefined : 0}
           >
             <ProfileIdentityHeader
+              publicPhone={publicPhone}
               name={artist.name}
               handle={artist.handle}
               imageUrl={resolvedHeroImageUrl}
@@ -890,7 +889,7 @@ export function ProfileCompactSurface({
                 canGetUpdates ? handleGetUpdatesClick : undefined
               }
               isSubscribed={homeAlertsSubscribed}
-              hasListenDestination={hasListenDestination}
+              hasListenDestination={mergedDSPs.length > 0 || hasHome}
               socialLinks={visibleSocialLinks}
               onSocialClick={handleSocialClick}
               headingAs={IdentityHeading}
@@ -955,10 +954,10 @@ export function ProfileCompactSurface({
           isUnsubscribing={isUnsubscribing}
           enableDynamicEngagement={enableDynamicEngagement}
           subscribeTwoStep={subscribeTwoStep}
-          hasTip={hasTip}
+          hasTip={surfaceState.hasTip}
           hasContacts={hasContacts}
           hasTourDates={hasTourDates}
-          hasReleases={hasReleases}
+          hasReleases={surfaceState.hasReleases}
           genres={genres}
           pressPhotos={pressPhotos}
           allowPhotoDownloads={allowPhotoDownloads}

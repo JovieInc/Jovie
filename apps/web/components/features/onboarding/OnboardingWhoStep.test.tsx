@@ -231,6 +231,7 @@ describe('OnboardingWhoStep', () => {
       'Spotify search is having trouble'
     );
     await user.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(screen.getByRole('combobox')).toHaveValue('Ivo');
     expect(search.searchImmediate).toHaveBeenCalledWith('Ivo');
     expect(
       screen.getByRole('button', { name: WHO_STEP_SCRATCH_LABEL })

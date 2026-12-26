@@ -2,14 +2,7 @@
 
 import { CompositeField, HostDrawnInput, Switch } from '@jovie/ui';
 import { Check, ChevronLeft, Mail, MessageCircle, Send, X } from 'lucide-react';
-import {
-  type CSSProperties,
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { APP_ROUTES } from '@/constants/routes';
 import { OtpInput } from '@/features/auth/atoms/otp-input';
@@ -52,7 +45,6 @@ interface ProfileMobileNotificationsFlowProps {
   readonly smsEnabled?: boolean;
   readonly country: CountryOption;
   readonly step: ProfileMobileNotificationsFlowStep;
-  readonly accentHex?: string | null;
   readonly emailInput: string;
   readonly phoneInput: string;
   readonly successContactEcho?: string | null;
@@ -350,7 +342,6 @@ export function ProfileMobileNotificationsFlow({
   smsEnabled = false,
   country,
   step,
-  accentHex = '#8b5cf6',
   emailInput,
   phoneInput,
   successContactEcho = null,
@@ -583,23 +574,10 @@ export function ProfileMobileNotificationsFlow({
           compact
           title={stepHeading.title}
           body={stepHeading.body}
-          footer={
-            <p className='min-h-10 text-sm text-white/60'>
-              Setting up your preferences...
-            </p>
-          }
+          footer={null}
         >
           <div className='flex min-h-28 items-center justify-center'>
-            <div
-              className='flex h-20 w-20 items-center justify-center rounded-full border border-white/10 bg-white/[0.045] shadow-[0_20px_44px_rgba(0,0,0,0.28)]'
-              style={
-                {
-                  boxShadow: `0 20px 44px rgba(0,0,0,0.28), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)`,
-                } as CSSProperties
-              }
-            >
-              <Check className='h-9 w-9 dark:text-white' />
-            </div>
+            <Check className='size-9 text-success' aria-hidden='true' />
           </div>
         </ScreenShell>
       );
@@ -830,16 +808,7 @@ export function ProfileMobileNotificationsFlow({
         }
       >
         <div className='flex h-full items-center justify-center'>
-          <div
-            className='flex h-24 w-24 items-center justify-center rounded-full border border-white/10 bg-white/[0.045] shadow-[0_20px_44px_rgba(0,0,0,0.28)]'
-            style={
-              {
-                boxShadow: `0 20px 44px rgba(0,0,0,0.28), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)`,
-              } as CSSProperties
-            }
-          >
-            <Check className='h-10 w-10 dark:text-white' />
-          </div>
+          <Check className='size-10 text-success' aria-hidden='true' />
         </div>
       </ScreenShell>
     );
@@ -908,10 +877,6 @@ export function ProfileMobileNotificationsFlow({
     </>
   );
 
-  const contentStyle = {
-    '--mobile-flow-accent': accentHex,
-  } as CSSProperties;
-
   if (isDrawer) {
     return (
       <ProfileDrawerShell
@@ -933,7 +898,6 @@ export function ProfileMobileNotificationsFlow({
             className='dark:text-white'
             data-testid='profile-mobile-notifications-flow'
             data-shell-variant='floating-drawer'
-            style={contentStyle}
           >
             <div
               key={step}
@@ -966,7 +930,6 @@ export function ProfileMobileNotificationsFlow({
         aria-modal='true'
         aria-label={`Get Updates from ${artistName}`}
         tabIndex={-1}
-        style={contentStyle}
       >
         {contentBody}
       </div>
@@ -982,7 +945,6 @@ export function ProfileMobileNotificationsFlow({
         aria-modal='true'
         aria-label={`Get Updates from ${artistName}`}
         tabIndex={-1}
-        style={contentStyle}
       >
         <div className='relative flex h-[min(760px,calc(100dvh-48px))] w-full max-w-110 flex-col overflow-hidden rounded-(--profile-card-radius) border border-white/10 bg-[color:var(--profile-stage-bg)] shadow-[0_34px_96px_rgba(0,0,0,0.48)] min-[1180px]:max-w-160'>
           {contentBody}
@@ -995,7 +957,6 @@ export function ProfileMobileNotificationsFlow({
         className={INLINE_FLOW.root}
         data-testid='profile-mobile-notifications-flow'
         data-shell-variant='inline-full-height'
-        style={contentStyle}
       >
         {contentBody}
       </div>

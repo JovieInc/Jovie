@@ -259,7 +259,7 @@ describe('SidebarDock', () => {
       <SidebarDock userId='one' release={{ ...release, title }} />
     );
     expect(cards(container)).toEqual(['whats-new']);
-    expect(await screen.findByText(title)).toHaveClass('truncate');
+    expect(await screen.findByText(title)).toHaveClass('line-clamp-2');
     await expectNoA11yViolations(container);
   });
 

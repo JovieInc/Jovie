@@ -32,7 +32,7 @@ Spotify categorizes listeners into distinct segments based on engagement levels:
 Monthly active listeners average 33% of total audience but drive 60% of streams and 80% of merchandise purchases. Focus on converting programmed and previously active listeners into monthly active listeners.
 
 ### Platform Optimization
-Claim and optimize artist profiles across all platforms. Update images, bios, and utilize platform-specific tools like Spotify for Artists. Create artist playlists showcasing your influences alongside your own tracks - this helps algorithms understand your musical context and provides fans insight into your taste.
+Claim and optimize artist profiles across all platforms. Update images, bios, and utilize platform-specific tools like Spotify's artist dashboard. Create artist playlists showcasing your influences alongside your own tracks - this helps algorithms understand your musical context and provides fans insight into your taste.
 
 Set appropriate TikTok preview times highlighting the most engaging 15-30 seconds of your tracks. This portion becomes available in TikTok's sound library for user-generated content.
 
@@ -67,16 +67,14 @@ Focus on engaged streams over lean-back streams. Engaged streams come from artis
 ## Fan Engagement and Community Building
 
 ### Email Lists and Direct Communication
-Email lists remain the most valuable fan connection tool, unaffected by platform algorithm changes. Use smart links and pre-save campaigns to capture email addresses while driving streaming platform follows.
+Email lists remain the most valuable fan connection tool, unaffected by platform algorithm changes. Use smart links and countdown pages to capture email addresses while driving streaming platform follows.
 
 Discord can be effective for artists willing to invest significant time and provide exclusive content like lyrical insights or fan input on single selection. However, maintain email lists as the primary direct communication channel.
 
-### Pre-Save Campaigns
-Pre-saves function as streaming equivalents to pre-orders, automatically adding releases to fan libraries upon release. Use pre-saves as calls-to-action in announcements, video premieres, and social posts.
+### Before a Release
+Give people one clear thing to do in announcements, video premieres, and social posts: sign up for the artist's updates. On Jovie, the page for an upcoming release counts down to the date and takes sign-ups; the artist sees an email only when that fan shares it. Jovie does not run native Spotify or Apple Music pre-saves; an artist with a distributor pre-save link can add it to their profile.
 
-Structure campaigns to capture both saves and follows, as follows trigger inclusion in Release Radar and artist email notifications. Consider incentivizing with contests, exclusive content, or merchandise opportunities.
-
-Pre-save data provides valuable audience insights and email capture opportunities for future marketing efforts.
+Consider incentivizing sign-ups with early video access, exclusive content, or merchandise.
 
 ## Press and Public Relations
 
@@ -112,6 +110,6 @@ Compare audience metrics across streaming platforms and social media to refine p
 - Create authentic short-form video content that aligns with your artistic identity rather than following trends
 - Start paid marketing with small budgets, strong creative assets, and clear goals for either engagement or audience building
 - Build email lists as your primary direct fan communication channel, supplemented by platform-specific tools
-- Use pre-save campaigns as effective calls-to-action that capture both streaming engagement and fan data
+- Before a release, make signing up for updates the one call to action
 - Focus on engaged streams over total stream counts as indicators of genuine fan connection
 - Leverage audience data to inform touring, marketing, and content creation decisions across all platforms
