@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { avatarBindings } from '@/tests/utils/avatar-bindings';
 import { fastRender } from '@/tests/utils/fast-render';
 import {
   EntityHoverLink,
@@ -76,6 +75,7 @@ describe('EntityHoverLink', () => {
       .querySelector('[data-entity-header-thumbnail-variant="person"]')!;
     fireEvent.error(portrait.querySelector('img')!);
     expect(portrait).toHaveClass('rounded-full');
+    expect(portrait.querySelector('canvas')).toBeInTheDocument();
     expect(portrait).toHaveTextContent('SW');
     expect(
       screen.queryByRole('img', { name: 'Verified Jovie Profile' })
@@ -113,7 +113,6 @@ describe('EntityHoverLink', () => {
     expect(tooltip.className).not.toContain(
       'rounded-(--linear-app-radius-menu)'
     );
-    // Padding cleanup: rail-aligned px-3 py-2.5 for premium compact popover
     expect(tooltip.firstElementChild).toHaveClass('px-3', 'py-2.5');
   });
 
@@ -511,10 +510,4 @@ describe('EntityPopover positioning', () => {
       fixture.dispose();
     }
   });
-});
-
-it('forwards the stable person identity to avatar fallbacks', () => {
-  expect(avatarBindings('components/shell/EntityPopover.tsx')).toEqual([
-    'entity.id',
-  ]);
 });

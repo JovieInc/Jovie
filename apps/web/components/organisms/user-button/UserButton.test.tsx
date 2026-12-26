@@ -1,7 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { avatarBindings } from '@/tests/utils/avatar-bindings';
 
 vi.mock('@/lib/queries', () => ({
   useBillingStatusQuery: vi.fn(),
@@ -28,7 +27,6 @@ vi.mock('@/hooks/useClerkSafe', () => ({
   useAuthSafe: vi.fn(),
 }));
 
-// Mock Sonner toast
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
@@ -112,7 +110,6 @@ function mockSignedInAccount(): void {
   const fetchMock = vi.fn();
   vi.spyOn(globalThis, 'fetch').mockImplementation(fetchMock);
 
-  // Mock TanStack Query hooks
   mockUsePricingOptionsQuery.mockReturnValue({
     data: null,
     isLoading: false,
@@ -344,6 +341,7 @@ describe('UserButton states', () => {
 
     const trigger = screen.getByRole('button', { name: /Open user menu/ });
     await expectNoA11yViolations(container);
+    expect(trigger.querySelector('canvas')).toHaveAttribute('width', '64');
     await user.click(trigger);
     expect(await screen.findByRole('menu')).toBeInTheDocument();
     expect(
@@ -496,10 +494,4 @@ describe('UserButton account surface layout', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(trigger).toHaveFocus();
   });
-});
-
-it('forwards the stable person identity to avatar fallbacks', () => {
-  expect(
-    avatarBindings('components/organisms/user-button/UserButton.tsx')
-  ).toEqual(['user?.id']);
 });

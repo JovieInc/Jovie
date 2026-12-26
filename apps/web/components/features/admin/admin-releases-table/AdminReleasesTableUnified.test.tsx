@@ -159,7 +159,7 @@ describe('AdminReleasesTableUnified artist identity rows', () => {
     });
   });
 
-  it('renders artist identity with the canonical ui Avatar composite and fallback glyph', () => {
+  it('renders artist identity with the shared Avatar and seeded fallback', () => {
     const { container } = render(
       <AdminReleasesTableUnified
         releases={[release]}
@@ -185,9 +185,9 @@ describe('AdminReleasesTableUnified artist identity rows', () => {
     expect(avatarRoot).toHaveStyle({ width: '24px', height: '24px' });
     expect(avatarRoot?.className).not.toMatch(/\b(?:size|h|w)-/);
 
-    // No artwork URL -> no <img>; fallback renders the identity glyph.
     expect(container.querySelector('img')).toBeNull();
-    expect(avatarRoot?.querySelector('svg')).not.toBeNull();
+    expect(avatarRoot?.querySelector('canvas')).toHaveAttribute('width', '64');
+    expect(avatarRoot).toHaveTextContent('AA');
 
     expect(screen.getByText('@alpha')).toBeInTheDocument();
     expect(screen.getByText('Alpha Artist')).toBeInTheDocument();

@@ -179,7 +179,7 @@ describe('AdminContactsTable', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows a handle-only person with a neutral avatar and the same detail title', async () => {
+  it('shows a handle-only person with a pattern without initials and the same detail title', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(jsonResponse(detailResponse()));
     renderTable({
       rows: [
@@ -189,9 +189,9 @@ describe('AdminContactsTable', () => {
     const row = screen.getByTestId('admin-contact-row');
     const person = row.querySelector('[data-table-person-cell]');
     expect(person).toHaveTextContent('@moonharbor');
-    expect(person?.querySelector('[data-slot="app-avatar"]')).toHaveTextContent(
-      '?'
-    );
+    const avatar = person?.querySelector('[data-slot="app-avatar"]');
+    expect(avatar?.querySelector('canvas')).toHaveAttribute('width', '64');
+    expect(avatar?.textContent).toBe('');
     fireEvent.click(row);
     const panel = await screen.findByTestId('admin-contact-detail-panel');
     expect(panel).toHaveTextContent('@moonharbor');

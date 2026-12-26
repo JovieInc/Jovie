@@ -24,15 +24,8 @@ import { ProfileCompactSurface } from './ProfileCompactSurface';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 
 vi.mock('next/link', () => ({
-  default: ({
-    children,
-    href,
-    ...props
-  }: {
-    readonly children: React.ReactNode;
-    readonly href: string;
-    readonly [key: string]: unknown;
-  }) => React.createElement('a', { href, ...props }, children),
+  default: (props: React.ComponentProps<'a'>) =>
+    React.createElement('a', props),
 }));
 
 const lazyOverlays = vi.hoisted(() => ({

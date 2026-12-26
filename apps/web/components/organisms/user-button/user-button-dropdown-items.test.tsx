@@ -81,7 +81,7 @@ describe('buildDropdownItems menu', () => {
       screen.getByRole('menuitem', {
         name: 'Open profile for TU Test User Pro @test',
       })
-    ).toHaveTextContent('TU Test User Pro @test');
+    ).toHaveTextContent('Test User Pro @test');
   });
 
   it('invokes settings when the Settings row is activated', async () => {

@@ -496,8 +496,8 @@ function HeaderActionsHost() {
   );
 }
 
-function renderPage() {
-  return render(
+function taskPage() {
+  return (
     <TooltipProvider>
       <HeaderActionsProvider>
         <HeaderActionsHost />
@@ -507,15 +507,11 @@ function renderPage() {
   );
 }
 
+function renderPage() {
+  return render(taskPage());
+}
 function rerenderPage(view: ReturnType<typeof render>) {
-  view.rerender(
-    <TooltipProvider>
-      <HeaderActionsProvider>
-        <HeaderActionsHost />
-        <TasksPageClient />
-      </HeaderActionsProvider>
-    </TooltipProvider>
-  );
+  view.rerender(taskPage());
 }
 
 function TasksSearchActivityFixture() {
