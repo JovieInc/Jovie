@@ -102,9 +102,36 @@ it('marks every standalone browser context, including workflow scripts', () => {
   )
     .trim()
     .split('\n');
+  // These launchers render local HTML, third-party sites or isolated
+  // Storybook stories. A new deployed navigation must use the shared helper.
+  const isolated = new Set([
+    '.github/scripts/pr-visual-capture-browser.mjs',
+    'apps/web/scripts/capture-presence-photo-sync-evidence.mjs',
+    'apps/web/scripts/linear-compare/auth-linear-simple.ts',
+    'apps/web/scripts/linear-compare/auth-linear.ts',
+    'apps/web/scripts/linear-compare/extract-linear-tokens.ts',
+    'apps/web/scripts/match-linear-surfaces.mjs',
+    'apps/web/scripts/pending-dashboard.ts',
+    'apps/web/scripts/run-interaction-latency-audit.ts',
+    'apps/web/scripts/verify-design.mjs',
+    'apps/web/test-homepage-playwright.js',
+    'apps/web/tests/unit/billing/payment-proof-screens.ts',
+    'scripts/component-rendered-evaluator.mjs',
+    'scripts/investor-deck/build.mjs',
+    'scripts/knowledge/fetch.ts',
+    'scripts/lib/component-story-browser.mjs',
+    'scripts/lib/component-story-workers.mjs',
+    'scripts/pen-review/render-html.mjs',
+  ]);
   const gaps: string[] = [];
   for (const file of files) {
     const source = readFileSync(resolve(root, file), 'utf8');
+    if (isolated.has(file)) {
+      expect(source, file).not.toMatch(
+        /(?:https?:\/\/[^/]*jov\.ie|process\.env\.(?:BASE_URL|DASHBOARD_URL|OUR_URL))/
+      );
+      continue;
+    }
     if (
       /\.(?:launch|launchPersistentContext|connectOverCDP)\s*\(/.test(source) &&
       !source.includes('synthetic-browser.cjs')

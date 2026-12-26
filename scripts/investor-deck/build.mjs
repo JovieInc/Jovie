@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 // Generate a private ledger-bound deck; policy: .claude/rules/investor-deck.md.
 // node scripts/investor-deck/build.mjs [--ledger <registry dir>] [--out <dir>] [--no-pdf]
 // The registry holds deck.yaml, claims.yaml and metrics.yaml; drafts are ../drafts/*.md.
@@ -90,11 +89,9 @@ export async function exportPdf(htmlPath, outDir, count, chromium = undefined) {
   chromium ??= (await import('playwright')).chromium;
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage(
-      syntheticBrowser({
-        viewport: { width: 1920, height: 1080 },
-      })
-    );
+    const page = await browser.newPage({
+      viewport: { width: 1920, height: 1080 },
+    });
     await page.goto(pathToFileURL(resolve(htmlPath)).href);
     await page.evaluate('document.fonts.ready');
     await page.pdf({

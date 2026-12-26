@@ -1,7 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expandTargets } from '../../scripts/eyes/plan.mjs';
-import { syntheticBrowser } from '../../scripts/lib/synthetic-browser.cjs';
 import {
   CRITICAL_JOURNEY_CAPTURE_SCHEMA,
   MAX_CAPTURE_WORKERS,
@@ -97,7 +96,7 @@ function localOnly(origins) {
 }
 
 export async function warmStorybook(browser, storybook, eyes) {
-  const page = await browser.newPage(syntheticBrowser());
+  const page = await browser.newPage();
   try {
     if (eyes) await page.route('**/*', localOnly([storybook.origin]));
     await page.goto(`${storybook.origin}/iframe.html`, { timeout: 180_000 });

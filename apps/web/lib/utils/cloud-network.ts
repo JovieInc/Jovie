@@ -1,5 +1,5 @@
 import ipaddr from 'ipaddr.js';
-import ranges from './cloud-ranges.json';
+import ranges from './cloud-ranges.gen.json';
 
 // Match the sorted, disjoint intervals from scripts/refresh-cloud-ranges.py.
 // Never store a caller's address or make a lookup over the network.

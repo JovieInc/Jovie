@@ -234,7 +234,7 @@ jobs:
           set -euo pipefail
           [[ $(date -u +%u) == 2 ]] || exit 0
           python3 scripts/refresh-cloud-ranges.py
-          git diff --quiet -- apps/web/lib/utils/cloud-ranges.json || echo 'changed=true' >> "$GITHUB_OUTPUT"
+          git diff --quiet -- apps/web/lib/utils/cloud-ranges.gen.json || echo 'changed=true' >> "$GITHUB_OUTPUT"
       - name: Generate cloud snapshot PR token
         id: range-token
         if: steps.ranges.outputs.changed == 'true'
@@ -254,7 +254,7 @@ jobs:
           [[ "$pending" == 0 ]] || exit 0
           branch="automation/cloud-ranges-${GITHUB_RUN_ID}"
           git switch -c "$branch"
-          git add apps/web/lib/utils/cloud-ranges.json
+          git add apps/web/lib/utils/cloud-ranges.gen.json
           git -c user.name='jovie-bot[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'chore(analytics): refresh public cloud ranges'
           node packages/api-client/cli.ts gh --priority report --once -- auth setup-git
           git push origin "$branch"

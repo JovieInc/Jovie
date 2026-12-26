@@ -1,4 +1,3 @@
-import { syntheticBrowser } from '../../../../scripts/lib/synthetic-browser.cjs';
 /**
  * Linear Authentication Script
  *
@@ -23,12 +22,10 @@ async function authenticate() {
     args: ['--window-size=1440,900'],
   });
 
-  const context = await browser.newContext(
-    syntheticBrowser({
-      viewport: { width: 1440, height: 900 },
-      deviceScaleFactor: 2,
-    })
-  );
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 2,
+  });
 
   const page = await context.newPage();
 

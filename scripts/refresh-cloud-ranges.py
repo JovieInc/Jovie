@@ -38,7 +38,7 @@ def index(prefixes):
 
 
 if __name__ == "__main__":
-    target = Path("apps/web/lib/utils/cloud-ranges.json")
+    target = Path("apps/web/lib/utils/cloud-ranges.gen.json")
     blocks = index(ranges())
     # Keep one interval per line for review, in the repository's JSON format.
     sections = []

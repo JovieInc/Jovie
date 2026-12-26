@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 
 /**
  * match-linear-surfaces.mjs
@@ -176,9 +175,7 @@ async function main() {
   console.log(`\nTolerance: ±${TOLERANCE} per channel\n`);
 
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext(
-    syntheticBrowser({ colorScheme: 'dark' })
-  );
+  const context = await browser.newContext({ colorScheme: 'dark' });
 
   let iteration = 0;
   let allPass = false;

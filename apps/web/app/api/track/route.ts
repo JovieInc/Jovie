@@ -469,32 +469,32 @@ export async function POST(request: NextRequest) {
     // Audience member enrichment is valuable, but it cannot be allowed to make
     // a public click-tracking request fail. Keep it outside the click insert
     // transaction so a DB-shape or conflict error does not poison the click write.
-    const audienceMemberId =
-      hasMarketingConsent && !clickClassification.isBot
-        ? await withSystemIngestionSession(async tx =>
-            upsertAudienceMember(tx, {
-              profileId: profile.id,
-              fingerprint,
-              browserHash: browserKey(request, profile.id),
-              audienceDeviceType,
-              referrer,
-              geoCity,
-              geoCountry,
-              utmParams,
-              linkType,
-              target,
-              trafficTags: trafficTags(botDetection),
-            })
-          ).catch(async error => {
-            await captureError('Track audience member upsert failed', error, {
-              route: '/api/track',
-              creatorProfileId: profile.id,
-              handle,
-              linkType,
-            });
-            return null;
+    const enrich = hasMarketingConsent && !clickClassification.isBot;
+    const audienceMemberId = enrich
+      ? await withSystemIngestionSession(async tx =>
+          upsertAudienceMember(tx, {
+            profileId: profile.id,
+            fingerprint,
+            browserHash: browserKey(request, profile.id),
+            audienceDeviceType,
+            referrer,
+            geoCity,
+            geoCountry,
+            utmParams,
+            linkType,
+            target,
+            trafficTags: trafficTags(botDetection),
           })
-        : null;
+        ).catch(async error => {
+          await captureError('Track audience member upsert failed', error, {
+            route: '/api/track',
+            creatorProfileId: profile.id,
+            handle,
+            linkType,
+          });
+          return null;
+        })
+      : null;
 
     const trackingResult = await withSystemIngestionSession(async tx => {
       const metadata = buildClickMetadata(
@@ -566,8 +566,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const success = NextResponse.json(
+      { success: true, id: trackingResult.clickEvent.id },
+      { headers: NO_STORE_HEADERS }
+    );
+    if (clickClassification.isBot) return success;
+
     // Synthetic certification clicks never inflate the public click counter.
-    if (linkType === 'social' && linkId && !clickClassification.isBot) {
+    if (linkType === 'social' && linkId && !clickClassification.synthetic) {
       try {
         await db
           .update(socialLinks)
@@ -593,10 +599,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json(
-      { success: true, id: trackingResult.clickEvent.id },
-      { headers: NO_STORE_HEADERS }
-    );
+    return success;
   } catch (error) {
     await captureError('Track API error', error, {
       route: '/api/track',

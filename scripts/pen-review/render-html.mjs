@@ -1,4 +1,3 @@
-import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 /**
  * Trustworthy Pen renders through Chromium (root fix for the 2026-11-01
  * export bugs: Material Symbols drawn as "?", frames over ~400px garbled).
@@ -210,12 +209,10 @@ export async function renderHtmlFiles(
         prepared,
         prepareHtml(readFileSync(job.htmlPath, 'utf8'), { assetBase })
       );
-      const page = await browser.newPage(
-        syntheticBrowser({
-          viewport: { width: 1600, height: 1200 },
-          deviceScaleFactor: scale,
-        })
-      );
+      const page = await browser.newPage({
+        viewport: { width: 1600, height: 1200 },
+        deviceScaleFactor: scale,
+      });
       try {
         await page.goto(pathToFileURL(prepared).href, {
           waitUntil: 'load',

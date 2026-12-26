@@ -1,6 +1,5 @@
 import { mkdir } from 'node:fs/promises';
 import { chromium, type Page } from '@playwright/test';
-import { syntheticBrowser } from '../../../../../scripts/lib/synthetic-browser.cjs';
 
 const origin = 'http://127.0.0.1:6017';
 const folder = 'test-results/payment-recovery';
@@ -45,14 +44,12 @@ export async function screens(
   });
   try {
     for (const viewport of sizes) {
-      const page = await browser.newPage(
-        syntheticBrowser({
-          viewport,
-          locale: 'en-US',
-          timezoneId: 'UTC',
-          serviceWorkers: 'block',
-        })
-      );
+      const page = await browser.newPage({
+        viewport,
+        locale: 'en-US',
+        timezoneId: 'UTC',
+        serviceWorkers: 'block',
+      });
       page.setDefaultNavigationTimeout(300000);
       await page.route('**/*', route =>
         new URL(route.request().url()).origin === origin
