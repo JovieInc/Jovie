@@ -52,6 +52,37 @@ describe('profile publication gate scope', () => {
 });
 
 describe('profile publication gate decisions', () => {
+  it('rechecks a cached countdown on every visit, including encoded and RSC requests', async () => {
+    const handle = 'gpcount1234567890abcdef';
+    const url = '/' + handle + '/midnight-horizon';
+    readPublished.mockResolvedValueOnce(true).mockResolvedValue(false);
+    expect(
+      await gateProfilePublicationAtEdge(gateRequest(url), readPublished)
+    ).toBeNull();
+    for (const path of [
+      url,
+      '/%67pcount1234567890abcdef/midnight-horizon?_rsc=1',
+    ]) {
+      const miss = await gateProfilePublicationAtEdge(
+        gateRequest(path),
+        readPublished
+      );
+      expect(miss?.headers.get('x-middleware-rewrite')).toContain(
+        '/profile-miss'
+      );
+      expect(miss?.headers.get('cache-control')).toContain('no-store');
+    }
+    expect(readPublished).toHaveBeenCalledTimes(3);
+    expect(readPublished).toHaveBeenLastCalledWith(handle);
+    expect(
+      await gateProfilePublicationAtEdge(
+        gateRequest('/ordinary/midnight-horizon'),
+        readPublished
+      )
+    ).toBeNull();
+    expect(readPublished).toHaveBeenCalledTimes(3);
+  });
+
   it('serves the cached body only when storage says the handle is published now', async () => {
     readPublished.mockResolvedValueOnce(true);
     expect(

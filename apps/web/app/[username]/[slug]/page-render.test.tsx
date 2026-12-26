@@ -14,10 +14,6 @@ const mocks = vi.hoisted(() => ({
   preferred: vi.fn(() => null),
   promo: vi.fn(),
 }));
-vi.mock('next/server', async importOriginal => ({
-  ...(await importOriginal<typeof import('next/server')>()),
-  connection: vi.fn(async () => undefined),
-}));
 vi.mock('./_lib/data', () => ({
   getSignupWalkCountdown: mocks.countdown,
   getCreatorByUsername: mocks.creator,
@@ -96,7 +92,7 @@ beforeEach(() => {
 
 describe('release rendering by publication phase', () => {
   it('shows the ordinary Pro hero only during the public countdown lease and keeps it out of search', async () => {
-    const username = 'gp12345678';
+    const username = 'gpcount1234567890abcdef';
     const props = { params: Promise.resolve({ username, slug: 'album' }) };
     mocks.creator.mockResolvedValue(null);
     mocks.entitlements.mockResolvedValue({

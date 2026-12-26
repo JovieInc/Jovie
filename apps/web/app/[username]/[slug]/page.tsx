@@ -51,6 +51,7 @@ import {
 } from '@/lib/profile/opaque-internal-profile-handle';
 import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-internal-profile-handle.server';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
+import { isSignupCountdown } from '@/lib/profile/signup-countdown';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import {
@@ -120,13 +121,10 @@ const getSmartLinkContent = cache(async (creatorId: string, slug: string) => {
   return { content, releaseAliasSlug };
 });
 
-// A signup walk uses a gp handle. The prefix only narrows the lookup on
-// misses. The active lease and both public settings decide access.
-async function directCountdown(handle: string, slug: string) {
-  if (!/^gp[a-z0-9]{8}$/.test(handle)) return null;
-  const { connection } = await import('next/server');
-  await connection();
-  return getSignupWalkCountdown(handle, slug);
+function directCountdown(handle: string, slug: string) {
+  return isSignupCountdown(handle, slug)
+    ? getSignupWalkCountdown(handle, slug)
+    : null;
 }
 
 function creatorToArtist(creator: Creator): Artist {

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -319,7 +320,7 @@ async function journey(sql, env, runId) {
       ...context,
       viewport: { width: 1440, height: 900 },
     });
-    const handle = 'gp' + Date.now().toString(36);
+    const handle = 'gpcount' + randomBytes(8).toString('hex');
     step('Signing up with the fresh test lease');
     const profile = await signup(page, env, handle);
     step('Checking ownership and the active trial');
