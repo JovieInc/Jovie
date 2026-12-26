@@ -557,10 +557,7 @@ for (const width of [1440, 800]) {
   test(`window controls and panel text clear the edges at ${width}px`, async ({
     page,
   }) => {
-    test.skip(
-      process.env.E2E_USE_TEST_AUTH_BYPASS !== '1',
-      'Requires synthetic test auth'
-    );
+    expect(process.env.E2E_USE_TEST_AUTH_BYPASS).toBe('1');
     test.setTimeout(240_000);
     await page.setViewportSize({ width, height: 800 });
     await installElectronRuntime(page);
