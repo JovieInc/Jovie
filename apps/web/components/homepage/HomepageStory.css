@@ -152,7 +152,7 @@
   );
 }
 .home-plan {
-  --color-accent-blue: color-mix(in srgb, var(--story-blue) 44%, transparent);
+  --color-accent-blue: hsl(from var(--story-blue) 210 s 61% / 60%);
   margin: 44px auto 0;
   max-width: 500px;
   background:

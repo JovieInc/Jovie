@@ -54,7 +54,7 @@
   color: color-mix(in srgb, var(--color-text-primary-token) 84%, transparent);
   --color-accent-blue: color-mix(
     in srgb,
-    var(--story-blue, var(--color-accent)) 22%,
+    hsl(from var(--story-blue, var(--color-accent)) 210 s 61%) 22%,
     transparent
   );
   position: relative;
