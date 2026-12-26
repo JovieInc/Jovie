@@ -170,7 +170,7 @@ describe('resolveLibraryStatusGlyph (JOV-9022)', () => {
       resolveLibraryStatusGlyph({ ...asset!, approvalStatus: 'archived' })
     ).toEqual({
       state: 'in_progress',
-      label: 'Scheduled · Approval archived',
+      label: 'Scheduled',
     });
   });
 

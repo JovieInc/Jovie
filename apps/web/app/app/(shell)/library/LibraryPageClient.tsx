@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { toast } from '@/components/feedback';
 import { APP_ROUTES } from '@/constants/routes';
+import { usePageViewIndex } from '@/contexts/ShellSidebarOverrideContext';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
@@ -237,6 +238,16 @@ export function LibraryPageClient({
       }
     });
   };
+  const indexed = usePageViewIndex({
+    enabled: Boolean(documentId),
+    page: 'Work',
+    selected: stage,
+    onSelect: setMode,
+    views: STAGE_TABS.map(id => ({
+      id,
+      label: id === 'in_progress' ? 'In progress' : LIBRARY_STAGE_LABELS[id],
+    })),
+  });
   const stageTabs = (
     <div
       role='tablist'
@@ -268,7 +279,7 @@ export function LibraryPageClient({
 
   return (
     <div className='flex min-h-0 flex-1 flex-col'>
-      {documentId ? (
+      {documentId && !indexed ? (
         <div className='flex h-10 shrink-0 items-center gap-2 px-3'>
           {stageTabs}
         </div>
@@ -276,8 +287,12 @@ export function LibraryPageClient({
       {documentId ? (
         <div
           id='library-catalog-panel'
-          role='tabpanel'
-          aria-labelledby={`library-stage-${stage}-tab`}
+          {...(indexed
+            ? { role: 'region', 'aria-label': 'Work document' }
+            : {
+                role: 'tabpanel',
+                'aria-labelledby': `library-stage-${stage}-tab`,
+              })}
           className='flex min-h-0 flex-1'
         >
           <CreatorDocumentsWorkspace
@@ -294,12 +309,7 @@ export function LibraryPageClient({
           />
         </div>
       ) : (
-        <div
-          id='library-catalog-panel'
-          role='tabpanel'
-          aria-labelledby={`library-stage-${stage}-tab`}
-          className='flex min-h-0 flex-1'
-        >
+        <div className='flex min-h-0 flex-1'>
           <ReleaseCatalogPageClient
             view={catalogView}
             merchCards={merchCards}

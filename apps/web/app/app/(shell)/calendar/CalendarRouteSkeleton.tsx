@@ -1,6 +1,7 @@
 import { PageContent } from '@/components/organisms/PageShell';
 import { PageToolbar } from '@/components/organisms/table';
 import { WorkspacePage } from '@/components/organisms/WorkspacePage';
+import month from './month.module.css';
 
 const CALENDAR_WEEKDAY_KEYS = [
   'weekday-sun',
@@ -73,35 +74,23 @@ export function CalendarRouteSkeleton() {
       }
     >
       <PageContent className='px-3 py-2 sm:px-3 sm:py-2'>
-        <div className='system-b-calendar-workspace-grid h-full min-h-0 gap-3'>
-          <div
-            aria-hidden='true'
-            data-testid='calendar-filter-rail-skeleton'
-            className='flex min-h-8 min-w-0 gap-1 overflow-hidden pb-0.5 lg:flex-col lg:overflow-visible lg:pb-0'
-          >
-            {['all', 'releases', 'events', 'review'].map(key => (
-              <div
-                key={key}
-                className='skeleton h-7 w-20 shrink-0 rounded-full lg:w-full'
-              />
-            ))}
-          </div>
+        <div className='flex h-full min-h-0 flex-col gap-3'>
           <div
             data-testid='calendar-grid-skeleton'
-            className='system-b-calendar-main-plane overflow-hidden rounded-xl border border-subtle'
+            className='min-w-0 overflow-hidden'
           >
-            <div className='system-b-calendar-month-grid border-b border-subtle'>
+            <div className='system-b-calendar-month-grid gap-1'>
               {CALENDAR_WEEKDAY_KEYS.map(key => (
                 <div key={key} className='px-2 py-2'>
                   <div className='skeleton mx-auto h-3 w-8 rounded-sm' />
                 </div>
               ))}
             </div>
-            <div className='system-b-calendar-month-grid'>
+            <div className='system-b-calendar-month-grid gap-1'>
               {CALENDAR_GRID_CELL_KEYS.map(key => (
                 <div
                   key={key}
-                  className='min-h-24 border-b border-r border-subtle p-2 last:border-r-0'
+                  className={`system-b-calendar-day-cell p-2 ${month.day}`}
                 >
                   <div className='skeleton mb-2 h-3 w-5 rounded-sm' />
                   <div className='skeleton h-4 w-full rounded-sm' />

@@ -11,6 +11,8 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { SidebarContext } from '@/components/shell/SidebarContext';
+import { getSidebarNavRowClassName } from '@/components/shell/SidebarNavItem';
 
 /** The one inline filter row a contextual index shows across the sidebar. */
 export interface ShellContextualSearch {
@@ -89,7 +91,7 @@ export function useRegisterShellSidebarOverride(
   const stableOverride = useMemo(() => override, [override]);
 
   useEffect(() => {
-    if (!setOverride) return undefined;
+    if (!setOverride || !stableOverride) return undefined;
 
     setOverride(stableOverride);
 
@@ -99,4 +101,63 @@ export function useRegisterShellSidebarOverride(
       );
     };
   }, [overrideKey, setOverride, stableOverride]);
+}
+
+/** Keep a single owner for the list. Closed and mobile shells need local controls. */
+export function usePageViewIndex<T extends string>({
+  page,
+  views,
+  selected,
+  onSelect,
+  filter,
+  suggestions,
+  enabled = true,
+}: {
+  readonly page: 'Work' | 'Calendar';
+  readonly views: readonly { id: T; label: string; count?: number }[];
+  readonly selected: T;
+  readonly onSelect: (id: T) => void;
+  readonly filter?: ReactNode;
+  readonly suggestions?: ReactNode;
+  readonly enabled?: boolean;
+}) {
+  const sidebar = useContext(SidebarContext);
+  const hasHost = useHasShellSidebarOverrideHost();
+  const active =
+    enabled && hasHost && sidebar?.state === 'open' && !sidebar.isMobile;
+  useRegisterShellSidebarOverride(
+    active
+      ? {
+          key: page,
+          layout: 'contextual',
+          content: (
+            <nav aria-label={`${page} views`} className='group/toolbar-filters'>
+              <div className='flex h-7 items-center justify-between ps-2 text-xs text-tertiary-token'>
+                Views
+                {filter}
+              </div>
+              {views.map(({ id, label, count }) => (
+                <button
+                  key={id}
+                  type='button'
+                  aria-pressed={id === selected}
+                  onClick={() => onSelect(id)}
+                  className={getSidebarNavRowClassName({
+                    active: id === selected,
+                    className: 'flex justify-between text-start',
+                  })}
+                >
+                  <span className='truncate'>{label}</span>
+                  {count !== undefined && (
+                    <span className='tabular-nums'>{count}</span>
+                  )}
+                </button>
+              ))}
+              {suggestions}
+            </nav>
+          ),
+        }
+      : null
+  );
+  return active;
 }

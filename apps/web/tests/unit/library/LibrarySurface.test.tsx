@@ -36,6 +36,7 @@ import {
   applyCacheScope,
   resetCacheIsolationForTests,
 } from '@/lib/queries/cache-isolation';
+import { DesktopShell } from '@/tests/unit/sidebar-host';
 import { expectDesktop28Control } from './library-control-assertions';
 import { buildAsset } from './library-surface-fixtures';
 import {
@@ -220,6 +221,39 @@ describe('LibrarySurface', () => {
     expect(
       screen.getByText(String(label), { exact: true })
     ).toBeInTheDocument();
+  });
+
+  it('renders the declared desktop mode and keeps one view list outside the page', () => {
+    render(
+      <DesktopShell route='app/library'>
+        <TooltipProvider>
+          <RightPanelProvider>
+            <LibrarySurface assets={[buildAsset()]} />
+          </RightPanelProvider>
+        </TooltipProvider>
+      </DesktopShell>
+    );
+    const sidebar = screen.getByRole('complementary');
+    const page = screen.getByRole('main');
+    expect(sidebar.dataset.mode).toBe(page.dataset.expectedMode);
+    const views = within(sidebar).getByRole('navigation', {
+      name: 'Work views',
+    });
+    expect(within(views).getByRole('button', { name: 'All' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    const next = within(views).getByRole('button', { name: 'Ideas' });
+    fireEvent.click(next);
+    expect(next).toHaveAttribute('aria-pressed', 'true');
+    expect(within(page).queryByRole('tablist')).toBeNull();
+    expect(within(page).queryByRole('button', { name: 'Ideas' })).toBeNull();
+    expect(
+      within(views).getByRole('button', { name: /Show filters/ })
+    ).toBeVisible();
+    expect(
+      within(views).getByTestId('library-filter-suggestions')
+    ).toBeVisible();
   });
 
   it('renders stored child assets under a visible album with dependency guides and working selection', async () => {
@@ -708,7 +742,7 @@ describe('LibrarySurface', () => {
     expect(within(cardButton).queryByText('3')).toBeNull();
   });
 
-  it('folds release and approval into one glyph on rows, tiles and filters (#10384)', async () => {
+  it('uses release state for row and tile glyphs while approval stays filterable (#10384)', async () => {
     renderLibrary([
       buildAsset({
         status: 'released',
@@ -731,19 +765,19 @@ describe('LibrarySurface', () => {
     const expectGlyphs = () => {
       expect(
         screen.getByTestId('library-status-glyph-release-1')
-      ).toHaveAccessibleName('Released · Not approved');
+      ).toHaveAccessibleName('Released');
       expect(
         screen.getByTestId('library-status-glyph-release-1')
       ).toHaveAttribute('data-status-glyph', 'done');
       expect(
         screen.getByTestId('library-status-glyph-release-2')
-      ).toHaveAccessibleName('Released · Needs review');
+      ).toHaveAccessibleName('Released');
       expect(
         screen.getByTestId('library-status-glyph-release-2')
-      ).toHaveAttribute('data-status-glyph', 'in_review');
+      ).toHaveAttribute('data-status-glyph', 'done');
       expect(
         screen.getByTestId('library-status-glyph-release-3')
-      ).toHaveAccessibleName('Draft · Approved');
+      ).toHaveAccessibleName('Draft');
     };
 
     expectGlyphs();
@@ -1890,7 +1924,7 @@ describe('LibrarySurface', () => {
 
     expect(
       screen.getByTestId('library-status-glyph-release-1')
-    ).toHaveAccessibleName('Released · Not approved');
+    ).toHaveAccessibleName('Released');
     expect(
       screen.getByTestId('library-catalog-length-release-1')
     ).toHaveTextContent('3:32');

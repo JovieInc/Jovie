@@ -1,8 +1,8 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, IconButton } from '@jovie/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Filter } from 'lucide-react';
 import Link from 'next/link';
 import {
   useCallback,
@@ -36,6 +36,7 @@ import {
 import { convertContextMenuItems } from '@/components/organisms/table/molecules/TableContextMenu';
 import { WorkspacePage } from '@/components/organisms/WorkspacePage';
 import { buildReleaseTasksRoute } from '@/constants/routes';
+import { usePageViewIndex } from '@/contexts/ShellSidebarOverrideContext';
 import { getEventLocalDateKey } from '@/lib/events/date';
 import { queryKeys } from '@/lib/queries';
 import { type EventRecord, useEventsQuery } from '@/lib/queries/useEventsQuery';
@@ -43,7 +44,14 @@ import { useReleasesQuery } from '@/lib/queries/useReleasesQuery';
 import { cn } from '@/lib/utils';
 import { useDashboardData } from '../dashboard/DashboardDataContext';
 import { buildCalendarEventActions } from './calendar-event-actions';
+import month from './month.module.css';
 import { useClientTodayMs } from './use-client-today';
+
+const CALENDAR_COPY = {
+  views: 'Calendar views',
+  review: 'Needs review',
+  pending: 'Pending review',
+} as const;
 
 type FilterChip = 'all' | 'releases' | 'events' | 'needs_review';
 
@@ -427,6 +435,36 @@ export function CalendarPageClient() {
     return true; // 'all' and 'events'
   };
 
+  const views: readonly { id: FilterChip; label: string; count?: number }[] = [
+    { id: 'all', label: 'All' },
+    { id: 'releases', label: 'Releases' },
+    { id: 'events', label: 'Events' },
+    {
+      id: 'needs_review',
+      label: CALENDAR_COPY.review,
+      count: pendingCount || undefined,
+    },
+  ];
+  const indexed = usePageViewIndex({
+    page: 'Calendar',
+    views,
+    selected: filter,
+    onSelect: setFilter,
+    filter: (
+      <IconButton
+        type='button'
+        size='sm'
+        variant='ghost'
+        ariaLabel='Filter to events needing review'
+        aria-pressed={filter === 'needs_review'}
+        onClick={() =>
+          setFilter(filter === 'needs_review' ? 'all' : 'needs_review')
+        }
+      >
+        <Filter aria-hidden='true' className='size-3.5' />
+      </IconButton>
+    ),
+  });
   const isLoading = isLoadingReleases || isLoadingEvents;
 
   return (
@@ -470,45 +508,31 @@ export function CalendarPageClient() {
         ready={!isLoading && !releasesError && !eventsError}
       />
       <PageContent className='px-3 py-2 sm:px-3 sm:py-2'>
-        <div className='system-b-calendar-workspace-grid h-full min-h-0 gap-3'>
-          <nav
-            aria-label='Calendar Filters'
-            data-testid='calendar-filter-rail'
-            className='flex min-h-8 min-w-0 gap-1 overflow-x-auto overflow-y-hidden pb-0.5 lg:flex-col lg:overflow-visible lg:pb-0'
-          >
-            <FilterPill
-              label='All'
-              active={filter === 'all'}
-              onClick={() => setFilter('all')}
-            />
-            <FilterPill
-              label='Releases'
-              active={filter === 'releases'}
-              onClick={() => setFilter('releases')}
-            />
-            <FilterPill
-              label='Events'
-              active={filter === 'events'}
-              onClick={() => setFilter('events')}
-            />
-            <FilterPill
-              label={
-                'Needs Review' + (pendingCount > 0 ? ' · ' + pendingCount : '')
-              }
-              active={filter === 'needs_review'}
-              onClick={() => setFilter('needs_review')}
-              tone={pendingCount > 0 ? 'warn' : 'default'}
-            />
-          </nav>
-
+        <div className='flex flex-col h-full min-h-0 gap-3'>
+          {!indexed && (
+            <nav
+              aria-label={CALENDAR_COPY.views}
+              className='flex gap-1 overflow-x-auto'
+            >
+              {views.map(({ id, label, count }) => (
+                <PageToolbarTabButton
+                  key={id}
+                  label={count ? `${label} · ${count}` : label}
+                  active={filter === id}
+                  ariaPressed={filter === id}
+                  onClick={() => setFilter(id)}
+                />
+              ))}
+            </nav>
+          )}
           <div
             data-testid='calendar-main-plane'
-            className='system-b-calendar-main-plane flex min-w-0 flex-col gap-3'
+            className='flex min-w-0 flex-col gap-3'
           >
-            <div className='system-b-calendar-panel overflow-hidden'>
+            <div className='overflow-hidden'>
               <div
                 data-testid='calendar-weekday-grid'
-                className='system-b-calendar-month-grid system-b-calendar-weekday-row'
+                className='system-b-calendar-month-grid gap-1'
               >
                 {DAY_NAMES.map(d => (
                   <div
@@ -521,7 +545,7 @@ export function CalendarPageClient() {
               </div>
               <div
                 data-testid='calendar-month-grid'
-                className='system-b-calendar-month-grid'
+                className='system-b-calendar-month-grid gap-1'
               >
                 {grid.map(cell => {
                   const key = localDateKey(cell.date);
@@ -541,20 +565,22 @@ export function CalendarPageClient() {
                     <button
                       key={key}
                       type='button'
+                      aria-current={cell.isToday ? 'date' : undefined}
+                      aria-pressed={Boolean(isSelected)}
                       onClick={() => setSelectedDay(cell.date)}
                       className={cn(
-                        'system-b-calendar-day-cell relative flex flex-col items-start gap-1 border-r border-b px-2 pt-2 pb-1.5 text-left transition-colors duration-subtle ease-subtle',
+                        month.day,
+                        'system-b-calendar-day-cell relative flex flex-col items-start gap-1 px-2 pt-2 pb-1.5 text-left transition-colors duration-subtle ease-subtle',
                         cell.inMonth
                           ? 'system-b-calendar-day-cell-active'
                           : 'system-b-calendar-day-cell-muted',
-                        isSelected && 'system-b-calendar-day-cell-selected',
-                        cell.isToday && 'system-b-calendar-day-cell-today'
+                        isSelected && 'system-b-calendar-day-cell-selected'
                       )}
                     >
                       <span
                         className={cn(
-                          'system-b-calendar-day-number font-caption tabular-nums',
-                          cell.isToday && 'system-b-calendar-day-number-today',
+                          'system-b-calendar-day-number grid size-5 shrink-0 place-items-center font-caption tabular-nums',
+                          cell.isToday && month.today,
                           !cell.isToday &&
                             cell.inMonth &&
                             'system-b-calendar-day-number-current'
@@ -699,7 +725,7 @@ export function CalendarPageClient() {
                   <div className='mt-4'>
                     <div className='flex items-center justify-between'>
                       <h4 className='system-b-calendar-warning-heading font-medium'>
-                        Pending Review · {pendingSelectedEvents.length}
+                        {CALENDAR_COPY.pending} · {pendingSelectedEvents.length}
                       </h4>
                     </div>
                     <ul className='mt-2 flex flex-col gap-2'>
@@ -817,32 +843,6 @@ export function CalendarPageClient() {
         </div>
       </PageContent>
     </WorkspacePage>
-  );
-}
-
-type FilterPillProps = Readonly<{
-  label: string;
-  active: boolean;
-  onClick: () => void;
-  tone?: 'default' | 'warn';
-}>;
-
-function FilterPill(props: FilterPillProps) {
-  return (
-    <PageToolbarTabButton
-      label={props.label}
-      onClick={props.onClick}
-      active={props.active}
-      ariaPressed={props.active}
-      className={cn(
-        'system-b-calendar-filter-pill shrink-0 justify-start px-2.5 lg:w-full',
-        props.active
-          ? props.tone === 'warn'
-            ? 'system-b-calendar-filter-pill-warn'
-            : 'system-b-calendar-filter-pill-active'
-          : 'system-b-calendar-filter-pill-idle'
-      )}
-    />
   );
 }
 

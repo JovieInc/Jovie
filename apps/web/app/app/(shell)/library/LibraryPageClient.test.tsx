@@ -68,7 +68,7 @@ describe('LibraryPageClient stages', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Artist Rules' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Import YouTube' })).toBeNull();
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Catalog panel');
+    expect(screen.getByText('Catalog panel')).toBeInTheDocument();
   });
 
   it('shows the Work catalog before private studio takes arrive, then adds them', async () => {
@@ -182,7 +182,7 @@ describe('LibraryPageClient stages', () => {
     search.value = 'section=documents';
     render(<LibraryPageClient creatorProfileId='profile-1' merchCards={[]} />);
 
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Catalog panel');
+    expect(screen.getByText('Catalog panel')).toBeInTheDocument();
   });
 
   it('guards leaving a document editor with an unsaved draft', async () => {

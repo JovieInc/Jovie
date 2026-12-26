@@ -1,0 +1,22 @@
+.day {
+  background: color-mix(
+    in oklab,
+    var(--color-text-primary-token) 4%,
+    transparent
+  );
+  border-radius: var(--radius-md);
+}
+
+.day:hover {
+  background: var(--color-bg-surface-2);
+}
+
+.day[aria-pressed="true"] {
+  background: var(--color-bg-surface-3);
+}
+
+.today {
+  background: var(--color-text-primary-token);
+  color: var(--color-bg-surface-0);
+  border-radius: var(--radius-pill);
+}
