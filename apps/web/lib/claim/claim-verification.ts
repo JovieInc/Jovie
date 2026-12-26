@@ -312,6 +312,8 @@ export function buildClaimVerificationRequest(input: {
  * - Proof for a different artist never publishes a new identity.
  */
 export function buildSelfServeClaimProof(input: {
+  /** Legacy direct claims that bind an identity must still prove ownership. */
+  readonly attachesIdentity?: boolean;
   readonly settings: unknown;
   readonly spotifyArtistId: string;
   readonly artistName: string | null;
@@ -347,6 +349,15 @@ export function buildSelfServeClaimProof(input: {
       proofCode: existing.proofCode ?? input.proofCode,
     };
   }
+  if (
+    !existing &&
+    !input.attachesIdentity &&
+    input.followers !== null &&
+    Number.isSafeInteger(input.followers) &&
+    input.followers >= 0 &&
+    !requiresClaimVerification(input.followers)
+  )
+    return null;
   return buildClaimVerificationRequest({
     spotifyArtistId: input.spotifyArtistId,
     artistName: input.artistName,

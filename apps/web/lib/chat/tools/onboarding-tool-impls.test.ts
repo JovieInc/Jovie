@@ -177,7 +177,7 @@ describe('onboarding tool state rehydration', () => {
 });
 
 describe('proposeNextStep controlled access', () => {
-  it('keeps collecting information until a confirmed artist can be persisted', async () => {
+  it('defers only for unreadable signup health when there is no artist', async () => {
     const tools = buildOnboardingTools(
       createOnboardingTurnState({
         sessionId: 'session-controlled-empty',
@@ -192,12 +192,12 @@ describe('proposeNextStep controlled access', () => {
     const result = await proposeNextStep.execute();
 
     expect(result.decision).toMatchObject({
-      kind: 'needs_more_info',
-      rationale: 'public_profile_required_for_waitlist',
+      kind: 'waitlist',
+      rationale: 'signup_undecided',
     });
   });
 
-  it('waitlists every anonymous visitor while the access gate is enabled', async () => {
+  it('defers the handoff when signup health is unknown', async () => {
     const tools = buildOnboardingTools(
       createOnboardingTurnState({
         sessionId: 'session-controlled',
@@ -214,13 +214,13 @@ describe('proposeNextStep controlled access', () => {
 
     expect(result.decision).toMatchObject({
       kind: 'waitlist',
-      rationale: 'controlled_access_gate_enabled',
+      rationale: 'signup_undecided',
     });
   });
 });
 
 describe('golden-path admission gates publishing, not paying', () => {
-  it('still offers checkout after an admit that requires proof', async () => {
+  it('offers checkout without requiring proof for a small artist', async () => {
     const lowFollowerMetrics = normalizeArtistMetrics(
       { spotifyFollowers: 3_200 },
       { source: 'spotify_api', updatedAt: '2026-07-01T00:00:00.000Z' }
@@ -269,7 +269,7 @@ describe('golden-path admission gates publishing, not paying', () => {
     ).execute()) as { decision: { kind: string; proofRequired?: boolean } };
     expect(next.decision).toMatchObject({
       kind: 'instant_access',
-      proofRequired: true,
+      proofRequired: false,
     });
 
     const checkout = await (
@@ -277,7 +277,6 @@ describe('golden-path admission gates publishing, not paying', () => {
         execute: (input: { plan?: string }) => Promise<{ action: string }>;
       }
     ).execute({});
-    // Paying never publishes a page; proof does. Checkout stays available.
     expect(checkout.action).toBe('propose_checkout');
   });
 });
@@ -324,10 +323,12 @@ describe('adaptive job access and current offer', () => {
     const tools = buildOnboardingTools(state);
     await expect(
       tools.proposeNextStep.execute?.({}, {} as never)
-    ).resolves.toMatchObject({ decision: { kind: 'waitlist' } });
+    ).resolves.toMatchObject({
+      decision: { kind: 'instant_access', proofRequired: false },
+    });
     await expect(
       tools.proposeCheckout.execute?.({ plan: 'free' }, {} as never)
-    ).resolves.toMatchObject({ action: 'checkout_unavailable' });
+    ).resolves.toMatchObject({ action: 'propose_checkout' });
     state.profileDraft = advanceOnboardingProfileDraft(state.profileDraft, {
       id: 'role-conflict',
       text: 'I am also a musician',
@@ -336,8 +337,8 @@ describe('adaptive job access and current offer', () => {
       tools.proposeNextStep.execute?.({}, {} as never)
     ).resolves.toMatchObject({
       decision: {
-        kind: 'needs_more_info',
-        rationale: 'role_priority_required',
+        kind: 'instant_access',
+        proofRequired: false,
       },
     });
   });
@@ -427,7 +428,6 @@ describe('confirmed artist field provenance', () => {
       })
     );
 
-    // A later turn rehydrates the catalog from history without refetching.
     const rehydrated = createOnboardingTurnState({
       sessionId: 'catalog-fixture',
       turnCount: 2,

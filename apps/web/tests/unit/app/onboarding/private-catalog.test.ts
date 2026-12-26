@@ -13,7 +13,13 @@ import { GET as api } from '@/app/api/v1/[username]/route';
 import { buildLibraryReleaseAssets } from '@/app/app/(shell)/library/library-data';
 import smartLink from '@/app/r/[slug]/page';
 import sitemap from '@/app/sitemap';
+import { markClaimVerificationPaid } from '@/lib/claim/claim-payment';
+import {
+  readClaimVerification,
+  withClaimVerification,
+} from '@/lib/claim/claim-verification';
 import { decideClaimVerification } from '@/lib/claim/claim-verification-review.server';
+import { processClaimReachRecheckJob } from '@/lib/claim/reach-recheck.server';
 import type { DbOrTransaction } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
@@ -23,9 +29,15 @@ import { socialLinks } from '@/lib/db/schema/links';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { getReleasesForProfile } from '@/lib/discography/queries';
 import { processSpotifyImportRetryJob } from '@/lib/ingestion/jobs/spotify-import-retry';
-import { resumePrivateCatalog } from '@/lib/onboarding/catalog-import.server';
+import { completeMobileProfile } from '@/lib/mobile/complete-profile';
+import {
+  resumePrivateCatalog,
+  selectAccountArtist,
+} from '@/lib/onboarding/catalog-import.server';
 import { materializeClaimedOnboardingProfile } from '@/lib/onboarding/claim-profile';
 import { calculateRequiredProfileCompletion } from '@/lib/profile/completion';
+import { profilePublication } from '@/lib/profile/publication';
+import { readProfilePublished } from '@/lib/profile/publication-read';
 import { mapReleaseToViewModel } from '@/lib/releases/release-view-models';
 
 vi.unmock('next/navigation');
@@ -41,6 +53,8 @@ const h = vi.hoisted(() => ({
   db: null as unknown as ReturnType<typeof drizzle>,
   after: [] as (() => Promise<void>)[],
   catalog: vi.fn(),
+  reach: vi.fn(),
+  review: vi.fn(),
   viewer: null as string | null,
 }));
 vi.mock('@/lib/db', async () => {
@@ -58,7 +72,8 @@ vi.mock('@/lib/next/schedule-after', () => ({
   scheduleAfter: (fn: () => Promise<void>) => h.after.push(fn),
 }));
 vi.mock('@/lib/claim/claim-verification.server', () => ({
-  requestClaimVerification: vi.fn(),
+  requestClaimVerification: h.review,
+  lookupArtistReach: h.reach,
 }));
 vi.mock('@/lib/spotify', async actual => ({
   ...(await actual<typeof import('@/lib/spotify')>()),
@@ -127,11 +142,13 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   h.after.length = 0;
+  h.review.mockClear();
+  h.viewer = null;
+  vi.stubEnv('DATABASE_URL', 'postgresql://localhost/in_memory');
   await h.client.exec(
     'TRUNCATE chat_messages,chat_conversations,creator_profiles,users CASCADE'
   );
 });
-
 const retries = () =>
   h.db
     .select()
@@ -142,12 +159,16 @@ const releasesOf = (id: string) =>
     .select()
     .from(discogReleases)
     .where(eq(discogReleases.creatorProfileId, id));
-
-async function claim(handle: string, followers: number) {
+async function claim(
+  handle: string,
+  followers: number,
+  server: number | null = followers
+) {
+  h.reach.mockResolvedValue({ followers: server, name: artist.name });
   const [user] = await h.db
     .insert(users)
     .values({
-      email: handle + '@example.test',
+      email: handle + '@fictionalsun.example',
       userStatus: 'waitlist_approved',
     })
     .returning();
@@ -194,9 +215,8 @@ async function claim(handle: string, followers: number) {
     .where(eq(creatorProfiles.id, profileId));
   return { userId, profileId, profile };
 }
-
 it('opens two private accounts from one lookup before the network finishes, then accepts only a proven owner', async () => {
-  const first = await claim('firstsun', artist.followers);
+  const first = await claim('firstsun', 50000);
   const second = await claim('secondsun', 90000);
   for (const { profile, profileId } of [first, second]) {
     expect(profile).toMatchObject({
@@ -206,7 +226,6 @@ it('opens two private accounts from one lookup before the network finishes, then
       avatarUrl: artist.imageUrl,
       spotifyUrl: artist.url,
     });
-
     expect(
       calculateRequiredProfileCompletion({
         ...profile,
@@ -214,7 +233,6 @@ it('opens two private accounts from one lookup before the network finishes, then
         hasMusicLinks: Boolean(profile.spotifyUrl),
       }).isComplete
     ).toBe(true);
-
     const releases = await getReleasesForProfile(profileId);
     const work = buildLibraryReleaseAssets(
       releases.map(r =>
@@ -283,6 +301,17 @@ it('opens two private accounts from one lookup before the network finishes, then
     },
   ]);
   h.catalog.mockResolvedValueOnce({ albums: [], total: 1, complete: false });
+  const paid = markClaimVerificationPaid(
+    readClaimVerification(second.profile.settings),
+    new Date('2026-12-25T12:00:00Z')
+  );
+  if (!paid) throw new Error('Payment was not recorded');
+  const [held] = await h.db
+    .update(creatorProfiles)
+    .set({ settings: withClaimVerification(second.profile.settings, paid) })
+    .where(eq(creatorProfiles.id, second.profileId))
+    .returning();
+  expect(held.isPublic).toBe(false);
   expect(await decide(second.profileId, 'approve')).toMatchObject({
     outcome: 'decided',
   });
@@ -295,12 +324,12 @@ it('opens two private accounts from one lookup before the network finishes, then
   for (const job of h.after) await job();
   expect(h.catalog).toHaveBeenCalledTimes(2);
 });
-
 it('rehydrates a legacy owner once, even from two stale reads, and retries a failed import', async () => {
-  const { profile, userId, profileId } = await claim('legacysun', 30);
+  const { profile, userId, profileId } = await claim('legacysun', 50000);
   h.after.length = 0;
   const settings = { ...profile.settings };
   delete settings.privateCatalog;
+  delete settings.signupMatch;
   await h.db
     .delete(discogReleases)
     .where(eq(discogReleases.creatorProfileId, profileId));
@@ -332,7 +361,6 @@ it('rehydrates a legacy owner once, even from two stale reads, and retries a fai
     spotifyArtistId: artist.id,
   });
   expect(await releasesOf(profileId)).toMatchObject([{ title: song.title }]);
-
   expect(await processSpotifyImportRetryJob(payload)).toMatchObject({
     outcome: 'imported',
   });
@@ -341,7 +369,6 @@ it('rehydrates a legacy owner once, even from two stale reads, and retries a fai
   });
   expect(h.catalog).toHaveBeenCalledTimes(2);
 });
-
 vi.mock('@sentry/nextjs', () => ({
   getClient: vi.fn(),
   logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() },
@@ -366,9 +393,9 @@ vi.mock('@neondatabase/serverless', async actual => ({
   }),
 }));
 it('keeps profile, release, smart link, previews, search, sitemap and API private for anonymous and unrelated sessions', async () => {
-  vi.stubEnv('DATABASE_URL', 'postgresql://localhost/in_memory');
   const username = 'thirdsun';
-  const { profileId } = await claim(username, 75000);
+  const { profileId } = await claim(username, 0, 50000);
+  expect(await readProfilePublished(username)).toBe(false);
   const [release] = await releasesOf(profileId);
   const { slug } = release;
   const [stranger] = await h.db
@@ -376,7 +403,6 @@ it('keeps profile, release, smart link, previews, search, sitemap and API privat
     .values({ email: 'observer@example.test', userStatus: 'waitlist_approved' })
     .returning();
   const params = Promise.resolve({ username, slug });
-
   for (const viewer of [null, stranger.id]) {
     h.viewer = viewer;
     const request = new Request('http://localhost/' + username + '?q=thirdsun');
@@ -400,3 +426,73 @@ it('keeps profile, release, smart link, previews, search, sitemap and API privat
     expect(JSON.stringify(await sitemap())).not.toContain(username);
   }
 }, 60000);
+it('opens the signed-out page immediately at 49999 despite a forged high count, without a badge, card or identity', async () => {
+  expect(await readProfilePublished('openmoon')).toBe(false);
+  expect((await getProfileAndLinks('openmoon')).status).toBe('not_found');
+  const { profile, profileId, userId } = await claim('openmoon', 90000, 49999);
+  expect(profile).toMatchObject({
+    isVerified: false,
+    isPublic: true,
+    spotifyId: null,
+    spotifyFollowers: 49999,
+  });
+  expect(profile.settings).not.toHaveProperty('claimVerification');
+  expect(h.review).not.toHaveBeenCalled();
+  expect(await readProfilePublished('openmoon')).toBe(true);
+  expect(await getProfileAndLinks('openmoon')).toMatchObject({
+    status: 'ok',
+    profile: { display_name: artist.name },
+  });
+  for (const task of h.after) await task();
+  expect(await getReleasesForProfile(profileId)).toMatchObject([
+    { totalTracks: 1 },
+  ]);
+  const input = { userId, username: 'openmoon', displayName: artist.name };
+  await completeMobileProfile(input);
+  expect(await readProfilePublished('openmoon')).toBe(true);
+  h.reach.mockResolvedValue({ followers: 50000, name: 'Other Moon' });
+  await selectAccountArtist(profileId, userId, 'OtherMoon0000000000001');
+  expect(await readProfilePublished('openmoon')).toBe(false);
+});
+it.each([49999, 50000])(
+  'holds unknown through owner edits and mobile completion then rechecks at %i',
+  async followers => {
+    const { profile, profileId, userId } = await claim('quietmoon', 12, null);
+    expect(profile.settings).toMatchObject({
+      claimVerification: { reachUnknown: true, proofOnly: true },
+    });
+    expect(
+      await profilePublication({ current: profile, ownerRequest: true })
+    ).toEqual({ isPublic: false });
+    await completeMobileProfile({
+      userId,
+      username: 'quietmoon',
+      displayName: artist.name,
+    });
+    const read = async () =>
+      (
+        await h.db
+          .select()
+          .from(creatorProfiles)
+          .where(eq(creatorProfiles.id, profileId))
+      )[0];
+    expect((await read()).isPublic).toBe(false);
+    const bypass = 'UPDATE creator_profiles SET is_public=true WHERE id=$1';
+    await h.client.query(bypass, [profileId]);
+    expect((await read()).isPublic).toBe(false);
+    const job = { creatorProfileId: profileId, spotifyArtistId: artist.id };
+    await expect(processClaimReachRecheckJob(job)).rejects.toThrow(
+      /still cannot confirm/
+    );
+    h.reach.mockResolvedValue({ followers, name: artist.name });
+    await processClaimReachRecheckJob(job);
+    expect(await read()).toMatchObject({
+      isPublic: followers < 50000,
+      spotifyId: null,
+      isVerified: false,
+    });
+    expect(await processClaimReachRecheckJob(job)).toMatchObject({
+      outcome: 'skipped',
+    });
+  }
+);

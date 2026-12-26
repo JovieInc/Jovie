@@ -65,9 +65,12 @@ vi.mock('@/lib/waitlist/support-load.server', () => ({
   }),
 }));
 vi.mock('@/lib/waitlist/golden-path-admission.server', () => ({
-  decideGoldenPathAdmissionForArtist: async () => {
+  readGoldenPathTurnContext: async () => {
     if (h.undecided) throw new AdmissionUndecidedError();
-    return h.decision;
+    return {
+      verdict: h.decision.admit ? 'ELIGIBLE' : 'BLOCKED',
+      holdReason: null,
+    };
   },
   requiresProofBeforePublic: async () => true,
 }));

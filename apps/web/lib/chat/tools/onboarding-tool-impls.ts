@@ -629,14 +629,6 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
           signals: state.signals,
           turnCount: state.turnCount,
         });
-        if (decision.rationale === 'public_profile_required_for_waitlist') {
-          return {
-            action: 'propose_next_step' as const,
-            decision,
-            summary:
-              'Ask where people find them today (a Spotify artist or any public profile link) before reserving.',
-          };
-        }
         return {
           action: 'propose_next_step',
           decision,

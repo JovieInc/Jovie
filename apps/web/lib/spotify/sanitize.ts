@@ -36,6 +36,7 @@ export interface RawSpotifyArtist {
  * Sanitized artist data safe for storage/display
  */
 export interface SanitizedArtist {
+  reachKnown?: boolean;
   spotifyId: string;
   name: string;
   bio: string | null;
@@ -327,6 +328,12 @@ export function sanitizeArtistData(raw: RawSpotifyArtist): SanitizedArtist {
     bio: sanitizeBio(raw.bio),
     imageUrl: bestImage,
     genres: (raw.genres ?? []).slice(0, 10).map(sanitizeGenre),
+    // Display counts can fall back to zero. Reach decisions must distinguish
+    // missing input from an observed zero.
+    ...(!Number.isSafeInteger(raw.followers?.total) ||
+    (raw.followers?.total ?? -1) < 0
+      ? { reachKnown: false }
+      : {}),
     followerCount: sanitizeFollowerCount(raw.followers?.total),
     popularity: sanitizePopularity(raw.popularity),
     externalUrls: sanitizeExternalUrls(raw.external_urls),
