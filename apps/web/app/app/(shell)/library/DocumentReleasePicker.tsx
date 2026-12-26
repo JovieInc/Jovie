@@ -23,17 +23,16 @@ export function DocumentReleasePicker({
   const focusSelect = useCallback((select: HTMLButtonElement | null) => {
     select?.focus();
   }, []);
-  const noRelease = 'no-release';
+  const noRelease = 'none';
 
   async function loadReleases() {
     setBusy(true);
     setError('');
     try {
       const response = await fetch('/api/library/documents/releases');
-      if (!response.ok) throw new Error('Release list failed');
+      if (!response.ok) throw new Error('Could not load options');
       const result: { releases: ReleaseOption[] } = await response.json();
-      if (!Array.isArray(result.releases))
-        throw new Error('Invalid release list');
+      if (!Array.isArray(result.releases)) throw new Error('Invalid response');
       setReleases(result.releases);
     } catch {
       setError('Could not load releases. Try again.');
@@ -51,7 +50,7 @@ export function DocumentReleasePicker({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ documentId, releaseId: nextReleaseId }),
       });
-      if (!response.ok) throw new Error('Release change failed');
+      if (!response.ok) throw new Error('Could not save selection');
       onChange(nextReleaseId);
     } catch {
       setError('Could not change the release. Try again.');

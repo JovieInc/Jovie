@@ -154,11 +154,11 @@ describe('CreatorPlacementsPanel', () => {
     expect(
       await screen.findByText('Several editions, choose one', { exact: false })
     ).toBeTruthy();
-    const matches = screen.getAllByRole('button', { name: /Song match for/ });
+    const matches = screen.getAllByRole('button', { name: /Match for/ });
     expect(matches[0]).toHaveTextContent('May Fit · USS1Z2400001');
     expect(matches[1]).toHaveTextContent('Leave unmatched');
     await user.click(
-      screen.getByRole('button', { name: /Song match for May Fit \(Sped Up\)/ })
+      screen.getByRole('button', { name: /Match for May Fit \(Sped Up\)/ })
     );
     expect(
       screen.getByRole('menuitemradio', { name: 'Leave unmatched' })

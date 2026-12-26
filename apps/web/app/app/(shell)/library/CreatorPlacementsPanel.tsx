@@ -170,6 +170,7 @@ function PlacementImporter({
             . Confirm the recording for each title.
           </p>
           {preview.songs.map(song => {
+            const { songTitle } = song;
             const candidates = new Set(song.candidateRecordingIds);
             return (
               <label
@@ -179,7 +180,7 @@ function PlacementImporter({
               >
                 <span className={`${panelCopy} flex justify-between gap-2`}>
                   <span className='truncate text-primary-token'>
-                    {song.songTitle}
+                    {songTitle}
                   </span>
                   <span className='shrink-0 text-tertiary-token'>
                     {count(song.uniqueVideoCount, 'video')} ·{' '}
@@ -188,7 +189,7 @@ function PlacementImporter({
                 </span>
                 <CatalogPicker
                   id={`match-${profileId}-${encodeURIComponent(song.songKey)}`}
-                  label={`Song match for ${song.songTitle}`}
+                  label={`Match for ${songTitle}`}
                   disabled={busy}
                   value={mappings[song.songKey] || 'unmatched'}
                   placeholder={unmatchedLabel}
