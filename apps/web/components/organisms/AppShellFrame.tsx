@@ -115,7 +115,8 @@ export const AppShellFrame = memo(function AppShellFrame({
           data-app-shell-sidebar-mount='true'
           data-testid='app-shell-sidebar-mount'
           className={cn(
-            'flex h-full min-h-0 min-w-0 shrink-0 flex-col overflow-x-clip has-[[data-rail-floating]]:overflow-visible',
+            'flex h-full min-h-0 min-w-0 shrink-0 flex-col overflow-x-clip',
+            styles.sidebarMount,
             SHELL_RAIL_ALLOCATION
           )}
         >
