@@ -33,7 +33,7 @@ describe('auth front-door contract', () => {
     expect(contract.fallbackSupport).toBe('Free forever. No credit card.');
   });
 
-  it('keeps the front door and claims on the qualify chat, free plans on /start, and Pro on the self-serve claim checkout', () => {
+  it('keeps the front door and claims on the qualify chat, free plans on /start, and Pro on /start with monthly intent', () => {
     expect(HOMEPAGE_FRONT_DOOR_CTA.primary.href).toBe(APP_ROUTES.START);
     // Claims enter the /start qualify chat with the canonical claim starter prompt (Tim 2026-09-28, JOV-3379).
     expect(
@@ -45,10 +45,10 @@ describe('auth front-door contract', () => {
     );
     expect(
       MARKETING_PRICING_PLANS.find(plan => plan.id === 'free')?.ctaHref
-    ).toBe(buildClaimProfileStartHref());
+    ).toBe(buildClaimProfileStartHref() + '&plan=free');
     expect(
       MARKETING_PRICING_PLANS.find(plan => plan.id === 'pro')?.ctaHref
-    ).toBe(`${APP_ROUTES.CLAIM}?plan=pro`);
+    ).toBe(`${APP_ROUTES.START}?plan=pro&interval=month`);
     expect(HOMEPAGE_FRONT_DOOR_CTA.primary.href).not.toContain('/waitlist');
     expect(MARKETING_CTA_INTENTS.claimProfile.href).not.toContain('/waitlist');
   });

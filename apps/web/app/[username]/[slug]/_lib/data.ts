@@ -438,9 +438,23 @@ export interface CachedContentData {
   trackNumber?: number | null;
 }
 
-/**
- * Fetch creator by normalized username.
- */
+export const creatorColumns = {
+  id: creatorProfiles.id,
+  userId: creatorProfiles.userId,
+  displayName: creatorProfiles.displayName,
+  username: creatorProfiles.username,
+  usernameNormalized: creatorProfiles.usernameNormalized,
+  avatarUrl: creatorProfiles.avatarUrl,
+  settings: creatorProfiles.settings,
+  spotifyUrl: creatorProfiles.spotifyUrl,
+  appleMusicUrl: creatorProfiles.appleMusicUrl,
+  youtubeUrl: creatorProfiles.youtubeUrl,
+  musicbrainzId: creatorProfiles.musicbrainzId,
+  isClaimed: creatorProfiles.isClaimed,
+  isPublic: creatorProfiles.isPublic,
+};
+
+/** Fetch creator by normalized username. */
 const fetchCreatorByUsername = async (usernameNormalized: string) => {
   return await withSmartLinkReadRetry(async () => {
     const optionalColumns = [
@@ -476,21 +490,7 @@ const fetchCreatorByUsername = async (usernameNormalized: string) => {
       },
     ] as const;
 
-    const smartLinkCreatorSelect = {
-      id: creatorProfiles.id,
-      userId: creatorProfiles.userId,
-      displayName: creatorProfiles.displayName,
-      username: creatorProfiles.username,
-      usernameNormalized: creatorProfiles.usernameNormalized,
-      avatarUrl: creatorProfiles.avatarUrl,
-      settings: creatorProfiles.settings,
-      spotifyUrl: creatorProfiles.spotifyUrl,
-      appleMusicUrl: creatorProfiles.appleMusicUrl,
-      youtubeUrl: creatorProfiles.youtubeUrl,
-      musicbrainzId: creatorProfiles.musicbrainzId,
-      isClaimed: creatorProfiles.isClaimed,
-      isPublic: creatorProfiles.isPublic,
-    };
+    const smartLinkCreatorSelect = { ...creatorColumns };
     const fallbacks: Record<string, unknown> = {};
     const selectCreator = () =>
       db
@@ -618,7 +618,7 @@ const PROVIDER_LINK_COLUMNS = {
 } as const;
 
 /** Fetch content (release or track) by creator and slug. */
-const fetchContentBySlug = async (
+export const fetchContentBySlug = async (
   creatorProfileId: string,
   slug: string
 ): Promise<CachedContentData | null> => {
@@ -897,7 +897,7 @@ const fetchContentBySlug = async (
 /**
  * Rehydrate cached content data — converts ISO date strings back to Date objects.
  */
-function rehydrateContent(
+export function rehydrateContent(
   cached: CachedContentData
 ): Omit<ContentData, 'creator'> {
   return {

@@ -995,9 +995,10 @@ export function OnboardingChat({
   );
 
   const handleNoneOfTheseArtists = useCallback(
-    (actionLabel: SpotifySkipActionLabel) => {
+    (actionLabel: SpotifySkipActionLabel, scratchName?: string) => {
       const payload = {
         onboardingEvent: ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE,
+        ...(scratchName ? { scratchName } : {}),
       } as const;
       setSelectedArtist(null);
       const outcome = submitText(
@@ -1334,14 +1335,21 @@ export function OnboardingChat({
       >
         <div className='flex min-h-full flex-1 flex-col items-center'>
           <OnboardingWhoStep
-            initialQuery={rejectedArtist?.query ?? openPickerQuery ?? ''}
+            initialQuery={
+              addressStep.whoReopened
+                ? addressStep.scratchName
+                : (rejectedArtist?.query ?? openPickerQuery ?? '')
+            }
             disabled={isBusy || whoChoicePending}
             onSelectArtist={handleArtistSelect}
-            onStartFromScratch={() =>
-              addressStep.whoReopened
-                ? addressStep.resume()
-                : handleNoneOfTheseArtists(CONTINUE_WITHOUT_SPOTIFY_COPY)
-            }
+            onStartFromScratch={name => {
+              if (addressStep.whoReopened && name === addressStep.scratchName)
+                return addressStep.resume();
+              handleNoneOfTheseArtists(
+                CONTINUE_WITHOUT_SPOTIFY_COPY,
+                name === rejectedArtist?.query ? undefined : name
+              );
+            }}
             onSubmitLink={url => {
               if (reconsiderArtist(extractSpotifyArtistId(url))) return;
               // The draft holds the link so a pending check can resend it.

@@ -119,7 +119,10 @@ function buildPrimaryAction(
   };
 }
 
-function formatDisplayDate(value: Date | string | null | undefined): string {
+function formatDisplayDate(
+  value: Date | string | null | undefined,
+  timeZone?: string
+): string {
   if (!value) return 'No Date';
 
   const date = typeof value === 'string' ? new Date(value) : value;
@@ -127,6 +130,7 @@ function formatDisplayDate(value: Date | string | null | undefined): string {
 
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
+    timeZone,
     day: 'numeric',
     year: 'numeric',
   }).format(date);
@@ -238,7 +242,7 @@ export async function buildExtensionSummary(params: {
       title: release.title,
       subtitle: release.artistNames?.join(', ') ?? displayName,
       imageUrl: release.artworkUrl ?? null,
-      metadataLine: formatDisplayDate(release.releaseDate),
+      metadataLine: formatDisplayDate(release.releaseDate, 'UTC'),
       primaryAction: buildPrimaryAction(supportedPage.kind, 'release'),
       fields: [
         {
@@ -256,7 +260,7 @@ export async function buildExtensionSummary(params: {
         {
           id: 'release-date',
           label: 'Release Date',
-          value: formatDisplayDate(release.releaseDate),
+          value: formatDisplayDate(release.releaseDate, 'UTC'),
           actions: ['copy', 'insert'],
         },
         ...(release.trackSummary?.primaryIsrc

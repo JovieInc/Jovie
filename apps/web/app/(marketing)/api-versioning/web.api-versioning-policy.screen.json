@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "api-versioning-policy",
   "sources": ["apps/web/app/(marketing)/api-versioning/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

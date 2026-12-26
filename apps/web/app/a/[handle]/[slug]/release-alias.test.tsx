@@ -3,6 +3,7 @@ import Page, { generateMetadata } from './page';
 
 const state = vi.hoisted(() => ({
   open: false,
+  merch: false,
   assetId: 'id',
   visibility: 'private',
   revoked: false,
@@ -31,7 +32,7 @@ vi.mock('@/lib/library/release-access.server', () => ({
 vi.mock('@/lib/library/asset-share.server', () => ({
   resolveLibraryAssetShareByPublicSlug: async () => ({
     settings: {
-      itemKind: 'release',
+      itemKind: state.merch ? 'merch' : 'release',
       assetId: state.assetId,
       visibility: state.visibility,
       tokenRevokedAt: state.revoked ? '2026-01-01' : null,
@@ -41,8 +42,8 @@ vi.mock('@/lib/library/asset-share.server', () => ({
 }));
 vi.mock('@/lib/library/asset-share-public.server', () => ({
   buildLibraryAssetSharePendingViewBySlug: async () => ({
-    itemKind: 'release',
-    assetId: 'id',
+    itemKind: state.merch ? 'merch' : 'release',
+    assetId: state.merch ? state.assetId : 'id',
     smartLinkPath: '/finch/song',
   }),
   buildLibraryAssetSharePublicViewBySlug: () => {
@@ -70,6 +71,7 @@ it.each([
 it('rejects a public grant for a different release if the alias changes during the request', async () => {
   Object.assign(state, {
     open: false,
+    merch: false,
     visibility: 'public',
     revoked: false,
     assetId: 'other',
@@ -79,3 +81,43 @@ it('rejects a public grant for a different release if the alias changes during t
     await expect(handler({ params })).rejects.toEqual(Error('404'));
   }
 });
+
+vi.mock('@/lib/library/merch-access.server', () => ({
+  merchIsOpen: () => state.open,
+}));
+it.each([
+  [true, 'public', false, ''],
+  [false, 'private', false, ''],
+  [false, 'public', true, ''],
+  [false, 'public', false, '?key=fixture'],
+] as const)(
+  'merch legacy alias open=%s visibility=%s disabled=%s',
+  async (open, visibility, revoked, suffix) => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    Object.assign(state, {
+      merch: true,
+      assetId: 'merch-' + id,
+      open,
+      visibility,
+      revoked,
+    });
+    try {
+      await expect(
+        Page({
+          params: Promise.resolve({ handle: 'finch', slug: 'old' }),
+          searchParams: Promise.resolve({ utm_source: 'poster', key: 'wrong' }),
+        })
+      ).rejects.toThrow(
+        new Error(
+          '307 /finch/merch/' +
+            id +
+            '?utm_source=poster' +
+            suffix.replace('?', '&')
+        )
+      );
+    } finally {
+      state.merch = false;
+      state.assetId = 'id';
+    }
+  }
+);

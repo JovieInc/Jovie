@@ -26,6 +26,7 @@ import {
   requiresClaimVerification,
 } from '@/lib/claim/claim-verification';
 import { PRICING } from '@/lib/config/pricing';
+import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
 import {
   type OnboardingCatalogPreview,
   toPreviewPublicReleases,
@@ -99,7 +100,8 @@ export default async function OnboardingCheckoutPage({
   // registered checkout screen without the noop database. Signed-out
   // requests never reach it: the proxy redirects them to /signin.
   // VERCEL_ENV=production fails closed and keeps the auth gate.
-  if (isRenderFixtureEnabled()) {
+  // Golden Path also sets PUBLIC_NOAUTH_SMOKE, but needs the real claim state.
+  if (isRenderFixtureEnabled() && isVisualCaptureSyntheticAuthEnabled()) {
     const pricing = resolvePriceIds('pro');
     return (
       <OnboardingCheckoutClient
@@ -290,15 +292,10 @@ export default async function OnboardingCheckoutPage({
     redirect(getRedirectForState(authResult.state) ?? APP_ROUTES.START);
   }
 
-  // JOV-6675: the Artist Presence upgrade offer surfaces at most once per
-  // claimed artist. Any prior seen/accepted/dismissed receipt means the offer
-  // was already presented — skip straight to the post-onboarding destination
-  // instead of nagging. Only the organic upsell is gated; an explicit
-  // paid-intent visit (source=intent) is artist-initiated checkout, not an
-  // offer impression.
+  // Only Not Now suppresses the organic offer. Explicit intent stays available.
   if (isDefaultUpsell && profileData.id) {
-    const alreadyOffered = await hasOnboardingUpgradeOfferState(profileData.id);
-    if (alreadyOffered) {
+    const dismissed = await hasOnboardingUpgradeOfferState(profileData.id);
+    if (dismissed) {
       redirect(returnTo);
     }
   }
@@ -315,7 +312,7 @@ export default async function OnboardingCheckoutPage({
   }
 
   // Durable server-side "offer seen" receipt, recorded only when the offer
-  // will actually render, so the once-per-artist gate above is reliable.
+  // will actually render. This impression is independent of dismissal.
   if (isDefaultUpsell && profileData.id) {
     await recordOnboardingUpgradeOfferEvent(profileData.id, 'seen', planIntent);
   }

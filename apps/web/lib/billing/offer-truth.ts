@@ -54,6 +54,9 @@ export const CANCEL_AND_REFUND_TRUTH = requireClaim(
 export const FREE_PROFILE_TRUTH =
   'Your Jovie profile stays free forever and keeps audience capture.';
 
+/** The homepage pricing lead: the free half of the offer. */
+export const FREE_FOREVER_LEAD = requireClaim('price.free_short');
+
 export const MAX_NO_TRIAL_TRUTH = 'Paid Max plan. No Max trial.';
 
 export const MAX_EARLY_ACCESS_TRUTH =
@@ -198,7 +201,7 @@ export function getPublicPriceClaim(plan: PublicOfferPlan): PublicPriceClaim {
       badge: 'Free forever',
       note: FREE_PROFILE_TRUTH,
       ctaLabel: 'Claim my free profile',
-      ctaHref: buildClaimProfileStartHref(),
+      ctaHref: `${buildClaimProfileStartHref()}&plan=free`,
       selfService: true,
     };
   }
@@ -216,9 +219,7 @@ export function getPublicPriceClaim(plan: PublicOfferPlan): PublicPriceClaim {
       note: PRO_SELF_SERVE_TRUTH,
       // Paid CTA names the plan and price (JOV-9692): never a bare "Claim".
       ctaLabel: `Start ${ARTIST_VISIBILITY_OFFER.pro.displayName}, ${formatUsdAmount(priceUsd)}/mo`,
-      // `plan=pro` keeps the shared signup-intent contract on every
-      // self-serve CTA; /claim/start persists the Pro monthly intent.
-      ctaHref: `${APP_ROUTES.CLAIM}?plan=pro`,
+      ctaHref: `${APP_ROUTES.START}?plan=pro&interval=month`,
       selfService: true,
     };
   }

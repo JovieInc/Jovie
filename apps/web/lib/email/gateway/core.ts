@@ -14,7 +14,7 @@ import {
   type StreamEmailRequest,
   type SuppressionFact,
 } from './policy';
-import type { EmailTransport } from './resend-transport';
+import type { EmailTransport, TransportResult } from './resend-transport';
 
 export type StreamSendResult =
   | {
@@ -64,6 +64,10 @@ export interface GatewayDeps {
     readonly code?: string;
     readonly ms: number;
     readonly fromDomain?: string;
+    /** Set once a backup provider is in play: who sent it, and why not the primary. */
+    readonly provider?: string;
+    readonly delivery?: string;
+    readonly primaryError?: string;
   }): void;
   /** Called for rejections: a caller asked for something the registry forbids. */
   onViolation(error: Error, context: Record<string, unknown>): void;
@@ -76,7 +80,11 @@ export async function runGateway(
 ): Promise<StreamSendResult> {
   const started = now();
   const stream = request.stream;
-  const done = (result: StreamSendResult, fromDomain?: string) => {
+  const done = (
+    result: StreamSendResult,
+    fromDomain?: string,
+    transport?: TransportResult
+  ) => {
     deps.record({
       stream,
       purpose: request.purpose,
@@ -84,6 +92,13 @@ export async function runGateway(
       ...('code' in result && { code: result.code }),
       ms: now() - started,
       ...(fromDomain && { fromDomain }),
+      ...(transport?.provider && { provider: transport.provider }),
+      ...(transport &&
+        'delivery' in transport &&
+        transport.delivery && { delivery: transport.delivery }),
+      ...(transport &&
+        'primaryError' in transport &&
+        transport.primaryError && { primaryError: transport.primaryError }),
     });
     if (result.status === 'rejected') {
       deps.onViolation(
@@ -192,6 +207,7 @@ export async function runGateway(
     sent.ok
       ? { status: 'sent', stream, messageId: sent.messageId, from: email.from }
       : { status: 'error', stream, error: sent.error },
-    email.fromDomain
+    email.fromDomain,
+    sent
   );
 }

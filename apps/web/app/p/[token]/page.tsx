@@ -3,8 +3,14 @@ import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { LibraryAssetShareSurface } from '@/components/features/library-asset-share/LibraryAssetShareSurface';
 import { PublicPageShell } from '@/components/site/PublicPageShell';
+import { merchItemPath } from '@/lib/library/item-link';
+import { merchIsOpen } from '@/lib/library/merch-access.server';
 import { releaseIsOpen } from '@/lib/library/release-access.server';
-import { releaseRedirect } from '@/lib/library/release-redirect';
+import {
+  type AliasParams,
+  aliasAttribution,
+  releaseRedirect,
+} from '@/lib/library/release-redirect';
 import { getPrivateAssetSharePageData } from './private-asset-share-page-data';
 import ReleaseAccess, { metadata as accessMetadata } from './release-access';
 
@@ -12,6 +18,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 interface PrivateAssetPageProps {
+  readonly searchParams?: Promise<AliasParams>;
   readonly params: Promise<{ token: string }>;
 }
 
@@ -32,7 +39,8 @@ export async function generateMetadata({
   }
 
   const { view } = data;
-  if (view.itemKind === 'release') return UNAVAILABLE_METADATA;
+  if (view.itemKind === 'release' || view.itemKind === 'merch')
+    return UNAVAILABLE_METADATA;
   const title = `${view.title} · ${view.artistName} · Jovie`;
 
   return {
@@ -57,6 +65,7 @@ export async function generateMetadata({
 
 export default async function LibraryAssetPrivateSharePage({
   params,
+  searchParams,
 }: PrivateAssetPageProps) {
   const { token } = await params;
   if (token === 'release-access') {
@@ -73,12 +82,25 @@ export default async function LibraryAssetPrivateSharePage({
   }
 
   const { view } = data;
+  if (view.itemKind === 'merch') {
+    const path = merchItemPath(view.artistHandle, view.assetId);
+    if (path)
+      redirect(
+        releaseRedirect(
+          path,
+          new URLSearchParams(aliasAttribution(await searchParams)),
+          (await merchIsOpen(view.artistHandle, view.assetId))
+            ? undefined
+            : token
+        )
+      );
+  }
   if (view.itemKind === 'release') {
     if (!view.smartLinkPath) notFound();
     redirect(
       releaseRedirect(
         view.smartLinkPath,
-        new URLSearchParams(),
+        new URLSearchParams(aliasAttribution(await searchParams)),
         (await releaseIsOpen(view)) ? undefined : token
       )
     );

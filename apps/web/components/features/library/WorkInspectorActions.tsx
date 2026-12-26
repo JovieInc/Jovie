@@ -135,6 +135,7 @@ export function WorkInspectorActions({
   onRetryLaunchKit,
   preview = null,
   showSharingActions = true,
+  askInMenu = false,
 }: {
   readonly asset: LibraryReleaseAsset;
   /** Canonical launches for any work; only entries scoped to `asset.id` render. */
@@ -150,6 +151,7 @@ export function WorkInspectorActions({
   readonly preview?: ReactNode;
   /** Hide duplicate sharing controls when the inspector's link row owns them. */
   readonly showSharingActions?: boolean;
+  readonly askInMenu?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -192,6 +194,7 @@ export function WorkInspectorActions({
   return (
     <div className='space-y-2' data-testid={`work-actions-${asset.id}`}>
       <div className='flex flex-wrap items-center gap-x-1.5 gap-y-2'>
+        {askInMenu ? preview : null}
         {showSharingActions && action.kind === 'share_page' ? (
           <Button
             type='button'
@@ -246,35 +249,37 @@ export function WorkInspectorActions({
           </Button>
         ) : null}
 
-        <div className='flex max-w-full shrink-0 flex-wrap items-center gap-1.5'>
-          {showSharingActions && action.kind === 'share_page' && pageUrl ? (
+        {!askInMenu && (
+          <div className='flex max-w-full shrink-0 flex-wrap items-center gap-1.5'>
+            {showSharingActions && action.kind === 'share_page' && pageUrl ? (
+              <Button
+                asChild
+                variant='secondary'
+                size='sm'
+                data-testid='work-action-preview-page'
+              >
+                <a href={pageUrl} target='_blank' rel='noopener noreferrer'>
+                  <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
+                  Preview Page
+                </a>
+              </Button>
+            ) : null}
+
+            {preview}
+
             <Button
-              asChild
+              type='button'
               variant='secondary'
               size='sm'
-              data-testid='work-action-preview-page'
+              onClick={onAskJovie}
+              disabled={disabled || !onAskJovie}
+              data-testid='work-action-ask-jovie'
             >
-              <a href={pageUrl} target='_blank' rel='noopener noreferrer'>
-                <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
-                Preview Page
-              </a>
+              <Sparkles className='h-3.5 w-3.5' strokeWidth={2.25} />
+              Ask Jovie
             </Button>
-          ) : null}
-
-          {preview}
-
-          <Button
-            type='button'
-            variant='secondary'
-            size='sm'
-            onClick={onAskJovie}
-            disabled={disabled || !onAskJovie}
-            data-testid='work-action-ask-jovie'
-          >
-            <Sparkles className='h-3.5 w-3.5' strokeWidth={2.25} />
-            Ask Jovie
-          </Button>
-        </div>
+          </div>
+        )}
       </div>
 
       {action.blockedReason ? (

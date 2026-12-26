@@ -296,35 +296,36 @@ describe('POST /api/onboarding/welcome-chat', () => {
     );
   });
 
-  it('adopts the claimed anonymous conversation onto the active profile', async () => {
+  it('starts a separate welcome thread even when a signup session is present', async () => {
     mockGetCurrentOnboardingSessionId.mockResolvedValueOnce('sess_abc123');
-    const tx = createTransaction([[], [{ id: 'conv_claimed' }]]);
+    const tx = createTransaction([
+      [],
+      [{ id: 'conv_claimed' }],
+      [{ value: 0 }],
+      [{ value: 0 }],
+      [{ value: 0 }],
+      [{ value: 0 }],
+      [],
+    ]);
     mockWithDbSessionTx.mockImplementationOnce(async callback => callback(tx));
-
     const { POST } = await import('@/app/api/onboarding/welcome-chat/route');
     const response = await POST(
       new Request('http://localhost/api/onboarding/welcome-chat', {
         method: 'POST',
-        body: JSON.stringify({}),
+        body: '{}',
       })
     );
-    const payload = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(payload).toEqual({
-      success: true,
-      conversationId: 'conv_claimed',
-      route: '/app/chat/conv_claimed?panel=profile&from=onboarding',
-      reused: true,
-      presenceBuildRunId: null,
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      conversationId: 'conv_new',
+      route: '/app/chat/conv_new?panel=profile&from=onboarding',
+      reused: false,
     });
+    expect(mockGetCurrentOnboardingSessionId).toHaveBeenCalledOnce();
     expect(tx.updateSetMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        creatorProfileId: 'profile_123',
-      })
+      expect.objectContaining({ creatorProfileId: 'profile_123' })
     );
-    expect(tx.insert).not.toHaveBeenCalled();
-    expect(mockBuildWelcomeMessage).not.toHaveBeenCalled();
+    expect(mockBuildWelcomeMessage).toHaveBeenCalledOnce();
   });
 
   it('returns the mapped session error response when auth context resolution fails', async () => {

@@ -8,6 +8,7 @@ import type { Release } from './types';
 
 const mockRelease: Release = {
   profileId: 'profile-ivo',
+  isPublicLink: true,
   id: 'release-night-ferry',
   title: 'Night Ferry',
   artistNames: ['Ivo Lindqvist'],

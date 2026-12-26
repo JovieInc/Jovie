@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { UpgradeConfirmation } from './UpgradeConfirmation';
 
@@ -17,12 +18,27 @@ vi.mock('next/link', () => ({
 const PREVIEW = <figure data-testid='preview'>Page</figure>;
 
 describe('UpgradeConfirmation', () => {
+  it('gives a signed-out buyer just one way back to the receipt', () => {
+    const href = '/signin?redirect_url=%2Fbilling%2Fsuccess';
+    render(
+      <UpgradeConfirmation
+        kind='recovery'
+        title='Payment received'
+        subtitle='Sign in to continue.'
+        primary={{ label: 'Sign In', href }}
+      />
+    );
+    expect(screen.getByRole('link')).toHaveAccessibleName('Sign In');
+    expect(screen.getByRole('link')).toHaveAttribute('href', href);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('leads a paid buyer to the next step, with the page second and the payment record', async () => {
     const onRequest = vi.fn();
     const { container } = render(
       <UpgradeConfirmation
         kind='success'
-        title="You're on Artist Presence"
+        title={`You're on ${PRO_NAME}`}
         subtitle='Countdown pages and full numbers are on.'
         primary={{ label: 'Open Countdown Page', href: '/ivo/next' }}
         secondary={{ label: 'Open Page', href: '/ivo' }}
@@ -38,7 +54,7 @@ describe('UpgradeConfirmation', () => {
 
     expect(screen.getByTestId('checkout-success-paid')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: "You're on Artist Presence" })
+      screen.getByRole('heading', { name: `You're on ${PRO_NAME}` })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Open Countdown Page' })

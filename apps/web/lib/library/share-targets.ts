@@ -1,7 +1,7 @@
 /** Campaign destinations are always plain. Only artist Copy can include a key. */
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { isLibraryTakeAsset } from '@/app/app/(shell)/library/library-take-assets';
-import { releaseItemLink } from './item-link';
+import { merchItemPath, releaseItemLink, resolveItemLink } from './item-link';
 
 export type ShareTargetKind = 'smart_link' | 'share_page' | 'artwork' | 'video';
 
@@ -67,7 +67,35 @@ export function resolveShareTargets(
 
   const share = asset.share;
   const shareUrl = share?.tokenRevokedAt ? null : share?.shareUrl;
-  if (!isReleaseLike(asset) && share && shareUrl && shareUrl !== smartLinkUrl) {
+  if (
+    asset.itemKind === 'merch' &&
+    shareUrl &&
+    share &&
+    share.assetId === asset.id
+  ) {
+    const handle = absoluteHttpUrl(shareUrl)
+      ? new URL(shareUrl).pathname.split('/')[1]
+      : '';
+    const path = merchItemPath(handle, asset.id);
+    const isPublic = share.openToEveryone === true;
+    const link =
+      path && resolveItemLink(path, isPublic ? null : share.accessToken);
+    if (link && link.plain === shareUrl && (isPublic || share.accessToken)) {
+      targets.push({
+        kind: 'share_page',
+        label: isPublic ? 'Share Page' : 'Private Link',
+        url: link.copy,
+        trackable: isPublic,
+      });
+    }
+  }
+  if (
+    asset.itemKind !== 'merch' &&
+    !isReleaseLike(asset) &&
+    share &&
+    shareUrl &&
+    shareUrl !== smartLinkUrl
+  ) {
     const isPublic = share.visibility === 'public';
     targets.push({
       kind: 'share_page',

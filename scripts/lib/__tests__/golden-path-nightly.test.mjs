@@ -28,13 +28,12 @@ const goldenPathJobs = workflow('golden-path.yml').jobs;
 const reportJob = goldenPathJobs['ci-golden-path-report'];
 
 it('keeps scanned Playwright Markdown through Golden Path evidence upload', () => {
-  const job = goldenPathJobs['ci-golden-path'];
-  expect(job.env.PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE).toBe('true');
-  expect(job.env.PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN).toBe('true');
-  for (const artifact of [
-    'canonical-artist-site-navigation-',
-    'golden-path-report-',
+  for (const [job, artifact] of [
+    [goldenPathJobs['live-artist-probes'], 'canonical-artist-site-navigation-'],
+    [goldenPathJobs['ci-golden-path'], 'golden-path-report-'],
   ]) {
+    expect(job.env.PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE).toBe('true');
+    expect(job.env.PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN).toBe('true');
     const upload = job.steps.find(step =>
       step.with?.name?.startsWith(artifact)
     );
@@ -130,7 +129,7 @@ describe('Golden Path nightly dispatches and exits (JOV-INV-042)', () => {
   });
 
   it('reports from every main run once the Golden Path job ends', () => {
-    expect(reportJob.needs).toEqual(['ci-golden-path']);
+    expect(reportJob.needs).toEqual(['ci-golden-path', 'live-artist-probes']);
     expect(reportJob.if).toContain('always()');
     expect(reportJob.if).not.toContain('github.event_name');
     expect(reportJob.if).toContain("github.ref == 'refs/heads/main'");
@@ -324,4 +323,40 @@ describe('reportGoldenPathResult', () => {
     expect(close).not.toHaveBeenCalled();
     expect(upsert).not.toHaveBeenCalled();
   });
+});
+
+it('refreshes the deployed job when main differs, never treats dispatch as proof', () => {
+  const step = stepNamed(dispatchJob, 'Renew the live Golden Path attempt');
+  const sha = 'a'.repeat(40);
+  const result = spawnSync(
+    'bash',
+    [
+      '-c',
+      `
+  curl() { echo '{"commitSha":"${sha}"}'; }
+  gh() {
+    case "$*" in
+      *"head_sha=${sha}"*) echo '{"workflow_runs":[{"event":"push","id":41,"status":"completed","head_sha":"${sha}"}]}' ;;
+      *"runs/41/jobs"*) echo '{"jobs":[{"name":"Golden Path (manual)","id":72,"completed_at":"2025-01-01T00:00:00Z","conclusion":"success"}]}' ;;
+      *"jobs/72/rerun"*) echo restarted ;;
+      *) return 1 ;;
+    esac
+  }
+  export -f gh
+  export GITHUB_WORKSPACE="$PWD"
+  ${step.run}
+  `,
+    ],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        REPO: 'JovieInc/Jovie',
+        MAIN_SHA: 'b'.repeat(40),
+      },
+    }
+  );
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('restarted');
 });

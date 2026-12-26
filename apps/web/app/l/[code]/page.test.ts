@@ -1,5 +1,7 @@
+import { NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASE_URL } from '@/constants/app';
+import { rememberLinkCreator } from '@/lib/smart-link-mvp/creator-cookie';
 import * as page from './page';
 
 const mocks = vi.hoisted(() => ({
@@ -197,12 +199,77 @@ describe('/l/[code] reader', () => {
         { name: 'Radiohead', handle: 'radiohead' },
         { name: 'Guest', handle: 'guest' },
       ],
+      claimMenuHref: '/l/abcd2345/claim',
+      claimBanner: null,
+    });
+  });
+
+  it('only shows the dismissible banner on the creating device for this link', async ({
+    onTestFinished,
+  }) => {
+    mocks.find.mockResolvedValue({
+      ...LINK,
+      artistCredits: [
+        { name: 'Radiohead', spotifyId: RADIOHEAD },
+        { name: 'Guest', spotifyId: GUEST },
+      ],
+    });
+    mocks.loadProfiles.mockResolvedValue(
+      new Map([
+        [RADIOHEAD, { profileId: 'p1', handle: 'radiohead', isClaimed: false }],
+      ])
+    );
+    const started = Date.UTC(2026, 0, 1);
+    vi.useFakeTimers({ now: started, toFake: ['Date'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const created = NextResponse.json({});
+    rememberLinkCreator(created, LINK.code);
+    const marker = created.cookies.get('jovie_link_creator');
+    const lifetime = 90 * 24 * 60 * 60;
+    expect(marker?.maxAge).toBe(lifetime);
+    const proof = marker?.value;
+    const cookie = `jovie_link_creator=${proof}`;
+    const visit = async (code: string, value: string) => {
+      mocks.headers.mockResolvedValueOnce(
+        new Headers({ 'x-forwarded-for': '192.0.2.10', cookie: value })
+      );
+      return (await page.default({ params: Promise.resolve({ code }) })).props;
+    };
+    expect(await visit(LINK.code, cookie)).toMatchObject({
+      claimMenuHref: '/l/abcd2345/claim',
       claimBanner: {
         profileId: 'p1',
         username: 'radiohead',
+        linkCode: LINK.code,
         claimHref: '/l/abcd2345/claim',
       },
     });
+    expect((await visit('abcd2346', cookie)).claimBanner).toBeNull();
+    expect((await visit(LINK.code, cookie + 'a')).claimBanner).toBeNull();
+    const changed = cookie.slice(0, -1) + (cookie.endsWith('a') ? 'b' : 'a');
+    expect((await visit(LINK.code, changed)).claimBanner).toBeNull();
+    const expires = started + lifetime * 1000;
+    vi.setSystemTime(expires - 1);
+    expect((await visit(LINK.code, cookie)).claimBanner).toMatchObject({
+      username: 'radiohead',
+    });
+    vi.setSystemTime(expires);
+    expect((await visit(LINK.code, cookie)).claimBanner).toBeNull();
+    vi.setSystemTime(expires + 86400000);
+    expect((await visit(LINK.code, cookie)).claimBanner).toBeNull();
+    vi.setSystemTime(started);
+    expect(await visit(LINK.code, '')).toMatchObject({
+      claimBanner: null,
+      claimMenuHref: '/l/abcd2345/claim',
+    });
+    mocks.loadProfiles.mockResolvedValue(
+      new Map([
+        [RADIOHEAD, { profileId: 'p1', handle: 'radiohead', isClaimed: true }],
+      ])
+    );
+    expect((await visit(LINK.code, cookie)).claimBanner).toBeNull();
   });
 
   it.each([false, true])(

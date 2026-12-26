@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "admin-screenshots",
   "sources": ["apps/web/app/app/(shell)/admin/screenshots/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

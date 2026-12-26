@@ -300,12 +300,18 @@ refund events; separate from subscription and tip webhook secrets.
 
 ### `STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY`
 
-Required for new Artist Visibility Pro checkout. Set this to a distinct, active
-Stripe recurring price ID (`price_...`) for **USD 1200 cents every month** in the
-same Stripe account and mode as `STRIPE_SECRET_KEY`, with metadata
-`offer=artist_visibility_pro` and `decision=tim-2026-10-20-artist-profile-12`.
-Do not reuse an older Pro price ID or change existing subscribers' prices; the
-retired $199 prices are mapped as legacy in `lib/stripe/legacy-prices.ts`. Free profile and audience
+Required for new Jovie Pro checkout. It names a distinct, active Stripe recurring
+price ID (`price_...`) in the same Stripe account and mode as `STRIPE_SECRET_KEY`.
+The amount and the metadata a test price must carry are owned by
+`lib/config/plan-prices.ts` and `lib/stripe/test-price-contract.ts`.
+
+A price change does not need a new value here. The deploy that changes
+`plan-prices.ts` also adds the retired ID and its successor to
+`SUPERSEDED_PRO_PRICE_IDS` in `lib/stripe/price-id-mapping.ts`, so the shown and
+the charged price move, and roll back, in one deploy.
+`scripts/stripe-test-offer-price.mjs` creates the test price in CI. Never archive
+the old price or change existing subscribers' prices; retired prices are mapped
+in `lib/stripe/legacy-prices.ts`. Free profile and audience
 capture remain free; Enterprise contact sales goes to `support@jov.ie`.
 
 Provision the value through the supported Doppler/deployment environment path
@@ -330,7 +336,7 @@ configured IDs resolve in the expected Stripe test account.
 
 Optional public Stripe Payment Link (`https://buy.stripe.com/...`) for the
 one-off Digital Footprint & Visibility Audit. The price is $199, a one-time
-purchase separate from the $12/month Artist Visibility Pro subscription. This is not a secret and it is
+purchase separate from the monthly Jovie Pro subscription. This is not a secret and it is
 not a Stripe price or product ID — do not create Stripe objects for it in app
 code.
 

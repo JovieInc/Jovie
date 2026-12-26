@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "design-system-buttons",
   "sources": ["apps/web/app/ui/buttons/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

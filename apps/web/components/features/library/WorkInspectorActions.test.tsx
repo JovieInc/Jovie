@@ -91,6 +91,16 @@ function renderActions(
 }
 
 describe('WorkInspectorActions', () => {
+  it('keeps preview inline when Ask Jovie is in the song menu', () => {
+    renderActions({
+      askInMenu: true,
+      showSharingActions: false,
+      preview: <button type='button'>Play Preview</button>,
+    });
+    expect(screen.getByRole('button', { name: 'Play Preview' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Ask Jovie/i })).toBeNull();
+  });
+
   it('uses the same exact draft context through right-click, ellipsis and inspector adapters', () => {
     const asset = buildAsset({
       itemKind: 'merch',

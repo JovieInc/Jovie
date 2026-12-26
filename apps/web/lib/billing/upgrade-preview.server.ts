@@ -1,8 +1,8 @@
 import 'server-only';
 
 import type { PublicRelease } from '@/components/features/profile/releases/types';
+import { getReleasesForProfileLite } from '@/lib/discography/queries';
 import { captureWarning } from '@/lib/error-tracking';
-import { getCachedPublicReleasesForProfile } from '@/lib/releases/public-release-loader';
 import {
   UPGRADE_PREVIEW_RELEASE_LIMIT,
   type UpgradePreview,
@@ -38,7 +38,9 @@ export async function loadUpgradePreview(
   };
   let releases: PublicRelease[] = [];
   try {
-    const rows = await getCachedPublicReleasesForProfile(profile.id);
+    // Checkout can precede approval. Never seed the fan cache with a
+    // private artist’s empty release list while the catalog is being linked.
+    const rows = await getReleasesForProfileLite(profile.id);
     releases = rows.map(row => ({
       id: row.id,
       title: row.title,

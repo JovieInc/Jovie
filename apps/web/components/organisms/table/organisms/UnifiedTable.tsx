@@ -36,6 +36,7 @@ import {
 } from '../column-priority-context';
 import { COLUMN_SNAP_STAGGER_CAP } from '../column-snap';
 import { useColumnPriorityLayout } from '../hooks/useColumnPriorityLayout';
+import { useTableScrollRoot } from '../hooks/useTableScrollRoot';
 import { GroupedTableBody } from '../molecules/GroupedTableBody';
 import { LoadingTableBody } from '../molecules/LoadingTableBody';
 import {
@@ -338,6 +339,8 @@ export interface UnifiedTableProps<TData extends RowData> {
    * @default false
    */
   readonly hideHeader?: boolean;
+  /** Content that scrolls away above the table's own sticky headings. */
+  readonly beforeTable?: React.ReactNode;
 
   /**
    * Accessible caption for the table, rendered sr-only. Pass a surface-specific
@@ -430,19 +433,6 @@ function HiddenHeaderSortStatus({
  *
  * Example:
  * ```tsx
- * const columns: ColumnDef<User>[] = [
- *   {
- *     id: 'select',
- *     header: ({ table }) => <TableCheckboxCell table={table} />,
- *     cell: ({ row }) => <TableCheckboxCell row={row} />,
- *   },
- *   {
- *     accessorKey: 'name',
- *     header: 'Name',
- *     cell: ({ row }) => <span>{row.original.name}</span>,
- *   },
- * ];
- *
  * <UnifiedTable
  *   data={users}
  *   columns={columns}
@@ -503,6 +493,7 @@ function UnifiedTableContent<TData extends RowData>({
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
+  beforeTable,
   hideHeader = false,
   caption,
   expandedRowIds,
@@ -513,17 +504,18 @@ function UnifiedTableContent<TData extends RowData>({
   // animation for reduced motion without remounting cells after hydration.
   const snapColumns = columnSnap;
   const resolvedRowHeight = resolveTableRowHeightPx(rowMode, rowHeight);
-  const tableContainerRef = useRef<HTMLDivElement>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  const setPreamble = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const measure = () => setScrollMargin(node.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const [rowRefs] = useState(() => new Map<number, HTMLTableRowElement>());
-  const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
-  const setTableContainerRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (tableContainerRef.current === node) return;
-      tableContainerRef.current = node;
-      setScrollRoot(node);
-    },
-    [setScrollRoot]
-  );
+  const { tableContainerRef, scrollRoot, setTableContainerRef } =
+    useTableScrollRoot(caption);
 
   // Columns that declare a priority lay themselves out from this container.
   // A caller can hide more columns. Priority only hides; it does not force a
@@ -691,6 +683,7 @@ function UnifiedTableContent<TData extends RowData>({
     paddingBottom,
   } = useTableVirtualization({
     rowCount: rows.length,
+    scrollMargin: beforeTable ? scrollMargin : 0,
     scrollElementRef: tableContainerRef,
     estimatedRowHeight: resolvedRowHeight,
     overscan,
@@ -968,6 +961,7 @@ function UnifiedTableContent<TData extends RowData>({
         ref={setTableContainerRef}
         className={cn('w-full min-w-0 overflow-auto', containerClassName)}
       >
+        {beforeTable && <div ref={setPreamble}>{beforeTable}</div>}
         {sortStatusNode}
         <table
           className={tableClassName}
@@ -1002,6 +996,7 @@ function UnifiedTableContent<TData extends RowData>({
         ref={setTableContainerRef}
         className={cn('w-full min-w-0 overflow-auto', containerClassName)}
       >
+        {beforeTable && <div ref={setPreamble}>{beforeTable}</div>}
         {sortStatusNode}
         <table
           className={tableClassName}
@@ -1036,6 +1031,7 @@ function UnifiedTableContent<TData extends RowData>({
           ref={setTableContainerRef}
           className={cn('w-full min-w-0 overflow-auto', containerClassName)}
         >
+          {beforeTable && <div ref={setPreamble}>{beforeTable}</div>}
           {sortStatusNode}
           <table
             className={tableClassName}
@@ -1074,6 +1070,7 @@ function UnifiedTableContent<TData extends RowData>({
         ref={setTableContainerRef}
         className={cn('w-full min-w-0 overflow-auto', containerClassName)}
       >
+        {beforeTable && <div ref={setPreamble}>{beforeTable}</div>}
         {sortStatusNode}
         <table
           className={tableClassName}

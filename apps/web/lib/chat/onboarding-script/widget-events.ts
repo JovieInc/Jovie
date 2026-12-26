@@ -37,6 +37,7 @@ export type OnboardingGuardedStep = (typeof ONBOARDING_GUARDED_STEPS)[number];
 
 export interface OnboardingWidgetEventPayload {
   readonly onboardingEvent: OnboardingWidgetEventType;
+  readonly scratchName?: string;
   readonly handle?: string;
   readonly url?: string;
 }
@@ -63,6 +64,20 @@ export function parseWidgetEventFromMetadata(
   const payload: OnboardingWidgetEventPayload = {
     onboardingEvent: metadata.onboardingEvent,
   };
+  if (
+    metadata.onboardingEvent ===
+      ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE &&
+    typeof metadata.scratchName === 'string'
+  ) {
+    const name = metadata.scratchName.trim();
+    if (
+      name &&
+      name.length <= 60 &&
+      !/https?:|www\.|open\.spotify\.com|[\r\n]/i.test(name)
+    ) {
+      return { ...payload, scratchName: name };
+    }
+  }
   if (typeof metadata.handle === 'string' && metadata.handle.trim()) {
     return {
       ...payload,

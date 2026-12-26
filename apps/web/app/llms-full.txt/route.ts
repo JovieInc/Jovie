@@ -83,7 +83,7 @@ ${COMPANY_IDENTITY.definition}
 ### Pricing
 
 - **Free (${formatPublicPriceDisplay(freeClaim)})**: ${freeClaim.note}
-- **Artist Presence (${formatPublicPriceDisplay(proClaim)})**: ${proClaim.note}
+- **Jovie Pro (${formatPublicPriceDisplay(proClaim)})**: ${proClaim.note}
 - **Enterprise (${formatPublicPriceDisplay(enterpriseClaim)})**: ${enterpriseClaim.note} Contact sales.
 - Capability maturity and account access remain separate from a feature being described publicly.
 

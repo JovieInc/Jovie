@@ -53,6 +53,7 @@ describe('Storybook next-themes resolution', () => {
         directory: '../app/r',
         files: '[[]slug[]]/ReleaseLandingPage{,.states}.stories.tsx',
       },
+      '../app/billing/cancel/CheckoutExitView.stories.tsx',
       '../app/billing/success/CheckoutSuccessClient.stories.tsx',
       '../app/billing/youtube-thumbnails/YoutubeThumbnailCheckoutClient.stories.tsx',
       '../app/claim/ClaimArtistSearch.stories.tsx',
@@ -132,6 +133,7 @@ describe('Storybook next-themes resolution', () => {
         'WheelNineServices',
         'WheelPandoraToYouTubeMusic',
         'LinkWithoutProfile',
+        'FanClaimMenu',
         'ClaimedTrackOnAlbum',
       ],
     };

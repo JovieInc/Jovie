@@ -6,5 +6,6 @@
     "apps/web/app/r/[slug]/page.tsx",
     "apps/web/app/r/[slug]/ReleaseLandingPage.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

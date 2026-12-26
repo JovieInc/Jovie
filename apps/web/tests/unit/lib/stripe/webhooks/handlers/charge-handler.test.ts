@@ -47,14 +47,64 @@ describe('@critical ChargeHandler', () => {
   });
 
   describe('eventTypes', () => {
-    it('handles charge.refunded and charge.dispute.created', () => {
+    it('handles charge.refunded, charge.dispute.created, and refund.failed', () => {
       expect(handler.eventTypes).toContain('charge.refunded');
       expect(handler.eventTypes).toContain('charge.dispute.created');
-      expect(handler.eventTypes).toHaveLength(2);
+      expect(handler.eventTypes).toContain('refund.failed');
+      expect(handler.eventTypes).toHaveLength(3);
+      expect(isSupportedEventType('refund.failed')).toBe(true);
       expect(isSupportedEventType('charge.refunded')).toBe(true);
       expect(isSupportedEventType('charge.dispute.created')).toBe(true);
       expect(chargeHandler.eventTypes).toEqual(handler.eventTypes);
     });
+  });
+
+  it('alerts on a later claim refund failure without changing billing', async () => {
+    const event: Stripe.RefundFailedEvent = {
+      id: 'evt_refund_failed',
+      object: 'event',
+      api_version: null,
+      created: 1,
+      livemode: false,
+      pending_webhooks: 1,
+      request: null,
+      type: 'refund.failed',
+      data: {
+        object: {
+          id: 're_claim',
+          object: 'refund',
+          amount: 1000,
+          balance_transaction: null,
+          charge: 'ch_claim',
+          created: 1,
+          currency: 'usd',
+          customer: null,
+          customer_account: null,
+          payment_intent: 'pi_claim',
+          payment_method: null,
+          reason: null,
+          receipt_number: null,
+          source_transfer_reversal: null,
+          transfer_reversal: null,
+          metadata: { source: 'claim_verification_rejected' },
+          status: 'failed',
+        },
+      },
+    };
+    await expect(
+      handler.handle({
+        event,
+        stripeEventId: event.id,
+        stripeEventTimestamp: new Date(),
+      })
+    ).resolves.toEqual({ success: true });
+    expect(mockCaptureCriticalError).toHaveBeenCalledWith(
+      'Claim reimbursement failed',
+      expect.any(Error),
+      { refundId: 're_claim', status: 'failed' }
+    );
+    expect(mockUpdateUserBillingStatus).not.toHaveBeenCalled();
+    expect(mockStripeSubscriptionsCancel).not.toHaveBeenCalled();
   });
 
   describe('commission reversal and alerts', () => {

@@ -191,7 +191,9 @@ async function runEmailGoldenPath(
     await setupProfileSubscribePage(page, viewport);
     await submitEmailStep(page, testEmail, { waitForSubscribe: true });
     const banner = page.getByTestId('subscription-confirmed-banner');
-    await expect(banner).toContainText('You’re on the list');
+    await expect(banner).toContainText('Check your email to confirm');
+    await expect(banner).not.toContainText('You’re on the list');
+    await expect(banner).toHaveAttribute('data-variant', 'info');
     const token = await getFanCaptureLink(creatorProfileId, testEmail);
     const browser = page.context().browser();
     if (!browser) throw new Error('Expected browser');
@@ -201,6 +203,15 @@ async function runEmailGoldenPath(
     });
     try {
       await interceptAnalyticsOnly(fresh);
+      let attempts = 0;
+      fresh.on('request', request => {
+        if (
+          request.url().endsWith('/api/notifications/confirm') &&
+          request.method() === 'POST' &&
+          request.postDataJSON().action === 'confirm'
+        )
+          attempts++;
+      });
       await fresh.goto(
         new URL(
           `/${TEST_PROFILES.DUALIPA}#confirm-updates=${token}`,
@@ -208,10 +219,11 @@ async function runEmailGoldenPath(
         ).href
       );
       const notice = fresh.getByTestId('subscription-confirmed-banner');
-      await notice
-        .getByRole('button', { name: 'Confirm', exact: true })
-        .click();
       await expect(notice).toContainText('Notifications on!');
+      await expect(
+        notice.getByRole('button', { name: 'Confirm', exact: true })
+      ).toHaveCount(0);
+      expect(attempts).toBe(1);
     } finally {
       await fresh.close();
     }

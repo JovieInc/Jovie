@@ -36,6 +36,13 @@ vi.mock('@/components/atoms/TruncatedText', () => ({
   }) => <span className={className}>{children}</span>,
 }));
 
+vi.mock('@/lib/library/asset-share/client-mutations', () => ({
+  requestLibraryAssetShareMutation: async () => ({
+    assetId: 'release-1',
+    openToEveryone: false,
+    accessToken: 'test-only',
+  }),
+}));
 const release: ReleaseViewModel = {
   profileId: 'profile-1',
   id: 'release-1',
@@ -117,7 +124,10 @@ describe('MobileReleaseList', () => {
     await user.click(
       screen.getByRole('button', { name: 'Copy smart link for Summer Lights' })
     );
-    expect(onCopy).toHaveBeenCalledTimes(1);
+    expect(await navigator.clipboard.readText()).toBe(
+      'https://jov.ie/smart/release-1?key=test-only'
+    );
+    expect(onCopy).not.toHaveBeenCalled();
   });
 
   it('disables copy for a locked smart link and groups by year', async () => {

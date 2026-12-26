@@ -252,18 +252,19 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
       expect.any(Object)
     );
     expect(
-      screen.getByRole('button', { name: /check again/i })
+      screen.getByRole('button', { name: /try again/i })
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /view billing/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /open jovie/i })).toHaveAttribute(
       'href',
-      '/billing'
+      '/app'
     );
     expect(
       screen.queryByRole('button', { name: /retry checkout/i })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: /contact support/i })
-    ).toHaveAttribute('href', '/support');
+      screen.queryByText(/your plan has not changed/i)
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/payment received/i)).not.toBeInTheDocument();
   });
 
   it('keeps direct navigation in recovery with no conversion events while billing is still loading', () => {
@@ -288,7 +289,7 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
     render(<CheckoutSuccessPage />);
     expect(
       await screen.findByRole('heading', {
-        name: /you're on artist presence/i,
+        name: /you're on jovie pro/i,
       })
     ).toBeInTheDocument();
   });

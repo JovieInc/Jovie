@@ -147,7 +147,7 @@ describe('resolveCheckoutSuccessCopy', () => {
   const paid = {
     kind: 'success',
     plan: 'pro',
-    displayName: 'Artist Presence',
+    displayName: 'Jovie Pro',
     paymentStatus: 'paid',
   } as const;
 
@@ -161,7 +161,7 @@ describe('resolveCheckoutSuccessCopy', () => {
         sessionStatus: null,
       })
     ).toEqual({
-      title: "You're on Artist Presence",
+      title: "You're on Jovie Pro",
       subtitle: 'Countdown pages and full numbers are on.',
     });
   });

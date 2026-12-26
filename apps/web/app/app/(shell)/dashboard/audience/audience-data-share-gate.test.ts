@@ -42,7 +42,7 @@ describe('audience share gate runs outside the cache', () => {
     const result = await getAudienceServerData({
       userId: 'app-user-1',
       selectedProfileId: 'profile-1',
-      searchParams: {},
+      searchParams: { sort: 'visits' },
     });
 
     expect(result.rows[0]).toMatchObject({
@@ -77,7 +77,7 @@ describe('audience share gate runs outside the cache', () => {
     const result = await getAudienceServerData({
       userId: 'app-user-1',
       selectedProfileId: 'profile-1',
-      searchParams: {},
+      searchParams: { sort: 'visits' },
     });
 
     expect(result.rows[0]).toMatchObject({

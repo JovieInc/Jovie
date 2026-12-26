@@ -266,6 +266,20 @@ describe('OnboardingMessageRecoveryRow', () => {
 
     rerender(
       <OnboardingMessageRecoveryRow
+        chatError={makeChatError({
+          errorCode: 'ONBOARDING_REQUEST_EXHAUSTED',
+          failedMessage: 'Mira Quill',
+        })}
+        handleRetry={noop}
+        isBusy={false}
+        isSubmitted={false}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeEnabled();
+    await expectNoA11yViolations(container);
+
+    rerender(
+      <OnboardingMessageRecoveryRow
         chatError={makeChatError({ type: 'rate_limit', retryAfter: 45 })}
         handleRetry={noop}
         isBusy={false}

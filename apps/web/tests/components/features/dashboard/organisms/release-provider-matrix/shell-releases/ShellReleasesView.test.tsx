@@ -352,8 +352,8 @@ vi.mock('@/components/organisms/release-sidebar', () => ({
     ) : null,
 }));
 
-vi.mock('@/hooks/useClipboard', () => ({
-  copyToClipboard: vi.fn(() => Promise.resolve(true)),
+vi.mock('@/lib/library/artist-copy', () => ({
+  requestReleaseCopy: vi.fn(),
 }));
 
 function fakeRelease(
@@ -754,7 +754,10 @@ describe('ShellReleasesView', () => {
   });
 
   it('exposes production row actions for edit and smart-link copy', async () => {
-    const { copyToClipboard } = await import('@/hooks/useClipboard');
+    const { requestReleaseCopy } = await import('@/lib/library/artist-copy');
+    const user = userEvent.setup();
+    const copied = 'https://jov.ie/artist/lost-in-the-light?key=fixture';
+    vi.mocked(requestReleaseCopy).mockResolvedValueOnce(copied);
 
     renderShell([fakeRelease({ id: 'r1', title: 'Lost in the Light' })]);
 
@@ -771,15 +774,16 @@ describe('ShellReleasesView', () => {
       'Lost in the Light'
     );
 
-    fireEvent.click(
+    await user.click(
       screen.getAllByRole('button', { name: 'Copy Smart Link' })[0]
     );
-
-    await waitFor(() => {
-      expect(copyToClipboard).toHaveBeenCalledWith(
-        expect.stringContaining('/lost-in-the-light')
-      );
+    expect(requestReleaseCopy).toHaveBeenCalledWith({
+      profileId: 'p',
+      releaseId: 'r1',
+      title: 'Lost in the Light',
+      path: '/lost-in-the-light',
     });
+    expect(await navigator.clipboard.readText()).toBe(copied);
   });
 
   it('opens chat with the release chip from the Generate Album Art row action', async () => {

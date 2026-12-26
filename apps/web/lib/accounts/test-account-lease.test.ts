@@ -3,7 +3,16 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { users } from '@/lib/db/schema/auth';
 import { baUsers } from '@/lib/db/schema/better-auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -405,3 +414,45 @@ describe('the leased cleanup job (proof tests)', () => {
     expect(await isGone(userId)).toBe(false);
   });
 });
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+it('rejects a non-company receiving domain', async () => {
+  vi.stubEnv('INBOX_DELIVERY_DOMAIN', 'example.org');
+  const result = await createTestAccountLease(database as never, {
+    owner: 'inbox-delivery',
+    runId: 'invalid-domain',
+    inbox: true,
+    ttlHours: 2,
+    now: t0,
+  });
+  expect(result.ok).toBe(false);
+});
+
+it.each(['inbound.jov.ie', 'notify.jov.ie'])(
+  'leases a fresh company inbox on %s, then removes only expired accounts after switching',
+  async domain => {
+    vi.stubEnv('INBOX_DELIVERY_DOMAIN', domain);
+    const mint = async () => {
+      const result = await createTestAccountLease(database as never, {
+        owner: 'inbox-delivery',
+        runId: 'inbox-run',
+        inbox: true,
+        ttlHours: 2,
+        now: t0,
+      });
+      if (!result.ok) throw new Error('lease unavailable');
+      return result.email;
+    };
+    const email = await mint();
+    expect(email.endsWith('@' + domain) && email !== (await mint())).toBe(true);
+    vi.unstubAllEnvs();
+    const id = await seedAccount(email, { createdAt: hoursAfter(1) });
+    await sweep(hoursAfter(1));
+    expect(await isGone(id)).toBe(false);
+    await sweep(hoursAfter(3));
+    expect(await isGone(id)).toBe(true);
+  }
+);

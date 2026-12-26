@@ -2,7 +2,6 @@
 'use client';
 
 import {
-  type CSSProperties,
   type ReactNode,
   useCallback,
   useEffect,
@@ -51,10 +50,6 @@ import { useNotifications } from '@/lib/hooks/useNotifications';
 import type { PublicMerchCard } from '@/lib/merch/types';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
-import {
-  buildProfileAccentCssVars,
-  readProfileAccentTheme,
-} from '@/lib/profile/profile-theme';
 import { getPermittedPublicProfileNavigation } from '@/lib/profile/route-config';
 import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import {
@@ -348,8 +343,10 @@ export function ProfileCompactTemplate({
   const [drawerView, setDrawerView] = useState<DrawerView>(
     initialDrawerView ?? 'menu'
   );
-  const [drawerPresentation, setDrawerPresentation] =
-    useState<ProfileSurfacePresentation>(getInitialDrawerPresentation);
+  const [viewportMode, setViewportMode] = useState<ProfileSurfacePresentation>(
+    getInitialDrawerPresentation
+  );
+  const drawerPresentation = embeddedPreview ? 'embedded' : viewportMode;
   const [isDesktopLayout, setIsDesktopLayout] = useState(
     getInitialIsDesktopLayout
   );
@@ -452,11 +449,9 @@ export function ProfileCompactTemplate({
     const embeddedQuery = globalThis.matchMedia('(min-width: 768px)');
     const desktopQuery = globalThis.matchMedia('(min-width: 1180px)');
     const syncPresentation = () => {
-      // Embedded previews keep the compact surface at every width, so their
-      // drawers use the same embedded presentation as tablet widths.
       const ownsDesktopLayout = desktopQuery.matches && !embeddedPreview;
       setIsDesktopLayout(ownsDesktopLayout);
-      setDrawerPresentation(
+      setViewportMode(
         ownsDesktopLayout
           ? 'modal'
           : embeddedQuery.matches
@@ -515,14 +510,6 @@ export function ProfileCompactTemplate({
   useEffect(() => {
     setHeroImageError(false);
   }, [heroImageUrl]);
-
-  const profileAccentStyle = useMemo(
-    () =>
-      buildProfileAccentCssVars(
-        readProfileAccentTheme(artist.theme)
-      ) as CSSProperties,
-    [artist.theme]
-  );
 
   // Hydration-safe entry-query capture: reading location.search during the
   // first client render (e.g. a window-guarded useMemo) makes the identity
@@ -1138,7 +1125,6 @@ export function ProfileCompactTemplate({
         isDesktopLayout={isDesktopLayout}
         desktopSurfaceReady={desktopSurfaceReady}
         shouldRenderHeading={isDesktopLayout}
-        profileAccentStyle={profileAccentStyle}
         showClaimFooter={showClaimFooter}
         claimFooterHref={claimFooterHref}
         claimFooterLabel={claimFooterLabel}

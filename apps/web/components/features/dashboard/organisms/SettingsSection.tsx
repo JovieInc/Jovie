@@ -60,8 +60,12 @@ export function SettingsSection({
           </div>
         </div>
       ) : (
-        <div className='flex h-(--app-shell-header-height) items-center justify-between gap-3 px-(--app-shell-content-padding-x)'>
-          <h1 className='min-w-0 truncate font-semibold text-primary-token text-xl leading-tight tracking-tight sm:text-base'>
+        <div
+          data-top-spacing-owner='shell-header'
+          className='flex h-(--app-shell-header-height) items-center justify-between gap-3 px-(--app-shell-content-padding-x)'
+        >
+          {/* Align the larger desktop type with the shell title baseline. */}
+          <h1 className='min-w-0 truncate font-semibold text-primary-token text-xl leading-tight tracking-tight sm:pb-1 sm:text-base'>
             {title}
           </h1>
           {headerAction ? (

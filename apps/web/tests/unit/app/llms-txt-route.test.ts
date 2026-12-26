@@ -73,7 +73,7 @@ describe('GET /llms-full.txt', () => {
     expect(body).not.toContain('Instagram: @meetjovie');
     expect(body).not.toContain('**Instagram**: @meetjovie');
     expect(body).not.toContain('$149');
-    expect(body).toContain('Artist Presence ($12/mo)');
+    expect(body).toContain('Jovie Pro ($20/mo)');
     expect(body).toContain('Enterprise (Custom)');
     expect(body).toContain(
       'Capability maturity and account access remain separate from a feature being described publicly.'
@@ -81,6 +81,6 @@ describe('GET /llms-full.txt', () => {
     expect(body).toContain('Self-hosted Better Auth');
     expect(body).not.toContain('**Authentication**: Clerk');
     expect(body).not.toContain('Max tier');
-    expect(body).not.toContain('14-day Artist Presence trial');
+    expect(body).not.toContain('14-day Jovie Pro trial');
   });
 });

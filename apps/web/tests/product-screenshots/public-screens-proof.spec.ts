@@ -97,13 +97,29 @@ test('emits exact-head public screen evidence', async ({ page }) => {
         height: viewport.height,
       });
       await installPublicRouteMocks(page);
+      const emptyCatalog = screen.screenId === 'web.playlists-index';
+      const documentError = emptyCatalog
+        ? page.waitForEvent(
+            'console',
+            message =>
+              message.type() === 'error' &&
+              message.location().url === page.url() &&
+              /^Failed to load resource: .*status of 404\b/.test(message.text())
+          )
+        : null;
       const response = await page.goto(screen.route, {
         waitUntil: 'domcontentloaded',
         timeout: 120_000,
       });
-      expect(response?.status(), `${screen.screenId} ${screen.route}`).toBe(
-        200
-      );
+      if (emptyCatalog) {
+        expect(response?.status(), `${screen.screenId} ${screen.route}`).toBe(
+          404
+        );
+      } else {
+        expect(response?.status(), `${screen.screenId} ${screen.route}`).toBe(
+          200
+        );
+      }
       const finalUrl = new URL(page.url());
       // Closed public signup (canon/PRODUCT.md, 2026-11-02) hands the
       // anonymous /start entry to the waitlist role form; the proof follows
@@ -151,6 +167,16 @@ test('emits exact-head public screen evidence', async ({ page }) => {
       expect(browserMetrics.brokenImages).toEqual([]);
       expect(browserMetrics.horizontalOverflow).toBeLessThanOrEqual(1);
       expect(browserMetrics.cls).toBeLessThanOrEqual(0.05);
+      if (documentError) {
+        // Chromium reports the expected 404 document itself on both channels.
+        await expect(page.locator('main h1')).toContainText(
+          /not found|can't find that page/i
+        );
+        expect(browserErrors.failedResponses.shift()).toBe(`404 ${page.url()}`);
+        expect(browserErrors.consoleErrors.shift()).toBe(
+          (await documentError).text()
+        );
+      }
       expect(browserErrors.failedResponses).toEqual([]);
       expect(browserErrors.failedRequests).toEqual([]);
       expect(browserErrors.pageErrors).toEqual([]);

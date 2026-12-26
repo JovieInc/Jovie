@@ -5,7 +5,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { toast } from '@/components/feedback';
-import { DspQuietRow } from '@/components/molecules/inspector';
+import {
+  DspQuietRow,
+  InspectorSection,
+} from '@/components/molecules/inspector';
 import type {
   PlacementImportPreview,
   PlacementImportResult,
@@ -305,28 +308,34 @@ export function CreatorPlacementsPanel({
       : 'loading';
   const reload = () => void client.invalidateQueries({ queryKey });
 
-  if (!profileId || loadState === 'missing') return null;
+  if (!profileId || loadState === 'missing' || loadState === 'loading')
+    return null;
+  const importer = (
+    <PlacementImporter
+      profileId={profileId}
+      disabled={disabled}
+      onImported={reload}
+    />
+  );
+  if (view?.placementCount === 0) return importer;
 
   return (
-    <div className='space-y-3' data-testid='library-drawer-creator-placements'>
+    <InspectorSection
+      title='Creator videos'
+      className='space-y-3'
+      data-testid='library-drawer-creator-placements'
+    >
       {loadState === 'loaded' && view ? (
         <>
-          {view.placementCount === 0 ? (
-            <p className={`${panelCopy} text-tertiary-token`}>
-              No creator videos imported yet. Import a Thematic export to see
-              which videos use these recordings.
-            </p>
-          ) : (
-            <p className={`${panelCopy} text-secondary-token`}>
-              {count(view.uniqueVideoCount, 'video')} from{' '}
-              {count(view.uniqueChannelCount, 'channel')}
-              {view.repeatChannelCount > 0
-                ? ` (${view.repeatChannelCount} with more than one)`
-                : ''}
-              . Reported by Thematic, last observed{' '}
-              {formatDate(view.lastObservedAt)}.
-            </p>
-          )}
+          <p className={`${panelCopy} text-secondary-token`}>
+            {count(view.uniqueVideoCount, 'video')} from{' '}
+            {count(view.uniqueChannelCount, 'channel')}
+            {view.repeatChannelCount > 0
+              ? ` (${view.repeatChannelCount} with more than one)`
+              : ''}
+            . Reported by Thematic, last observed{' '}
+            {formatDate(view.lastObservedAt)}.
+          </p>
           {view.recordings
             .filter(recording => recording.placements.length > 0)
             .map(recording => (
@@ -375,11 +384,7 @@ export function CreatorPlacementsPanel({
             : 'Loading creator videos…'}
         </p>
       )}
-      <PlacementImporter
-        profileId={profileId}
-        disabled={disabled}
-        onImported={reload}
-      />
-    </div>
+      {importer}
+    </InspectorSection>
   );
 }

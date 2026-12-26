@@ -24,6 +24,7 @@ const h = vi.hoisted(() => ({
   db: null as unknown as ReturnType<typeof drizzle>,
   refill: vi.fn(),
   refund: vi.fn(),
+  refundStatus: vi.fn(),
   beforeLink: vi.fn(),
 }));
 
@@ -55,6 +56,7 @@ vi.mock('@/lib/discography/spotify-import', () => ({
 }));
 vi.mock('@/lib/stripe/claim-rejection-refund', () => ({
   refundFirstMonthAndCancel: h.refund,
+  readClaimRefundStatus: h.refundStatus,
 }));
 
 import { users } from '@/lib/db/schema/auth';
@@ -86,9 +88,9 @@ import {
 } from './claim-verification-review.server';
 
 const admitted = buildClaimVerificationRequest({
-  spotifyArtistId: '06HL4z0CvFAxyc27GXpf02',
-  artistName: 'Mid Artist',
-  reach: 3_200,
+  spotifyArtistId: 'FictionalSun0000000001',
+  artistName: 'Fictional Sun',
+  reach: 50_000,
   paid: false,
   proofOnly: true,
   now: new Date('2026-12-21T08:00:00.000Z'),
@@ -269,6 +271,21 @@ describe('an admitted artist who pays while their claim waits', () => {
     });
     const keys = h.refund.mock.calls.map(([input]) => input.idempotencyKey);
     expect(new Set(keys).size).toBe(1);
+  });
+
+  it('shows the refund id to the claimant only when Stripe confirms it', async () => {
+    await setSubscription('sub_1');
+    await pay('sub_1');
+    await decide('reject');
+
+    for (const status of ['pending', 'failed', null, 'succeeded'] as const) {
+      h.refundStatus.mockResolvedValueOnce(status);
+      expect(await readArtistProof(userId)).toMatchObject({
+        refundStatus: status,
+        record: { refundId: status === 'succeeded' ? 're_1' : null },
+      });
+    }
+    expect((await claim())?.refundId).toBe('re_1');
   });
 
   it('asks us again when an artist pays after we rejected them', async () => {

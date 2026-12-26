@@ -244,6 +244,8 @@ export function registerProfileFeaturedShelfCaseTests() {
   test('no releases hides Home and Music and opens the first remaining tab', async ({
     page,
   }) => {
+    // The demo show is twelve days from today. Keep the single-digit date under test.
+    await page.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
     await openFeaturedProfile(
       page,
       { width: 390, height: 844 },

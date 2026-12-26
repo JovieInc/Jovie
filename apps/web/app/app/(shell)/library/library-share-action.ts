@@ -10,11 +10,13 @@ import {
   ImageIcon,
   Link2,
   type LucideIcon,
+  RotateCw,
   Share2,
   Video,
 } from 'lucide-react';
 import { createElement, type ReactNode } from 'react';
 import { artistCopyUrl } from '@/lib/library/artist-copy';
+import { releaseItemLink } from '@/lib/library/item-link';
 import {
   resolveShareTargets,
   type ShareTarget,
@@ -137,14 +139,16 @@ function slugFromUrl(url: string): string | null {
  * pages open the channel → placement picker; files copy their own URL.
  */
 export function buildShareAction({
+  onShareFiles,
   asset,
   copyText,
 }: {
+  readonly onShareFiles?: () => void;
   readonly asset: LibraryReleaseAsset;
   readonly copyText: ShareCopyText;
 }): LibraryEntityAction | null {
   const targets = resolveShareTargets(asset);
-  if (targets.length === 0) return null;
+  if (!targets.length && !onShareFiles) return null;
 
   return {
     id: 'share',
@@ -153,15 +157,37 @@ export function buildShareAction({
     authority: 'none',
     disabled: false,
     destructive: false,
-    children: targets.map(target =>
-      target.trackable
-        ? buildTrackedTargetAction({ asset, target, copyText })
-        : shareLeaf(
-            `share:${target.kind}`,
-            target.label,
-            SHARE_TARGET_ICONS[target.kind],
-            () => copyText(target.url, target.label)
-          )
-    ),
+    children: [
+      ...targets.map(target =>
+        target.trackable
+          ? buildTrackedTargetAction({ asset, target, copyText })
+          : shareLeaf(
+              `share:${target.kind}`,
+              target.label,
+              SHARE_TARGET_ICONS[target.kind],
+              () => copyText(target.url, target.label)
+            )
+      ),
+      ...(onShareFiles
+        ? [shareLeaf('share:files', 'Share Files', Share2, onShareFiles)]
+        : []),
+    ],
+  };
+}
+
+export function buildResetAction(
+  asset: LibraryReleaseAsset,
+  onExecute: () => void
+): LibraryEntityAction | null {
+  const link = releaseItemLink(asset);
+  if (!link?.blocker || !link.copy) return null;
+  return {
+    id: 'reset-access',
+    label: 'Reset Access',
+    icon: RotateCw,
+    authority: 'profile-owner',
+    disabled: false,
+    destructive: true,
+    onExecute,
   };
 }

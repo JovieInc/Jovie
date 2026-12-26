@@ -35,7 +35,9 @@ export const Empty: Story = {
 export const ErrorClaimBanner: Story = {
   args: {
     ...WEB196_RELEASE_ARGS,
+    claimMenuHref: '/l/abcd2345/claim',
     claimBanner: {
+      linkCode: 'abcd2345',
       profileId: 'profile-claim-1',
       username: WEB196_RELEASE_ARGS.artist.handle ?? 'demo',
     },
@@ -174,6 +176,16 @@ export const LinkWithoutProfile: Story = {
       smartLinkSlug: 'abcd2345',
       smartLinkViewId: 'fcef5e78-9357-4034-b484-5a7a9a16ef44',
     },
+    claimMenuHref: '/l/abcd2345/claim',
+    claimBanner: null,
+  },
+};
+
+export const FanClaimMenu: Story = {
+  args: {
+    ...WEB196_RELEASE_ARGS,
+    claimMenuHref: '/l/abcd2345/claim',
+    initialMenuOpen: true,
     claimBanner: null,
   },
 };

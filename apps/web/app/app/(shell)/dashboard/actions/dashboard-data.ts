@@ -1,4 +1,5 @@
 import 'server-only';
+import { testArtistVisibility } from '@/lib/e2e/test-artist-visibility';
 
 /**
  * Core dashboard data fetching logic.
@@ -69,6 +70,10 @@ import {
   UNKNOWN_INBOX_NAVIGATION_AVAILABILITY,
 } from '@/lib/inbox/navigation-availability';
 import { handleMigrationErrors } from '@/lib/migrations/handleMigrationErrors';
+import {
+  pendingPrivateArtist,
+  privateCatalog,
+} from '@/lib/onboarding/claim-profile-settings';
 import {
   type AvatarQuality,
   UNKNOWN_AVATAR_QUALITY,
@@ -591,7 +596,9 @@ function shouldUseVisualCaptureSyntheticDashboard(
   );
 }
 
-function createE2EDashboardCoreData(clerkUserId: string): CoreData {
+async function createE2EDashboardCoreData(
+  clerkUserId: string
+): Promise<CoreData> {
   const now = new Date();
   const userId = '00000000-0000-4000-8000-000000000101';
   const profile = {
@@ -618,7 +625,7 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
     musicbrainzId: null,
     bandsintownArtistName: null,
     bandsintownApiKey: null,
-    isPublic: true,
+    ...(await testArtistVisibility(clerkUserId, now)),
     isVerified: false,
     isFeatured: false,
     marketingOptOut: false,
@@ -635,7 +642,6 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
     lastIngestionError: null,
     profileViews: 0,
     onboardingCompletedAt: now,
-    settings: {},
     theme: {},
     notificationPreferences: {
       releasePreview: true,
@@ -804,10 +810,24 @@ async function fetchDashboardBaseWithSession(
     return createEmptyCoreData({ user: userData });
   }
 
-  const selected = userData.activeProfileId
+  let selected = userData.activeProfileId
     ? (creatorData.find(p => p.id === userData.activeProfileId) ??
       selectDashboardProfile(creatorData))
     : selectDashboardProfile(creatorData);
+
+  if (
+    (selected.isPublic === false ||
+      privateCatalog(selected.settings)?.status === 'pending') &&
+    !selected.spotifyId &&
+    pendingPrivateArtist(selected.settings) &&
+    privateCatalog(selected.settings)?.status !== 'complete'
+  ) {
+    const { resumePrivateCatalog } = await import(
+      '@/lib/onboarding/catalog-import.server'
+    );
+    selected = await resumePrivateCatalog(tx, selected, userData.id);
+    creatorData[creatorData.findIndex(p => p.id === selected.id)] = selected;
+  }
 
   const settings =
     options?.includeSettings === false
@@ -1125,12 +1145,15 @@ async function fetchTippingStatsWithSession(
 }
 
 /** Resolves full dashboard data (all queries including slow supplementary). */
-async function resolveDashboardData(): Promise<ServerDashboardData> {
+async function resolveDashboardData(
+  fresh = false
+): Promise<ServerDashboardData> {
   return resolveDashboardDataWith(
     'dashboard.getCoreData',
     getCachedDashboardCore,
     fetchDashboardCoreWithSession,
-    'get_dashboard_data'
+    'get_dashboard_data',
+    fresh
   );
 }
 
@@ -1320,9 +1343,10 @@ async function resolveDashboardDataWith(
   spanName: string,
   fetchFn: (userId: string) => Promise<CoreData>,
   fetchFreshFn: (userId: string) => Promise<CoreData>,
-  context: string
+  context: string,
+  fresh = false
 ): Promise<ServerDashboardData> {
-  const bypassCache = shouldBypassDashboardCache();
+  const bypassCache = fresh || shouldBypassDashboardCache();
   const entitlements = await getCurrentUserEntitlements();
   let isAdmin = entitlements.isAdmin;
   const userId = entitlements.userId;
@@ -1496,7 +1520,7 @@ export async function getDashboardShellData(
 }
 
 /**
- * Gets fresh dashboard data, bypassing the request cache.
+ * Bypasses both request memoization and the shared dashboard cache.
  *
  * Use this when you need guaranteed fresh data, such as after
  * a mutation that affects dashboard state.
@@ -1504,7 +1528,7 @@ export async function getDashboardShellData(
  * @returns Fresh DashboardData for the current user
  */
 export async function getDashboardDataFresh(): Promise<ServerDashboardData> {
-  return resolveDashboardData();
+  return resolveDashboardData(true);
 }
 
 /**

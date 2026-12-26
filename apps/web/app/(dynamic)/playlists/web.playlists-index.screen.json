@@ -4,10 +4,18 @@
   "owner": "public-playlists",
   "sources": [
     "apps/web/app/(dynamic)/playlists/page.tsx",
+    "apps/web/app/(dynamic)/playlists/error.tsx",
     "apps/web/app/(dynamic)/playlists/layout.tsx",
     "apps/web/app/(dynamic)/playlists/genre/[genre]/page.tsx",
     "apps/web/app/(dynamic)/playlists/mood/[mood]/page.tsx",
     "apps/web/app/(dynamic)/playlists/[slug]/page.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": {
+    "apps/web/app/(dynamic)/playlists/[slug]/page.tsx": "none",
+    "apps/web/app/(dynamic)/playlists/error.tsx": "message",
+    "apps/web/app/(dynamic)/playlists/genre/[genre]/page.tsx": "none",
+    "apps/web/app/(dynamic)/playlists/mood/[mood]/page.tsx": "none",
+    "apps/web/app/(dynamic)/playlists/page.tsx": "none"
+  }
 }
