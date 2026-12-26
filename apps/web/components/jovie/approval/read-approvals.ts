@@ -10,7 +10,7 @@ import { tasks } from '@/lib/db/schema/tasks';
 import { canAccessTasksWorkspace } from '@/lib/entitlements/tasks-gate';
 import { getProfileTeamRole, listProfileApprovals } from '@/lib/team/approvals';
 import { listPendingReleaseLinksForUser } from '@/lib/youtube-library/queries';
-import type { Approval } from './approval';
+import { type Approval, actionableDrafts } from './approval';
 
 async function taskReviews(profileId: string): Promise<Approval[]> {
   if (!(await canAccessTasksWorkspace())) return [];
@@ -89,17 +89,5 @@ export async function readApprovals(
         ? `YouTube recording ${link.isrc}`
         : 'Match this YouTube video to your catalog',
     });
-  for (const { id, title, revision, payload, send, facts } of drafts) {
-    if (send || payload.hold) continue;
-    items.push({
-      kind: 'draft',
-      id,
-      revision,
-      name: title,
-      detail: payload.body,
-      sms: payload.channel === 'sms',
-      audience: facts.join(' '),
-    });
-  }
-  return items;
+  return [...items, ...actionableDrafts(drafts)];
 }

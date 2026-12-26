@@ -70,7 +70,8 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
       node.removeEventListener('keydown', escape);
     };
   }, []);
-  const item = working?.item ?? dialog?.item ?? [...items].sort(byDeadline)[0];
+  const queue = items.filter(row => row.actionable !== false);
+  const item = working?.item ?? dialog?.item ?? queue.sort(byDeadline)[0];
   if (!item) return <ApprovalMotion active={false} composer={children} />;
   const key = keyOf(item);
   if (asking === key) return <div ref={focusAsk}>{children}</div>;
@@ -101,7 +102,7 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
     } else void send(choice);
   };
   const approve = item.show ? 'Confirm' : 'Approve';
-  const count = items.length > 1 ? `1 of ${items.length} · ` : '';
+  const count = queue.length > 1 ? `1 of ${queue.length} · ` : '';
   const detail = retry ? 'Couldn’t save' : item.detail;
   const action = (choice: Decision, actionName: string) => (
     <Button

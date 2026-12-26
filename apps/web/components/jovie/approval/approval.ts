@@ -1,7 +1,10 @@
+import type { ReleaseDraftInboxItem } from '@/lib/approvals/release-draft-item';
+
 export type Decision = 'approve' | 'reject';
 
 export type Approval = {
   id: string;
+  actionable?: boolean;
   name: string;
   detail: string;
   deadline?: number;
@@ -29,4 +32,32 @@ export function byDeadline(a: Approval, b: Approval) {
     (a.deadline ?? Infinity) - (b.deadline ?? Infinity) ||
     keyOf(a).localeCompare(keyOf(b))
   );
+}
+
+// A social caption can only be copied. An SMS needs a known, consenting audience.
+export function actionableDrafts(
+  drafts: readonly ReleaseDraftInboxItem[]
+): Approval[] {
+  return drafts.flatMap(({ id, title, revision, payload, send, facts }) => {
+    if (
+      send ||
+      payload.hold ||
+      payload.channel !== 'sms' ||
+      payload.platform !== 'sms' ||
+      !payload.body.trim() ||
+      (payload.approxRecipients ?? 0) <= 0
+    )
+      return [];
+    return [
+      {
+        kind: 'draft' as const,
+        id,
+        revision,
+        name: title,
+        detail: payload.body,
+        sms: true,
+        audience: facts.join(' '),
+      },
+    ];
+  });
 }

@@ -2,9 +2,15 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  draftedBeforeChecks,
+  heldPost,
+  textDraft,
+  unconfirmedText,
+} from '@/components/features/opportunity-inbox/release-draft-inbox-fixtures';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ApprovalBar } from './ApprovalBar';
-import { type Approval } from './approval';
+import { type Approval, actionableDrafts } from './approval';
 
 const first: Approval = {
   kind: 'task',
@@ -132,4 +138,20 @@ it('keeps the YouTube rejection reason across queue updates', async () => {
   expect(input).toHaveValue('Different recording');
   await user.keyboard('{Escape}');
   expect(save).not.toHaveBeenCalled();
+});
+
+it('never offers a decision for a non-actionable item or a copy-only draft', () => {
+  const drafts = actionableDrafts([
+    { ...heldPost, payload: { ...heldPost.payload, hold: null } },
+    { ...textDraft, payload: { ...textDraft.payload, approxRecipients: 0 } },
+    { ...textDraft, payload: { ...textDraft.payload, approxRecipients: null } },
+    draftedBeforeChecks,
+    unconfirmedText,
+  ]);
+  setup([{ ...first, actionable: false }, ...drafts]);
+  expect(screen.queryByRole('button')).toBeNull();
+  expect(screen.getByRole('textbox', { name: 'Ask' })).toBeVisible();
+  expect(actionableDrafts([textDraft])).toMatchObject([
+    { id: textDraft.id, sms: true },
+  ]);
 });
