@@ -2,6 +2,7 @@ import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
@@ -9,6 +10,7 @@ import {
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Music } from 'lucide-react';
 import { expect, fn, within } from 'storybook/test';
+import { ToolbarMenuRow } from './ToolbarMenuPrimitives';
 
 // Non-modal for the same reason as ToolbarMenuPrimitives.stories.tsx: a modal
 // Radix menu aria-hides the canvas around the portaled content.
@@ -97,4 +99,12 @@ export const RtlArabic: Story = {
     ),
   },
   decorators: [rtl],
+};
+
+export const Empty: Story = {
+  render: () => (
+    <DropdownMenuItem disabled>
+      <ToolbarMenuRow label='No matching options' />
+    </DropdownMenuItem>
+  ),
 };

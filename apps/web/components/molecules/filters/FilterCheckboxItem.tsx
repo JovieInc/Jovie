@@ -72,7 +72,7 @@ export function FilterCheckboxItem({
       className={`${MENU_ITEM_BASE} w-full`}
     >
       {icon}
-      <span className='min-w-0 flex-1 truncate text-left'>{label}</span>
+      <span className='min-w-0 flex-1 truncate text-left'>{label}</span>{' '}
       <span data-menu-trailing className='flex items-center gap-2'>
         {count !== undefined && (
           <span className='text-3xs tabular-nums text-tertiary-token'>
