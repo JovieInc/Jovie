@@ -101,13 +101,8 @@ const IS_LOCAL_AUTH_BYPASS =
   process.env.NEXT_PUBLIC_AUTH_PROXY_DISABLED === '1';
 const IS_REQUIRED_GOLDEN_PATH = process.env.GOLDEN_PATH_REQUIRED === '1';
 
-/**
- * Auth is real from this journey; the Insight response below is a fixture.
- * Nov 14: an active AI insight used to become a chore ("Review your tip flow
- * with Jovie" + "Draft This With Jovie"). Home now shows only finished work on
- * a real item, so with an insight and no finished result it shows the
- * greeting and composer alone.
- */
+// With a fixture Insight but no finished work, Home shows only the greeting
+// and composer. The session and artist identity come from the real journey.
 async function verifyHomeWelcome(page: Page) {
   let chatPosts = 0;
   const watchPosts = (request: import('@playwright/test').Request) => {
@@ -994,6 +989,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       });
       expect(readClaimVerification(row?.settings)).toMatchObject({
         spotifyArtistId: TEST_SPOTIFY_ARTIST.id,
+        reach: {
+          signal: 'spotify_followers',
+          value: 75_000,
+          threshold: 50_000,
+        },
         proofOnly: true,
         status: 'pending_verification',
       });
