@@ -132,7 +132,7 @@ export const KIT_SHOT_MODEL_PINS: Readonly<
     size: '2000x2000',
     estimatedUsdPerImage: 0.01,
     checkModelId: CHAT_MODEL_LIGHT,
-    estimatedUsdPerCheck: 0.005,
+    estimatedUsdPerCheck: 0.015,
   },
 };
 

@@ -507,6 +507,7 @@
   "lib/kits/generate.test.ts",
   "lib/kits/import-purpose.test.ts",
   "lib/kits/kit-blob.server.test.ts",
+  "lib/kits/kit-check.test.ts",
   "lib/kits/kit-route-access.test.ts",
   "lib/kits/kits.test.ts",
   "lib/launch/growth-preparation.test.ts",
