@@ -1,4 +1,5 @@
 import {
+  catalogEvidence,
   data,
   dataWithConnector,
   type SuggestionFixture,
@@ -384,12 +385,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
         qualificationStatus: index === 5 ? 'conflicting' : 'suggested',
         isOfficial: false,
         monitoringState: index === 0 ? 'locked' : 'active',
-        identityEvidence: {
-          sourceCount: 1,
-          reason: 'Your music catalog lists this page.',
-          sourceTypes: ['identity_link'],
-          confidence: 0.7,
-        },
+        identityEvidence: catalogEvidence,
       })
     );
     vi.mocked(globalThis.fetch).mockImplementation(async input =>
@@ -493,12 +489,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
           label: 'Possible 7Digital Page',
           platform: 'seven_digital',
           qualificationStatus: 'suggested',
-          identityEvidence: {
-            sourceCount: 1,
-            reason: 'Your music catalog lists this page.',
-            sourceTypes: ['identity_link'],
-            confidence: 0.61,
-          },
+          identityEvidence: catalogEvidence,
         },
       ],
     });
@@ -653,12 +644,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
           handle: null,
           url: 'https://example.com/wiki/tim',
           trackedUrl: null,
-          identityEvidence: {
-            sourceCount: 1,
-            sourceTypes: ['identity_link'],
-            confidence: null,
-            reason: 'Your music catalog lists this page.',
-          },
+          identityEvidence: catalogEvidence,
           qualificationStatus: 'suggested',
           isOfficial: false,
           monitoringState: 'unavailable',
@@ -1021,12 +1007,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       rows: [
         ...dogfoodPlatforms.map(label => connectedRow(label)),
         connectedRow('7digital', {
-          identityEvidence: {
-            sourceCount: 1,
-            sourceTypes: ['identity_link'],
-            confidence: null,
-            reason: 'Your music catalog lists this page.',
-          },
+          identityEvidence: catalogEvidence,
           qualificationStatus: 'suggested',
           kind: 'authority',
         }),

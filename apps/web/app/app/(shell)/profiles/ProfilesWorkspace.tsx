@@ -33,7 +33,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { ProfileSuggestion } from '@/app/api/suggestions/route';
 import { EmptyCell } from '@/components/atoms/EmptyCell';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
@@ -117,6 +116,9 @@ import { buildConnectionActions, kindLabel } from './connection-actions';
 import { connectionChatDraft } from './connection-chat-context';
 import {
   type ConnectionSuggestion,
+  connectionDisplayUrl,
+  connectionUrlDisplay,
+  fetchConnectionSuggestions,
   findNextSuggestionFocusTarget,
   groupConnectionSuggestions,
   type IdentityDecision,
@@ -126,7 +128,6 @@ import {
   type SuggestionAction,
   type SuggestionActionError,
   type SuggestionMutationResponse,
-  type SuggestionsApiResponse,
   suggestionActionEndpoint,
   suggestionContext,
   suggestionFocusKey,
@@ -176,56 +177,6 @@ export function connectionSuggestionsQueryKey(
     'connections-review',
     presenceWorkspaceScopeKey(scope),
   ];
-}
-
-async function fetchConnectionSuggestions(
-  profileId: string,
-  signal?: AbortSignal
-): Promise<ConnectionSuggestion[]> {
-  const data = await fetchWithTimeout<SuggestionsApiResponse>(
-    `/api/suggestions?profileId=${encodeURIComponent(profileId)}`,
-    { signal }
-  );
-
-  if (!data.success) {
-    throw new Error(data.error ?? 'Failed to load suggestions');
-  }
-
-  return (data.suggestions ?? []).filter(isConnectionSuggestion);
-}
-
-function isConnectionSuggestion(
-  suggestion: ProfileSuggestion
-): suggestion is ConnectionSuggestion {
-  return (
-    (suggestion.type === 'dsp_match' || suggestion.type === 'social_link') &&
-    typeof suggestion.externalUrl === 'string' &&
-    suggestion.externalUrl.trim().length > 0
-  );
-}
-
-function connectionDisplayUrl(row: ProfileWorkspaceRow): string {
-  return row.rowType === 'surface' && row.kind === 'social'
-    ? (row.trackedUrl ?? row.url)
-    : row.url;
-}
-
-function connectionUrlDisplay(row: ProfileWorkspaceRow): string {
-  const displayUrl = connectionDisplayUrl(row);
-  if (row.handle && displayUrl === row.url) return row.handle;
-  try {
-    const url = new URL(displayUrl);
-    const host = url.hostname.replace(/^www\./, '');
-    const path = url.pathname.replace(/^\/+|\/+$/g, '');
-    if (!path) return host;
-    try {
-      return `${host} · ${decodeURIComponent(path)}`;
-    } catch {
-      return `${host} · ${path}`;
-    }
-  } catch {
-    return displayUrl;
-  }
 }
 
 function ConnectionUrlDisplay({
