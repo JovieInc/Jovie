@@ -104,7 +104,7 @@ export const nativeVisualSurfaces = {
             `ios-shared-bar-${state}-${size}`,
             {
               files: ['DesignSystem/JovieBar.swift'],
-              test: 'JovieUITests/testSharedBarStates',
+              test: 'SharedBarUITests/testSharedBarStates',
               attachment: `shared-bar-${state}-${size}`,
             },
           ])
@@ -120,8 +120,9 @@ export const nativeVisualSurfaces = {
       'DesignSystem/JovieTheme.swift',
       'apps/ios/JovieTests/AppShellChatFirstTests.swift',
       'apps/ios/JovieUITests/JovieUITests.swift',
+      'apps/ios/JovieUITests/SharedBarUITests.swift',
     ],
-    test: 'JovieUITests/testSharedBarStates',
+    test: 'SharedBarUITests/testSharedBarStates',
     attachment: 'shared-bar-approval-402',
   },
   'ios-chat-video': {

@@ -1370,30 +1370,6 @@ final class JovieUITests: XCTestCase {
     )
   }
 
-  func testSharedBarStates() {
-    for state in ["ask", "small", "approval", "undo", "listening", "question"] {
-      for size in ["402", "375", "largest"] {
-        let app = launchMockApp(
-          launchArgument: "-ui-testing-chat",
-          additionalLaunchArguments: ["-bar-state", state, "-bar-size", size],
-          expectedElementDescription: "Shared bar " + state
-        ) {
-          $0.descendants(matching: .any)["shared-bar-" + state].firstMatch
-        }
-        let bar = app.descendants(matching: .any)["shared-bar-" + state].firstMatch
-        XCTAssertGreaterThanOrEqual(bar.frame.height, 56)
-        if let width = Double(size) {
-          XCTAssertEqual(bar.frame.width, CGFloat(width), accuracy: 1)
-        }
-        if state == "ask" {
-          XCTAssertTrue(app.textFields["chat-composer-input"].exists)
-        }
-        attachScreenshot(named: "shared-bar-" + state + "-" + size, app: app)
-        app.terminate()
-      }
-    }
-  }
-
   func testChatComposerSendSlotDoesNotShiftBarHeight() {
     let app = launchMockApp(launchArgument: "-ui-testing-chat", expectedElementDescription: "\"chat-composer-input\"") {
       $0.textFields["chat-composer-input"]

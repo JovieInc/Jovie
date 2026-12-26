@@ -248,9 +248,8 @@ struct ChatComposerView: View {
   }
 
   private var composerPlaceholder: String {
-    workspaceMode == .ovie
-      ? (isOffline ? workspaceMode.composerOfflinePlaceholder : workspaceMode.askChatLabel)
-      : ChatComposerCopy.emptyPlaceholder
+    guard workspaceMode == .ovie else { return ChatComposerCopy.emptyPlaceholder }
+    return isOffline ? workspaceMode.composerOfflinePlaceholder : workspaceMode.askChatLabel
   }
 }
 
