@@ -173,7 +173,7 @@ enum JovieFont {
 
 enum JovieActionButtonMetrics {
   // BEGIN GENERATED NATIVE ACTION BUTTON
-  static let height: CGFloat = 28
+  static let height: CGFloat = 32
   static let hitTarget: CGFloat = 44
   // END GENERATED NATIVE ACTION BUTTON
   static let labelWeight = JovieFont.actionLabelWeight
@@ -292,10 +292,10 @@ extension View {
 }
 
 struct JoviePillButtonStyle: ButtonStyle {
-  static let visibleHeight = JovieActionButtonMetrics.height // KEEP 28
+  static let visibleHeight = JovieActionButtonMetrics.height
   /// Hit frame applied after paint (KEEP 44).
   static let minimumHitHeight = JovieActionButtonMetrics.hitTarget
-  static let hitInset = JovieSpacing.small
+  static let hitInset = (minimumHitHeight - visibleHeight) / 2
   static let pressedOpacity: Double = 0.8
 
   let filled: Bool

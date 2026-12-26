@@ -46,7 +46,7 @@ Five key codes form essential metadata: IPI identifies the songwriter/composer, 
 
 **Claiming artist profiles** on platforms like Spotify, Apple Music, Amazon Music, and Deezer gives you control over your page, access to promotional tools, insights, and analytics unavailable otherwise. This demonstrates platform engagement and allows customization that helps fans understand your brand.
 
-**Spotify for Artists access** can be obtained by claiming an artist profile, getting instant access through preferred distributors, or joining teams before first release. Labels and distributors can create teams to view entire catalogs matching their metadata.
+**Spotify's artist dashboard access** can be obtained by claiming an artist profile, getting instant access through preferred distributors, or joining teams before first release. Labels and distributors can create teams to view entire catalogs matching their metadata.
 
 **Release timing and pitching** requires submitting information 3-4 weeks before release for optimal consideration. Spotify's playlist submission tool requires at least 7 days advance notice for algorithmic playlist eligibility (Release Radar, Discover Weekly). Missing this window means tracks won't appear in these playlists until weeks 2-4 after release.
 
@@ -60,7 +60,7 @@ Accurate metadata prevents revenue loss and ensures proper attribution. Common m
 
 ## Streaming Platform Strategies
 
-**Pre-saves** and engaged streams (where listeners proactively choose to play tracks) are favored algorithmically over lean-back streams from playlists. Saves to user libraries provide additional positive signals to platform algorithms.
+Engaged streams (where listeners proactively choose to play tracks) are favored algorithmically over lean-back streams from playlists. Saves to user libraries provide additional positive signals to platform algorithms.
 
 **Consistency** in release schedules helps platforms and fans. Know what comes after your current release to capitalize on momentum when tracks gain traction.
 
@@ -74,5 +74,5 @@ Accurate metadata prevents revenue loss and ensures proper attribution. Common m
 - Establish split sheets before releasing collaborative work
 - Submit releases 3-4 weeks in advance with playlist pitching at least 7 days before release
 - Join both PROs (for performance royalties) and mechanical collection organizations (for mechanical royalties) to capture all revenue streams
-- Focus on building engaged audiences through pre-saves and direct fan interaction rather than passive playlist placement alone
+- Focus on building engaged audiences through a fan list and direct fan interaction rather than passive playlist placement alone
 - Maintain consistent release schedules and have follow-up material ready when tracks gain momentum

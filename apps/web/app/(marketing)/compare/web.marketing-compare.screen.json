@@ -6,5 +6,6 @@
     "apps/web/app/(marketing)/compare/page.tsx",
     "apps/web/app/(marketing)/compare/[slug]/page.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

@@ -74,18 +74,51 @@ export function assertImportedReleasesLocation(url: string, origin: string) {
   );
 }
 
+function welcomeRoute(id: string) {
+  return `${APP_ROUTES.CHAT}/${encodeURIComponent(id)}?panel=profile&from=onboarding`;
+}
+
 export function isOwnedWelcomeChatLocation(
   url: URL,
   origin: string,
-  conversationId: string
+  id: string
 ) {
-  return (
-    url.href ===
-    new URL(
-      `${APP_ROUTES.CHAT}/${encodeURIComponent(conversationId)}?panel=profile&from=onboarding`,
-      origin
-    ).href
-  );
+  return url.href === new URL(welcomeRoute(id), origin).href;
+}
+
+export async function proveWelcomeChat(
+  sql: ReturnType<typeof neon<false, false>>,
+  origin: string,
+  context: Pick<
+    ConeContext,
+    'page' | 'appUserId' | 'profileId' | 'conversationId'
+  >
+) {
+  const { page, appUserId, profileId, conversationId } = context;
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      r =>
+        r.url() === `${origin}/api/onboarding/welcome-chat` &&
+        r.request().method() === 'POST' &&
+        r.ok()
+    ),
+    page.getByTestId('onboarding-live-done').click(),
+  ]);
+  const welcome = await response.json();
+  expect(welcome.success).toBe(true);
+  const id = z.uuid().parse(welcome.conversationId);
+  expect(id).not.toBe(conversationId);
+  expect(welcome.route).toBe(welcomeRoute(id));
+  const threads = await sql`
+    SELECT user_id = ${appUserId} AS "sameUser",
+      creator_profile_id = ${profileId} AS "sameProfile",
+      session_id IS NULL AS "noSession"
+    FROM chat_conversations WHERE id = ${id}
+  `;
+  expect(threads).toEqual([
+    { sameUser: true, sameProfile: true, noSession: true },
+  ]);
+  await page.waitForURL(url => isOwnedWelcomeChatLocation(url, origin, id));
 }
 
 export async function proveAnonymousTranscriptReadback(
@@ -275,6 +308,9 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       .toEqual([{ name: 'onboarding_upgrade_offer_seen' }]);
     await expect(page.getByTestId('onboarding-checkout-skip')).toBeVisible();
     await captureBranch(page, 'first-offer');
+    await page.reload();
+    await expect(page).toHaveURL(offerUrl);
+    await expect(page.getByTestId('onboarding-checkout-start')).toBeEnabled();
     await expect(
       page.getByText(artistName, { exact: true }).first()
     ).toBeVisible();
@@ -301,17 +337,20 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     await page.getByTestId('onboarding-checkout-skip').click();
     // Step 4 (JOV-17962): their page, then Done opens the welcome chat.
     await expect(page).toHaveURL(`${origin}${DEFAULT_ONBOARDING_RETURN_TO}`);
+    // The operator approved this artist before the offer tab was resumed.
+    const finishedPage = page.getByTestId('onboarding-live-step');
+    await expect(finishedPage).toHaveAttribute('data-live-state', 'live');
     await expect(
-      page.getByRole('heading', { name: 'Your page is ready' })
+      finishedPage.getByRole('heading', {
+        name: 'Your page is live',
+        exact: true,
+      })
     ).toBeVisible();
     await expect(page.getByTestId('onboarding-live-page')).toContainText(
       artistName
     );
     await captureBranch(page, 'page-live');
-    await page.getByTestId('onboarding-live-done').click();
-    await page.waitForURL(url =>
-      isOwnedWelcomeChatLocation(url, origin, conversationId)
-    );
+    await proveWelcomeChat(sql, origin, context);
     expect(await readOwnership()).toMatchObject(owned);
   });
   await certStep(

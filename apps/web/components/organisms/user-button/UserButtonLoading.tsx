@@ -1,6 +1,10 @@
 'use client';
 
-import { INSET_PANEL_ICON_COLUMN, INSET_PANEL_ROW_LAYOUT } from '@jovie/ui';
+import {
+  getInitials,
+  INSET_PANEL_ICON_COLUMN,
+  INSET_PANEL_ROW_LAYOUT,
+} from '@jovie/ui';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import {
   SHELL_RAIL_ICON_BOX,
@@ -150,12 +154,18 @@ export function getFooterAccountTriggerProps({
   dockStatus: UserButtonProps['dockStatus'];
 }>) {
   return {
-    'aria-label': [footerStatus.label, 'Open user menu', dockStatus?.label]
+    'aria-label': [
+      footerStatus.label,
+      'Open user menu',
+      !footerStatus.mark && getInitials(displayName),
+      dockStatus?.label,
+    ]
       .filter(Boolean)
       .join(' · '),
     'data-sidebar-footer-trigger': '',
     'data-sidebar-account': '',
     'data-communicating': Boolean(footerStatus.label) || undefined,
+    'data-press-scale': footerStatus.mark ? 'none' : undefined,
     'data-sidebar-footer-logo': footerStatus.mark ? '' : undefined,
     className: cn('sidebar-footer-account', SIDEBAR_ENTRY_ROW_CLASS, 'grid'),
     children: (

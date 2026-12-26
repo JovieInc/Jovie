@@ -1,9 +1,16 @@
 // @coverage-via apps/web/tests/unit/library-share/LibraryShareDropCreator.test.tsx
 'use client';
 
-import { Button } from '@jovie/ui';
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@jovie/ui';
 import { Check, Copy, ExternalLink, Share2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { toast } from '@/components/feedback';
 import {
   type LibraryShareExpiryPreset,
@@ -48,6 +55,7 @@ export function LibraryShareDropCreator({
   open: controlledOpen,
   onOpenChange,
 }: LibraryShareDropCreatorProps) {
+  const fieldId = useId();
   const candidates = useMemo(() => {
     // Explicit empty `candidateAssets` must stay empty (no phantom fallback ids).
     if (candidateAssets) {
@@ -348,20 +356,31 @@ export function LibraryShareDropCreator({
             data-testid='library-share-comment-input'
           />
         </label>
-        <label className='block text-xs font-medium text-secondary-token'>
+        <label
+          htmlFor={`${fieldId}-layout`}
+          className='block text-xs font-medium text-secondary-token'
+        >
           Layout
-          <select
+          <Select
             value={layout}
-            onChange={event =>
-              setLayout(event.target.value as 'grid' | 'list' | 'reel')
+            onValueChange={value =>
+              setLayout(value as 'grid' | 'list' | 'reel')
             }
-            className='mt-1 w-full rounded-xl border border-subtle bg-surface-1 px-3 py-2 text-sm text-primary-token'
-            data-testid='library-share-layout-select'
           >
-            <option value='grid'>Grid</option>
-            <option value='list'>List</option>
-            <option value='reel'>Reel</option>
-          </select>
+            <SelectTrigger
+              id={`${fieldId}-layout`}
+              aria-label='Layout'
+              data-testid='library-share-layout-select'
+              className='mt-1'
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='grid'>Grid</SelectItem>
+              <SelectItem value='list'>List</SelectItem>
+              <SelectItem value='reel'>Reel</SelectItem>
+            </SelectContent>
+          </Select>
         </label>
         <label className='flex items-center gap-2 text-xs text-secondary-token'>
           <input
@@ -372,21 +391,32 @@ export function LibraryShareDropCreator({
           />
           Allow Downloads
         </label>
-        <label className='block text-xs font-medium text-secondary-token'>
+        <label
+          htmlFor={`${fieldId}-expiry`}
+          className='block text-xs font-medium text-secondary-token'
+        >
           Expires
-          <select
+          <Select
             value={expiryPreset}
-            onChange={event =>
-              setExpiryPreset(event.target.value as LibraryShareExpiryPreset)
+            onValueChange={value =>
+              setExpiryPreset(value as LibraryShareExpiryPreset)
             }
-            className='mt-1 w-full rounded-xl border border-subtle bg-surface-1 px-3 py-2 text-sm text-primary-token'
-            data-testid='library-share-expiry-select'
           >
-            <option value='never'>Never</option>
-            <option value='7d'>7 days</option>
-            <option value='30d'>30 days</option>
-            <option value='90d'>90 days</option>
-          </select>
+            <SelectTrigger
+              id={`${fieldId}-expiry`}
+              aria-label='Expires'
+              data-testid='library-share-expiry-select'
+              className='mt-1'
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='never'>Never</SelectItem>
+              <SelectItem value='7d'>7 days</SelectItem>
+              <SelectItem value='30d'>30 days</SelectItem>
+              <SelectItem value='90d'>90 days</SelectItem>
+            </SelectContent>
+          </Select>
         </label>
         <label className='block text-xs font-medium text-secondary-token'>
           Passphrase (optional)

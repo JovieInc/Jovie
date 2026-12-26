@@ -149,7 +149,7 @@ describe('ArtistNotificationsPage', () => {
     ].join(' ');
 
     expect(words).not.toMatch(
-      /autopilot|automatic|for you\b|notify|bring[^.]*back|coming soon|Artist Presence/i
+      /autopilot|automatic|for you\b|notify|bring[^.]*back|coming soon|Jovie Pro\b/i
     );
     expect(ARTIST_NOTIFICATIONS_COPY.faq.items).toContainEqual({
       question: 'Does Jovie send my listeners release or show alerts?',

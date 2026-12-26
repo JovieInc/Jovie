@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-dsp-links",
   "sources": ["apps/web/app/(marketing)/product/dsp-links/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "marketing"
 }

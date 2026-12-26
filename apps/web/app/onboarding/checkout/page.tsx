@@ -18,20 +18,11 @@ import {
 } from '@/lib/auth/plan-intent';
 import { isSelfServiceOffer } from '@/lib/billing/offer-truth';
 import { DEMO_UPGRADE_PREVIEW } from '@/lib/billing/upgrade-preview';
-import { loadUpgradePreview } from '@/lib/billing/upgrade-preview.server';
 import { claimStateHref } from '@/lib/claim/artist-offer-claim';
 import { readCheckoutClaimState } from '@/lib/claim/checkout-claim-state.server';
-import {
-  readClaimVerification,
-  requiresClaimVerification,
-} from '@/lib/claim/claim-verification';
 import { PRICING } from '@/lib/config/pricing';
 import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
-import {
-  type OnboardingCatalogPreview,
-  toPreviewPublicReleases,
-} from '@/lib/onboarding/catalog-preview';
-import { resolveOnboardingCheckoutCatalog } from '@/lib/onboarding/catalog-preview.server';
+import { loadOnboardingPreview } from '@/lib/onboarding/load-onboarding-preview.server';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import {
   hasOnboardingUpgradeOfferState,
@@ -68,24 +59,6 @@ function resolvePriceIds(plan: PlanIntentTier): {
         annualAmount: null,
       };
   }
-}
-
-function readStoredCatalogPreview(
-  settings: unknown
-): OnboardingCatalogPreview | null {
-  if (!settings || typeof settings !== 'object') return null;
-  const onboarding = (settings as Record<string, unknown>).onboarding;
-  if (!onboarding || typeof onboarding !== 'object') return null;
-  const preview = (onboarding as Record<string, unknown>).catalogPreview;
-  if (!preview || typeof preview !== 'object') return null;
-  const candidate = preview as { total?: unknown; releases?: unknown };
-  if (
-    typeof candidate.total !== 'number' ||
-    !Array.isArray(candidate.releases)
-  ) {
-    return null;
-  }
-  return preview as OnboardingCatalogPreview;
 }
 
 export const dynamic = 'force-dynamic';
@@ -166,6 +139,7 @@ export default async function OnboardingCheckoutPage({
 
   // Get profile data for the value preview
   let profileData: {
+    settings: unknown;
     id: string | null;
     displayName: string;
     username: string;
@@ -175,6 +149,7 @@ export default async function OnboardingCheckoutPage({
     spotifyFollowers: number | null;
     spotifyId: string | null;
   } = {
+    settings: null,
     id: null,
     displayName: '',
     username: '',
@@ -188,23 +163,12 @@ export default async function OnboardingCheckoutPage({
   // JOV-8068: a truthful "your profile is live" upsell requires a claimed,
   // completed, public profile — not just any row selected by the dashboard.
   let profileLive = false;
-  let storedCatalog: OnboardingCatalogPreview | null = null;
-  let heldLowReachSpotifyId: string | null = null;
-
   try {
     const dashboardData = await getDashboardData();
     const profile = dashboardData.selectedProfile;
     if (profile) {
-      const settings = (profile as Record<string, unknown>).settings;
-      storedCatalog = readStoredCatalogPreview(settings);
-      const heldVerification = readClaimVerification(settings);
-      if (
-        heldVerification &&
-        !requiresClaimVerification(heldVerification.reach.value)
-      ) {
-        heldLowReachSpotifyId = heldVerification.spotifyArtistId;
-      }
       profileData = {
+        settings: profile.settings,
         id: profile.id ?? null,
         displayName: profile.displayName || '',
         username: profile.username || '',
@@ -255,10 +219,6 @@ export default async function OnboardingCheckoutPage({
   // Already paying: say so instead of selling the plan again, and record no
   // offer impression.
   if (await isAlreadyOnUpgradePlan()) {
-    const catalog = await resolveOnboardingCheckoutCatalog({
-      storedCatalog,
-      spotifyArtistId: profileData.spotifyId ?? heldLowReachSpotifyId,
-    });
     return (
       <OnboardingCheckoutClient
         plan={planIntent}
@@ -272,12 +232,7 @@ export default async function OnboardingCheckoutPage({
         profileLive={profileLive}
         proofPending={proofPending}
         alreadyOnPlan
-        preview={
-          await loadUpgradePreview(
-            profileData,
-            toPreviewPublicReleases(catalog, profileData.displayName)
-          )
-        }
+        preview={await loadOnboardingPreview(profileData)}
       />
     );
   }
@@ -292,15 +247,10 @@ export default async function OnboardingCheckoutPage({
     redirect(getRedirectForState(authResult.state) ?? APP_ROUTES.START);
   }
 
-  // JOV-6675: the Artist Presence upgrade offer surfaces at most once per
-  // claimed artist. Any prior seen/accepted/dismissed receipt means the offer
-  // was already presented — skip straight to the post-onboarding destination
-  // instead of nagging. Only the organic upsell is gated; an explicit
-  // paid-intent visit (source=intent) is artist-initiated checkout, not an
-  // offer impression.
+  // Only Not Now suppresses the organic offer. Explicit intent stays available.
   if (isDefaultUpsell && profileData.id) {
-    const alreadyOffered = await hasOnboardingUpgradeOfferState(profileData.id);
-    if (alreadyOffered) {
+    const dismissed = await hasOnboardingUpgradeOfferState(profileData.id);
+    if (dismissed) {
       redirect(returnTo);
     }
   }
@@ -317,7 +267,7 @@ export default async function OnboardingCheckoutPage({
   }
 
   // Durable server-side "offer seen" receipt, recorded only when the offer
-  // will actually render, so the once-per-artist gate above is reliable.
+  // will actually render. This impression is independent of dismissal.
   if (isDefaultUpsell && profileData.id) {
     await recordOnboardingUpgradeOfferEvent(profileData.id, 'seen', planIntent);
   }
@@ -333,14 +283,7 @@ export default async function OnboardingCheckoutPage({
 
   // JOV-17982: below the price, the artist's own page with its real releases
   // (JOV-9758: the stored catalog preview stands in until the import lands).
-  const catalog = await resolveOnboardingCheckoutCatalog({
-    storedCatalog,
-    spotifyArtistId: profileData.spotifyId ?? heldLowReachSpotifyId,
-  });
-  const preview = await loadUpgradePreview(
-    profileData,
-    toPreviewPublicReleases(catalog, profileData.displayName)
-  );
+  const preview = await loadOnboardingPreview(profileData);
 
   return (
     <OnboardingCheckoutClient

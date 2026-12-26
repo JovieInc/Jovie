@@ -104,7 +104,7 @@ test('ratchet: new file and increase fail; equal and removed claims pass', () =>
 
 test('deliberate red: the original incident closer in a new file fails the guard', () => {
   const src =
-    'export const closer = `Artist Presence is ${price} after a ${days}-day trial with no card; the free profile stays free.`;';
+    'export const closer = `Jovie Pro is ${price} after a ${days}-day trial with no card; the free profile stays free.`;';
   const current = {
     'apps/web/lib/chat/prompts/onboarding.ts': countFile(
       'onboarding.ts',

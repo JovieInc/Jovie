@@ -1,6 +1,16 @@
 'use client';
 
-import { Button, Input, Label, NativeSelect, Textarea } from '@jovie/ui';
+import {
+  Button,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from '@jovie/ui';
 import { Checkbox } from '@jovie/ui/atoms/checkbox';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from '@/components/feedback';
@@ -234,12 +244,22 @@ export function SettingsRiderSection({
         <p className='text-app text-secondary-token'>Loading rider…</p>
       ) : (
         <>
-          <NativeSelect
-            label='Visibility'
+          <Label htmlFor='rider-visibility'>Visibility</Label>
+          <Select
             value={visibility}
-            onChange={e => setVisibility(e.target.value as RiderVisibility)}
-            options={VISIBILITY_OPTIONS}
-          />
+            onValueChange={value => setVisibility(value as RiderVisibility)}
+          >
+            <SelectTrigger id='rider-visibility'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {VISIBILITY_OPTIONS.map(option => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           {visibility === 'link_only' && meta.shareUrl ? (
             <Button variant='secondary' size='sm' onClick={copyShareUrl}>

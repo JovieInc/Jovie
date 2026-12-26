@@ -87,12 +87,26 @@ describe('subscription-cancel', () => {
     expect(c.subscriptions.cancel).toHaveBeenCalledTimes(2);
   });
 
+  it('rejects a second subscription Stripe left renewing', async () => {
+    const c = client([sub('sub_racer', 'active')]);
+    mocks.cancelSubscription.mockResolvedValueOnce({
+      cancel_at_period_end: false,
+      cancel_at: 1781481600,
+    });
+    await expect(
+      scheduleOtherSubscriptionsCancel('cus_1', 'sub_stored', c as never)
+    ).rejects.toThrow();
+  });
   it("schedules only the customer's other subscriptions that still renew", async () => {
     const c = client([
       sub('sub_stored', 'active'),
       sub('sub_racer', 'active'),
       sub('sub_ending', 'active', true),
     ]);
+    mocks.cancelSubscription.mockResolvedValueOnce({
+      cancel_at_period_end: true,
+      cancel_at: 1781481600,
+    });
     const ids = await scheduleOtherSubscriptionsCancel(
       'cus_1',
       'sub_stored',

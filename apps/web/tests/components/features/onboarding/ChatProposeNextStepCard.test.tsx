@@ -71,10 +71,12 @@ describe('ChatProposeNextStepCard waitlist truthfulness', () => {
       'waitlist'
     );
     expect(
-      screen.getByText(/save this request and reserve your name and profile/i)
+      screen.getByText(/verified email to reserve your name/i)
     ).toBeInTheDocument();
-    expect(screen.getByText(/you are not on the list/i)).toBeInTheDocument();
-    expect(screen.getByText(/save your spot/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/you are not on the list/i)
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/signup checks are on hold/i)).toBeInTheDocument();
     expect(screen.queryByText(/you're on the list/i)).not.toBeInTheDocument();
     expect(
       screen.getByTestId('onboarding-post-keep-enrichment')

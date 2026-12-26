@@ -27,7 +27,7 @@ function monthlyLock(
     year: null,
   };
 }
-describe('Artist Presence upgrade', () => {
+describe('Jovie Pro upgrade', () => {
   it('selects the person’s locked monthly price when it differs from the list', () => {
     expect(
       getArtistPresenceMonthlyPrice(

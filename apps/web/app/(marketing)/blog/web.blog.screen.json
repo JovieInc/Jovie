@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "blog",
   "sources": ["apps/web/app/(marketing)/blog/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

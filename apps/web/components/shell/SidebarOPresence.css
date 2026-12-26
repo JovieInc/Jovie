@@ -121,6 +121,11 @@
   place-items: center;
 }
 
+/* The account fallback is readable text. Only the brand mark can rest dimmed. */
+[data-sidebar-account]:not([data-sidebar-footer-logo]) .sidebar-footer-mark {
+  opacity: 1;
+}
+
 .sidebar-footer-mark {
   opacity: 0.38;
   transition: opacity var(--duration-subtle) var(--ease-subtle);

@@ -65,7 +65,7 @@ describe('keepAuthTurnAfterHandleConfirmed', () => {
     expect(turn.line.stepId).toBe('instant_access');
   });
 
-  it('waitlists weak signal without asking social/audience', () => {
+  it('admits a small artist without asking social/audience', () => {
     const lowSignal = {
       ...CONFIRMED_OUTPUT,
       artist: { ...CONFIRMED_OUTPUT.artist, followers: 40 },
@@ -82,10 +82,11 @@ describe('keepAuthTurnAfterHandleConfirmed', () => {
       stepId => pickLine(stepId, SESSION)
     );
     expect(turn.guardedStep).toBe('waitlist_or_complete');
-    expect(turn.line.stepId).toBe('waitlist');
+    expect(turn.line.stepId).toBe('instant_access');
     expect(turn.toolEvents.map(e => e.output.action)).toEqual([
       'handle_confirmed',
       'propose_next_step',
+      'propose_checkout',
     ]);
   });
 });

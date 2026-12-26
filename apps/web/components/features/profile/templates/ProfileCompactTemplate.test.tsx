@@ -73,15 +73,31 @@ describe('ProfileCompactTemplate states', () => {
 
   it('offers one confirmation action across both layouts without navigating away', async () => {
     const user = userEvent.setup();
-    window.history.replaceState({}, '', '/timwhite#confirm-updates=fixture');
-    renderTemplate({ showSubscriptionConfirmedBanner: true });
+    const post = stubAssignmentFetch(async () => {
+      throw new TypeError('Offline');
+    });
+    const attempts = () =>
+      post.mock.calls.filter(
+        ([url]: unknown[]) => url === '/api/notifications/confirm'
+      );
+    window.history.replaceState({}, '', '/lunarfern#confirm-updates=fixture');
+    renderTemplate({
+      artist: {
+        ...PROFILE_STORY_ARTIST,
+        handle: 'lunarfern',
+        name: 'Lunar Fern',
+      },
+      showSubscriptionConfirmedBanner: true,
+    });
     const action = await screen.findByRole('button', { name: 'Confirm' });
+    expect(attempts()).toHaveLength(1);
     expect(window.location.hash).toBe('');
     await user.click(action);
     expect(
-      await screen.findByRole('button', { name: 'Try Again' })
+      await screen.findByRole('button', { name: 'Confirm' })
     ).toBeVisible();
-    expect(window.location.pathname).toBe('/timwhite');
+    expect(attempts()).toHaveLength(2);
+    expect(window.location.pathname).toBe('/lunarfern');
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     window.history.replaceState({}, '', '/');
   });
@@ -105,6 +121,9 @@ describe('ProfileCompactTemplate states', () => {
     unmount();
     renderTemplate({ embeddedPreview: true, showPreviewLabel: false });
     expect(screen.queryByTestId('profile-preview-label')).toBeNull();
+    const surface = screen.getByTestId('profile-compact-surface');
+    expect(surface).toHaveAttribute('data-presentation', 'embedded');
+    expect(surface).not.toHaveAttribute('data-public-phone');
   });
 
   it('never writes its profile URL into the page an embedded preview sits in', async () => {
@@ -129,6 +148,17 @@ describe('ProfileCompactTemplate states', () => {
     });
     const { container } = renderTemplate();
 
+    const chrome = within(screen.getByTestId('profile-top-chrome'));
+    for (const control of [
+      chrome.getByRole('button', { name: 'Menu' }),
+      chrome.getByRole('button', { name: "Share Tim White's profile" }),
+    ]) {
+      expect(control).toHaveClass(
+        'bg-transparent',
+        'border-transparent',
+        'shadow-none'
+      );
+    }
     await user.click(
       await screen.findByRole('button', { name: "Share Tim White's profile" })
     );

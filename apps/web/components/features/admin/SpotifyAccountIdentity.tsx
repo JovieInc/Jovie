@@ -48,7 +48,7 @@ export function SpotifyAccountIdentity({
   };
   const content = (
     <>
-      <DspBadge provider='spotify' className='shrink-0' />
+      <DspBadge provider='spotify' className='shrink-0' />{' '}
       {label !== 'Spotify' && <span className='min-w-0 truncate'>{label}</span>}
     </>
   );

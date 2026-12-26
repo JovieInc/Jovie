@@ -207,7 +207,7 @@ export async function completeGoldenPathBillingJourney({
     expect(createdSession.metadata?.clerk_user_id).toBe(appUserId);
     expect(createdSession.metadata).toMatchObject(checkoutCorrelation);
     expect(createdSession.success_url).toContain(
-      '/app/chat?from=onboarding&panel=profile&upgrade=success'
+      '/billing/success?session_id={CHECKOUT_SESSION_ID}'
     );
     expect(createdSession.cancel_url).toContain(
       '/app/chat?from=onboarding&panel=profile&upgrade=cancel'

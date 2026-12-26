@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 import { ReleaseMetadata } from './ReleaseMetadata';
 import type { Release } from './types';
 
@@ -57,5 +57,20 @@ export const Editable: Story = {
 export const FlatVariant: Story = {
   args: {
     variant: 'flat',
+  },
+};
+
+export const NewYearRelease: Story = {
+  args: {
+    release: {
+      ...mockRelease,
+      title: 'Future Glow',
+      status: 'scheduled',
+      releaseDate: '2036-01-01T00:00:00.000Z',
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Release date')).toBeVisible();
+    await expect(canvas.getByText('Jan 1, 2036')).toBeVisible();
   },
 };

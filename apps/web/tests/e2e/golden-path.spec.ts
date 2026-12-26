@@ -36,6 +36,8 @@ import {
 import { observeHomeNavigation } from './helpers/golden-path-home-navigation';
 import {
   expectDisplacedGreetingIsRed,
+  expectOneHomeGreeting,
+  homeGreeting,
   installHomeInsight,
   measureHomeGreetingPlacement,
   openHomeWelcome,
@@ -53,9 +55,12 @@ import { expectPendingDashboard } from './helpers/golden-path-pending-dashboard'
 import {
   assertPreviewCertificationReady,
   cleanupPreviewGoldenPathInvitations,
+  editSavedAddress,
   freshGoldenPathEmail,
   isPreviewCertification,
   issuePreviewGoldenPathInvitation,
+  observeSetupCompletion,
+  observeSetupStarts,
   type PreviewGoldenPathInvitation,
   prepareGoldenPathEmailOtp,
   preparePreviewLanding,
@@ -76,20 +81,9 @@ import {
   resetAuthStatePreservingOnboardingSession,
 } from './utils/runtime-automation-bypass';
 
-/**
- * Golden Path E2E — Anonymous Chat -> Auth -> Claim -> Catalog -> Billing
- *
- * Tests the complete new-user journey end to end with REAL data:
- * - Real anonymous conversation persistence and Better Auth signup
- * - Deterministic confirmed artist/handle tool-call fixtures
- * - Real claim endpoint and public profile activation
- * - No pre-authenticated state
- *
- * Test artist: selected at run time from SHARED_E2E_ARTIST_POOL (first one with
- * no bound creator_profiles row) and released in teardown, so a stale binding
- * from an earlier run can never turn the claim step into ownership_conflict:v1.
- */
-
+// Fresh anonymous chat → Better Auth → private catalog → billing → approval.
+// Select an unbound SHARED_E2E_ARTIST_POOL artist and release only this run's
+// binding so the next signup exercises the same real ownership checks.
 const REQUIRED_ENV = {
   DATABASE_URL: process.env.DATABASE_URL,
 } as const;
@@ -110,13 +104,8 @@ const IS_LOCAL_AUTH_BYPASS =
   process.env.NEXT_PUBLIC_AUTH_PROXY_DISABLED === '1';
 const IS_REQUIRED_GOLDEN_PATH = process.env.GOLDEN_PATH_REQUIRED === '1';
 
-/**
- * Auth is real from this journey; the Insight response below is a fixture.
- * Nov 14: an active AI insight used to become a chore ("Review your tip flow
- * with Jovie" + "Draft This With Jovie"). Home now shows only finished work on
- * a real item, so with an insight and no finished result it shows the
- * greeting and composer alone.
- */
+// With a fixture Insight but no finished work, Home shows only the greeting
+// and composer. The session and artist identity come from the real journey.
 async function verifyHomeWelcome(page: Page) {
   let chatPosts = 0;
   const watchPosts = (request: import('@playwright/test').Request) => {
@@ -128,7 +117,7 @@ async function verifyHomeWelcome(page: Page) {
   };
   page.on('request', watchPosts);
   const insight = await installHomeInsight(page);
-  const heading = page.getByTestId('chat-empty-state-greeting-text');
+  const heading = homeGreeting(page);
   const input = page.getByRole('textbox', {
     name: 'Chat message input',
     exact: false,
@@ -192,7 +181,7 @@ async function verifyHomeWelcome(page: Page) {
         'the Home greeting is pinned just above the docked composer (MDF-020), not floated into the canvas'
       ).toBeLessThanOrEqual(placement.tolerance);
     }
-    await expect(heading).toHaveCount(1);
+    await expectOneHomeGreeting(page);
     await expect(heading).toContainText(TEST_SPOTIFY_ARTIST.name.split(' ')[0]);
     await expect(page.getByTestId('chat-empty-state-sample')).toHaveCount(0);
     await assertNoChore();
@@ -449,6 +438,7 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
     email,
     entryPath: `/start?handle=entry-${lockedHandle}`,
     recovery: {
+      lockedHandle,
       initialEmail: email.replace('gp-', 'gp-abandoned-'),
       resendCode: true,
     },
@@ -460,12 +450,10 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
   });
 
   try {
-    // The server-restored card shows the locked handle even with a stale entry URL.
-    await expect(
-      page.getByRole('heading', {
-        name: new RegExp(`^(Claim|Reserve) @${lockedHandle}$`),
-      })
-    ).toBeVisible();
+    await expect(page.getByTestId('onboarding-step-headline')).toHaveText(
+      'Check your email'
+    );
+    const verifyFunnel = await observeSetupCompletion(sql);
 
     // The claim hands off to checkout; a handle-free /start is not observable.
     const claimResponsePromise = page.waitForResponse(
@@ -478,6 +466,7 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
     const { betterAuthUserId } = await preparedAuth.submit();
     const claimResponse = await claimResponsePromise;
     expect(claimResponse.status()).toBe(200);
+    await verifyFunnel();
     await expect(page).toHaveURL(
       url => url.pathname === APP_ROUTES.ONBOARDING_CHECKOUT,
       { timeout: 30_000 }
@@ -603,7 +592,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
 
   const addressStep = page.getByTestId('onboarding-address-step');
   await expect(addressStep).toBeVisible({ timeout: 60_000 });
-  await addressStep.getByLabel('Your Address').fill(handle);
+  await editSavedAddress(page, handle);
   await expect(addressStep.getByText('It’s yours if you want it')).toBeVisible({
     timeout: 30_000,
   });
@@ -622,16 +611,11 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   // Keep → auth (#26243 / JOV-14011): after accepting the match handle the
   // scripted engine hands off to auth/waitlist/checkout — it must not open
   // the social-link enrichment card again.
-  expect(confirmedHandleResponse.headers()['x-onboarding-fallback']).toMatch(
-    /^(instant_access|golden_path_admitted|waitlist):/
-  );
+  const fallback = confirmedHandleResponse.headers()['x-onboarding-fallback'];
+  expect(fallback).toMatch(/^(instant_access|golden_path_admitted|waitlist):/);
   await expect(page.getByTestId('onboarding-social-link')).toHaveCount(0);
   await expect(
-    page
-      .locator('[data-auth-shell-compact="true"]')
-      .or(page.getByTestId('chat-propose-checkout-card'))
-      .or(page.getByText(/You're in\.|Save your spot\./))
-      .first()
+    page.locator('[data-onboarding-save] [data-auth-shell-compact="true"]')
   ).toBeVisible({ timeout: 60_000 });
 
   const confirmedRequestBody = confirmedHandleResponse
@@ -708,9 +692,12 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
       timeout: 30_000,
     })
     .toBe(handle);
-  await expect(input).toHaveAttribute('placeholder', 'Reply to Jovie…');
+  await expect(page.getByTestId('onboarding-step-headline')).toHaveText(
+    'Save your page'
+  );
+  await expect(input).toHaveCount(0);
 
-  return { conversationId, previewText };
+  return { conversationId, previewText, fallback };
 }
 
 async function createFreshUser(page: Page, lockedHandle: string) {
@@ -857,7 +844,8 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // STEP 2: Start the canonical anonymous chat journey
     const randomSuffix = Math.random().toString(36).slice(2, 8);
     const uniqueHandle = `t${Date.now().toString(36)}${randomSuffix}`;
-    const { conversationId, previewText } =
+    const verifyStarts = observeSetupStarts(page);
+    const { conversationId, previewText, fallback } =
       await driveAnonymousOnboardingJourney(page, uniqueHandle);
     const onboardingCookies = (await page.context().cookies()).filter(
       cookie => cookie.name === 'jovie_onboarding_session'
@@ -902,6 +890,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       uniqueHandle
     );
 
+    await verifyStarts(fallback);
     expect(claimPayload).toMatchObject({
       claimed: 1,
       conversationId,
@@ -918,6 +907,9 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
                cp.spotify_url AS "spotifyUrl",
                cp.display_name AS "displayName",
                cp.avatar_url AS "avatarUrl",
+               cp.settings #>> '{privateCatalog,artistId}' AS "privateArtistId",
+               (cp.avatar_url = (cp.settings #>> '{privateCatalog,fields,avatarUrl}')
+                AND cp.spotify_url = (cp.settings #>> '{privateCatalog,fields,spotifyUrl}')) AS "matchesPrivateFields",
                cp.is_public AS "isPublic",
                cp.settings AS settings,
                u.is_admin AS "isAdmin",
@@ -966,8 +958,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       id: claimPayload.profile?.profileId,
       isPublic: false,
       spotifyId: null,
-      spotifyUrl: null,
-      avatarUrl: null,
+      // The private catalog previews the match before identity binding.
+      privateArtistId: TEST_SPOTIFY_ARTIST.id,
+      spotifyUrl: TEST_SPOTIFY_ARTIST.url,
+      avatarUrl: expect.stringMatching(/^https:\/\/([a-z0-9-]+\.)+scdn\.co\//i),
+      matchesPrivateFields: true,
       ownerClaimId: expect.any(String),
     };
     await expect
@@ -997,6 +992,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       });
       expect(readClaimVerification(row?.settings)).toMatchObject({
         spotifyArtistId: TEST_SPOTIFY_ARTIST.id,
+        reach: {
+          signal: 'spotify_followers',
+          value: 75_000,
+          threshold: 50_000,
+        },
         proofOnly: true,
         status: 'pending_verification',
       });

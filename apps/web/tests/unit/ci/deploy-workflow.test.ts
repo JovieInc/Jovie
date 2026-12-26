@@ -3239,7 +3239,9 @@ describe('CI E2E smoke workflow', () => {
     expect(authHelper).toMatch(
       /readonly entryPath:\s*\| '\/signup'\s*\| '\/signin'/u
     );
-    expect(authHelper).toContain("page.getByLabel('Email')");
+    expect(authHelper).toContain(
+      "page.getByRole('textbox', { name: 'Email', exact: true })"
+    );
     expect(authHelper).toContain("'Send sign-in code'");
     expect(authHelper).toContain("name: 'Change email'");
     expect(authHelper).toContain("name: 'Resend Verification Code'");

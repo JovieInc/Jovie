@@ -87,6 +87,26 @@ it('leaves scanner GETs and status receipts read only', async () => {
   expect(await confirmed()).toEqual({ confirmed_at: null });
   expect(store.step).not.toHaveBeenCalled();
 });
+it.each(['purpose', 'sec-purpose'])(
+  'does not consume a %s prefetch',
+  async header => {
+    const token = link();
+    const response = await POST(
+      new NextRequest('https://example.invalid/api/notifications/confirm', {
+        method: 'POST',
+        headers: {
+          [header]: 'prefetch;prerender',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ artist, action: 'confirm', token }),
+      })
+    );
+    expect(response.status).toBe(503);
+    expect(await confirmed()).toEqual({ confirmed_at: null });
+    expect(store.step).not.toHaveBeenCalled();
+    expect((await post(token)).status).toBe(200);
+  }
+);
 it('rejects expired, altered and wrong-artist links without a write', async () => {
   const expired = generateSubscribeConfirmToken(
     id,

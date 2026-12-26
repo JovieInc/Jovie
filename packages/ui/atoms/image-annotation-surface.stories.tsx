@@ -71,6 +71,7 @@ export const KeyboardFocus: Story = {
 /** Partial: the capture is still arriving, so the frame holds its box. */
 export const PartialLoadingCapture: Story = {
   args: {
+    ariaLabel: 'Loading capture…',
     children: (
       <span className='grid size-full place-items-center bg-surface-0 text-xs text-tertiary-token'>
         Loading capture…
@@ -144,7 +145,7 @@ export const PermissionDeniedReadOnly: Story = {
 
 /** RTL: Arabic chrome keeps the frame bounds. */
 export const Rtl: Story = {
-  args: { ariaLabel: 'علّق على اللقطة' },
+  args: { ariaLabel: 'علّق على اللقطة', children: <span>اللقطة</span> },
   decorators: [
     Story => (
       <div dir='rtl' lang='ar'>

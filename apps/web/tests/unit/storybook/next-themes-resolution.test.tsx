@@ -53,6 +53,7 @@ describe('Storybook next-themes resolution', () => {
         directory: '../app/r',
         files: '[[]slug[]]/ReleaseLandingPage{,.states}.stories.tsx',
       },
+      '../app/billing/cancel/CheckoutExitView.stories.tsx',
       '../app/billing/success/CheckoutSuccessClient.stories.tsx',
       '../app/billing/youtube-thumbnails/YoutubeThumbnailCheckoutClient.stories.tsx',
       '../app/claim/ClaimArtistSearch.stories.tsx',
@@ -62,10 +63,20 @@ describe('Storybook next-themes resolution', () => {
       '../app/claim/status/GetCodeForm.stories.tsx',
       '../app/claim/status/ProofForm.stories.tsx',
       '../app/onboarding/checkout/OnboardingCheckoutClient.stories.tsx',
+      '../app/waitlist/ReturningAdmissionCheck.stories.tsx',
       '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
       {
         directory: '../app/drop',
         files: '[[]token[]]/not-found.stories.tsx',
+      },
+      {
+        directory: '../app/app',
+        files: '[(]shell[)]/admin/investors/page.states.stories.tsx',
+      },
+      {
+        directory: '../app/app',
+        files:
+          '[(]shell[)]/admin/platform-connections/PlatformConnectionsClient.stories.tsx',
       },
       {
         directory: '../app/app',
@@ -116,6 +127,12 @@ describe('Storybook next-themes resolution', () => {
     );
     const indexedFiles = matches.flatMap(([, files]) => Object.keys(files));
     expect(indexedFiles).not.toContain(barrel);
+    expect(indexedFiles).toContain(
+      resolve(
+        workingDir,
+        'app/app/(shell)/admin/investors/page.states.stories.tsx'
+      )
+    );
 
     const releaseStoryExports = {
       'ReleaseLandingPage.stories.tsx': ['Web196LegacyFallback'],

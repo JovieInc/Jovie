@@ -1,0 +1,14 @@
+{
+  "id": "web.existing-public-artist",
+  "platform": "web",
+  "owner": "public-profile",
+  "sources": [
+    "apps/web/app/[username]/[slug]/download/page.tsx",
+    "apps/web/app/[username]/[slug]/error.tsx",
+    "apps/web/app/[username]/[slug]/sounds/error.tsx",
+    "apps/web/app/[username]/contact/page.tsx",
+    "apps/web/app/[username]/error.tsx"
+  ],
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
+}

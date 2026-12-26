@@ -6,6 +6,8 @@ const meta = {
   component: BillingDashboard,
   parameters: {
     layout: 'padded',
+    // The preview default is a public profile path, which hides billing toasts.
+    nextjs: { appDirectory: true, navigation: { pathname: '/billing' } },
   },
 } satisfies Meta<typeof BillingDashboard>;
 

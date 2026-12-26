@@ -14,6 +14,7 @@ it('registers the guarded onboarding fixture while still requiring exact-head pr
     SCREEN_REGISTRY.find(entry => entry.id === 'web.onboarding-renders'),
     {
       id: 'web.onboarding-renders',
+      design: 'none',
       platform: 'web',
       owner: 'onboarding-renders',
       sources: [source],

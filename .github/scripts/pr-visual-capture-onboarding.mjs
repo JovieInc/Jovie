@@ -270,19 +270,31 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
   } else if (state.endsWith('recovery')) {
     await visible(
       page.getByRole('heading', {
-        name: 'Your conversation could not be restored.',
-      })
-    );
-    for (const name of ['Try Again', 'Log Out'])
-      await visible(page.getByRole('button', { name }));
-    await visible(page.getByRole('link', { name: 'Open Jovie' }));
-  } else if (state.includes('waitlist')) {
-    await visible(
-      page.getByRole('heading', {
-        name: 'Your handle is reserved. You’re on the waitlist.',
+        name: 'Let’s pick up where you left off',
         exact: true,
       })
     );
+    await visible(
+      page.getByText('We couldn’t load your last step', { exact: true })
+    );
+    for (const name of ['Try Again', 'Start Over'])
+      await visible(page.getByRole('button', { name, exact: true }));
+    if (
+      (await page.getByRole('link', { name: 'Open Jovie' }).count()) ||
+      (await page.getByRole('button', { name: 'Log Out' }).count())
+    ) {
+      throw new Error('Recovery showed unverified account actions');
+    }
+  } else if (state.includes('waitlist')) {
+    await visible(
+      page.getByRole('heading', {
+        name: 'Your address is saved',
+        exact: true,
+      })
+    );
+    await visible(page.getByText('jov.ie/alexrivers', { exact: true }));
+    for (const name of ['Check Again', 'Sign Out'])
+      await visible(page.getByRole('button', { name, exact: true }));
   }
   if (state.includes('picker')) {
     await visible(page.getByTestId('onboarding-who-scratch'));

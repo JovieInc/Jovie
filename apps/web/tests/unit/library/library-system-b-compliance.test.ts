@@ -113,7 +113,9 @@ describe('library right-rail System B structural compliance', () => {
     expect(surface).toContain('ApprovalStatusEditor');
     expect(surface).not.toMatch(/<DrawerSection[^>]*title='Approval'/);
     expect(surface).not.toMatch(/<select[^>]*library-approval-status-select/);
-    expect(surface).toContain('TOOLBAR_MENU_CONTENT_CLASS');
+    expect(surface).toContain(
+      '<DropdownMenuRadioGroup value={asset.approvalStatus}>'
+    );
   });
 
   it('folds Release + Approval into one glyph and edits Approval once in Details (#10384 / JOV-3333)', () => {

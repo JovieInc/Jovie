@@ -268,7 +268,7 @@ describe('AdminContactsTable', () => {
     renderTable();
     // Canonical dense people row with a face, not a hand-rolled 56px table.
     expect(
-      document.querySelector('table[data-table-row-mode="dense"]')
+      document.querySelector('table[data-table-row-mode="compact"]')
     ).not.toBeNull();
     expect(
       screen

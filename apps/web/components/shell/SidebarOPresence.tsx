@@ -166,7 +166,7 @@ export function SidebarOPresence({
 
   const buttonClass = cn(
     'relative flex size-7 shrink-0 items-center justify-center rounded-full outline-none',
-    'text-primary-token transition-colors duration-fast ease-interactive',
+    'press text-primary-token',
     'hover:bg-sidebar-accent focus-visible:bg-sidebar-accent',
     revealed && 'ring-1 ring-primary/50'
   );
@@ -298,6 +298,7 @@ export function SidebarOPresence({
           variant='ghost'
           size='icon-sm'
           aria-label={`${player.isPlaying ? 'Pause' : 'Play'} ${player.title}`}
+          data-press-scale='none'
           data-sidebar-o-button=''
           data-o-handoff-anchor='mini'
           onClick={player.onToggle}
@@ -335,6 +336,7 @@ export function SidebarOPresence({
           aria-label={composer.open ? 'Close Composer' : 'Open Composer'}
           aria-expanded={composer.open}
           aria-controls={composer.controlsId}
+          data-press-scale='none'
           data-sidebar-o-button=''
           onClick={event =>
             composer.onToggle(event.detail > 0 ? 'pointer' : 'keyboard')
@@ -352,6 +354,7 @@ export function SidebarOPresence({
           href={href}
           prefetch={false}
           aria-label='Open Chat'
+          data-press-scale='none'
           data-sidebar-o-button=''
           className={buttonClass}
         >

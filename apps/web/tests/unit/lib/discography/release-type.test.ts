@@ -5,6 +5,13 @@ import {
 } from '@/lib/discography/release-type';
 
 describe('release-type', () => {
+  it('recognises a trailing EP token on a Spotify single', () => {
+    expect(classifySpotifyReleaseType('single', 2, 'Glass Coast - EP')).toBe(
+      'ep'
+    );
+    expect(classifySpotifyReleaseType('single', 2, 'Sleep')).toBe('single');
+    expect(classifySpotifyReleaseType('album', 9, 'Sleep EP')).toBe('album');
+  });
   describe('isEpTrackCount', () => {
     it('returns true for 4 to 6 tracks', () => {
       expect(isEpTrackCount(4)).toBe(true);

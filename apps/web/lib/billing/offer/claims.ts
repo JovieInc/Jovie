@@ -12,6 +12,7 @@ import { OFFER, type Offer } from './offer';
 
 export type ClaimId =
   | 'price.free'
+  | 'price.free_short'
   | 'price.pro'
   | 'currency'
   | 'trial.summary'
@@ -51,6 +52,11 @@ const DEFS: readonly ClaimDef[] = [
     appliesTo: () => true,
     render: () =>
       'Your Jovie profile stays free forever and keeps audience capture.',
+  },
+  {
+    id: 'price.free_short',
+    appliesTo: () => true,
+    render: () => 'Jovie profiles are free forever.',
   },
   {
     id: 'price.pro',

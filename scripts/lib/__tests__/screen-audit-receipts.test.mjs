@@ -159,7 +159,8 @@ describe('decideScreenAuditReceipt', () => {
       'deployment',
       'screen-audit',
     ]);
-    const unknownPath = 'apps/web/app/(marketing)/error.tsx';
+    const unknownPath =
+      'apps/web/app/(marketing)/unregistered-audit-fixture/error.tsx';
     expect(changedScreenManifest([unknownPath])).toMatchObject({
       screens: [],
       unregistered: [unknownPath],

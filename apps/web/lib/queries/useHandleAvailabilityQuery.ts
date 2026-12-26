@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FetchError, fetchWithTimeout } from './fetch';
+import { FetchDeadlineError, FetchError, fetchWithTimeout } from './fetch';
 import { queryKeys } from './keys';
 import { createClassifiedRetry } from './retry-policy';
 
@@ -23,14 +23,26 @@ export interface HandleAvailabilityResponse {
  */
 async function fetchHandleAvailability(
   handle: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  timeout?: number
 ): Promise<HandleAvailabilityResponse> {
   const url = `/api/handle/check?handle=${encodeURIComponent(handle.toLowerCase())}`;
 
   try {
-    return await fetchWithTimeout<HandleAvailabilityResponse>(url, { signal });
+    return await fetchWithTimeout<HandleAvailabilityResponse>(url, {
+      signal,
+      timeout,
+    });
   } catch (error) {
-    if (error instanceof FetchError) {
+    // Native fetch can reject with the deadline symbol passed to abort().
+    if (
+      timeout !== undefined &&
+      !signal?.aborted &&
+      typeof error === 'symbol'
+    ) {
+      throw new FetchDeadlineError('Request timeout', error);
+    }
+    if (timeout === undefined && error instanceof FetchError) {
       // Parse error response if available
       const errorMessage = error.message || 'Error checking availability';
       return { available: false, error: errorMessage };
@@ -48,6 +60,7 @@ export interface UseHandleAvailabilityQueryOptions {
    * Whether the query is enabled. Defaults to true (when handle is valid).
    */
   enabled?: boolean;
+  lookupPolicy?: { timeout: number; retries: number };
 }
 
 /**
@@ -79,11 +92,12 @@ export interface UseHandleAvailabilityQueryOptions {
 export function useHandleAvailabilityQuery({
   handle,
   enabled = true,
+  lookupPolicy,
 }: UseHandleAvailabilityQueryOptions) {
   return useQuery({
     queryKey: queryKeys.handle.availability(handle ?? ''),
     queryFn: ({ signal }): Promise<HandleAvailabilityResponse> =>
-      fetchHandleAvailability(handle!, signal),
+      fetchHandleAvailability(handle!, signal, lookupPolicy?.timeout),
     // Only enable when handle is at least 3 characters
     enabled: enabled && Boolean(handle) && handle!.length >= 3,
     // Match existing validation cache TTL (30 seconds)
@@ -92,7 +106,8 @@ export function useHandleAvailabilityQuery({
     // Don't refetch aggressively - user is actively typing
     refetchOnMount: false,
     refetchOnWindowFocus: false,
-    retry: createClassifiedRetry(1), // Single retry for transient failures
+    ...(lookupPolicy ? { retryDelay: 0, networkMode: 'always' as const } : {}),
+    retry: createClassifiedRetry(lookupPolicy?.retries ?? 1), // Single retry for transient failures
   });
 }
 

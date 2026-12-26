@@ -21,11 +21,13 @@ export interface ClaimedOnboardingArtist {
   readonly url: string;
   readonly imageUrl: string | null;
   readonly followers: number | null;
+  readonly approvalFixture?: true;
   readonly popularity: number | null;
   readonly genres: readonly string[];
 }
 
 export interface ClaimedOnboardingState {
+  readonly scratchName?: string;
   readonly profileDraft?: OnboardingProfileDraft | null;
   readonly catalogPreview?: OnboardingCatalogPreview | null;
   readonly artist: ClaimedOnboardingArtist | null;
@@ -102,6 +104,11 @@ function readArtist(
     url: safeSpotifyArtistUrl(artist?.url, id),
     imageUrl: asString(artist?.imageUrl),
     followers: asFiniteNumber(artist?.followers),
+    ...(isRecord(output.metrics) &&
+    output.metrics.source === 'tool_output' &&
+    output.metrics.spotifyFollowers === 75_000
+      ? { approvalFixture: true as const }
+      : {}),
     popularity: asFiniteNumber(artist?.popularity),
     genres,
   };
@@ -121,6 +128,7 @@ function readInterviewSignal(
 export function deriveClaimedOnboardingStateFromToolEvents(
   events: readonly PersistedToolEvent[]
 ): ClaimedOnboardingState {
+  let scratchName: string | null = null;
   let artist: ClaimedOnboardingArtist | null = null;
   let catalogPreview: OnboardingCatalogPreview | null = null;
   let confirmedHandle: string | null = null;
@@ -136,6 +144,7 @@ export function deriveClaimedOnboardingStateFromToolEvents(
       profileDraft = readOnboardingProfileDraft(output) ?? profileDraft;
       const nextArtist = readArtist(output);
       if (nextArtist) {
+        scratchName = null;
         artist = nextArtist;
         catalogPreview =
           readOnboardingCatalogPreview(output.catalog) ??
@@ -144,6 +153,7 @@ export function deriveClaimedOnboardingStateFromToolEvents(
 
       // "Not me", then no Spotify: the rejected artist is never claimed.
       if (output.action === WIDGET_COMPLETION_ACTIONS.SPOTIFY_SKIPPED) {
+        scratchName = asString(output.scratchName);
         artist = null;
         catalogPreview = null;
       }
@@ -168,6 +178,7 @@ export function deriveClaimedOnboardingStateFromToolEvents(
   }
 
   return {
+    ...(scratchName ? { scratchName } : {}),
     ...(profileDraft ? { profileDraft } : {}),
     ...(catalogPreview ? { catalogPreview } : {}),
     artist,

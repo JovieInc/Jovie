@@ -26,10 +26,9 @@ describe('WaitlistOutcomeView pending receipt', () => {
     );
 
     expect(screen.getByText(/jov\.ie\/coolartist/i)).toBeInTheDocument();
-    // The locked post-claim copy (Tim, 2026-11-09), verbatim.
     expect(
       screen.getByRole('heading', {
-        name: 'Your handle is reserved. You’re on the waitlist.',
+        name: 'Your address is saved',
       })
     ).toBeInTheDocument();
   });
@@ -61,17 +60,16 @@ describe('WaitlistOutcomeView has no payment ask (invite-only GTM)', () => {
       expect(screen.queryByTestId('waitlist-start-pro-checkout')).toBeNull();
       expect(screen.queryByTestId('waitlist-start-pro-note')).toBeNull();
       expect(container.textContent).not.toMatch(
-        /skip the waitlist|payment|checkout|\$\d|\/month|Artist Presence|Start Pro|credit card|\bcard\b/i
+        /skip the waitlist|payment|checkout|\$\d|\/month|Jovie Pro|Start Pro|credit card|\bcard\b/i
       );
       expect(checkout.mutate).not.toHaveBeenCalled();
     }
   );
 
-  it('keeps the pending confirmation actionable: resume at /start, no dead end', () => {
+  it('keeps a pending request actionable without a link back to setup', () => {
     render(<WaitlistOutcomeView outcome='pending' />);
-    expect(screen.getByTestId('waitlist-resume-start')).toHaveAttribute(
-      'href',
-      '/start'
-    );
+    expect(screen.getByRole('button', { name: 'Check Again' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sign Out' })).toBeEnabled();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 });

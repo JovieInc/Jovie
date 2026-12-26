@@ -3,50 +3,54 @@
 import { useEffect, useState } from 'react';
 import { Banner, type BannerProps } from '@/components/feedback/Banner';
 import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
+import { cn } from '@/lib/utils';
+
+const neutral = 'border-default bg-surface-1 [&>svg]:text-secondary-token';
 
 export function fanNotice({
   view,
   confirm,
   resend,
+  dismiss,
 }: Pick<
   ReturnType<typeof useFanConfirmation>,
   'view' | 'confirm' | 'resend'
->): BannerProps {
+> & { dismiss?: () => void }): BannerProps {
   const again = resend && { label: 'Resend', onClick: resend };
   switch (view) {
     case 'confirm':
-      return {
-        title: 'Confirm email updates',
-        description: 'One tap to join the list.',
-        action: { label: 'Confirm', onClick: confirm },
-      };
     case 'saving':
-      return { title: 'Confirming your email…' };
+      return { title: 'Confirming your email…', className: neutral };
     case 'retry':
       return {
         title: 'Couldn’t confirm your email',
         variant: 'error',
-        action: { label: 'Try Again', onClick: confirm },
+        action: { label: 'Confirm', onClick: confirm },
       };
     case 'invalid':
       return {
         title: 'This link is no longer valid',
         description: 'Sign up again for a new link.',
-        variant: 'warning',
+        className: neutral,
+        action: {
+          label: 'Get New Link',
+          href: '?mode=subscribe',
+          onClick: dismiss,
+        },
       };
     case 'failed':
       return {
-        title: 'You’re on the list',
-        description: 'We couldn’t send the email. Try again in a moment.',
-        variant: 'warning',
+        title: 'We couldn’t send the email',
+        className: neutral,
+        description: again ? undefined : 'Try again in a moment.',
         action: again,
       };
     case 'sending':
-      return { title: 'Sending another link…' };
+      return { title: 'Sending another link…', className: neutral };
     case 'pending':
       return {
-        title: 'You’re on the list',
-        description: 'Check your email to confirm updates.',
+        title: 'Check your email to confirm',
+        className: neutral,
         action: again,
       };
     default:
@@ -71,13 +75,15 @@ export function SubscriptionConfirmedBanner({
 
   useEffect(() => {
     setLegacy(
-      new URLSearchParams(globalThis.location.search).get('subscribed') ===
-        'confirmed'
+      !artistId &&
+        new URLSearchParams(globalThis.location.search).get('subscribed') ===
+          'confirmed'
     );
-  }, []);
+  }, [artistId]);
   useEffect(() => onVisible?.(visible), [visible, onVisible]);
 
   if (!visible) return null;
+  const notice = fanNotice(confirmation);
 
   return (
     <div
@@ -91,12 +97,12 @@ export function SubscriptionConfirmedBanner({
     >
       <div className='rounded-lg bg-surface-1'>
         <Banner
-          {...fanNotice(confirmation)}
+          {...notice}
           onDismiss={() => {
             setLegacy(false);
             confirmation.dismiss();
           }}
-          className='pointer-events-auto'
+          className={cn('pointer-events-auto', notice.className)}
           testId='subscription-confirmed-banner'
         />
       </div>

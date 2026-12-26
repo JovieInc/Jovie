@@ -147,7 +147,7 @@ describe('resolveCheckoutSuccessCopy', () => {
   const paid = {
     kind: 'success',
     plan: 'pro',
-    displayName: 'Artist Presence',
+    displayName: 'Jovie Pro',
     paymentStatus: 'paid',
   } as const;
 
@@ -161,7 +161,7 @@ describe('resolveCheckoutSuccessCopy', () => {
         sessionStatus: null,
       })
     ).toEqual({
-      title: "You're on Artist Presence",
+      title: "You're on Jovie Pro",
       subtitle: 'Countdown pages and full numbers are on.',
     });
   });
@@ -177,6 +177,24 @@ describe('resolveCheckoutSuccessCopy', () => {
       }).subtitle
     ).toBe(PROOF_PENDING_TERMS);
   });
+
+  it.each(['expired', null])(
+    'does not imply payment when status is %s',
+    sessionStatus => {
+      expect(
+        resolveCheckoutSuccessCopy({
+          view: { kind: 'recovery', reason: 'session_unconfirmed' },
+          needsProfile: false,
+          proofPending: false,
+          proofPendingTerms: PROOF_PENDING_TERMS,
+          sessionStatus,
+        })
+      ).toEqual({
+        title: "We couldn't check your payment yet",
+        subtitle: 'Check again before you pay a second time',
+      });
+    }
+  );
 
   it('says a payment did not go through while the checkout is still open', () => {
     expect(

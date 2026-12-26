@@ -21,6 +21,27 @@ test('generated export matches repo-root design.tokens.json', () => {
   assert.equal(onDisk, generated);
 });
 
+test('exports canonical table geometry under every compatibility key', () => {
+  const { size, grid } = JSON.parse(generate());
+  for (const mode of ['compact', 'dense', 'list']) {
+    assert.deepEqual(size[`row.${mode}`], {
+      $value: '40px',
+      $type: 'dimension',
+    });
+    assert.deepEqual(size[`rowContent.${mode}`], {
+      $value: '32px',
+      $type: 'dimension',
+    });
+  }
+  assert.equal(size.headerHeight.$value, '32px');
+  assert.deepEqual(
+    ['row-compact', 'row-default', 'row-comfortable'].map(
+      key => grid[key].$value
+    ),
+    ['36px', '40px', '44px']
+  );
+});
+
 test('export documents Noir Ion as the generated projection', () => {
   const doc = JSON.parse(generate());
   assert.equal(doc.name, 'Jovie System B (Noir Ion)');

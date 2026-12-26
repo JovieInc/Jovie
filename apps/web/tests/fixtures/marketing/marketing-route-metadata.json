@@ -150,8 +150,8 @@
     }
   },
   "product-pre-save": {
-    "title": "Pre-save",
-    "description": "The unreleased page renders a countdown to the release date. Jovie stores an encrypted refresh token for each account. A daily job saves the release into that library after the date passes.",
+    "title": "Pre-save and Countdown Pages",
+    "description": "Your release page counts down to the day, and listeners can sign up for updates while they wait. The same link becomes the place to listen once the release is out.",
     "metadataBase": {
       "$url": "https://jov.ie/"
     },
@@ -161,8 +161,8 @@
     "openGraph": {
       "type": "website",
       "url": "https://jov.ie/product/pre-save",
-      "title": "Pre-save | Jovie",
-      "description": "The unreleased page renders a countdown to the release date. Jovie stores an encrypted refresh token for each account. A daily job saves the release into that library after the date passes.",
+      "title": "Pre-save and Countdown Pages | Jovie",
+      "description": "Your release page counts down to the day, and listeners can sign up for updates while they wait. The same link becomes the place to listen once the release is out.",
       "siteName": "Jovie",
       "images": [
         {
@@ -174,8 +174,8 @@
     },
     "twitter": {
       "card": "summary_large_image",
-      "title": "Pre-save | Jovie",
-      "description": "The unreleased page renders a countdown to the release date. Jovie stores an encrypted refresh token for each account. A daily job saves the release into that library after the date passes.",
+      "title": "Pre-save and Countdown Pages | Jovie",
+      "description": "Your release page counts down to the day, and listeners can sign up for updates while they wait. The same link becomes the place to listen once the release is out.",
       "images": ["https://jov.ie/og/default.png"]
     }
   },
@@ -627,13 +627,13 @@
     "title": {
       "absolute": "Jovie vs Linkfire"
     },
-    "description": "Compare Jovie and Linkfire for artist profiles, release smart links, pre-saves, audience capture, notifications, and analytics.",
+    "description": "Compare Jovie and Linkfire for profiles, release smart links, audience capture, notifications, and analytics.",
     "alternates": {
       "canonical": "https://jov.ie/compare/linkfire"
     },
     "openGraph": {
       "title": "Jovie vs Linkfire",
-      "description": "Compare Jovie and Linkfire for artist profiles, release smart links, pre-saves, audience capture, notifications, and analytics.",
+      "description": "Compare Jovie and Linkfire for profiles, release smart links, audience capture, notifications, and analytics.",
       "url": "https://jov.ie/compare/linkfire",
       "type": "website",
       "images": [

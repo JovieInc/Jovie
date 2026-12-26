@@ -280,7 +280,7 @@ describe('isolated marketing entrypoint promotion applicability', () => {
     gradeReleaseRange({ baseDeployedSha, candidateSha, paths });
 
   it.each(leaves)(
-    '%s keeps medium Web/preview proof without unrelated auth/billing journeys',
+    '%s keeps medium Web/preview proof and requires the full journey',
     path => {
       const artifact = grade([path]);
       expect(artifact).toMatchObject({
@@ -323,8 +323,8 @@ describe('isolated marketing entrypoint promotion applicability', () => {
       expect(
         evaluatePromotion({ range: artifact, evidence: [] })
       ).toMatchObject({
-        decision: 'pass',
-        required: false,
+        decision: 'blocked',
+        required: true,
       });
     }
   );
@@ -392,7 +392,7 @@ describe('isolated marketing entrypoint promotion applicability', () => {
     }
   );
 
-  it('the real gate CLI accepts an isolated leaf while auth and billing are red', () => {
+  it('the real gate CLI blocks an isolated leaf while auth and billing are red', () => {
     const directory = mkdtempSync(join(tmpdir(), 'marketing-promotion-'));
     roots.push(directory);
     const rangePath = join(directory, 'range.json');
@@ -435,10 +435,10 @@ describe('isolated marketing entrypoint promotion applicability', () => {
       ],
       { encoding: 'utf8' }
     );
-    expect(result.status, result.stderr || result.stdout).toBe(0);
+    expect(result.status, result.stderr || result.stdout).toBe(1);
     expect(JSON.parse(result.stdout)).toMatchObject({
-      decision: 'pass',
-      required: false,
+      decision: 'blocked',
+      required: true,
     });
   });
 
@@ -591,8 +591,8 @@ describe('release range risk (2026-10-22 gate false-unknown)', () => {
     expect(artifact.unknown).toBe(false);
     expect(journeysRequired(artifact)).toBe(required);
     expect(evaluatePromotion({ range: artifact })).toMatchObject({
-      required,
-      decision: required ? 'blocked' : 'pass',
+      required: true,
+      decision: 'blocked',
     });
   });
 

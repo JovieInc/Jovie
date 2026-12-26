@@ -14,6 +14,7 @@ import {
 import { useTourDateTicketClick } from '@/hooks/useTourDateTicketClick';
 import { useUserLocation } from '@/hooks/useUserLocation';
 import { track } from '@/lib/analytics';
+import { formatEventDateParts } from '@/lib/events/date';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { cn } from '@/lib/utils';
 import { formatLocationString } from '@/lib/utils/string-utils';
@@ -140,7 +141,8 @@ function TourDateRow({
   };
 
   if (compact) {
-    const when = `${formatMonth(date.startDate, date.timezone)} ${formatDay(date.startDate, date.timezone)}`;
+    const parts = formatEventDateParts(date);
+    const when = parts ? `${parts.month} ${parts.day}` : 'Soon';
     const content = (
       <>
         <span className='min-w-0 flex flex-col'>
@@ -296,7 +298,7 @@ export function TourEventAlertsAction({
       source={sourceContext.ctaLocation}
       sourceContext={sourceContext}
       triggerLabel={EVENT_ALERTS_LABEL}
-      // Canonical Button owns the 28px control and 44px touch floor; the flat
+      // Canonical Button owns the 32px control and 44px touch floor; the flat
       // glass pill matches the identity header's Get updates action.
       triggerClassName={EVENT_ALERTS_TRIGGER_CLASS_NAME}
       presentation='overlay'

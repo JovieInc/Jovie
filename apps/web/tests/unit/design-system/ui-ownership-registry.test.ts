@@ -198,13 +198,13 @@ describe('cross-surface UI ownership registry', () => {
     ]);
   });
 
-  it('RED: rejects a legacy 32px equivalent CTA geometry', () => {
+  it('RED: rejects a legacy 28px equivalent CTA geometry', () => {
     expectIssue(
       mutate('molecule.profile-primary-cta', entry => ({
         // Deliberately outside the typed contract: the validator must reject it.
         visibleControlGeometry: {
           ...entry.visibleControlGeometry,
-          visiblePx: 32,
+          visiblePx: 28,
         } as unknown as Entry['visibleControlGeometry'],
       })),
       'invalid-visible-control-geometry'

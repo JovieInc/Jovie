@@ -41,8 +41,6 @@ const RECURRING_PRICE_LITERAL =
 
 /** Files with grandfathered literals and their maximum count. Shrink only. */
 const BASELINE: Readonly<Record<string, number>> = {
-  // Copy-coverage fixtures that quote the current Pro claim verbatim.
-  'data/marketing/renderedCopyCoverage.ts': 4,
   // The forbidden-marker list that keeps $149 off /pricing names the amount.
   'lib/billing/offer-truth.ts': 1,
   // Demo fixture about fan-send spend, not a plan price.

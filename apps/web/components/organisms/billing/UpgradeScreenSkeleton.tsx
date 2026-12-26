@@ -12,15 +12,7 @@ export interface UpgradeScreenSkeletonProps {
  */
 export function UpgradeScreenSkeleton({ variant }: UpgradeScreenSkeletonProps) {
   return (
-    <UpgradeScreen
-      data-testid='upgrade-screen-skeleton'
-      preview={
-        <div
-          className='min-h-96 w-full flex-1 rounded-t-3xl border border-b-0 border-subtle skeleton motion-reduce:animate-none'
-          aria-hidden='true'
-        />
-      }
-    >
+    <UpgradeScreen data-testid='upgrade-screen-skeleton'>
       <div
         className='flex w-full flex-col items-center'
         role='status'

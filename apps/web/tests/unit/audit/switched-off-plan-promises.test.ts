@@ -2,9 +2,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_VISIBILITY_ACTIVATION_COPY } from '@/app/billing/success/checkout-success-state';
+import { GET as getLlmsTxt } from '@/app/llms.txt/route';
+import { GET as getLlmsFullTxt } from '@/app/llms-full.txt/route';
 import { UPGRADE_OFFER_LINES } from '@/app/onboarding/checkout/checkout-copy';
+import { linkfireComparison } from '@/content/comparisons/linkfire';
 import { VERIFIED_PROFILE_CLAIM_SUPPORT } from '@/data/marketingCtaIntents';
 import { MARKETING_PRICING_PLANS } from '@/data/marketingPricingPlans';
+import { PRE_SAVE_COPY } from '@/data/preSaveCopy';
 import { GOLDEN_PATH_CLAIMS } from '@/data/product-truth/golden-path-claims';
 import { allClaims } from '@/lib/billing/offer/claims';
 import { PUBLIC_PRICING_COMPARISON } from '@/lib/billing/public-pricing-features';
@@ -66,6 +70,16 @@ const planSurfaces: [string, string][] = [
   ...docsPages(),
 ];
 
+it('keeps the unavailable 180-day range out of plan copy', () => {
+  const surfaces = [
+    ...planSurfaces,
+    ['plan comparison', JSON.stringify(PRICING_COMPARISON)],
+  ];
+  for (const [name, copy] of surfaces) {
+    expect(copy, name).not.toMatch(/\b180[- ]days?\b/iu);
+  }
+});
+
 describe('plans never sell a switched-off feature', () => {
   it.each(SWITCHED_ENTITLEMENTS)('knows how a promise of %s reads', key => {
     expect(PROMISE_TERMS[key]).toBeInstanceOf(RegExp);
@@ -98,5 +112,61 @@ describe('plans never sell a switched-off feature', () => {
       'Release emails to subscribers who opted in'
     );
     vi.doUnmock('@/lib/outbound/audience-effect-policy');
+  });
+});
+
+/**
+ * Jovie runs no native Spotify or Apple Music pre-save, by decision. The page,
+ * the plan lists and the comparison sold one for months because a callback and
+ * a daily job exist, though no button ever reached them.
+ */
+describe('nothing sells a native pre-save', () => {
+  const NATIVE_PRE_SAVE_PROMISE =
+    /\b(?:pre-?save campaigns?|pre-?saves are|listeners save your release|fans? (?:can )?pre-?save|saves the release|refresh token|pre-?save access)\b/iu;
+
+  it.each([
+    ...planSurfaces,
+    ['plan comparison', JSON.stringify(PRICING_COMPARISON)],
+    ['pre-save page', JSON.stringify(PRE_SAVE_COPY)],
+    ['Linkfire comparison', JSON.stringify(linkfireComparison)],
+  ] as [string, string][])('%s', (_name, copy) => {
+    expect(copy).not.toMatch(NATIVE_PRE_SAVE_PROMISE);
+  });
+
+  it.each([
+    ['llms.txt', getLlmsTxt],
+    ['llms-full.txt', getLlmsFullTxt],
+  ])('%s says so', async (_name, get) => {
+    const text = await get().text();
+    expect(text).not.toMatch(NATIVE_PRE_SAVE_PROMISE);
+    expect(text).toContain('does not run native Spotify or Apple Music');
+  });
+
+  it('the comparison does not tick the row', () => {
+    const row = linkfireComparison.features.find(
+      feature => feature.name === 'Pre-save links'
+    );
+    expect(row?.jovie).toBe(false);
+  });
+});
+
+/**
+ * The same class on the pages where people sign up: they named the moment,
+ * presales and merch while every send was denied in code.
+ */
+describe('sign-up pages promise no message while sends are off', () => {
+  const DELIVERY_PROMISE =
+    /\bthe moment (?:it|they) (?:launch(?:es)?|drops?)\b|\bpresale\b|\bwe'll (?:text|email) you when\b/iu;
+
+  it.each([
+    'app/[username]/[slug]/page.tsx',
+    'app/[username]/alerts/page.tsx',
+    'app/a/[handle]/[slug]/page.tsx',
+    'components/features/alerts/AlertGrowthLanding.tsx',
+    'components/features/alerts/UnpublishedEntityAlerts.tsx',
+  ])('%s', path => {
+    if (isSwitchedOff('canSendNotifications')) {
+      expect(source(path)).not.toMatch(DELIVERY_PROMISE);
+    }
   });
 });
