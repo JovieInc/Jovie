@@ -2,11 +2,13 @@
 
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import type * as React from 'react';
+import * as React from 'react';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
+import { SidebarContext } from '@/components/shell/SidebarContext';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { cn } from '@/lib/utils';
 import styles from './SettingsSection.module.css';
+import { SettingsSectionSwitcher } from './SettingsSectionSwitcher';
 
 export interface SettingsSectionProps {
   readonly id: string;
@@ -40,6 +42,13 @@ export function SettingsSection({
   mobilePage,
 }: SettingsSectionProps) {
   const isDesktop = useIsElectronRuntime();
+  const sidebar = React.useContext(SidebarContext);
+  const label =
+    sidebar && (!sidebar.open || sidebar.isMobile) ? (
+      <SettingsSectionSwitcher title={title} />
+    ) : (
+      title
+    );
   const section = (
     <section
       id={id}
@@ -59,7 +68,7 @@ export function SettingsSection({
               below it. Buttons inside are no-drag via the drag-region CSS. */}
           <div className='flex items-center justify-between gap-3 px-4 sm:px-(--app-shell-header-padding-x)'>
             <h1 className='min-w-0 truncate text-xl font-medium text-primary-token'>
-              {title}
+              {label}
             </h1>
             {headerAction ? (
               <div className='flex shrink-0 items-center gap-2'>
@@ -71,11 +80,11 @@ export function SettingsSection({
       ) : (
         <div
           data-top-spacing-owner='shell-header'
-          className='flex h-(--app-shell-header-height) items-center justify-between gap-3 px-(--app-shell-content-padding-x)'
+          className='flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-(--app-shell-header-padding-x)'
         >
           {/* Align the larger desktop type with the shell title baseline. */}
           <h1 className='min-w-0 truncate font-semibold text-primary-token text-xl leading-tight tracking-tight sm:pb-1 sm:text-base'>
-            {title}
+            {label}
           </h1>
           {headerAction ? (
             <div className='flex shrink-0 items-center gap-2'>
@@ -84,11 +93,16 @@ export function SettingsSection({
           ) : null}
         </div>
       )}
-      <div className='space-y-8 px-(--app-shell-content-padding-x) py-(--app-shell-content-padding-y)'>
-        {description ? (
-          <p className='text-xs text-secondary-token'>{description}</p>
-        ) : null}
-        {children}
+      <div
+        className='mx-auto min-w-0 w-full max-w-(--app-shell-content-max-settings) space-y-6'
+        data-settings-layout-column='true'
+      >
+        <div className='space-y-8 px-(--app-shell-content-padding-x) py-(--app-shell-content-padding-y)'>
+          {description ? (
+            <p className='text-xs text-secondary-token'>{description}</p>
+          ) : null}
+          {children}
+        </div>
       </div>
     </section>
   );

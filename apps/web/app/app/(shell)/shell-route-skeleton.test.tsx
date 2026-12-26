@@ -181,7 +181,7 @@ describe('route skeletons', () => {
     render(<SettingsRouteSkeleton />);
     const skeleton = screen.getByTestId('settings-route-skeleton');
     expect(
-      skeleton.closest('[data-settings-layout-column="true"]')
+      skeleton.querySelector('[data-settings-layout-column="true"]')
     ).not.toBeNull();
     expect(
       skeleton.closest('[data-testid="settings-shell-content"]')

@@ -198,8 +198,11 @@ describe('settings shell normalization', () => {
       throw new Error('Could not find settings layout source');
     }
 
-    const layoutSource = readFileSync(SETTINGS_LAYOUT, 'utf8');
-    expect(layoutSource).toContain(
+    const section = resolve(
+      SETTINGS_LAYOUT,
+      '../../../../../components/features/dashboard/organisms/SettingsSection.tsx'
+    );
+    expect(readFileSync(section, 'utf8')).toContain(
       "className='mx-auto min-w-0 w-full max-w-(--app-shell-content-max-settings) space-y-6'"
     );
 

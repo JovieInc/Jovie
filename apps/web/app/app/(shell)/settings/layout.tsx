@@ -7,19 +7,14 @@ export default function SettingsLayout({
 }>) {
   return (
     <PageShell
-      maxWidth='wide'
+      maxWidth='full'
       frame='none'
       contentPadding='none'
       scroll='page'
       surfaceClassName='pb-10'
       data-testid='settings-shell-content'
     >
-      <div
-        className='mx-auto min-w-0 w-full max-w-(--app-shell-content-max-settings) space-y-6'
-        data-settings-layout-column='true'
-      >
-        {children}
-      </div>
+      {children}
     </PageShell>
   );
 }
