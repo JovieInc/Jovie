@@ -206,7 +206,7 @@ describe('ReleaseTaskPage certificate', () => {
     await user.click(
       screen.getByRole('option', { name: 'Needs Synthetic Swap' })
     );
-    await user.click(panel.getByRole('button', { name: 'Save Review' }));
+    await user.click(await panel.findByRole('button', { name: 'Save Review' }));
     expect(
       await panel.findByText('Unable to save the review. Try again.')
     ).toBeInTheDocument();
