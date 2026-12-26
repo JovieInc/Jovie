@@ -154,8 +154,7 @@ private struct DrawerAccountHeader: View {
   var body: some View {
     Button(action: action) {
       HStack(spacing: JovieSpacing.medium) {
-        DashboardAvatarView(profile: profile)
-        .frame(width: 40, height: 40)
+        DashboardAvatarView(profile: profile).frame(width: 40, height: 40)
 
         VStack(alignment: .leading, spacing: JovieSpacing.xSmall) {
           Text(profile.displayName)

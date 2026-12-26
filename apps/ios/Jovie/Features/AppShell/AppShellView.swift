@@ -1176,8 +1176,7 @@ struct AppShellView<
   private var shellToolbar: some View {
     HStack(alignment: .center, spacing: JovieSpacing.medium) {
       Button(action: openDrawer) {
-        DashboardAvatarView(profile: profile)
-        .frame(width: 32, height: 32)
+        DashboardAvatarView(profile: profile).frame(width: 32, height: 32)
       }
       .buttonStyle(.plain)
       .accessibilityLabel("Open navigation drawer")

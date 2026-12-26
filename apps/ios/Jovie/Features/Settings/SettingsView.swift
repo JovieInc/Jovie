@@ -200,8 +200,7 @@ struct SettingsView: View {
   private var accountSection: some View {
     Section("Account") {
       HStack(spacing: JovieSpacing.medium) {
-        DashboardAvatarView(profile: profile)
-        .frame(width: 34, height: 34)
+        DashboardAvatarView(profile: profile).frame(width: 34, height: 34)
 
         VStack(alignment: .leading, spacing: JovieSpacing.xSmall) {
           Text(profile.displayName)
