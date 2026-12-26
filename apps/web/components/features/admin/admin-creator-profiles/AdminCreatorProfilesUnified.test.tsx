@@ -110,7 +110,7 @@ describe('creator query isolation', () => {
 });
 
 describe('creator people rows', () => {
-  it('renders creators on the 32px dense one-line people row', async () => {
+  it('renders creators on the 40px compact one-line people row', async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
