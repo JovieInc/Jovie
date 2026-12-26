@@ -19,6 +19,8 @@ for (const theme of ['light', 'dark']) {
         await expect(index.getByText('No chats yet')).toBeVisible();
       } else {
         const rows = page.getByTestId('chat-contextual-index');
+        await expect(rows.getByText('Today')).toBeVisible();
+        await expect(rows.getByText('Earlier')).toBeVisible();
         await expect(rows.getByRole('link')).toHaveCount(9);
         const menu = rows.getByRole('button').first();
         const slot = menu.locator('..');

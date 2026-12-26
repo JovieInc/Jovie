@@ -133,7 +133,7 @@ export function ChatSidebarList({
       </p>
     );
   const groups: Record<string, ChatHistoryRow[]> = { Today: [], Earlier: [] };
-  const today = new Date().toDateString();
+  const today = new Date(Date.now()).toDateString();
   for (const row of rows)
     groups[
       new Date(row.updatedAt).toDateString() === today ? 'Today' : 'Earlier'
