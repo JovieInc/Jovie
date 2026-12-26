@@ -3850,10 +3850,10 @@ jobs:
         run: pnpm --filter @jovie/extension typecheck && pnpm --filter @jovie/extension test && pnpm --filter @jovie/extension build && pnpm --filter @jovie/observability-ingest typecheck && pnpm --filter @jovie/observability-ingest test && pnpm --filter @jovie/mesh-hub typecheck && pnpm --filter @jovie/mesh-hub test && node --experimental-strip-types --test workers/prod-liveness/src/index.test.mjs workers/cron-hub/src/index.test.mjs
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
-      # Surface-elevation matrix (JOV-2156): screenshot every allowed/banned
-      # surface nesting combination from .claude/rules/ui.md against Storybook
+      # Surface-elevation matrix (JOV-2156): measure which surfaces a person can
+      # see in every allowed/banned nesting combination from .claude/rules/ui.md,
       # in light + dark mode. Secret-free (Storybook aliases mock Clerk/auth);
-      # committed baselines gate the combined head — failures block the queue.
+      # no saved pictures (JOV-17579). Failures block the queue.
       - name: Run surface elevation matrix (Storybook)
         run: |
           set -euo pipefail
