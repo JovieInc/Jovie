@@ -19,6 +19,7 @@ import {
 } from '@/lib/queries/cache-isolation';
 import type { ProfilesWorkspaceData, ProfileWorkspaceSurfaceRow } from './data';
 import { ProfilesWorkspace } from './ProfilesWorkspace';
+import { catalogEvidence } from './profiles-workspace-fixtures';
 
 vi.mock('@/contexts/FounderDoorContext', () => ({
   useFounderDoor: () => ({ chatMode: undefined, toggle: vi.fn() }),
@@ -64,6 +65,7 @@ const suggested: ProfileWorkspaceSurfaceRow = {
   handle: '@maybe-me',
   url: 'https://youtube.com/@maybe-me',
   qualificationStatus: 'suggested',
+  identityEvidence: catalogEvidence,
   isOfficial: false,
 };
 
