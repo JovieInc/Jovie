@@ -387,12 +387,14 @@ describe('signup funnel on /start', () => {
     return verify;
   }
 
-  it('matches each server decision to its single qualifying event', async () => {
-    await observe(dropped, auth)('waitlist:v1');
-    await observe(reached, auth)('instant_access:v1');
-    await observe(
-      { ...reached, outcome: 'reached' },
-      auth
-    )('golden_path_admitted:v1');
-  });
+  it.each([
+    ['waitlist:v1', dropped],
+    ['instant_access:v1', reached],
+    ['golden_path_admitted:v1', { ...reached, outcome: 'reached' }],
+  ] as const)(
+    'requires one qualifying event then auth for %s',
+    async (header, event) => {
+      await expect(observe(event, auth)(header)).resolves.toBeUndefined();
+    }
+  );
 });
