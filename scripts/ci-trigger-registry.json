@@ -103,6 +103,7 @@
     "ovie-dispatch.yml": {"runsPerMergedPr":1.7,"triggers":["workflow_dispatch"]},
     "ovie-summer-canary.yml": {"runsPerMergedPr":0.2,"triggers":["repository_dispatch:clock_summer_canary","workflow_dispatch"]},
     "ovie-watch.yml": {"runsPerMergedPr":7,"triggers":["workflow_dispatch","workflow_run:Ovie dispatch","workflow_run:Runner Heartbeat"]},
+    "payment-recovery-proof.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "pen-draft-accept.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "pen-draft-publish.yml": {"runsPerMergedPr":0.1,"triggers":["workflow_dispatch","workflow_run:Pen draft missing frames"]},
     "pen-draft.yml": {"runsPerMergedPr":0.1,"triggers":["pull_request:opened","pull_request:reopened","pull_request:synchronize","push","workflow_dispatch"]},
