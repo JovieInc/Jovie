@@ -2453,7 +2453,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   border-radius: 20px;
   pointer-events: none;
   background: rgb(255 255 255 / 15%);
-  transition: transform var(--duration-subtle) var(--ease-subtle);
+  transition: opacity var(--duration-subtle) var(--ease-subtle);
+  transition-property: opacity, transform;
 }
 
 .profile-tabs-capsule[data-visible="false"] {
