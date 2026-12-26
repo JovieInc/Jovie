@@ -317,7 +317,7 @@ export async function completeCertifiedPaidJourney(
         )
         .toBe(1);
       // Creation itself must open the document. A click here would mask a regression.
-      await expect(title).toHaveValue(taskTitle);
+      await expect(title).toHaveText(taskTitle);
       // On phones the document replaces the list. Desktop keeps the sidebar.
       const back = pane.getByRole('button', { name: 'Back', exact: true });
       if (await back.isVisible()) await back.click();
@@ -327,7 +327,7 @@ export async function completeCertifiedPaidJourney(
       await freshPage.reload();
       await expect(taskRow()).toBeVisible();
       await taskRow().click();
-      await expect(title).toHaveValue(taskTitle);
+      await expect(title).toHaveText(taskTitle);
       await expect(
         freshPage.getByTestId('tasks-upgrade-interstitial')
       ).toHaveCount(0);

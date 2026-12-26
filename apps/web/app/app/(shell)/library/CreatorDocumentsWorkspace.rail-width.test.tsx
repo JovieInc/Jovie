@@ -28,7 +28,7 @@ it('keeps selection, editor and properties in distinct accessible regions', () =
   const properties = within(editor).getByRole('region', {
     name: 'Document Properties',
   });
-  expect(within(editor).getByLabelText('Document Title')).toHaveValue(
+  expect(within(editor).getByLabelText('Document Title')).toHaveTextContent(
     document.title
   );
   expect(within(properties).getByLabelText('Document Type')).toBeVisible();

@@ -44,3 +44,34 @@ describe('TaskActivity', () => {
     expect(activity).toHaveTextContent('Added to your tasks');
   });
 });
+
+it('groups delivery items and steps on the same grid, omitting empty groups', () => {
+  const task = createDemoTask({ id: 'send', title: 'Send the single' });
+  const artwork = createDemoTask({
+    id: 'cover',
+    title: 'Cover',
+    category: 'Artwork',
+    description: 'Square',
+    status: 'done',
+  });
+  const upload = createDemoTask({
+    id: 'upload',
+    title: 'Upload',
+    status: 'in_progress',
+  });
+  const { rerender } = render(
+    <TaskActivity task={task} subtasks={[artwork, upload]} />
+  );
+  expect(
+    screen.getByRole('region', { name: 'What to send' })
+  ).toHaveTextContent('CoverSquare');
+  expect(screen.getByRole('region', { name: 'Steps' })).toHaveTextContent(
+    'UploadNow'
+  );
+  for (const row of screen.getAllByRole('listitem'))
+    expect(row).toHaveClass('h-10');
+  rerender(<TaskActivity task={task} subtasks={[upload]} />);
+  expect(screen.queryByRole('region', { name: 'What to send' })).toBeNull();
+  rerender(<TaskActivity task={task} />);
+  expect(screen.queryByRole('region', { name: 'Steps' })).toBeNull();
+});

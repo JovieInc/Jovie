@@ -197,7 +197,7 @@ export const RichTextEditor = forwardRef<
         role: 'textbox',
         'aria-multiline': 'true',
         spellcheck: 'true',
-        style: 'box-shadow: none',
+        ...(surface === 'card' ? { style: 'box-shadow: none' } : {}),
       },
     },
   });

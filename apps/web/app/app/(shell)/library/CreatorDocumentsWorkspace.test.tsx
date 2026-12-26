@@ -273,8 +273,8 @@ describe('CreatorDocumentsWorkspace', () => {
     render(<CreatorDocumentsWorkspace initialDocuments={[document]} />);
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
 
-    fireEvent.change(screen.getByLabelText('Document Title'), {
-      target: { value: 'A durable revised idea' },
+    fireEvent.input(screen.getByLabelText('Document Title'), {
+      target: { textContent: 'A durable revised idea' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save Revision' }));
 
@@ -298,14 +298,14 @@ describe('CreatorDocumentsWorkspace', () => {
     render(<CreatorDocumentsWorkspace initialDocuments={[document]} />);
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
 
-    fireEvent.change(screen.getByLabelText('Document Title'), {
-      target: { value: 'First saved title' },
+    fireEvent.input(screen.getByLabelText('Document Title'), {
+      target: { textContent: 'First saved title' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save Revision' }));
     await screen.findByText('Saved as a new revision');
 
-    fireEvent.change(screen.getByLabelText('Document Title'), {
-      target: { value: 'New unsaved title' },
+    fireEvent.input(screen.getByLabelText('Document Title'), {
+      target: { textContent: 'New unsaved title' },
     });
 
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
@@ -330,8 +330,8 @@ describe('CreatorDocumentsWorkspace', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
     await screen.findByText('Saved as a new revision');
 
-    fireEvent.change(screen.getByLabelText('Document Title'), {
-      target: { value: 'Title-only follow-up' },
+    fireEvent.input(screen.getByLabelText('Document Title'), {
+      target: { textContent: 'Title-only follow-up' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save Revision' }));
 
@@ -354,12 +354,12 @@ describe('CreatorDocumentsWorkspace', () => {
     render(<CreatorDocumentsWorkspace initialDocuments={[document]} />);
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
 
-    fireEvent.change(screen.getByLabelText('Document Title'), {
-      target: { value: 'Submitted title' },
+    fireEvent.input(screen.getByLabelText('Document Title'), {
+      target: { textContent: 'Submitted title' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save Revision' }));
-    fireEvent.change(screen.getByLabelText('Document Title'), {
-      target: { value: 'Newer unsaved title' },
+    fireEvent.input(screen.getByLabelText('Document Title'), {
+      target: { textContent: 'Newer unsaved title' },
     });
     await act(async () => {
       finishSave?.(
@@ -367,7 +367,7 @@ describe('CreatorDocumentsWorkspace', () => {
       );
     });
 
-    expect(screen.getByLabelText('Document Title')).toHaveValue(
+    expect(screen.getByLabelText('Document Title')).toHaveTextContent(
       'Newer unsaved title'
     );
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
@@ -383,8 +383,8 @@ describe('CreatorDocumentsWorkspace', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
 
-    fireEvent.change(screen.getByLabelText('Document Title'), {
-      target: { value: 'Unsaved title' },
+    fireEvent.input(screen.getByLabelText('Document Title'), {
+      target: { textContent: 'Unsaved title' },
     });
     expect(
       screen.getByRole('button', { name: 'Approve For Capture' })
@@ -404,8 +404,8 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    fireEvent.change(screen.getByLabelText('Document Title'), {
-      target: { value: 'Unsaved document title' },
+    fireEvent.input(screen.getByLabelText('Document Title'), {
+      target: { textContent: 'Unsaved document title' },
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Back To Documents' }));
@@ -413,7 +413,7 @@ describe('CreatorDocumentsWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: /Second document/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(screen.getByLabelText('Document Title')).toHaveValue(
+    expect(screen.getByLabelText('Document Title')).toHaveTextContent(
       'Unsaved document title'
     );
   });
@@ -425,8 +425,8 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    fireEvent.change(screen.getByLabelText('Document Title'), {
-      target: { value: 'Recovered title draft' },
+    fireEvent.input(screen.getByLabelText('Document Title'), {
+      target: { textContent: 'Recovered title draft' },
     });
     fireEvent.change(screen.getByLabelText('Claim Text'), {
       target: { value: 'Recovered evidence draft' },
@@ -444,7 +444,7 @@ describe('CreatorDocumentsWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
 
     await waitFor(() =>
-      expect(screen.getByLabelText('Document Title')).toHaveValue(
+      expect(screen.getByLabelText('Document Title')).toHaveTextContent(
         'Recovered title draft'
       )
     );
@@ -458,8 +458,8 @@ describe('CreatorDocumentsWorkspace', () => {
       <CreatorDocumentsWorkspace initialDocuments={[document]} />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    fireEvent.change(screen.getByLabelText('Document Title'), {
-      target: { value: 'Stale but recoverable draft' },
+    fireEvent.input(screen.getByLabelText('Document Title'), {
+      target: { textContent: 'Stale but recoverable draft' },
     });
     await waitFor(() => expect(globalThis.sessionStorage.length).toBe(1));
     firstWorkspace.unmount();
@@ -472,7 +472,7 @@ describe('CreatorDocumentsWorkspace', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
     await waitFor(() =>
-      expect(screen.getByLabelText('Document Title')).toHaveValue(
+      expect(screen.getByLabelText('Document Title')).toHaveTextContent(
         'Stale but recoverable draft'
       )
     );
@@ -491,8 +491,8 @@ describe('CreatorDocumentsWorkspace', () => {
   it('removes a persisted document draft when discard is confirmed', async () => {
     render(<CreatorDocumentsWorkspace initialDocuments={[document]} />);
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    fireEvent.change(screen.getByLabelText('Document Title'), {
-      target: { value: 'Discard me' },
+    fireEvent.input(screen.getByLabelText('Document Title'), {
+      target: { textContent: 'Discard me' },
     });
     await waitFor(() => expect(globalThis.sessionStorage.length).toBe(1));
     fireEvent.click(screen.getByRole('button', { name: 'Back To Documents' }));
@@ -500,7 +500,9 @@ describe('CreatorDocumentsWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
 
     expect(globalThis.sessionStorage.length).toBe(0);
-    expect(screen.getByLabelText('Document Title')).toHaveValue(document.title);
+    expect(screen.getByLabelText('Document Title')).toHaveTextContent(
+      document.title
+    );
   });
 
   it('shows a completed status after exact-revision capture approval', async () => {

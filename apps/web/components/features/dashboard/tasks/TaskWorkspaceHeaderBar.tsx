@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Input } from '@jovie/ui';
-import { ArrowDown, ArrowUp, Plus, Settings2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus, Settings2 } from 'lucide-react';
 import { type FormEvent, useEffect, useRef } from 'react';
 import {
   TableFilterDropdown,
@@ -70,10 +70,6 @@ export function TaskWorkspaceHeaderBar({
   showCancelledColumn,
   onShowCancelledColumnChange,
   showTaskNavigation = false,
-  canSelectPrevious = false,
-  canSelectNext = false,
-  onSelectPrevious,
-  onSelectNext,
 }: Readonly<TaskWorkspaceHeaderBarProps>) {
   const createFormId = 'task-workspace-create-form';
   const draftInputRef = useRef<HTMLInputElement>(null);
@@ -100,7 +96,7 @@ export function TaskWorkspaceHeaderBar({
           className='h-7 max-w-lg min-w-0'
         />
       </form>
-    ) : (
+    ) : showTaskNavigation ? null : (
       <div className='flex h-full items-center'>
         <span className='text-3xs font-semibold tabular-nums text-tertiary-token'>
           {taskCount === 1 ? '1 Open Task' : `${taskCount} Open Tasks`}
@@ -137,14 +133,16 @@ export function TaskWorkspaceHeaderBar({
       </>
     ) : (
       <>
-        <TableFilterDropdown
-          categories={filterCategories}
-          onClearAll={onClearFilters}
-          iconOnly
-          align='end'
-          shortcutHint='S'
-          buttonClassName={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
-        />
+        {!showTaskNavigation && (
+          <TableFilterDropdown
+            categories={filterCategories}
+            onClearAll={onClearFilters}
+            iconOnly
+            align='end'
+            shortcutHint='S'
+            buttonClassName={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
+          />
+        )}{' '}
         <PageToolbarActionButton
           ariaLabel='New Task'
           label='New Task'
@@ -175,30 +173,6 @@ export function TaskWorkspaceHeaderBar({
             />
           }
         />
-        {showTaskNavigation ? (
-          <div className='flex items-center gap-0.5'>
-            <PageToolbarActionButton
-              ariaLabel='Previous Task'
-              label='Previous Task'
-              onClick={onSelectPrevious}
-              tooltipLabel='Previous Task'
-              disabled={!canSelectPrevious}
-              iconOnly
-              icon={<ArrowUp className='h-3.5 w-3.5' />}
-              className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
-            />
-            <PageToolbarActionButton
-              ariaLabel='Next Task'
-              label='Next Task'
-              onClick={onSelectNext}
-              tooltipLabel='Next Task'
-              disabled={!canSelectNext}
-              iconOnly
-              icon={<ArrowDown className='h-3.5 w-3.5' />}
-              className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
-            />
-          </div>
-        ) : null}
       </>
     );
 
@@ -213,6 +187,61 @@ export function TaskWorkspaceHeaderBar({
         }
         endClassName='gap-0.5'
       />
+    </div>
+  );
+}
+
+export function TaskDocumentNavigation({
+  taskCount,
+  filterCategories,
+  onClearFilters,
+  canSelectPrevious = false,
+  canSelectNext = false,
+  onSelectPrevious,
+  onSelectNext,
+}: Pick<
+  TaskWorkspaceHeaderBarProps,
+  | 'taskCount'
+  | 'filterCategories'
+  | 'onClearFilters'
+  | 'canSelectPrevious'
+  | 'canSelectNext'
+  | 'onSelectPrevious'
+  | 'onSelectNext'
+>) {
+  return (
+    <div className='flex items-center gap-1 text-xs text-secondary-token'>
+      <span className='mr-auto tabular-nums'>{taskCount} open</span>
+      <TableFilterDropdown
+        categories={filterCategories}
+        onClearAll={onClearFilters}
+        iconOnly
+        align='end'
+        shortcutHint='S'
+        buttonClassName={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
+      />
+      <div className='flex items-center gap-0.5'>
+        <PageToolbarActionButton
+          ariaLabel='Previous Task'
+          label='Previous Task'
+          onClick={onSelectPrevious}
+          tooltipLabel='Previous Task'
+          disabled={!canSelectPrevious}
+          iconOnly
+          icon={<ChevronUp className='h-3.5 w-3.5' />}
+          className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
+        />
+        <PageToolbarActionButton
+          ariaLabel='Next Task'
+          label='Next Task'
+          onClick={onSelectNext}
+          tooltipLabel='Next Task'
+          disabled={!canSelectNext}
+          iconOnly
+          icon={<ChevronDown className='h-3.5 w-3.5' />}
+          className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
+        />
+      </div>
     </div>
   );
 }

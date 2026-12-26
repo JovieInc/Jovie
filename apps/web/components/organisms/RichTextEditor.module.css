@@ -9,7 +9,15 @@
 }
 
 .page {
-  padding: 0.75rem 0 4rem;
+  padding: 0;
+}
+
+.page > :first-child {
+  margin-top: 0;
+}
+
+.page > :last-child {
+  margin-bottom: 0;
 }
 
 .editor:focus-visible {
@@ -88,7 +96,7 @@
   text-underline-offset: 0.16em;
 }
 
-.editor p.is-editor-empty:first-child::before {
+.editor p[data-placeholder]:first-child::before {
   float: left;
   height: 0;
   color: var(--color-text-tertiary-token);

@@ -404,7 +404,7 @@ async function assertTasksBoardLayout(
   await expect
     .poll(() => boardCard.evaluate(card => !card.matches(':focus-visible')))
     .toBe(true);
-  await expect(getVisibleTaskTitleEditor(page)).toHaveValue(taskTitle, {
+  await expect(getVisibleTaskTitleEditor(page)).toHaveText(taskTitle, {
     timeout: 15_000,
   });
 
@@ -593,7 +593,7 @@ test.describe('Tasks layout', () => {
       await expect(targetRow).toBeVisible({ timeout: 30_000 });
       await targetRow.click();
 
-      await expect(getVisibleTaskTitleEditor(page)).toHaveValue(taskTitle, {
+      await expect(getVisibleTaskTitleEditor(page)).toHaveText(taskTitle, {
         timeout: 15_000,
       });
 
@@ -641,10 +641,15 @@ test.describe('Tasks layout', () => {
     await boardCard.click();
 
     const titleEditor = getVisibleTaskTitleEditor(page);
-    await expect(titleEditor).toHaveValue(taskTitle, { timeout: 15_000 });
+    await expect(titleEditor).toHaveText(taskTitle, { timeout: 15_000 });
     await titleEditor.fill(editedTitle);
 
-    await selectTaskMetaOption(page, 'Change Task Priority', 'Urgent');
+    await page
+      .getByTestId('task-document-pane')
+      .getByRole('button', { name: 'Open Task Actions' })
+      .click();
+    await page.getByRole('menuitem', { name: 'Priority' }).hover();
+    await page.getByRole('menuitem', { name: 'Urgent' }).click();
     await selectTaskMetaOption(page, 'Change Task Assignee', 'Jovie');
     await selectTaskMetaOption(page, 'Change Task Status', 'In Progress');
 

@@ -382,6 +382,12 @@ vi.mock('@/components/features/dashboard/tasks/TaskRowActionMenu', () => ({
     items,
   }: {
     items: ReadonlyArray<{
+      readonly items?: ReadonlyArray<{
+        id: string;
+        label: string;
+        onClick: () => void;
+        destructive?: boolean;
+      }>;
       readonly id?: string;
       readonly label?: string;
       readonly destructive?: boolean;
@@ -390,6 +396,7 @@ vi.mock('@/components/features/dashboard/tasks/TaskRowActionMenu', () => ({
   }) => (
     <div data-testid='task-row-action-menu'>
       {items
+        .flatMap(item => (item.items ? [item, ...item.items] : [item]))
         .filter(item => item.id && item.label)
         .map(item => (
           <button
@@ -593,7 +600,9 @@ describe('TasksPageClient', () => {
         expect(mockCreateTask).toHaveBeenCalledExactlyOnceWith({
           title: created.title,
         });
-        expect(screen.getByLabelText('Task Title')).toHaveValue(created.title);
+        expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+          created.title
+        );
         expect(indexRowIds()).toContain(created.id);
         expect(indexRowIds()).toHaveLength(8);
         expect(
@@ -616,18 +625,22 @@ describe('TasksPageClient', () => {
         await submitDraft('Create');
         expect(filter).toHaveValue(query === 'tour' ? query : '');
         expect(indexRowIds()).toContain(created.id);
-        expect(screen.getByLabelText('Task Title')).toHaveValue(created.title);
+        expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+          created.title
+        );
       }
     );
 
     it('protects unsaved edits and retains the create draft', async () => {
       render(shellPage());
-      fireEvent.change(screen.getByLabelText('Task Title'), {
-        target: { value: 'Still editing' },
+      fireEvent.input(screen.getByLabelText('Task Title'), {
+        target: { textContent: 'Still editing' },
       });
       await submitDraft('Enter');
       expect(mockCreateTask).not.toHaveBeenCalled();
-      expect(screen.getByLabelText('Task Title')).toHaveValue('Still editing');
+      expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+        'Still editing'
+      );
       expect(screen.getByLabelText('New Task Name')).toHaveValue(created.title);
       expect(mockToastError).toHaveBeenCalledWith(
         'Wait for this task to save before opening another task.'
@@ -639,11 +652,13 @@ describe('TasksPageClient', () => {
       mockCreateTask.mockReturnValue(pending.promise);
       render(shellPage());
       await submitDraft('Create');
-      fireEvent.change(screen.getByLabelText('Task Title'), {
-        target: { value: 'Still editing' },
+      fireEvent.input(screen.getByLabelText('Task Title'), {
+        target: { textContent: 'Still editing' },
       });
       await act(async () => pending.resolve(created));
-      expect(screen.getByLabelText('Task Title')).toHaveValue('Still editing');
+      expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+        'Still editing'
+      );
       expect(indexRowIds()).toContain(created.id);
     });
 
@@ -662,7 +677,7 @@ describe('TasksPageClient', () => {
         expect(screen.getByLabelText('New Task Name')).toHaveValue(
           created.title
         );
-        expect(screen.getByLabelText('Task Title')).toHaveValue(
+        expect(screen.getByLabelText('Task Title')).toHaveTextContent(
           mockTaskTwo.title
         );
         await act(async () => {
@@ -672,7 +687,9 @@ describe('TasksPageClient', () => {
         expect(mockCreateTask).toHaveBeenLastCalledWith({
           title: created.title,
         });
-        expect(screen.getByLabelText('Task Title')).toHaveValue(created.title);
+        expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+          created.title
+        );
         expect(mockToastError).toHaveBeenCalledTimes(1);
       }
     );
@@ -814,19 +831,11 @@ describe('TasksPageClient', () => {
     mockIsXlUp = false;
     const task = { ...mockTaskTwo, title: 'Paper skies '.repeat(10) };
     mockTasksData = [task];
-    const height = vi
-      .spyOn(Element.prototype, 'scrollHeight', 'get')
-      .mockReturnValue(226);
-    try {
-      renderPage();
-      openTask(task);
-      expect(screen.getByLabelText('Task Title')).toHaveStyle({
-        height: '226px',
-        overflowY: 'hidden',
-      });
-    } finally {
-      height.mockRestore();
-    }
+    renderPage();
+    openTask(task);
+    const title = screen.getByLabelText('Task Title');
+    expect(title).toHaveClass('[overflow-wrap:anywhere]');
+    expect(title.textContent).toBe(task.title);
   });
 
   it('hides the empty list action while creating', () => {
@@ -877,7 +886,9 @@ describe('TasksPageClient', () => {
 
     fireEvent.click(screen.getByTestId('mock-board-card-task-2'));
 
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTaskTwo.title
+    );
     expect(screen.getByTestId('task-document-pane')).toHaveClass('lg:flex');
     expect(screen.getByTestId('task-list-pane').parentElement).toHaveClass(
       'lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)]'
@@ -980,7 +991,9 @@ describe('TasksPageClient', () => {
 
     openTask(mockTaskTwo);
 
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTaskTwo.title
+    );
     expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
       'data-layout',
       'document'
@@ -1060,7 +1073,9 @@ describe('TasksPageClient', () => {
     renderPage();
 
     openTask(mockTaskTwo);
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTaskTwo.title
+    );
 
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /Jovie/ }));
 
@@ -1119,19 +1134,28 @@ describe('TasksPageClient', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('renders the task title editor as a textarea for wrapping document headings', () => {
+  it('edits the title and body inline without boxed fields or empty sections', async () => {
+    editorTestState.real = true;
     renderPage();
     openTask();
-
-    const titleEditor = screen.getByLabelText('Task Title');
-    expect(titleEditor.tagName).toBe('TEXTAREA');
-    expect(titleEditor).toHaveValue(mockTaskTwo.title);
-    expect(titleEditor.className).toContain('focus-visible:bg-');
-    expect(titleEditor).toHaveStyle({ boxShadow: 'none' });
-
-    const descriptionEditor = screen.getByLabelText('Task Description');
-    expect(descriptionEditor.className).toContain('focus-visible:bg-');
-    expect(descriptionEditor).toHaveStyle({ boxShadow: 'none' });
+    const title = screen.getByLabelText('Task Title');
+    expect(title).toHaveAttribute('contenteditable', 'plaintext-only');
+    expect(title).toHaveTextContent(mockTaskTwo.title);
+    await act(async () => {});
+    const body = screen.getByRole('textbox', {
+      name: 'Task Description',
+    });
+    expect(body).toHaveAttribute('contenteditable', 'true');
+    for (const field of [title, body]) {
+      expect(field.tagName).not.toBe('TEXTAREA');
+      expect(field.closest('.border')).toBeNull();
+      fireEvent.pointerDown(field);
+      expect(field).toHaveAttribute('data-pointer-edit');
+      fireEvent.blur(field);
+      expect(field).not.toHaveAttribute('data-pointer-edit');
+    }
+    expect(screen.queryByRole('region', { name: 'What to send' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Steps' })).toBeNull();
   });
 
   it('remounts the shared editor when switching tasks to clear undo history', () => {
@@ -1161,8 +1185,10 @@ describe('TasksPageClient', () => {
     renderPage();
     openTask();
 
-    expect(screen.getAllByText('In Progress').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Medium').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('In progress').length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole('button', { name: /^Change Task Priority/ })
+    ).toBeNull();
     expect(screen.getAllByText('Me').length).toBeGreaterThan(0);
   });
 
@@ -1174,8 +1200,7 @@ describe('TasksPageClient', () => {
     openTask();
 
     for (const [action, value] of [
-      ['Change Task Status', 'In Progress'],
-      ['Change Task Priority', 'Medium'],
+      ['Change Task Status', 'In progress'],
       ['Change Task Assignee', 'Me'],
     ]) {
       const control = screen.getByRole('button', {
@@ -1409,8 +1434,8 @@ describe('TasksPageClient', () => {
     ).not.toBeInTheDocument();
 
     const titleEditor = screen.getByLabelText('Task Title');
-    fireEvent.change(titleEditor, {
-      target: { value: 'Updated release handoff title' },
+    fireEvent.input(titleEditor, {
+      target: { textContent: 'Updated release handoff title' },
     });
 
     act(() => {
@@ -1623,8 +1648,8 @@ describe('TasksPageClient', () => {
     openTask();
 
     const titleEditor = screen.getByLabelText('Task Title');
-    fireEvent.change(titleEditor, {
-      target: { value: 'Unsaved metadata-safe title' },
+    fireEvent.input(titleEditor, {
+      target: { textContent: 'Unsaved metadata-safe title' },
     });
 
     mockTasksData = [
@@ -1640,7 +1665,7 @@ describe('TasksPageClient', () => {
 
     rerenderPage(view);
 
-    expect(screen.getByLabelText('Task Title')).toHaveValue(
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
       'Unsaved metadata-safe title'
     );
 
@@ -1654,14 +1679,14 @@ describe('TasksPageClient', () => {
     expect(
       screen.getByText('Conflict · reload task changes')
     ).toBeInTheDocument();
-    expect(screen.getByLabelText('Task Title')).toHaveValue(
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
       'Unsaved metadata-safe title'
     );
     act(() => vi.advanceTimersByTime(500));
     expect(mockUpdateTaskAsync).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
-    expect(screen.getByLabelText('Task Title')).toHaveValue(
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
       'Remote task title'
     );
   });
@@ -1672,7 +1697,7 @@ describe('TasksPageClient', () => {
 
     const urgentChoice = within(screen.getByTestId('task-document-pane'))
       .getAllByText('Urgent')
-      .map(node => node.closest('button'))
+      .map(node => node.closest('button[data-menu-item-id="priority-urgent"]'))
       .find((button): button is HTMLButtonElement => Boolean(button));
     if (!urgentChoice) throw new Error('Expected an urgent priority choice');
     fireEvent.click(urgentChoice);
@@ -1686,8 +1711,8 @@ describe('TasksPageClient', () => {
       options?.onSuccess?.({ ...mockTaskTwo, mutationVersion: 8 } as TaskView)
     );
 
-    fireEvent.change(screen.getByLabelText('Task Title'), {
-      target: { value: 'Draft after local metadata update' },
+    fireEvent.input(screen.getByLabelText('Task Title'), {
+      target: { textContent: 'Draft after local metadata update' },
     });
     act(() => vi.advanceTimersByTime(500));
     expect(mockUpdateTaskAsync).toHaveBeenCalledWith({
@@ -1701,7 +1726,7 @@ describe('TasksPageClient', () => {
     openTask();
     const urgentChoice = within(screen.getByTestId('task-document-pane'))
       .getAllByText('Urgent')
-      .map(node => node.closest('button'))
+      .map(node => node.closest('button[data-menu-item-id="priority-urgent"]'))
       .find((button): button is HTMLButtonElement => Boolean(button));
     if (!urgentChoice) throw new Error('Expected an urgent priority choice');
     fireEvent.click(urgentChoice);
@@ -1711,8 +1736,8 @@ describe('TasksPageClient', () => {
     act(() =>
       options?.onSuccess?.({ ...mockTaskTwo, mutationVersion: 8 } as TaskView)
     );
-    fireEvent.change(screen.getByLabelText('Task Title'), {
-      target: { value: 'Task B keeps its own version' },
+    fireEvent.input(screen.getByLabelText('Task Title'), {
+      target: { textContent: 'Task B keeps its own version' },
     });
     act(() => vi.advanceTimersByTime(500));
 
@@ -1730,7 +1755,7 @@ describe('TasksPageClient', () => {
 
     expect(screen.getByTestId('task-description-helper')).toBeInTheDocument();
     expect(screen.getByLabelText('Task Title')).toHaveAttribute(
-      'placeholder',
+      'aria-placeholder',
       'Task'
     );
     expect(screen.getByLabelText('Task Description')).not.toHaveAttribute(
@@ -2081,13 +2106,19 @@ describe('TasksPageClient', () => {
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'j' });
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTaskTwo.title
+    );
 
     fireEvent.keyDown(window, { key: 'j' });
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTask.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTask.title
+    );
 
     fireEvent.keyDown(window, { key: 'k' });
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTaskTwo.title
+    );
   });
 
   it('lets keyboard navigation intentionally open the first canonical task from empty detail', () => {
@@ -2097,7 +2128,9 @@ describe('TasksPageClient', () => {
 
     fireEvent.keyDown(window, { key: 'j' });
 
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTaskTwo.title
+    );
   });
 
   it('mounts the real rich text editor with saved content without marking it edited', async () => {
@@ -2156,11 +2189,11 @@ describe('TasksPageClient', () => {
   it('closes after reverting a title before autosave without writing the task', () => {
     renderPage();
     openTask();
-    fireEvent.change(screen.getByLabelText('Task Title'), {
-      target: { value: 'Temporary draft' },
+    fireEvent.input(screen.getByLabelText('Task Title'), {
+      target: { textContent: 'Temporary draft' },
     });
-    fireEvent.change(screen.getByLabelText('Task Title'), {
-      target: { value: mockTaskTwo.title },
+    fireEvent.input(screen.getByLabelText('Task Title'), {
+      target: { textContent: mockTaskTwo.title },
     });
     act(() => {
       vi.advanceTimersByTime(500);
@@ -2173,11 +2206,13 @@ describe('TasksPageClient', () => {
   it('blocks Escape for a genuinely changed draft before autosave starts', () => {
     renderPage();
     openTask();
-    fireEvent.change(screen.getByLabelText('Task Title'), {
-      target: { value: 'Unsaved title' },
+    fireEvent.input(screen.getByLabelText('Task Title'), {
+      target: { textContent: 'Unsaved title' },
     });
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByLabelText('Task Title')).toHaveValue('Unsaved title');
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      'Unsaved title'
+    );
     expect(screen.getByText('Edited')).toBeInTheDocument();
     expect(mockUpdateTaskAsync).not.toHaveBeenCalled();
   });
@@ -2188,8 +2223,8 @@ describe('TasksPageClient', () => {
     );
     const view = renderPage();
     openTask();
-    fireEvent.change(screen.getByLabelText('Task Title'), {
-      target: { value: 'Optimistic title' },
+    fireEvent.input(screen.getByLabelText('Task Title'), {
+      target: { textContent: 'Optimistic title' },
     });
     act(() => {
       vi.advanceTimersByTime(500);
@@ -2200,7 +2235,9 @@ describe('TasksPageClient', () => {
       screen.getByRole('button', { name: 'Emit unchanged editor update' })
     );
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByLabelText('Task Title')).toHaveValue('Optimistic title');
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      'Optimistic title'
+    );
     expect(screen.getByText('Saving…')).toBeInTheDocument();
     expect(mockUpdateTaskAsync).toHaveBeenCalledOnce();
   });
@@ -2216,13 +2253,15 @@ describe('TasksPageClient', () => {
     renderPage();
     openTask();
     const title = screen.getByLabelText('Task Title');
-    fireEvent.change(title, { target: { value: 'In-flight title' } });
+    fireEvent.input(title, { target: { textContent: 'In-flight title' } });
     act(() => {
       vi.advanceTimersByTime(500);
     });
-    fireEvent.change(title, { target: { value: mockTaskTwo.title } });
+    fireEvent.input(title, { target: { textContent: mockTaskTwo.title } });
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTaskTwo.title
+    );
     expect(mockUpdateTaskAsync).toHaveBeenCalledOnce();
     await act(async () => {
       finishSave?.({
@@ -2233,7 +2272,9 @@ describe('TasksPageClient', () => {
     });
     expect(screen.getByText('Edited')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTaskTwo.title
+    );
     expect(mockUpdateTaskAsync).toHaveBeenCalledOnce();
   });
 
@@ -2266,7 +2307,9 @@ describe('TasksPageClient', () => {
     renderPage();
 
     openTask(mockTaskTwo);
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTaskTwo.title
+    );
 
     fireEvent.keyDown(window, { key: 'Escape' });
 
@@ -2278,11 +2321,15 @@ describe('TasksPageClient', () => {
     renderPage();
     openTask();
 
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTaskTwo.title
+    );
 
     fireEvent.keyDown(screen.getByLabelText('Task Title'), { key: 'j' });
 
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
+      mockTaskTwo.title
+    );
   });
 
   it('does not auto-select a task on narrower layouts', () => {
@@ -2351,7 +2398,7 @@ describe('TasksPageClient', () => {
 
     openTask(mockJovieTask);
 
-    expect(screen.getByLabelText('Task Title')).toHaveValue(
+    expect(screen.getByLabelText('Task Title')).toHaveTextContent(
       mockJovieTask.title
     );
     expect(screen.getByTestId('task-list-pane')).toHaveClass('hidden');

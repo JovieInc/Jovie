@@ -1,10 +1,20 @@
 'use client';
 
 import { Button, ConfirmDialog } from '@jovie/ui';
-import { ChevronLeft, FileText, Plus } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronLeft,
+  Circle,
+  FileText,
+  Plus,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FixedChoiceField } from '@/app/app/(shell)/FixedChoiceField';
+import {
+  DocumentTitle,
+  documentFields,
+} from '@/components/organisms/DocumentTitle';
 import {
   RichTextEditor,
   type RichTextEditorChange,
@@ -40,7 +50,7 @@ function DocumentEditor({
 }: Readonly<{
   document: CreatorDocumentListItem;
   onClose: () => void;
-  onTitleMount: (node: HTMLInputElement | null) => void;
+  onTitleMount: (node: HTMLDivElement | null) => void;
   onSaved: (
     revision: number,
     title: string,
@@ -319,7 +329,7 @@ function DocumentEditor({
       aria-label='Private Creator Document'
       className='@container flex min-h-0 min-w-0 flex-1 flex-col'
     >
-      <header className='flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-subtle px-3 py-1.5 @2xl:px-5'>
+      <header className='flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 @2xl:px-5'>
         <Button
           type='button'
           variant='ghost'
@@ -331,37 +341,30 @@ function DocumentEditor({
           <ChevronLeft aria-hidden='true' className='size-4' />
         </Button>
         <div className='flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1'>
-          <div className='hidden min-w-0 flex-1 items-center gap-2 @2xl:flex'>
-            <FileText
-              aria-hidden='true'
-              className='size-4 shrink-0 text-tertiary-token'
-            />
-            <span className='truncate text-sm font-medium text-primary-token'>
-              {document.title}
-            </span>
-          </div>
           <span
             aria-live='polite'
-            className='min-w-0 flex-1 text-xs text-secondary-token @2xl:max-w-64 @2xl:flex-none'
+            className='min-w-0 flex-1 text-xs text-secondary-token'
           >
             {editorStatusLabel(status, isDirty)}
           </span>
           <Button
             size='sm'
-            className='shrink-0'
+            className='shrink-0 rounded-full'
+            aria-label='Save Revision'
             onClick={save}
             disabled={status === 'saving' || !isDirty}
           >
-            Save Revision
+            Save
           </Button>
           {document.stage === 'evidence_review' ? (
             <Button
               size='sm'
               variant='secondary'
+              aria-label='Approve For Capture'
               onClick={approveForCapture}
               disabled={status === 'saving' || isDirty}
             >
-              Approve For Capture
+              Approve
             </Button>
           ) : null}
         </div>
@@ -372,26 +375,37 @@ function DocumentEditor({
           className='min-w-0 @2xl:flex-1 @2xl:overflow-auto'
         >
           <div className='mx-auto flex w-full max-w-prose-canonical flex-col gap-3 px-5 py-8 @2xl:px-9 @2xl:py-12'>
-            <input
-              ref={onTitleMount}
-              aria-label='Document Title'
+            <DocumentTitle
+              onMount={onTitleMount}
+              label='Document Title'
+              placeholder='Untitled document'
               value={title}
-              onChange={event => {
+              onChange={nextTitle => {
                 editVersionRef.current += 1;
-                setTitle(event.target.value);
+                setTitle(nextTitle);
                 setIsDirty(true);
                 setStatus('idle');
               }}
-              className='w-full bg-transparent text-2xl leading-tight font-semibold tracking-tight text-primary-token outline-none @2xl:text-3xl focus-visible:outline-2 focus-visible:outline-offset-2'
             />
-            {Number.isFinite(updatedDate.getTime()) ? (
-              <p className='text-xs text-tertiary-token'>
-                Updated{' '}
-                <time dateTime={document.updatedAt}>
-                  {updatedDateFormat.format(updatedDate)}
-                </time>
-              </p>
-            ) : null}
+            <div className='flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-secondary-token'>
+              <span className='inline-flex items-center gap-1.5'>
+                <FileText className='size-3.5' aria-hidden />
+                {{ idea: 'Idea', research: 'Research', script: 'Script' }[kind]}
+              </span>
+              <span className='inline-flex items-center gap-1.5'>
+                <Circle className='size-3.5' aria-hidden />
+                {document.stage.charAt(0).toUpperCase() +
+                  document.stage.slice(1).replaceAll('_', ' ')}
+              </span>
+              {Number.isFinite(updatedDate.getTime()) && (
+                <span className='inline-flex items-center gap-1.5'>
+                  <CalendarDays className='size-3.5' aria-hidden />
+                  <time dateTime={document.updatedAt}>
+                    Updated {updatedDateFormat.format(updatedDate)}
+                  </time>
+                </span>
+              )}
+            </div>
             <RichTextEditor
               content={editorContent}
               onChange={handleEditorChange}
@@ -408,7 +422,7 @@ function DocumentEditor({
         </section>
         <section
           aria-label='Document Properties'
-          className='min-w-0 space-y-4 border-t border-subtle px-5 py-4 @2xl:w-64 @2xl:shrink-0 @2xl:overflow-auto @2xl:border-t-0 @2xl:pr-7 @2xl:pl-1 @2xl:pt-10'
+          className='min-w-0 space-y-4 px-5 py-4 @2xl:w-64 @2xl:shrink-0 @2xl:overflow-auto @2xl:border-t-0 @2xl:pr-7 @2xl:pl-1 @2xl:pt-10'
         >
           <h2 className='truncate text-xs font-medium text-secondary-token'>
             Properties
@@ -417,7 +431,7 @@ function DocumentEditor({
             htmlFor={`document-type-${document.id}`}
             className='flex items-center justify-between gap-3 text-xs text-secondary-token'
           >
-            <span>Document Type</span>
+            <span>Document type</span>
             <FixedChoiceField
               id={`document-type-${document.id}`}
               label='Document Type'
@@ -437,12 +451,9 @@ function DocumentEditor({
             onReleaseChanged={onReleaseChanged}
           />
           {kind === 'script' && document.stage === 'private_draft' ? (
-            <fieldset
-              className='flex flex-col gap-2 border-t border-subtle pt-3'
-              disabled={isDirty}
-            >
+            <fieldset className='flex flex-col gap-2 pt-3' disabled={isDirty}>
               <legend className='text-sm font-medium text-primary-token'>
-                Evidence Claim
+                Evidence claim
               </legend>
               <textarea
                 aria-label='Claim Text'
@@ -453,7 +464,7 @@ function DocumentEditor({
                   setClaimText(event.target.value);
                 }}
                 placeholder='One factual statement from this exact script revision'
-                className='min-h-20 resize-y rounded-md border border-subtle bg-surface-1 p-2 text-base sm:text-sm'
+                className='min-h-20 resize-none bg-transparent text-base sm:text-sm'
               />
               <div className='grid grid-cols-2 gap-2'>
                 <FixedChoiceField
@@ -503,7 +514,7 @@ function DocumentEditor({
                   setSourceRecordId(event.target.value);
                 }}
                 placeholder='Private memory source record ID'
-                className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
+                className='bg-transparent py-1 text-base sm:text-sm'
               />
               <div className='flex flex-wrap gap-2'>
                 <Button
@@ -679,7 +690,7 @@ export function CreatorDocumentsWorkspace({
     []
   );
   const focusTitle = useCallback(
-    (node: HTMLInputElement | null) => focusTarget(selectedId, node),
+    (node: HTMLDivElement | null) => focusTarget(selectedId, node),
     [focusTarget, selectedId]
   );
   useEffect(() => {
@@ -830,14 +841,18 @@ export function CreatorDocumentsWorkspace({
 
   return (
     <section
+      {...documentFields}
       ref={workspaceRef}
       aria-label='Private Creator Documents'
-      className='@container/documents flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
+      className={
+        documentFields.className +
+        ' @container/documents flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
+      }
     >
       <div className='flex min-h-0 min-w-0 flex-1'>
         <section
           aria-label='Documents List'
-          className={`min-w-0 flex-1 overflow-auto @3xl/documents:block @3xl/documents:w-64 @5xl/documents:w-80 @7xl/documents:w-96 @3xl/documents:flex-none @3xl/documents:border-r @3xl/documents:border-subtle ${selected ? 'hidden' : ''}`}
+          className={`min-w-0 flex-1 overflow-auto @3xl/documents:block @3xl/documents:w-64 @5xl/documents:w-80 @7xl/documents:w-96 @3xl/documents:flex-none ${selected ? 'hidden' : ''}`}
         >
           <div className='flex min-w-0 flex-col'>
             {listStatus === 'error' ? (
@@ -859,7 +874,7 @@ export function CreatorDocumentsWorkspace({
               </div>
             ) : null}
             <div className='flex flex-col'>
-              <div className='flex min-h-12 items-center justify-between gap-2 border-b border-subtle px-4'>
+              <div className='flex min-h-12 items-center justify-between gap-2 px-4'>
                 <h2 className='truncate text-sm font-semibold text-primary-token'>
                   Documents
                 </h2>
@@ -886,7 +901,7 @@ export function CreatorDocumentsWorkspace({
               </p>
             </div>
             {showCapture ? (
-              <div className='mx-3 flex flex-col gap-2 border-y border-subtle py-3'>
+              <div className='mx-3 flex flex-col gap-2 py-3'>
                 <input
                   aria-label='Idea Title'
                   value={title}
@@ -899,7 +914,7 @@ export function CreatorDocumentsWorkspace({
                     setTitle(event.target.value);
                   }}
                   placeholder='What is the idea?'
-                  className='bg-transparent text-base font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2'
+                  className='bg-transparent text-base font-medium outline-none'
                 />
                 <textarea
                   aria-label='Idea Details'
@@ -913,7 +928,7 @@ export function CreatorDocumentsWorkspace({
                     setBody(event.target.value);
                   }}
                   placeholder='Dump the thought here. Research comes later.'
-                  className='min-h-28 resize-y rounded-md border border-subtle bg-surface-1 p-3 text-base sm:text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2'
+                  className='min-h-28 resize-none bg-transparent text-base sm:text-sm outline-none'
                 />
                 <div className='flex items-center gap-3'>
                   <Button

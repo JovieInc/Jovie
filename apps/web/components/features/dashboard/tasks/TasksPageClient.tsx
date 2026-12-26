@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  DocumentTitle,
+  documentFields,
+} from '@/components/organisms/DocumentTitle';
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
 // @coverage-via apps/web/tests/unit/dashboard/TasksPageClient.test.tsx
 
@@ -8,16 +12,14 @@ import {
   ConfirmDialog,
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
   UserAvatar,
 } from '@jovie/ui';
 import {
   ArrowLeft,
-  ChevronDown,
+  CalendarDays,
   FileText,
   Layers,
   Sparkles,
@@ -46,10 +48,6 @@ import {
 import { TaskRowActionMenu } from '@/components/features/dashboard/tasks/TaskRowActionMenu';
 import { TaskSectionedList } from '@/components/features/dashboard/tasks/TaskSectionedList';
 import { toast } from '@/components/feedback';
-import {
-  HIDDEN_DIV_STYLES,
-  useTextareaAutosize,
-} from '@/components/jovie/hooks/useTextareaAutosize';
 import type {
   RichTextEditorChange,
   RichTextEditorHandle,
@@ -107,7 +105,6 @@ import {
   buildTaskSections,
   filterTasksByQuery,
   flattenTaskSections,
-  formatTaskWhen,
   isTaskClosed,
   YOURS_VISIBLE_LIMIT,
 } from '@/lib/tasks/task-sections';
@@ -121,10 +118,13 @@ import type {
 } from '@/lib/tasks/types';
 import { getAccentCssVars } from '@/lib/ui/accent-palette';
 import { cn } from '@/lib/utils';
-import { TaskActivity } from './TaskActivity';
+import { formatDocumentDay, TaskActivity } from './TaskActivity';
 import { TaskBoard } from './TaskBoard';
 import { TaskReleasePanel, TaskReleasePanelStatus } from './TaskReleasePanel';
-import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
+import {
+  TaskDocumentNavigation,
+  TaskWorkspaceHeaderBar,
+} from './TaskWorkspaceHeaderBar';
 import { TaskWorkspaceLoadingRows } from './TaskWorkspaceLoadingRows';
 import {
   buildTaskActionMenuItems,
@@ -139,7 +139,6 @@ import {
   getTaskPriorityVisual,
   getTaskStageVisual,
   getTaskStatusVisual,
-  TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
 import { useTaskReleasePanel } from './useTaskReleasePanel';
 import {
@@ -188,105 +187,6 @@ function resolveArtistName(
 
 /** Late enough to stay clear of hydration and first paint. */
 const EDITOR_PRELOAD_DELAY_MS = 2_000;
-
-function TaskStageInline({
-  task,
-  withChevron = false,
-}: Readonly<{
-  task: TaskView;
-  withChevron?: boolean;
-}>) {
-  const stage = getTaskStageVisual(task.status, task.agentStatus);
-  const accent = getAccentCssVars(stage.accent);
-  const StageIcon = stage.icon;
-
-  return (
-    <span
-      className='inline-flex items-center gap-1.5 text-secondary-token'
-      title={`Progress ${stage.label}`}
-    >
-      <StageIcon
-        className={cn('h-3.5 w-3.5', task.status === 'done' && 'fill-current')}
-        style={{ color: accent.solid }}
-      />
-      <span
-        className={cn(
-          'font-semibold text-secondary-token',
-          TASK_STATUS_LABEL_CLASSNAME
-        )}
-      >
-        {stage.label}
-      </span>
-      {withChevron ? (
-        <ChevronDown className='h-3 w-3 shrink-0 text-tertiary-token' />
-      ) : null}
-    </span>
-  );
-}
-
-function TaskPriorityInline({
-  priority,
-  withChevron = false,
-}: Readonly<{
-  priority: TaskPriority;
-  withChevron?: boolean;
-}>) {
-  const visual = getTaskPriorityVisual(priority);
-  const accent = getAccentCssVars(visual.accent);
-
-  return (
-    <span
-      className='inline-flex items-center gap-1.5 text-secondary-token'
-      title={`Priority ${visual.label}`}
-    >
-      <PriorityBars bars={visual.bars} accentColor={accent.solid} />
-      <span className='font-semibold text-secondary-token'>{visual.label}</span>
-      {withChevron ? (
-        <ChevronDown className='h-3 w-3 shrink-0 text-tertiary-token' />
-      ) : null}
-    </span>
-  );
-}
-
-function TaskAssigneeInline({
-  assigneeKind,
-  artistName,
-  withChevron = false,
-  compact = false,
-}: Readonly<{
-  assigneeKind: TaskAssigneeKind;
-  artistName?: string | null;
-  withChevron?: boolean;
-  compact?: boolean;
-}>) {
-  const meta = getTaskAssigneeVisual(assigneeKind, artistName);
-  const accent = getAccentCssVars(meta.accent);
-
-  return (
-    <span
-      className='inline-flex items-center gap-2 text-secondary-token'
-      title={`Assignee ${meta.label}`}
-    >
-      <span
-        aria-hidden='true'
-        className='inline-flex rounded-full'
-        style={{
-          boxShadow: `0 0 0 1px color-mix(in oklab, ${accent.solid} 18%, transparent)`,
-        }}
-      >
-        <UserAvatar name={meta.avatarName} size='xs' />
-      </span>
-      {compact ? (
-        <span className='sr-only'>{meta.label}</span>
-      ) : (
-        <span className='font-semibold text-secondary-token'>{meta.label}</span>
-      )}
-      {withChevron ? (
-        <ChevronDown className='h-3 w-3 shrink-0 text-tertiary-token' />
-      ) : null}
-    </span>
-  );
-}
 
 function TaskStatusLeadingVisual({
   status,
@@ -360,91 +260,6 @@ const TaskMetaTrigger = forwardRef<
   );
 });
 
-function TaskMetaMenuNumber({
-  task,
-  onOpenRelease,
-  onUpdateStatus,
-  onUpdatePriority,
-  onUpdateAssignee,
-}: Readonly<{
-  task: TaskView;
-  onOpenRelease: (task: TaskView) => void;
-  onUpdateStatus: (status: TaskStatus) => void;
-  onUpdatePriority: (priority: TaskPriority) => void;
-  onUpdateAssignee: (assigneeKind: TaskAssigneeKind) => void;
-}>) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <TaskMetaTrigger ariaLabel='Open Task Controls'>
-          <span className='inline-flex items-center gap-1 text-2xs font-semibold text-tertiary-token'>
-            <span className='shrink-0'>J-{task.taskNumber}</span>
-            <ChevronDown className='h-3 w-3 shrink-0 text-tertiary-token' />
-          </span>
-        </TaskMetaTrigger>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align='start'
-        sideOffset={8}
-        data-menu-surface='toolbar'
-      >
-        {task.releaseId ? (
-          <DropdownMenuItem onSelect={() => onOpenRelease(task)}>
-            <Layers aria-hidden='true' /> Open Release
-          </DropdownMenuItem>
-        ) : null}
-        {task.releaseId ? <DropdownMenuSeparator /> : null}
-        <DropdownMenuRadioGroup aria-label='Status' value={task.status}>
-          {TASK_STATUS_OPTIONS.map(([value, label]) => (
-            <DropdownMenuRadioItem
-              key={value}
-              value={value}
-              textValue={label}
-              onSelect={() => onUpdateStatus(value)}
-              disabled={task.status === value}
-            >
-              <TaskStatusLeadingVisual status={value} />
-              {label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup aria-label='Priority' value={task.priority}>
-          {TASK_PRIORITY_OPTIONS.map(([value, label]) => (
-            <DropdownMenuRadioItem
-              key={value}
-              value={value}
-              textValue={label}
-              onSelect={() => onUpdatePriority(value)}
-              disabled={task.priority === value}
-            >
-              <TaskPriorityLeadingVisual priority={value} />
-              {label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup aria-label='Assignee' value={task.assigneeKind}>
-          {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
-            <DropdownMenuRadioItem
-              key={value}
-              value={value}
-              textValue={label}
-              onSelect={() => onUpdateAssignee(value)}
-              disabled={task.assigneeKind === value}
-            >
-              <span aria-hidden='true'>
-                <TaskAssigneeLeadingVisual assigneeKind={value} />
-              </span>
-              {label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 function findTemplateDescriptionHelper(
   title: string,
   category: string | null
@@ -504,11 +319,11 @@ function TaskDocumentPanel({
   onClose,
   onOpenRelease,
   onUpdateStatus,
-  onUpdatePriority,
+  navigation,
+  relatedTasks,
   onUpdateAssignee,
   actionItems,
   artistName,
-  compactMetadata = false,
 }: Readonly<{
   task: TaskView;
   title: string;
@@ -523,11 +338,11 @@ function TaskDocumentPanel({
   onClose?: () => void;
   onOpenRelease: (task: TaskView) => void;
   onUpdateStatus: (taskId: string, status: TaskStatus) => void;
-  onUpdatePriority: (taskId: string, priority: TaskPriority) => void;
+  navigation: React.ReactNode;
+  relatedTasks: readonly TaskView[];
   onUpdateAssignee: (taskId: string, assigneeKind: TaskAssigneeKind) => void;
   actionItems: ReturnType<typeof buildTaskActionMenuItems>;
   artistName?: string | null;
-  compactMetadata?: boolean;
 }>) {
   const descriptionEditorRef = useRef<RichTextEditorHandle>(null);
   const [descriptionHelperDismissed, setDescriptionHelperDismissed] =
@@ -566,9 +381,14 @@ function TaskDocumentPanel({
   }, [description, descriptionHelper]);
 
   const hasRelease = Boolean(task.releaseId && task.releaseTitle);
-  const whenLabel = isTaskClosed(task) ? null : formatTaskWhen(task.dueAt);
+  const whenLabel = isTaskClosed(task) ? null : formatDocumentDay(task.dueAt);
   const agentPreview = readAgentOutputPreview(task.agentOutput);
   const primaryAction = getTaskPanelPrimaryAction(task);
+  const stage = getTaskStageVisual(task.status, task.agentStatus);
+  const assignee = getTaskAssigneeVisual(task.assigneeKind, artistName);
+  const subtasks = relatedTasks.filter(
+    child => child.parentTaskId === task.id && child.status !== 'cancelled'
+  );
 
   return (
     <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
@@ -577,8 +397,12 @@ function TaskDocumentPanel({
         data-testid='task-document-scroll-region'
       >
         <article
+          {...documentFields}
           aria-label={title || task.title}
-          className='mx-auto flex w-full max-w-(--tasks-document-reading-width) flex-col gap-4 px-4 pb-24 pt-4 lg:px-8 lg:pt-8'
+          className={cn(
+            documentFields.className,
+            'mx-auto flex w-full max-w-(--tasks-document-reading-width) flex-col gap-4 px-4 pb-24 pt-4 lg:pt-8'
+          )}
         >
           {onClose ? (
             <button
@@ -590,265 +414,183 @@ function TaskDocumentPanel({
               Back
             </button>
           ) : null}
-          <div className='flex min-w-0 items-start gap-3'>
-            <div className='min-w-0 flex-1'>
-              <TaskTitleEditor value={title} onChange={onTitleChange} />
-            </div>
-            <div className='flex shrink-0 items-center gap-1'>
-              <Button
-                type='button'
-                size='sm'
-                onClick={() => onUpdateStatus(task.id, primaryAction.status)}
-              >
-                {primaryAction.label}
-              </Button>
-              <TaskRowActionMenu items={actionItems} />
-            </div>
-          </div>
-
-          <div
-            className={cn(
-              'flex items-center text-3xs text-secondary-token',
-              compactMetadata
-                ? 'flex-nowrap gap-1'
-                : 'flex-wrap gap-x-2 gap-y-1'
-            )}
-          >
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <TaskMetaTrigger ariaLabel='Change Task Assignee'>
-                  <TaskAssigneeInline
-                    assigneeKind={task.assigneeKind}
-                    artistName={artistName}
-                    withChevron
-                    compact={compactMetadata}
-                  />
-                </TaskMetaTrigger>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align='start'
-                sideOffset={8}
-                data-menu-surface='toolbar'
-              >
-                <DropdownMenuRadioGroup
-                  aria-label='Assignee'
-                  value={task.assigneeKind}
-                >
-                  {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
-                    <DropdownMenuRadioItem
-                      key={value}
-                      value={value}
-                      textValue={label}
-                      onSelect={() => onUpdateAssignee(task.id, value)}
-                      disabled={task.assigneeKind === value}
-                    >
-                      <span aria-hidden='true'>
-                        <TaskAssigneeLeadingVisual
-                          assigneeKind={value}
-                          artistName={artistName}
-                        />
-                      </span>
-                      {label}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <TaskMetaTrigger ariaLabel='Change Task Status'>
-                  <TaskStageInline task={task} withChevron />
-                </TaskMetaTrigger>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align='start'
-                sideOffset={8}
-                data-menu-surface='toolbar'
-              >
-                <DropdownMenuRadioGroup aria-label='Status' value={task.status}>
-                  {TASK_STATUS_OPTIONS.map(([value, label]) => (
-                    <DropdownMenuRadioItem
-                      key={value}
-                      value={value}
-                      textValue={label}
-                      onSelect={() => onUpdateStatus(task.id, value)}
-                      disabled={task.status === value}
-                    >
-                      <TaskStatusLeadingVisual status={value} />
-                      {label}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <TaskMetaTrigger ariaLabel='Change Task Priority'>
-                  <TaskPriorityInline priority={task.priority} withChevron />
-                </TaskMetaTrigger>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align='start'
-                sideOffset={8}
-                data-menu-surface='toolbar'
-              >
-                <DropdownMenuRadioGroup
-                  aria-label='Priority'
-                  value={task.priority}
-                >
-                  {TASK_PRIORITY_OPTIONS.map(([value, label]) => (
-                    <DropdownMenuRadioItem
-                      key={value}
-                      value={value}
-                      textValue={label}
-                      onSelect={() => onUpdatePriority(task.id, value)}
-                      disabled={task.priority === value}
-                    >
-                      <TaskPriorityLeadingVisual priority={value} />
-                      {label}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            {whenLabel ? <span>{whenLabel}</span> : null}
-            {hasRelease ? (
-              <button
-                type='button'
-                onClick={() => onOpenRelease(task)}
-                className='inline-flex min-w-0 items-center gap-1 text-secondary-token transition-colors hover:text-primary-token'
-              >
-                <Layers className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
-                <span className='truncate font-semibold'>
-                  {task.releaseTitle}
-                </span>
-              </button>
-            ) : null}
-            <TaskMetaMenuNumber
-              task={task}
-              onOpenRelease={onOpenRelease}
-              onUpdateStatus={status => onUpdateStatus(task.id, status)}
-              onUpdatePriority={priority => onUpdatePriority(task.id, priority)}
-              onUpdateAssignee={assigneeKind =>
-                onUpdateAssignee(task.id, assigneeKind)
-              }
-            />
-          </div>
-
-          {agentPreview ? (
-            <p
-              className='whitespace-pre-wrap text-pretty text-base leading-7 text-primary-token'
-              data-testid='task-panel-agent-preview'
-            >
-              {agentPreview}
-            </p>
-          ) : null}
-
-          <div className='relative'>
-            <LazyRichTextEditor
+          {navigation}
+          <div className='grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]'>
+            <DocumentTitle
               key={task.id}
-              ref={descriptionEditorRef}
-              content={descriptionContent}
-              onChange={onDescriptionChange}
-              ariaLabel='Task Description'
-              placeholder={
-                showDescriptionHelper
-                  ? ''
-                  : 'Write context, decisions, and next steps…'
-              }
-              onFocus={handleDescriptionFocus}
-              surface='page'
-              minHeight='3rem'
-              statusLabel={
-                saveStatus === 'saving'
-                  ? 'Saving…'
-                  : saveStatus === 'saved'
-                    ? 'Saved'
-                    : saveStatus === 'error'
-                      ? 'Not saved'
-                      : saveStatus === 'conflict'
-                        ? 'Conflict · reload task changes'
-                        : saveStatus === 'dirty'
-                          ? 'Edited'
-                          : undefined
-              }
-              statusTone={
-                saveStatus === 'saving'
-                  ? 'pending'
-                  : saveStatus === 'saved'
-                    ? 'success'
-                    : saveStatus === 'error'
-                      ? 'error'
-                      : saveStatus === 'conflict'
-                        ? 'error'
-                        : 'neutral'
-              }
-              statusAction={
-                saveStatus === 'error'
-                  ? { label: 'Retry', onClick: onRetrySave }
-                  : saveStatus === 'conflict'
-                    ? { label: 'Reload', onClick: onResolveConflict }
-                    : undefined
-              }
+              id={TASK_DOCUMENT_TITLE_ID}
+              label='Task Title'
+              value={title}
+              onChange={onTitleChange}
+              placeholder={COPY_FALLBACKS.task}
             />
-            {showDescriptionHelper && descriptionHelper ? (
-              <TaskDescriptionHelper
-                helper={descriptionHelper}
-                onBeginEditing={beginDescriptionEditing}
-              />
+            <TaskRowActionMenu items={actionItems} />
+            <Button
+              type='button'
+              size='sm'
+              className='col-span-full order-last justify-self-start rounded-full sm:order-none sm:col-auto'
+              onClick={() => onUpdateStatus(task.id, primaryAction.status)}
+            >
+              {primaryAction.label}
+            </Button>
+            <div className='col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary-token sm:gap-x-5'>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <TaskMetaTrigger ariaLabel='Change Task Assignee'>
+                    <span className='inline-flex items-center gap-1.5'>
+                      <UserAvatar name={assignee.avatarName} size='xs' />
+                      {assignee.label}
+                    </span>
+                  </TaskMetaTrigger>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align='start'
+                  sideOffset={8}
+                  data-menu-surface='toolbar'
+                >
+                  <DropdownMenuRadioGroup
+                    aria-label='Assignee'
+                    value={task.assigneeKind}
+                  >
+                    {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
+                      <DropdownMenuRadioItem
+                        key={value}
+                        value={value}
+                        textValue={label}
+                        onSelect={() => onUpdateAssignee(task.id, value)}
+                        disabled={task.assigneeKind === value}
+                      >
+                        <span aria-hidden='true'>
+                          <TaskAssigneeLeadingVisual
+                            assigneeKind={value}
+                            artistName={artistName}
+                          />
+                        </span>
+                        {label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <TaskMetaTrigger ariaLabel='Change Task Status'>
+                    <span className='inline-flex items-center gap-1.5'>
+                      <stage.icon className='size-3.5' aria-hidden />
+                      {stage.label.charAt(0) +
+                        stage.label.slice(1).toLowerCase()}
+                    </span>
+                  </TaskMetaTrigger>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align='start'
+                  sideOffset={8}
+                  data-menu-surface='toolbar'
+                >
+                  <DropdownMenuRadioGroup
+                    aria-label='Status'
+                    value={task.status}
+                  >
+                    {TASK_STATUS_OPTIONS.map(([value, label]) => (
+                      <DropdownMenuRadioItem
+                        key={value}
+                        value={value}
+                        textValue={label}
+                        onSelect={() => onUpdateStatus(task.id, value)}
+                        disabled={task.status === value}
+                      >
+                        <TaskStatusLeadingVisual status={value} />
+                        {label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              {whenLabel && (
+                <span className='inline-flex items-center gap-1.5'>
+                  <CalendarDays className='size-3.5' aria-hidden />
+                  Due {whenLabel}
+                </span>
+              )}
+              {hasRelease ? (
+                <button
+                  type='button'
+                  onClick={() => onOpenRelease(task)}
+                  className='inline-flex min-w-0 items-center gap-1.5 rounded-md text-secondary-token transition-colors hover:text-primary-token'
+                >
+                  <Layers className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
+                  <span className='truncate'>{task.releaseTitle}</span>
+                </button>
+              ) : null}
+            </div>
+
+            {agentPreview ? (
+              <p
+                className='col-span-full whitespace-pre-wrap text-pretty text-base leading-7 text-primary-token'
+                data-testid='task-panel-agent-preview'
+              >
+                {agentPreview}
+              </p>
             ) : null}
+
+            <div className='relative col-span-full'>
+              <LazyRichTextEditor
+                key={task.id}
+                ref={descriptionEditorRef}
+                content={descriptionContent}
+                onChange={onDescriptionChange}
+                ariaLabel='Task Description'
+                placeholder={
+                  showDescriptionHelper
+                    ? ''
+                    : 'Write context, decisions, and next steps…'
+                }
+                onFocus={handleDescriptionFocus}
+                surface='page'
+                minHeight='3rem'
+                statusLabel={
+                  saveStatus === 'saving'
+                    ? 'Saving…'
+                    : saveStatus === 'saved'
+                      ? 'Saved'
+                      : saveStatus === 'error'
+                        ? 'Not saved'
+                        : saveStatus === 'conflict'
+                          ? 'Conflict · reload task changes'
+                          : saveStatus === 'dirty'
+                            ? 'Edited'
+                            : undefined
+                }
+                statusTone={
+                  saveStatus === 'saving'
+                    ? 'pending'
+                    : saveStatus === 'saved'
+                      ? 'success'
+                      : saveStatus === 'error'
+                        ? 'error'
+                        : saveStatus === 'conflict'
+                          ? 'error'
+                          : 'neutral'
+                }
+                statusAction={
+                  saveStatus === 'error'
+                    ? { label: 'Retry', onClick: onRetrySave }
+                    : saveStatus === 'conflict'
+                      ? { label: 'Reload', onClick: onResolveConflict }
+                      : undefined
+                }
+              />
+              {showDescriptionHelper && descriptionHelper ? (
+                <TaskDescriptionHelper
+                  helper={descriptionHelper}
+                  onBeginEditing={beginDescriptionEditing}
+                />
+              ) : null}
+            </div>
           </div>
-          <TaskActivity task={task} />
+          <TaskActivity task={task} subtasks={subtasks} />
         </article>
       </div>
-    </div>
-  );
-}
-
-function TaskTitleEditor({
-  value,
-  onChange,
-}: Readonly<{
-  value: string;
-  onChange: (value: string) => void;
-}>) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const { measuredHeight, containerRef, hiddenDivRef } = useTextareaAutosize({
-    value,
-    minHeight: 48,
-    maxHeight: Number.POSITIVE_INFINITY,
-    textareaRef,
-  });
-
-  return (
-    <div ref={containerRef} className='relative min-w-0'>
-      <textarea
-        ref={textareaRef}
-        id={TASK_DOCUMENT_TITLE_ID}
-        value={value}
-        rows={1}
-        aria-label='Task Title'
-        onChange={event => onChange(event.target.value)}
-        placeholder={COPY_FALLBACKS.task}
-        className='w-full resize-none rounded-md border-0 bg-transparent px-0 py-0 text-[1.75rem] font-semibold leading-[1.15] tracking-normal text-primary-token outline-none placeholder:text-[color-mix(in_oklab,var(--text-tertiary)_80%,transparent)] transition-colors duration-fast focus:outline-none! focus-visible:ring-0! focus:shadow-none! focus-visible:bg-[color-mix(in_oklab,var(--linear-border-focus)_16%,transparent)]'
-        style={{
-          height: measuredHeight,
-          overflowY: 'hidden',
-          boxShadow: 'none',
-        }}
-      />
-      <div
-        ref={hiddenDivRef}
-        aria-hidden='true'
-        style={{
-          ...HIDDEN_DIV_STYLES,
-          fontSize: '1.75rem',
-          lineHeight: '1.15',
-          fontWeight: 600,
-          letterSpacing: '0',
-          padding: '0',
-        }}
-      />
     </div>
   );
 }
@@ -1060,7 +802,12 @@ function useTaskActions({
     [getTaskActionMenuItems]
   );
   const getTaskDetailMenuItems = useCallback(
-    (task: TaskView) => getTaskActionMenuItems(task, 'detail'),
+    (task: TaskView) =>
+      getTaskActionMenuItems(task, 'overflow').filter(
+        item =>
+          !('id' in item) ||
+          !['change-status', 'change-assignee'].includes(item.id ?? '')
+      ),
     [getTaskActionMenuItems]
   );
 
@@ -2092,6 +1839,18 @@ export function TasksPageClient() {
     selectedTask && !selectedReleaseId ? (
       <TaskDocumentPanel
         task={selectedTask}
+        relatedTasks={listedTasks}
+        navigation={
+          <TaskDocumentNavigation
+            taskCount={openTaskCount}
+            filterCategories={taskFilterCategories}
+            onClearFilters={clearFilters}
+            canSelectPrevious={canSelectPrevious}
+            canSelectNext={canSelectNext}
+            onSelectPrevious={selectPreviousTask}
+            onSelectNext={selectNextTask}
+          />
+        }
         title={
           editorTaskId === selectedTask.id
             ? editorTitle
@@ -2140,15 +1899,11 @@ export function TasksPageClient() {
         onClose={isTaskListInSidebar ? undefined : closeTaskDocument}
         onOpenRelease={openReleaseSidebar}
         onUpdateStatus={(taskId, status) => updateTaskField(taskId, { status })}
-        onUpdatePriority={(taskId, priority) =>
-          updateTaskField(taskId, { priority })
-        }
         onUpdateAssignee={(taskId, assigneeKind) =>
           updateTaskField(taskId, { assigneeKind })
         }
         actionItems={getTaskDetailMenuItems(selectedTask)}
         artistName={artistName}
-        compactMetadata={isBoardMode}
       />
     ) : null;
   const activeIsError = isBoardMode ? isBoardError : isError;
@@ -2189,13 +1944,7 @@ export function TasksPageClient() {
             onViewModeChange={setViewMode}
             showCancelledColumn={showCancelledColumn}
             onShowCancelledColumnChange={setShowCancelledColumn}
-            showTaskNavigation={
-              !isBoardMode && isDesktopTaskLayout && Boolean(selectedTask)
-            }
-            canSelectPrevious={canSelectPrevious}
-            canSelectNext={canSelectNext}
-            onSelectPrevious={selectPreviousTask}
-            onSelectNext={selectNextTask}
+            showTaskNavigation={Boolean(taskDocumentPanel)}
           />
         }
       >
@@ -2233,7 +1982,7 @@ export function TasksPageClient() {
                   data-testid='task-document-pane'
                   className={cn(
                     TASK_WORKSPACE_PANE_CLASSNAME,
-                    'min-w-0 lg:flex lg:border-l lg:border-[color-mix(in_oklab,var(--app-shell-border)_74%,transparent)]',
+                    'min-w-0 lg:flex',
                     isDesktopTaskLayout ? 'hidden' : 'flex'
                   )}
                 >

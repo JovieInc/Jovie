@@ -409,7 +409,7 @@ test('docs staging journey: release documents (5/8) and the release plan (7/8)',
         await expect(
           documentEditor(page).getByRole('textbox', { name: 'Document Title' }),
           'oracle: the surviving editor retains the created document title'
-        ).toHaveValue(documentTitle);
+        ).toHaveText(documentTitle);
         return 'oracle: archiving the parent release left the Library document standing and openable';
       }
     );

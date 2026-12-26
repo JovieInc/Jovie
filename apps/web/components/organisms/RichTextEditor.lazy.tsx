@@ -43,7 +43,11 @@ export function LazyRichTextEditor(props: EditorProps) {
       fallback={
         <div
           aria-busy='true'
-          className='rounded-lg border border-subtle bg-surface-1'
+          className={
+            props.surface === 'page'
+              ? undefined
+              : 'rounded-lg border border-subtle bg-surface-1'
+          }
           style={{ minHeight: props.minHeight ?? '16rem' }}
         />
       }

@@ -1,0 +1,27 @@
+.fields :is(input, textarea, select, [role="textbox"], [role="combobox"]) {
+  border-radius: 0.5rem;
+}
+
+.fields
+  :is(input, textarea, select, [role="textbox"], [role="combobox"]):focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.fields
+  :is(
+    input,
+    textarea,
+    select,
+    [role="textbox"],
+    [role="combobox"]
+  ):focus-visible:not([data-pointer-edit]) {
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--color-border-focus) 65%, transparent);
+}
+
+@media (forced-colors: active) {
+  .fields :focus-visible:not([data-pointer-edit]) {
+    outline: 2px solid Highlight;
+  }
+}
