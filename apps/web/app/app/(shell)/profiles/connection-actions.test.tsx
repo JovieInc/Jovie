@@ -20,7 +20,7 @@ const spotify: ProfileWorkspaceRow = {
 };
 
 describe('buildConnectionActions', () => {
-  it('offers contextual Ask Jovie on every entity and Edit only on the Jovie profile', () => {
+  it('offers contextual Ask Jovie on every entity and Edit on profile surfaces', () => {
     const callbacks = {
       onViewDetails: vi.fn(),
       onOpen: vi.fn(),
@@ -45,11 +45,11 @@ describe('buildConnectionActions', () => {
       const edit = actions.find(
         action => 'id' in action && action.id === 'edit-profile'
       );
-      if (row.kind === 'jovie') {
+      if (row.rowType === 'surface') {
         if (!edit || !('onClick' in edit))
           throw new Error('Missing Edit Profile');
         edit.onClick();
-        expect(callbacks.onEditProfile).toHaveBeenCalledWith(jovie);
+        expect(callbacks.onEditProfile).toHaveBeenCalledWith(row);
       } else expect(edit).toBeUndefined();
     }
   });

@@ -192,14 +192,15 @@ describe('Identity actions', () => {
     ).toBe(false);
   });
 
-  it('shows the Jovie profile first with a direct keyboard-editable action', async () => {
+  it('puts Jovie above the table and links Edit to the page editor', () => {
     renderIdentity();
-    const rows = screen.getAllByRole('row');
-    expect(within(rows[1]).getByText('Jovie Profile')).toBeInTheDocument();
-    const edit = screen.getByRole('button', { name: 'Edit Jovie Profile' });
-    edit.focus();
-    await userEvent.setup().keyboard('{Enter}');
-    expect(navigation.push).toHaveBeenCalledWith('/app/settings/profile');
+    expect(
+      within(screen.getByRole('table')).queryByText('Jovie Profile')
+    ).toBeNull();
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      '/app/profile'
+    );
   });
 
   it('edits the active Jovie profile inline and saves its multiline bio through profile settings', async () => {
@@ -207,7 +208,7 @@ describe('Identity actions', () => {
     const save = mockProfileWrites();
     renderIdentity(data, editableArtist);
     await user.click(
-      screen.getByRole('button', { name: 'Edit Jovie Profile' })
+      screen.getByRole('button', { name: 'Edit Jovie profile' })
     );
     const rail = renderRail();
     expect(within(rail.container).queryByRole('textbox')).toBeNull();
@@ -247,7 +248,7 @@ describe('Identity actions', () => {
     const save = mockProfileWrites();
     renderIdentity(data, editableArtist);
     await user.click(
-      screen.getByRole('button', { name: 'Edit Jovie Profile' })
+      screen.getByRole('button', { name: 'Edit Jovie profile' })
     );
     renderRail();
 
@@ -286,7 +287,7 @@ describe('Identity actions', () => {
       Response.json({ error: message }, { status: 400 })
     );
     renderIdentity(data, editableArtist);
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Jovie Profile' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Jovie profile' }));
     renderRail();
     fireEvent.click(
       screen.getByRole('button', { name: /^Edit Display Name:/ })
@@ -345,7 +346,7 @@ describe('Identity actions', () => {
     expect(
       within(rail.container).queryByRole('button', { name: 'Change Photo' })
     ).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Fix With Jovie' }));
+    await user.click(screen.getByRole('button', { name: 'Fix with Jovie' }));
     expect(navigation.push).toHaveBeenCalledWith('/app/chat');
     expect(founderDoor.toggle).toHaveBeenCalledOnce();
     expect(consumePendingChatDraft(data.profileId)).toMatch(

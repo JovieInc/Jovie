@@ -77,15 +77,11 @@ export function buildConnectionActions(
     });
   }
 
-  if (
-    row.rowType === 'surface' &&
-    row.kind === 'jovie' &&
-    callbacks.onEditProfile
-  ) {
+  if (row.rowType === 'surface' && callbacks.onEditProfile) {
     const { onEditProfile } = callbacks;
     items.unshift({
       id: 'edit-profile',
-      label: 'Edit Profile',
+      label: 'Edit',
       icon: <Pencil className='h-3.5 w-3.5' aria-hidden />,
       onClick: () => onEditProfile(row),
     });

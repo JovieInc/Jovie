@@ -41,31 +41,29 @@
   }
 }
 
-/* Preserve avatar geometry; hover and keyboard focus change opacity only. */
-.profilePhoto {
-  opacity: 0.65;
-  transition: opacity var(--system-b-duration-fast);
+.editorial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1rem;
+  padding: 1.5rem 0.75rem 1rem;
+  background: linear-gradient(to bottom, var(--color-surface-1), transparent);
 }
-:global(.group\/connection-row):is(
-    :hover,
-    :focus-within,
-    [aria-selected="true"]
-  )
-  .profilePhoto {
-  opacity: 1;
+.editorial h1 {
+  font-size: 2.125rem;
 }
-/* Initials sit on surface-2 in text-secondary. 0.35 composites that pair
-   below WCAG AA (measured ~1.89:1). Real photos stay dimmed at 0.65. */
-.profilePhoto[data-photo-kind="missing"],
-.profilePhoto[data-photo-kind="generic"] {
-  opacity: 1;
+.bio {
+  font-size: 1.0625rem;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-@media (prefers-reduced-motion: reduce) {
-  .profilePhoto {
-    transition: none;
+@media (max-width: 767px) {
+  .editorial {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-
 /* Creator Identity must fit the remaining route beside the inspector, not
    assume that a desktop viewport means a wide table. Company tables unchanged. */
 .identityContainer {
@@ -79,86 +77,45 @@
 
 /* The sort button adds its own inset inside the padded header cell. */
 .identityContainer th.identityNameColumn button {
-  margin-inline-start: -1px;
+  margin-inline-start: -1px !important;
   padding-inline-start: 0;
 }
 
 /* Match the badge's 14px icon and 6px gap, including the sort button border. */
-.identityContainer th.statusColumn button {
+.identityContainer th.identityStatusColumn button {
   padding-inline-start: calc(1.25rem - 1px);
 }
 
-@container (max-width: 639px) {
-  .identityContainer .table {
-    /* Match the 48px phone row and its two-line cell budget. */
-    --table-row-height: var(--phone-list-row-height) !important;
-    --table-cell-content-height: 2.5rem !important;
-    table-layout: auto;
-  }
-  .identityContainer .table :global(.system-b-table-row-height) {
-    /* The loading row also carries an inline desktop height. */
-    height: var(--table-row-height) !important;
-  }
+@container (max-width: 740px) {
   .identityContainer .identityNameColumn {
     width: auto !important;
   }
-  .identityContainer .identityActionsColumn {
-    width: 112px !important;
+  .identityContainer .table :is(th, td):first-child {
+    padding-inline-start: 0.75rem;
   }
-  .identityContainer .statusColumn,
   .identityContainer .identityDetailColumn {
     display: none;
   }
-  .identityContainer .mobileStatus {
-    display: flex;
-    align-items: center;
+  .identityContainer .identityPhotoColumn {
+    width: 60px !important;
   }
-  .identityContainer .identityLabel {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) fit-content(60%);
-    grid-template-rows: 1rem 1rem;
-    width: 100%;
+  .identityContainer .identityStatusColumn {
+    width: 108px !important;
   }
-  .identityContainer .identityLabel > :first-child {
-    width: auto;
-    font-size: var(--text-app);
-    line-height: 1rem;
+  .identityContainer .identityActionsColumn {
+    width: 40px !important;
   }
-
-  .identityContainer :global(.system-b-table-header-cell) {
-    padding-inline: 0.75rem;
-  }
-  .identityContainer .identityLabel > [data-testid="presence-page-identity"] {
-    line-height: 1rem;
-  }
-  .identityContainer .mobileStatus {
-    grid-column: 1 / -1;
-    line-height: 1rem;
-    white-space: nowrap;
-  }
-  .identityContainer .mobileStatus > span {
-    min-height: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    line-height: 1rem;
-    white-space: nowrap;
+  .identityContainer .table :is(th, td) {
+    padding-inline: 0.375rem;
   }
 }
-
-@container (max-width: 360px) {
-  .identityContainer .profilePhoto {
-    display: none;
-  }
-}
-
-/* Keep the trigger in the tab order and reserve its slot beside Edit. */
 @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
   :global(.group\/connection-row):not(
       :hover,
       :focus-within,
       [aria-selected="true"]
     )
-    .rowMenu:not([aria-expanded="true"], [data-state="open"]) {
+    .rowActions:not([aria-expanded="true"], [data-state="open"]) {
     opacity: 0;
     pointer-events: none;
   }

@@ -14,12 +14,12 @@ describe('ProfilesRouteSkeleton', () => {
     expect(region).toHaveAttribute('aria-busy', 'true');
     expect(region).toHaveAttribute('aria-live', 'polite');
     expect(region.firstElementChild).toHaveClass('w-full', 'max-w-none');
-    expect(within(region).getByText('Profiles')).toBeInTheDocument();
+    expect(within(region).getByText('Connected profiles')).toBeInTheDocument();
 
     const headers = within(region).getAllByRole('columnheader');
-    expect(headers[0].style.width).toBe('');
-    expect(headers[2].style.width).toBe('168px');
-    expect(headers.at(-1)?.style.width).toBe('112px');
+    expect(headers[2].style.width).toBe('');
+    expect(headers[3].style.width).toBe('168px');
+    expect(headers.at(-1)?.style.width).toBe('56px');
     expect(headers.map(cell => cell.textContent)).toEqual(
       PROFILES_TABLE_SKELETON_COLUMNS.map(column => column.header)
     );

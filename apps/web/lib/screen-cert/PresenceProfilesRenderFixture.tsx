@@ -26,6 +26,17 @@ const BASE_ROW = data.rows.find(
   (row): row is SurfaceRow => row.rowType === 'surface'
 );
 
+const portrait = '/img/demo-artists/ivo-lindqvist/night-ferry.webp';
+const checked = '2026-12-23T09:00:00Z';
+const identityPhoto: SurfaceRow['identityPhoto'] = {
+  url: portrait,
+  kind: 'profile',
+  source: 'public_metadata',
+  verified: true,
+  observedAt: checked,
+  freshness: 'current',
+};
+
 function row(platform: string, overrides: Partial<SurfaceRow> = {}) {
   if (!BASE_ROW) throw new Error('Presence fixture needs a surface row');
   return {
@@ -38,12 +49,13 @@ function row(platform: string, overrides: Partial<SurfaceRow> = {}) {
     url: `https://example.invalid/${platform}/12345`,
     monitoringState: 'active',
     identityPhoto: undefined,
+    lastObservedAt: checked,
     ...overrides,
   } satisfies SurfaceRow;
 }
 
 /**
- * The twelve rows from the design partner's Presence screenshot (JOV-7140):
+ * Synthetic services including the regression cases from JOV-7140:
  * plan-locked rows, a nameless Genius row, a route-word NetEase handle and
  * platforms without an official glyph. Presentation only: no request.
  */
@@ -52,29 +64,37 @@ export const PRESENCE_CONNECTIONS_FIXTURE_DATA: ProfilesWorkspaceData = {
   artist: {
     name: 'Vale Orchard',
     username: 'vale-orchard-example',
-    avatarUrl: null,
+    avatarUrl: portrait,
     isPublic: true,
   },
+  bestJovieRank: 2,
+  lastObservedAt: checked,
   rows: [
-    row('beatport'),
+    row('jovie', { kind: 'jovie' }),
+    row('spotify', { identityPhoto, observedDisplayName: 'Vale Orchard' }),
     row('genius', {
       kind: 'authority',
       label: 'Genius',
       monitoringState: 'locked',
     }),
-    row('amazon'),
-    row('audius', { handle: 'vale-orchard-example' }),
-    row('boomplay', { monitoringState: 'locked' }),
-    row('gaana'),
-    row('joox', { monitoringState: 'locked' }),
-    row('flo', { monitoringState: 'locked' }),
+    row('apple_music', { identityPhoto, observedDisplayName: 'Vale Orchard' }),
+    row('youtube', {
+      kind: 'social',
+      handle: 'valeorchard',
+      identityPhoto,
+      observedDisplayName: 'Vale Orchard',
+    }),
+    row('instagram', { kind: 'social', handle: 'valeorchard', identityPhoto }),
+    row('tiktok', { kind: 'social', handle: 'orchard.sounds' }),
+    row('soundcloud', { handle: 'valeorchard', identityPhoto }),
+    row('tidal'),
     row('netease', {
       handle: '@artist',
       url: 'https://music.163.invalid/#/artist?id=12345',
     }),
     row('amazon_music', { monitoringState: 'locked' }),
-    row('yandex'),
-    row('qobuz', { monitoringState: 'locked' }),
+    row('deezer'),
+    row('website', { kind: 'website' }),
   ],
 };
 
@@ -108,7 +128,7 @@ export function PresenceProfilesRenderFixture() {
   return (
     <div
       data-testid='presence-connections-render-fixture'
-      className='min-h-screen bg-base p-4 text-primary-token'
+      className='min-h-screen bg-base text-primary-token'
     >
       <QueryClientProvider client={queryClient}>
         <HeaderActionsProvider>
@@ -116,6 +136,22 @@ export function PresenceProfilesRenderFixture() {
             <TooltipProvider>
               <div className='relative flex h-dvh min-w-0 overflow-hidden'>
                 <ProfilesWorkspace
+                  editableArtist={{
+                    id: PRESENCE_CONNECTIONS_FIXTURE_DATA.profileId,
+                    owner_user_id: 'fixture-actor',
+                    name: 'Vale Orchard',
+                    handle: 'vale-orchard-example',
+                    spotify_id: '',
+                    tagline: 'Songs for the last train home.',
+                    location: 'Portland, OR',
+                    hometown: 'Eugene, OR',
+                    genres: ['Indie pop', 'Folk'],
+                    is_verified: true,
+                    published: true,
+                    is_featured: false,
+                    marketing_opt_out: false,
+                    created_at: checked,
+                  }}
                   scope={FIXTURE_SCOPE}
                   data={PRESENCE_CONNECTIONS_FIXTURE_DATA}
                 />

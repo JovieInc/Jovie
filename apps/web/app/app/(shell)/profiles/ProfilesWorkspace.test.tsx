@@ -1,3 +1,4 @@
+import { PresenceLockAffordance } from './PresenceLockAffordance';
 import {
   data,
   dataWithConnector,
@@ -247,7 +248,9 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     const rail = renderRegisteredRail();
     await user.click(screen.getByRole('button', { name: 'Retry Source' }));
     expect(
-      await within(screen.getByRole('table')).findByText('Observed Artist Name')
+      await within(screen.getByRole('table')).findByRole('img', {
+        name: /Observed Artist Name/,
+      })
     ).toBeInTheDocument();
     expect(attempts).toBe(2);
     expect(screen.getByRole('table')).toHaveAttribute(
@@ -280,15 +283,17 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       )
     );
     renderWorkspace(data);
-    const review = screen.getByRole('button', { name: 'Review Suggestions' });
+    const review = await screen.findByRole('button', {
+      name: 'Review suggestions',
+    });
     await user.click(review);
     expect(await screen.findByText("Couldn't Load Suggestions")).toBeVisible();
     expect(
       screen.queryByText('Saved suggestions are still available. Try again.')
     ).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole('button', { name: 'Close Suggestions' }));
-    expect(review).toHaveAccessibleName('Review Suggestions');
+    await user.click(screen.getByRole('button', { name: 'Close suggestions' }));
+    expect(review).toHaveAccessibleName('Review suggestions');
     await user.click(review);
     await user.click(screen.getByRole('button', { name: 'Try Again' }));
     expect(
@@ -304,7 +309,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
 
   it('opens the exact counted review set and keeps unmeasured inventory separate during an outage', async () => {
     const user = userEvent.setup();
-    const base = data.rows[0];
+    const base = data.rows[1];
     if (base?.rowType !== 'surface') throw new Error('Missing surface fixture');
     renderWorkspace({
       ...data,
@@ -342,8 +347,8 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     });
     const table = screen.getByRole('table');
     expect(within(table).getAllByRole('row')).toHaveLength(4);
-    expect(within(table).getByText('Known Page')).toBeInTheDocument();
-    await user.click(screen.getByText('Ambiguous A'));
+    expect(within(table).getByText('Spotify')).toBeInTheDocument();
+    await user.click(screen.getAllByText('Instagram')[0]);
     const rail = renderRegisteredRail();
     expect(
       screen.getByRole('link', { name: 'Inspect Source' })
@@ -360,6 +365,18 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
         '2 live sources · public identity link, linked social profile · 83% match'
       )
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Yes' })).toHaveAttribute(
+      'data-variant',
+      'primary'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Fix with Jovie' })
+    ).toHaveAttribute('data-variant', 'secondary');
+    expect(
+      screen
+        .getByTestId('profiles-rail-content')
+        .querySelectorAll('[data-variant="primary"]')
+    ).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Yes' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'No' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Unsure' })).toBeEnabled();
@@ -367,7 +384,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(
       4
     );
-    expect(screen.getByText('Known Page')).toBeInTheDocument();
+    expect(screen.getByText('Spotify')).toBeInTheDocument();
     expect(screen.queryByText('Up to Date')).not.toBeInTheDocument();
   });
 
@@ -405,12 +422,13 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       rows: [...data.rows, ...pendingRows],
     });
     const review = screen.getByRole('button', {
-      name: 'Review Identities (6)',
+      name: 'Review identities (6)',
     });
     expect(review).toBeVisible();
     expect(
-      await screen.findByRole('button', { name: 'Review Suggestions' })
-    ).toBeVisible();
+      screen.queryByRole('button', { name: /Review suggestions/ })
+    ).toBeNull();
+    expect(screen.queryByTestId('suggested-connections-review')).toBeNull();
     // Keyboard activation opens the existing inspector, never an approval.
     review.focus();
     await user.keyboard('{Enter}');
@@ -429,7 +447,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     }
     rail.unmount();
     // A repeated review activation preserves an already selected pending row.
-    await user.click(screen.getByRole('row', { name: /Pending Identity 3/ }));
+    await user.click(screen.getByRole('row', { name: /Pending 3/ }));
     await user.click(review);
     const repeatedPanel = vi
       .mocked(useRegisterRightPanel)
@@ -439,7 +457,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
         .row.id
     ).toBe(pendingRows[2].id);
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(
-      10
+      9
     );
     expect(
       vi
@@ -465,17 +483,17 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       ],
     });
     expect(
-      screen.queryByRole('button', { name: /Review Identities/ })
+      screen.queryByRole('button', { name: /Review identities/ })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Review Suggestions' })
-    ).toBeVisible();
+      screen.queryByRole('button', { name: /Review suggestions/ })
+    ).toBeNull();
   });
 
   it('persists an identity rejection and refreshes the canonical workspace', async () => {
     const user = userEvent.setup();
     const surfaceId = '22222222-2222-4222-8222-222222222222';
-    const base = data.rows[0];
+    const base = data.rows[1];
     if (base?.rowType !== 'surface') throw new Error('Missing surface fixture');
     const fetchMock = vi.mocked(globalThis.fetch);
     fetchMock.mockImplementation(async (input, init) => {
@@ -502,9 +520,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       ],
     });
 
-    fireEvent.click(
-      screen.getByRole('row', { name: /Possible 7Digital Page/ })
-    );
+    fireEvent.click(screen.getByRole('row', { name: /7digital/i }));
     await waitFor(() =>
       expect(vi.mocked(useRegisterRightPanel)).not.toHaveBeenLastCalledWith(
         null
@@ -580,7 +596,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     ).not.toBeInTheDocument();
     expect(
       within(spotifyRow as HTMLElement).getByRole('cell', {
-        name: /Spotify/,
+        name: 'Spotify',
       })
     ).toHaveTextContent('Spotify');
     const status = within(spotifyRow as HTMLElement)
@@ -605,8 +621,8 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     const rows = dataWithConnector.rows.toReversed();
     renderWorkspace({ ...dataWithConnector, rows });
     expect(screen.getByText('Spotify')).toBeInTheDocument();
-    const firstProfile = screen.getAllByRole('row')[1];
-    expect(firstProfile).toHaveTextContent(/Jovie Profile\s*You/);
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+    expect(screen.queryByText('Jovie Profile')).toBeNull();
     expect(screen.queryByText('Gmail')).not.toBeInTheDocument();
     expect(screen.queryByTestId('presence-outcomes')).not.toBeInTheDocument();
     for (const name of [
@@ -620,19 +636,20 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
     expect(
-      screen.getByRole('button', { name: 'Add Profile Or Site' })
+      screen.getByRole('button', { name: 'Add profile' })
     ).toBeInTheDocument();
   });
 
   // JOV-8964: the Add Profile action moved from the floating shell-header
-  // registration slot into the page toolbar, next to Review Suggestions.
+  // registration slot into the page toolbar, next to Review suggestions.
   it('renders Add Profile in the page toolbar and leaves the header registration empty', () => {
     renderWorkspace(dataWithConnector);
     const toolbar = screen.getByTestId('connections-workspace-toolbar');
     expect(
-      within(toolbar).getByRole('button', { name: 'Add Profile Or Site' })
+      within(toolbar).getByRole('button', { name: 'Add profile' })
     ).toBeInTheDocument();
-    expect(toolbar.textContent).toMatch(/^(?!.*\bProfiles\b).*\d+ profiles?/);
+    expect(toolbar).toHaveTextContent(/Connected profiles\s*2/);
+
     expect(
       screen.getByTestId('registered-header-actions')
     ).toBeEmptyDOMElement();
@@ -662,7 +679,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       ],
     });
 
-    await userEvent.setup().click(screen.getByText('Fan Wiki'));
+    await userEvent.setup().click(screen.getByText('Wikipedia'));
     renderRegisteredRail();
     const signalList = screen.getByTestId('presence-signal-list');
     // Suggested qualification: recommendation primitive at its own weight.
@@ -671,7 +688,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     ).not.toBeInTheDocument();
     expect(
       within(signalList).getByTestId('presence-signal-finding')
-    ).toHaveTextContent('Needs Qualification');
+    ).toHaveTextContent('Not confirmed yet');
   });
 
   it('groups presence signals into separated blocker, finding, and state primitives', async () => {
@@ -727,7 +744,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       )
     );
     await user.click(
-      screen.getByRole('button', { name: /Review Suggestions/ })
+      await screen.findByRole('button', { name: /Review suggestions/ })
     );
 
     expect(
@@ -754,18 +771,18 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     ).toContain('justify-between');
     expect(screen.getByText('TikTok')).toBeInTheDocument();
     expect(screen.getByText('YouTube')).toBeInTheDocument();
-    expect(screen.getByText('Fan Wiki')).toBeInTheDocument();
+    expect(screen.getByText('Wikipedia')).toBeInTheDocument();
 
     // JOV-8964: Add Profile lives in the page toolbar (next to Review
     // Suggestions), not the floating shell-header registration slot.
     await user.click(
       within(screen.getByTestId('connections-workspace-toolbar')).getByRole(
         'button',
-        { name: 'Add Profile Or Site' }
+        { name: 'Add profile' }
       )
     );
     renderRegisteredRail();
-    expect(await screen.findByText('Review Suggestions')).toBeInTheDocument();
+    expect(await screen.findByText('Review suggestions')).toBeInTheDocument();
     expect(
       screen.getByText('2 suggested profiles to review.')
     ).toBeInTheDocument();
@@ -780,7 +797,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
 
     await userEvent
       .setup()
-      .click(screen.getByRole('button', { name: /Review Suggestions/ }));
+      .click(await screen.findByRole('button', { name: /Review suggestions/ }));
 
     expect(
       await screen.findByText('Add canonical Alpha Artist profile')
@@ -806,7 +823,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     renderWorkspace(data);
 
     await user.click(
-      screen.getByRole('button', { name: /Review Suggestions/ })
+      await screen.findByRole('button', { name: /Review suggestions/ })
     );
     expect(await screen.findByText('TikTok')).toBeInTheDocument();
 
@@ -831,7 +848,9 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       ).not.toBeInTheDocument()
     );
     await waitFor(() =>
-      expect(screen.getByTestId('suggested-connections-review')).toHaveFocus()
+      expect(
+        screen.getByRole('heading', { name: /Connected profiles/ })
+      ).toHaveFocus()
     );
     expect(navigationMock.refresh).toHaveBeenCalledTimes(1);
 
@@ -860,7 +879,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     renderWorkspace(data);
 
     await user.click(
-      screen.getByRole('button', { name: /Review Suggestions/ })
+      await screen.findByRole('button', { name: /Review suggestions/ })
     );
     expect(await screen.findByText('Alpha Artist')).toBeInTheDocument();
 
@@ -896,7 +915,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     renderWorkspace(data);
 
     await user.click(
-      screen.getByRole('button', { name: /Review Suggestions/ })
+      await screen.findByRole('button', { name: /Review suggestions/ })
     );
     expect(await screen.findByText('TikTok')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add' }));
@@ -920,7 +939,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
 
     expect(await screen.findByText('TikTok')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Close Suggestions' })
+      screen.getByRole('button', { name: 'Close suggestions' })
     ).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('suggested-connections-review')).toHaveFocus();
     expect(navigationMock.replace).toHaveBeenCalledWith('/app/presence');
@@ -933,7 +952,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     renderWorkspace(dataWithConnector);
     expect(screen.queryByText('Gmail')).not.toBeInTheDocument();
     expect(screen.getByText('Spotify')).toBeInTheDocument();
-    expect(screen.getByText('Jovie Profile')).toBeInTheDocument();
+    expect(screen.queryByText('Jovie Profile')).toBeNull();
   });
 
   it('keeps a connected identity Connected during a search outage, with diagnostics visible without a disclosure (JOV-9021)', () => {
@@ -1034,9 +1053,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
         )
       ).toHaveLength(1);
     }
-    expect(screen.getAllByText('Needs Qualification').length).toBeGreaterThan(
-      0
-    );
+    expect(screen.getAllByText('Not confirmed yet').length).toBeGreaterThan(0);
     // JOV-7140: a plan quota never relabels a connection.
     expect(screen.queryByText('Limit Reached')).not.toBeInTheDocument();
   });
@@ -1200,7 +1217,11 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
 
   it('preserves selected profile details when opening suggestions', async () => {
     const user = userEvent.setup();
+    mockPersistedSuggestions([
+      socialSuggestion('social-video', 'youtube', '@orchard', 0.92),
+    ]);
     renderWorkspace(data);
+    await screen.findByRole('button', { name: /Review suggestions/ });
 
     await user.click(
       screen.getByRole('button', { name: 'Actions for Spotify' })
@@ -1211,7 +1232,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     ).not.toBeNull();
 
     await user.click(
-      screen.getByRole('button', { name: /Review Suggestions/ })
+      await screen.findByRole('button', { name: /Review suggestions/ })
     );
     expect(
       vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0]
@@ -1222,9 +1243,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     renderWorkspace(data);
 
-    await user.click(
-      screen.getByRole('button', { name: 'Add Profile Or Site' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Add profile' }));
     renderRegisteredRail();
     expect(
       await screen.findByRole('complementary', { name: 'Add Profile Or Site' })
@@ -1247,9 +1266,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     renderWorkspace(data);
 
-    await user.click(
-      screen.getByRole('button', { name: 'Add Profile Or Site' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Add profile' }));
     renderRegisteredRail();
 
     await user.click(
@@ -1274,7 +1291,9 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     ).toBeEnabled();
 
     expect(screen.getByText('Preview only · not saved')).toBeInTheDocument();
-    expect(screen.getByText('3 profiles', { exact: true })).toBeVisible();
+    expect(
+      screen.getByTestId('connections-workspace-toolbar')
+    ).toHaveTextContent(/Connected profiles\s*2/);
 
     const previewRow = screen
       .getByText('Preview only · not saved')
@@ -1299,14 +1318,8 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     renderWorkspace(data);
 
     expect(
-      screen.getByRole('columnheader', { name: 'Search Rank' })
-    ).toHaveClass('max-lg:hidden');
-    expect(screen.getByRole('columnheader', { name: 'Change' })).toHaveClass(
-      'max-xl:hidden'
-    );
-    expect(
-      screen.getByRole('columnheader', { name: 'Monitoring' })
-    ).toHaveClass('hidden', '2xl:table-cell');
+      screen.getAllByRole('columnheader').map(cell => cell.textContent)
+    ).toEqual(['Photo', 'Service', 'Handle', 'Status', 'Checked', 'Actions']);
     expect(screen.getByTestId('connections-workspace-toolbar')).toHaveClass(
       'min-h-10',
       'px-3',
@@ -1316,7 +1329,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       screen.getByRole('columnheader', { name: 'Status' })
     ).toHaveTextContent('Status');
     expect(
-      screen.getByRole('columnheader', { name: 'Profile' })
+      screen.getByRole('columnheader', { name: 'Service' })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('columnheader', { name: 'Artist' })
@@ -1369,6 +1382,13 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
 
     // Monitoring lock affordance follows the same 44px-mobile / 32px-desktop
     // contract.
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <TooltipProvider>
+          <PresenceLockAffordance />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
     const lockButton = screen.getAllByTestId('presence-lock')[0];
     expect(lockButton).toHaveClass('h-11', 'w-11', 'sm:h-8', 'sm:w-8');
 
@@ -1418,6 +1438,13 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(photo).toHaveAttribute('data-photo-verified', 'false');
     expect(photo.querySelector('img')).toBeNull();
 
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <TooltipProvider>
+          <PresenceLockAffordance />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
     const lock = screen.getAllByTestId('presence-lock')[0];
     lock?.focus();
     const explanation = await screen.findByTestId('presence-lock-explanation');
@@ -1434,6 +1461,13 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     renderWorkspace(data);
 
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <TooltipProvider>
+          <PresenceLockAffordance />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
     const lock = screen.getAllByTestId('presence-lock')[0];
     expect(lock).toBeDefined();
     await user.click(lock as HTMLElement);
@@ -1456,6 +1490,13 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
   it('clears an aborted pointer press before the next focus', async () => {
     renderWorkspace(data);
 
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <TooltipProvider>
+          <PresenceLockAffordance />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
     const lock = screen.getAllByTestId('presence-lock')[0] as HTMLElement;
     fireEvent.pointerDown(lock, { pointerId: 1, pointerType: 'mouse' });
     fireEvent.focus(lock);

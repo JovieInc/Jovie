@@ -135,7 +135,7 @@ export function getConnectionStatus(
   }
   if (row.qualificationStatus === 'suggested') {
     return {
-      label: 'Needs Qualification',
+      label: 'Not confirmed yet',
       tone: 'warning',
       needsAttention: true,
       sortPriority: 0,

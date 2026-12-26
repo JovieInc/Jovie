@@ -24,6 +24,7 @@ export interface ProfileWorkspaceSurfaceRow {
   readonly kind: ProfileSurfaceKind;
   readonly platform: string;
   readonly label: string;
+  readonly observedDisplayName?: string | null;
   readonly handle: string | null;
   readonly url: string;
   readonly trackedUrl: string | null;

@@ -380,6 +380,7 @@ export async function loadProfilesWorkspaceData(input: {
       rowType: 'surface',
       kind: surface.kind as ProfileSurfaceKind,
       platform: surface.platform,
+      observedDisplayName: dspMatch?.externalArtistName ?? null,
       label:
         dspMatch?.externalArtistName ||
         surface.displayName ||

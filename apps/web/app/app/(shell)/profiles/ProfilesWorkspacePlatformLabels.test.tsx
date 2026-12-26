@@ -123,36 +123,10 @@ describe('ProfilesWorkspace platform labels and handles', () => {
     // The generic DSP path names a resource kind, not a handle.
     expect(screen.queryByText('@artist')).not.toBeInTheDocument();
 
-    // JOV-7140: the ROW TITLE names the identity and the canonical platform
-    // name lives in the subtitle; scope to the title cell inside each row.
-    const subtitles = screen.getAllByTestId('presence-page-identity');
-    const spotifySubtitle = subtitles.find(node =>
-      node.textContent?.includes('Spotify')
-    );
-    if (!spotifySubtitle) throw new Error('Missing Spotify subtitle');
-    const spotifyRow = spotifySubtitle.closest('tr');
-    if (!spotifyRow) throw new Error('Missing Spotify table row');
-    expect(
-      within(spotifyRow as HTMLElement).getByText(data.artist.name, {
-        selector: 'div.truncate.text-sm',
-      })
-    ).toBeInTheDocument();
-    // Subtitle outcome: the platform, and no invented handle.
-    expect(spotifySubtitle).toHaveTextContent(/^Spotify$/);
-
-    const lineSubtitle = subtitles.find(node =>
-      node.textContent?.includes('LINE')
-    );
-    if (!lineSubtitle) throw new Error('Missing LINE subtitle');
-    const lineRow = lineSubtitle.closest('tr');
-    if (!lineRow) throw new Error('Missing LINE table row');
-    expect(
-      within(lineRow as HTMLElement).getByText(data.artist.name, {
-        selector: 'div.truncate.text-sm',
-      })
-    ).toBeInTheDocument();
-    // Username-rooted platforms still infer the handle in the subtitle.
-    expect(lineSubtitle).toHaveTextContent('LINE · @timwhite');
+    const table = within(screen.getByRole('table'));
+    expect(table.getByText('LINE')).toBeInTheDocument();
+    expect(table.getByText('Spotify')).toBeInTheDocument();
+    expect(table.queryByText('@timwhite')).toBeNull();
   });
 
   // Dogfood 2026-11-29 (JOV-7140): Tim's Presence list showed a generic link
@@ -204,12 +178,8 @@ describe('ProfilesWorkspace platform labels and handles', () => {
     // No route word rendered as a handle; real handles stay.
     expect(screen.queryByText('@artist')).not.toBeInTheDocument();
     expect(screen.queryByText('artist')).not.toBeInTheDocument();
-    // Every row is titled with the identity, Genius included.
-    expect(
-      screen.getAllByText(data.artist.name, {
-        selector: 'div.truncate.text-sm',
-      })
-    ).toHaveLength(10);
+    expect(screen.getByText('Genius')).toBeInTheDocument();
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(10);
     // No generic link glyph anywhere in the list.
     expect(container.innerHTML).not.toContain('M13.828 10.172');
     expect(
@@ -217,24 +187,8 @@ describe('ProfilesWorkspace platform labels and handles', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('hides the rank columns while every row is a dash, and shows them once a rank exists', () => {
-    const unranked = data.rows.map(row =>
-      row.rowType === 'surface'
-        ? { ...row, rank: null, previousRank: null }
-        : row
-    );
-    const { unmount } = renderWorkspace({ ...data, rows: unranked });
-    expect(
-      screen.getByRole('columnheader', { name: 'Search Rank' })
-    ).toHaveClass('hidden');
-    expect(screen.getByRole('columnheader', { name: 'Change' })).toHaveClass(
-      'hidden'
-    );
-    unmount();
-
+  it('keeps rank out of the table and header even when measured', () => {
     renderWorkspace(data);
-    expect(
-      screen.getByRole('columnheader', { name: 'Search Rank' })
-    ).not.toHaveClass('hidden');
+    expect(screen.queryByText(/Search rank|Jovie page is #/i)).toBeNull();
   });
 });

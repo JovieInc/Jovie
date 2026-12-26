@@ -208,15 +208,17 @@ export function AddConnectionRail({
             description='Add an artist profile, website, or public page for monitoring.'
             onClick={() => setView('profile')}
           />
-          <ChoiceRow
-            icon={<ReviewIcon />}
-            title='Review Suggestions'
-            description={describeSuggestionCount(
-              suggestedCount,
-              suggestionsLoading
-            )}
-            onClick={onReviewSuggestions}
-          />
+          {suggestedCount ? (
+            <ChoiceRow
+              icon={<ReviewIcon />}
+              title='Review suggestions'
+              description={describeSuggestionCount(
+                suggestedCount,
+                suggestionsLoading
+              )}
+              onClick={onReviewSuggestions}
+            />
+          ) : null}
         </DrawerSection>
       ) : null}
 

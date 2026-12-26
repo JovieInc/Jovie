@@ -45,76 +45,34 @@ test('Profile leaves room for service names and aligns its heading on phones', a
   await page.goto('/renders/surfaces/presence-connections');
   const workspace = page.getByTestId('presence-connections-render-fixture');
   const table = workspace.getByRole('table');
-  const platform = table.getByText('Beatport', { exact: true }).first();
-  const heading = table.getByText('Profile', { exact: true });
-  await expect(heading).toBeVisible();
-  await expect(platform).toBeVisible();
-  const identity = table
-    .locator('[data-table-cell-content="stable"]')
-    .filter({ has: page.getByText('Beatport', { exact: true }) })
-    .first();
-  await expect(identity).toHaveCSS('display', 'flex');
-  await page.evaluate(() => document.fonts.ready);
-  const plus = workspace
-    .getByRole('button', { name: 'Add Profile Or Site' })
-    .locator('svg');
-  const dots = table
-    .getByRole('button', { name: /^Actions for/ })
-    .first()
-    .locator('svg');
-  await expect(workspace.getByText('Add Profile', { exact: true })).toHaveCSS(
-    'position',
-    'absolute'
-  );
-  await expect(plus).toBeInViewport({ ratio: 1 });
-  const plusBox = await plus.boundingBox();
-  const dotsBox = await dots.boundingBox();
-  if (!plusBox || !dotsBox) throw new Error('Missing profile controls');
-  expect(plusBox.width).toBeGreaterThanOrEqual(14);
-  expect(
-    Math.abs(plusBox.x + plusBox.width / 2 - dotsBox.x - dotsBox.width / 2)
-  ).toBeLessThanOrEqual(1);
-  await expect(plus).toBeVisible();
   await expect(
-    plus.evaluate(node => {
-      const { left, top, width, height } = node.getBoundingClientRect();
-      return (
-        document
-          .elementFromPoint(left + width / 2, top + height / 2)
-          ?.closest('button') === node.closest('button')
-      );
-    })
-  ).resolves.toBe(true);
-  for (const name of ['Beatport', 'NetEase Music', 'Amazon Music']) {
-    const service = table.getByText(name, { exact: true }).first();
-    await expect(service).toBeVisible();
+    workspace.getByRole('button', { name: 'Add profile' })
+  ).toBeVisible();
+  await expect(
+    workspace.getByRole('button', { name: /Review suggestions/ })
+  ).toHaveCount(0);
+  for (const name of [
+    'Photo',
+    'Service',
+    'Status',
+    'Spotify',
+    'NetEase Music',
+    'Amazon Music',
+  ]) {
+    const label = table.getByText(name, { exact: true }).first();
+    await expect(label).toBeVisible();
     expect(
-      await service.evaluate(node => {
-        const label = node.closest('[data-testid="presence-page-identity"]');
-        if (!label) throw new Error('Missing service label');
-        return (
-          node.getBoundingClientRect().right <=
-          label.getBoundingClientRect().right
-        );
-      }),
-      name
+      await label.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
     ).toBe(true);
   }
-  await expect
-    .poll(async () => {
-      const [header, cell] = await Promise.all([
-        heading.boundingBox(),
-        identity.boundingBox(),
-      ]);
-      return header && cell ? Math.abs(header.x - cell.x) : Infinity;
-    })
-    .toBeLessThanOrEqual(1);
-  await expect(
-    workspace.getByRole('button', { name: 'Review Suggestions', exact: true })
-  ).toBeVisible();
+  for (const name of ['Checked', 'Handle'])
+    await expect(table.getByText(name, { exact: true })).toBeHidden();
+  expect(
+    await table.evaluate(el => el.getBoundingClientRect().right)
+  ).toBeLessThanOrEqual(390);
 });
 
-for (const width of [1440, 1470]) {
+for (const width of [1440, 1470, 2560]) {
   test(`Profile keeps fixed columns anchored to the rail at ${width}px`, async ({
     page,
   }) => {
@@ -127,6 +85,12 @@ for (const width of [1440, 1470]) {
     const menus = fixture.locator('tbody button[aria-label^="Actions for"]');
     await expect(menus.first()).toHaveCSS('opacity', '0');
     await row.hover();
+    const edges = await fixture.evaluate(node => {
+      const bounds = node.getBoundingClientRect();
+      const row = node.querySelector('tbody tr')?.getBoundingClientRect();
+      return [row && row.left - bounds.left, row && bounds.right - row.right];
+    });
+    expect(edges).toEqual([0, 0]);
     await expect(menus.first()).toHaveCSS('opacity', '1');
     await expect(menus.nth(1)).toHaveCSS('opacity', '0');
     await page.evaluate(() => document.fonts.ready);
@@ -139,8 +103,10 @@ for (const width of [1440, 1470]) {
         return [
           box.width,
           columns[0].getBoundingClientRect().left - box.left,
+          columns[1].getBoundingClientRect().left - box.left,
+          columns[2].getBoundingClientRect().left - box.left,
           ...columns
-            .slice(1)
+            .slice(3)
             .map(th => box.right - th.getBoundingClientRect().left),
         ];
       };

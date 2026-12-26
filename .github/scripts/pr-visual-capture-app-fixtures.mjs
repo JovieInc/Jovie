@@ -307,9 +307,10 @@ async function preparePresenceConnections(page, timeout) {
     page.getByTestId('presence-connections-render-fixture')
   );
   await fixture.waitFor({ state: 'visible', timeout });
-  const titles = fixture.locator('div.truncate.text-sm', {
-    hasText: 'Vale Orchard',
-  });
+  await fixture
+    .getByRole('heading', { name: 'Vale Orchard' })
+    .waitFor({ state: 'visible', timeout });
+  const titles = fixture.locator('tbody tr td:nth-child(2) span.truncate');
   await visible(titles).waitFor({ state: 'visible', timeout });
   if ((await titles.count()) !== PRESENCE_FIXTURE_ROWS)
     throw new Error('Presence did not title every dogfood row');

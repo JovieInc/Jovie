@@ -32,14 +32,14 @@ describe('table action contract', () => {
     }
   });
 
-  it('keeps Identity edit and overflow actions visible without hover', () => {
+  it('reserves the Identity trigger slot and reveals its actions in context', () => {
     const source = readWebFile(
       'app/app/(shell)/profiles/ProfilesWorkspace.tsx'
     );
     expect(source).toContain("header: 'Actions'");
     expect(source).toContain("headerVisibility: 'sr-only'");
     expect(source).not.toContain("actionVisibility: 'contextual'");
-    expect(source).toContain("aria-label='Edit Jovie Profile'");
+    expect(source).toContain('className={styles.rowActions}');
     expect(source).toContain('ariaLabel={`Actions for ${row.label}`}');
     expect(source).toContain('TableRowOverflowTrigger');
   });

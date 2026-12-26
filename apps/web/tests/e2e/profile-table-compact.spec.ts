@@ -20,7 +20,7 @@ for (const width of [320, 390]) {
     );
     await expect(page).toHaveURL(url => url.pathname === APP_ROUTES.PRESENCE);
     const table = page.getByTestId('profiles-workspace').getByRole('table');
-    const heading = table.getByRole('columnheader', { name: /profile/i });
+    const heading = table.getByRole('columnheader', { name: /service/i });
     // Streaming can expose the table's semantics while the visible shell
     // still shows a loading frame. Measure only after the cell has a box.
     await expect
@@ -34,7 +34,7 @@ for (const width of [320, 390]) {
         const range = document.createRange();
         const text = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
         for (let node = text.nextNode(); node; node = text.nextNode()) {
-          if (node.textContent?.trim() === 'Profile') {
+          if (node.textContent?.trim() === 'Service') {
             range.selectNodeContents(node);
             break;
           }

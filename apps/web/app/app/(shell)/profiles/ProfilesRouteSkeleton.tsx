@@ -15,43 +15,39 @@ import { cn } from '@/lib/utils';
  */
 export const PROFILES_TABLE_SKELETON_COLUMNS = [
   {
-    id: 'label',
-    header: 'Profile',
-    size: 150,
-    minSize: 140,
-    meta: { className: cn('px-3', styles.identityNameColumn) },
+    id: 'photo',
+    header: 'Photo',
+    size: 72,
+    meta: { className: styles.identityPhotoColumn },
   },
-  { id: 'type', header: 'Type', size: 48, meta: { className: 'hidden' } },
+  {
+    id: 'service',
+    header: 'Service',
+    size: 196,
+    meta: { className: styles.identityNameColumn },
+  },
+  {
+    id: 'handle',
+    header: 'Handle',
+    size: 150,
+    meta: { className: styles.identityDetailColumn },
+  },
   {
     id: 'status',
     header: 'Status',
     size: 168,
-    meta: { className: cn('px-3', styles.statusColumn) },
+    meta: { className: cn('px-3', styles.identityStatusColumn) },
   },
   {
-    id: 'rank',
-    header: 'Search Rank',
-    size: 112,
-    meta: { className: cn('max-lg:hidden', styles.identityDetailColumn) },
-  },
-  {
-    id: 'change',
-    header: 'Change',
-    size: 88,
-    meta: { className: cn('max-xl:hidden', styles.identityDetailColumn) },
-  },
-  {
-    id: 'monitoring',
-    header: 'Monitoring',
-    size: 124,
-    meta: {
-      className: cn('hidden 2xl:table-cell', styles.identityDetailColumn),
-    },
+    id: 'checked',
+    header: 'Checked',
+    size: 132,
+    meta: { className: styles.identityDetailColumn },
   },
   {
     id: 'actions',
     header: 'Actions',
-    size: 112,
+    size: 56,
     meta: {
       className: cn('px-3', styles.identityActionsColumn),
       headerVisibility: 'sr-only',
@@ -62,9 +58,8 @@ export const PROFILES_TABLE_SKELETON_COLUMNS = [
 const PROFILES_SKELETON_CONFIG = [
   { variant: 'person', width: '160px' },
   { variant: 'text', width: '24px' },
+  { variant: 'meta', width: '80px' },
   { variant: 'badge', width: '72px' },
-  { variant: 'meta', width: '32px' },
-  { variant: 'meta', width: '40px' },
   { variant: 'text', width: '80px' },
   { variant: 'button', width: '24px' },
 ] as const;
@@ -84,19 +79,24 @@ export function ProfilesRouteSkeleton() {
       surfaceMode='table'
       data-testid='profiles-route-skeleton'
       toolbar={
-        <PageToolbar
-          start={
-            <span className='text-app font-medium text-primary-token'>
-              Profiles
-            </span>
-          }
-          end={
-            <>
-              <span className='skeleton h-8 w-36 rounded-full' />
-              <span className='skeleton h-8 w-8 rounded-full sm:w-24' />
-            </>
-          }
-        />
+        <>
+          <div className={styles.editorial}>
+            <span className='skeleton size-30 rounded-full' />
+          </div>
+          <PageToolbar
+            start={
+              <span className='text-app font-medium text-primary-token'>
+                Connected profiles
+              </span>
+            }
+            end={
+              <>
+                <span className='skeleton h-8 w-36 rounded-full' />
+                <span className='skeleton h-8 w-8 rounded-full sm:w-24' />
+              </>
+            }
+          />
+        </>
       }
     >
       <UnifiedTableSkeleton<Record<string, never>>

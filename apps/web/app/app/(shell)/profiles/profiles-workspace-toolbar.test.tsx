@@ -73,7 +73,7 @@ describe('ProfilesWorkspace toolbar', () => {
 
     const toolbar = screen.getByTestId('connections-workspace-toolbar');
     const toolbarActionToken = PAGE_TOOLBAR_ACTION_BUTTON_CLASS.split(/\s+/)[0];
-    for (const name of [/Review Suggestions/, 'Add Profile Or Site']) {
+    for (const name of ['Add profile']) {
       const button = within(toolbar).getByRole('button', { name });
       expect(button.className).toContain(toolbarActionToken);
     }

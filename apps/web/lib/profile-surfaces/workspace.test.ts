@@ -82,7 +82,7 @@ describe('connections workspace helpers', () => {
     expect(
       getConnectionStatus(surface({ qualificationStatus: 'suggested' }), false)
         .label
-    ).toBe('Needs Qualification');
+    ).toBe('Not confirmed yet');
     expect(getConnectionStatus(connector(), false).label).toBe('Active');
   });
 
@@ -330,7 +330,7 @@ describe('connections workspace helpers', () => {
       expect(getConnectionPrimaryAction(row)).toBe('review');
       expect(getConnectionStatus(row).label).toBe(
         qualificationStatus === 'suggested'
-          ? 'Needs Qualification'
+          ? 'Not confirmed yet'
           : 'Needs Review'
       );
       expect(row.monitoringState).toBe('locked');

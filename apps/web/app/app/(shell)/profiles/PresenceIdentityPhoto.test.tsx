@@ -27,7 +27,7 @@ describe('PresenceIdentityPhoto', () => {
       expect(frame?.className).not.toMatch(/(^|\s)bg-/);
     }
   );
-  it('renders Venmo compact rows with a square row mark', () => {
+  it('renders Venmo compact rows with an empty ring', () => {
     const { getByTestId } = render(
       <PresenceIdentityPhoto
         size='sm'
@@ -42,10 +42,9 @@ describe('PresenceIdentityPhoto', () => {
         }}
       />
     );
-    expect(getByTestId('social-icon-row-mark')).toBeInTheDocument();
-    expect(getByTestId('presence-identity-platform-mark')).toHaveClass(
-      'h-5',
-      'w-5'
+    expect(getByTestId('presence-empty-photo')).toHaveClass(
+      'size-6',
+      'border-dotted'
     );
   });
 
@@ -75,10 +74,7 @@ describe('PresenceIdentityPhoto', () => {
     const photo = getByTestId('presence-identity-photo');
     expect(photo).toHaveAttribute('data-photo-kind', 'generic');
     expect(photo.querySelector('img')).toBeNull();
-    // No artist monogram stands in for the platform on a compact row.
-    const mark = getByTestId('presence-identity-platform-mark');
-    // A bare icon, never a filled or bordered tile (design-noise icon-tile).
-    expect(mark.className).not.toMatch(/\b(bg-|border|ring)/);
+    expect(getByTestId('presence-empty-photo')).toHaveClass('border-dotted');
     expect(photo).not.toHaveTextContent('T');
     expect(photo).toHaveAttribute(
       'aria-label',
@@ -86,7 +82,7 @@ describe('PresenceIdentityPhoto', () => {
     );
   });
 
-  it('restores the service mark when a compact portrait fails', () => {
+  it('restores the empty ring when a compact portrait fails', () => {
     const { getByTestId, queryByTestId } = render(
       <PresenceIdentityPhoto
         size='sm'
@@ -113,38 +109,32 @@ describe('PresenceIdentityPhoto', () => {
       'data-photo-kind',
       'profile'
     );
-    expect(queryByTestId('presence-identity-platform-mark')).toBeNull();
+    expect(queryByTestId('presence-empty-photo')).toBeNull();
     const frame = getByTestId('presence-identity-photo');
     const image = frame.querySelector('img');
     if (!image) throw new Error('Missing portrait');
     fireEvent.error(image);
-    expect(getByTestId('presence-identity-platform-mark')).toBeVisible();
+    expect(getByTestId('presence-empty-photo')).toBeVisible();
     expect(frame).toHaveAttribute('data-photo-kind', 'missing');
   });
   it.each([
-    ['website', 'example', /lucide/],
-    ['authority', 'wikipedia', /lucide/],
-  ])(
-    'gives a compact %s row its own mark, not the generic link',
-    (kind, platform, glyph) => {
-      const { getByTestId } = render(
-        <PresenceIdentityPhoto
-          size='sm'
-          artistName='Tim'
-          subject={{
-            kind,
-            platform,
-            label: 'Tim',
-            handle: null,
-            url: 'https://example.com',
-            monitoringState: 'active',
-          }}
-        />
-      );
-      const svg = getByTestId('presence-identity-platform-mark').querySelector(
-        'svg'
-      );
-      expect(svg?.getAttribute('class') ?? '').toMatch(glyph);
-    }
-  );
+    ['website', 'example'],
+    ['authority', 'wikipedia'],
+  ])('gives a compact %s row an empty ring', (kind, platform) => {
+    const { getByTestId } = render(
+      <PresenceIdentityPhoto
+        size='sm'
+        artistName='Tim'
+        subject={{
+          kind,
+          platform,
+          label: 'Tim',
+          handle: null,
+          url: 'https://example.com',
+          monitoringState: 'active',
+        }}
+      />
+    );
+    expect(getByTestId('presence-empty-photo')).toBeEmptyDOMElement();
+  });
 });

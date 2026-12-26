@@ -110,7 +110,7 @@ describe('presence inspector content (JOV-8106)', () => {
   });
 
   it.each([
-    ['suggested', 'active', 'Needs Qualification', true],
+    ['suggested', 'active', 'Not confirmed yet', true],
     ['conflicting', 'active', 'Needs Review', true],
     ['rejected', 'active', 'Not You', false],
     ['qualified', 'locked', 'Connected', false],
