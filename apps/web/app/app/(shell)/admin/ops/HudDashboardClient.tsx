@@ -20,6 +20,7 @@ import {
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { FixedChoiceField } from '@/app/app/(shell)/FixedChoiceField';
 import { HudCashMrrBand } from '@/components/features/admin/hud/HudCashMrrBand';
 import { HudExceptionsStrip } from '@/components/features/admin/hud/HudExceptionsStrip';
 import { HudNoiseDisclosure } from '@/components/features/admin/hud/HudNoiseDisclosure';
@@ -585,29 +586,25 @@ function HermesDispatchControls({
           placeholder={DISPATCH_SOURCE_PLACEHOLDER}
           className='min-h-10 rounded-lg border border-subtle bg-surface-0 px-3 text-app text-primary-token outline-none'
         />
-        <select
+        <FixedChoiceField
+          label='Runtime'
           value={runtime}
-          onChange={event => setRuntime(event.target.value as HermesCliRuntime)}
-          className='min-h-10 rounded-lg border border-subtle bg-surface-0 px-3 text-app text-primary-token outline-none'
-        >
-          {aiOps.dispatch.runtimes.map(option => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-        <select
+          options={aiOps.dispatch.runtimes}
+          onValueChange={setRuntime}
+        />
+        <FixedChoiceField
+          label='Kind'
           value={kind}
-          onChange={event => setKind(event.target.value as HermesDispatchKind)}
-          className='min-h-10 rounded-lg border border-subtle bg-surface-0 px-3 text-app text-primary-token outline-none'
-        >
-          <option value='investigation'>investigation</option>
-          <option value='bug_patch'>bug_patch</option>
-          <option value='code_review'>code_review</option>
-          <option value='qa'>qa</option>
-          <option value='triage'>triage</option>
-          <option value='support_draft'>support_draft</option>
-        </select>
+          options={[
+            'investigation',
+            'bug_patch',
+            'code_review',
+            'qa',
+            'triage',
+            'support_draft',
+          ]}
+          onValueChange={setKind}
+        />
       </div>
       <div className='flex flex-wrap gap-2'>
         <Button

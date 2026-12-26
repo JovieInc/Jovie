@@ -6,41 +6,17 @@
     "css": 15,
     "declarations": 30
   },
-  "apps/web/app/app/(shell)/admin/ops/HudDashboardClient.tsx": {
-    "select": 2
-  },
-  "apps/web/app/app/(shell)/admin/platform-connections/PlatformConnectionsClient.tsx": {
-    "select": 1
-  },
   "apps/web/app/app/(shell)/calendar/CalendarPageClient.tsx": {
     "paint": 4
   },
   "apps/web/app/app/(shell)/calendar/CalendarRouteSkeleton.tsx": {
     "paint": 4
   },
-  "apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx": {
-    "select": 3
-  },
-  "apps/web/app/app/(shell)/library/CreatorPlacementsPanel.tsx": {
-    "select": 1
-  },
-  "apps/web/app/app/(shell)/library/DocumentReleasePicker.tsx": {
-    "select": 1
-  },
   "apps/web/app/app/(shell)/library/LibrarySurface.tsx": {
     "paint": 2
   },
-  "apps/web/app/app/(shell)/library/YouTubeAssetDrawerPanels.tsx": {
-    "select": 1
-  },
-  "apps/web/app/app/(shell)/library/kit-artboard/KitArtboard.tsx": {
-    "select": 1
-  },
   "apps/web/app/app/(shell)/profiles/AddConnectionRail.tsx": {
     "role": 1
-  },
-  "apps/web/app/app/(shell)/releases/[releaseId]/tasks/ArtworkFaceReviewPanel.tsx": {
-    "select": 1
   },
   "apps/web/app/demo/dropdowns/DropdownShowcase.tsx": {
     "role": 9
@@ -94,9 +70,6 @@
   },
   "apps/web/components/features/demo/DemoShell.tsx": {
     "paint": 2
-  },
-  "apps/web/components/features/library-share/LibraryShareDropCreator.tsx": {
-    "select": 2
   },
   "apps/web/components/features/onboarding/OnboardingSecurityCheckRecovery.stories.tsx": {
     "select": 1
