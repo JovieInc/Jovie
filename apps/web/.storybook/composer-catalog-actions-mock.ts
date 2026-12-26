@@ -48,3 +48,9 @@ export const rejectEvent = fn<TourDateReviewActions['rejectEvent']>(
 export const undoRejectEvent = fn<TourDateReviewActions['undoRejectEvent']>(
   unavailableReviewMutation
 );
+
+type EventsReviewActions =
+  typeof import('@/app/app/(shell)/dashboard/tour-dates/events-actions');
+
+export const confirmEvents = fn<EventsReviewActions['confirmEvents']>();
+export const rejectEvents = fn<EventsReviewActions['rejectEvents']>();

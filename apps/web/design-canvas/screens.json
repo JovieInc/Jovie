@@ -1,0 +1,34 @@
+{
+  "sizes": {
+    "mac": [1470, 920],
+    "phone": [390, 844]
+  },
+  "screens": {
+    "homepage": "Marketing: Homepage: mac phone: marketing-homepageeditorial--hero",
+    "pricing": "Marketing: Pricing: mac phone: marketing-recipes-pricingproduction--pricing",
+    "download": "Marketing: Download: mac phone: marketing-pages-download--default",
+    "profile-home": "Public: Profile page, computer: mac: profile-profiledesktopsurface--home",
+    "profile-phone": "Public: Profile page, phone: phone: profile-profilecompacttemplate--profile",
+    "profile-new": "Public: Profile page, new: phone: profile-profilecompacttemplate--empty-new-profile",
+    "profile-claimed": "Public: Profile page, claimed: mac phone: profile-publicprofilefixture--claimed",
+    "sign-in": "Setup: Log in: mac phone: auth-authlayout--splash-b",
+    "setup-chat": "Setup: Setup, today: mac phone: features-onboarding-onboardingchat--default",
+    "setup-search": "Setup: Setup, who are you: mac phone: features-dashboard-onboarding-onboardingv2steps--spotify-search",
+    "setup-confirm": "Setup: Setup, is this you: mac phone: features-dashboard-onboarding-onboardingv2steps--artist-confirm",
+    "setup-upgrade": "Setup: Setup, plan: mac phone: features-dashboard-onboarding-onboardingv2steps--upgrade",
+    "setup-ready": "Setup: Setup, page is live: mac phone: features-dashboard-onboarding-onboardingv2steps--profile-ready",
+    "checkout": "Setup: Checkout: mac phone: pages-onboarding-checkout-surface--live-profile-with-catalog",
+    "home": "App: Home: mac phone: canvas-app--home",
+    "home-new": "App: Home, brand new: mac phone: dashboard-opportunity-inbox-page-client--first-run",
+    "chat": "App: Chat, new: mac phone: jovie-joviechat--empty-just-ask",
+    "chat-open": "App: Chat, long: mac phone: jovie-joviechat--long-content",
+    "tasks": "App: Tasks: mac phone: canvas-app--tasks",
+    "work": "App: Work: mac phone: canvas-app--work",
+    "audience": "App: Audience: mac phone: canvas-app--audience",
+    "library": "App: Library: mac phone: canvas-app--library",
+    "calendar": "App: Calendar: mac phone: canvas-app--calendar",
+    "settings": "App: Settings, account: mac phone: canvas-app--settings",
+    "smart-link": "Public: Smart link: mac phone: features-demo-demoreleaselandingsurface--default",
+    "presave": "Public: Smart link before release: mac phone: features-demo-demoreleasepresavesurface--default"
+  }
+}

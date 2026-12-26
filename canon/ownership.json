@@ -132,6 +132,7 @@
     {"id": "workflow:pen-draft-accept", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pen-draft-accept.yml", "note": "Copies a Pen draft Tim approved into docs/design-system/pen-accepted so Golden Path certification can export it."},
     {"id": "workflow:pen-draft-publish", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pen-draft-publish.yml"},
     {"id": "workflow:pen-inspect", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pen-inspect.yml"},
+    {"id": "workflow:design-canvas", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/design-canvas.yml", "note": "Advisory. Builds the whole-screen stories, photographs them and runs the design rules for the canvas Tim locks screens on."},
     {"id": "workflow:pen-still-diff", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pen-still-diff.yml"},
     {"id": "workflow:pen-token-parity", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pen-token-parity.yml"},
     {"id": "workflow:pr-size-guard-label-override", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pr-size-guard-label-override.yml"},

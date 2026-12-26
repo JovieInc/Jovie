@@ -45,6 +45,7 @@
     "dependabot-auto-merge.yml": {"runsPerMergedPr":0,"triggers":["pull_request_target:closed","pull_request_target:labeled","pull_request_target:opened","pull_request_target:reopened","pull_request_target:synchronize","pull_request_target:unlabeled"]},
     "dependabot-pin-sync.yml": {"runsPerMergedPr":0,"triggers":["workflow_run:Source Validation"]},
     "deprecation-intake.yml": {"runsPerMergedPr":0,"triggers":["push","workflow_dispatch"]},
+    "design-canvas.yml": {"runsPerMergedPr":0.1,"triggers":["pull_request","workflow_dispatch"]},
     "design-gate.yml": {"runsPerMergedPr":0.2,"triggers":["pull_request:edited","pull_request:opened","pull_request:reopened","pull_request:synchronize"]},
     "design-governance.yml": {"runsPerMergedPr":0.5,"triggers":["pull_request","push","repository_dispatch:founder-decision-recorded","repository_dispatch:invariant-enforcement-failed","workflow_dispatch"]},
     "design-match.yml": {"runsPerMergedPr":1.5,"triggers":["pull_request:opened","pull_request:reopened","pull_request:synchronize"]},

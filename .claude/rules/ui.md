@@ -12,6 +12,11 @@ This contract covers every rendered Jovie surface, including internal HTML
 artifacts, rendered specs, approval consoles, review pages, admin tools, and ops
 tools. Internal or generated output has no exemption and must not introduce a
 parallel design system or review standard.
+Every HTML artifact carries `apps/web/public/brand/Jovie-Logo-Icon-White.svg`, faded above the first line or in a top corner, never top center.
+Every skeleton loader fades from full strength at the top to nearly gone at the bottom, built into the shared loader and following however many rows show.
+Left-aligned words put their actions on the right. The phone profile is the exception: its two buttons fill the row, one at each edge.
+On any row with Approve, Reject or Undo, those buttons are the last thing on the right. Hide the date, service icons, chips, progress and people on that row; keep the picture, the title and one short line that says what is decided and whether it is due today. Rows with no buttons keep their right-hand columns.
+The logo only ever turns clockwise, as if it has a tail. A handover to or from a cover is one quarter turn of about 250 ms, ease-out, no bounce; it never unwinds, and what arrives lands upright. Syncing turns without stopping, tail behind. Reduced motion only fades.
 
 Use the [interface rule table](../../docs/design-system/interface-rules.md) for source attribution, local decisions, and lint ownership.
 

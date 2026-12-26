@@ -1,0 +1,154 @@
+import '@/app/globals.css';
+import '@/styles/system-b-app.css';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { CalendarPageClient } from '@/app/app/(shell)/calendar/CalendarPageClient';
+import { LibraryPageClient } from '@/app/app/(shell)/library/LibraryPageClient';
+import { AudienceOverview } from '@/components/features/dashboard/audience/AudienceOverview';
+import { makeAudienceOverview } from '@/components/features/dashboard/audience/AudienceOverview.fixtures';
+import { TaskSectionedList } from '@/components/features/dashboard/tasks/TaskSectionedList';
+import { DemoAuthShell } from '@/components/features/demo/DemoAuthShell';
+import { DemoReleasesExperience } from '@/components/features/demo/DemoReleasesExperience';
+import { DemoSettingsPanel } from '@/components/features/demo/DemoSettingsPanel';
+import { HERO_SHELL_RELEASES } from '@/components/features/demo/hero-shell-releases';
+import { FOUNDER_DEMO_DASHBOARD_DATA } from '@/components/features/demo/mock-dashboard-data';
+import { HomeCatalogOverview } from '@/components/features/opportunity-inbox/HomeCatalogOverview';
+import { HOME_CATALOG_FIXTURE } from '@/components/features/opportunity-inbox/home-catalog.fixtures';
+import { APP_ROUTES } from '@/constants/routes';
+import {
+  createDemoBusyTasks,
+  DEMO_TASKS_NOW,
+} from '@/lib/tasks/fixtures/task-sections';
+import { buildTaskSections } from '@/lib/tasks/task-sections';
+
+const PROFILE_ID = FOUNDER_DEMO_DASHBOARD_DATA.selectedProfile?.id ?? '';
+
+/** The real signed-in shell around one real screen, with sample data. */
+function InShell({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <DemoAuthShell
+      dashboardData={FOUNDER_DEMO_DASHBOARD_DATA}
+      releasesForQuery={HERO_SHELL_RELEASES}
+    >
+      {children}
+    </DemoAuthShell>
+  );
+}
+
+function TasksScreen() {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [showDone, setShowDone] = useState(false);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  return (
+    <div className='h-full overflow-y-auto px-3 py-2'>
+      <TaskSectionedList
+        sections={buildTaskSections(createDemoBusyTasks(), DEMO_TASKS_NOW)}
+        now={DEMO_TASKS_NOW}
+        selectedTaskId={selected}
+        onOpenTask={task => setSelected(task.id)}
+        showAllYours
+        onShowAllYours={() => {}}
+        showDone={showDone}
+        onToggleDone={() => setShowDone(value => !value)}
+        openReleaseIds={open}
+        onToggleRelease={id =>
+          setOpen(current => {
+            const next = new Set(current);
+            if (!next.delete(id)) next.add(id);
+            return next;
+          })
+        }
+      />
+    </div>
+  );
+}
+
+function LibraryScreen() {
+  const [takes] = useState(() => Promise.resolve([]));
+  return (
+    <LibraryPageClient
+      creatorProfileId={PROFILE_ID}
+      merchCards={[]}
+      teleprompterTakes={takes}
+    />
+  );
+}
+
+const meta = {
+  title: 'Canvas/App',
+  parameters: { layout: 'fullscreen', nextjs: { appDirectory: true } },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const at = (pathname: string) => ({
+  nextjs: { appDirectory: true, navigation: { pathname } },
+});
+
+export const Home: Story = {
+  parameters: at(APP_ROUTES.DASHBOARD),
+  render: () => (
+    <InShell>
+      <div className='h-full overflow-y-auto px-4 py-5'>
+        <HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />
+      </div>
+    </InShell>
+  ),
+};
+
+export const Tasks: Story = {
+  parameters: at(APP_ROUTES.TASKS),
+  render: () => (
+    <InShell>
+      <TasksScreen />
+    </InShell>
+  ),
+};
+
+export const Work: Story = {
+  parameters: at(APP_ROUTES.RELEASES),
+  render: () => (
+    <DemoReleasesExperience
+      variant='founder'
+      captureReleases={HERO_SHELL_RELEASES}
+    />
+  ),
+};
+
+export const Audience: Story = {
+  parameters: at(APP_ROUTES.CONTACTS),
+  render: () => (
+    <InShell>
+      <AudienceOverview {...makeAudienceOverview(128, 312, 9)} />
+    </InShell>
+  ),
+};
+
+export const Library: Story = {
+  parameters: at(APP_ROUTES.LIBRARY),
+  render: () => (
+    <InShell>
+      <LibraryScreen />
+    </InShell>
+  ),
+};
+
+export const Calendar: Story = {
+  parameters: at(APP_ROUTES.CALENDAR),
+  render: () => (
+    <InShell>
+      <CalendarPageClient />
+    </InShell>
+  ),
+};
+
+export const Settings: Story = {
+  parameters: at(APP_ROUTES.SETTINGS),
+  render: () => (
+    <InShell>
+      <DemoSettingsPanel />
+    </InShell>
+  ),
+};

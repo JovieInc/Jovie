@@ -196,6 +196,11 @@ jobs:
       max-parallel: 4
       matrix:
         include:
+          # Every signed-in creator screen, tab, menu and panel at Mac window
+          # size, for an old heavy catalog and for an artist with nothing yet.
+          # No baselines: pictures and crawl.json are the output (JOV-17993).
+          - { suite: app-crawl-heavy, spec: app-crawl.capture.ts, config: playwright.app-crawl.config.ts, server: app, update: 'false', persona: creator-ready, captures: 'true' }
+          - { suite: app-crawl-empty, spec: app-crawl.capture.ts, config: playwright.app-crawl.config.ts, server: app, update: 'false', persona: creator, captures: 'true' }
           # Public marketing/auth baselines (JOV-4060)
           - { suite: visual-regression, spec: visual-regression.spec.ts, server: app, update: 'true', persona: admin }
           # Auth modal + auth pages (JOV-4039)
@@ -232,6 +237,7 @@ jobs:
       SNAPSHOT_DIR: apps/web/tests/e2e/__snapshots__
       SUITE_SPEC: ${{ matrix.spec }}
       SUITE_SERVER: ${{ matrix.server }}
+      SUITE_CONFIG: ${{ matrix.config || 'playwright.config.ts' }}
       SUITE_UPDATES: ${{ matrix.update }}
       SUITE_PUBLISHES: ${{ matrix.publish || 'true' }}
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
@@ -297,7 +303,7 @@ jobs:
             PORT=3100 node .next/standalone/apps/web/server.js &
             SERVER_PID=$!
             READY_URL=http://localhost:3100 READY_TRIES=30 READY_WAIT=1
-            CONFIG=playwright.config.ts
+            CONFIG="$SUITE_CONFIG"
           fi
 
           SERVER_READY=false
@@ -330,7 +336,7 @@ jobs:
           AI_GATEWAY_API_KEY: visual-regression-ci
 
       - name: Upload Playwright results on failure
-        if: ${{ always() && steps.suite.outcome == 'failure' && matrix.publish != 'false' && hashFiles('apps/web/test-results/**') != '' }}
+        if: ${{ always() && (steps.suite.outcome == 'failure' || matrix.captures == 'true') && matrix.publish != 'false' && hashFiles('apps/web/test-results/**') != '' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: visual-regression-report-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}

@@ -379,7 +379,22 @@ describe('visual baseline refresh (JOV-12638)', () => {
     const { jobs } = workflow();
     const suites = jobs['visual-regression'];
     expect(suites.strategy['fail-fast']).toBe(false);
-    const entries = suites.strategy.matrix.include;
+    const matrix = suites.strategy.matrix.include;
+    // The app crawl shares this seed and build but owns no baselines: one
+    // capture file, run for a heavy and an empty catalog (JOV-17993).
+    const crawls = matrix.filter(entry => entry.captures === 'true');
+    expect(crawls.map(entry => entry.suite)).toEqual([
+      'app-crawl-heavy',
+      'app-crawl-empty',
+    ]);
+    for (const entry of crawls) {
+      expect(entry.spec).toBe('app-crawl.capture.ts');
+      expect(entry.update).toBe('false');
+      for (const file of [`tests/e2e/${entry.spec}`, entry.config]) {
+        expect(existsSync(join(REPO_ROOT, 'apps/web', file))).toBe(true);
+      }
+    }
+    const entries = matrix.filter(entry => entry.captures !== 'true');
     expect(entries.map(entry => entry.spec)).toEqual([
       'visual-regression.spec.ts',
       'auth-visual.spec.ts',
