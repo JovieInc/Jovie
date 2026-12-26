@@ -21,7 +21,6 @@ const mocks = vi.hoisted(() => ({
   flag: vi.fn(() => true),
 }));
 
-vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth/session', () => ({
   withDbSessionTx: (run: (tx: unknown) => unknown) =>
     run({
@@ -35,8 +34,6 @@ vi.mock('@/lib/auth/session', () => ({
 vi.mock('@/lib/ingestion/jobs/open-retry-job', () => ({
   enqueueOpenRetryJob: mocks.enqueue,
 }));
-vi.mock('@/lib/utils/logger', () => ({ logger: { warn: mocks.warn } }));
-vi.mock('@/lib/db', () => ({ db: {} }));
 vi.mock('@/lib/discography/spotify-import', () => ({
   syncReleasesFromSpotify: mocks.sync,
 }));
@@ -48,7 +45,10 @@ vi.mock('@/lib/music-resolver/musicfetch-gate', () => ({
   musicfetchNetworkAllowed: mocks.musicfetchAllowed,
 }));
 vi.mock('@/lib/server-analytics', () => ({ trackServerEvent: mocks.track }));
-vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.capture }));
+vi.mock('@/lib/error-tracking', () => ({
+  captureWarning: mocks.warn,
+  captureError: mocks.capture,
+}));
 vi.mock('@/lib/cache/releases', () => ({
   invalidateReleaseCaches: mocks.invalidate,
 }));
@@ -225,6 +225,7 @@ describe('runOnboardingCatalogImport', () => {
     expect(mocks.warn).toHaveBeenCalledTimes(1);
     expect(mocks.warn).toHaveBeenCalledWith(
       expect.stringContaining('MusicFetch'),
+      undefined,
       expect.objectContaining({ failureCount: 5 })
     );
     expect(mocks.capture).not.toHaveBeenCalled();
