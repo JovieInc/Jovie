@@ -88,7 +88,7 @@ describe('MarketingPosterHero', () => {
     expect(primaryLink).toHaveAttribute('data-variant', 'primary');
     expect(primaryLink).toHaveClass(
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'text-sm',
       'rounded-full'
     );

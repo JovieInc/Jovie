@@ -961,8 +961,10 @@ The December 1 sizing decision ([JOV-6220](https://linear.app/jovie/issue/JOV-62
 supersedes the earlier blanket 28px CTA rule. Measure the visible box, the
 44px minimum mobile hit target, and the focus ring independently. CTA labels
 use medium (`--font-weight-medium` / 510) and the pill radius remains 999.
-JOV-12567 and JOV-12664 own implementation of the shared control and logo
-contracts, respectively.
+All text size aliases share the 32px minimum, including the passkey action on
+`/ovie/connect`. Allow enlarged labels to grow. Use the header preset only for
+controls in a header slot, with 2px above and below. The slot does not set
+the title bar height. A 32px action fits a 40px row with 4px on each side.
 
 #### Focused task-action hierarchy
 
