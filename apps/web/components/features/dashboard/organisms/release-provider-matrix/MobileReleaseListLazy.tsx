@@ -23,7 +23,16 @@ export type MobileReleaseListProps = ComponentProps<
  */
 export function MobileReleaseListLazy(props: MobileReleaseListProps) {
   return (
-    <Suspense fallback={<div className='min-h-80' aria-hidden />}>
+    <Suspense
+      fallback={
+        <div
+          aria-hidden
+          style={{
+            height: `calc(var(--phone-list-row-height) * ${props.releases.length})`,
+          }}
+        />
+      }
+    >
       <MobileReleaseList {...props} />
     </Suspense>
   );

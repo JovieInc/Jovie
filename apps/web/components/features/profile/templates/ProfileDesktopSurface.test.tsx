@@ -420,7 +420,7 @@ describe('ProfileDesktopSurface', () => {
     ).not.toBeInTheDocument();
 
     const listenCta = screen.getByRole('button', { name: 'Listen' });
-    expect(listenCta).toHaveClass('h-auto', 'min-h-7');
+    expect(listenCta).toHaveClass('h-auto', 'min-h-8');
     expect(listenCta).toHaveClass(
       'before:h-full',
       'before:min-h-11',

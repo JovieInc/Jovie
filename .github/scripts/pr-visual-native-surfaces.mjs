@@ -76,7 +76,11 @@ export const nativeVisualSurfaces = {
     attachment: 'library-populated',
   },
   'ios-library-item': {
-    files: ['Library/LibrarySurfaceView.swift'],
+    // The item screen renders filled and outlined JoviePillButtonStyle actions.
+    files: [
+      'DesignSystem/JovieTheme.swift',
+      'Library/LibrarySurfaceView.swift',
+    ],
     test: 'JovieUITests/testLibraryAssetTapOpensDedicatedItemScreen',
     attachment: 'library-item-screen',
   },

@@ -1,4 +1,7 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import { type ReactNode, Suspense } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { cn } from '@/lib/utils';
 
@@ -46,9 +49,13 @@ export function UpgradeScreen({
         {children}
       </div>
       {preview ? (
-        <div className='mt-8 flex w-full max-w-xs flex-1 flex-col sm:mt-10'>
-          {preview}
-        </div>
+        <ErrorBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <div className='mt-8 flex w-full max-w-xs flex-1 flex-col sm:mt-10'>
+              {preview}
+            </div>
+          </Suspense>
+        </ErrorBoundary>
       ) : null}
     </main>
   );

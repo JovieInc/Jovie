@@ -65,7 +65,7 @@ describe('AudienceActionCell', () => {
       withTooltips
     );
     const button = screen.getByRole('button', { name: 'Copy contact for Tim' });
-    // A 24px icon action that fits the 32px dense row.
+    // A 24px icon action that fits the 40px compact row.
     expect(button.className).toContain('h-6');
     fireEvent.click(button);
     expect(onSendNotification).toHaveBeenCalledWith(baseMember);

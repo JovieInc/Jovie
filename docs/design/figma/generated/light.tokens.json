@@ -316,7 +316,7 @@
     "row": {
       "dense": {
         "$type": "dimension",
-        "$value": "32px"
+        "$value": "40px"
       },
       "compact": {
         "$type": "dimension",
@@ -324,13 +324,13 @@
       },
       "list": {
         "$type": "dimension",
-        "$value": "44px"
+        "$value": "40px"
       }
     },
     "rowContent": {
       "dense": {
         "$type": "dimension",
-        "$value": "24px"
+        "$value": "32px"
       },
       "compact": {
         "$type": "dimension",
@@ -338,7 +338,7 @@
       },
       "list": {
         "$type": "dimension",
-        "$value": "36px"
+        "$value": "32px"
       }
     }
   },

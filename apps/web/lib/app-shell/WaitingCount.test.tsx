@@ -100,7 +100,7 @@ describe('artist waiting count', () => {
     ['nothing waiting', 0, 0, 0],
     ['only a suggestion', 0, 1, 1],
   ] as const)(
-    'agrees across the bell, Home and Tasks for %s',
+    'keeps Home and the bell on waiting work and Tasks on open work for %s',
     (_, tasks, suggestions, expected) => {
       const client = new QueryClient();
       client.setQueryData([...queryKeys.tasks.stats('artist'), null], {
@@ -141,7 +141,7 @@ describe('artist waiting count', () => {
         Number(
           screen.queryByTestId('tasks-nav-count')?.firstChild?.textContent ?? 0
         )
-      ).toBe(expected);
+      ).toBe(tasks);
     }
   );
 });

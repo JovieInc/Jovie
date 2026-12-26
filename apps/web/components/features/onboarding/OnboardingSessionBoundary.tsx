@@ -63,11 +63,6 @@ export function OnboardingSessionBoundary({
   }, [offerHandoff]);
   const { isLoaded, isSignedIn, userId, signOut } = useJovieAuth();
   const [authExpired, setAuthExpired] = useState(false);
-  const identity = isLoaded
-    ? (userId ?? 'anonymous')
-    : initialSnapshot || authExpired
-      ? 'anonymous'
-      : null;
   const [revision, setRevision] = useState(0);
   // Retrying a read must not reset or remount the conversation being linked.
   const [restoreAttempt, setRestoreAttempt] = useState(0);
@@ -88,6 +83,12 @@ export function OnboardingSessionBoundary({
         }
       : null
   );
+  // A pending session refresh must keep the anonymous address mounted.
+  const identity = isLoaded
+    ? (userId ?? 'anonymous')
+    : authExpired || (loaded?.identity === 'anonymous' && !loaded.linkedAccount)
+      ? 'anonymous'
+      : null;
   const [failure, setFailure] = useState<{
     identity: string;
     revision: number;

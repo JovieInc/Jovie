@@ -53,7 +53,7 @@ describe('AdminDataTable', () => {
     expect(table).toHaveAttribute('data-virtualized', 'true');
     expect(table).toHaveAttribute('data-column-snap', 'false');
     expect(table).toHaveAttribute('data-column-sizing', 'schema');
-    expect(table).toHaveAttribute('data-row-mode', 'dense');
+    expect(table).toHaveAttribute('data-row-mode', 'compact');
     expect(table).toHaveAttribute('data-row-height', '');
     expect(table).toHaveAttribute(
       'data-container-class-name',
@@ -82,7 +82,7 @@ describe('AdminDataTable', () => {
     expect(table).toHaveAttribute('data-min-width', '1120px');
     expect(table).toHaveAttribute('data-virtualized', 'false');
     expect(table).toHaveAttribute('data-column-sizing', 'schema');
-    expect(table).toHaveAttribute('data-row-mode', 'dense');
+    expect(table).toHaveAttribute('data-row-mode', 'compact');
     expect(table).toHaveAttribute('data-row-height', '');
     expect(table).toHaveAttribute(
       'data-container-class-name',

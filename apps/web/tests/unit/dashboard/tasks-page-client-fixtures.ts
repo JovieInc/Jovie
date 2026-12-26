@@ -1,4 +1,5 @@
-import type { TaskView } from '@/lib/tasks/types';
+import { TASK_BOARD_STATUSES } from '@/lib/tasks/task-board';
+import type { TaskBoardResult, TaskView } from '@/lib/tasks/types';
 
 /** Tasks shared by the TasksPageClient tests. */
 export const mockTask = {
@@ -100,3 +101,20 @@ export const mockHelperTask = {
     descriptionHelper: mockTaskDescriptionHelper,
   },
 } as const;
+
+export function createMockTaskBoardResult(
+  tasks: ReadonlyArray<TaskView>
+): TaskBoardResult {
+  return {
+    columns: TASK_BOARD_STATUSES.map(status => {
+      const columnTasks = tasks.filter(task => task.status === status);
+      return {
+        status,
+        tasks: columnTasks,
+        totalCount: columnTasks.length,
+        nextCursor: null,
+      };
+    }),
+    totalCount: tasks.length,
+  };
+}

@@ -56,6 +56,8 @@ export function readPricingOptions(body) {
 /** Copy the /billing/success page renders when no payment is verified. */
 const UNCONFIRMED_RETURN_COPY = [
   'Confirming checkout',
+  'Check again before you pay a second time',
+  // Keep the previous receipt recognizable during the production rollout.
   'Checkout not confirmed',
 ];
 const PAID_ACTIVE_MARKER = `${PRO_OFFER.displayName} is active`;
