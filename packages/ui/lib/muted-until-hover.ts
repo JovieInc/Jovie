@@ -30,12 +30,9 @@ export const AVATAR_REST = {
 
 export const AVATAR_ROW_CLASS = [
   'transition-muted-mark duration-subtle ease-out motion-reduce:transition-none',
-  'group-[:where(*)]/muted:opacity-92 group-[:where(*)]/muted:saturate-60',
-  'dark:group-[:where(*)]/muted:opacity-70 dark:group-[:where(*)]/muted:saturate-70',
+  'muted-row:opacity-92 muted-row:saturate-60',
+  'dark:muted-row:opacity-70 dark:muted-row:saturate-70',
   'group-hover/muted:opacity-100! group-hover/muted:saturate-100!',
   'group-focus-within/muted:opacity-100! group-focus-within/muted:saturate-100!',
-  'group-aria-selected/muted:opacity-100! group-aria-selected/muted:saturate-100!',
-  'group-data-[selected=true]/muted:opacity-100! group-data-[selected=true]/muted:saturate-100!',
-  'group-data-[state=open]/muted:opacity-100! group-data-[state=open]/muted:saturate-100!',
-  'group-[.audience-current]/muted:opacity-100! group-[.audience-current]/muted:saturate-100!',
+  'muted-active:opacity-100! muted-active:saturate-100!',
 ].join(' ');

@@ -11,6 +11,16 @@
  */
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant muted-row (:where(.group\/muted) &);
+@custom-variant muted-active (
+  :where(.group\/muted):is(
+      [aria-selected="true"],
+      [data-selected="true"],
+      [data-state="open"],
+      .audience-current
+    )
+    &
+);
 /* Link's declared preview state leaves hover/press and native history intact. */
 @custom-variant link-visited (
   &[data-variant="link"][data-state="visited"]:not(:hover):not(:active)
