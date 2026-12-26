@@ -17,7 +17,7 @@ export const PROFILES_TABLE_SKELETON_COLUMNS = [
   {
     id: 'label',
     header: 'Profile',
-    size: 200,
+    size: 150,
     minSize: 140,
     meta: { className: cn('px-3', styles.identityNameColumn) },
   },
@@ -25,19 +25,19 @@ export const PROFILES_TABLE_SKELETON_COLUMNS = [
   {
     id: 'status',
     header: 'Status',
-    size: 120,
-    meta: { className: cn('px-2', styles.statusColumn) },
+    size: 168,
+    meta: { className: cn('px-3', styles.statusColumn) },
   },
   {
     id: 'rank',
     header: 'Search Rank',
-    size: 72,
+    size: 112,
     meta: { className: cn('max-lg:hidden', styles.identityDetailColumn) },
   },
   {
     id: 'change',
     header: 'Change',
-    size: 78,
+    size: 88,
     meta: { className: cn('max-xl:hidden', styles.identityDetailColumn) },
   },
   {

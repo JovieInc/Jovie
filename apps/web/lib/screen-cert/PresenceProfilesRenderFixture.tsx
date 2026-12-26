@@ -114,7 +114,7 @@ export function PresenceProfilesRenderFixture() {
         <HeaderActionsProvider>
           <RightPanelProvider>
             <TooltipProvider>
-              <div className='relative flex h-screen min-w-0 overflow-hidden'>
+              <div className='relative flex h-dvh min-w-0 overflow-hidden'>
                 <ProfilesWorkspace
                   scope={FIXTURE_SCOPE}
                   data={PRESENCE_CONNECTIONS_FIXTURE_DATA}

@@ -308,7 +308,7 @@ async function preparePresenceConnections(page, timeout) {
   );
   await fixture.waitFor({ state: 'visible', timeout });
   const titles = fixture.locator('div.truncate.text-sm', {
-    hasText: 'Tim White',
+    hasText: 'Vale Orchard',
   });
   await visible(titles).waitFor({ state: 'visible', timeout });
   if ((await titles.count()) !== PRESENCE_FIXTURE_ROWS)

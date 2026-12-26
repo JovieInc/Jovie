@@ -43,7 +43,7 @@ const SURFACES: Readonly<
   },
   'presence-connections': {
     testId: 'presence-connections-render-fixture',
-    text: ['Tim White'],
+    text: ['Vale Orchard'],
   },
   'referral-link': {
     testId: 'referral-link-render-fixture',

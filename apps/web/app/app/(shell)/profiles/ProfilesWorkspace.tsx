@@ -1502,7 +1502,7 @@ function ProfilesWorkspaceContent({
     () => [
       columnHelper.accessor('label', {
         header: 'Profile',
-        // Leave the first header unsized so only Profile absorbs rail motion.
+        size: 150, // UnifiedTable leaves the TanStack default width flexible.
         minSize: 140,
         meta: { className: cn('px-3', styles.identityNameColumn) },
         cell: context => {
