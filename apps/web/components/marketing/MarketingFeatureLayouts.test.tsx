@@ -29,7 +29,7 @@ describe('Shared artist story', () => {
     const { container, rerender } = render(<MarketingArtistClose />);
     const form = screen.getByRole('form');
     const field = screen.getByRole<HTMLInputElement>('searchbox', {
-      name: 'Artist name for profile search',
+      name: 'Start with your artist name.',
     });
     await user.type(field, 'MØ & Ivo');
     rerender(<MarketingArtistClose />);

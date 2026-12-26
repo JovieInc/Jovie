@@ -101,7 +101,7 @@ export function MarketingArtistClose() {
           name='artist_name'
           type='search'
           enterKeyHint='search'
-          aria-label={claim.fieldLabel}
+          aria-labelledby='artist-close-title'
           placeholder={claim.field}
           maxLength={60}
           required
