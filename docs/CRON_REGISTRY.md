@@ -150,6 +150,7 @@ Source of truth: `apps/web/vercel.json`. The Vercel project's Root Directory is 
 | 21 | storedSizeChecks | Every invocation | Reads the stored size of account videos uploaded since their upload URL was issued, deletes any over the upload limit, and drops each check once its URL has expired. One Redis read and at most 200 storage reads per run; no new schedule. Logs one `upload-cleanup:` line with counts. |
 | 22 | teleprompterUploadIntents | Every invocation | Removes teleprompter take uploads whose links expired before the take was saved, then releases their quota. At most 50 per run; daily maintenance runs the same cleanup as a backstop. No new schedule. Logs one `upload-cleanup:` line with counts. |
 | 23 | claimProofReminder | Every invocation | Reminds the reviewer in Slack once per proof an artist sends, from 18 hours after it was sent, so the 24-hour review promise can be kept. Decides nothing. One profile query; a reminder that did not go out fails the job and is tried again on the next run. |
+| 24 | customerVoiceHandoff | Every invocation, Summer call only when 45s of the shared 60s budget remains | Retries one saved customer message Summer has not accepted. Same id, at most 3 resends, only when the 45s call stays inside the Pacific day of the first try, and never a row saved before the `handoffEligible` marker. Then one Sentry report of id, channel, urgency, reason, attempt count and first-try time. No email. No new schedule. |
 
 Source: `apps/web/app/api/cron/frequent/route.ts`
 

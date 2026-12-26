@@ -80,4 +80,45 @@ describe('customer voice delivery to Summer', () => {
     expect(mocks.updateFeedback).toHaveBeenCalledTimes(1);
     expect(mocks.fetchSummerShadow).not.toHaveBeenCalled();
   });
+
+  it('does not treat an unknown 200 as accepted', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    mocks.fetchSummerShadow.mockResolvedValue(
+      Response.json({ result: { status: 'queued' } })
+    );
+
+    await expect(captureCustomerVoice(input)).resolves.toBeNull();
+    expect(mocks.fetchSummerShadow).toHaveBeenCalledOnce();
+    expect(mocks.captureError).toHaveBeenCalledOnce();
+  });
+
+  it('still sends to Summer when the handoff marker write fails', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET', '*'.repeat(32));
+    mocks.updateFeedback
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('marker-write-failed'));
+
+    await expect(captureCustomerVoice(input)).resolves.toEqual({
+      id: input.feedbackItemId,
+    });
+    expect(mocks.fetchSummerShadow).toHaveBeenCalledOnce();
+    expect(mocks.captureError).toHaveBeenCalledWith(
+      'Customer voice handoff marker failed',
+      expect.any(Error),
+      { id: input.feedbackItemId }
+    );
+  });
+
+  it('records a duplicate suppression without reporting a capture failure', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    mocks.fetchSummerShadow.mockResolvedValue(
+      Response.json({ result: { status: 'suppressed', code: 'duplicate' } })
+    );
+
+    await expect(captureCustomerVoice(input)).resolves.toEqual({
+      id: input.feedbackItemId,
+    });
+    expect(mocks.captureError).not.toHaveBeenCalled();
+  });
 });

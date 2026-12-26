@@ -105,6 +105,10 @@ export const OVIE_DATA_FILES = [
   // Customer Voice persists messages and signs the JSON handoff to Summer.
   'apps/web/lib/customer-voice/capture.server.ts',
   'apps/web/lib/customer-voice/signature.ts',
+  // JOV-17913: the Summer handoff retry selects rows and the test support
+  // builds fixtures. Neither returns markup.
+  'apps/web/lib/customer-voice/handoff-retry.ts',
+  'apps/web/lib/customer-voice/handoff-retry.test-support.ts',
   // Receipt validation, carry and status projection return data, not markup.
   // Ledger/readback suites prove them; Ovie renderers still require capture.
   // JOV-17789: certification specs, verdict math and its read-only dry run.

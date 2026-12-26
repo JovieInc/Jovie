@@ -4,17 +4,7 @@
  * Runs every 30 minutes. Orchestrates sub-jobs that need sub-hourly frequency.
  * One cold start + one DB connection serves all jobs.
  *
- * Representative sub-jobs (docs/CRON_REGISTRY.md is the complete registry):
- * - DB warm ping (keeps Neon awake) and campaigns: every invocation
- * - Pixel forwarding retry: every other invocation (hourly)
- * - Schedule + send release notifications: every invocation
- * - Redis write/read operability canary: hourly
- * - Daily acquisition-canary receipt freshness alarm: hourly
- * - Summer company-state reconciliation: every invocation
- * - Proof stats (public counts) refresh + freshness withdrawal: hourly
- * - Agent test-account cleanup (expired leases only): 01, 07, 13, 19 UTC
- *
- * Each sub-job has its own try-catch, so one failure never blocks the rest.
+ * Sub-jobs are listed in docs/CRON_REGISTRY.md. Each has its own try-catch.
  */
 
 import { asc, sql as drizzleSql, eq } from 'drizzle-orm';
@@ -40,6 +30,7 @@ import { remindClaimProofReviews } from '@/lib/claim/claim-proof-reminder.server
 import { reconcileOrphanedAcceptedActions } from '@/lib/connectors/workflows/reconcile-orphaned-approved-actions';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { getOutreachBatchSize } from '@/lib/cron/outreach-batch-size';
+import { customerVoiceHandoffFrequentJob } from '@/lib/customer-voice/handoff-retry-job';
 import { db, withRetry } from '@/lib/db';
 import {
   discoveryKeywords,
@@ -420,6 +411,10 @@ export async function GET(request: Request) {
       const refreshResult = await runScheduledRefreshes({ provider: null });
       return refreshResult as unknown as Record<string, unknown>;
     }
+  );
+
+  results.customerVoiceHandoff = await runSubJob('customerVoiceHandoff', () =>
+    customerVoiceHandoffFrequentJob(startTime)
   );
 
   // 9. Fallback ingestion job processing — drains up to 2 jobs if the

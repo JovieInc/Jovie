@@ -12,6 +12,14 @@ import {
 } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
 import { type UrgentReason, urgentReasons } from './classify';
+import {
+  beginHandoffAttempt,
+  type HandoffRetryState,
+  parseSummerPayload,
+  type SummerHttpResult,
+  settleCaptureAttempt,
+  summerAcceptedStage,
+} from './handoff-retry';
 import { customerVoiceSignatureHeaders } from './signature';
 
 /**
@@ -59,6 +67,12 @@ export type CustomerVoiceContext = {
   readonly code?: string;
   readonly delivery?: string;
   readonly stages: Partial<Record<CustomerVoiceStage, string>>;
+  /**
+   * Set only when this process attempts the Summer handoff. Rows saved before
+   * this marker exists are never resent, including ones Summer never accepted.
+   */
+  readonly handoffEligible?: true;
+  readonly retry?: HandoffRetryState;
 };
 
 export type CaptureInput = {
@@ -179,6 +193,21 @@ export async function recordCustomerVoiceStage(
   await writeContext(id, patch, stage, at);
 }
 
+export async function postCustomerVoiceEvent(
+  body: string
+): Promise<SummerHttpResult> {
+  const response = await fetchSummerShadow('/ovie/v1/customer-voice/events', {
+    method: 'POST',
+    body,
+    headers: customerVoiceSignatureHeaders(body),
+  });
+  return {
+    httpOk: response.ok,
+    httpStatus: response.status,
+    result: parseSummerPayload(await response.json().catch(() => null)),
+  };
+}
+
 /**
  * Capture and hand to Summer. Never throws: capture failures are reported to
  * Sentry so a customer request path is never broken by this loop.
@@ -254,6 +283,9 @@ export async function captureCustomerVoice(
     });
     return { id };
   } catch (error) {
+    // A failure before the row is saved stays Sentry-only. There is no id to
+    // resend. A saved handoff that Summer does not accept is retried by the
+    // frequent cron, which reads context.customerVoice.retry.
     await captureError('Customer voice capture failed', error, {
       channel: input.channel,
     });
@@ -276,34 +308,40 @@ async function notifySummer(
     id,
     ...event,
   });
-  const response = await fetchSummerShadow('/ovie/v1/customer-voice/events', {
-    method: 'POST',
-    body: requestBody,
-    headers: customerVoiceSignatureHeaders(requestBody),
-  });
-  const body = (await response.json().catch(() => null)) as {
-    result?: {
-      status?: string;
-      code?: string;
-      pingedAt?: string;
-      delivery?: string;
-    };
-  } | null;
-  const result = body?.result;
-  if (!response.ok || !result?.status) {
-    throw new Error(`summer-customer-voice-${response.status}`);
+  const attemptedAt = new Date();
+  const retry = beginHandoffAttempt(attemptedAt, requestBody);
+  // Record the attempt before the call. A lost reply still has an id, a
+  // Pacific day, and the exact body to resend. summer_accepted is not written
+  // here: a rejected or unknown answer must not look accepted.
+  try {
+    await writeContext(
+      id,
+      { handoffEligible: true, retry },
+      undefined,
+      attemptedAt
+    );
+  } catch (error) {
+    await captureError('Customer voice handoff marker failed', error, { id });
   }
-  const accepted = new Date();
-  const patch: Partial<CustomerVoiceContext> = {
-    ...(result.code ? { code: result.code } : {}),
-    ...(result.delivery ? { delivery: result.delivery } : {}),
-  };
-  await writeContext(id, patch, 'summer_accepted', accepted);
-  if (result.status === 'pinged' && result.pingedAt) {
-    await writeContext(id, {}, 'pinged', new Date(result.pingedAt));
-  } else if (result.status === 'digested') {
-    await writeContext(id, {}, 'digested', accepted);
-  } else if (result.status !== 'replay') {
-    throw new Error(`summer-customer-voice-${result.status}`);
+  const posted = await postCustomerVoiceEvent(requestBody);
+  const settled = settleCaptureAttempt(retry, posted, new Date());
+  // The marker write above can fail. This is the write that remains, and the
+  // candidate query drops a row whose handoffEligible is not true.
+  await writeContext(
+    id,
+    {
+      handoffEligible: true,
+      ...(settled.code ? { code: settled.code } : {}),
+      ...(settled.delivery ? { delivery: settled.delivery } : {}),
+      retry: settled.retry,
+    },
+    summerAcceptedStage(settled),
+    settled.at
+  );
+  if (settled.acceptedStatus === 'pinged' && settled.pingedAt) {
+    await writeContext(id, {}, 'pinged', new Date(settled.pingedAt));
+  } else if (settled.acceptedStatus === 'digested') {
+    await writeContext(id, {}, 'digested', settled.at);
   }
+  if (settled.error) throw new Error(settled.error);
 }
