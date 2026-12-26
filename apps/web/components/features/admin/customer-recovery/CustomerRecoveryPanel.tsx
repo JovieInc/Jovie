@@ -71,7 +71,7 @@ function DossierView({ dossier }: { dossier: CustomerRecoveryDossier }) {
             label='Plan'
             value={
               account
-                ? `${account.plan ?? 'free'}${account.isPro ? ' (pro flag)' : ''}`
+                ? `${account.plan ?? 'unavailable'}${account.isPro ? ' (pro flag)' : ''}`
                 : 'no account'
             }
           />

@@ -18,9 +18,6 @@ export function ConnectedTasksNavCount() {
   const { data } = useTaskStatsQuery(selectedProfile?.id, {
     enabled: !isLoading && canAccessTasksWorkspace,
   });
-  return (
-    <TasksNavCount
-      count={inboxNavigation?.pendingCount ?? data?.waitingTaskCount ?? 0}
-    />
-  );
+  const count = inboxNavigation?.pendingCount ?? data?.waitingTaskCount;
+  return count == null ? null : <TasksNavCount count={count} />;
 }

@@ -21,7 +21,7 @@ export default async function SignupModalPage({
   if (authResult.state !== CanonicalUserState.UNAUTHENTICATED) {
     redirect(
       getAuthenticatedAuthEntryRedirectFromParams(authResult.state, params, {
-        isPaidSubscriber: authResult.context?.isPro ?? false,
+        isPaidSubscriber: authResult.context?.isPro,
       })
     );
   }

@@ -38,7 +38,6 @@ import {
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 
-/** Threshold for showing confirmation modal */
 const LARGE_BATCH_THRESHOLD = 25;
 
 type CampaignPreviewProfile =
@@ -252,14 +251,12 @@ export function InviteCampaignManager({
     useState<SendCampaignInvitesResponse | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
-  // Read persisted settings (configured via Settings > Admin > General)
   const { data: savedSettings } = useCampaignSettings();
   const fitScoreThreshold = savedSettings?.settings?.fitScoreThreshold ?? 50;
   const limit = savedSettings?.settings?.batchLimit ?? 20;
   const throttling: ThrottlingConfig =
     savedSettings?.settings?.throttlingConfig ?? DEFAULT_THROTTLING;
 
-  // TanStack Query for preview data
   const {
     data: preview,
     isLoading: isLoadingPreview,
@@ -331,6 +328,8 @@ export function InviteCampaignManager({
     (stats?.jobQueue?.pending ?? 0) > 0 ||
     (stats?.jobQueue?.processing ?? 0) > 0;
 
+  const rate = campaignOverview?.conversion.claimRate;
+  const claimRateLabel = rate == null ? '—' : `${rate.toFixed(1)}%`;
   return (
     <div className='space-y-4' data-testid='admin-campaigns-content'>
       <CampaignSection
@@ -462,22 +461,22 @@ export function InviteCampaignManager({
         <div className='grid gap-3 md:grid-cols-4'>
           <CampaignMetric
             label='Invites Sent'
-            value={campaignOverview?.invites.sent ?? 0}
+            value={campaignOverview?.invites.sent ?? '—'}
             subtitle='Total delivered'
           />
           <CampaignMetric
             label='Unique Click-throughs'
-            value={campaignOverview?.engagement.uniqueClicks ?? 0}
+            value={campaignOverview?.engagement.uniqueClicks ?? '—'}
             subtitle='Visitors who engaged'
           />
           <CampaignMetric
             label='Profiles Claimed'
-            value={campaignOverview?.conversion.profilesClaimed ?? 0}
+            value={campaignOverview?.conversion.profilesClaimed ?? '—'}
             subtitle='Successful conversions'
           />
           <CampaignMetric
             label='Claim Conversion Rate'
-            value={`${(campaignOverview?.conversion.claimRate ?? 0).toFixed(1)}%`}
+            value={claimRateLabel}
             subtitle='Invite to claim'
           />
         </div>

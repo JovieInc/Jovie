@@ -278,7 +278,7 @@ function useReleaseNotes(version: string | null, enabled: boolean) {
         setResult({
           version,
           notes:
-            body && (body.summary || (body.items?.length ?? 0) > 0)
+            body && (body.summary || body.items?.length)
               ? { summary: body.summary ?? '', items: body.items ?? [] }
               : null,
         });

@@ -176,7 +176,7 @@ export function SidebarOPresence({
   const [drawnPose, setDrawnPose] = useState<OStrokePose>('circle');
   useEffect(() => setDrawnPose(pose), [pose]);
   // Attend: a 6 degree lean, rotate only, for one pointer open of the composer.
-  const attendCount = composer?.attendCount ?? 0;
+  const attendCount = composer?.attendCount;
   const [attending, setAttending] = useState(false);
   const seenAttend = useRef(attendCount);
   useEffect(() => {

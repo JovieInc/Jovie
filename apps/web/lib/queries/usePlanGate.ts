@@ -18,6 +18,7 @@
  * ```
  */
 
+import { type DisplayReading, displayReading } from '@/lib/analytics/invariants';
 import { resolveStatusPlan } from '@/lib/entitlements/effective-plan';
 import { getEntitlements } from '@/lib/entitlements/registry';
 import {
@@ -58,6 +59,7 @@ export interface PlanGateEntitlements {
   isError: boolean;
   /** Whether the user has any paid plan (pro or max) */
   isPro: boolean;
+  planReading?: DisplayReading<string>;
   /** User's current plan */
   plan: string | null;
   /** Pro: can access ad pixel integrations */
@@ -207,7 +209,9 @@ export function deriveNudgeState(input: NudgeStateInput): NudgeState {
  */
 export function usePlanGate(): PlanGateEntitlements {
   const { data, isLoading, isError } = useBillingStatusQuery();
-  return { isLoading, isError, ...derivePlanGate(data) };
+  const gate = derivePlanGate(data);
+  const planReading = displayReading(gate.plan, isLoading, isError || data?.stale === true);
+  return { isLoading, isError, ...gate, planReading };
 }
 
 /** Shared selector for screens that also consume billing query metadata. */

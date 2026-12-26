@@ -171,8 +171,6 @@ export function ReleaseTaskChecklist({
     [filteredTasks]
   );
 
-  const totalDone = tasks?.filter(t => t.status === 'done').length ?? 0;
-  const totalTasks = tasks?.length ?? 0;
   const overdueCount = useMemo(
     () =>
       tasks
@@ -202,8 +200,11 @@ export function ReleaseTaskChecklist({
     );
   }
 
+  if (!tasks) return <p role='status'>Tasks unavailable</p>;
+  const totalDone = tasks.filter(t => t.status === 'done').length;
+  const totalTasks = tasks.length;
   // Empty state
-  if (!tasks || tasks.length === 0) {
+  if (tasks.length === 0) {
     return (
       <div
         className={variant === 'compact' ? 'py-2' : ''}
