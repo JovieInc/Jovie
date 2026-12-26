@@ -12,6 +12,7 @@ import {
   isHomepageStartCtaEnabled,
   resolveHomepageHeroPrimaryAction,
 } from '@/data/homepageStartCta';
+import { cadencePhrase } from '@/lib/billing/offer/claims';
 import { getPublicPriceClaim, HOMEPAGE_OFFER } from '@/lib/billing/offer-truth';
 import type { MarketingPageSections } from '@/lib/content-records/marketing-page';
 import { HomepageInviteClose } from './HomepageEditorial';
@@ -71,7 +72,7 @@ function Offer() {
         title={
           <>
             {HOMEPAGE_EDITORIAL_COPY.freeTitle} <br />
-            {name} is {priceLabel} a month.
+            {name} is {priceLabel} {cadencePhrase('month')}.
           </>
         }
         support={HOMEPAGE_OFFER.support}
