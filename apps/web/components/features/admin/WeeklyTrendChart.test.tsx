@@ -63,7 +63,7 @@ describe('WeeklyTrendChart', () => {
     const { container } = render(<WeeklyTrendChart data={weeks(4)} />);
 
     expect(screen.queryByTestId('trend-plot')).toBeNull();
-    expect(container.querySelector('.h-36.animate-pulse')).not.toBeNull();
+    expect(container.querySelector('.h-36.skeleton')).not.toBeNull();
     await expectNoA11yViolations(container);
   });
 

@@ -131,6 +131,7 @@ describe('OnboardingMusicStep', () => {
   it('holds both answers while Spotify is read and says when it is slow', () => {
     vi.useFakeTimers();
     render(<OnboardingMusicStep {...base} artist={null} loading />);
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(5);
     expect(screen.getByRole('status')).toHaveTextContent('Finding your music');
     expect(screen.getByRole('button', { name: 'That’s Me' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Not me' })).toBeDisabled();

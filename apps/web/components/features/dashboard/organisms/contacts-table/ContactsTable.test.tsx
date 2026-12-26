@@ -140,6 +140,9 @@ describe('ContactsTable certificate', () => {
 
   it('auto-selects a new contact and announces loading', async () => {
     const loading = renderTable([], { isLoading: true });
+    expect(
+      loading.container.querySelector('.skeleton.w-16')
+    ).toBeInTheDocument();
     expect(screen.getByText('Loading contacts')).toHaveClass('sr-only');
     await expectNoA11yViolations(loading.container);
     loading.unmount();

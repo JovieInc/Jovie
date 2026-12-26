@@ -42,6 +42,7 @@ describe('ChatPitchCard', () => {
 
   it('shows loading placeholders', async () => {
     const { container } = render(<ChatPitchCard state='loading' />);
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(12);
 
     expect(screen.getByText('Generating Pitch')).toBeInTheDocument();
     await expectNoA11yViolations(container);
