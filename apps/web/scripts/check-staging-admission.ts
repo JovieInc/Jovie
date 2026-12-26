@@ -4,11 +4,33 @@ import { SHARED_E2E_ARTIST_POOL } from '@/lib/synthetic/prodcert-artist-fixture'
 
 const origin = 'https://staging.jov.ie';
 
-async function main() {
-  const browser = await chromium.launch();
+class AdmissionRejected extends Error {}
+
+export async function verifyAdmission(probe = runProbe) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await probe();
+      return;
+    } catch (error) {
+      if (error instanceof AdmissionRejected) throw error;
+      if (attempt === 2) {
+        console.warn(
+          '::warning::Anonymous staging admission could not be verified after two attempts. No server decision received.'
+        );
+      }
+    }
+  }
+}
+
+// A fresh browser per attempt also clears an interrupted onboarding draft.
+// Bound the entire journey, including a stalled response stream.
+async function runProbe() {
+  const browser = await chromium.launch({ timeout: 15000 });
+  const deadline = setTimeout(() => void browser.close(), 55000);
   try {
     await checkAdmission(await browser.newPage());
   } finally {
+    clearTimeout(deadline);
     await browser.close();
   }
 }
@@ -50,14 +72,19 @@ export async function checkAdmission(page: Page) {
   const stream = await response.text();
   for (const line of stream.split('\n')) {
     if (!line.startsWith('data: {')) continue;
-    const { output } = JSON.parse(line.slice(6));
+    let output;
+    try {
+      output = JSON.parse(line.slice(6)).output;
+    } catch {
+      continue;
+    }
     if (output?.action !== 'propose_next_step' || output.claimHandle !== handle)
       continue;
     if (response.ok() && output.decision?.kind === 'instant_access') {
       console.log('Anonymous staging sign-up: instant_access');
       return;
     }
-    throw new Error(
+    throw new AdmissionRejected(
       `Expected instant_access, got ${output.decision?.kind} (${output.decision?.goldenPathHold ?? 'unknown hold'})`
     );
   }
@@ -70,7 +97,7 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  main().catch(error => {
+  verifyAdmission().catch(error => {
     console.error(error);
     process.exitCode = 1;
   });

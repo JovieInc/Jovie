@@ -51,21 +51,22 @@ async function main() {
 
 export async function reconcileAdmission(env: GuardEnv) {
   // Migration 0134 only updated existing rows. Schema-only branches can
-  // create the closed default later. Never refill today's places on deploy.
+  // create the closed default later. Allow room for staging test traffic
+  // without refilling used places or changing production's limit of 10.
   assertStagingReleaseFixtureDatabase(env);
   const { neon } = await import('@neondatabase/serverless');
   const sql = neon(env.DATABASE_URL!);
   await sql`
       INSERT INTO waitlist_settings
         (id, auto_accept_enabled, auto_accept_daily_limit, auto_accept_after_days, auto_accept_resets_at)
-      VALUES (1, true, 10, 1, date_trunc('day', now() AT TIME ZONE 'UTC') + interval '1 day')
+      VALUES (1, true, 1000, 1, date_trunc('day', now() AT TIME ZONE 'UTC') + interval '1 day')
       ON CONFLICT (id) DO UPDATE SET
         auto_accept_enabled = excluded.auto_accept_enabled,
         auto_accept_daily_limit = excluded.auto_accept_daily_limit,
         auto_accept_after_days = excluded.auto_accept_after_days,
         updated_at = now()
       WHERE (waitlist_settings.auto_accept_enabled, waitlist_settings.auto_accept_daily_limit,
-             waitlist_settings.auto_accept_after_days) IS DISTINCT FROM (true, 10, 1)
+             waitlist_settings.auto_accept_after_days) IS DISTINCT FROM (true, 1000, 1)
     `.catch(() => {
     throw new Error('Failed to reconcile staging admission settings.');
   });
