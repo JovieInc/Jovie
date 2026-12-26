@@ -1,4 +1,5 @@
 import type { Decorator } from '@storybook/nextjs-vite';
+import { createElement } from 'react';
 import type { Approval } from '../approval';
 export const first: Approval = {
   kind: 'task',
@@ -25,11 +26,10 @@ export const arabic = {
     3
   ),
 };
-export const longContent = (
-  <div className='truncate'>{long.name.repeat(3)}</div>
+export const longContent = createElement(
+  'div',
+  { className: 'truncate' },
+  long.name.repeat(3)
 );
-export const rtl: Decorator = Story => (
-  <div dir='rtl'>
-    <Story />
-  </div>
-);
+export const rtl: Decorator = Story =>
+  createElement('div', { dir: 'rtl' }, createElement(Story));
