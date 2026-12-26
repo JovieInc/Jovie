@@ -49,7 +49,7 @@ without `facts` show the `recommendation` in their place.
 
 Write it so:
 
-- `title` states the decision in ≤ 80 characters: "Price Artist Presence at
+- `title` states the decision in ≤ 80 characters: "Price Jovie Pro at
   $19/mo", not "Should we…?" and not "Taste JOV-1 @ abc:" prefixes.
 - `facts` are the 1-3 things that decide it, one line each. Numbers beat
   adjectives. No restating the title.

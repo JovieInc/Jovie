@@ -31,8 +31,7 @@ supersedes the identity homepage and the JOV-5885 [YouTube artist MVP](YOUTUBE_A
 draft for `/`. The [homepage recipe](RECIPE_CATALOG.md#recipe-homepage) owns the
 composition; metadata and structured data stay on the general company identity.
 The offer shows only what `lib/billing/offer-truth.ts` publishes: today the free
-profile. The $12 artist-profile pilot is approved but unpublished (JOV-8368), so
-it stays off public pages until offer truth carries it.
+profile and Jovie Pro. Never type a plan name or price; read them from there.
 
 ## Publishing copy without a deploy
 

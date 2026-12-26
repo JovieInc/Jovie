@@ -22,7 +22,7 @@ source's canonical ID; the shared context is a projection over those sources.
 
 This delivers a planning artifact. It adds no route, UI, database, provider,
 generation, spend, upload or publication. It does not change artist-profile
-positioning, the $12 launch scope, or LYB and first-revenue priority. Coordinate
+positioning, the Pro launch scope, or LYB and first-revenue priority. Coordinate
 with [Bubblegum Factory](https://linear.app/jovie/project/bubblegum-factory-audio-first-content-and-launches-58e55186a62f).
 The October 19 Linear draft is prior design evidence; this source audit corrects
 its Library naming and distinguishes existing foundations from missing bridges.
