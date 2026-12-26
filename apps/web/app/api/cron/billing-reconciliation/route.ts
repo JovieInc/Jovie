@@ -106,12 +106,9 @@ export async function runReconciliation(): Promise<ReconciliationResult> {
       await remindDuplicatePayments();
     } catch (error) {
       stats.errors += 1;
-      errors.push('Duplicate payment reminders failed');
-      await captureCriticalError(
-        'Duplicate payment reminders failed',
-        error,
-        {}
-      );
+      const message = 'Duplicate payment reminders failed';
+      errors.push(message);
+      await captureCriticalError(message, error);
     }
 
     const duration = Date.now() - startTime;
