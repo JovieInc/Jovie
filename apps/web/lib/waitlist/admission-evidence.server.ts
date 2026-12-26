@@ -10,6 +10,7 @@ import {
   AdmissionUndecidedError,
   type GoldenPathAdmissionDecision,
 } from '@/lib/waitlist/golden-path-admission';
+import { readStagingSignupVerdict } from './staging-signup-verdict.server';
 
 export type FreshAdmissionEvidenceHold =
   | 'golden_path_not_green'
@@ -26,7 +27,7 @@ export type AdmissionEvidenceScope = 'new_signup' | 'all_receipts';
 
 /**
  * Fail-closed evidence for one automatic admission attempt.
- * Eligibility is the cache-only verdict. Cohort learnings are read fresh:
+ * Use cached evidence outside isolated staging. Cohort learnings are read fresh:
  * the 60s throttle cache must not survive a serialization retry or a stale
  * caller decision. Unreadable evidence holds. Readiness is checked first so
  * a red or missing verdict does not probe Linear.
@@ -35,16 +36,19 @@ export async function readFreshAdmissionEvidenceHold(
   scope: AdmissionEvidenceScope = 'all_receipts',
   options: { readonly deferWhenUndecided?: boolean } = {}
 ): Promise<FreshAdmissionEvidenceHold | null> {
-  const report = await readCachedAcquisitionEligibility().catch(() => null);
-  if (
-    options.deferWhenUndecided &&
-    signupAdmissionVerdict(report) === 'UNKNOWN'
-  ) {
+  const staging =
+    scope === 'new_signup' ? await readStagingSignupVerdict() : undefined;
+  const report =
+    staging === undefined
+      ? await readCachedAcquisitionEligibility().catch(() => null)
+      : null;
+  const verdict = staging ?? signupAdmissionVerdict(report);
+  if (options.deferWhenUndecided && verdict === 'UNKNOWN') {
     throw new AdmissionUndecidedError();
   }
   const ready =
     scope === 'new_signup'
-      ? signupAdmissionVerdict(report) === 'ELIGIBLE'
+      ? verdict === 'ELIGIBLE'
       : report?.eligible === true && report.verdict === 'ELIGIBLE';
   if (!ready) return 'golden_path_not_green';
   const openLearnings = await countOpenCohortLearnings();
