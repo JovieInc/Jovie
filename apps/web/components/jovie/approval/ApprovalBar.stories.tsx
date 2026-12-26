@@ -89,3 +89,6 @@ export const RtlOverflow: Story = {
     ),
   ],
 };
+export const PartialQueue: Story = {
+  args: { items: [{ ...first, actionable: false }, show] },
+};
