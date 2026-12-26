@@ -60,3 +60,37 @@ export async function releasePendingSchedule(
   if (current.status !== 'active' && current.status !== 'not_started') return;
   await stripe.subscriptionSchedules.release(scheduleId);
 }
+
+/**
+ * Subscription with period fields we need (Stripe SDK types vary by version)
+ */
+export interface SubscriptionWithPeriod extends Stripe.Subscription {
+  current_period_end: number;
+  current_period_start: number;
+}
+
+/**
+ * Since the 2025-03-31 API, billing periods live on subscription items; the
+ * pinned 2026-08-26.dahlia API has no top-level period at all. Read the legacy
+ * top-level fields first, then the first item, so plan changes still resolve.
+ */
+export function withSubscriptionPeriod(
+  subscription: Stripe.Subscription
+): SubscriptionWithPeriod | null {
+  const item = subscription.items?.data?.[0];
+  const periodEnd =
+    Reflect.get(subscription, 'current_period_end') ??
+    (item ? Reflect.get(item, 'current_period_end') : undefined);
+  const periodStart =
+    Reflect.get(subscription, 'current_period_start') ??
+    (item ? Reflect.get(item, 'current_period_start') : undefined);
+
+  if (typeof periodEnd !== 'number' || typeof periodStart !== 'number') {
+    return null;
+  }
+  return {
+    ...subscription,
+    current_period_end: periodEnd,
+    current_period_start: periodStart,
+  };
+}
