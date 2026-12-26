@@ -7,7 +7,7 @@ import {
   ARTWORK_FIT_CLASSNAME,
   ArtworkFrame,
 } from '@/components/atoms/ArtworkFrame';
-import { TableArtwork } from '@/components/molecules/TableArtwork';
+import { TableArtwork } from '@/components/shell/TableArtwork';
 import { cn } from '@/lib/utils';
 import { getLibraryItemKind, type LibraryReleaseAsset } from './library-data';
 

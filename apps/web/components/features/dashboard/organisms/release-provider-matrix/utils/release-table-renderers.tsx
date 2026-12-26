@@ -1,9 +1,9 @@
 'use client';
 
 import { DspStatusBadgeStack } from '@/components/atoms/DspBadge';
-import { TableArtwork } from '@/components/molecules/TableArtwork';
 import { DropDateChip } from '@/components/shell/DropDateChip';
 import { StatusBadge } from '@/components/shell/StatusBadge';
+import { TableArtwork } from '@/components/shell/TableArtwork';
 import { TypeBadge } from '@/components/shell/TypeBadge';
 import { ExpandButton } from '@/features/dashboard/organisms/release-provider-matrix/components/ExpandButton';
 import {

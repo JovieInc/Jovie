@@ -7,7 +7,7 @@ const cover =
   '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="coral"/><circle cx="40" cy="40" r="25" fill="dodgerblue"/></svg>';
 
 const meta = {
-  title: 'Molecules/TableArtwork',
+  title: 'Shell/TableArtwork',
   component: TableArtwork,
   parameters: { layout: 'centered' },
   args: {

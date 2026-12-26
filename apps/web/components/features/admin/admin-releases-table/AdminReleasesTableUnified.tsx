@@ -1,7 +1,7 @@
 'use client';
-import { TableArtwork } from '@/components/molecules/TableArtwork';
 
 import { TableIssueSummary } from '@/components/organisms/table/molecules/TableIssueSummary';
+import { TableArtwork } from '@/components/shell/TableArtwork';
 
 // @coverage-via apps/web/tests/unit/app/admin-releases-table-normalization.test.ts
 
