@@ -8,6 +8,20 @@ final class PRVisualUITests: XCTestCase {
     continueAfterFailure = false
   }
 
+  func testAudienceNumbers() {
+    let app = launch("-ui-testing-audience")
+    XCTAssertTrue(app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.otherElements["audience-chart"].exists)
+    capture("pr-visual-audience", app: app)
+  }
+
+  func testAudienceLoading() {
+    let app = launch("-ui-testing-audience", extraArguments: ["-loading-audience"])
+    XCTAssertTrue(app.otherElements["audience-loading"].waitForExistence(timeout: 8))
+    XCTAssertFalse(app.staticTexts["audience-highlights-hero-value"].exists)
+    capture("pr-visual-audience-loading", app: app)
+  }
+
   func testLibraryRecordingDay() {
     let app = launch("-ui-testing-library")
     let collections = app.buttons["library-home-collections"]

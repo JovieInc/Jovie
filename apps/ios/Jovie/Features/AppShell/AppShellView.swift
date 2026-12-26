@@ -1184,7 +1184,7 @@ struct AppShellView<
 
       VStack(alignment: .leading, spacing: 2) {
         Text(selectedTab.title)
-          .font(JovieFont.display(size: 22))
+          .font(selectedTab == .audience ? JovieFont.body(size: 28) : JovieFont.display(size: 22))
           .foregroundStyle(JovieColor.textPrimary)
           .lineLimit(1)
 

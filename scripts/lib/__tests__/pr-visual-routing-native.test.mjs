@@ -300,6 +300,8 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
+    'ios-audience',
+    'ios-audience-loading',
     'ios-library',
     'ios-library-item',
     'ios-library-no-catalog',
@@ -316,6 +318,8 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
   ]);
   assert.deepEqual(result.nativeScreens, [
+    'ios-audience',
+    'ios-audience-loading',
     'ios-entity-rail',
     'ios-library-no-catalog',
   ]);
@@ -367,6 +371,16 @@ test('registered iOS screens name a native capture surface', () => {
       `${entry.id} is registered with owner ${entry.owner}, which has no native capture surface`
     );
   }
+});
+
+test('Audience needs both the numbers and the loading capture', () => {
+  const file = 'apps/ios/Jovie/Features/Audience/AudienceHighlightsView.swift';
+  assert.deepEqual(routeChangedFiles([file]).nativeScreens, [
+    'ios-audience',
+    'ios-audience-loading',
+  ]);
+  for (const file of nativeVisualSurfaces['ios-audience'].testFiles)
+    assert.ok(existsSync(file));
 });
 
 test('capture surfaces name real iOS source files', () => {

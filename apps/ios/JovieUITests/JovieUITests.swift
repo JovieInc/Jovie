@@ -1562,14 +1562,14 @@ final class JovieUITests: XCTestCase {
   func testAudienceHighlightsLaunchShowsHeroAndStatTiles() {
     let app = launchMockApp(
       launchArgument: "-ui-testing-audience",
-      expectedElementDescription: "\"Profile views\""
+      expectedElementDescription: "\"Profile views, last 7 days\""
     ) {
-      $0.staticTexts["Profile views"]
+      $0.staticTexts["Profile views, last 7 days"]
     }
 
-    XCTAssertTrue(app.staticTexts["Audience"].exists)
+    XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "Audience")).count, 1)
     XCTAssertTrue(app.staticTexts["1,284"].exists)
-    XCTAssertTrue(app.staticTexts["+18% vs last week"].exists)
+    XCTAssertTrue(app.staticTexts["+18% on last week"].exists)
     XCTAssertTrue(app.staticTexts["Unique fans"].exists)
     XCTAssertTrue(app.staticTexts["Subscribed fans"].exists)
     XCTAssertTrue(app.staticTexts["Link clicks"].exists)
@@ -1591,7 +1591,7 @@ final class JovieUITests: XCTestCase {
 
     audienceSurface.tap()
     XCTAssertTrue(
-      app.staticTexts["Profile views"].waitForExistence(timeout: 3),
+      app.staticTexts["Profile views, last 7 days"].waitForExistence(timeout: 3),
       "Audience drawer surface did not open highlights.\n\(app.debugDescription)"
     )
   }

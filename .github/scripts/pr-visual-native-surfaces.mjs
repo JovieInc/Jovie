@@ -26,6 +26,19 @@ const MAC_APPROVAL_FILES = [
 const MAC_APPROVAL_VISUAL_TEST =
   'MacApprovalPreviewTests/testNativeViewsRenderAtWideSizesAcrossQueueStates';
 
+const AUDIENCE_FILES = [
+  'Audience/AudienceHighlightsView.swift',
+  'App/LaunchFixtures.swift',
+  'App/RootView.swift',
+  'Core/MobileAudienceHighlightsResponse.swift',
+  'AppShell/AppShellView.swift',
+];
+const AUDIENCE_TESTS = [
+  'apps/ios/JovieTests/MobileAudienceHighlightsResponseTests.swift',
+  'apps/ios/JovieUITests/JovieUITests.swift',
+  'apps/ios/JovieUITests/PRVisualUITests.swift',
+];
+
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {
   'mac-approval-home': {
@@ -64,6 +77,18 @@ export const nativeVisualSurfaces = {
     ],
     test: 'LoginUITests/testLoginRestingScreenOffersEveryMethod',
     attachment: 'login-rest',
+  },
+  'ios-audience': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceNumbers',
+    attachment: 'pr-visual-audience',
+  },
+  'ios-audience-loading': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceLoading',
+    attachment: 'pr-visual-audience-loading',
   },
   'ios-calendar': {
     files: ['Calendar/CalendarSurfaceView.swift'],
@@ -164,6 +189,7 @@ export function nativeVisualSurfacesForFile(file) {
     if (surface.platform === 'macos' || file.startsWith('apps/ios/Packages/'))
       return surface.files.includes(file);
     return (
+      surface.testFiles?.includes(file) ||
       surface.files.includes(iosPath) ||
       surface.files.includes(legacyFeaturePath)
     );

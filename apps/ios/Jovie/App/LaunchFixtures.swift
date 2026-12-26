@@ -9,6 +9,9 @@ enum LaunchFixtures {
   static let noCatalogArgument = "-ui-testing-library-no-catalog"
 
   static func audience(for launchMode: LaunchMode) -> AudienceHighlightsLoadState {
+    if launchMode == .uiTestingAudience && ProcessInfo.processInfo.arguments.contains("-loading-audience") {
+      return .loading
+    }
     switch launchMode {
     case .uiTestingAudience,
          .uiTestingReady,
@@ -57,4 +60,21 @@ enum LaunchFixtures {
     }
     return launchMode.usesEmptyLibraryPreview ? [] : LibraryFeed.previewAssets
   }
+}
+
+extension MobileAudienceHighlightsResponse {
+  static let preview = MobileAudienceHighlightsResponse(
+    rangeLabel: "Last 7 days",
+    heroLabel: "Profile views",
+    heroValue: 1284,
+    heroDeltaLabel: "+18% vs last week",
+    statTiles: [
+      MobileAudienceHighlightsStatTile(label: "Unique fans", value: 963, hint: nil),
+      MobileAudienceHighlightsStatTile(label: "Subscribed fans", value: 531, hint: "55% of fans"),
+      MobileAudienceHighlightsStatTile(label: "Link clicks", value: 893, hint: nil),
+      MobileAudienceHighlightsStatTile(label: "Listen clicks", value: 342, hint: nil),
+    ],
+    chatPrompt: "Ask Jovie about my audience trends and who is engaging most.",
+    profileViewsByDay: [79, 100, 95, 157, 169, 259, 425]
+  )
 }
