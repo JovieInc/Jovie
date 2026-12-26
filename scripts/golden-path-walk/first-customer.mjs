@@ -18,14 +18,14 @@ const stops = [
   'signup otp step',
   'admission decided',
   'signed in',
-  'profile live',
-  'page still private',
   'app filled',
   'audience',
   'pricing',
   'pricing destination',
   'monthly offer',
   'stripe checkout',
+  'profile live',
+  'page still private',
 ];
 
 // The repository is public, so a stop is named from these fixed lists only.
@@ -77,6 +77,25 @@ export function customerFailure(error) {
     stage,
     kind: kinds.find(([, pattern]) => pattern.test(text))?.[0] ?? 'other error',
   };
+}
+
+/**
+ * A streamed page briefly holds a waiting copy and the real one, then moves the
+ * real one into place. Look only at what a person sees, and act again when the
+ * page swapped underneath. Any other failure, or a third swap, still stops.
+ */
+export function onScreen(page, testId) {
+  return page.getByTestId(testId).filter({ visible: true }).first();
+}
+export async function steady(action) {
+  for (let left = 2; ; left -= 1) {
+    try {
+      return await action();
+    } catch (error) {
+      if (left === 0 || customerFailure(error).kind !== 'page replaced')
+        throw error;
+    }
+  }
 }
 
 export function customerWidth(env) {
@@ -231,7 +250,7 @@ async function audience(page, sql, id, snap) {
   await page.goto(live + '/app/contacts?tab=audience&view=all', {
     waitUntil: 'domcontentloaded',
   });
-  const table = page.getByTestId('dashboard-audience-table');
+  const table = onScreen(page, 'dashboard-audience-table');
   await table.waitFor({ timeout: 30000 });
   if (!stored.total) {
     await table.getByRole('button', { name: 'Copy Profile Link' }).waitFor();
@@ -321,8 +340,8 @@ async function checkout(page, snap) {
   at('pricing page load');
   await page.goto(live + '/pricing', { waitUntil: 'domcontentloaded' });
   at('pricing card');
-  const card = page.getByTestId('marketing-pricing-plan-pro');
-  await card.scrollIntoViewIfNeeded();
+  const card = onScreen(page, 'marketing-pricing-plan-pro');
+  await steady(() => card.scrollIntoViewIfNeeded());
   at('pricing card price');
   await card
     .getByText('$' + offer.monthlyUsd, { exact: false })
@@ -335,7 +354,7 @@ async function checkout(page, snap) {
   // broken handoff for an already signed-in artist. Never deep-link past it.
   await card.getByRole('link').first().click();
   at('upgrade page');
-  const start = page.getByTestId('onboarding-checkout-start');
+  const start = onScreen(page, 'onboarding-checkout-start');
   try {
     await start.waitFor({ timeout: 30000 });
     assert.equal(new URL(page.url()).origin, live);
@@ -347,7 +366,7 @@ async function checkout(page, snap) {
     .getByRole('heading', { name: offer.displayName, exact: true })
     .waitFor();
   at('upgrade page price');
-  const price = await page.getByTestId('onboarding-checkout-price').innerText();
+  const price = await onScreen(page, 'onboarding-checkout-price').innerText();
   assert.equal(Number(price.replace('$', '')), offer.monthlyUsd);
   at('upgrade page picture');
   await snap('monthly offer');
@@ -456,8 +475,6 @@ export async function finishCustomer({
     url => url.origin === live && !['/start', '/signin'].includes(url.pathname)
   );
   await snap('signed in');
-  at('public page');
-  await guestProfile(page.viewportSize(), snap, handle, artist, publicPage);
   at('release list');
   await page.goto(live + '/app/releases', { waitUntil: 'domcontentloaded' });
   const release = page
@@ -471,4 +488,7 @@ export async function finishCustomer({
   await snap('app filled');
   await audience(page, sql, profileId, snap);
   await checkout(page, snap);
+  // Last, in its own browser: a page fault must not hide whether people can buy.
+  at('public page');
+  await guestProfile(page.viewportSize(), snap, handle, artist, publicPage);
 }

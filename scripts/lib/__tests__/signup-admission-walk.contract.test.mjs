@@ -8,6 +8,7 @@ import {
   customerWidth,
   isLiveCheckout,
   openLiveCheckout,
+  steady,
 } from '../../golden-path-walk/first-customer.mjs';
 import flow, {
   classifyClaim,
@@ -307,17 +308,17 @@ describe('manual first-customer pictures', () => {
       'handle confirmed',
       'signup otp step',
       'signed in',
-      'profile live',
       'app filled',
       'audience',
       'pricing',
       'monthly offer',
       'stripe checkout',
+      'profile live',
     ].map(title => ({ title, url: TOKEN }));
     expect(customerReport(steps, 0).passed).toBe(true);
     expect(customerReport(steps.slice(1), 0).passed).toBe(false);
     expect(customerReport(steps, 1).passed).toBe(false);
-    steps[6].title = 'page still private';
+    steps.at(-1).title = 'page still private';
     const report = customerReport([...steps, { title: EMAIL, url: CODE }], 0);
     expect(report.passed).toBe(true);
     expect(report.result).toBe('page still private');
@@ -394,6 +395,17 @@ describe('first-customer stops', () => {
     const report = customerReport([{ title: 'monthly offer' }, failure], 1);
     expect(report.passed).toBe(false);
     expect(report.lines).toContain(`Stopped at: ${stage} (${kind})`);
+  });
+  it('acts again when a streamed page swapped, and only then', async () => {
+    const swapped = new Error('Element is not attached to the DOM');
+    const once = vi.fn().mockRejectedValueOnce(swapped).mockResolvedValue('ok');
+    await expect(steady(once)).resolves.toBe('ok');
+    const always = vi.fn().mockRejectedValue(swapped);
+    await expect(steady(always)).rejects.toBe(swapped);
+    expect(always).toHaveBeenCalledTimes(3);
+    const slow = vi.fn().mockRejectedValue(new Error('Timeout 30000ms'));
+    await expect(steady(slow)).rejects.toThrow('Timeout');
+    expect(slow).toHaveBeenCalledOnce();
   });
   it('never prints words from the error or an unknown stop', () => {
     const lines = customerReport(
