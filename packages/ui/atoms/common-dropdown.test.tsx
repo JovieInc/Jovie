@@ -101,42 +101,38 @@ describe('CommonDropdown', () => {
   it('flattens deep menus into a searchable chooser while preserving disabled policy', async () => {
     const choose = vi.fn();
     const blocked = vi.fn();
-    render(
-      <CommonDropdown
-        open
-        items={[
+    const action = (
+      label: string,
+      onClick: () => void
+    ): CommonDropdownItem => ({ type: 'action', id: label, label, onClick });
+    const items: CommonDropdownItem[] = [
+      {
+        type: 'submenu',
+        id: 'share',
+        label: 'Share',
+        items: [
           {
             type: 'submenu',
-            id: 'share',
-            label: 'Share',
-            items: [
-              {
-                type: 'submenu',
-                id: 'export',
-                label: 'Export',
-                items: [
-                  { type: 'action', id: 'csv', label: 'CSV', onClick: choose },
-                ],
-              },
-            ],
+            id: 'export',
+            label: 'Export',
+            items: [action('CSV', choose)],
           },
-          {
-            type: 'submenu',
-            id: 'private',
-            label: 'Private',
-            disabled: true,
-            items: [
-              {
-                type: 'action',
-                id: 'blocked',
-                label: 'Export',
-                onClick: blocked,
-              },
-            ],
-          },
-        ]}
-      />
+        ],
+      },
+      {
+        type: 'submenu',
+        id: 'private',
+        label: 'Private',
+        disabled: true,
+        items: [action('Export', blocked)],
+      },
+    ];
+    const { rerender } = render(
+      <CommonDropdown open items={items} preserveHierarchy />
     );
+    expect(screen.queryByPlaceholderText('Search...')).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Share' })).toBeVisible();
+    rerender(<CommonDropdown open items={items} />);
     expect(screen.getByPlaceholderText('Search...')).toHaveValue('');
     const disabled = screen.getByRole('menuitem', { name: 'Private › Export' });
     expect(disabled).toHaveAttribute('aria-disabled', 'true');
