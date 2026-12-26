@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, PlainButton } from '@jovie/ui';
+import { Button, PlainButton, Skeleton } from '@jovie/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { CopyToggleIcon } from '@/components/atoms/CopyToggleIcon';
 import { toast } from '@/components/feedback';
@@ -141,17 +141,22 @@ export function ChatPitchCard({
     return (
       <ChatGenerationArtifactSurface title='Generating Pitch'>
         <div className='system-b-chat-pitch-loading'>
-          <div
-            aria-hidden='true'
-            className='system-b-chat-generation-shimmer'
-          />
           <div className='system-b-chat-pitch-loading-stack'>
             {[1, 2, 3, 4].map(i => (
               <div key={i} className='system-b-chat-pitch-loading-card'>
-                <div className='system-b-chat-pitch-loading-title' />
+                <Skeleton
+                  rounded='full'
+                  className='system-b-chat-pitch-loading-title'
+                />
                 <div className='system-b-chat-pitch-loading-lines'>
-                  <div className='system-b-chat-pitch-loading-line' />
-                  <div className='system-b-chat-pitch-loading-line-short' />
+                  <Skeleton
+                    rounded='full'
+                    className='system-b-chat-pitch-loading-line'
+                  />
+                  <Skeleton
+                    rounded='full'
+                    className='system-b-chat-pitch-loading-line-short'
+                  />
                 </div>
               </div>
             ))}

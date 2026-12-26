@@ -32,6 +32,17 @@ describe('Skeleton', () => {
       expect(skeleton.className).toContain('bg-surface-1');
     });
 
+    it('keeps a local fixed containing block still', () => {
+      render(
+        <div style={{ transform: 'translateZ(0)' }}>
+          <Skeleton data-testid='local' />
+        </div>
+      );
+      expect(screen.getByTestId('local')).toHaveAttribute(
+        'data-local-background'
+      );
+    });
+
     it('is hidden from screen readers', () => {
       render(<Skeleton data-testid='skeleton' />);
       const skeleton = screen.getByTestId('skeleton');

@@ -38,6 +38,9 @@ describe('ChatGenerationArtifactSurface', () => {
 
   it('renders pitch loading and success states on System B primitives', () => {
     const { rerender } = render(<ChatPitchCard state='loading' />);
+    expect(
+      document.querySelectorAll('.system-b-chat-pitch-loading .skeleton')
+    ).toHaveLength(12);
 
     expect(screen.getByTestId('chat-generation-artifact-surface')).toHaveClass(
       'system-b-chat-generation-artifact-surface'
@@ -77,7 +80,7 @@ describe('ChatGenerationArtifactSurface', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps artifact visuals and shimmer on System B classes', () => {
+  it('keeps artifact visuals on System B classes', () => {
     const filename = fileURLToPath(import.meta.url);
     const testDir = dirname(filename);
     const artifactSource = readFileSync(
@@ -93,7 +96,6 @@ describe('ChatGenerationArtifactSurface', () => {
       'system-b-chat-generation-artifact-surface'
     );
     expect(artifactSource).toContain('system-b-chat-generation-artifact-body');
-    expect(pitchSource).toContain('system-b-chat-generation-shimmer');
     expect(pitchSource).toContain('system-b-chat-pitch-loading-card');
     expect(pitchSource).toContain('system-b-chat-pitch-block-text');
 

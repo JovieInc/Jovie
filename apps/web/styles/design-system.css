@@ -2010,9 +2010,13 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --profile-dock-lens-rim-bottom: rgba(15, 17, 24, 0.06);
   --profile-dock-lens-shadow: rgba(15, 17, 24, 0.12);
 
-  /* Skeleton/loading states — base fill matches surface-1 */
-  --color-skeleton-base: var(--color-bg-surface-1);
-  --color-skeleton-shimmer: oklch(100% 0 0);
+  /* Loading placeholders */
+  --color-skeleton-base: color-mix(
+    in oklab,
+    var(--color-bg-surface-1),
+    black 8%
+  );
+  --color-skeleton-shimmer: rgb(255 255 255 / 36%);
   /* Table/list row states — semantic (shell remaps under Noir Ion D) */
   --color-row-hover: oklch(96.2% 0.003 282);
   --color-row-selected: oklch(94.8% 0.006 282);
@@ -2349,11 +2353,9 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --profile-dock-lens-rim-bottom: rgba(255, 255, 255, 0.06);
   --profile-dock-lens-shadow: rgba(0, 0, 0, 0.26);
 
-  /* Skeleton/loading states — base fill matches surface-1 */
+  /* Loading placeholders */
   --color-skeleton-base: var(--color-bg-surface-1);
-  --color-skeleton-shimmer: oklch(
-    24% var(--theme-base-chroma) var(--theme-base-hue)
-  );
+  --color-skeleton-shimmer: rgb(255 255 255 / 6%);
   /* Table/list row states — semantic (shell remaps under Noir Ion D) */
   --color-row-hover: rgba(255, 255, 255, 0.022);
   --color-row-selected: rgba(255, 255, 255, 0.048);
@@ -3394,6 +3396,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --duration-sidebar-shortcut-reveal: 120ms;
   /* Linear: quickTransition */
   --duration-normal: 160ms;
+  --duration-skeleton: 2000ms;
   /* Sidebar/nav transition: 0.16s cubic-bezier */
   --duration-slow: 250ms;
   /* Linear: regularTransition */

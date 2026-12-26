@@ -14,7 +14,7 @@ Three loading primitives — never mix them on the same surface.
 2. **Skeleton fill** — placeholders use the semantic skeleton base token (`JovieColor.skeletonBase` / `--color-skeleton-base`). Static placeholders use the equivalent `bg-surface-1` utility.
 3. **Layout shift** — skeleton dimensions must match the loaded UI; reserve space before data arrives.
 4. **Accessibility** — `LoadingSkeleton` exposes one named `role="status"` owner by default; child `Skeleton` placeholders are decorative (`aria-hidden="true"`). Set `announce={false}` when composing a placeholder beneath an existing loading owner. `Spinner` uses `aria-label`; `ProgressBar` uses `role="progressbar"`.
-5. **Reduced motion** — shimmer is optional decoration. `prefers-reduced-motion: reduce` keeps the tokenized base fill and removes both animation and shimmer background image.
+5. **Reduced motion** — Loading shapes share one viewport sweep. A local fixed background or iOS WebKit keeps a still fill. `prefers-reduced-motion: reduce` keeps the tokenized base fill and removes both animation and shimmer background image.
 6. **Declared geometry** — `LoadingSkeleton` exposes `data-lines`, `data-height`, `data-width`, and `data-rounded` on its wrapper; when `announce` is true (the default), that wrapper is also the status owner. This keeps reserved placeholder geometry inspectable and stable.
 
 ## Imports

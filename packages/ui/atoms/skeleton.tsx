@@ -50,8 +50,30 @@ function withoutReservedGeometry(className: string | undefined): string {
     .join(' ');
 }
 
+// Check once on mount, including transforms supplied by a stylesheet.
+// A transformed ancestor turns a fixed background into a local one.
+function checkViewport(node: HTMLDivElement | null) {
+  if (!node) return;
+  for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+    const style = getComputedStyle(parent);
+    if (
+      [
+        style.transform,
+        style.translate,
+        style.rotate,
+        style.scale,
+        style.perspective,
+      ].some(value => value && value !== 'none')
+    ) {
+      node.setAttribute('data-local-background', '');
+      return;
+    }
+  }
+  node.removeAttribute('data-local-background');
+}
+
 /**
- * Base skeleton component with shimmer animation.
+ * Base skeleton component sharing the viewport light with other loading shapes.
  * Uses the `.skeleton` CSS class defined in globals.css for the animation.
  * Respects `prefers-reduced-motion` automatically.
  *
@@ -76,6 +98,7 @@ export function Skeleton({
 }: SkeletonProps) {
   return (
     <div
+      ref={shimmer ? checkViewport : undefined}
       {...props}
       className={cn(
         shimmer && 'skeleton motion-reduce:animate-none motion-reduce:bg-none',
