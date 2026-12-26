@@ -36,8 +36,6 @@ export default {
       throw new Error('Development only');
     return {
       ...config,
-      agentRules: false,
-      experimental: { ...config.experimental, agentUpgrade: false },
       serverExternalPackages: [
         ...config.serverExternalPackages,
         '@neondatabase/serverless',
