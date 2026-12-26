@@ -2,7 +2,7 @@
   "schema": "customer-changelog-editorial/v1",
   "entries": {
     "customer-update:pricing-signup-plan": {
-      "headline": "Keep your plan through signup",
+      "headline": "Your plan carries over to signup",
       "media": {
         "kind": "image",
         "src": "/images/changelog/pricing-signup-plan.webp",
@@ -22,7 +22,7 @@
       "media": {
         "kind": "image",
         "src": "/images/changelog/signup-checkout-fallback.webp",
-        "alt": "Jovie Pro checkout showing the monthly price and renewal terms"
+        "alt": "Jovie Pro checkout with the price above the start button"
       }
     },
     "customer-update:claim-alias-you-u": {
