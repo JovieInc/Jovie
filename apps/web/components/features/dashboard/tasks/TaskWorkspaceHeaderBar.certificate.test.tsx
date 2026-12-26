@@ -5,7 +5,10 @@ import { type ComponentProps, type ReactElement, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { TableEmptyState } from '@/components/organisms/table';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
+import {
+  TaskDocumentNavigation,
+  TaskWorkspaceHeaderBar,
+} from './TaskWorkspaceHeaderBar';
 
 type HeaderBarProps = ComponentProps<typeof TaskWorkspaceHeaderBar>;
 
@@ -176,7 +179,7 @@ describe('TaskWorkspaceHeaderBar certificate', () => {
       onSelectNext: vi.fn(),
       onSelectPrevious: vi.fn(),
     });
-    const { container } = render(<TaskWorkspaceHeaderBar {...props} />);
+    const { container } = render(<TaskDocumentNavigation {...props} />);
 
     expect(
       screen.getByRole('button', { name: 'Previous Task' })

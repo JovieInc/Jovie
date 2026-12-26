@@ -92,7 +92,7 @@ function pageFixture({
       height: 44,
     }),
     scrollIntoViewIfNeeded: async () => {},
-    inputValue: async () => title,
+    textContent: async () => title,
     isEnabled: async () => recordEnabled,
     getAttribute: async name => (name === 'data-phase' ? phase : null),
   });

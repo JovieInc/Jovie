@@ -408,6 +408,10 @@ describe('RichTextEditor', () => {
     const page = render(<RichTextEditor {...props} surface='page' />);
     expect(page.container.firstChild).not.toHaveClass('border');
     expect(page.container.firstChild).not.toHaveClass('bg-surface-1');
+    const field = screen.getByRole('textbox', { name: 'Document Body' });
+    expect(field).toHaveAttribute('contenteditable', 'true');
+    expect(field.style.boxShadow).toBe('');
+    expect(field.closest('.border')).toBeNull();
     expect(
       screen.getByRole('textbox', { name: 'Document Body' }).className
     ).not.toContain('focus-visible:bg-');

@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { type ComponentProps, useState } from 'react';
-import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
+import {
+  TaskDocumentNavigation,
+  TaskWorkspaceHeaderBar,
+} from './TaskWorkspaceHeaderBar';
 
 type HeaderBarProps = ComponentProps<typeof TaskWorkspaceHeaderBar>;
 
@@ -54,6 +57,7 @@ export const EmptyNoOpenTasks: Story = {
 
 /** Partial: task navigation shown with only the next task available. */
 export const PartialNavigation: Story = {
+  render: args => <TaskDocumentNavigation {...args} />,
   args: {
     viewMode: 'list',
     showTaskNavigation: true,

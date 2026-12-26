@@ -58,7 +58,9 @@ function TaskSection({
   if (!tasks.length) return null;
   return (
     <section aria-label={heading}>
-      <h3 className='pb-1 text-xs text-secondary-token'>{heading}</h3>
+      <h3 className='text-balance pb-1 text-xs text-secondary-token'>
+        {heading}
+      </h3>
       <ul>
         {tasks.map(item => {
           const done = item.status === 'done';
@@ -76,7 +78,7 @@ function TaskSection({
                   {item.description}
                 </span>
               )}
-              <span className='ml-auto shrink-0 text-secondary-token'>
+              <span className='ml-auto shrink-0 tabular-nums text-secondary-token'>
                 {date ?? (item.status === 'in_progress' ? 'Now' : null)}
               </span>
             </li>
@@ -105,7 +107,9 @@ export function TaskActivity({
       <TaskSection heading='What to send' tasks={deliverables} />
       <TaskSection heading='Steps' tasks={steps} />
       <section aria-label='Activity' data-testid='task-activity'>
-        <h3 className='pb-1 text-xs text-secondary-token'>Activity</h3>
+        <h3 className='text-balance pb-1 text-xs text-secondary-token'>
+          Activity
+        </h3>
         <ul>
           {buildTaskActivity(task).map(entry => (
             <li
@@ -114,7 +118,7 @@ export function TaskActivity({
             >
               <span className='min-w-0 flex-1 truncate'>{entry.text}</span>
               {entry.day && (
-                <span className='shrink-0 text-secondary-token'>
+                <span className='shrink-0 tabular-nums text-secondary-token'>
                   {entry.day}
                 </span>
               )}

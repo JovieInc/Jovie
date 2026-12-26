@@ -3,7 +3,10 @@ import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
+import {
+  TaskDocumentNavigation,
+  TaskWorkspaceHeaderBar,
+} from './TaskWorkspaceHeaderBar';
 
 describe('TaskWorkspaceHeaderBar', () => {
   it('uses the single unified header-height token (founder lock 2026-09-25)', () => {
@@ -103,4 +106,18 @@ describe('TaskWorkspaceHeaderBar start slot (JOV-17886, JOV-17988)', () => {
     expect(scroller).toContainElement(screen.getByLabelText('New Task Name'));
     expect(scroller).toHaveClass('overflow-visible');
   });
+});
+
+it('reports the open count in the document navigation', () => {
+  render(
+    <TooltipProvider>
+      <TaskDocumentNavigation
+        taskCount={8}
+        filterCategories={[]}
+        onClearFilters={vi.fn()}
+      />
+    </TooltipProvider>
+  );
+  expect(screen.getByText('8 open')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Next Task' })).toBeDisabled();
 });

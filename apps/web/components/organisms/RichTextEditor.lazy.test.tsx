@@ -30,10 +30,18 @@ describe('LazyRichTextEditor', () => {
   it('holds the editor space until the code arrives, then hands over the ref', async () => {
     const ref = createRef<RichTextEditorHandle>();
     const { container } = render(
-      <LazyRichTextEditor {...props} minHeight='320px' ref={ref} />
+      <LazyRichTextEditor
+        {...props}
+        surface='page'
+        minHeight='320px'
+        ref={ref}
+      />
     );
 
     expect(screen.queryByTestId('editor')).not.toBeInTheDocument();
+    expect(container.querySelector('[aria-busy="true"]')).not.toHaveClass(
+      'border'
+    );
     expect(container.querySelector('[aria-busy="true"]')).toHaveStyle(
       'min-height: 320px'
     );

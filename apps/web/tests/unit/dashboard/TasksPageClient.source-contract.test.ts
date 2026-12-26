@@ -24,7 +24,7 @@ const releasePanelSource = readFileSync(
 );
 
 describe('TasksPageClient source contract', () => {
-  it('keeps task stage and priority metadata controls at 28px on desktop', () => {
+  it('keeps task stage and assignee metadata controls at 28px on desktop', () => {
     expect(source).toContain(
       '-mx-2 relative inline-flex h-7 min-w-0 items-center rounded-full px-2'
     );
@@ -35,7 +35,7 @@ describe('TasksPageClient source contract', () => {
       "<TaskMetaTrigger ariaLabel='Change Task Status'>"
     );
     expect(source).toContain(
-      "<TaskMetaTrigger ariaLabel='Change Task Priority'>"
+      "<TaskMetaTrigger ariaLabel='Change Task Assignee'>"
     );
   });
 
