@@ -18,8 +18,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-
-import { approvalRecordProblems } from './lib/homepage-approval-record.mjs';
+import { checkApprovalMetadata } from './lib/homepage-approval-record.mjs';
 
 export const RECEIPT_SCHEMA = 'jovie-homepage-baseline-approval/v1';
 export const RECEIPT_PATH =
@@ -92,7 +91,16 @@ export function receiptProblems(receipt, digest) {
     return ['receipt is not an object'];
   if (receipt.schema !== RECEIPT_SCHEMA)
     problems.push(`schema must be ${RECEIPT_SCHEMA}`);
-  problems.push(...approvalRecordProblems(receipt));
+  for (const field of [
+    'approvedBy',
+    'approvedAt',
+    'approvalRecord',
+    'answer',
+  ]) {
+    if (typeof receipt[field] !== 'string' || !receipt[field].trim())
+      problems.push(`${field} is required`);
+  }
+  checkApprovalMetadata(receipt, problems);
   if (receipt.sourcesDigest !== digest)
     problems.push(
       `homepage sources changed since approval (receipt ${receipt.sourcesDigest ?? 'none'}, branch ${digest}); get a new approval`
