@@ -38,7 +38,8 @@ export default meta;
 export const Default: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const button = within(canvasElement).getByRole('button');
-    const layer = canvasElement.querySelector('canvas')!;
+    const layer = canvasElement.querySelector('canvas');
+    if (!layer) throw new Error('Missing table artwork layer');
     await waitFor(() => expect(layer).toHaveAttribute('data-ready'));
     await userEvent.tab();
     await expect(button).toHaveFocus();

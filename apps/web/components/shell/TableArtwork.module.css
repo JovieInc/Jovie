@@ -1,4 +1,6 @@
 .muted {
+  /* Display-only hosts cannot supply pixels for the accent layer. */
+  --cover-filter: grayscale(1);
   position: relative;
   width: 100%;
   height: 100%;
@@ -19,7 +21,7 @@
 }
 
 .muted > img {
-  filter: var(--cover-filter, grayscale(1));
+  filter: var(--cover-filter);
 }
 
 .muted > img:has(+ canvas[data-ready]) {
