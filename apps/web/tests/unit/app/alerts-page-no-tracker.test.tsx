@@ -96,7 +96,7 @@ describe('release alerts page', () => {
       params: Promise.resolve({ username: 'tim' }),
     });
 
-    expect(meta.title).toBe('Get release alerts from Tim White');
+    expect(meta.title).toBe("Join Tim White's list");
     expect(meta.alternates?.canonical).toMatch(/\/tim\/alerts$/);
   });
 
@@ -110,6 +110,6 @@ describe('release alerts page', () => {
       params: Promise.resolve({ username: 'nobody' }),
     });
 
-    expect(String(meta.title)).toMatch(/^Get release alerts/);
+    expect(String(meta.title)).toMatch(/^Join the list/);
   });
 });
