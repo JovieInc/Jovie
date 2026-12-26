@@ -25,7 +25,7 @@ export function getProfileEntryOffer() {
       : `${PRO_TRIAL_DURATION_DAYS} days`;
   return {
     note: `${free.displayName}. No card.`,
-    title: "It's free,\nand it stays free.",
+    title: 'It’s free,\nand it stays free.',
     support: `Pro is ${pro.priceLabel} a month if you want more.\nYour first ${duration} include it, with no card.`,
   };
 }

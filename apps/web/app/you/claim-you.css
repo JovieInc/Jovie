@@ -1,3 +1,11 @@
+/* The display subset is ASCII-only. Load the full face for the apostrophe. */
+@font-face {
+  font-family: "Satoshi Punctuation";
+  src: url("/fonts/Satoshi-Variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+2019;
+}
 .claim-you-page {
   --canvas: #050608;
   --edge: max(20px, (100% - 1248px) / 2);
@@ -45,11 +53,11 @@
   color: rgb(255 255 255 / 70%);
 }
 .claim-you-hero {
+  background-color: var(--canvas);
   padding-top: 122px;
   min-height: 1030px;
 }
-.claim-you-hero::before,
-.claim-you-close::before {
+.claim-you-hero::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -66,8 +74,19 @@
   background:
     url("/img/demo-artists/ivo-lindqvist/white-building.webp") center 65% / 122%
     181% no-repeat;
-  filter: blur(16px) saturate(1.1) hue-rotate(6deg);
+  filter: blur(16px) grayscale(1);
   inset: -24px;
+}
+.claim-you-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: hsl(from var(--color-accent-blue) 208 s 28%);
+  mix-blend-mode: color;
+  mask-image: linear-gradient(var(--color-accent-blue) 43%, transparent 64%);
+  opacity: 0.65;
 }
 .claim-you-phone {
   box-shadow: 0 18px 70px rgb(0 0 0 / 55%);
@@ -187,21 +206,18 @@
   width: min(100%, 308px);
   aspect-ratio: 390 / 844;
 }
+/* The real drawer capture includes a small strip of the profile below it. */
+.claim-you-audience .claim-you-phone img {
+  max-width: none;
+  width: 104.4%;
+  margin-inline: -2.2%;
+}
 .claim-you-page .claim-you-close {
   padding-block: 90px 0;
   min-height: 730px;
 }
-.claim-you-close::before {
-  mask-image:
-    linear-gradient(transparent, var(--color-accent-blue) 65%),
-    linear-gradient(var(--color-accent-blue) 65%, transparent 165%);
-  mask-size: 100% 100%;
-  opacity: 0.34;
-  background: url("/img/claim-page/sea.webp") center 44% / 100% 172% no-repeat;
-  filter: blur(16px);
-  inset: -20px;
-}
 .claim-you-page .claim-you-close .story-words h2 {
+  font-family: "Satoshi Punctuation", var(--font-display);
   font-size: 52px;
 }
 .claim-you-legal {
@@ -215,12 +231,8 @@
 }
 @media (max-width: 767px) {
   .claim-you-hero::before {
-    background-size:
-      auto,
-      275% 124%;
-    background-position:
-      center,
-      center 20%;
+    background-size: 275% 124%;
+    background-position: center 20%;
   }
   .claim-you-hero {
     padding-top: 94px;
@@ -268,7 +280,7 @@
     aspect-ratio: 334 / 530;
   }
   .claim-you-wheel img {
-    object-position: 50% 33%;
+    object-position: top;
   }
   .claim-you-signup {
     padding-top: 57px;
@@ -288,6 +300,7 @@
   .claim-you-audience .claim-you-phone img {
     position: absolute;
     bottom: 0;
+    transform: translateY(4%);
   }
   .claim-you-page .claim-you-close {
     min-height: 595px;
@@ -297,11 +310,6 @@
     font-size: 36px;
     max-width: 320px;
     text-wrap: balance;
-  }
-  .claim-you-close::before {
-    opacity: 0.21;
-    background-size: 240% 165%;
-    background-position: center 54%;
   }
   .claim-you-page .claim-you-close .story-words p {
     max-width: 350px;

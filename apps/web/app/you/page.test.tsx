@@ -53,7 +53,7 @@ describe.each([
       'Claim your profile.',
       'Every release gets its own link.',
       'Keep the people who visit.',
-      "It's free, and it stays free.",
+      'It’s free, and it stays free.',
     ]);
     expect(screen.getByText('Free. No card.')).toBeVisible();
     expect(
