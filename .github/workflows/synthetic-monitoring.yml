@@ -10,8 +10,10 @@ permissions:
   contents: read
 
 on:
-  # JOV-16969: scheduled production synthetics are paused. Restore the
-  # deep-browser (17 */6 * * *) and daily AI (47 7 * * *) crons on resumption.
+  # JOV-16969: Gem dispatches only the daily read-only check. Browser and AI
+  # probes remain manual. Never use workflow_dispatch for the clock.
+  repository_dispatch:
+    types: [clock_dogfood_truth]
   workflow_dispatch:
 
 concurrency:
@@ -680,7 +682,10 @@ jobs:
     # next day's run is the verification that resolves them.
     name: Dogfood account truth
     needs: prod-pause
-    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
+    if: >-
+      needs.prod-pause.outputs.skip_prod_http != 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'repository_dispatch' && github.event.action == 'clock_dogfood_truth'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -713,7 +718,6 @@ jobs:
           fi
           curl --silent --show-error --fail --connect-timeout 10 --max-time 60 \
             -H "Authorization: Bearer ${CRON_SECRET}" https://jov.ie/api/cron/dogfood-truth > "$RUNNER_TEMP/dogfood-truth.json"
-          cat "$RUNNER_TEMP/dogfood-truth.json"; echo
           DOGFOOD_TRUTH_JSON="$(cat "$RUNNER_TEMP/dogfood-truth.json")" \
             node scripts/dogfood-truth-intake.mjs
 
@@ -787,7 +791,7 @@ jobs:
   report-outcome:
     name: Report outcome
     needs: [prod-pause, synthetic-test, web-ai-health, limiter-store-health, billing-health-public, billing-sync-stale, dogfood-truth, docs-deploy-jovie]
-    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' && github.event_name != 'repository_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
