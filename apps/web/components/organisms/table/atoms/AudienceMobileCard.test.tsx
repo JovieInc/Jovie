@@ -19,6 +19,7 @@ describe('AudienceMobileCard', () => {
         onAction={onAction}
       />
     );
+    expect(screen.getByText('1 visit')).toBeInTheDocument();
     const avatar = screen.getByText('JR', { exact: true }).parentElement;
     expect(avatar).toHaveClass(
       AVATAR_PERSON_RADIUS_CLASSNAME,

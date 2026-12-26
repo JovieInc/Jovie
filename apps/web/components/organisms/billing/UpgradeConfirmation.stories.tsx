@@ -62,6 +62,7 @@ export const ErrorPaymentDeclined: Story = {
   args: {
     kind: 'recovery',
     primary: null,
+    secondary: null,
     title: "Payment didn't go through",
     subtitle:
       'Nothing was charged. Your checkout is still open, so you can try again.',
@@ -73,9 +74,10 @@ export const ErrorPaymentDeclined: Story = {
 export const OfflineNotConfirmed: Story = {
   args: {
     kind: 'recovery',
-    title: 'Checking your payment',
-    subtitle: 'Try again to check your payment. You don’t need to pay again.',
-    primary: { label: 'Open Jovie', href: '/app' },
+    title: "We couldn't check your payment yet",
+    subtitle: 'Check again before you pay a second time',
+    primary: null,
+    secondary: { label: 'Open Jovie', href: '/app' },
     onCheckAgain: fn(),
   },
 };

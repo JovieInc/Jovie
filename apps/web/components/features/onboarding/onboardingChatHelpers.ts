@@ -33,6 +33,8 @@ import type {
   OnboardingProfileBuilderState,
 } from './onboardingProfileRailState';
 
+export { savePreview } from './onboardingProfileRailState';
+
 export const THINKING_PLACEHOLDER_ID = 'thinking-placeholder';
 
 export function getMessageText(message: UIMessage): string {
@@ -104,16 +106,27 @@ export function isNextStepPayload(
 export function endsInTerminalNextStep(
   messages: readonly UIMessage[]
 ): boolean {
+  return terminalNextStep(messages) !== null;
+}
+
+export function terminalNextStep(messages: readonly UIMessage[]) {
   for (const message of messages.toReversed()) {
     for (const part of getToolParts(message).toReversed()) {
       if (getToolName(part) !== 'proposeNextStep') continue;
       if (part.state !== 'output-available') continue;
       if (!isNextStepPayload(part.output)) continue;
       const kind = part.output.decision?.kind;
-      return kind === 'waitlist' || kind === 'instant_access';
+      return kind === 'waitlist' || kind === 'instant_access'
+        ? {
+            id: message.id,
+            flowId:
+              messages.find(turn => turn.role === 'user')?.id ?? message.id,
+            payload: part.output,
+          }
+        : null;
     }
   }
-  return false;
+  return null;
 }
 
 export function isCheckoutPayload(

@@ -68,7 +68,11 @@ export function DockWhatsNewCard({
         fill
         alt=''
         src={src}
-        className='-z-20 object-cover'
+        className={
+          src === CHANGELOG_FALLBACK
+            ? '-z-20 object-cover'
+            : '-z-20 mask-l-from-15% mask-l-to-50% object-cover object-left'
+        }
         onError={() => setFailed(src)}
       />
       <div

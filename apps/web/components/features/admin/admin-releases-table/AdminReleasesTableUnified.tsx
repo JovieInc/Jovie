@@ -358,7 +358,7 @@ export function AdminReleasesTableUnified({
     >
       {() => (
         <AdminDataTable
-          rowMode='dense'
+          rowMode='compact'
           data={allReleases}
           columns={columns}
           getRowId={(row: AdminReleaseRow) => row.id}

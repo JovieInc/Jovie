@@ -701,7 +701,7 @@ export async function generateMetadata({
       const artistName = creator.displayName ?? creator.username;
       return {
         title: `Coming soon · ${artistName}`,
-        description: `Something new from ${artistName} is still in the works. Get alerts the moment it launches.`,
+        description: `Something new from ${artistName} is still in the works. Join the list.`,
         robots: { index: false, follow: false },
       };
     }

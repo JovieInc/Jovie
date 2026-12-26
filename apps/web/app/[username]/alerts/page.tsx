@@ -22,12 +22,12 @@ export async function generateMetadata({
   const { username } = await params;
   const result = await getProfileAndLinks(username);
   if (!result.profile) {
-    return { title: `Get release alerts — ${APP_NAME}` };
+    return { title: `Join the list · ${APP_NAME}` };
   }
 
   const artistName = result.profile.display_name ?? result.profile.username;
-  const title = `Get release alerts from ${artistName}`;
-  const description = `New music, tour dates, and major announcements from ${artistName}, the moment they launch. Opt out anytime.`;
+  const title = `Join ${artistName}'s list`;
+  const description = `Sign up to join ${artistName}'s list. Opt out anytime.`;
   const canonical = `${BASE_URL}/${result.profile.username}/alerts`;
 
   return {

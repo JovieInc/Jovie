@@ -150,7 +150,7 @@ export async function generateMetadata({
   if (pending) {
     return {
       title: `Coming soon · ${pending.artistName} · Jovie`,
-      description: `Something new from ${pending.artistName} is still in the works. Get alerts the moment it launches.`,
+      description: `Something new from ${pending.artistName} is still in the works. Join the list.`,
       robots: { index: false, follow: false },
     };
   }

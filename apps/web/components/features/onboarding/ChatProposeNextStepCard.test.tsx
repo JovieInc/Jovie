@@ -9,6 +9,7 @@ import {
   ChatProposeNextStepCard,
   type NextStepCardPayload,
 } from './ChatProposeNextStepCard';
+import { savePreview } from './onboardingChatHelpers';
 
 const { authState, trackMock } = vi.hoisted(() => ({
   authState: { isSignedIn: false, canRenderClerkUi: true },
@@ -19,8 +20,6 @@ vi.mock('@/hooks/useClerkSafe', () => ({
   useAuthSafe: () => ({ isSignedIn: authState.isSignedIn }),
   useCanRenderClerkUi: () => authState.canRenderClerkUi,
 }));
-
-// AuthShell is certified on its own; a labelled form stands in for it here.
 vi.mock('@/features/auth', () => ({
   AuthShell: ({
     claimHandle,
@@ -48,9 +47,12 @@ const payload = (
   action: 'propose_next_step',
   decision: { kind, rationale, score: 0.8 },
 });
-
-// State and accessibility coverage for each render path. Waitlist
-// truthfulness lives in tests/components/features/onboarding.
+const waitlistCard = (
+  <ChatProposeNextStepCard
+    payload={payload('waitlist')}
+    claimHandle='wattwhite'
+  />
+);
 describe('ChatProposeNextStepCard states', () => {
   beforeEach(() => {
     authState.isSignedIn = false;
@@ -58,6 +60,31 @@ describe('ChatProposeNextStepCard states', () => {
     trackMock.mockClear();
     resetOnboardingEnrichmentCtaListenersForTests();
   });
+
+  it.each(['waitlist', 'instant_access'] as const)(
+    'tracks %s once on return from Back',
+    kind => {
+      const card = (
+        <ChatProposeNextStepCard
+          payload={payload(kind)}
+          savePage={{
+            flowId: kind,
+            editAddress: vi.fn(),
+            preview: savePreview('noravale', null, 'Nora Vale'),
+          }}
+        />
+      );
+      render(card).unmount();
+      render(card);
+      expect(trackMock).toHaveBeenCalledTimes(1);
+      expect(trackMock).toHaveBeenCalledWith(
+        kind === 'waitlist'
+          ? ONBOARDING_FUNNEL_EVENTS.WAITLIST_DECISION_RENDERED
+          : ONBOARDING_FUNNEL_EVENTS.QUALIFIED,
+        expect.objectContaining({ surface: 'start_chat' })
+      );
+    }
+  );
 
   it('renders nothing while the model gathers more information', async () => {
     const { container } = render(
@@ -146,7 +173,6 @@ describe('ChatProposeNextStepCard states', () => {
     await user.click(
       screen.getByTestId('onboarding-enrichment-social-instagram')
     );
-    // ONB-32: panel stays open for optional URL; platform-only already noted.
     expect(
       screen.getByTestId('onboarding-enrichment-social-panel')
     ).toBeInTheDocument();
@@ -168,8 +194,6 @@ describe('ChatProposeNextStepCard states', () => {
     expect(store.get('jovie:onboarding:enrichment:v1')).not.toContain(
       'socialUrl'
     );
-
-    // Tap path (ONB-21); free-text CTA: ChatProposeNextStepCard.enrichment-cta.test.tsx (ONB-80).
     await user.click(screen.getByTestId('onboarding-enrichment-audience-chip'));
     await user.click(
       screen.getByTestId('onboarding-enrichment-audience-5k_to_50k')
@@ -178,8 +202,6 @@ describe('ChatProposeNextStepCard states', () => {
       screen.getByTestId('onboarding-enrichment-audience-chip')
     ).toHaveTextContent('Audience Noted');
     expect(store.get('jovie:onboarding:enrichment:v1')).toContain('5k_to_50k');
-
-    // Primary auth surface remains after optional notes.
     expect(screen.getByTestId('signup-surface')).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
@@ -197,12 +219,7 @@ describe('ChatProposeNextStepCard states', () => {
       },
     });
 
-    render(
-      <ChatProposeNextStepCard
-        payload={payload('waitlist')}
-        claimHandle='wattwhite'
-      />
-    );
+    render(waitlistCard);
 
     await user.click(screen.getByTestId('onboarding-enrichment-social-chip'));
     await user.click(
@@ -211,7 +228,6 @@ describe('ChatProposeNextStepCard states', () => {
 
     const urlInput = screen.getByTestId('onboarding-enrichment-social-url');
     await user.type(urlInput, 'https://www.instagram.com/wattwhite');
-    // Retention: typed value survives while panel stays open.
     expect(urlInput).toHaveValue('https://www.instagram.com/wattwhite');
 
     await user.click(
@@ -254,12 +270,7 @@ describe('ChatProposeNextStepCard states', () => {
       },
     });
 
-    const { unmount } = render(
-      <ChatProposeNextStepCard
-        payload={payload('waitlist')}
-        claimHandle='wattwhite'
-      />
-    );
+    const { unmount } = render(waitlistCard);
 
     expect(
       screen.getByTestId('onboarding-enrichment-social-chip')
@@ -276,12 +287,7 @@ describe('ChatProposeNextStepCard states', () => {
     expect(screen.getByTestId('signup-surface')).toBeInTheDocument();
 
     unmount();
-    render(
-      <ChatProposeNextStepCard
-        payload={payload('waitlist')}
-        claimHandle='wattwhite'
-      />
-    );
+    render(waitlistCard);
 
     expect(
       screen.getByTestId('onboarding-enrichment-social-chip')
@@ -314,12 +320,7 @@ describe('ChatProposeNextStepCard states', () => {
       },
     });
 
-    render(
-      <ChatProposeNextStepCard
-        payload={payload('waitlist')}
-        claimHandle='wattwhite'
-      />
-    );
+    render(waitlistCard);
 
     await user.click(screen.getByTestId('onboarding-enrichment-social-chip'));
     await user.click(screen.getByTestId('onboarding-enrichment-social-tiktok'));
@@ -374,12 +375,7 @@ describe('ChatProposeNextStepCard states', () => {
     async (signedIn, canRender, copy) => {
       authState.isSignedIn = signedIn;
       authState.canRenderClerkUi = canRender;
-      const { container } = render(
-        <ChatProposeNextStepCard
-          payload={payload('waitlist')}
-          claimHandle='wattwhite'
-        />
-      );
+      const { container } = render(waitlistCard);
 
       expect(screen.getByText(copy)).toBeInTheDocument();
       expect(Boolean(screen.queryByTestId('signup-surface'))).toBe(
@@ -469,7 +465,6 @@ describe('ChatProposeNextStepCard states', () => {
     const anchor = container.querySelector('[data-onboarding-auth-anchor]');
     expect(anchor).toContainElement(enrichment);
     expect(anchor).toContainElement(signup);
-    // DOM order: chips before signup so the default pin viewport shows them.
     expect(
       Boolean(
         enrichment.compareDocumentPosition(signup) &

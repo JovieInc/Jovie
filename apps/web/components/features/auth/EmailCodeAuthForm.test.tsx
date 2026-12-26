@@ -14,14 +14,7 @@ import {
   resetPostAuthHardNavigationForTests,
 } from '@/lib/auth/same-document-redirect';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
-import { expectedOtpSend } from './email-code-send.fixture';
-
-// ONB-74/76 chat email + send-code CTA coverage:
-// EmailCodeAuthForm.chat-cta.test.tsx
-// Better Auth client calls resolve with `{ data, error }` instead of
-// throwing. Regression coverage for the silent-failure bug where an error
-// result advanced the flow (send → code step with no OTP in flight; verify →
-// hard navigation while signed out).
+import { expectedOtpSend, setupAuth } from './email-code-send.fixture';
 
 const sendVerificationOtp = vi.fn();
 const signInEmailOtp = vi.fn();
@@ -66,11 +59,14 @@ async function submitEmail() {
   );
 }
 
-async function reachCodeStep() {
+function mockSuccessfulSend() {
   sendVerificationOtp.mockResolvedValueOnce({
     data: { success: true },
     error: null,
   });
+}
+async function reachCodeStep() {
+  mockSuccessfulSend();
   await submitEmail();
   await waitFor(() =>
     expect(
@@ -80,8 +76,6 @@ async function reachCodeStep() {
 }
 
 async function submitCode(code: string) {
-  // The autofill overlay input accepts the full code in one change event and
-  // fires `onComplete` once all six digits are present.
   fireEvent.change(screen.getByTestId('otp-autofill-input'), {
     target: { value: code },
   });
@@ -121,14 +115,7 @@ describe('EmailCodeAuthForm', () => {
   });
 
   it('keeps an email typed before hydration and sends the code for it', async () => {
-    // Production regression (2026-10-18/20): an email typed or autofilled
-    // into the server-rendered field before React hydrated was wiped by the
-    // first post-hydration render, and the next click showed "Enter your
-    // email address." with no OTP request.
-    sendVerificationOtp.mockResolvedValueOnce({
-      data: { success: true },
-      error: null,
-    });
+    mockSuccessfulSend();
     const element = (
       <EmailCodeAuthForm mode='sign-in' redirectUrl='/app/dashboard' />
     );
@@ -168,10 +155,7 @@ describe('EmailCodeAuthForm', () => {
   });
 
   it('allows correcting a malformed mailbox to a plus address', async () => {
-    sendVerificationOtp.mockResolvedValueOnce({
-      data: { success: true },
-      error: null,
-    });
+    mockSuccessfulSend();
     renderForm();
     const input = screen.getByRole('textbox', { name: 'Email' });
     const form = input.closest('form') as HTMLFormElement;
@@ -218,10 +202,7 @@ describe('EmailCodeAuthForm', () => {
   });
 
   it('does not count sign-in as a signup funnel step', async () => {
-    sendVerificationOtp.mockResolvedValueOnce({
-      data: { success: true },
-      error: null,
-    });
+    mockSuccessfulSend();
     render(<EmailCodeAuthForm mode='sign-in' redirectUrl='/start' />);
     await submitEmail();
 
@@ -245,6 +226,36 @@ describe('EmailCodeAuthForm', () => {
     expect(
       document.querySelector('[data-auth-email-code-step="code"]')
     ).toBeNull();
+  });
+
+  it('returns a wrong setup code to digit one', async () => {
+    const wrong = vi.fn();
+    render(
+      <EmailCodeAuthForm
+        mode='sign-up'
+        redirectUrl='/start'
+        initialEmailAddress='nora@example.com'
+        savePage={{
+          ...setupAuth({
+            step: 'code',
+            email: 'nora@example.com',
+            sent: Date.now(),
+          }),
+          wrong,
+        }}
+      />
+    );
+    signInEmailOtp.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'INVALID_OTP' },
+    });
+    await submitCode('111111');
+    await waitFor(() => expect(wrong).toHaveBeenCalledWith(true));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Digit 1 of 6')).toHaveFocus()
+    );
+    expect(screen.getByTestId('otp-autofill-input')).toHaveValue('');
+    expect(locationAssign).not.toHaveBeenCalled();
   });
 
   it('shows the invalid-code error and does not navigate when verify returns an error result', async () => {
@@ -393,7 +404,6 @@ describe('EmailCodeAuthForm', () => {
     await submitCode('424242');
 
     await waitFor(() => expect(locationAssign).toHaveBeenCalledWith('/start'));
-    // JOV-16119: the entry guard yields to this mark, so sign-in navigates once.
     expect(locationAssign).toHaveBeenCalledTimes(1);
     expect(isPostAuthHardNavigationPending()).toBe(true);
   });
@@ -428,8 +438,6 @@ describe('EmailCodeAuthForm pre-hydration guard', () => {
 
     expect(sendButton?.disabled).toBe(true);
   });
-
-  // ONB-94 primary-CTA marker coverage: EmailCodeAuthForm.chat-cta.test.tsx
   it('enables the send button once the client submit handler is attached', async () => {
     renderForm();
 
@@ -443,19 +451,11 @@ describe('EmailCodeAuthForm pre-hydration guard', () => {
 
 describe('EmailCodeAuthForm align prop', () => {
   async function reachCodeStepWithAlign(align: 'left' | 'center') {
-    sendVerificationOtp.mockResolvedValueOnce({
-      data: { success: true },
-      error: null,
-    });
+    mockSuccessfulSend();
     render(
       <EmailCodeAuthForm mode='sign-in' redirectUrl='/app' align={align} />
     );
-    fireEvent.change(screen.getByLabelText(/email/i), {
-      target: { value: 'artist@example.com' },
-    });
-    fireEvent.submit(
-      screen.getByLabelText(/email/i).closest('form') as HTMLFormElement
-    );
+    await submitEmail();
     await waitFor(() =>
       expect(
         document.querySelector('[data-auth-email-code-step="code"]')

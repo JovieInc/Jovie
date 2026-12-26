@@ -77,7 +77,7 @@ export function projectWhatsNew(
 
     entries.push({
       id: release.version,
-      hero: resolveCustomerChangelogHero(release.version),
+      hero: resolveCustomerChangelogHero(release.version, lead.media),
       title: lead.title,
       date: release.date,
       // Daily sections choose the customer lead; a different story's digest

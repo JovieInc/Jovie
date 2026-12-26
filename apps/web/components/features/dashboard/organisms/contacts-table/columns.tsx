@@ -22,9 +22,19 @@ const contactColumnHelper = createColumnHelper<EditableContact>();
 
 function ContactIdentityCell({
   contact,
-}: Readonly<{ contact: EditableContact }>) {
+  phone,
+}: Readonly<{ contact: EditableContact; phone?: boolean }>) {
   const name = contact.personName?.trim() || contact.companyName?.trim();
   if (!name) return <span className='text-tertiary-token'>—</span>;
+  if (phone)
+    return (
+      <div className='min-w-0'>
+        <PersonCell name={name} />
+        <div className='truncate pl-7 text-app leading-4 text-tertiary-token'>
+          {getContactRoleLabel(contact.role, contact.customLabel)}
+        </div>
+      </div>
+    );
   return <PersonCell name={name} />;
 }
 
@@ -47,6 +57,7 @@ function handleCopyClick(e: React.MouseEvent<HTMLButtonElement>) {
 }
 
 export interface ContactColumnCallbacks {
+  readonly phone?: boolean;
   readonly onDelete: (contact: EditableContact) => void;
 }
 
@@ -56,12 +67,14 @@ type ContactColumnDef = ColumnDef<EditableContact, any>;
 export function createContactColumns(
   callbacks: ContactColumnCallbacks
 ): ContactColumnDef[] {
-  return [
+  const columns: ContactColumnDef[] = [
     // Identity column: one clear name; company details stay in the rail.
     contactColumnHelper.display({
       id: 'nameCompany',
       header: 'Name',
-      cell: ({ row }) => <ContactIdentityCell contact={row.original} />,
+      cell: ({ row }) => (
+        <ContactIdentityCell contact={row.original} phone={callbacks.phone} />
+      ),
       size: 240,
     }),
 
@@ -159,4 +172,9 @@ export function createContactColumns(
       },
     }),
   ];
+  return callbacks.phone
+    ? columns.filter(
+        column => column.id === 'nameCompany' || column.id === 'actions'
+      )
+    : columns;
 }
