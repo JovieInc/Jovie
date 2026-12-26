@@ -170,22 +170,19 @@ describe('ConnectorsClient', () => {
         gmail: {
           status: 'not_connected',
           available: false,
-          unavailableReason:
-            'Connection setup is unavailable. This connector cannot be connected yet.',
+          unavailableReason: 'Not ready to connect yet.',
           reasonCode: 'deployment_setup',
         },
         google_calendar: {
           status: 'not_connected',
           available: false,
-          unavailableReason:
-            'Connection setup is unavailable. This connector cannot be connected yet.',
+          unavailableReason: 'Not ready to connect yet.',
           reasonCode: 'deployment_setup',
         },
         spotify: {
           status: 'not_connected',
           available: false,
-          unavailableReason:
-            'Connection setup is unavailable. This connector cannot be connected yet.',
+          unavailableReason: 'Not ready to connect yet.',
           reasonCode: 'deployment_setup',
         },
       },

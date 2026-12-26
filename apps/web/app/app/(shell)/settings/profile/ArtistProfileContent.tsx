@@ -173,7 +173,7 @@ export function ArtistProfileContent({
           />
           <SettingsPanel
             title='Artist rules'
-            description='Confirmed rules guide every draft. Memory can suggest a rule, but it cannot activate one.'
+            description='Confirmed rules guide every draft. Jovie can suggest a rule, but only you can turn it on.'
           >
             <div id='artist-rules'>
               <ArtistRulesSheet

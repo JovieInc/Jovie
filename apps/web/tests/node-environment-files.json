@@ -1966,6 +1966,7 @@
   "tests/unit/links/link-categorization.test.ts",
   "tests/unit/links/link-display-utils.test.ts",
   "tests/unit/links/links-data.test.ts",
+  "tests/unit/lyrics/lyrics-data.test.ts",
   "tests/unit/lyrics/lyrics-lines.test.ts",
   "tests/unit/marketing/about-system-b-style-guard.test.ts",
   "tests/unit/marketing/ai-system-b-style-guard.test.ts",

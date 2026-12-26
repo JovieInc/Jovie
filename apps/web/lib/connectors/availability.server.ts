@@ -5,8 +5,7 @@ import { getConnectorDefinitions } from './registry';
 import type { ConnectorAvailability, ConnectorProviderId } from './types';
 
 /** Shared user copy for missing OAuth client setup. Never names env vars. */
-export const CONNECTOR_DEPLOYMENT_SETUP_REASON =
-  'Connection setup is unavailable. This connector cannot be connected yet.';
+export const CONNECTOR_DEPLOYMENT_SETUP_REASON = 'Not ready to connect yet.';
 
 /** Only booleans, reason codes, and user copy cross the server boundary; never credentials. */
 export function getConnectorAvailability(): Record<

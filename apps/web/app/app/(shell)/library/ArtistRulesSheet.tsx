@@ -183,8 +183,8 @@ export function ArtistRulesSheet({
         <SheetHeader className='shrink-0 border-b border-subtle px-5 py-4 text-left'>
           <SheetTitle>Artist Rules</SheetTitle>
           <SheetDescription>
-            Confirmed rules guide every draft. Memory can suggest a rule, but it
-            cannot activate one.
+            Confirmed rules guide every draft. Jovie can suggest a rule, but
+            only you can turn it on.
           </SheetDescription>
         </SheetHeader>
 
@@ -288,7 +288,7 @@ export function ArtistRulesSheet({
             </h3>
             {rules.length === 0 ? (
               <p className='rounded-md border border-subtle p-3 text-sm text-secondary-token'>
-                No rules yet. Add the first invariant above.
+                No rules yet. Add your first one above.
               </p>
             ) : (
               rules.map(rule => {
