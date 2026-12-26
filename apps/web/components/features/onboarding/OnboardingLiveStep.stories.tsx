@@ -31,7 +31,12 @@ export const Default: Story = {
     await expect(
       canvas.getByRole('heading', { name: 'Your page is live' })
     ).toBeVisible();
-    await canvas.findByTestId('onboarding-live-page');
+    const page = await canvas.findByTestId('onboarding-live-page');
+    await expect(
+      STORY_PREVIEW.releases.some(release =>
+        page.textContent?.includes(release.title)
+      )
+    ).toBe(true);
   },
 };
 

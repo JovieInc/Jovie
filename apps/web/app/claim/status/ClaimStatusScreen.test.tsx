@@ -36,6 +36,7 @@ const show = (
   record: ClaimVerificationRecord | null,
   {
     now = NOW,
+    waitingForSpotify = false,
     error = null as 'old_code' | null,
     sendProofAction = vi.fn(),
     refundStatus = undefined as ClaimRefundStatus | undefined,
@@ -53,6 +54,7 @@ const show = (
         }
       }
       now={now}
+      waitingForSpotify={waitingForSpotify}
       error={error}
       getCodeAction={vi.fn()}
       sendProofAction={sendProofAction}
@@ -143,6 +145,20 @@ describe('ClaimStatusScreen', () => {
     unmount();
     show({ ...asked, status: 'verified' });
     expect(page()).not.toContain('take the text out');
+  });
+
+  it('waits for Spotify without requesting proof or releasing the page', () => {
+    show(null, { waitingForSpotify: true });
+    expect(page()).toContain('Your page stays private');
+    expect(screen.getByRole('link', { name: 'Check Again' })).toHaveAttribute(
+      'href',
+      '/claim?state=status'
+    );
+    expect(screen.queryByTestId('proof-text')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
   });
 
   it('has nothing to ask without a claim, and shows errors', () => {
