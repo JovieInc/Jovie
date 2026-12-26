@@ -86,7 +86,7 @@ export function AccountMenuSheet({
           className='mx-auto flex h-5 w-16 justify-center'
           onClick={() => onOpenChange(false)}
         >
-          <span className='h-1 w-9 rounded-full bg-white/30' />
+          <span className='h-1 w-9 rounded-full bg-current opacity-30' />
         </PlainButton>
         <SheetRows items={items} close={() => onOpenChange(false)} />
       </SheetContent>

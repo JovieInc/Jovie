@@ -83,3 +83,25 @@ export const Rtl: Story = {
     ),
   ],
 };
+export const Empty: Story = { args: { items: [] } };
+export const LongContent: Story = {
+  args: {
+    items: meta.args.items.map(item =>
+      item.id === 'profile-card'
+        ? {
+            ...item,
+            label: 'Open profile for The Midnight Touring Orchestra',
+            content: (
+              <AccountMenuHeader
+                displayName='The Midnight Touring Orchestra and Friends'
+                userInitials='TM'
+                userImageUrl={undefined}
+                formattedUsername='@themidnighttouringorchestraandfriends'
+                planName='Jovie Pro'
+              />
+            ),
+          }
+        : item
+    ),
+  },
+};
