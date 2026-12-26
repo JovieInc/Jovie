@@ -101,6 +101,42 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testAudienceEmpty',
     attachment: 'pr-visual-empty-audience',
   },
+  'ios-microphone-off': {
+    files: [
+      'AppShell/TalkOverlayView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testMicrophoneOff',
+    attachment: 'pr-visual-microphone-off',
+  },
+  'ios-locked': {
+    files: [
+      'Auth/BiometricLockView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testLocked',
+    attachment: 'pr-visual-locked',
+  },
+  'ios-film-failed': {
+    files: [
+      'AppShell/VlogCollaborationSheet.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testFilmFailed',
+    attachment: 'pr-visual-film-failed',
+  },
+  'ios-film-together': {
+    files: [
+      'AppShell/VlogCollaborationSheet.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testFilmTogether',
+    attachment: 'pr-visual-film-together',
+  },
   'ios-calendar': {
     files: ['Calendar/CalendarSurfaceView.swift'],
     test: 'JovieUITests/testCalendarLaunchShowsSurface',

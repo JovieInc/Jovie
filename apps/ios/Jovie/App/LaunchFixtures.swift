@@ -5,6 +5,20 @@ import Foundation
 /// made-up items or numbers (JOV-17976). `scripts/ios-best-practices-lint.sh`
 /// fails when sample data is used anywhere else.
 enum LaunchFixtures {
+  enum Overlay: String, CaseIterable {
+    case microphone = "-microphone-off"
+    case locked = "-locked"
+    case hosting = "-film-together"
+    case failed = "-film-failed"
+  }
+
+  static var showsFilmSheet: Bool { overlay == .hosting || overlay == .failed }
+
+  static var overlay: Overlay? {
+    guard LaunchMode.current() == .uiTestingChat else { return nil }
+    return Overlay.allCases.first { ProcessInfo.processInfo.arguments.contains($0.rawValue) }
+  }
+
   /// Shows Work the way a normal launch does, with no catalog source.
   static let noCatalogArgument = "-ui-testing-library-no-catalog"
 

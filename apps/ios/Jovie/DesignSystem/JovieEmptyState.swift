@@ -3,6 +3,7 @@ import SwiftUI
 struct JovieEmptyState: View {
   enum Artwork {
     case date(dimmed: Bool)
+    case microphone, lock, phones, code(String)
     case zero
     case beams
   }
@@ -11,6 +12,14 @@ struct JovieEmptyState: View {
     let label: String
     let id: String
     let perform: () -> Void
+
+    @MainActor static var settings: Self {
+      .init(label: "Open Settings", id: "open-settings") {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+          UIApplication.shared.open(url)
+        }
+      }
+    }
   }
 
   let artwork: Artwork
@@ -19,6 +28,7 @@ struct JovieEmptyState: View {
   var action: Action?
   var filled = true
   var footer: Action?
+  var busy = false
 
   @Environment(\.dynamicTypeSize) private var typeSize
   @ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 30.0
@@ -37,7 +47,7 @@ struct JovieEmptyState: View {
         .scaleEffect(min(1, height / 874, space / 280), anchor: .bottom)
         .frame(width: 0, height: space, alignment: .bottom)
         .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
+        .accessibilityHidden(!isCode)
         .allowsHitTesting(false)
 
       Text(title)
@@ -58,6 +68,10 @@ struct JovieEmptyState: View {
         .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
         .padding(.top, 22 - JoviePillButtonStyle.hitInset)
         .accessibilityIdentifier(action.id)
+        .opacity(busy ? 0 : 1)
+        .overlay {
+          if busy { ProgressView("Authenticating") }
+        }
       }
       if let footer {
         Spacer(minLength: 8)
@@ -92,6 +106,46 @@ struct JovieEmptyState: View {
         numeral(String(Calendar.current.component(.day, from: context.date)))
           .opacity(dimmed ? 0.33 : 1)
       }
+    case .microphone:
+      HStack(spacing: 16) {
+        ForEach(0..<9, id: \.self) { index in
+          Capsule()
+            .frame(width: 15, height: CGFloat(216 - abs(4 - index) * 42))
+            .topLit()
+        }
+      }
+    case .lock:
+      ZStack(alignment: .bottom) {
+        ZStack(alignment: .top) {
+          RoundedRectangle(cornerRadius: 54)
+            .stroke(lineWidth: 22)
+            .frame(width: 106, height: 174)
+          RoundedRectangle(cornerRadius: 26)
+            .frame(width: 196, height: 122)
+            .offset(y: 100)
+        }
+        .frame(height: 222, alignment: .top)
+        .topLit()
+        Capsule()
+          .fill(JovieColor.textPrimary.opacity(0.8))
+          .frame(width: 2, height: 44)
+          .shadow(color: .white, radius: 6)
+          .shadow(color: .white, radius: 16)
+          .padding(.bottom, 48)
+      }
+    case .phones:
+      HStack(spacing: JovieSpacing.large) {
+        phone(tapped: false)
+        phone(tapped: true)
+      }
+    case let .code(code):
+      Text(verbatim: code)
+        .font(JovieFont.display(size: 90, weight: .medium))
+        .tracking(-4)
+        .foregroundStyle(LinearGradient(colors: [.white, .white.opacity(0.55)],
+                                         startPoint: .top, endPoint: .bottom))
+        .accessibilityLabel(code.map { String($0) }.joined(separator: " "))
+        .offset(y: 42)
     case .zero:
       numeral("0")
     case .beams:
@@ -107,6 +161,35 @@ struct JovieEmptyState: View {
       .mask(LinearGradient(colors: [.clear, .white, .clear], startPoint: .top, endPoint: .bottom))
       .offset(y: -65)
     }
+  }
+
+  private var isCode: Bool {
+    if case .code = artwork { return true }
+    return false
+  }
+
+  private func phone(tapped: Bool) -> some View {
+    RoundedRectangle(cornerRadius: 25)
+      .stroke(LinearGradient(colors: [.white.opacity(0.3), .clear],
+                             startPoint: .top, endPoint: .bottom), lineWidth: 1)
+      .frame(width: 135, height: 240)
+      .overlay(alignment: .top) {
+        Capsule().fill(JovieColor.backgroundBase).frame(width: 34, height: 10).padding(.top, JovieSpacing.medium)
+      }
+      .overlay {
+        Text(verbatim: "842 193")
+          .font(JovieFont.body(size: tapped ? 17 : 28, weight: .medium))
+          .foregroundStyle(tapped ? JovieColor.textInverse : JovieColor.textPrimary.opacity(0.8))
+          .frame(width: 108, height: 34)
+          .background(JovieColor.textPrimary.opacity(tapped ? 0.65 : 0), in: Capsule())
+          .overlay(alignment: .bottomTrailing) {
+            if tapped {
+              Circle().stroke(JovieColor.textPrimary.opacity(0.3), lineWidth: 1)
+                .frame(width: 34, height: 34)
+                .offset(y: 12)
+            }
+          }
+      }
   }
 
   private func numeral(_ value: String) -> some View {

@@ -128,6 +128,44 @@ final class PRVisualUITests: XCTestCase {
     capture("pr-visual-empty-audience", app: app)
   }
 
+  func testMicrophoneOff() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-microphone-off"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Jovie can’t hear you"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["open-settings"].isHittable)
+    capture("pr-visual-microphone-off", app: app)
+  }
+
+  func testLocked() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-locked"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Locked"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["biometric-unlock"].isHittable)
+    XCTAssertTrue(app.buttons["biometric-logout"].isHittable)
+    capture("pr-visual-locked", app: app)
+  }
+
+  func testFilmFailed() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-film-failed"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Couldn’t find them"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["film-retry"].isHittable)
+    XCTAssertTrue(app.buttons["film-settings"].isHittable)
+    capture("pr-visual-film-failed", app: app)
+  }
+
+  func testFilmTogether() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-film-together"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Film together"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["film-join"].isHittable)
+    capture("pr-visual-film-together", app: app)
+  }
+
   func testSettings() {
     let app = launch("-ui-testing-settings")
     let deleteAccount = app.descendants(matching: .any).matching(

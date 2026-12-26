@@ -321,7 +321,11 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'ios-empty-inbox',
     'ios-entity-rail',
     'ios-failed-calendar',
+    'ios-film-failed',
+    'ios-film-together',
     'ios-library-no-catalog',
+    'ios-locked',
+    'ios-microphone-off',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });
@@ -331,7 +335,11 @@ test('vlog collaboration changes require a capture of the invitation sheet', () 
     'apps/ios/Jovie/Features/AppShell/VlogCollaborationSheet.swift',
   ]);
   assert.equal(routing.shouldReview, true);
-  assert.deepEqual(routing.nativeScreens, ['ios-vlog-collaboration']);
+  assert.deepEqual(routing.nativeScreens, [
+    'ios-film-failed',
+    'ios-film-together',
+    'ios-vlog-collaboration',
+  ]);
   assert.deepEqual(routing.routes, []);
   assert.equal(routing.missingCoverage, undefined);
 });
