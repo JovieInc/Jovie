@@ -26,6 +26,13 @@ const MAC_APPROVAL_FILES = [
 const MAC_APPROVAL_VISUAL_TEST =
   'MacApprovalPreviewTests/testNativeViewsRenderAtWideSizesAcrossQueueStates';
 
+const PROFILE_FILES = [
+  'Dashboard/PublicProfileBrowserView.swift',
+  'App/LaunchFixtures.swift',
+];
+const PROFILE_TEST =
+  'JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser';
+
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {
   'mac-approval-home': {
@@ -66,13 +73,22 @@ export const nativeVisualSurfaces = {
     attachment: 'login-rest',
   },
   'ios-public-profile': {
-    files: [
-      'Dashboard/PublicProfileBrowserView.swift',
-      'App/LaunchFixtures.swift',
-    ],
+    files: PROFILE_FILES,
     testFiles: ['apps/ios/JovieUITests/JovieUITests.swift'],
-    test: 'JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser',
+    test: PROFILE_TEST,
     attachment: 'public-profile-browser',
+  },
+  'ios-public-profile-scrolled': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/JovieUITests.swift'],
+    test: PROFILE_TEST,
+    attachment: 'public-profile-scrolled',
+  },
+  'ios-public-profile-large-text': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/PRVisualUITests.swift'],
+    test: 'PRVisualUITests/testProfileLargeText',
+    attachment: 'pr-visual-profile-large-text',
   },
   'ios-calendar': {
     files: ['Calendar/CalendarSurfaceView.swift'],

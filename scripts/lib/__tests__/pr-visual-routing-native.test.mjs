@@ -319,6 +319,8 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'ios-entity-rail',
     'ios-library-no-catalog',
     'ios-public-profile',
+    'ios-public-profile-large-text',
+    'ios-public-profile-scrolled',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });
@@ -375,6 +377,8 @@ test('the profile browser has an attached native capture', () => {
     'apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift';
   assert.deepEqual(routeChangedFiles([file]).nativeScreens, [
     'ios-public-profile',
+    'ios-public-profile-large-text',
+    'ios-public-profile-scrolled',
   ]);
   for (const surface of Object.values(nativeVisualSurfaces)) {
     for (const testFile of surface.testFiles ?? []) {
