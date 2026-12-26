@@ -271,6 +271,16 @@ async function visit(browser, width, url, date, artist) {
     const join = await checkHero(page, date, artist);
     const reject = page.getByRole('button', { name: /reject all/i });
     if (await reject.isVisible()) await reject.click();
+    const coverImage = page
+      .locator('img[alt="Midnight Horizon artwork"]:visible')
+      .first();
+    await coverImage.waitFor();
+    assert(
+      await coverImage.evaluate(async image => {
+        await image.decode();
+        return image.naturalWidth > 1 && image.naturalHeight > 1;
+      })
+    );
     await page.evaluate(() => document.fonts.ready.then(() => true));
     assert.equal(page.url(), url);
     await page.screenshot({
@@ -417,7 +427,11 @@ async function main() {
       await journey(sql, env, runId);
       return { steps: [], exitCode: 0 };
     },
-    reportSteps: (_, exitCode) => ({ passed: exitCode === 0, lines: [] }),
+    reportSteps: (_, exitCode) => ({
+      result: exitCode === 0 ? 'complete' : 'failed',
+      passed: exitCode === 0,
+      lines: [],
+    }),
     print: () => {},
   });
   if (!released) step('Test lease release was not confirmed');
