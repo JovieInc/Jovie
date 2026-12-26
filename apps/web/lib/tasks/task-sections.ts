@@ -176,10 +176,6 @@ export function flattenTaskSections(
 }
 
 const WEEKDAY_FORMAT = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
-const DAY_MONTH_FORMAT = new Intl.DateTimeFormat('en-US', {
-  day: 'numeric',
-  month: 'long',
-});
 const DAY_MONTH_YEAR_FORMAT = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'long',
@@ -193,16 +189,11 @@ const RELEASE_DAY_FORMAT = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
-/** "May 2, 2024", or "January 16" within the current year. */
 export function formatTaskDay(
-  value: Date | string | null | undefined,
-  now: Date = new Date()
+  value: Date | string | null | undefined
 ): string | null {
   const date = toDate(value);
-  if (!date) return null;
-  return date.getFullYear() === now.getFullYear()
-    ? DAY_MONTH_FORMAT.format(date)
-    : DAY_MONTH_YEAR_FORMAT.format(date);
+  return date ? DAY_MONTH_YEAR_FORMAT.format(date) : null;
 }
 
 /**
@@ -230,7 +221,7 @@ export function formatTaskWhen(
   if (days === -1) return 'Yesterday';
   if (days < -1) return `${Math.abs(days)} days late`;
   if (days < 7) return WEEKDAY_FORMAT.format(date);
-  return formatTaskDay(date, now);
+  return formatTaskDay(date);
 }
 
 const JOVIE_PROGRESS_LABELS = {

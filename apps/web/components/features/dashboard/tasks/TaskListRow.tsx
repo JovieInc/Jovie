@@ -332,7 +332,7 @@ function getTaskLineWhen(
 ): string | null {
   if (variant === 'jovie') return describeJovieProgress(task, now);
   if (variant === 'done' || isTaskClosed(task)) {
-    return formatTaskDay(task.completedAt ?? task.updatedAt, now);
+    return formatTaskDay(task.completedAt ?? task.updatedAt);
   }
   return formatTaskWhen(task.dueAt, now);
 }

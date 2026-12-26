@@ -176,11 +176,11 @@ describe('task day labels', () => {
       'Friday'
     );
     expect(formatTaskWhen(null, now)).toBeNull();
-    expect(formatTaskDay(new Date('2024-05-02T12:00:00.000Z'), now)).toBe(
+    expect(formatTaskDay(new Date('2024-05-02T12:00:00.000Z'))).toBe(
       'May 2, 2024'
     );
-    expect(formatTaskDay(new Date('2027-01-16T12:00:00.000Z'), now)).toBe(
-      'January 16'
+    expect(formatTaskDay(new Date('2027-01-16T12:00:00.000Z'))).toBe(
+      'January 16, 2027'
     );
   });
 
