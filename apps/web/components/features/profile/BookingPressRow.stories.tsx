@@ -9,7 +9,7 @@ const meta: Meta<typeof BookingPressRow> = {
   args: { artist: inquiryArtist, desktop: false, afterShelf: false },
   decorators: [
     Story => (
-      <div className='mx-auto max-w-sm bg-black p-5'>
+      <div className='mx-auto max-w-sm bg-base p-5'>
         <Story />
       </div>
     ),
