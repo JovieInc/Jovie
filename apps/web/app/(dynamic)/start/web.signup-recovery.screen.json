@@ -1,0 +1,12 @@
+{
+  "id": "web.signup-recovery",
+  "platform": "web",
+  "owner": "onboarding-checkout",
+  "sources": [
+    "apps/web/app/(dynamic)/start/error.tsx",
+    "apps/web/app/billing/success/error.tsx",
+    "apps/web/app/claim/error.tsx"
+  ],
+  "viewports": ["desktop", "mobile"],
+  "design": "step"
+}
