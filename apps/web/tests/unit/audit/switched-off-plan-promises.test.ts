@@ -66,6 +66,16 @@ const planSurfaces: [string, string][] = [
   ...docsPages(),
 ];
 
+it('keeps the unavailable 180-day range out of plan copy', () => {
+  const surfaces = [
+    ...planSurfaces,
+    ['plan comparison', JSON.stringify(PRICING_COMPARISON)],
+  ];
+  for (const [name, copy] of surfaces) {
+    expect(copy, name).not.toMatch(/\b180[- ]days?\b/iu);
+  }
+});
+
 describe('plans never sell a switched-off feature', () => {
   it.each(SWITCHED_ENTITLEMENTS)('knows how a promise of %s reads', key => {
     expect(PROMISE_TERMS[key]).toBeInstanceOf(RegExp);
