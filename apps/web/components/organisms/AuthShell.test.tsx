@@ -3,8 +3,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSidebar } from '@/components/organisms/sidebar';
+import { APP_ROUTES } from '@/constants/routes';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AppShellSection } from '@/types/app-shell';
@@ -14,11 +15,17 @@ import { useOPresence } from './o-presence/OPresenceProvider';
 import { PageComposerHost } from './o-presence/PageComposerHost';
 
 const mocks = vi.hoisted(() => ({
+  pathname: '/',
   headerRenders: 0,
   togglePreviewPanel: () => {},
   audioAction: vi.fn(),
   framePlaceholder: false,
   isMobile: false,
+}));
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => mocks.pathname,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock('@/hooks/useBreakpoint', () => ({
@@ -173,6 +180,10 @@ function Shell({
 }
 
 describe('AuthShell', () => {
+  afterEach(() => {
+    mocks.pathname = '/';
+  });
+
   it('starts on main and opens and closes each mobile pane by swipe', () => {
     mocks.isMobile = true;
     try {
@@ -342,7 +353,16 @@ describe('AuthShell', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('keeps phone tabs on Settings pages without the Account back link', () => {
+    mocks.pathname = APP_ROUTES.SETTINGS_USAGE;
+    render(<Shell section='settings' />);
+    expect(
+      screen.getByRole('navigation', { name: 'Dashboard Tabs' })
+    ).toBeInTheDocument();
+  });
+
   it('drops the top header in settings and swaps in operator navigation', async () => {
+    mocks.pathname = APP_ROUTES.SETTINGS_ACCOUNT;
     const { container, rerender } = render(<Shell section='settings' />);
     expect(screen.queryByRole('banner')).toBeNull();
     expect(

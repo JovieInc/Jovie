@@ -231,6 +231,10 @@ function AuthShellInner({
     showMobileTabs && section !== 'ov' && section !== 'admin';
   const showProfileLinks =
     showCustomerMobileTabs && isMobile && pathname === APP_ROUTES.PRESENCE;
+  // Account supplies its own back link. Other Settings routes still need tabs.
+  const showBottomTabs =
+    showCustomerMobileTabs &&
+    !(isInSettings && pathname === APP_ROUTES.SETTINGS_ACCOUNT);
   const hasMobileBottomNav = section === 'ov' || showCustomerMobileTabs;
 
   // Memoize the sidebar so it doesn't re-render on breadcrumb/header changes.
@@ -252,10 +256,10 @@ function AuthShellInner({
     () =>
       section === 'ov' ? (
         <OperatorMobileNavigation />
-      ) : showCustomerMobileTabs && !isInSettings ? (
+      ) : showBottomTabs ? (
         <DashboardMobileTabs />
       ) : null,
-    [section, showCustomerMobileTabs, isInSettings]
+    [section, showBottomTabs]
   );
   const audioPlayer = useMemo(() => <PersistentAudioBarLazy />, []);
 
