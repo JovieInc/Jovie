@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TOOL_STATE_PARTS } from '@/components/jovie/fixtures/tool-states';
 import { TOOL_STATUS_PARTS } from '@/components/jovie/fixtures/tool-status';
 import type { ChatError } from '@/components/jovie/types';
 import { fastRender } from '@/tests/utils/fast-render';
@@ -476,30 +477,15 @@ describe('InlineChatArea tool invocation rendering', () => {
   });
 
   it('re-asks the failed turn through submitMessage even if a later prompt exists', () => {
+    const prompt = (id: string, text: string) => ({
+      id,
+      role: 'user',
+      parts: [{ type: 'text', text }],
+    });
     mockMessages = [
-      {
-        id: 'first',
-        role: 'user',
-        parts: [{ type: 'text', text: 'Inspect my press link' }],
-      },
-      {
-        id: 'reply',
-        role: 'assistant',
-        parts: [
-          {
-            type: 'dynamic-tool',
-            toolName: 'inspectPressSource',
-            toolCallId: 'link',
-            state: 'output-available',
-            output: { success: false, retryable: true, error: 'Timeout' },
-          },
-        ],
-      },
-      {
-        id: 'later',
-        role: 'user',
-        parts: [{ type: 'text', text: 'Write a bio' }],
-      },
+      prompt('first', 'Inspect my press link'),
+      { id: 'reply', role: 'assistant', parts: [...TOOL_STATE_PARTS.offline] },
+      prompt('later', 'Write a bio'),
     ];
     renderInlineChat();
     fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
