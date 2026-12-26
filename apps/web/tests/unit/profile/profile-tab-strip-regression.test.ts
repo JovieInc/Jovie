@@ -75,7 +75,10 @@ describe('public profile tab strip (JOV-17936)', () => {
     expect(NAV).toContain('profile-tabs-capsule');
     expect(CSS).not.toContain('.profile-tab-strip__lens');
     expect(CSS).not.toContain('.profile-tabs-capsule::after');
-    expect(CSS).toContain('transition: transform 200ms');
+    expect(CSS).toContain('transform var(--profile-dock-motion)');
+    expect(CSS).toContain(
+      '--profile-dock-motion: 220ms cubic-bezier(0.4, 0, 0.2, 1)'
+    );
     expect(SURFACE).not.toContain('mask-b-from-');
     expect(CSS).toMatch(/\.profile-tabs-capsule \{[^}]*height: 40px;/);
   });
