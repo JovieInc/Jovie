@@ -173,9 +173,17 @@
       "required": [],
       "optional": "Legacy Clerk key, only defaulted by the Playwright chat-production config; Better Auth replaced Clerk."
     },
+    "CLOUDFLARE_ACCOUNT_ID": {
+      "required": [],
+      "optional": "Unset with CLOUDFLARE_EMAIL_API_TOKEN keeps every email on Resend (lib/email/gateway/cloudflare-transport.ts)."
+    },
     "CLOUDFLARE_API_TOKEN": {
       "required": [],
       "optional": "Cloudflare zone analytics (AI crawler intelligence) report not configured and are skipped when unset."
+    },
+    "CLOUDFLARE_EMAIL_API_TOKEN": {
+      "required": [],
+      "optional": "Unset keeps every email on Resend (lib/email/gateway/cloudflare-transport.ts)."
     },
     "CLOUDFLARE_ZONE_ID": {
       "required": [],

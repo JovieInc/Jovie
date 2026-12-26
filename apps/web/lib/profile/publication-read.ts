@@ -6,8 +6,14 @@ import {
 import {
   ORDINARY_RUN_PUBLICATION_ALLOWED_SQL,
   ORDINARY_RUN_PUBLICATION_SCOPE_SQL,
+  SIGNUP_WALK_SCOPE_SQL,
 } from './ordinary-run-publication';
 import { isPublicProfilePublished } from './public-profile-access';
+
+import {
+  shouldHideTestProfileFromDirectUrl,
+  TEST_PROFILE_DIRECT_URL_EXEMPT_SETTING,
+} from './test-profile-policy';
 
 /**
  * One fresh storage read of a handle's publication (JOV-8629 §6.2), shaped for
@@ -37,6 +43,9 @@ export async function readProfilePublished(
   const rows = (await sql.query(
     `select creator_profiles.id,
        creator_profiles.is_public,
+       users.email as owner_email,
+       creator_profiles.settings -> '${TEST_PROFILE_DIRECT_URL_EXEMPT_SETTING}' = 'true'::jsonb as exempt,
+       ${SIGNUP_WALK_SCOPE_SQL} as signup_walk,
        ${ORDINARY_RUN_PUBLICATION_ALLOWED_SQL} as run_allowed,
        ${ORDINARY_RUN_PUBLICATION_SCOPE_SQL} as run_scoped
      from creator_profiles
@@ -46,6 +55,9 @@ export async function readProfilePublished(
   )) as Array<{
     id: string;
     is_public: unknown;
+    owner_email: string | null;
+    exempt: boolean | null;
+    signup_walk: boolean;
     run_allowed: boolean;
     run_scoped: boolean;
   }>;
@@ -53,6 +65,12 @@ export async function readProfilePublished(
     rows[0]?.id !== PRIVATE_LAUNCH_FIXTURE.profileId &&
     rows[0]?.run_allowed === true &&
     (!denyRunScoped || rows[0].run_scoped === false) &&
-    isPublicProfilePublished(rows[0].is_public)
+    isPublicProfilePublished(rows[0].is_public) &&
+    (rows[0].signup_walk === true ||
+      !shouldHideTestProfileFromDirectUrl({
+        handle: username,
+        ownerEmail: rows[0].owner_email,
+        settings: { [TEST_PROFILE_DIRECT_URL_EXEMPT_SETTING]: rows[0].exempt },
+      }))
   );
 }

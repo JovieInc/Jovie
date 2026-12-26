@@ -74,7 +74,7 @@ export interface EmailStreamRegistry {
   readonly providers: Record<
     EmailProviderName,
     {
-      readonly status: 'live' | 'not-approved';
+      readonly status: 'live' | 'standby' | 'not-approved';
       readonly hosts: readonly string[];
       readonly streams: readonly EmailStream[];
     }
