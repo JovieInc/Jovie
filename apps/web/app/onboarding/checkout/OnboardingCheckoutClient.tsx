@@ -307,7 +307,12 @@ export function OnboardingCheckoutClient({
       <OnboardingStepHeading
         title={
           <>
-            <span data-testid='onboarding-checkout-price'>{price}</span>{' '}
+            <span
+              className='tabular-nums'
+              data-testid='onboarding-checkout-price'
+            >
+              {price}
+            </span>{' '}
             <span data-testid='onboarding-checkout-cadence'>
               {cadencePhrase(interval)}
             </span>
@@ -316,7 +321,9 @@ export function OnboardingCheckoutClient({
         detail={
           <>
             <span data-testid='onboarding-checkout-plan'>{planName}</span>.{' '}
-            <span>{requireClaim('price.free_short')}</span>
+            <span className='tabular-nums'>
+              {requireClaim('price.free_short')}
+            </span>
           </>
         }
       />
