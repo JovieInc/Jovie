@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useLayoutEffect, useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { queryKeys } from '@/lib/queries/keys';
 import type { ChatUsageData } from '@/lib/queries/useChatUsageQuery';
 import { UsageMenuItem } from './UsageMenuItem';
@@ -238,8 +239,7 @@ export const PartialUnverifiedUsage: Story = {
 export const LongContentUpgradeLabel: Story = {
   args: {
     onUpgrade: fn(),
-    upgradeLabel:
-      'Upgrade to Artist Presence for more weekly messages and release drafts',
+    upgradeLabel: `Upgrade to ${PRO_NAME} for more weekly messages and release drafts`,
   },
   decorators: [withUsage({ seed: NEAR_LIMIT_FREE, reply: 'pending' })],
   play: async ({ canvasElement }) => {
@@ -264,7 +264,9 @@ export const LockedFreePlanExhausted: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await expandUsage(canvasElement);
     await expect(
-      canvas.getByRole('button', { name: /upgrade to artist presence/i })
+      canvas.getByRole('button', {
+        name: new RegExp(`upgrade to ${PRO_NAME}`, 'i'),
+      })
     ).toBeEnabled();
   },
 };

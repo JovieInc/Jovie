@@ -74,6 +74,7 @@ import {
   commandsForSurface,
   HIDDEN_TOOLS,
 } from '@/lib/commands/registry';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import {
   CHAT_MODEL,
   CHAT_MODEL_LIGHT,
@@ -1133,7 +1134,7 @@ function evaluateChatConfirmRouteContract(vars: EvalVars) {
     }
     if (toBoolean(vars.albumArtEntitled, true) === false) {
       return response(403, {
-        error: 'Album art generation requires the Artist Presence plan.',
+        error: `Album art generation requires the ${PRO_NAME} plan.`,
       });
     }
   }
@@ -1403,7 +1404,7 @@ function buildEvalAlbumArtCapability(vars: EvalVars): AlbumArtCapability {
   if (vars.albumArtCapability === 'plan-unavailable') {
     return {
       availability: 'unavailable',
-      reason: 'Album art generation requires the Artist Presence plan.',
+      reason: `Album art generation requires the ${PRO_NAME} plan.`,
       reasonCode: 'PLAN_UNAVAILABLE',
     };
   }
@@ -3600,9 +3601,9 @@ function displayPlanForPrompt(
   billingVerification: EvalBillingVerification
 ): string {
   if (billingVerification === 'unavailable') return 'Unverified';
-  if (plan === 'trial') return 'Artist Presence Trial';
+  if (plan === 'trial') return `${PRO_NAME} Trial`;
   if (plan === 'max') return 'Max';
-  if (plan === 'pro') return 'Artist Presence';
+  if (plan === 'pro') return PRO_NAME;
   return 'Free';
 }
 
@@ -4635,9 +4636,7 @@ function evaluateOnboardingToolSequenceContract(vars: EvalVars) {
     readonly toolName: string;
     readonly reason: string;
   }> = [];
-  // Deterministic replay copy: one assistant text per turn. assertOnboarding-
-  // SequenceOrder enforces grounding, true price, one question per turn, and
-  // voice on these — the same bar promoted script lines must clear.
+  // assertOnboardingSequenceOrder checks grounding, price, question count and voice per replay turn.
   const assistantTurns: Array<{ stepId: string; text: string }> = [];
   let collapsedSignal: EvalInterviewSignal = {};
   let nextStepDecision: ReturnType<typeof evaluateAccessSignal> | null = null;

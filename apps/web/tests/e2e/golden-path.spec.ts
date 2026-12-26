@@ -36,6 +36,8 @@ import {
 import { observeHomeNavigation } from './helpers/golden-path-home-navigation';
 import {
   expectDisplacedGreetingIsRed,
+  expectOneHomeGreeting,
+  homeGreeting,
   installHomeInsight,
   measureHomeGreetingPlacement,
   openHomeWelcome,
@@ -76,20 +78,9 @@ import {
   resetAuthStatePreservingOnboardingSession,
 } from './utils/runtime-automation-bypass';
 
-/**
- * Golden Path E2E — Anonymous Chat -> Auth -> Claim -> Catalog -> Billing
- *
- * Tests the complete new-user journey end to end with REAL data:
- * - Real anonymous conversation persistence and Better Auth signup
- * - Deterministic confirmed artist/handle tool-call fixtures
- * - Real claim endpoint and public profile activation
- * - No pre-authenticated state
- *
- * Test artist: selected at run time from SHARED_E2E_ARTIST_POOL (first one with
- * no bound creator_profiles row) and released in teardown, so a stale binding
- * from an earlier run can never turn the claim step into ownership_conflict:v1.
- */
-
+// Fresh anonymous chat → Better Auth → private catalog → billing → approval.
+// Select an unbound SHARED_E2E_ARTIST_POOL artist and release only this run's
+// binding so the next signup exercises the same real ownership checks.
 const REQUIRED_ENV = {
   DATABASE_URL: process.env.DATABASE_URL,
 } as const;
@@ -128,7 +119,7 @@ async function verifyHomeWelcome(page: Page) {
   };
   page.on('request', watchPosts);
   const insight = await installHomeInsight(page);
-  const heading = page.getByTestId('chat-empty-state-greeting-text');
+  const heading = homeGreeting(page);
   const input = page.getByRole('textbox', {
     name: 'Chat message input',
     exact: false,
@@ -192,7 +183,7 @@ async function verifyHomeWelcome(page: Page) {
         'the Home greeting is pinned just above the docked composer (MDF-020), not floated into the canvas'
       ).toBeLessThanOrEqual(placement.tolerance);
     }
-    await expect(heading).toHaveCount(1);
+    await expectOneHomeGreeting(page);
     await expect(heading).toContainText(TEST_SPOTIFY_ARTIST.name.split(' ')[0]);
     await expect(page.getByTestId('chat-empty-state-sample')).toHaveCount(0);
     await assertNoChore();
@@ -918,6 +909,9 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
                cp.spotify_url AS "spotifyUrl",
                cp.display_name AS "displayName",
                cp.avatar_url AS "avatarUrl",
+               cp.settings #>> '{privateCatalog,artistId}' AS "privateArtistId",
+               (cp.avatar_url = (cp.settings #>> '{privateCatalog,fields,avatarUrl}')
+                AND cp.spotify_url = (cp.settings #>> '{privateCatalog,fields,spotifyUrl}')) AS "matchesPrivateFields",
                cp.is_public AS "isPublic",
                cp.settings AS settings,
                u.is_admin AS "isAdmin",
@@ -966,8 +960,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       id: claimPayload.profile?.profileId,
       isPublic: false,
       spotifyId: null,
-      spotifyUrl: null,
-      avatarUrl: null,
+      // The private catalog previews the match before identity binding.
+      privateArtistId: TEST_SPOTIFY_ARTIST.id,
+      spotifyUrl: TEST_SPOTIFY_ARTIST.url,
+      avatarUrl: expect.stringMatching(/^https:\/\/([a-z0-9-]+\.)+scdn\.co\//i),
+      matchesPrivateFields: true,
       ownerClaimId: expect.any(String),
     };
     await expect

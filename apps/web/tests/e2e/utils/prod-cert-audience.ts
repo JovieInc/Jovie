@@ -144,9 +144,9 @@ export async function verifyAudienceConsent(
     async () => {
       const campaign = 'cert-' + randomUUID();
       const audience = await owner.context().newPage();
-      // Audience caches each page size for five minutes. Use separate views
-      // of the newest rows so a stale accepted result cannot prove rejection.
-      let size = 20;
+      // Keep retries disjoint even against older deployments that cache by
+      // size. The 30s poll with 1.5s then 3s gaps plus rejection fits in 16.
+      let size = 20 + test.info().retry * 16;
       const readNewest = async () => {
         const url = new URL(APP_ROUTES.CONTACTS_AUDIENCE_LIST, origin);
         url.searchParams.set('pageSize', String(++size));
