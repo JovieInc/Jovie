@@ -21,7 +21,7 @@ describe('RealCapture', () => {
       resolve(process.cwd(), 'components/homepage/v3/product-ui.css'),
       'utf8'
     );
-    for (const chapter of ['releases', 'profile']) {
+    for (const chapter of ['profile']) {
       expect(css).toMatch(
         new RegExp(
           `\\.hv3-${chapter} \\.hv3-capture\\.imagery-stage__img[^{}]*\\{[^}]*object-fit: contain;`

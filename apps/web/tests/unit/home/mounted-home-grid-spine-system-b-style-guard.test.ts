@@ -76,12 +76,7 @@ describe('mounted homepage grid spine System B source contract', () => {
       'utf8'
     );
 
-    for (const mount of [
-      '<HomepageStoryHero',
-      '<HomepageProfileChapter',
-      '<HomepageReleasesChapter',
-      '<HomepageInviteClose',
-    ]) {
+    for (const mount of ['<HomepageStoryHero']) {
       expect(
         countOccurrences(rendererSource, mount),
         `${rendererPath} must mount ${mount} exactly once`

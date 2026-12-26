@@ -27,7 +27,7 @@
       "step": "homepage",
       "route": "/",
       "source": "apps/web/data/homepageEditorialCopy.ts",
-      "copy": "Claim your name. Jovie makes you easy to reach, for people and for agents.",
+      "copy": "Your profile, your work and your audience, in one place.",
       "nature": "capability",
       "evidenceClass": null,
       "status": "admissible",

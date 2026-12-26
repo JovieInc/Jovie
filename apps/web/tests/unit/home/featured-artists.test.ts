@@ -255,15 +255,19 @@ describe('featured artist slot', () => {
   });
 });
 
-describe('captured release labels', () => {
-  it('never doubles an article before a title that starts with one', () => {
+describe('hero screen labels', () => {
+  it('names the real screens and never the retired hand-built release', () => {
     const labels = [
       HOMEPAGE_EDITORIAL_COPY.hero.windowLabel,
-      HOMEPAGE_EDITORIAL_COPY.releases.releasePageLabel,
+      HOMEPAGE_EDITORIAL_COPY.hero.phoneWindowLabel,
     ];
     for (const label of labels) {
       expect(label).not.toMatch(/\b(the|a|an)\s+\1\b/i);
-      expect(label).toContain('The Deep End');
+      expect(label).not.toMatch(/Slow Weather/);
     }
+    expect(HOMEPAGE_EDITORIAL_COPY.hero.windowLabel).toContain(
+      'release catalog'
+    );
+    expect(HOMEPAGE_EDITORIAL_COPY.hero.phoneWindowLabel).toContain('phone');
   });
 });

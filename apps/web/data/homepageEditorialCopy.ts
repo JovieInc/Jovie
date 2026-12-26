@@ -1,5 +1,4 @@
 import {
-  featuredArtistPossessive,
   featuredArtistPossessiveTitle,
   HOMEPAGE_FEATURED_ARTIST,
 } from '@/data/demoArtists';
@@ -47,15 +46,18 @@ export const HOMEPAGE_EDITORIAL_COPY = {
   },
   hero: {
     headline: 'Make your work easy to find.',
-    subhead:
-      'Claim your name. Jovie makes you easy to reach, for people and for agents.',
+    subhead: 'Your profile, your work and your audience, in one place.',
+    phoneSubhead: 'Your profile, your work, one place.',
     primaryAction: 'Join the waitlist',
     primaryHref: `#${HOMEPAGE_INVITE_ANCHOR}`,
     secondaryAction: 'See a live profile',
     secondaryHref: TIM_WHITE_PROFILE.publicProfilePath,
     note: 'two fields · we email when your spot opens',
-    // Names what the real captures show: the releases list and The Deep End.
-    windowLabel: `Jovie for Mac: ${featuredArtistPossessive(HOMEPAGE_FEATURED_ARTIST)} Releases list, beside the release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
+    // Names the real screens in the hero (JOV-17979), not the retired
+    // hand-built Work table.
+    windowLabel: 'Jovie on a computer: the release catalog.',
+    phoneWindowLabel:
+      'Jovie on a phone: the demo creator’s profile, with a release out now.',
   },
   /** Chapter index (mono, lowercase, as approved). */
   chapters: ['profile', 'releases', 'waitlist'],

@@ -10,11 +10,10 @@ import { cn } from '@/lib/utils';
  * screenshot workflow on main, on Tim's own account and releases. No drawn
  * replica of the product appears on `/`.
  *
- * Only captures whose content is true are listed: Tim's catalog, his release
- * page, and the live profile in its template identity (jov.ie/you, monogram,
- * abstract art), which keeps every face off `/` (approved-people registry).
- * Captures with fixture stats (click counts) or invented releases stay off
- * the homepage.
+ * The hero uses the release catalog and the shared demo creator's profile,
+ * both captured from the real app on main (JOV-17979). Later chapters keep
+ * Tim's catalog, his release page, and the template profile (jov.ie/you),
+ * which keeps every face off those frames.
  */
 const capture = (scenario: string, alt: string) => {
   const image = getMarketingExportImage(scenario);
@@ -28,6 +27,14 @@ const capture = (scenario: string, alt: string) => {
 };
 
 export const HOMEPAGE_REAL_CAPTURES = {
+  catalog: capture(
+    'release-catalog-desktop',
+    'Jovie on a computer: the release catalog.'
+  ),
+  profileRelease: capture(
+    'demo-artist-profile-release-mobile',
+    'Jovie on a phone: the demo creator’s profile, with a release out now.'
+  ),
   releases: capture(
     'dashboard-releases-desktop',
     'Jovie on desktop: Tim White’s releases, each live everywhere it streams.'
@@ -77,7 +84,7 @@ export function RealCapture({
       alt={decorative ? '' : image.alt}
       {...sizing}
       priority={priority}
-      quality={90}
+      quality={85}
       data-real-capture={capture}
       className={cn('hv3-capture', className)}
     />

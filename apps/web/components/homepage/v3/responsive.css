@@ -55,60 +55,39 @@
 
   /* Hero */
   .hv3-hero {
-    height: 70rem;
-    padding-top: 7.5rem;
+    padding-top: 4rem;
   }
 
-  .hv3-hero__copy {
-    grid-template-columns: 1fr;
-    row-gap: 1.25rem;
+  .hv3-hero .marketing-hero-headline {
+    font-size: 2.375rem;
+    line-height: 1.08;
+    white-space: normal;
+  }
+
+  .hv3-hero .hv3-line {
+    display: block;
+  }
+
+  .hv3-hero .marketing-hero-subtitle {
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .hv3-hero .hv3-lede--computer {
+    display: none;
+  }
+
+  .hv3-hero .hv3-lede--phone {
+    display: block;
+  }
+
+  .hv3-hero__copy .hv3-lede {
+    margin-top: 0.5rem;
   }
 
   .hv3-ctas {
     flex-wrap: wrap;
     margin-top: 1.5rem;
-  }
-
-  /* Each stage is the content box; a mockup wider than a phone is cropped at
-     the box's edges rather than running to the screen's. */
-  .hv3-stage {
-    overflow-x: clip;
-  }
-
-  .hv3-stage--hero {
-    top: 29.375rem;
-    height: 35rem;
-  }
-
-  /* The rig now scales from its top-left corner, so the offset that kept the
-     approved 390 crop (sidebar edge into the list) when it scaled from its
-     top centre gains 39rem x (1 - 0.72) = 10.92rem. */
-  .hv3-rig--hero {
-    top: 0.625rem;
-    left: calc(-9.705rem - var(--hv3-gutter));
-    transform: var(--hv3-cam) scale(0.72);
-  }
-
-  /* The 390 crop shows the sidebar edge into the list: the beam lands there. */
-  .hv3-keylight {
-    top: -12rem;
-    left: 2rem;
-    width: 20rem;
-    height: 40rem;
-  }
-
-  /* The lifted release page lands past the stage's right edge at this crop,
-     where overflow clips it: take it out, so its cover is never fetched. */
-  .hv3-rig--hero .hv3-lift--page {
-    display: none;
-  }
-
-  .hv3-stage--hero .hv3-callout {
-    display: none;
-  }
-
-  .hv3-index {
-    column-gap: 0.75rem;
   }
 
   /* Profile */
@@ -117,7 +96,7 @@
     padding-top: 4.5rem;
   }
 
-  .hv3-split > .hv3-reveal {
+  .hv3-split > .hv3-copy {
     padding-top: 0;
   }
 
@@ -224,25 +203,12 @@
   .hv3-stage {
     zoom: var(--hv3-z);
   }
-
-  /* zoom scales the stage's own offset too; keep it 600px below the top. */
-  .hv3-stage--hero {
-    top: calc(37.5rem / var(--hv3-z));
-  }
-
-  .hv3-hero {
-    height: 83rem;
-  }
 }
 
 @media (min-width: 64rem) and (max-width: 79.9375rem) {
   .hv3 {
     --hv3-z: 0.74;
     --hv3-head-gap: 7.5rem;
-  }
-
-  .hv3-hero {
-    height: 72rem;
   }
 
   /* The stages are zoomed to about three quarters here; the air between
@@ -285,5 +251,79 @@
 @media (min-width: 76rem) and (max-width: 79.9375rem) {
   .hv3 {
     --hv3-z: 0.89;
+  }
+}
+
+/* Tablets keep the computer, fitted to the column. */
+@media (min-width: 48rem) and (max-width: 63.9375rem) {
+  .hv3-shot__mac {
+    left: 1.5rem;
+    /* container-width-allow: product window fitted to the tablet column */
+    width: calc(100% - 3rem);
+    transform: none;
+  }
+}
+
+/* Phones: an 844px screen. The profile capture is 330 wide, starting at
+   472px, with 44px corners and a faded bottom. */
+@media (max-width: 47.9375rem) {
+  .hv3-hero {
+    height: 52.75rem;
+  }
+
+  .hv3-hero__copy {
+    height: calc(29.5rem - 4rem);
+    padding-block: 0.75rem 0;
+  }
+
+  .hv3-hero__copy .hv3-ctas {
+    margin-top: 1.25rem;
+  }
+
+  .hv3-shot {
+    top: 29.5rem;
+    height: calc(52.75rem - 29.5rem);
+  }
+
+  .hv3-hero__light {
+    top: 4.5rem;
+    left: 50%;
+    width: 36rem;
+    height: calc(2 * (29.5rem - 4.5rem));
+  }
+
+  .hv3-shot__mac {
+    display: none;
+  }
+
+  .hv3-shot__phone {
+    display: block;
+    top: 0;
+    bottom: 0;
+    /* container-width-allow: phone frame, not a page column */
+    width: 20.625rem;
+    border: 1px solid color-mix(in srgb, var(--hv3-light) 16%, transparent);
+    max-width: calc(100% - 2.5rem);
+    border-bottom: 0;
+    mask-image: linear-gradient(
+      180deg,
+      var(--color-accent-blue) 76%,
+      transparent 100%
+    );
+    box-shadow: none;
+  }
+
+  .hv3-shot__portrait {
+    position: absolute;
+    inset-inline: 0;
+    top: -1.25rem;
+    height: calc(100% + 1.25rem);
+  }
+
+  /* The links capture at the 358px box of a 390 phone. */
+  .hv3-links {
+    width: min(22.375rem, calc(100% - 2rem));
+    height: 13.75rem;
+    margin-top: 3rem;
   }
 }

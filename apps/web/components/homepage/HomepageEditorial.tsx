@@ -1,6 +1,5 @@
 // @coverage-via apps/web/tests/unit/home/homepage-contract.test.tsx
 import { Button, Input } from '@jovie/ui';
-import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 import { WaitlistRoleForm } from '@/components/features/waitlist/WaitlistRoleForm';
@@ -20,6 +19,7 @@ import {
 } from '@/data/marketingCtaIntents';
 import { RealCapture } from './v3/RealCapture';
 import './v3/stage.css';
+import './v3/rest.css';
 import './v3/product-ui.css';
 import './v3/phone.css';
 import './v3/chapters.css';
@@ -103,18 +103,16 @@ function ChapterRule({
 }
 
 /**
- * Hero: the locked line beside the lede and actions, then Jovie for Mac shot
- * straight on, its release page lifted out of the window, standing in one
- * key light from above. No rings or glow blobs: hairline light, edge and shadow only.
+ * Hero: the locked line, the lede and one white button centred over one
+ * real screen (JOV-17979). Computers show the release catalog. Phones show
+ * the demo creator's profile. Never both at once, never a hand-built app.
  */
 export function HomepageStoryHero({
   copy = HOMEPAGE_EDITORIAL_COPY.hero,
   headingId = 'home-hero-heading',
-  chapters = DEFAULT_CHAPTERS,
 }: Readonly<{
   copy?: HeroCopy;
   headingId?: string;
-  chapters?: readonly HomepageChapter[];
 }>) {
   const primary = resolveHomepageHeroPrimaryAction(copy);
   return (
@@ -134,78 +132,52 @@ export function HomepageStoryHero({
         >
           {lines(HOMEPAGE_EDITORIAL_COPY.hero.headline)}
         </h1>
-        <div className='hv3-hero__side'>
-          <p className='hv3-lede marketing-hero-subtitle'>{copy.subhead}</p>
-          <div className='hv3-ctas'>
-            <Link
-              href={primary.href}
-              prefetch={false}
-              className='hv3-btn hv3-btn--primary'
-              data-testid='homepage-primary-cta'
-              data-primary-action='true'
-            >
-              {primary.label}
-            </Link>
-            <Link
-              href={copy.secondaryHref}
-              prefetch={false}
-              className='hv3-btn hv3-btn--ghost'
-              data-testid='homepage-hero-live-profile'
-            >
-              {copy.secondaryAction}
-              <ArrowRight className='size-4' aria-hidden />
-            </Link>
-          </div>
-          {primary.showInviteNote ? (
-            <p className='hv3-mono hv3-hero__note'>{COPY.hero.note}</p>
-          ) : null}
-        </div>
-      </div>
-      {/* Product mockups under the 3D camera: their boxes overlap by projection,
-          not by layout, so the DOM layout detectors skip them. */}
-      <div
-        className='hv3-stage hv3-stage--hero'
-        data-dom-certification='ignore'
-      >
-        {/* The key light: one Ion wedge from above the frame, falling onto the
-            selected release. The window stands in it; it shows only as haze
-            above the window and as spill below it. */}
-        <div aria-hidden className='hv3-keylight' />
-        <div
-          className='hv3-rig hv3-rig--hero'
-          role='img'
-          aria-label={COPY.hero.windowLabel}
-        >
-          <div className='hv3-window hv3-edge'>
-            <RealCapture
-              capture='releases'
-              decorative
-              priority
-              sizes='(min-width: 1024px) 70vw, 100vw'
-            />
-            <div className='hv3-sheen' />
-          </div>
-          {/* What a listener gets from the selected row: its release page,
-              on the third column, down to its first listen rows. */}
-          <div
-            aria-hidden
-            className='hv3-lift hv3-lift--page hv3-edge'
-            data-hv3-parallax
+        <p className='hv3-lede hv3-lede--computer marketing-hero-subtitle'>
+          {copy.subhead}
+        </p>
+        <p className='hv3-lede hv3-lede--phone marketing-hero-subtitle'>
+          {copy.phoneSubhead}
+        </p>
+        <div className='hv3-ctas'>
+          <Link
+            href={primary.href}
+            prefetch={false}
+            className='hv3-btn hv3-btn--primary'
+            data-testid='homepage-primary-cta'
+            data-primary-action='true'
           >
-            <div className='hv3-phone hv3-phone--hero'>
-              <RealCapture capture='releasePage' decorative priority />
-            </div>
+            {primary.label}
+          </Link>
+        </div>
+        {primary.showInviteNote ? (
+          <p className='hv3-mono hv3-hero__note'>{COPY.hero.note}</p>
+        ) : null}
+      </div>
+      <div aria-hidden className='hv3-hero__light' />
+      <div className='hv3-shot' data-dom-certification='ignore'>
+        <div
+          className='hv3-shot__mac'
+          role='img'
+          aria-labelledby={`${headingId}-mac`}
+        >
+          <RealCapture capture='catalog' sizes='1240px' decorative />
+          <span id={`${headingId}-mac`} className='sr-only'>
+            {COPY.hero.windowLabel}
+          </span>
+        </div>
+        <div
+          className='hv3-shot__phone'
+          role='img'
+          aria-labelledby={`${headingId}-phone`}
+        >
+          <div className='hv3-shot__portrait'>
+            <RealCapture capture='profileRelease' sizes='330px' decorative />
           </div>
+          <span id={`${headingId}-phone`} className='sr-only'>
+            {COPY.hero.phoneWindowLabel}
+          </span>
         </div>
       </div>
-      <nav className='hv3-index' aria-label={COPY.chaptersLabel}>
-        {chapters.map(chapter => (
-          <a key={chapter.id} href={`#${chapter.anchor}`} className='hv3-mono'>
-            <b>{chapter.number}</b>
-            {chapter.label}
-          </a>
-        ))}
-      </nav>
     </section>
   );
 }

@@ -78,60 +78,46 @@ describe('HomepageEditorial chapters', () => {
       'href',
       getClaimProfileIntent().href
     );
-    expect(screen.getByTestId('homepage-hero-live-profile')).toHaveAttribute(
-      'href',
-      COPY.hero.secondaryHref
+    expect(screen.getByTestId('homepage-primary-cta')).toHaveTextContent(
+      'Claim your profile'
     );
+    expect(screen.queryByTestId('homepage-hero-live-profile')).toBeNull();
     expect(
       screen.getByRole('img', { name: COPY.hero.windowLabel })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: COPY.hero.phoneWindowLabel })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
-  it('shows the selected release page beside the app, with no label across the list', () => {
+  it('shows the demo artist in the app on a computer and on a phone, never both labelled as captures', () => {
     const { container } = render(<HomepageStoryHero />);
 
-    const page = container.querySelector('.hv3-lift--page');
-    expect(page).toHaveAttribute('aria-hidden', 'true');
-    // Tim 2026-11-29: real captures only. The window is Tim's releases and
-    // the page is his real release page, never a drawn replica.
-    const desktopCapture = container.querySelector(
-      '.hv3-window [data-real-capture="releases"]'
-    );
-    const phoneCapture = page?.querySelector(
-      '[data-real-capture="releasePage"]'
-    );
-    expect(desktopCapture).toHaveAttribute(
-      'sizes',
-      '(min-width: 1024px) 70vw, 100vw'
-    );
-    expect(phoneCapture).toHaveAttribute('width', '400');
-    expect(phoneCapture).not.toHaveAttribute('sizes');
     expect(
-      container.querySelector('.hv3-stage--hero [data-hv3-callout]')
-    ).toBeNull();
+      container.querySelector('.hv3-shot__mac [data-real-capture="catalog"]')
+    ).toBeTruthy();
+    expect(
+      container.querySelector(
+        '.hv3-shot__phone [data-real-capture="profileRelease"]'
+      )
+    ).toBeTruthy();
+    expect(container.querySelector('.hv3-lift--page')).toBeNull();
+    expect(container.querySelector('[data-hero-product]')).toBeNull();
     expect(container.querySelector('.hv3-lift--inspector')).toBeNull();
   });
 
-  it('indexes every chapter and reaches the hero actions by keyboard', async () => {
+  it('reaches the hero actions by keyboard and does not index later chapters', async () => {
     const user = userEvent.setup();
     render(<HomepageStoryHero />);
 
-    const index = screen.getByRole('navigation', { name: COPY.chaptersLabel });
     expect(
-      within(index)
-        .getAllByRole('link')
-        .map(link => link.getAttribute('href'))
-    ).toEqual([
-      '#feature-split',
-      '#product-gallery',
-      `#${HOMEPAGE_INVITE_ANCHOR}`,
-    ]);
+      screen.queryByRole('navigation', { name: COPY.chaptersLabel })
+    ).toBeNull();
 
     await user.tab();
     expect(screen.getByTestId('homepage-primary-cta')).toHaveFocus();
-    await user.tab();
-    expect(screen.getByTestId('homepage-hero-live-profile')).toHaveFocus();
+    expect(screen.queryByTestId('homepage-hero-live-profile')).toBeNull();
   });
 
   it('renders the profile chapter with its rows as a description list', async () => {
@@ -307,10 +293,8 @@ describe('HomepageEditorial chapters', () => {
     expect(start).toHaveTextContent(claim.label);
     // The note describes the invitation form, so it leaves with that action.
     expect(screen.queryByText(COPY.hero.note)).not.toBeInTheDocument();
-    expect(screen.getByTestId('homepage-hero-live-profile')).toHaveAttribute(
-      'href',
-      COPY.hero.secondaryHref
-    );
+    expect(screen.queryByTestId('homepage-hero-live-profile')).toBeNull();
+    expect(screen.getByText(COPY.hero.subhead)).toBeInTheDocument();
     await expectNoA11yViolations(open.container);
     open.unmount();
 

@@ -15,7 +15,12 @@ vi.mock('@/components/marketing/WebMcpTools', () => ({
   WebMcpTools: () => null,
 }));
 vi.mock('@/lib/content-records/site-chrome.server', () => ({
-  getSiteChrome: async () => undefined,
+  getSiteChrome: async () => {
+    const { DEFAULT_SITE_CHROME, toResolvedSiteChrome } = await import(
+      '@/lib/content-records/site-chrome'
+    );
+    return toResolvedSiteChrome(DEFAULT_SITE_CHROME);
+  },
 }));
 vi.mock('./home.css', () => ({}));
 vi.mock('next/font/local', () => ({
@@ -54,6 +59,7 @@ describe('(home) layout hydration', () => {
 
   it('always renders the homepage page-contract marker and the claim CTA', async () => {
     const html = await renderHtml(null);
+    expect(html).not.toContain('href="/product/pre-save"');
     expect(html).toContain('data-primary-cta="true"');
     expect(html).toContain(`href="${HOME_MARKETING_HEADER_CTA.href}"`);
     expect(html).not.toContain('href="/#request-invite"');
@@ -83,6 +89,7 @@ describe('(home) layout hydration', () => {
         '@/data/marketingCtaIntents'
       );
       const claim = getClaimProfileIntent();
+      expect(html).not.toContain('href="/product/pre-save"');
       expect(html).toContain('data-primary-cta="true"');
       expect(html).toContain(`href="${claim.href}"`);
       expect(html).toContain(claim.label);

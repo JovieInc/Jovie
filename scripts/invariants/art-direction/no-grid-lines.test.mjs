@@ -122,18 +122,17 @@ describe('homepage separators fade to black', () => {
     );
   });
 
-  it('lets the sparse releases capture fall off into black past its rows', () => {
-    const cinema = read('cinema.css');
-    for (const frame of [
-      '.hv3-rig--hero .hv3-window',
-      '.hv3-releases .hv3-plate',
-    ])
-      assert.match(
-        cinema,
-        new RegExp(
-          `${frame.replace(/[.-]/g, '\\$&')}\\s*\\{[^}]*mask-image:\\s*linear-gradient\\(180deg,\\s*black\\s+\\d+%,\\s*transparent\\s+\\d+%\\)`
-        )
-      );
+  it('lets the computer fall off inside the last visible row', () => {
+    // JOV-17979: only the catalog window fades. The phone keeps a hairline
+    // all the way round, so it is not masked.
+    assert.match(
+      read('chapters.css'),
+      /\.hv3-shot__mac\s*\{\s*mask-image:\s*linear-gradient\(\s*180deg,\s*var\(--color-accent-blue\)\s+85%,\s*transparent\s+100%\s*\)/
+    );
+    assert.doesNotMatch(
+      read('chapters.css'),
+      /\.hv3-shot__phone\s*\{[^}]*mask-image/
+    );
   });
 
   it('defines the separator as a line that is transparent at both ends', () => {

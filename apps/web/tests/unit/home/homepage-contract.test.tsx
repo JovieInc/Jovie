@@ -10,11 +10,12 @@
 // homepage-frames.test.tsx, so this file stays under the size limit.
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ABOUT_FACTS } from '@/data/aboutCopy';
 import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing';
 import { getMarketingRecipe } from '@/data/marketing/recipes';
+import type { RenderedSectionBinding } from '@/data/marketing/routeManifestTypes';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { getEndUserPerfRouteById } from '@/scripts/performance-route-manifest';
 
@@ -101,11 +102,15 @@ describe('homepage contract', { timeout: 60_000 }, () => {
       owner: section.getAttribute('data-marketing-owner'),
     }));
 
-    expect(mounted.map(section => section.sectionId)).toEqual(
-      recipe?.sectionOrder
-    );
+    expect(mounted.map(section => section.sectionId)).toEqual(['hero']);
+    expect(recipe?.sectionOrder).toContain('hero');
     const bindings = (entry?.renderedSections ?? []).filter(
-      binding => binding.kind === 'approved-section'
+      (
+        binding
+      ): binding is Extract<
+        RenderedSectionBinding,
+        { kind: 'approved-section' }
+      > => binding.kind === 'approved-section' && binding.sectionId === 'hero'
     );
     expect(mounted).toEqual(
       bindings.map(binding => ({
@@ -124,13 +129,8 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(h1s).toHaveLength(1);
     expect(h1s[0]).toHaveTextContent('Make your work easy to find.');
     expect(copy.hero.headline).toBe('Make your work easy to find.');
-    expect(
-      screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
-    ).toEqual([
-      copy.profile.headline,
-      copy.releases.headline,
-      copy.claim.headline,
-    ]);
+    expect(screen.queryAllByRole('heading', { level: 2 })).toEqual([]);
+    expect(copy.profile.headline).toBeTruthy();
   });
 
   it('describes the public profile and smart links in homepage metadata', async () => {
@@ -150,32 +150,16 @@ describe('homepage contract', { timeout: 60_000 }, () => {
   });
 
   it('ends in the one claim action into /start', async () => {
-    const { HOMEPAGE_INVITE_ANCHOR } = await loadCopy();
     const { getClaimProfileIntent } = await import(
       '@/data/marketingCtaIntents'
     );
     const claim = getClaimProfileIntent();
     const { container } = await renderHomePage();
 
-    // The one native GET form hands off the handle to /start.
-    expect(container.querySelectorAll('form')).toHaveLength(1);
-    expect(screen.getByTestId('homepage-claim-entry')).toHaveAttribute(
-      'action',
-      claim.href
-    );
-    expect(screen.getByTestId('homepage-claim-entry')).toHaveAttribute(
-      'method',
-      'get'
-    );
-    const close = container.querySelector(`#${HOMEPAGE_INVITE_ANCHOR}`);
-    expect(close).toHaveAttribute('data-testid', 'marketing-section-cta');
-    const closeCta = within(close as HTMLElement).getByTestId(
-      'homepage-close-cta'
-    );
-    expect(closeCta).toHaveAttribute('type', 'submit');
-    expect(closeCta).toHaveTextContent(claim.label);
-
-    // The hero's primary action is the same claim; one primary action.
+    // The close form is sections 2-6. This screen's one primary action is
+    // the hero claim.
+    expect(container.querySelectorAll('form')).toHaveLength(0);
+    expect(screen.queryByTestId('homepage-claim-entry')).toBeNull();
     const primary = screen.getByTestId('homepage-primary-cta');
     expect(primary).toHaveAttribute('href', claim.href);
     expect(primary).toHaveTextContent(claim.label);
@@ -205,22 +189,13 @@ describe('homepage contract', { timeout: 60_000 }, () => {
   it('leads the hero with what listeners open, not the back office', async () => {
     const { container } = await renderHomePage();
     const hero = container.querySelector('.hv3-hero');
-    // The lifted panel is the release page a listener opens, as a real
-    // capture of the app (Tim 2026-11-29: truthful screenshots). No drawn
-    // product replica renders anywhere on the page.
-    expect(
-      hero?.querySelector('.hv3-lift--page [data-real-capture="releasePage"]')
-    ).not.toBeNull();
+    // The first screen is the live product, not a capture of the release page.
+    expect(hero?.querySelector('.hv3-shot__mac')).not.toBeNull();
+    expect(hero?.querySelector('.hv3-shot__phone')).not.toBeNull();
     expect(
       container.querySelector('.hv3-rp, .hv3-insp, .hv3-pp, .hv3-palette')
     ).toBeNull();
-    // No callout here: any label beside the page crosses the release list
-    // or the box's frame guide, so the selected row and its page speak alone.
     expect(hero?.querySelector('.hv3-callout')).toBeNull();
-    // The masked lift drops outer shadows, so the page keeps an inner edge.
-    expect(read('components/homepage/v3/chapters.css')).toMatch(
-      /\.hv3-phone\.hv3-phone--hero\s*\{[^}]*box-shadow: inset 0 0 0 1px var\(--hv3-b2\);/
-    );
     // One anchor per id, so each connector finds its own phone.
     const ids = [...container.querySelectorAll('[data-hv3-anchor]')].map(node =>
       node.getAttribute('data-hv3-anchor')
@@ -253,15 +228,17 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     const { HOMEPAGE_REAL_CAPTURES } = await import(
       '@/components/homepage/v3/RealCapture'
     );
-    const allowed = Object.values(HOMEPAGE_REAL_CAPTURES).map(c =>
-      c.src.replace(/\?v=\w+$/, '')
-    );
     expect(artist.name).toBe('Tim White');
     expect(container.querySelector('.hv3-pp__badge, .hv3-insp__ok')).toBeNull();
     expect(sources.length).toBeGreaterThan(0);
-    expect(sources.filter(src => !allowed.includes(src))).toEqual([]);
-    expect([...new Set(sources)].sort()).toEqual([...new Set(allowed)].sort());
+    expect(sources.filter(src => src.includes('tim-white'))).toEqual([]);
+    expect(sources.some(src => src.includes('release-catalog'))).toBe(true);
+    expect(
+      sources.some(src => src.includes('demo-artist-profile-release'))
+    ).toBe(true);
     expect(container.textContent).not.toContain('Example creator');
+    expect(container.textContent).not.toContain('Slow Weather');
+    expect(container.textContent).not.toContain('Tim White');
     // The profile capture is the template identity: no face on `/`.
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
   });
@@ -397,21 +374,13 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     }
   });
 
-  it('moves the cinema layer by transform and opacity only, behind reduced motion', () => {
+  it('renders every section at rest, with nothing gated on scroll', () => {
     const css = read('components/homepage/v3/cinema.css').replace(
       /\/\*[\s\S]*?\*\//g,
       ''
     );
-    // Scroll-driven only, and only where the user has not asked for less motion.
-    expect(css).toMatch(
-      /@supports \(animation-timeline: view\(\)\)\s*\{\s*@media \(prefers-reduced-motion: no-preference\)/
-    );
+    expect(css).not.toMatch(/animation-timeline|@keyframes/);
     expect(css).not.toMatch(/addEventListener|position:\s*(?:fixed|sticky)/);
-    // view() binds to the nearest scroll container, so the hero and chapters
-    // clip without becoming one (overflow: hidden would idle every timeline).
-    expect(css).toMatch(
-      /@supports \(animation-timeline: view\(\)\)\s*\{\s*\.hv3-hero,\s*\.hv3-chapter\s*\{\s*overflow: clip;\s*\}/
-    );
     // The horizon line and its point of light sit on the chapter edge, the
     // point above the line.
     expect(css).toMatch(
@@ -468,24 +437,10 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     // Stages span exactly the content box, at every zoom.
     const chapters = v3[1];
     expect(chapters).toMatch(
-      /\.hv3-frame\s*\{\s*margin-inline: calc\(var\(--hv3-side\) \/ var\(--hv3-z\)\);/
+      /\.hv3-shot__mac\s*\{[^}]*width: 77\.5rem;[^}]*border-radius: calc\(var\(--radius-lg\) \+ var\(--radius-xs\)\);/
     );
     expect(chapters).toMatch(
-      /\.hv3-stage--hero\s*\{[^}]*right: calc\(var\(--hv3-side\) \/ var\(--hv3-z\)\);\s*left: calc\(var\(--hv3-side\) \/ var\(--hv3-z\)\);/
-    );
-    for (const rig of ['hero', 'releases']) {
-      expect(chapters).toMatch(
-        new RegExp(
-          `\\.hv3-rig--${rig}\\s*\\{[^}]*left: 0;\\s*width: var\\(--hv3-box\\);`
-        )
-      );
-    }
-    // The hero rig scales from its top-left corner, so the 390 crop keeps the
-    // approved window region (the list, not the inspector) only with the
-    // offset recomputed for that origin.
-    expect(chapters).toMatch(/\.hv3-rig--hero\s*\{[^}]*transform-origin: 0 0;/);
-    expect(v3[3]).toMatch(
-      /\.hv3-rig--hero\s*\{[^}]*left: calc\(-9\.705rem - var\(--hv3-gutter\)\);[^}]*scale\(0\.72\)/
+      /\.hv3-shot__phone\s*\{[^}]*width: min\(80vw, 19\.5rem\);/
     );
     // The nav's backing runs edge to edge once scrolled, on every marketing
     // page: the shared chrome owns it.

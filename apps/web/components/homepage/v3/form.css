@@ -111,6 +111,8 @@
 /* ── Footer ───────────────────────────────────────────────────────── */
 
 .hv3-footer.marketing-footer-premium {
+  border-top: 0;
+  border-image: none;
   background: var(--hv3-canvas);
 }
 
