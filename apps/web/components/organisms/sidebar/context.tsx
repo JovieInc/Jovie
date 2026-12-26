@@ -7,6 +7,7 @@ import {
   SidebarContext,
   type SidebarContextValue,
 } from '@/components/shell/SidebarContext';
+import { useRailMotionPhase } from '@/components/shell/useRailMotionPhase';
 import { useRailPreview } from '@/components/shell/useRailPreview';
 import { useRailToggleFocusContinuity } from '@/components/shell/useRailToggleFocusContinuity';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
@@ -83,9 +84,14 @@ export const SidebarProvider = React.forwardRef<
     // pointer never lands on a control the flyout is about to cover.
     const state = open || isPreview ? 'open' : 'closed';
 
+    // Keep the contextual list and footer in their open layout until
+    // the last visible frame. The pin bit still changes immediately.
+    const railPhase = useRailMotionPhase(state === 'open');
+
     const contextValue = React.useMemo<SidebarContextValue>(
       () => ({
         state,
+        railPhase,
         open,
         isPreview,
         isFloating,
@@ -97,6 +103,7 @@ export const SidebarProvider = React.forwardRef<
       }),
       [
         state,
+        railPhase,
         open,
         isPreview,
         isFloating,
