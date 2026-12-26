@@ -56,31 +56,20 @@ export const LongTitle: Story = {
   },
 };
 export const Concert: Story = { args: { items: [show] } };
-export const OfflineRetry: Story = {
+const failure = (message: string): Story => ({
   args: {
     onDecision: async () => {
-      throw new Error('Offline');
+      throw new Error(message);
     },
   },
-};
+});
+export const OfflineRetry = failure('Offline');
+export const ErrorSaving = failure('Save failed');
+export const PermissionDenied = failure('Permission denied');
 export const Pending: Story = {
   args: { onDecision: () => new Promise<void>(() => {}) },
 };
 export const Empty: Story = { args: { items: [] } };
-export const ErrorSaving: Story = {
-  args: {
-    onDecision: async () => {
-      throw new Error('Save failed');
-    },
-  },
-};
-export const PermissionDenied: Story = {
-  args: {
-    onDecision: async () => {
-      throw new Error('Permission denied');
-    },
-  },
-};
 export const RtlOverflow: Story = {
   args: {
     items: [

@@ -1,10 +1,10 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { Button } from '@jovie/ui';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import styles from './ApprovalBar.module.css';
 
-/** Animate the real composer out only when a decision takes its place. */
 export function ApprovalMotion({
   active,
   children,
@@ -14,45 +14,89 @@ export function ApprovalMotion({
   readonly children?: ReactNode;
   readonly composer: ReactNode;
 }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
   const [previous, setPrevious] = useState(active);
-  const [transition, setTransition] = useState(false);
+  const [changing, setChanging] = useState(false);
   if (previous !== active) {
     setPrevious(active);
-    setTransition(
-      window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches ===
-        true
-    );
+    setChanging(true);
+    setCompact(false);
   }
+  useEffect(() => {
+    if (active) return;
+    let last = 0;
+    function scroll(event: Event) {
+      const node = root.current;
+      const scroller = event.target;
+      if (
+        !node ||
+        (scroller instanceof Element && !scroller.parentElement?.contains(node))
+      )
+        return;
+      const top =
+        scroller instanceof Element ? scroller.scrollTop : window.scrollY;
+      if (top !== last) {
+        if (top < last && node.dataset.compact === 'true') setChanging(true);
+        setCompact(
+          top > 24 &&
+            top > last &&
+            !node.matches(':focus-within') &&
+            !node.querySelector('textarea')?.value &&
+            !node.querySelector('[aria-expanded=true]')
+        );
+      }
+      last = top;
+    }
+    document.addEventListener('scroll', scroll, true);
+    return () => document.removeEventListener('scroll', scroll, true);
+  }, [active]);
+  const small = !active && compact;
   return (
-    <div className={styles.slot}>
-      {active ? children : null}
-      {active && transition ? (
-        <div
-          aria-hidden
-          inert
-          className={styles.outgoing}
-          onAnimationEnd={e => {
-            if (e.target === e.currentTarget) setTransition(false);
-          }}
-        >
-          {composer}
-        </div>
-      ) : null}
-      {!active && (
-        <div className={transition ? styles.opening : undefined}>
+    <div
+      ref={root}
+      className={styles.slot}
+      data-compact={small}
+      data-changing={changing}
+      onFocusCapture={() => setCompact(false)}
+    >
+      {active ? (
+        children
+      ) : (
+        <div inert={small} className={styles.composer}>
           {composer}
         </div>
       )}
-      {!active && transition && (
+      {active && changing && (
+        <div inert aria-hidden className={styles.outgoing}>
+          {composer}
+        </div>
+      )}
+      {(small || changing) && (
         <div
           className={styles.fold}
-          aria-hidden
           onAnimationEnd={e => {
-            if (e.target === e.currentTarget) setTransition(false);
+            if (e.target === e.currentTarget && e.elapsedTime !== 0.06)
+              setChanging(false);
           }}
         >
-          <BrandLogo size={28} tone='white' aria-hidden />
+          <BrandLogo size={24} tone='white' aria-hidden />
         </div>
+      )}
+      {small && (
+        <Button
+          variant='ghost'
+          type='button'
+          aria-label='Open Ask Jovie'
+          className={styles.expand}
+          onClick={() => {
+            setCompact(false);
+            setChanging(true);
+            requestAnimationFrame(() =>
+              root.current?.querySelector('textarea')?.focus()
+            );
+          }}
+        />
       )}
     </div>
   );

@@ -109,7 +109,7 @@ function withProviders(ui: ReactNode) {
 
 describe('ChatInput attachment menu interaction', () => {
   it.each(['hover', 'keyboard', 'touch'])(
-    'opens Add files first via %s on the single mark',
+    'opens Add files first via %s on the plus',
     async path => {
       const user = userEvent.setup();
       render(
@@ -122,7 +122,7 @@ describe('ChatInput attachment menu interaction', () => {
         )
       );
       const button = screen.getByRole('button', { name: 'Add files and more' });
-      expect(button.querySelector('[data-o-glyph]')).toBeTruthy();
+      expect(button.querySelector('[data-o-glyph]')).toBeNull();
       expect(button.querySelector('.composer-plus')).toBeTruthy();
       if (path === 'keyboard') {
         await user.tab();

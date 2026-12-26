@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   draftedBeforeChecks,
   heldPost,
@@ -37,10 +37,34 @@ function setup(items: Approval[], save = vi.fn().mockResolvedValue(undefined)) {
     );
   }
   render(<Harness />);
-  return userEvent.setup();
+  return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 }
 
+const advance = (ms = 4000) => act(() => vi.advanceTimersByTimeAsync(ms));
 describe('Approval takeover', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  it('holds the decision until the ring empties and reverses Undo', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    vi.useRealTimers();
+    vi.useFakeTimers();
+    setup([first], save);
+    fireEvent.click(screen.getByText('Approve'));
+    await advance(3999);
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Undo'));
+    await advance(300);
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Reject'));
+    await advance(3999);
+    expect(save).not.toHaveBeenCalled();
+    await advance(1);
+    expect(save).toHaveBeenCalledExactlyOnceWith(first, 'reject', '');
+  });
   it('holds until the last decision, earliest first, with no dismissal', async () => {
     const user = setup([
       { ...first, id: 'last', name: 'Last', deadline: undefined },
@@ -54,13 +78,16 @@ describe('Approval takeover', () => {
     await user.click(
       screen.getByRole('button', { name: 'Approve North Window' })
     );
+    await advance();
     expect(screen.getByText(/^1 of 2/)).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Confirm Middle' })
     ).toBeEnabled();
     await user.click(screen.getByRole('button', { name: 'Reject Middle' }));
+    await advance();
     expect(screen.queryByRole('textbox')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Approve Last' }));
+    await advance();
     expect(screen.getByRole('textbox')).toBeVisible();
   });
   it('borrows the slot for one question without consuming the approval', async () => {
@@ -83,6 +110,7 @@ describe('Approval takeover', () => {
       expect(screen.getByRole('button', { name: label })).toHaveFocus();
     }
     await user.keyboard('{Enter}');
+    await advance();
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({ name }),
       'approve',
@@ -102,15 +130,17 @@ describe('Approval takeover', () => {
         name: `${label} North Window`,
       });
       await user.click(pressed);
+      await advance();
       expect(pressed).toHaveAttribute('aria-busy', 'true');
       for (const button of screen.getAllByRole('button'))
         expect(button).toBeDisabled();
-      pending.reject(new Error('offline'));
-      await waitFor(() =>
-        expect(screen.getByText('Couldn’t save')).toBeVisible()
-      );
+      await act(async () => {
+        pending.reject(new Error('offline'));
+      });
+      expect(screen.getByText('Couldn’t save')).toBeVisible();
       expect(screen.queryByRole('textbox')).toBeNull();
       await user.click(screen.getByRole('button', { name: /Try again/ }));
+      await advance();
       expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
       expect(screen.getByRole('textbox')).toBeVisible();
     }

@@ -2,7 +2,13 @@
 
 import { Button, ConfirmDialog, Input } from '@jovie/ui';
 import { MessageCircle } from 'lucide-react';
-import { type ReactNode, useCallback, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import styles from './ApprovalBar.module.css';
 import { ApprovalMotion } from './ApprovalMotion';
 import { type Approval, byDeadline, type Decision, keyOf } from './approval';
@@ -23,6 +29,20 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
     item: Approval;
     choice: Decision;
   } | null>(null);
+  const started = useRef(0);
+  const [delay, setDelay] = useState<{
+    item: Approval;
+    choice: Decision;
+    reverse?: boolean;
+    elapsed?: number;
+  } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    []
+  );
   const locked = useRef(false);
   const [failed, setFailed] = useState<{
     key: string;
@@ -71,10 +91,17 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
     };
   }, []);
   const queue = items.filter(row => row.actionable !== false);
-  const item = working?.item ?? dialog?.item ?? queue.sort(byDeadline)[0];
+  const item =
+    working?.item ?? delay?.item ?? dialog?.item ?? queue.sort(byDeadline)[0];
   if (!item) return <ApprovalMotion active={false} composer={children} />;
   const key = keyOf(item);
-  if (asking === key) return <div ref={focusAsk}>{children}</div>;
+  if (asking === key)
+    return (
+      <ApprovalMotion
+        active={false}
+        composer={<div ref={focusAsk}>{children}</div>}
+      />
+    );
 
   const retry = failed?.key === key ? failed.choice : null;
   const send = async (choice: Decision) => {
@@ -92,6 +119,30 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
       setWorking(null);
     }
   };
+  const schedule = (choice: Decision) => {
+    if (timer.current !== null || locked.current) return;
+    setDialog(null);
+    started.current = performance.now();
+    setDelay({ item, choice });
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setDelay(null);
+      void send(choice);
+    }, 4000);
+  };
+  const undo = () => {
+    if (!delay || delay.reverse || timer.current === null) return;
+    clearTimeout(timer.current);
+    setDelay({
+      ...delay,
+      reverse: true,
+      elapsed: (performance.now() - started.current) / 40,
+    });
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setDelay(null);
+    }, 300);
+  };
   const choose = (choice: Decision) => {
     if (
       (choice === 'reject' && item.kind === 'youtube') ||
@@ -99,7 +150,7 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
     ) {
       setReason('');
       setDialog({ item, choice });
-    } else void send(choice);
+    } else schedule(choice);
   };
   const approve = item.show ? 'Confirm' : 'Approve';
   const count = queue.length > 1 ? `1 of ${queue.length} · ` : '';
@@ -108,44 +159,100 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
     <Button
       type='button'
       variant={choice === 'approve' ? 'primary' : 'ghost'}
-      className={choice === 'approve' ? styles.yes : undefined}
+      className={choice === 'approve' ? styles.yes : styles.no}
       disabled={!!working}
       loading={working?.choice === choice}
       aria-label={`${retry === choice ? 'Try again: ' : ''}${actionName} ${item.name}`}
       onClick={() => choose(choice)}
     >
-      {retry === choice ? 'Try again' : actionName}
+      <span>{retry === choice ? 'Try again' : actionName}</span>
     </Button>
   );
   return (
     <ApprovalMotion active composer={children}>
-      <div className={styles.bar}>
-        <Button
-          type='button'
-          variant='ghost'
-          size='icon'
-          className={styles.ask}
-          aria-label='Ask Jovie'
-          disabled={!!working}
-          onClick={() => setAsking(key)}
-        >
-          <MessageCircle size={18} aria-hidden />
-        </Button>
-        <span className='sr-only' role='status' aria-atomic='true'>
-          Approval waiting: {item.name}. {detail} {count}
-          {working ? 'Saving' : ''}
-        </span>
-        <div className={styles.copy} key={key} aria-hidden='true'>
-          <span className={styles.title} title={item.name}>
-            {item.name}
+      <div
+        className={styles.stage}
+        data-decision={delay?.choice}
+        data-reverse={delay?.reverse}
+      >
+        <div className={styles.bar} inert={!!delay} aria-hidden={!!delay}>
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon'
+            className={styles.ask}
+            aria-label='Ask Jovie'
+            disabled={!!working}
+            onClick={() => setAsking(key)}
+          >
+            <MessageCircle size={18} aria-hidden />
+          </Button>
+          <span className='sr-only' role='status' aria-atomic='true'>
+            Approval waiting: {item.name}. {detail} {count}
+            {working ? 'Saving' : ''}
           </span>
-          <span className={styles.detail} title={detail}>
-            {retry ? '' : count}
-            {detail}
-          </span>
+          <div className={styles.copy} key={key} aria-hidden='true'>
+            <span className={styles.title} title={item.name}>
+              {item.name}
+            </span>
+            <span className={styles.detail} title={detail}>
+              {retry ? '' : count}
+              {detail}
+            </span>
+          </div>
+          {action('reject', 'Reject')}
+          {action('approve', approve)}
         </div>
-        {action('reject', 'Reject')}
-        {action('approve', approve)}
+        {delay && (
+          <div className={styles.receipt}>
+            <svg
+              width='40'
+              height='32'
+              viewBox='0 0 32 32'
+              aria-hidden
+              fill='none'
+              stroke='currentColor'
+              strokeWidth='2.4'
+            >
+              <circle
+                style={{ strokeDashoffset: delay.elapsed }}
+                className={styles.clock}
+                cx='16'
+                cy='16'
+                r='12'
+                pathLength='100'
+                strokeDasharray='100'
+              />
+              <path
+                className={styles.tick}
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                pathLength='1'
+                strokeDasharray='1'
+                d={
+                  delay.choice === 'approve'
+                    ? 'M10 16l4 4 8-8'
+                    : 'M12 12l8 8m0-8-8 8'
+                }
+              />
+            </svg>
+            <div className={styles.copy} role='status'>
+              <span className={styles.title}>
+                {item.name}{' '}
+                {delay.choice === 'approve' ? 'approved' : 'rejected'}
+              </span>
+              <span className={styles.detail}>Sends in 4 seconds</span>
+            </div>
+            <Button
+              variant='ghost'
+              type='button'
+              disabled={delay.reverse}
+              onClick={undo}
+            >
+              Undo
+            </Button>
+          </div>
+        )}
       </div>
       {dialog && (
         <ConfirmDialog
@@ -171,7 +278,7 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
                 : 'Approve'
           }
           confirmDisabled={item.kind === 'youtube' && !reason.trim()}
-          onConfirm={() => send(dialog.choice)}
+          onConfirm={() => schedule(dialog.choice)}
         >
           {item.kind === 'youtube' && (
             <Input

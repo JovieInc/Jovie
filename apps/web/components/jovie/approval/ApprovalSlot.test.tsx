@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -30,9 +30,11 @@ it('removes the verified decision from the active profile cache', async () => {
   );
   await screen.findByText('Review');
   await expectNoA11yViolations(container);
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'Approve Review' })
-  );
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  await user.click(screen.getByRole('button', { name: 'Approve Review' }));
+  await act(() => vi.advanceTimersByTimeAsync(4000));
+  vi.useRealTimers();
   expect(decide).toHaveBeenCalledWith(
     expect.objectContaining({ id: '1' }),
     'approve',
