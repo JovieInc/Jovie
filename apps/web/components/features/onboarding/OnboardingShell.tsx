@@ -74,7 +74,6 @@ export function OnboardingShell(props: OnboardingShellProps) {
 
 function SetupShell({
   isSignedIn = false,
-
   intentId,
   sessionLabel,
   starterHandoff,

@@ -206,7 +206,7 @@ export function WaitlistOutcomeView({
   const copy = OUTCOME_COPY[outcome];
   const isRecovery = !copy.actionLabel;
   return (
-    <section className='mx-auto w-full max-w-sm text-primary-token'>
+    <main className='mx-auto w-full max-w-sm text-primary-token'>
       <h1 className='text-balance text-xl font-semibold leading-7 text-on-media'>
         {copy.title}
       </h1>
@@ -245,6 +245,6 @@ export function WaitlistOutcomeView({
           </Button>
         ) : null}
       </div>
-    </section>
+    </main>
   );
 }
