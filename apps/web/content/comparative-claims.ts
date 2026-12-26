@@ -16,13 +16,13 @@ export const COMPARATIVE_BENCHMARK = {
   jovieUrl: 'https://jov.ie/tim',
   competitorUrl: 'https://linktr.ee/timwhite',
   competitor: 'Linktree',
-  measuredAt: '2026-10-26',
-  reviewAfter: '2026-11-25',
-  buildSha: '6aafe66105ffaa2bddf0b6267f84d403490efce9',
-  runs: 5,
+  measuredAt: '2026-12-23',
+  reviewAfter: '2027-01-22',
+  buildSha: 'eeb6ae7cf7c0c8c8f8a10b06edc44cef1cbd661c',
+  runs: 3,
   /** Shown next to every claim. Must stay a complete, neutral description. */
   method:
-    'Tim White’s own page on each service, loaded in headless Chromium with Lighthouse 13 mobile emulation (slow 4G, 4x CPU slowdown, 390 px wide), five alternating runs per page, median reported. Three measurements on 2026-10-26 (00:36Z, 01:03Z, 01:24Z) agreed; the lowest margin of the three is published. They ran on a shared 16-core test host (load 6 to 42) with simulated throttling, so absolute times differ from other setups; the weekly re-measure on a GitHub-hosted runner checks every claim against its floor. Linktree’s page is a free-plan page with the default consent banner. Network counts come from the same runs; zoom and markup checks read each page’s HTML. Results vary by page, device and day.',
+    'Tim White’s own page on each service, loaded in headless Chromium with Lighthouse 13 mobile emulation (slow 4G, 4x CPU slowdown), three alternating runs per page on a GitHub-hosted runner, median reported. The same check runs weekly against a floor for every claim. Linktree’s page is a free-plan page with the default consent banner. The markup check reads each page’s HTML. Results vary by page, device and day.',
   methodSource:
     'https://github.com/JovieInc/Jovie/blob/main/scripts/benchmarks/vs-linktree.mjs',
 } as const;
@@ -52,7 +52,7 @@ export interface ComparativeClaim {
   /** Tokens: {x} ratio, {pct} percent better, {n} competitor count, {jv} {cp} raw medians. */
   readonly wording: string;
   readonly baseline: ComparativeMeasurement;
-  /** Observed range across runs, so fragility is visible, not asserted. */
+  /** Observed medians across the last two weekly runs, so fragility is visible. */
   readonly spread: {
     readonly jovie: readonly [number, number];
     readonly competitor: readonly [number, number];
@@ -77,8 +77,8 @@ export const COMPARATIVE_CLAIMS = [
     metric: 'fcp-ms',
     direction: 'lower-is-better',
     wording: 'First paint is faster than Linktree.',
-    baseline: { jovie: 1567, competitor: 2426 },
-    spread: { jovie: [1567, 1701], competitor: [2426, 6832] },
+    baseline: { jovie: 1538.741, competitor: 2842.99 },
+    spread: { jovie: [1524.3, 1538.741], competitor: [2179.159, 2842.99] },
     minMargin: 1.3,
     robustness: 'robust',
   },
@@ -87,8 +87,8 @@ export const COMPARATIVE_CLAIMS = [
     metric: 'tbt-ms',
     direction: 'lower-is-better',
     wording: 'The main thread is blocked {x}x less than on Linktree.',
-    baseline: { jovie: 305, competitor: 1134 },
-    spread: { jovie: [223, 341], competitor: [1049, 2671] },
+    baseline: { jovie: 322.5, competitor: 1016.5 },
+    spread: { jovie: [271.5, 322.5], competitor: [872, 1016.5] },
     minMargin: 2,
     robustness: 'robust',
   },
@@ -97,8 +97,8 @@ export const COMPARATIVE_CLAIMS = [
     metric: 'total-bytes',
     direction: 'lower-is-better',
     wording: '{pct}% lighter than Linktree.',
-    baseline: { jovie: 1228847, competitor: 2138728 },
-    spread: { jovie: [1228644, 1229124], competitor: [2138600, 2139101] },
+    baseline: { jovie: 1074490, competitor: 1530198 },
+    spread: { jovie: [1074490, 1094538], competitor: [1530198, 1569332] },
     minMargin: 1.3,
     robustness: 'robust',
   },
@@ -107,8 +107,8 @@ export const COMPARATIVE_CLAIMS = [
     metric: 'js-bytes',
     direction: 'lower-is-better',
     wording: '{pct}% less JavaScript than Linktree.',
-    baseline: { jovie: 999716, competitor: 1550370 },
-    spread: { jovie: [999521, 999755], competitor: [1550186, 1550603] },
+    baseline: { jovie: 865851, competitor: 1330896 },
+    spread: { jovie: [865851, 886611], competitor: [1330896, 1371219] },
     minMargin: 1.2,
     robustness: 'robust',
   },
@@ -118,21 +118,13 @@ export const COMPARATIVE_CLAIMS = [
     direction: 'higher-is-better',
     wording:
       'Lighthouse mobile performance score of {jv}, against {cp} for Linktree.',
-    baseline: { jovie: 91, competitor: 43 },
-    spread: { jovie: [81, 93], competitor: [30, 43] },
+    baseline: { jovie: 87, competitor: 44 },
+    spread: { jovie: [76, 87], competitor: [44, 51] },
     minMargin: 1.5,
     robustness: 'robust',
   },
-  {
-    id: 'benchmark.vs-linktree.pinch-zoom',
-    metric: 'pinch-zoom',
-    direction: 'higher-is-better',
-    wording: 'Pinch to zoom works. Linktree’s page turns it off.',
-    baseline: { jovie: 1, competitor: 0 },
-    spread: { jovie: [1, 1], competitor: [0, 0] },
-    minMargin: 1.01,
-    robustness: 'robust',
-  },
+  // benchmark.vs-linktree.pinch-zoom was retired on 2026-12-26: the weekly
+  // re-measure found Linktree's page allows pinch zoom on Dec 16 and Dec 23.
   {
     id: 'benchmark.vs-linktree.music-markup',
     metric: 'music-markup',
