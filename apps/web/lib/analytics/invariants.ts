@@ -57,6 +57,61 @@ export type MetricReading =
   | { readonly state: 'unavailable' }
   | { readonly state: 'unreported' };
 
+/** A screen must narrow a reading before using its value, including false or zero. */
+export type DisplayReading<T> =
+  | { readonly state: 'loading' }
+  | Extract<MetricReading, { state: 'unavailable' | 'unreported' }>
+  | { readonly state: 'measured'; readonly value: T }
+  | { readonly state: 'partial'; readonly value: T };
+
+export function displayReading<T>(
+  value: T | null | undefined,
+  loading: boolean,
+  partial = false
+): DisplayReading<T> {
+  if (loading) return { state: 'loading' };
+  if (value == null) return { state: 'unreported' };
+  return { state: partial ? 'partial' : 'measured', value };
+}
+
+export function measuredValue<T>(reading: DisplayReading<T>): T | undefined {
+  return reading.state === 'measured' ? reading.value : undefined;
+}
+
+// Only pairs from the same click query are declared subsets. In particular,
+// a visitor can take multiple actions and a subscriber can enter directly.
+export const SCREEN_PAIRS = {
+  audience: ['visits', 'latestActions'],
+  visitor: ['visits', 'streamingClicks'],
+  profile: ['profile_views', 'unique_users'],
+  listen: ['total_clicks', 'listen_clicks'],
+  tips: ['total_clicks', 'tip_link_visits'],
+  tasks: ['activeTodoCount', 'waitingTaskCount'],
+  home: ['pendingCount', 'waitingTaskCount'],
+  library: ['totalClicks', 'last7DaysClicks'],
+  billing: ['plan', 'isPro'],
+  usage: ['used', 'limit'],
+} as const;
+
+type ScreenValues = {
+  [K in (typeof SCREEN_PAIRS)[keyof typeof SCREEN_PAIRS][number]]: K extends 'plan'
+    ? string
+    : K extends 'isPro'
+      ? boolean
+      : number;
+};
+
+export function screenPair<K extends keyof typeof SCREEN_PAIRS>(
+  screen: K,
+  readings: {
+    [F in (typeof SCREEN_PAIRS)[K][number]]: DisplayReading<ScreenValues[F]>;
+  }
+) {
+  const fields: readonly (typeof SCREEN_PAIRS)[K][number][] =
+    SCREEN_PAIRS[screen];
+  return fields.map(field => readings[field]);
+}
+
 /** Which source population a metric is measured over. */
 export type MetricPopulation =
   | 'profile-views'

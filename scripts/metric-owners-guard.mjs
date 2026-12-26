@@ -208,12 +208,113 @@ export function computedWrites(writer, text) {
   return n;
 }
 
+// Counter entry points and storage owners from docs/analytics/METRIC_WRITERS.md.
+// Match imports as well as calls so aliases cannot create another route.
+const COUNTER_WRITES = [
+  [
+    'profile-view',
+    'app/api/audience/visit/route.ts',
+    /\b(?:writeDailyProfileViews|incrementProfileViews)\b/gu,
+  ],
+  [
+    'arrival',
+    'app/l/[code]/page.tsx',
+    /\b(?:recordSmartLinkArrival|recordSmartLinkClick)\b/gu,
+  ],
+  [
+    'daily',
+    'lib/analytics/daily-profile-views.ts',
+    /\.(?:insert|update)\(\s*dailyProfileViews\b|\b(?:insert\s+into|update)\s+"?daily_profile_views\b/giu,
+  ],
+  [
+    'arrival-count',
+    'lib/smart-link-mvp/store.ts',
+    /smartLinks\.clickCount\s*\}?\s*\+|click_count\s*=\s*click_count\s*\+/gu,
+  ],
+  [
+    'social',
+    'app/api/track/route.ts',
+    /socialLinks\.clicks\s*\}?\s*\+|clicks\s*=\s*clicks\s*\+/gu,
+  ],
+  [
+    'visits',
+    'app/api/audience/visit/route.ts',
+    /\bvisits\s*\}?\s*\+|\.insert\(\s*audienceMembers\s*\)[^;]{0,800}\bvisits\s*:\s*1\b/gu,
+  ],
+  [
+    'clicks',
+    'app/api/track/route.ts',
+    /\.insert\(\s*clickEvents\b|\binsert\s+into\s+"?click_events\b/giu,
+  ],
+  [
+    'link-view',
+    'app/l/[code]/page.tsx',
+    /\btrackServerEvent\(\s*['"]smart_link_viewed['"]/gu,
+  ],
+  [
+    'link-tap',
+    'app/api/track/smart-link.ts',
+    /\btrackServerEvent\(\s*['"]smart_link_destination_clicked['"]/gu,
+  ],
+];
+
+const DISPLAY_FIELD =
+  /(?:Count|Clicks|Views|Visits|Followers|Streams|Subscribers|CreditsUsed|Usage|Limit|Plan|_clicks|_views|_visits)$|^(?:count|total|visits|views|clicks|usage|used|remaining|subscribers|unique_users|identified_users|capture_rate|plan|planId|tier|isPro|isPaid|isTrial|isSubscribed|hasSubscription|canAccess\w+)$/u;
+const DISPLAY_LIST =
+  /^(?:tasks|visitors|members|releases|actions|plans|entitlements|subscribers|audience|inbox)$/u;
+const FALLBACK =
+  /\b([\w$]+)(?:\?*\.length)?\s*(?:\?\?|\|\|)\s*(0\b|false\b|\[\s*\]|['"](?:free)?['"])/gu;
+
+function screenHits(path, source, add) {
+  if (
+    !/^apps\/web\/(?:components|app|lib|hooks)\//u.test(path) ||
+    /\.test-fixtures\./u.test(path)
+  )
+    return;
+  const file = path.slice('apps/web/'.length);
+  const code = source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gmu, ' ');
+  for (const [name, owner, pattern] of COUNTER_WRITES) {
+    if (file === owner) continue;
+    if (
+      name === 'profile-view' &&
+      file === 'lib/analytics/daily-profile-views.ts'
+    )
+      continue;
+    if (name === 'arrival' && file === 'lib/smart-link-mvp/store.ts') continue;
+    add('counter:' + name, count(pattern, code));
+  }
+  if (
+    !/\.[jt]sx$|^(?:components|hooks|lib\/(?:app-shell|inbox|queries))\/|^lib\/analytics\/(?:authorized-read|metric-definitions)\.ts$/u.test(
+      file
+    )
+  )
+    return;
+  for (const match of code.matchAll(
+    /\?\s*(?:[\w$]+\??\.)*([\w$]+)\s*:\s*(?:0\b|false\b|\[\s*\]|['"](?:free)?['"])/gu
+  )) {
+    if (DISPLAY_FIELD.test(match[1]) || DISPLAY_LIST.test(match[1]))
+      add('display:' + match[1], 1);
+  }
+  for (const [expression, field, fallback] of code.matchAll(FALLBACK)) {
+    if (
+      (DISPLAY_FIELD.test(field) &&
+        (!fallback.startsWith('[') || /plan|usage/iu.test(field))) ||
+      /^(?:rows|items|links|messages|events)\?*\.length/u.test(expression) ||
+      (DISPLAY_LIST.test(field) &&
+        (fallback.startsWith('[') || expression.includes('.length')))
+    ) {
+      add('display:' + field, 1);
+    }
+  }
+}
+
 /** Per-rule hit counts in one file's text. */
 export function scanText(path, text, rules) {
   const hits = {};
   const add = (rule, n) => {
     if (n > 0) hits[rule] = (hits[rule] ?? 0) + n;
   };
+  screenHits(path, text, add);
   for (const metric of rules.metrics) {
     if (metric.exempt.has(path)) continue;
     for (const signature of metric.signatures)
@@ -268,11 +369,11 @@ const sortEntries = entries =>
   Object.fromEntries(
     Object.entries(entries)
       .filter(([, rules]) => Object.keys(rules).length)
-      .sort(([a], [b]) => a.localeCompare(b))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([file, rules]) => [
         file,
         Object.fromEntries(
-          Object.entries(rules).sort(([a], [b]) => a.localeCompare(b))
+          Object.entries(rules).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
         ),
       ])
   );
@@ -332,6 +433,31 @@ function readBaseBaseline(root, ref, baselineRel) {
   }
 }
 
+// When a rule first ships, prove each requested allowance against the trusted
+// base blob. Never seed an existing rule or trust a count from the PR itself.
+function initialScreenCounts(root, ref, baseline, previous) {
+  const read = file =>
+    spawnSync('git', ['show', '--end-of-options', ref + ':' + file], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+  const guard = read('scripts/metric-owners-guard.mjs');
+  if (guard.status !== 0 || guard.stdout.includes('function screenHits('))
+    return;
+  for (const [file, entries] of Object.entries(baseline)) {
+    if (!Object.keys(entries).some(rule => /^(counter|display):/u.test(rule)))
+      continue;
+    const blob = read(file);
+    if (blob.status !== 0) continue;
+    screenHits(file, blob.stdout, (rule, n) => {
+      if (n > 0) {
+        previous[file] ??= {};
+        previous[file][rule] = (previous[file][rule] ?? 0) + n;
+      }
+    });
+  }
+}
+
 function trackedFiles(cwd) {
   const out = spawnSync('git', ['ls-files', '-z'], {
     cwd,
@@ -350,6 +476,12 @@ const readJson = (path, what) => {
 };
 
 const describeRule = (rule, rules) => {
+  if (rule.startsWith('display:'))
+    return (
+      rule + ' preserve loading and unmeasured states (analytics/invariants.ts)'
+    );
+  if (rule.startsWith('counter:'))
+    return rule + ' use the sole writer in docs/analytics/METRIC_WRITERS.md';
   if (rule === PERCENTILE_RULE)
     return `import percentile from ${rules.registry.percentile.owner.split('#')[0]} (${rules.registry.percentile.method})`;
   const metric = rules.metrics.find(m => rule === m.rule);
@@ -414,6 +546,7 @@ export function main(argv = process.argv.slice(2), io = {}) {
       : {};
     if (baseRef) {
       const baseBaseline = readBaseBaseline(root, baseRef, baselineRel);
+      initialScreenCounts(root, baseRef, baseline, baseBaseline);
       const growth = violations(baseline, baseBaseline);
       if (growth.length) {
         error(`metric-owners-guard: ${baselineRel} may only shrink:`);
