@@ -84,9 +84,6 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
 
-      # Stripe TEST account only: creates the offer's test price once when the
-      # amount in plan-prices.ts moves, and fails before the long journey when
-      # the app would not resolve to that exact price.
       - name: Create ephemeral Neon database branch (with retry)
         id: neon-branch
         uses: ./.github/actions/neon-create-branch-with-retry
@@ -160,7 +157,7 @@ jobs:
             ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
             ${{ runner.os }}-next-build-web-v1-
 
-      - name: Build Better Auth golden-path artifact
+      - name: Build real-Clerk golden-path artifact
         # NEXT_PUBLIC_* values are compile-time inputs. Do not reuse the
         # bypass artifact consumed by smoke/mobile jobs.
         run: pnpm turbo build --filter=@jovie/web --force
@@ -233,7 +230,7 @@ jobs:
           # deterministic +e2e test emails are exempt from the OTP send limit.
 
           JOVIE_EMULATE_STRIPE_ORIGIN="$GOLDEN_PATH_DELIVERIES" NODE_ENV=development \
-            node node_modules/next/dist/bin/next dev --hostname localhost --port 3250 &
+            PORT=3250 node node_modules/next/dist/bin/next dev --hostname localhost &
           SERVER_PID=$!
           # Only the controlled provider cases need the fallback engine that
           # mounts Turnstile. Keep real signup and starter sends on the default.

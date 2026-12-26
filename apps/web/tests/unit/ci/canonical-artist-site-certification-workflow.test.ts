@@ -150,7 +150,7 @@ describe('JOV-6572 canonical artist-site certification workflow', () => {
     ).toBeTruthy();
     expect(script).not.toMatch(/^export [A-Z0-9_]+="?\$\(/m);
     expect(script.indexOf(keySetup!)).toBeLessThan(
-      script.indexOf('PORT=3250 node .next/standalone/apps/web/server.js')
+      script.indexOf('PORT=3250 node node_modules/next/dist/bin/next dev')
     );
     const generateKey = () =>
       execFileSync(
