@@ -30,6 +30,7 @@ import { captureCriticalError, captureWarning } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
+import { remindDuplicatePayments } from '@/lib/stripe/duplicate-payment';
 import { isActiveSubscription } from '@/lib/stripe/webhooks/utils';
 import { logger } from '@/lib/utils/logger';
 
@@ -101,6 +102,17 @@ export async function runReconciliation(): Promise<ReconciliationResult> {
     await reconcileLiveSubscriptionsWithoutAccess(stats, errors);
     await checkStaleCustomers(stats);
     await reconcilePriceLocksSafely(errors, observedSubscriptions);
+    try {
+      await remindDuplicatePayments();
+    } catch (error) {
+      stats.errors += 1;
+      errors.push('Duplicate payment reminders failed');
+      await captureCriticalError(
+        'Duplicate payment reminders failed',
+        error,
+        {}
+      );
+    }
 
     const duration = Date.now() - startTime;
     result = {

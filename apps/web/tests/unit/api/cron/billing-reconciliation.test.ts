@@ -12,6 +12,9 @@ const mockStripeList = vi.hoisted(() => vi.fn());
 const mockStripeRetrieve = vi.hoisted(() => vi.fn());
 const mockReplayUnprocessedStripeWebhooks = vi.hoisted(() => vi.fn());
 
+vi.mock('@/lib/stripe/duplicate-payment', () => ({
+  remindDuplicatePayments: vi.fn(),
+}));
 vi.mock('@/lib/billing/webhook-replay', () => ({
   replayUnprocessedStripeWebhooks: mockReplayUnprocessedStripeWebhooks,
 }));
