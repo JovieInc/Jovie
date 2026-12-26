@@ -68,6 +68,8 @@ const providerConfig = {
 
 const album: ReleaseViewModel = {
   ...createMockRelease({ id: 'release_1', title: 'Skyline Dreams' }),
+  smartLinkPath: '/artist/skyline-dreams',
+  status: 'released',
   releaseType: 'album',
   totalTracks: 2,
 };
@@ -129,7 +131,7 @@ async function openRowMenu(title: string) {
     .getByRole('button', { name: new RegExp(`^Open ${title}`) })
     .closest('tr') as HTMLElement;
   fireEvent.contextMenu(row);
-  return screen.findByRole('menuitem', { name: 'Edit Release Links' });
+  return screen.findByRole('menuitem', { name: 'Ask Jovie' });
 }
 
 // These render full tables and Radix menus; a loaded CI runner needs more than
@@ -166,13 +168,13 @@ describe('ReleaseTable certificate', () => {
     const { props } = renderTable();
 
     await openRowMenu('Skyline Dreams');
-    await user.click(screen.getByRole('menuitem', { name: 'Copy Smart Link' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Copy Link' }));
     expect(requestReleaseCopy).toHaveBeenCalledTimes(1);
     expect(requestReleaseCopy).toHaveBeenCalledWith({
       profileId: album.profileId,
       releaseId: album.id,
       title: album.title,
-      path: '/r/skyline-dreams--release_1',
+      path: '/artist/skyline-dreams',
     });
     expect(await navigator.clipboard.readText()).toBe(url);
     expect(props.onCopy).not.toHaveBeenCalled();
@@ -189,7 +191,7 @@ describe('ReleaseTable certificate', () => {
       screen.getAllByRole('button', { name: 'Copy smart link' })
     ).toHaveLength(1);
     expect(screen.queryByText('/r/low-tide--release_2')).toBeNull();
-    expect(screen.getByText('/r/skyline-dreams--release_1')).toBeVisible();
+    expect(screen.getByText('/artist/skyline-dreams')).toBeVisible();
   });
 
   it('reports the focused release as arrow keys move through rows', async () => {
@@ -203,16 +205,16 @@ describe('ReleaseTable certificate', () => {
     expect(onFocusedRowChange).toHaveBeenLastCalledWith(single);
   });
 
-  it('runs row actions from the context menu', async () => {
+  it('uses the shared pitch menu and offers reversible archive', async () => {
     const user = userEvent.setup();
-    const onGeneratePitch = vi.fn();
-    const { props } = renderTable({ onGeneratePitch, onDelete: vi.fn() });
-
-    await user.click(await openRowMenu('Skyline Dreams'));
-    expect(props.onEdit).toHaveBeenCalledWith(album);
-    await openRowMenu('Low Tide');
-    await user.click(screen.getByRole('menuitem', { name: 'Delete Release' }));
-    expect(props.onDelete).toHaveBeenCalledWith('release_2');
+    renderTable();
+    const submenu = await openRowMenu('Skyline Dreams');
+    expect(screen.getByRole('menuitem', { name: 'Archive' })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: /Delete/ })).toBeNull();
+    await user.hover(submenu);
+    expect(
+      await screen.findByRole('menuitem', { name: 'Write a Pitch' })
+    ).toBeVisible();
   });
 
   it('shows the empty state when there are no releases', async () => {

@@ -93,6 +93,7 @@ vi.mock('@/lib/error-tracking', () => ({
 
 vi.mock('@/lib/chat/open-chat-with-prompt', () => ({
   openChatWithPrompt: vi.fn(),
+  openChatWithDraft: vi.fn(() => true),
 }));
 
 vi.mock('sonner', () => ({
@@ -753,76 +754,60 @@ describe('ShellReleasesView', () => {
     );
   });
 
-  it('exposes production row actions for edit and smart-link copy', async () => {
+  it('exposes production row actions for private link copy', async () => {
     const { requestReleaseCopy } = await import('@/lib/library/artist-copy');
     const user = userEvent.setup();
     const copied = 'https://jov.ie/artist/lost-in-the-light?key=fixture';
     vi.mocked(requestReleaseCopy).mockResolvedValueOnce(copied);
 
-    renderShell([fakeRelease({ id: 'r1', title: 'Lost in the Light' })]);
+    renderShell([
+      fakeRelease({
+        id: 'r1',
+        title: 'Lost in the Light',
+        smartLinkPath: '/artist/lost-in-the-light',
+      }),
+    ]);
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Release actions for Lost in the Light',
-      })
-    );
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Edit Release Links' })[0]
-    );
-
-    expect(await screen.findByTestId('release-sidebar')).toHaveTextContent(
-      'Lost in the Light'
-    );
-
-    await user.click(
-      screen.getAllByRole('button', { name: 'Copy Smart Link' })[0]
-    );
+    await user.click(screen.getAllByRole('button', { name: 'Copy Link' })[0]);
     expect(requestReleaseCopy).toHaveBeenCalledWith({
       profileId: 'p',
       releaseId: 'r1',
       title: 'Lost in the Light',
-      path: '/lost-in-the-light',
+      path: '/artist/lost-in-the-light',
     });
     expect(await navigator.clipboard.readText()).toBe(copied);
   });
 
-  it('opens chat with the release chip from the Generate Album Art row action', async () => {
-    const { openChatWithPrompt } = await import(
+  it('opens a pitch draft for the selected row without sending it', async () => {
+    const { openChatWithPrompt, openChatWithDraft } = await import(
       '@/lib/chat/open-chat-with-prompt'
     );
-    vi.mocked(openChatWithPrompt).mockClear();
-    testState.albumArtFlag = true;
-    mockUsePlanGate.mockReturnValue({
-      isLoading: false,
-      isError: false,
-      smartLinksLimit: null,
-      isPro: true,
-      canCreateManualReleases: true,
-      canGenerateAlbumArt: true,
-      canGenerateReleasePlans: true,
-      canEditSmartLinks: true,
-      canAccessFutureReleases: true,
+    const { applyCacheScope, resetCacheIsolationForTests } = await import(
+      '@/lib/queries/cache-isolation'
+    );
+    applyCacheScope({
+      profileId: 'p',
+      ready: true,
+      userId: 'user',
+      sessionId: 'session',
     });
-
-    renderShell([
-      fakeRelease({ id: 'r1', title: 'Lost in the Light' }),
-      fakeRelease({ id: 'r2', title: 'Sunshine Recorder' }),
-    ]);
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Release actions for Sunshine Recorder',
-      })
-    );
-    const row = screen.getByRole('listitem', { name: /Sunshine Recorder/ });
-    fireEvent.click(
-      within(row).getByRole('button', { name: 'Generate Album Art' })
-    );
-
-    expect(openChatWithPrompt).toHaveBeenCalledTimes(1);
-    const [prompt] = vi.mocked(openChatWithPrompt).mock.calls[0];
-    expect(prompt).toContain('@release:r2[Sunshine Recorder]');
-    expect(prompt).not.toContain('{');
+    try {
+      renderShell([
+        fakeRelease({ id: 'r1', title: 'Paper Satellites' }),
+        fakeRelease({ id: 'r2', title: 'Sunshine Recorder' }),
+      ]);
+      const row = screen.getByRole('listitem', { name: /Sunshine Recorder/ });
+      fireEvent.click(
+        within(row).getByRole('button', { name: 'Write a Pitch' })
+      );
+      expect(openChatWithDraft).toHaveBeenCalledWith(
+        expect.stringContaining('Sunshine Recorder'),
+        expect.anything()
+      );
+      expect(openChatWithPrompt).not.toHaveBeenCalled();
+    } finally {
+      resetCacheIsolationForTests();
+    }
   });
 
   it('keeps the global search trigger inside the header actions probe', async () => {
@@ -982,12 +967,11 @@ describe('ShellReleasesView', () => {
         }),
       ]);
 
-      // Row menu should expose the scheduled-lock label, not "Copy smart link".
       expect(
-        screen.getAllByRole('button', { name: 'Scheduled smart link (Pro)' })[0]
+        screen.getAllByRole('button', { name: 'Plan Release Week' })[0]
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole('button', { name: 'Copy Smart Link' })
+        screen.queryByRole('button', { name: /^Copy (Countdown )?Link$/ })
       ).not.toBeInTheDocument();
     });
 

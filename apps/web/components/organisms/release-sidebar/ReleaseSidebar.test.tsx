@@ -193,9 +193,11 @@ describe('ReleaseSidebar', () => {
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
 
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
     expect(
-      screen.getByRole('button', { name: 'More actions' })
-    ).toBeInTheDocument();
+      await screen.findByRole('menuitem', { name: 'Ask Jovie' })
+    ).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: /Close/ })).toBeNull();
   });
 
   it('sets one panel edge for every section instead of per-section padding', () => {
