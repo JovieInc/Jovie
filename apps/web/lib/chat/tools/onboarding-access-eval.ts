@@ -1,3 +1,4 @@
+import { requiresClaimVerification } from '@/lib/claim/claim-verification';
 /**
  * Deterministic access-decision evaluator (JOV-2132 PR 2).
  *
@@ -27,15 +28,14 @@ import {
 import {
   decideQualification,
   type QualificationDecision,
+  signupAdmission,
 } from '@/lib/waitlist/decision';
 import {
-  decideGoldenPathAdmission,
   type GoldenPathAdmissionReason,
   type GoldenPathVerdict,
 } from '@/lib/waitlist/golden-path-admission';
 import {
   type AudienceBand,
-  collapseInterviewSignals,
   type InterviewSignal,
   type InterviewSignalsMetadata,
   type ReleaseStage,
@@ -281,77 +281,46 @@ export interface OnboardingAccessInput {
 export function decideOnboardingAccess(
   input: OnboardingAccessInput
 ): AccessDecision {
-  if (input.activeRole === null)
-    return {
-      kind: 'needs_more_info',
-      rationale: 'role_priority_required',
-      score: 0,
-    };
   const musicJob =
     input.activeRole === undefined || input.activeRole === 'artist';
-  if (input.accessControlled) {
-    // Tim 2026-10-25: admit when the golden path is green. A server-resolved,
-    // non-high-profile artist is admitted instead of waitlisted; the claim
-    // path reserves the capacity slot and records the same reason.
-    const admission = decideGoldenPathAdmission({
+  const admission = signupAdmission(
+    {
       spotifyArtistId: musicJob ? input.spotifyArtistId : null,
-      reach: getDisplaySpotifyFollowers(
-        input.metrics ??
-          normalizeArtistMetrics(
-            { spotifyFollowers: input.spotifyFollowers },
-            { source: 'tool_output' }
-          )
-      ),
-      goldenPathVerdict: input.goldenPathVerdict ?? null,
-    });
-    const goldenPathHold =
-      input.goldenPathHold ?? (admission.admit ? null : admission.reason);
-    if (!goldenPathHold) {
-      return {
-        kind: 'instant_access',
-        rationale: `golden_path_${admission.reason}`,
-        score: 80,
-        proofRequired: true,
-      };
-    }
-    // Preserve the claim endpoint's terminal handoff without predicting its
-    // answer. Known identity, capacity and learning holds still take priority.
-    if (
-      goldenPathHold === 'hold_golden_path_not_green' &&
-      (input.goldenPathVerdict == null || input.goldenPathVerdict === 'UNKNOWN')
-    ) {
-      return { kind: 'waitlist', rationale: 'signup_undecided', score: 0 };
-    }
-    // Artists are admitted first; everyone else reserves their name (Tim
-    // 2026-09-29, JOV-3379). Either a confirmed Spotify artist or any public
-    // profile link is enough evidence to save the reservation.
-    if (!(musicJob && input.spotifyArtistId) && !input.publicProfileUrl) {
-      return {
-        kind: 'needs_more_info',
-        rationale: 'public_profile_required_for_waitlist',
-        score: 0,
-      };
-    }
+      reach: input.spotifyFollowers,
+      goldenPathVerdict: input.accessControlled
+        ? (input.goldenPathVerdict ?? null)
+        : 'ELIGIBLE',
+    },
+    input.goldenPathHold
+  );
+  if (admission.admit)
     return {
-      kind: 'waitlist',
-      rationale: 'controlled_access_gate_enabled',
-      score: 100,
-      goldenPathHold,
+      kind: 'instant_access',
+      rationale: input.accessControlled
+        ? musicJob && input.spotifyArtistId
+          ? 'golden_path_admit_resolved_artist'
+          : 'signup_ready'
+        : 'open_signup',
+      score: 80,
+      proofRequired: Boolean(
+        musicJob &&
+          input.spotifyArtistId &&
+          (input.spotifyFollowers == null ||
+            requiresClaimVerification(input.spotifyFollowers))
+      ),
     };
-  }
-  const recordedAt = new Date().toISOString();
-  const signals = input.signals.map(signal => ({ ...signal, recordedAt }));
-  if (input.extraBand) {
-    signals.push({ audienceBand: input.extraBand, recordedAt });
-  }
-  return evaluateAccessSignal({
-    signal: collapseInterviewSignals(signals),
-    spotifyArtistId: musicJob ? input.spotifyArtistId : null,
-    spotifyFollowers: musicJob ? input.spotifyFollowers : null,
-    catalogReleases: musicJob ? (input.catalogReleases ?? null) : null,
-    metrics: musicJob ? input.metrics : null,
-    turnCount: input.turnCount,
-  });
+  const goldenPathHold = admission.reason;
+  if (
+    goldenPathHold === 'hold_golden_path_not_green' &&
+    (input.goldenPathVerdict == null || input.goldenPathVerdict === 'UNKNOWN')
+  )
+    return { kind: 'waitlist', rationale: 'signup_undecided', score: 0 };
+  return {
+    kind: 'waitlist',
+    rationale: 'controlled_access_gate_enabled',
+    score: 100,
+    goldenPathHold,
+  };
 }
 
 export function nextStepSummary(decision: AccessDecision) {

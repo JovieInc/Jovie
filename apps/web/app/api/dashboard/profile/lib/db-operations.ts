@@ -158,6 +158,8 @@ export async function updateProfileRecords({
       userId: creatorProfiles.userId,
       spotifyId: creatorProfiles.spotifyId,
       spotifyFollowers: creatorProfiles.spotifyFollowers,
+      displayName: creatorProfiles.displayName,
+      creatorType: creatorProfiles.creatorType,
       isPublic: creatorProfiles.isPublic,
       settings: creatorProfiles.settings,
       ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
@@ -254,16 +256,15 @@ export async function updateProfileRecords({
   }
 
   const { isPublic, ...fields } = dbProfileUpdates;
-  const visibility =
-    isPublic === true
-      ? await profilePublication({
-          current: existingProfile,
-          tx,
-          ownerRequest: access.ownerUserId === appUserId,
-        })
-      : isPublic === false
-        ? { isPublic: false }
-        : {};
+  const visibility = await profilePublication({
+    current: existingProfile,
+    tx,
+    settings: mergedSettings,
+    ownerRequest: access.ownerUserId === appUserId,
+    displayName:
+      typeof fields.displayName === 'string' ? fields.displayName : undefined,
+    editOnly: isPublic !== true,
+  });
   if (isPublic === true && visibility.isPublic === false) {
     return NextResponse.json(
       { error: 'Profile publication requires verification' },
@@ -277,12 +278,13 @@ export async function updateProfileRecords({
       : undefined;
   const finalProfileUpdates = {
     ...fields,
-    ...visibility,
+    ...(isPublic === false ? { isPublic: false } : {}),
     ownerPublicationChoice: ownerChoice,
     ...(usernameUpdate
       ? { username: usernameUpdate, usernameNormalized: usernameUpdate }
       : {}),
     ...(mergedSettings === undefined ? {} : { settings: mergedSettings }),
+    ...visibility,
     ...(finalTheme === undefined ? {} : { theme: finalTheme }),
   };
 

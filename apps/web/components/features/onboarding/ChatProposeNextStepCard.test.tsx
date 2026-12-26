@@ -367,8 +367,8 @@ describe('ChatProposeNextStepCard states', () => {
   });
   it.each([
     [true, true, /preparing to save your request/i],
-    [false, false, /save your spot/i],
-    [false, true, /save your spot/i],
+    [false, false, /signup checks are on hold/i],
+    [false, true, /signup checks are on hold/i],
   ])(
     'renders the waitlist path (signed in %s, auth ui %s) without violations',
     async (signedIn, canRender, copy) => {

@@ -245,10 +245,10 @@ describe('decideOnboardingAccess (single gate, JOV-7144)', () => {
         accessControlled: true,
         spotifyArtistId: null,
       }).rationale
-    ).toBe('public_profile_required_for_waitlist');
+    ).toBe('signup_undecided');
   });
 
-  it('reserves non-artists who share any public profile link (Tim 2026-09-29)', () => {
+  it('defers for missing health evidence even with a public profile', () => {
     const decision = decideOnboardingAccess({
       ...base,
       accessControlled: true,
@@ -257,7 +257,7 @@ describe('decideOnboardingAccess (single gate, JOV-7144)', () => {
       publicProfileUrl: 'https://averychen.design',
     });
     expect(decision.kind).toBe('waitlist');
-    expect(decision.rationale).toBe('controlled_access_gate_enabled');
+    expect(decision.rationale).toBe('signup_undecided');
   });
 
   it('evaluates verified Spotify data when the gate is off', () => {
@@ -301,8 +301,8 @@ describe('decideOnboardingAccess golden-path admission (Tim 2026-10-25)', () => 
         goldenPathVerdict: 'ELIGIBLE',
         publicProfileUrl: 'https://example.com',
       });
-      expect(decision.kind).toBe('waitlist');
-      expect(decision.goldenPathHold).toBe('hold_identity_unresolved');
+      expect(decision.kind).toBe('instant_access');
+      expect(decision.proofRequired).toBe(false);
     }
   );
 
@@ -315,21 +315,21 @@ describe('decideOnboardingAccess golden-path admission (Tim 2026-10-25)', () => 
     }
   );
 
-  it('never admits an unresolved identity or a high-profile artist', () => {
+  it('admits a matched high-profile artist with a hidden page', () => {
     expect(
       decideOnboardingAccess({
         ...controlled,
         spotifyArtistId: null,
         goldenPathVerdict: 'ELIGIBLE',
       }).kind
-    ).not.toBe('instant_access');
+    ).toBe('instant_access');
     expect(
       decideOnboardingAccess({
         ...controlled,
         spotifyFollowers: 40_000_000,
         goldenPathVerdict: 'ELIGIBLE',
-      }).kind
-    ).toBe('waitlist');
+      })
+    ).toMatchObject({ kind: 'instant_access', proofRequired: true });
   });
 
   it('keeps the capacity hold reason on the waitlist decision even when the verdict is green', () => {
@@ -342,13 +342,30 @@ describe('decideOnboardingAccess golden-path admission (Tim 2026-10-25)', () => 
     expect(decision.goldenPathHold).toBe('hold_capacity_full');
   });
 
-  it('records why an unresolved identity was held', () => {
+  it('admits a signup without Spotify', () => {
     const decision = decideOnboardingAccess({
       ...controlled,
       spotifyArtistId: null,
       publicProfileUrl: 'https://example.com',
       goldenPathVerdict: 'ELIGIBLE',
     });
-    expect(decision.goldenPathHold).toBe('hold_identity_unresolved');
+    expect(decision.kind).toBe('instant_access');
   });
 });
+
+it.each([true, false])(
+  'admits without a link, even at the turn cap, controlled=%s',
+  accessControlled => {
+    expect(
+      decideOnboardingAccess({
+        accessControlled,
+        activeRole: 'artist',
+        spotifyArtistId: null,
+        spotifyFollowers: null,
+        signals: [],
+        turnCount: 99,
+        goldenPathVerdict: 'ELIGIBLE',
+      })
+    ).toMatchObject({ kind: 'instant_access', proofRequired: false });
+  }
+);

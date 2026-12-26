@@ -353,7 +353,7 @@ describe('decideFallbackTurn', () => {
     );
   });
 
-  it('admits a resolved artist under the controlled gate with checkout and the go-live terms', async () => {
+  it('admits a resolved artist under the controlled gate with checkout without a proof gate', async () => {
     const messages = [
       ...baseThroughArtist(),
       assistant('Handle locked.', [HANDLE_CONFIRMED, SOCIAL_ATTACHED]),
@@ -368,8 +368,8 @@ describe('decideFallbackTurn', () => {
     });
     const turn = await decideFallbackTurn({ uiMessages: messages, state });
 
-    expect(turn.line.stepId).toBe('golden_path_admitted');
-    expect(turn.text).toContain('goes live once we confirm it is you');
+    expect(turn.line.stepId).toBe('instant_access');
+    expect(turn.text).not.toContain('goes live once we confirm it is you');
     // Gate publishing, not paying: checkout is offered right after the decision.
     expect(turn.toolEvents.map(event => event.toolName)).toContain(
       'proposeCheckout'
@@ -378,11 +378,11 @@ describe('decideFallbackTurn', () => {
       event => event.output.action === 'propose_next_step'
     );
     expect(next?.output).toMatchObject({
-      decision: { kind: 'instant_access', proofRequired: true },
+      decision: { kind: 'instant_access', proofRequired: false },
     });
   });
 
-  it('waitlists only with meaningful signal after turn cap', async () => {
+  it('admits a small artist after turn cap', async () => {
     const lowSignal = {
       ...CONFIRMED_OUTPUT,
       artist: { ...CONFIRMED_OUTPUT.artist, followers: 120 },
@@ -398,7 +398,7 @@ describe('decideFallbackTurn', () => {
       assistant('One thing before I route you: audience size?'),
       user('like 300 people'),
     ]);
-    expect(turn.line.stepId).toBe('waitlist');
+    expect(turn.line.stepId).toBe('instant_access');
     expect(turn.toolEvents.map(event => event.output.action)).toContain(
       'propose_next_step'
     );
@@ -407,7 +407,7 @@ describe('decideFallbackTurn', () => {
     );
   });
 
-  it('does not promote to instant access on a self-reported audience (JOV-7144)', async () => {
+  it('admits regardless of self-reported audience', async () => {
     const lowSignal = {
       ...CONFIRMED_OUTPUT,
       artist: { ...CONFIRMED_OUTPUT.artist, followers: 120 },
@@ -421,7 +421,7 @@ describe('decideFallbackTurn', () => {
       ]),
       user('around 20k on instagram'),
     ]);
-    expect(turn.line.stepId).not.toBe('instant_access');
+    expect(turn.line.stepId).toBe('instant_access');
   });
 
   it('advances to handle on none-of-these instead of reopening the picker (JOV-14240)', async () => {
