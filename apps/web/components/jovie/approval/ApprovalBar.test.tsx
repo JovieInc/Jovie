@@ -178,3 +178,30 @@ it('never offers a decision for a non-actionable item or a copy-only draft', () 
     { id: textDraft.id, sms: true },
   ]);
 });
+
+it('keeps the current task until the swipe undo window expires', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  try {
+    const save = vi.fn().mockResolvedValue(undefined);
+    setup(
+      [first, { ...first, id: 'second', name: 'Second', deadline: 2 }],
+      save
+    );
+    const target = screen.getByTitle(first.name);
+    const point = (clientX: number) => [{ clientX, clientY: 600 }];
+    fireEvent.touchStart(target, { touches: point(100) });
+    fireEvent.touchMove(target, { touches: point(220) });
+    fireEvent.touchEnd(target, { changedTouches: point(220) });
+    await act(() => vi.advanceTimersByTimeAsync(3999));
+    expect(screen.getByText('Undo')).toBeVisible();
+    expect(screen.queryByTitle('Second')).toBeNull();
+    expect(save).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(save).toHaveBeenCalledExactlyOnceWith(first, 'approve', '');
+    expect(screen.getByTitle('Second')).toBeVisible();
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
