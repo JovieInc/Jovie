@@ -485,6 +485,7 @@
   "lib/format-drop-date.test.ts",
   "lib/format-relative-date.test.ts",
   "lib/format-streams.test.ts",
+  "lib/founder-alerts/alerts.test.ts",
   "lib/founder-review/",
   "lib/home-loop/contract.test.ts",
   "lib/html/sanitize.test.ts",

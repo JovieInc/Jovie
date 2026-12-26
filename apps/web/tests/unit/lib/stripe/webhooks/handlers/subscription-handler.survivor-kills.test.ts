@@ -21,7 +21,6 @@ vi.mock('@/lib/server-analytics', () => ({
 
 import type Stripe from 'stripe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import type { SubscriptionHandler } from '@/lib/stripe/webhooks/handlers/subscription-handler';
 import type { WebhookContext } from '@/lib/stripe/webhooks/types';
 import {
@@ -102,14 +101,11 @@ describe('SubscriptionHandler survivor kills', () => {
       expect(mockInvalidateBillingCache).not.toHaveBeenCalled();
     });
 
-    it('notifies Slack upgrade only when created is active, not skipped, and planned', async () => {
+    it('leaves activation to post effects without a second Slack message', async () => {
       await handler.handle(createdCtx({ status: 'active' }));
 
-      expect(mockNotifySlackUpgrade).toHaveBeenCalledTimes(1);
-      expect(mockNotifySlackUpgrade).toHaveBeenCalledWith(
-        'A user',
-        getPlanDisplayName('standard')
-      );
+      expect(mockNotifySlackUpgrade).not.toHaveBeenCalled();
+      expect(mockAdmitPaidUser).toHaveBeenCalledTimes(1);
     });
 
     it('does not notify Slack upgrade when billing sync marks the created event skipped', async () => {
@@ -154,14 +150,14 @@ describe('SubscriptionHandler survivor kills', () => {
         'user_kill'
       );
       expect(mockAdmitPaidUser).not.toHaveBeenCalled();
-      expect(mockNotifySlackCancellation).toHaveBeenCalled();
+      expect(mockNotifySlackCancellation).not.toHaveBeenCalled();
     });
 
     it('does not run active post effects when an update leaves the sub inactive', async () => {
       await handler.handle(updatedCtx({ status: 'canceled' }));
 
       expect(mockAdmitPaidUser).not.toHaveBeenCalled();
-      expect(mockNotifySlackCancellation).toHaveBeenCalledTimes(1);
+      expect(mockNotifySlackCancellation).not.toHaveBeenCalled();
       expect(mockInvalidateBillingCache).toHaveBeenCalledWith('app_user_test');
     });
   });
