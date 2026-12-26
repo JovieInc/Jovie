@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import {
-  isNavigationItemActive,
+  getNavigationLinkProps,
   mobilePrimaryNavigation,
   settingsNavItem,
 } from '@/features/dashboard/dashboard-nav';
@@ -22,6 +22,8 @@ import { cn } from '@/lib/utils';
 import styles from './DashboardMobileTabs.module.css';
 
 export function MobileProfileLinks() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { profileHref } = useProfileData(true);
   return (
     <div className={cn(styles.profileLinks, 'flex items-center lg:hidden')}>
@@ -35,9 +37,8 @@ export function MobileProfileLinks() {
         </Link>
       ) : null}
       <Link
-        href={settingsNavItem.href}
+        {...getNavigationLinkProps(settingsNavItem, pathname, searchParams)}
         className='grid size-11 place-items-center'
-        aria-label={settingsNavItem.name}
       >
         <Settings size={21} strokeWidth={1.5} aria-hidden />
       </Link>
@@ -86,14 +87,8 @@ export function DashboardMobileTabs({
         return (
           <Link
             key={item.id}
-            href={item.href}
-            data-navigation-item-id={item.id}
+            {...getNavigationLinkProps(item, pathname, searchParams)}
             className='min-w-11 min-h-11'
-            aria-current={
-              isNavigationItemActive(item, pathname, searchParams)
-                ? 'page'
-                : undefined
-            }
             onClick={event => {
               if (
                 event.button !== 0 ||
