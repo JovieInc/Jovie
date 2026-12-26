@@ -147,11 +147,14 @@ describe('Golden Path staging gate wiring', () => {
     expect(write).toContain('goldenPath: {');
   });
 
-  it('keeps production-controller from authorizing a receipt without a Golden Path verdict', () => {
+  it('requires a completed passing Golden Path in the production controller', () => {
     expect(controller).toContain('.goldenPath.sha == $sha');
     expect(controller).toContain('.goldenPath.decision == "pass"');
-    expect(controller).toContain('.goldenPath.decision == "uncommissioned"');
-    expect(controller).toContain('.goldenPath.decision == "bypass"');
+    expect(controller).toContain('.goldenPath.walkState == "passed"');
+    expect(controller).not.toContain(
+      '.goldenPath.decision == "uncommissioned"'
+    );
+    expect(controller).not.toContain('.goldenPath.decision == "bypass"');
   });
 
   it('reports a blocked gate as the staging failure and a superseded walk as neutral', () => {
