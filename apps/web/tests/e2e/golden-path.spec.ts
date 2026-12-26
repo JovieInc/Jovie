@@ -741,8 +741,10 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
   // Fresh browser — no inherited auth state
   test.use({ storageState: { cookies: [], origins: [] } });
   test.use({ colorScheme: 'dark' });
-  const viewport = checkoutViewport(process.env.GOLDEN_PATH_CHECKOUT_VIEWPORT);
-  if (viewport) test.use({ viewport });
+  const assignedViewport = checkoutViewport(
+    process.env.GOLDEN_PATH_CHECKOUT_VIEWPORT
+  );
+  if (assignedViewport) test.use({ viewport: assignedViewport });
   test.afterEach(() => finishStoryboard());
 
   // Teardown: release only the bindings of identities this run created. The
