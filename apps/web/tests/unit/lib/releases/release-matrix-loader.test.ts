@@ -58,9 +58,6 @@ vi.mock('@/lib/db/queries/analytics', () => ({
   getWeeklyReleaseClickCounts: mocks.getWeeklyReleaseClickCounts,
   getWeeklyReleaseClickSeries: vi.fn().mockResolvedValue(new Map()),
 }));
-vi.mock('@/lib/discography/view-models', () => ({
-  buildProviderLabels: () => ({}),
-}));
 vi.mock('@/lib/releases/release-view-models', () => ({
   mapReleaseToViewModel: (
     release: { id: string },
