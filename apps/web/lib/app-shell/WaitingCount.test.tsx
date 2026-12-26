@@ -120,6 +120,15 @@ describe('artist waiting count', () => {
           nextCursor: null,
         }
       );
+      // Home swaps the skeleton once both task lists have resolved.
+      client.setQueryData(
+        queryKeys.tasks.list('artist', {
+          status: 'in_progress',
+          assigneeKind: 'jovie',
+          limit: 3,
+        }),
+        { tasks: [], nextCursor: null }
+      );
       const value = {
         selectedProfile: { id: 'artist' },
         inboxNavigation: resolveInboxNavigationAvailability(suggestions, 0),

@@ -1069,7 +1069,7 @@ export function TasksPageClient({
   initialTaskId,
 }: {
   readonly initialTaskId?: string;
-} = {}) {
+}) {
   const router = useRouter();
   const { selectedProfile, inboxNavigation } = useDashboardData();
   const isDesktopTaskLayout = useBreakpoint('lg');
