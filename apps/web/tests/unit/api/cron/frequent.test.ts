@@ -209,10 +209,12 @@ describe('GET /api/cron/frequent', () => {
       .fn()
       .mockResolvedValue([{ enabled: true, discoveryEnabled: false }]);
     mockDbSelect.mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
+      from: (table: object) => ({
+        where: () => ({
           limit: settingsLimit,
-          orderBy: vi.fn().mockReturnValue({ limit: settingsLimit }),
+          orderBy: () => ({
+            limit: 'message' in table ? async () => [] : settingsLimit,
+          }),
         }),
       }),
     });
@@ -449,6 +451,10 @@ describe('GET /api/cron/frequent', () => {
     });
     expect(data.results.scheduleNotifications.success).toBe(true);
     expect(data.results.sendNotifications.success).toBe(true);
+    expect(data.results.supportMailReminder).toEqual({
+      success: true,
+      data: { reminded: 0, failed: 0 },
+    });
     expect(data.results.billingSyncRemediation).toEqual({
       success: true,
       data: { findings: 0, filed: [], skipped: false },

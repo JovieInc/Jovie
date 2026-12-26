@@ -253,6 +253,47 @@ export const BuyerCheck: Story = {
   },
 };
 
+const supportMail = liveCard({
+  id: 'sc_b4e10fe80b994b55b0419587a1ab358a',
+  idempotencyKey: 'support-mail-fixture',
+  title: 'New support email',
+  body: 'Can you help me update an artist profile?',
+  recommendation: 'Review the message. Approve any reply separately.',
+  facts: ['Support message fixture'],
+  defaultDecision: 'none',
+  defaultIfSilent: 'No reply is sent.',
+  evidence: [],
+});
+const supportReminder = {
+  ...supportMail,
+  id: 'sc_90e25037ecbb4e12bb9b1fe4ab595bce',
+  idempotencyKey: 'support-mail-reminder-fixture',
+  title: 'Support email is still unanswered',
+};
+
+export const SupportMail: Story = {
+  args: { showQueue: true, caseId: `summer-card:${supportMail.id}` },
+  decorators: withInbox(
+    projectSummerInbox([supportMail, supportReminder], new Date()),
+    {
+      available: true,
+      observation: 'ok',
+      fetchedAt: supportMail.createdAt,
+      errorMessage: null,
+      issues: [],
+    }
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await expect(
+      await canvas.findByRole('article', { name: 'New support email' })
+    ).toBeVisible();
+    await userEvent.click(canvas.getByText('Browse open cases'));
+    await expect(
+      canvas.getByRole('button', { name: 'Support email is still unanswered' })
+    ).toBeVisible();
+  },
+};
+
 export const FullQueue: Story = {
   args: { showQueue: true, showHeading: false },
   decorators: withInbox(

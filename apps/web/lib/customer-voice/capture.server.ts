@@ -1,17 +1,25 @@
 import 'server-only';
 
-import { sql as drizzleSql, eq } from 'drizzle-orm';
+import { createHash } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { feedbackItems } from '@/lib/db/schema/feedback';
-import { captureError } from '@/lib/error-tracking';
+import { captureCriticalError, captureError } from '@/lib/error-tracking';
 import { fetchSummerShadow } from '@/lib/ovie/summer-shadow-client';
 import {
   isInternalOrTestAccountEmail,
   normalizeEmail,
 } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
-import { type UrgentReason, urgentReasons } from './classify';
+import { runAfterResponse } from './after-response';
+import { urgentReasons } from './classify';
+import {
+  CUSTOMER_VOICE_SOURCE_PREFIX,
+  type CustomerVoiceChannel,
+  type CustomerVoiceContext,
+  writeCustomerVoiceContext,
+} from './record.server';
 import { customerVoiceSignatureHeaders } from './signature';
 
 /**
@@ -24,42 +32,6 @@ import { customerVoiceSignatureHeaders } from './signature';
  * Stage timestamps live in `context.customerVoice.stages` so inbound-to-ping
  * and approval-to-send latency are queryable per item.
  */
-
-export const CUSTOMER_VOICE_CHANNELS = [
-  'email',
-  'chat',
-  'feedback',
-  'waitlist_reply',
-  'review',
-  'sms',
-] as const;
-export type CustomerVoiceChannel = (typeof CUSTOMER_VOICE_CHANNELS)[number];
-
-/** Rows created here; existing feedback rows keep their own source. */
-export const CUSTOMER_VOICE_SOURCE_PREFIX = 'customer_voice_';
-
-export type CustomerVoiceStage =
-  | 'received'
-  | 'captured'
-  | 'summer_accepted'
-  | 'pinged'
-  | 'digested'
-  | 'approved'
-  | 'sent';
-
-export type CustomerVoiceContext = {
-  readonly channel: CustomerVoiceChannel;
-  /** Where an approved reply goes. Null when the sender cannot be reached. */
-  readonly replyTo: string | null;
-  readonly replySubject: string | null;
-  readonly inReplyTo: string | null;
-  readonly urgent: boolean;
-  readonly urgentReasons: readonly UrgentReason[];
-  readonly test: boolean;
-  readonly code?: string;
-  readonly delivery?: string;
-  readonly stages: Partial<Record<CustomerVoiceStage, string>>;
-};
 
 export type CaptureInput = {
   readonly channel: CustomerVoiceChannel;
@@ -75,7 +47,21 @@ export type CaptureInput = {
   readonly surface?: string | null;
   /** Reuse an existing feedback row instead of creating one. */
   readonly feedbackItemId?: string;
+  /** Resend receipt ID for the public support mailbox. Also deduplicates retries. */
+  readonly supportReceiptId?: string;
+  readonly supportAutomated?: boolean;
 };
+
+function supportFeedbackId(receiptId: string): string {
+  const bytes = createHash('sha256')
+    .update(`support-mail:${receiptId}`)
+    .digest()
+    .subarray(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 const DAY_MS = 86_400_000;
 
@@ -143,42 +129,6 @@ async function userIdForEmail(email: string): Promise<string | null> {
   return row?.id ?? null;
 }
 
-async function writeContext(
-  id: string,
-  patch: Partial<CustomerVoiceContext>,
-  stage?: CustomerVoiceStage,
-  at: Date = new Date()
-): Promise<void> {
-  const { stages: patchStages, ...rest } = patch;
-  const stages = {
-    ...(patchStages ?? {}),
-    ...(stage ? { [stage]: at.toISOString() } : {}),
-  };
-  // jsonb deep merge on the customerVoice key; first write of a stage wins.
-  await db
-    .update(feedbackItems)
-    .set({
-      context: drizzleSql`jsonb_set(
-        ${feedbackItems.context},
-        '{customerVoice}',
-        (coalesce(${feedbackItems.context}->'customerVoice', '{}'::jsonb) || ${JSON.stringify(rest)}::jsonb)
-          || jsonb_build_object('stages', ${JSON.stringify(stages)}::jsonb || coalesce(${feedbackItems.context}->'customerVoice'->'stages', '{}'::jsonb)),
-        true
-      )`,
-      updatedAt: at,
-    })
-    .where(eq(feedbackItems.id, id));
-}
-
-export async function recordCustomerVoiceStage(
-  id: string,
-  stage: CustomerVoiceStage,
-  patch: Partial<CustomerVoiceContext> = {},
-  at: Date = new Date()
-): Promise<void> {
-  await writeContext(id, patch, stage, at);
-}
-
 /**
  * Capture and hand to Summer. Never throws: capture failures are reported to
  * Sentry so a customer request path is never broken by this loop.
@@ -208,6 +158,8 @@ export async function captureCustomerVoice(
       urgent: reasons.length > 0,
       urgentReasons: reasons,
       test,
+      ...(input.supportReceiptId ? { supportMailbox: true as const } : {}),
+      ...(input.supportAutomated ? { supportAutomated: true as const } : {}),
       stages: {
         received: input.receivedAt.toISOString(),
         captured: new Date().toISOString(),
@@ -216,32 +168,37 @@ export async function captureCustomerVoice(
 
     let id = input.feedbackItemId;
     if (id) {
-      await writeContext(id, context);
+      await writeCustomerVoiceContext(id, context);
     } else {
       // Direct insert (not createFeedbackItem): lib/feedback fans out to this
       // module, so importing it back would be a cycle. These rows are outside
       // the closed-loop classifier by design (source customer_voice_*).
-      const [row] = await db
-        .insert(feedbackItems)
-        .values({
-          userId: input.userId ?? null,
-          message: text,
-          source: `${CUSTOMER_VOICE_SOURCE_PREFIX}${input.channel}`,
-          status: 'pending',
-          context: {
-            pathname: null,
-            userAgent: null,
-            timestampIso: input.receivedAt.toISOString(),
-            customerVoice: context,
-          },
-        })
-        .returning({ id: feedbackItems.id });
-      if (!row) throw new Error('customer-voice-persist-failed');
-      id = row.id;
+      const supportId = input.supportReceiptId
+        ? supportFeedbackId(input.supportReceiptId)
+        : undefined;
+      const insert = db.insert(feedbackItems).values({
+        ...(supportId ? { id: supportId } : {}),
+        userId: input.userId ?? null,
+        message: text,
+        source: `${CUSTOMER_VOICE_SOURCE_PREFIX}${input.channel}`,
+        status: 'pending',
+        context: {
+          pathname: null,
+          userAgent: null,
+          timestampIso: input.receivedAt.toISOString(),
+          customerVoice: context,
+        },
+      });
+      const [row] = await (supportId
+        ? insert.onConflictDoNothing({ target: feedbackItems.id })
+        : insert
+      ).returning({ id: feedbackItems.id });
+      id = row?.id ?? supportId;
+      if (!id) throw new Error('customer-voice-persist-failed');
     }
 
     const who = await describeSender(input);
-    await notifySummer(id, {
+    const event = {
       channel: input.channel,
       receivedAt: input.receivedAt.toISOString(),
       text,
@@ -251,9 +208,28 @@ export async function captureCustomerVoice(
       urgent: context.urgent,
       urgentReasons: [...reasons],
       test,
-    });
+    };
+    if (input.supportReceiptId) {
+      const { fileSupportMailCard } = await import('./reply.server');
+      await fileSupportMailCard(id, text);
+      if (input.supportAutomated) return { id };
+      runAfterResponse(async () => {
+        try {
+          await notifySummer(id, event);
+        } catch {
+          await captureCriticalError(
+            'Support mail handoff failed',
+            new Error('Summer did not acknowledge support mail'),
+            { feedbackItemId: id }
+          );
+        }
+      });
+    } else {
+      await notifySummer(id, event);
+    }
     return { id };
   } catch (error) {
+    if (input.supportReceiptId) return null;
     await captureError('Customer voice capture failed', error, {
       channel: input.channel,
     });
@@ -298,12 +274,18 @@ async function notifySummer(
     ...(result.code ? { code: result.code } : {}),
     ...(result.delivery ? { delivery: result.delivery } : {}),
   };
-  await writeContext(id, patch, 'summer_accepted', accepted);
-  if (result.status === 'pinged' && result.pingedAt) {
-    await writeContext(id, {}, 'pinged', new Date(result.pingedAt));
-  } else if (result.status === 'digested') {
-    await writeContext(id, {}, 'digested', accepted);
-  } else if (result.status !== 'replay') {
+  if (!['pinged', 'digested', 'replay'].includes(result.status)) {
     throw new Error(`summer-customer-voice-${result.status}`);
+  }
+  await writeCustomerVoiceContext(id, patch, 'summer_accepted', accepted);
+  if (result.status === 'pinged' && result.pingedAt) {
+    await writeCustomerVoiceContext(
+      id,
+      {},
+      'pinged',
+      new Date(result.pingedAt)
+    );
+  } else if (result.status === 'digested') {
+    await writeCustomerVoiceContext(id, {}, 'digested', accepted);
   }
 }
