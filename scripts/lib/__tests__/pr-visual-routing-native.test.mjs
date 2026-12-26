@@ -278,7 +278,12 @@ test('the transcript and video proposal require the in-chat video capture', () =
     const result = routeChangedFiles([
       `apps/ios/Jovie/Features/${source}.swift`,
     ]);
-    assert.deepEqual(result.nativeScreens, ['ios-chat-video']);
+    assert.deepEqual(
+      result.nativeScreens,
+      source === 'Chat/MobileChatView'
+        ? ['ios-chat-video', 'ios-shared-bar']
+        : ['ios-chat-video']
+    );
     assert.equal(result.missingCoverage, undefined);
   }
 });
@@ -318,6 +323,7 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
   assert.deepEqual(result.nativeScreens, [
     'ios-entity-rail',
     'ios-library-no-catalog',
+    'ios-shared-bar',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });
@@ -375,6 +381,8 @@ test('capture surfaces name real iOS source files', () => {
     for (const file of surface.files) {
       assert.ok(
         (file.startsWith('apps/ios/Packages/') && existsSync(file)) ||
+          (/^apps\/ios\/Jovie(?:UI)?Tests\/[^/]+\.swift$/.test(file) &&
+            existsSync(file)) ||
           existsSync(`apps/ios/Jovie/Features/${file}`) ||
           existsSync(`apps/ios/Jovie/${file}`),
         `${screen} names ${file}, which is not an iOS source file`
@@ -435,4 +443,25 @@ test('the shared iOS theme requires a screenshot of the library item actions', (
   ]);
   assert.ok(routing.nativeScreens?.includes('ios-library-item'));
   assert.equal(routing.missingCoverage, undefined);
+});
+
+test('the shared bar exports every fixture at both widths and largest text', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/DesignSystem/JovieBar.swift',
+  ]);
+  const names = result.nativeScreens.map(
+    screen => nativeVisualSurfaces[screen].attachment
+  );
+  for (const state of [
+    'ask',
+    'small',
+    'approval',
+    'undo',
+    'listening',
+    'question',
+  ]) {
+    for (const size of ['375', '402', 'largest']) {
+      assert.ok(names.includes(`shared-bar-${state}-${size}`));
+    }
+  }
 });

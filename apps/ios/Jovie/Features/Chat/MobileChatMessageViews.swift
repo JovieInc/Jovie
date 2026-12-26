@@ -233,6 +233,7 @@ struct ChatComposerView: View {
 
   var body: some View {
     ChatComposerBar(
+      docked: workspaceMode == .jovie,
       draft: $draft,
       isFocused: $isComposerFocused,
       placeholder: composerPlaceholder,

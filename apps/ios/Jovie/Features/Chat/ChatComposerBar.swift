@@ -8,7 +8,7 @@ enum ChatComposerCopy {
 }
 
 enum ChatComposerMetrics {
-  static let barHeight: CGFloat = 52
+  static let barHeight: CGFloat = 56
   static let lockedControlSize: CGFloat = 32 // founder lock; not ActionButton KEEP
   static let sendSlotSize = lockedControlSize
   static let plusButtonSize = lockedControlSize
@@ -48,6 +48,7 @@ enum ChatComposerTrailingAction: Equatable {
 }
 
 struct ChatComposerBar: View {
+  var docked = false
   @Binding var draft: String
   @FocusState.Binding var isFocused: Bool
   let placeholder: String
@@ -84,8 +85,8 @@ struct ChatComposerBar: View {
     } ?? []
     let isSlashPaletteVisible = isPlusEnabled && slashQuery != nil && !slashItems.isEmpty
 
-    // Web hero pill: full capsule, plus left, mic/send inside the right.
-    HStack(spacing: JovieSpacing.small) {
+    let control: CGFloat = docked ? 44 : ChatComposerMetrics.lockedControlSize
+    HStack(spacing: docked ? 2 : JovieSpacing.small) {
       Button {
         isShowingWorkflowSheet = true
       } label: {
@@ -94,7 +95,7 @@ struct ChatComposerBar: View {
           .foregroundStyle(
             isPlusEnabled ? JovieColor.textPrimary : JovieColor.textTertiary
           )
-          .frame(width: ChatComposerMetrics.plusButtonSize, height: ChatComposerMetrics.plusButtonSize)
+          .frame(width: control, height: control)
       }
       .buttonStyle(.plain)
       .disabled(!isPlusEnabled)
@@ -103,6 +104,12 @@ struct ChatComposerBar: View {
       .accessibilityElement(children: .ignore)
 
       TextField(placeholder, text: inputBinding)
+        .overlay(alignment: .leading) {
+          if docked && draft.isEmpty && !isFocused {
+            Text(JovieBarState.prompt).foregroundStyle(JovieColor.textSecondary)
+              .allowsHitTesting(false).accessibilityHidden(true)
+          }
+        }
         .focused($isFocused)
         .textInputAutocapitalization(.sentences)
         .disableAutocorrection(false)
@@ -123,16 +130,17 @@ struct ChatComposerBar: View {
           sendButton(trimmedDraft: trimmedDraft)
         }
       }
-      .frame(width: ChatComposerMetrics.sendSlotSize, height: ChatComposerMetrics.sendSlotSize)
+      .frame(width: control, height: control)
     }
-    .padding(.leading, 10)
-    .padding(.trailing, 8)
-    .padding(.vertical, 8)
-    .frame(minHeight: ChatComposerMetrics.barHeight)
-    .background(.ultraThinMaterial, in: Capsule())
-    .overlay {
-      Capsule()
-        .stroke(JovieColor.borderDefault, lineWidth: 1)
+    .padding(.leading, docked ? 6 : 10)
+    .padding(.trailing, docked ? 6 : 8)
+    .padding(.vertical, docked ? 6 : 8)
+    .frame(minHeight: docked ? ChatComposerMetrics.barHeight : 52)
+    .background {
+      if !docked {
+        Capsule().fill(.ultraThinMaterial)
+          .overlay { Capsule().stroke(JovieColor.borderDefault, lineWidth: 1) }
+      }
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("chat-composer")
@@ -197,10 +205,12 @@ struct ChatComposerBar: View {
 
   private var micButton: some View {
     Button(action: onMic) {
-      Image(systemName: "mic.fill")
+      Image(systemName: docked ? "mic" : "mic.fill")
         .font(.system(size: 15, weight: .semibold))
         .foregroundStyle(JovieColor.textPrimary)
         .frame(width: ChatComposerMetrics.sendSlotSize, height: ChatComposerMetrics.sendSlotSize)
+        .padding(docked ? 6 : 0)
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(ChatComposerTrailingAction.mic.accessibilityLabel)
@@ -224,6 +234,8 @@ struct ChatComposerBar: View {
             : JovieColor.surface2,
           in: Circle()
         )
+        .padding(docked ? 6 : 0)
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .disabled(!ChatComposerMetrics.isSendEnabled(trimmedDraft: trimmedDraft, isSending: isSending))
