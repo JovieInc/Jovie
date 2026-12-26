@@ -29,7 +29,10 @@ export const metadata: Metadata = {
 };
 
 async function getPublishedPlaylists() {
-  if (!env.DATABASE_URL) return [];
+  // Screenshot builds use an empty catalog without a database server.
+  if (!env.DATABASE_URL || env.DATABASE_URL === 'postgresql://localhost/noop') {
+    return [];
+  }
   return db
     .select({
       slug: joviePlaylists.slug,
@@ -43,7 +46,12 @@ async function getPublishedPlaylists() {
 }
 
 export default async function PlaylistsIndexPage() {
-  const playlists = await getPublishedPlaylists();
+  const playlists = await getPublishedPlaylists().catch(error => {
+    // Static builds can have a placeholder connection. At runtime let ISR
+    // retain the last successful page instead of caching an outage as a 404.
+    if (process.env.NEXT_PHASE === 'phase-production-build') return [];
+    throw error;
+  });
   if (playlists.length === 0) notFound();
 
   return (

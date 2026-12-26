@@ -24,6 +24,35 @@ describe('/playlists index', () => {
     expect(metadata.robots).toBe(NOINDEX_ROBOTS);
   });
 
+  it('renders the empty catalog for the database-free screenshot fixture', async () => {
+    const { env } = await import('@/lib/env-server');
+    const { default: PlaylistsIndexPage } = await import(
+      '../../../app/(dynamic)/playlists/page'
+    );
+    const original = env.DATABASE_URL;
+    try {
+      Object.assign(env, { DATABASE_URL: 'postgresql://localhost/noop' });
+      orderBy.mockClear();
+      await expect(PlaylistsIndexPage()).rejects.toThrow('not found');
+      expect(orderBy).not.toHaveBeenCalled();
+    } finally {
+      Object.assign(env, { DATABASE_URL: original });
+    }
+  });
+
+  it('can prerender without a reachable database', async () => {
+    const { default: PlaylistsIndexPage } = await import(
+      '../../../app/(dynamic)/playlists/page'
+    );
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build');
+    try {
+      orderBy.mockRejectedValueOnce(new TypeError('Invalid URL'));
+      await expect(PlaylistsIndexPage()).rejects.toThrow('not found');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('does not cache a database outage as an empty catalog', async () => {
     const { default: PlaylistsIndexPage } = await import(
       '../../../app/(dynamic)/playlists/page'
