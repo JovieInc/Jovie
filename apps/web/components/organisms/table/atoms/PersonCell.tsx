@@ -25,7 +25,7 @@ export interface PersonCellProps {
 /**
  * The one identity cell for people tables (audience, contacts, creators,
  * users, investors). A 20px face, the name, and one secondary fact on a single
- * line, so it fits the 40px `compact` row mode without wrapping.
+ * line, so it fits the 32px `dense` row mode without wrapping.
  */
 export const PersonCell = React.memo(function PersonCell({
   name,
