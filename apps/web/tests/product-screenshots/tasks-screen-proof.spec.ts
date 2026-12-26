@@ -132,7 +132,7 @@ test('emits exact-head tasks desktop and mobile evidence', async ({ page }) => {
     await expect(row).toBeVisible();
     await expect(async () => {
       if (await row.isVisible()) await row.click({ timeout: 2_000 });
-      await expect(title).toHaveValue(SCREEN_CERT_TASKS_SELECTED_TITLE, {
+      await expect(title).toHaveText(SCREEN_CERT_TASKS_SELECTED_TITLE, {
         timeout: 2_000,
       });
     }).toPass({ timeout: 20_000 });

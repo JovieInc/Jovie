@@ -642,6 +642,22 @@ test.describe('Tasks layout', () => {
 
     const titleEditor = getVisibleTaskTitleEditor(page);
     await expect(titleEditor).toHaveText(taskTitle, { timeout: 15_000 });
+    const body = page.getByRole('textbox', { name: 'Task Description' });
+    for (const field of [titleEditor, body]) {
+      await expect(field).toHaveAttribute(
+        'contenteditable',
+        /^(true|plaintext-only)$/
+      );
+      await field.click();
+      await expect(field).toHaveCSS('box-shadow', 'none');
+      await expect(field).toHaveCSS('outline-style', 'none');
+      await expect(field).toHaveCSS('border-width', '0px');
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(field).toBeFocused();
+      await expect(field).not.toHaveCSS('border-radius', '0px');
+      await expect(field).not.toHaveCSS('box-shadow', 'none');
+    }
     await titleEditor.fill(editedTitle);
 
     await page
