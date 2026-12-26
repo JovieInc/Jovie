@@ -2,20 +2,6 @@ import { ImageryStage } from '@/components/marketing/ImageryStage';
 import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { cn } from '@/lib/utils';
 
-/**
- * Real captures of the app for the homepage (Tim, 2026-11-29: "lets make sure
- * the maketing pages has truthful screenshots please. the one yo showed me has
- * a mde up interface"). Each image resolves from the screenshot catalog
- * (`lib/screenshots/registry.ts`, `getMarketingExportImage`): the real app, captured by the
- * screenshot workflow on main, on Tim's own account and releases. No drawn
- * replica of the product appears on `/`.
- *
- * Only captures whose content is true are listed: Tim's catalog, his release
- * page, and the live profile in its template identity (jov.ie/you, monogram,
- * abstract art), which keeps every face off `/` (approved-people registry).
- * Captures with fixture stats (click counts) or invented releases stay off
- * the homepage.
- */
 const capture = (scenario: string, alt: string) => {
   const image = getMarketingExportImage(scenario);
   return {
@@ -28,18 +14,13 @@ const capture = (scenario: string, alt: string) => {
 };
 
 export const HOMEPAGE_REAL_CAPTURES = {
-  releases: capture(
-    'dashboard-releases-desktop',
-    'Jovie on desktop: Tim White’s releases, each live everywhere it streams.'
-  ),
-  releasePage: capture(
-    'release-presave-mobile',
-    'The release page for The Deep End on a phone, with every place to listen.'
-  ),
-  profile: capture(
-    'template-profile-live-mobile',
-    'A Jovie profile on a phone: your name at jov.ie/you, Get Updates, and your latest release.'
-  ),
+  releases: capture('release-catalog-desktop','Ivo Lindqvist’s releases in Jovie.'),
+  mobileReleases: capture('release-catalog-mobile','Ivo Lindqvist’s releases in Jovie.'),
+  profile: capture('demo-artist-profile-release-mobile','Ivo Lindqvist’s public profile featuring Night Ferry.'),
+  signup: capture('demo-artist-profile-signup-mobile','Get Updates by email from Ivo Lindqvist.'),
+  releasePage: capture('release-landing-mobile','Listen to Night Ferry in your music app.'),
+  audience: capture('audience-overview-desktop','Ivo Lindqvist’s audience growth.'),
+  mobileAudience: capture('audience-overview-mobile','Ivo Lindqvist’s audience growth.'),
 } as const;
 
 export type HomepageRealCaptureId = keyof typeof HOMEPAGE_REAL_CAPTURES;

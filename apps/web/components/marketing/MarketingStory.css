@@ -1,0 +1,139 @@
+.story-words {
+  text-align: center;
+  padding-inline: 16px;
+  color: #f4f5f6;
+}
+.story-words :is(h1, h2) {
+  margin-inline: auto;
+  font-weight: 450;
+  font-size: 44px;
+  line-height: 48px;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.story-words h1 {
+  font-size: 60px;
+  line-height: 68px;
+}
+.story-words p {
+  margin: 12px auto 0;
+  font-size: 18px;
+  line-height: 26px;
+  color: #a4a9af;
+  text-wrap: balance;
+}
+.story-wide {
+  position: relative;
+  text-align: center;
+  padding-inline: 16px;
+}
+.story-wide .story-words {
+  padding-inline: 0;
+  margin-bottom: 52px;
+}
+.story-phone {
+  position: relative;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 11% / 6%;
+  background: #05070a;
+}
+.story-phone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #ffffff2b;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.story-close {
+  text-align: center;
+  padding: 128px 20px 330px;
+  color: #c4cbd2;
+  background:
+    radial-gradient(ellipse 110% 44% at 50% 62%, #2387df42, transparent),
+    linear-gradient(
+      transparent 31%,
+      #10427630 52%,
+      #23639b70 60%,
+      #10385a40 69%,
+      transparent
+    );
+}
+.story-close .story-words h2 {
+  font-size: 52px;
+  line-height: 58px;
+}
+.story-close form {
+  display: flex;
+  align-items: center;
+  margin: 24px auto 4px;
+  height: 52px;
+  width: min(440px, 100%);
+  border: 1px solid #ffffff30;
+  border-radius: 28px;
+  background: #080b0edb;
+}
+.story-close form:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.story-close button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  cursor: pointer;
+}
+.story-close input {
+  flex: 1;
+  min-width: 0;
+  margin-right: 16px;
+  outline: none;
+  background: transparent;
+  font-size: 16px;
+}
+.story-close input::placeholder {
+  color: #9da3aa;
+}
+.story-close a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.story-close a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 700px) {
+  .story-words :is(h1, h2) {
+    font-size: 30px;
+    line-height: 32px;
+    max-width: 280px;
+  }
+  .story-words h1 {
+    font-size: 38px;
+    line-height: 41px;
+    max-width: 320px;
+  }
+  .story-words p {
+    font-size: 16px;
+    line-height: 23px;
+    margin-top: 10px;
+    max-width: 270px;
+  }
+  .story-wide .story-words {
+    margin-bottom: 36px;
+  }
+  .story-close {
+    padding: 100px 20px 210px;
+  }
+  .story-close .story-words h2 {
+    font-size: 36px;
+    line-height: 39px;
+    max-width: 280px;
+  }
+  .story-close .story-words p {
+    max-width: 250px;
+  }
+}

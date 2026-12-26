@@ -87,6 +87,15 @@ describe('OnboardingWhoStep', () => {
     vi.clearAllMocks();
   });
 
+  it.each(['Björk','Ivo Lindqvist','Earth, Wind & Fire'])('searches for %s from the homepage', name=>{
+    history.replaceState(null,'', '/start?' + new URLSearchParams({artist_name:name}));
+    try {
+      renderStep();
+      expect(screen.getByRole('combobox')).toHaveValue(name);
+      expect(search.search).toHaveBeenCalledWith(name);
+    } finally { history.replaceState(null,'','/'); }
+  });
+
   it('asks the question as the headline and Return picks the first match', async () => {
     const user = userEvent.setup();
     search.query = 'Ivo Lindqvist';

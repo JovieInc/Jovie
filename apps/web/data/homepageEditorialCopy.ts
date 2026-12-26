@@ -48,7 +48,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
   hero: {
     headline: 'Make your work easy to find.',
     subhead:
-      'Claim your name. Jovie makes you easy to reach, for people and for agents.',
+      'Your music, shows and links on one page, made from your Spotify.',
     primaryAction: 'Join the waitlist',
     primaryHref: `#${HOMEPAGE_INVITE_ANCHOR}`,
     secondaryAction: 'See a live profile',
@@ -61,8 +61,8 @@ export const HOMEPAGE_EDITORIAL_COPY = {
   chapters: ['profile', 'releases', 'waitlist'],
   chaptersLabel: 'On this page',
   profile: {
-    headline: 'One name. Found everywhere.',
-    body: 'Your profile at jov.ie leads with what matters now: your latest release, your links, and a way for listeners to get updates.',
+    headline: 'Nothing to build.',
+    body: 'Pick your artist, and your releases come with you.',
     rows: [
       { label: 'Leads with now', value: 'Your newest release, first' },
       { label: 'Every service', value: 'One link to wherever they listen' },
@@ -70,8 +70,8 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     ],
   },
   releases: {
-    headline: 'Every release, ready on day one.',
-    body: 'Your catalog comes in once. Each release gets its own page with listen links for every service, and your profile always leads with the newest one.',
+    headline: 'Share your music with one link.',
+    body: 'Each person opens it in their own music app.',
     catalogLabel: `${featuredArtistPossessiveTitle(HOMEPAGE_FEATURED_ARTIST)} release catalog in Jovie`,
     releasePageLabel: `The release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
     captions: {
@@ -99,11 +99,11 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     chapter: 'claim',
     handleLabel: 'Your handle',
     handlePlaceholder: 'yourname',
-    headline: 'Claim your Jovie profile.',
+    headline: 'Start with your artist name.',
     // The field is a handle, so the copy asks for one first; matching the
     // right person comes next, inside /start (audit F10, 2026-11-29).
     subhead:
-      'Start with the handle people type to find you. Your profile is ready when you finish.',
+      'Find yourself, pick your address and sign in.',
     steps: [
       {
         title: 'Claim your name',

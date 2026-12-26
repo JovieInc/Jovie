@@ -134,7 +134,14 @@ export function OnboardingWhoStep({
     if (!field) return;
     // A paste into the server-rendered field predates React's onChange.
     // Adopt it before a re-render restores the initial query.
-    setQuery(field.value);
+    // Keep a pre-hydration edit or an existing picker query ahead of the
+    // homepage handoff. Artist names must never be interpreted as handles.
+    const artist = new URLSearchParams(window.location.search).get('artist_name');
+    setQuery(field.value || artist?.trim().slice(0, SEARCH_MAX_CHARS) || '');
+    if (window.location.hash === '#start-from-scratch') {
+      document.getElementById('start-from-scratch')?.focus();
+      return;
+    }
     field.focus({ preventScroll: true });
   }, []);
 
@@ -430,7 +437,7 @@ export function OnboardingWhoStep({
         className='shrink-0'
         onClick={startPage}
         disabled={disabled}
-        data-testid='onboarding-who-scratch'
+        id='start-from-scratch' data-testid='onboarding-who-scratch'
       >
         {WHO_STEP_SCRATCH_LABEL}
       </Button>
