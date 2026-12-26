@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { openFeaturedProfile } from './profile-featured-art-admission';
+import { waitForSettledProfileLayout } from './profile-admission-layout';
+import {
+  DEMO_FEATURED_PROFILE,
+  openFeaturedProfile,
+} from './profile-featured-art-admission';
+import { installPublicRouteMocks } from './public-surface-helpers';
 
 export function registerProfileFeaturedShelfCaseTests() {
   test('phone identity has filled controls and a dimmed portrait behind the name', async ({
@@ -58,6 +63,8 @@ export function registerProfileFeaturedShelfCaseTests() {
     const cover = page.getByTestId('profile-featured-shelf-cover');
     expect((await cover.boundingBox())?.y).toBe(382);
     const strip = page.getByTestId('profile-tab-bar');
+    const compact = page.getByTestId('profile-compact-artist');
+    await expect(compact).toHaveCSS('opacity', '0');
     await strip.getByRole('button', { name: 'Music', exact: true }).click();
     await expect(strip).toHaveAttribute('data-stuck', 'true');
     await expect
@@ -67,9 +74,32 @@ export function registerProfileFeaturedShelfCaseTests() {
         return bar && box ? box.y - bar.y - bar.height : null;
       })
       .toBe(16);
+    await expect(compact).toHaveCSS('opacity', '1');
+    await expect(compact).toHaveCSS('font-size', '16px');
+    await expect(compact).toHaveCSS('font-weight', '600');
+    await expect(compact).toHaveText(
+      await header.getByTestId('profile-identity-link').innerText()
+    );
+    await expect(compact.locator('img')).toHaveCSS('width', '32px');
+    expect(await strip.evaluate(el => el.getBoundingClientRect().bottom)).toBe(
+      100
+    );
     const photo = header.locator('.profile-phone-backdrop > div');
     await expect(photo).toHaveCSS('filter', 'blur(32px)');
-    await expect(photo).toHaveCSS('opacity', '0.32');
+    await expect(photo).toHaveCSS('opacity', '0.62');
+    await expect(cover).toHaveCSS('box-shadow', 'none');
+    await expect(
+      page.locator('.profile-featured-shelf-listen').first()
+    ).toHaveCSS('background-color', 'rgb(242, 242, 243)');
+    const icon = strip.locator('.profile-tab-strip__icon').first();
+    expect(
+      await icon.evaluate(
+        el => el.getBoundingClientRect().y + el.clientHeight / 2
+      )
+    ).toBe(70);
+    // The spring scales the underline vertically until its velocity reaches zero.
+    const lens = strip.locator('.profile-tab-strip__lens');
+    await expect.poll(async () => (await lens.boundingBox())?.y).toBe(88);
     await expect(header.getByTestId('profile-identity-link')).toHaveCSS(
       'color',
       'rgb(255, 255, 255)'
@@ -77,6 +107,24 @@ export function registerProfileFeaturedShelfCaseTests() {
     await page.setViewportSize({ width: 1440, height: 960 });
     await expect(page.locator('.profile-phone-backdrop')).toHaveCount(0);
     await expect(page.getByTestId('profile-cover-accent-line')).toBeVisible();
+  });
+
+  test('desktop Music uses the available height for Listen on', async ({
+    page,
+  }) => {
+    await installPublicRouteMocks(page);
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.goto(DEMO_FEATURED_PROFILE, { waitUntil: 'domcontentloaded' });
+    await waitForSettledProfileLayout(page, 'desktop');
+    await page
+      .getByTestId('profile-desktop-work')
+      .getByText('View all', { exact: true })
+      .click();
+    const services = page.getByTestId('profile-listen-desktop-services');
+    await expect(services).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1440, height: 700 });
+    await services.scrollIntoViewIfNeeded();
+    await expect(services).toBeInViewport({ ratio: 1 });
   });
 
   test('bright cover keeps words off the picture', async ({ page }) => {

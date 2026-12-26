@@ -83,10 +83,9 @@ describe('AdminWaitlistTableUnified', () => {
 
     // Converged: no explicit getRowClassName; presets.tableRow + rowState provide hover
     expect(capturedGetRowClassName).toBeUndefined();
-    // Waitlist people use the 32px dense row (JOV-7798).
     expect(screen.getByTestId('admin-data-table')).toHaveAttribute(
       'data-row-mode',
-      'dense'
+      'compact'
     );
 
     expect(screen.getByText('No waitlist entries').className).toContain(

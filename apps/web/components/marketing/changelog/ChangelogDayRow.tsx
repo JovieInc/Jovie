@@ -111,9 +111,7 @@ function CopyLinkButton({
   );
 }
 
-type EntryMediaRenderer = (
-  media: NonNullable<CustomerChangelogEntry['media']>
-) => ReactNode;
+type EntryMediaRenderer = (media: CustomerChangelogEntry['media']) => ReactNode;
 
 function Post({
   entry,
@@ -157,7 +155,7 @@ function Post({
       {entry.explanation ? (
         <p className='changelog-post__lead'>{entry.explanation}</p>
       ) : null}
-      {entry.media && renderMedia ? renderMedia(entry.media) : null}
+      {renderMedia?.(entry.media)}
       {entry.supporting.length > 0 ? (
         <ul className='changelog-post__list'>
           {entry.supporting.map(item => (

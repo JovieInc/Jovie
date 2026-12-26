@@ -155,8 +155,18 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
   it('does not declare paid success from billing data when the checkout session is missing', () => {
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
+    expect(screen.getByRole('link', { name: 'Check Again' })).toHaveAttribute(
+      'href',
+      '/billing'
+    );
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
     expect(
-      screen.getByRole('heading', { name: /checkout not confirmed/i })
+      screen.getByRole('heading', {
+        name: "We couldn't check your payment yet",
+      })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: /you're on jovie pro/i })
@@ -177,7 +187,9 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     render(<CheckoutSuccessPage />);
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: /checkout not confirmed/i })
+        screen.getByRole('heading', {
+          name: "We couldn't check your payment yet",
+        })
       ).toBeInTheDocument();
     });
     expect(
@@ -193,7 +205,9 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     mockBilling(null);
     render(<CheckoutSuccessPage />);
     expect(
-      screen.getByRole('heading', { name: /checkout not confirmed/i })
+      screen.getByRole('heading', {
+        name: "We couldn't check your payment yet",
+      })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: /welcome to your new plan/i })
@@ -213,7 +227,9 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
       screen.queryByRole('heading', { name: /welcome to your new plan/i })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /checkout not confirmed/i })
+      screen.getByRole('heading', {
+        name: "We couldn't check your payment yet",
+      })
     ).toBeInTheDocument();
   });
 

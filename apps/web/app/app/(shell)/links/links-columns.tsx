@@ -3,6 +3,7 @@
 import { createContext, useContext } from 'react';
 import { EmptyCell } from '@/components/atoms/EmptyCell';
 import { StatusCell } from '@/components/organisms/table/cells/StatusCell';
+import { TABLE_CANONICAL_ROW_MODE } from '@/components/organisms/table/table.styles';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import type { LinkRow } from './links-model';
 
@@ -12,7 +13,7 @@ import type { LinkRow } from './links-model';
  * only own content, width and numeric alignment.
  */
 
-export const LINKS_ROW_MODE = 'dense' as const;
+export const LINKS_ROW_MODE = TABLE_CANONICAL_ROW_MODE;
 
 const STATUS_LABELS: Record<LinkRow['status'], string> = {
   active: 'Active',

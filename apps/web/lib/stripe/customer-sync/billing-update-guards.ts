@@ -4,7 +4,10 @@
  * Pure checks shared by updateUserBillingStatus and its fresh-data retry.
  */
 
-import type { UpdateBillingStatusResult } from './types';
+import type {
+  UpdateBillingStatusOptions,
+  UpdateBillingStatusResult,
+} from './types';
 
 /**
  * A lookup that completed and found no row is terminal for this event; a
@@ -38,3 +41,31 @@ export function deletedUserSkip(
     reason: 'Account is deleted; no plan is granted',
   };
 }
+
+export function repairConflict(
+  options: UpdateBillingStatusOptions,
+  current: {
+    id: string;
+    isPro: boolean | null;
+    stripeCustomerId: string | null;
+    billingVersion: number;
+  }
+): UpdateBillingStatusResult | null {
+  const expected = options.repairFreeAccount;
+  if (!expected) return null;
+  if (
+    current.id === expected.id &&
+    current.isPro === false &&
+    current.stripeCustomerId === options.stripeCustomerId &&
+    current.billingVersion === expected.billingVersion
+  )
+    return null;
+  return STALE_REPAIR;
+}
+
+export const STALE_REPAIR: UpdateBillingStatusResult = {
+  success: true,
+  skipped: true,
+  skipReason: 'stale_event',
+  reason: 'Account changed during reconciliation',
+};

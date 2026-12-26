@@ -44,11 +44,6 @@ interface ProfileHomeRailProps {
   readonly renderTrailing?: (featuredSlug: string | null) => ReactNode;
 }
 
-function getReleaseTime(release: PublicRelease): number {
-  const parsed = release.releaseDate ? Date.parse(release.releaseDate) : 0;
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
 /**
  * Phone Home (JOV-17949): the featured shelf replaces the large card.
  * A visible release leads; streaming destinations, merch, shows and tips
@@ -104,15 +99,10 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
   }, [latestRelease, now, releases, releaseVisibility?.show]);
 
   const featuredSlug = shelfRelease?.slug ?? null;
-  const moreReleases = useMemo(
-    () =>
-      releases
-        .filter(release => release.slug !== '' && release.slug !== featuredSlug)
-        .sort((left, right) => getReleaseTime(right) - getReleaseTime(left)),
-    [featuredSlug, releases]
-  );
   const showMoreReleases =
-    !renderTrailing && renderMode !== 'preview' && moreReleases.length > 0;
+    !renderTrailing &&
+    renderMode !== 'preview' &&
+    releases.some(release => release.slug && release.slug !== featuredSlug);
 
   return (
     <div
@@ -139,7 +129,9 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
             More Releases
           </h3>
           <ProfileSongRows
-            releases={moreReleases}
+            artistName={artist.name}
+            featuredSlug={featuredSlug}
+            releases={releases}
             artistId={artist.id}
             artistHandle={artist.handle}
             routeTab='home'

@@ -8,7 +8,12 @@ import 'server-only';
 import { applyBillingUpdateWithAudit } from '@/lib/db/billing-status';
 import { captureCriticalError, captureWarning } from '@/lib/error-tracking';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
-import { deletedUserSkip, isUserNotFound } from './billing-update-guards';
+import {
+  deletedUserSkip,
+  isUserNotFound,
+  repairConflict,
+  STALE_REPAIR,
+} from './billing-update-guards';
 import { fetchUserBillingDataByIdentity } from './queries';
 import {
   BILLING_FIELDS_STATUS,
@@ -129,6 +134,8 @@ export async function updateUserBillingStatus(
     const currentUser = userResult.data;
     affectedUserId = currentUser.id;
 
+    const conflict = repairConflict(options, currentUser);
+    if (conflict) return conflict;
     const deleted = deletedUserSkip(isPro, currentUser);
     if (deleted) return deleted;
 
@@ -212,6 +219,9 @@ export async function updateUserBillingStatus(
     });
 
     if (!result) {
+      // A concurrent webhook or refund wins. Re-read Stripe on the next
+      // reconciliation instead of replaying a stale grant against a new version.
+      if (options.repairFreeAccount) return STALE_REPAIR;
       return await retryUpdateWithFreshData(options, 0, currentUser.id);
     }
 

@@ -37,6 +37,9 @@ describe('ActivityTableUnified', () => {
     expect(screen.getByText('@operator')).toBeInTheDocument();
     expect(screen.getByText('Approved a playlist')).toBeInTheDocument();
     expect(screen.getByText('Success')).toBeInTheDocument();
+    expect(
+      screen.getByRole('table').style.getPropertyValue('--table-row-height')
+    ).toBe('40px');
   });
 
   it('keeps loading semantics on the canonical table skeleton', () => {
@@ -60,7 +63,7 @@ describe('ActivityTableUnified', () => {
 
     expect(source).toContain("'@/lib/tanstack-table'");
     expect(source).not.toContain("'@tanstack/react-table'");
-    expect(source).toContain("rowMode='dense'");
+    expect(source).toContain("rowMode='compact'");
   });
 
   it('scopes the noExplicitAny suppression to the TanStack column memo', () => {
