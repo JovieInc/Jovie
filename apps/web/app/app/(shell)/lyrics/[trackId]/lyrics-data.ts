@@ -7,6 +7,7 @@ import {
   discogReleases,
   discogTracks,
 } from '@/lib/db/schema/content';
+import { uuidSchema } from '@/lib/validation/schemas/base';
 
 export interface LyricsRouteTrack {
   readonly title: string;
@@ -45,6 +46,10 @@ export async function loadLyricsRouteTrack(params: {
   readonly trackId: string;
   readonly fallbackArtist: string;
 }): Promise<LyricsRouteTrack | null> {
+  // Every id column is a uuid, so Postgres throws on anything else. A mistyped
+  // address is "not found", not an error.
+  if (!uuidSchema.safeParse(params.trackId).success) return null;
+
   const [recording] = await db
     .select({
       title: discogRecordings.title,

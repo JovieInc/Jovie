@@ -99,9 +99,9 @@ function SectionListEditor({
 }
 
 const VISIBILITY_OPTIONS = [
-  { value: 'private', label: 'Private — Only You And Your Team' },
-  { value: 'profile_public', label: 'Public — Visible On Your Profile' },
-  { value: 'link_only', label: 'Link Only — Anyone With The Signed Link' },
+  { value: 'private', label: 'Private: Only You And Your Team' },
+  { value: 'profile_public', label: 'Public: Visible On Your Profile' },
+  { value: 'link_only', label: 'Link Only: Anyone With The Link' },
 ];
 
 export function SettingsRiderSection({

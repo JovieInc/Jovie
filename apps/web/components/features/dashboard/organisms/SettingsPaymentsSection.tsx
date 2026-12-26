@@ -40,6 +40,8 @@ async function fetchJson(
 const PLATFORM_PROFILE_UNAVAILABLE_MESSAGE =
   'Payout setup is temporarily unavailable. Please try again later.';
 
+const STRIPE_OPEN_FAILED_MESSAGE = "Stripe didn't open. Try again in a minute.";
+
 export function SettingsPaymentsSection() {
   const [status, setStatus] = useState<StripeConnectStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -120,7 +122,7 @@ export function SettingsPaymentsSection() {
         method: 'POST',
       });
       if (!result.ok) {
-        setError(result.error || 'Failed to start onboarding');
+        setError(result.error || STRIPE_OPEN_FAILED_MESSAGE);
         setErrorCode(result.code ?? null);
         if (result.code === 'platform_profile_incomplete') {
           setOnboardingUnavailable(true);
@@ -130,10 +132,10 @@ export function SettingsPaymentsSection() {
       if (typeof result.data.url === 'string') {
         globalThis.location.href = result.data.url;
       } else {
-        setError('Failed to start onboarding');
+        setError(STRIPE_OPEN_FAILED_MESSAGE);
       }
     } catch {
-      setError('Failed to start Stripe onboarding');
+      setError(STRIPE_OPEN_FAILED_MESSAGE);
     } finally {
       setIsActionLoading(false);
     }

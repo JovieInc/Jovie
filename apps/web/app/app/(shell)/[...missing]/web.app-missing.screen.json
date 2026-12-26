@@ -1,0 +1,11 @@
+{
+  "id": "web.app-missing",
+  "platform": "web",
+  "owner": "app-shell-not-found",
+  "sources": [
+    "apps/web/app/app/(shell)/[...missing]/page.tsx",
+    "apps/web/app/app/(shell)/not-found.tsx"
+  ],
+  "viewports": ["desktop", "mobile"],
+  "design": "app"
+}
