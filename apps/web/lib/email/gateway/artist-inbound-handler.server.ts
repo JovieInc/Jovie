@@ -89,7 +89,8 @@ async function processInboundEmail(
       })
       .returning({ id: emailThreads.id });
 
-    threadId = newThread!.id;
+    if (!newThread) throw new Error('Inbox thread insert returned no row');
+    threadId = newThread.id;
   }
 
   await db.insert(inboundEmails).values({
