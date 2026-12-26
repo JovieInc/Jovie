@@ -1,4 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  carrierScenario,
+  makeRequest,
+  mockCompletedStep,
+  userMessage,
+} from './onboarding-handler.fixtures';
 
 const hoisted = vi.hoisted(() => ({
   checkGateForUserMock: vi.fn(),
@@ -141,30 +147,6 @@ vi.mock('@sentry/nextjs', () => ({
   setExtra: hoisted.setExtraMock,
   addBreadcrumb: hoisted.addBreadcrumbMock,
 }));
-
-function makeRequest(
-  body: unknown,
-  cookieHeader = '',
-  headers: Record<string, string> = {}
-): Request {
-  return new Request('http://localhost/api/chat', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      cookie: cookieHeader,
-      ...headers,
-    },
-    body: JSON.stringify(body),
-  });
-}
-
-function userMessage(text: string) {
-  return {
-    id: crypto.randomUUID(),
-    role: 'user' as const,
-    parts: [{ type: 'text', text }],
-  };
-}
 
 function installDefaultDbMocks() {
   hoisted.dbSelectRowsMock.mockResolvedValue([]);
@@ -1928,34 +1910,9 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       const { tryHandleAnonymousOnboardingChat } = await import(
         '@/app/api/chat/onboarding-handler'
       );
-      const messages = [
-        {
-          ...userMessage('Selected: Mira Quill'),
-          metadata: { spotifyArtistId: '1234567890123456789012' },
-        },
-        {
-          ...userMessage('Continue Without Spotify'),
-          metadata: {
-            onboardingEvent: 'artist_none_of_these',
-            scratchName: 'Mira Quill',
-          },
-        },
-        {
-          ...userMessage('Confirmed handle @miraquill'),
-          metadata: {
-            onboardingEvent: 'handle_confirmed',
-            handle: 'miraquill',
-          },
-        },
-      ];
-      const send = (message: unknown) =>
-        tryHandleAnonymousOnboardingChat(
-          makeRequest(
-            { mode: 'onboarding', messages: [message] },
-            'jovie_onboarding_session=valid-session.00112233-4455-6677-8899-aabbccddeeff'
-          ),
-          'req-step'
-        );
+      const { messages, send } = carrierScenario(
+        tryHandleAnonymousOnboardingChat
+      );
       for (const message of messages) {
         const result = await send(message);
         expect(result?.status).toBe(200);
@@ -1966,16 +1923,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       // A retry after a lost reply reads the saved result without another
       // script dispatch or overwriting the existing tool output.
       const writes = hoisted.dbOnConflictDoUpdateMock.mock.calls.length;
-      hoisted.dbSelectRowsMock
-        .mockResolvedValueOnce([{ id: 'conv_anonymous' }])
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([
-          {
-            role: 'assistant',
-            content: 'Saved',
-            clientMessageId: 'assistant:' + messages[1].id,
-          },
-        ]);
+      mockCompletedStep(hoisted.dbSelectRowsMock, messages[1].id);
       const duplicate = await send(messages[1]);
       expect(duplicate?.status).toBe(409);
       expect(await duplicate?.json()).toMatchObject({

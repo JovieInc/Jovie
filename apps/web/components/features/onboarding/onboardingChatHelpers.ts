@@ -434,6 +434,8 @@ export function restoreOnboardingStep(
               parts: message.parts.map(part => {
                 if (
                   !('output' in part) ||
+                  !('state' in part) ||
+                  part.state !== 'output-available' ||
                   !isHandleCheckOutput(part.output) ||
                   part.output.action !== 'check_handle'
                 )
