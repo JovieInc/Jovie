@@ -18,7 +18,7 @@ import {
   decideQueuedProfileApproval,
 } from './profile-approval-decision.server';
 import { profileApprovalProducer } from './profile-approval-producer.server';
-import { createApprovalQueue } from './queue';
+import { actionEvent, approvalQueueKey, createApprovalQueue } from './queue';
 import { dbApprovalQueueStore } from './queue-store.server';
 
 const harness = vi.hoisted(() => ({
@@ -79,6 +79,7 @@ beforeAll(async () => {
     '0122_milky_dorian_gray.sql',
     '0192_approval_queue.sql',
     '0202_approval_item_standards.sql',
+    '0210_approval_refill_leases.sql',
   ]) {
     await client.exec(readFileSync(`drizzle/migrations/${file}`, 'utf8'));
   }
@@ -90,7 +91,7 @@ beforeEach(async () => {
   await client.exec(`
     TRUNCATE users, creator_profiles, user_profile_claims,
       profile_action_approvals, profile_approval_events,
-      approval_queue_items, approval_queue_events;
+      approval_queue_items, approval_queue_events, approval_refill_leases;
     INSERT INTO users VALUES ('${OWNER}'), ('${MEMBER}');
     INSERT INTO creator_profiles VALUES ('${PROFILE}', '${MEMBER}');
     INSERT INTO user_profile_claims (user_id, creator_profile_id, role)
@@ -103,6 +104,33 @@ beforeEach(async () => {
 });
 
 describe('profile approvals with the production queue schema', () => {
+  it('allows takeover only after expiry and rejects stale acknowledgement', async () => {
+    const key = approvalQueueKey(identity);
+    const first = { key, owner: crypto.randomUUID() };
+    const second = { key, owner: crypto.randomUUID() };
+    const now = new Date().toISOString();
+    const event = actionEvent(key, 'profile:fixture', null, 'reject');
+    const store = dbApprovalQueueStore;
+    await store.appendEvents([event]);
+    expect(await store.claimRefill(first, now)).toEqual([event.id]);
+    expect(await store.claimRefill(second, now)).toBeNull();
+    await client.exec(
+      "UPDATE approval_refill_leases SET expires_at = now() - interval '1 second'"
+    );
+    expect(await store.claimRefill(second, now)).toEqual([event.id]);
+    await store.finishRefill(first, [event.id], now);
+    expect(await store.claimRefill(first, now)).toBeNull();
+    const outstanding = async () =>
+      (
+        await client.query(
+          'SELECT id FROM approval_queue_events WHERE refilled_at IS NULL'
+        )
+      ).rows;
+    expect(await outstanding()).toEqual([{ id: event.id }]);
+    await store.finishRefill(second, [event.id], now);
+    expect(await outstanding()).toEqual([]);
+  });
+
   it('projects only to the claim owner and reconciles a revised request', async () => {
     expect(
       await queue.refill(
