@@ -1,29 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { DropdownMenu, DropdownMenuContent } from '@jovie/ui';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  MENU_ITEM_BASE,
+} from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import { Circle } from 'lucide-react';
-import { describe, expect, it, vi } from 'vitest';
-import { ToolbarMenuChoiceItem, ToolbarMenuRow } from './ToolbarMenuPrimitives';
+import { describe, expect, it } from 'vitest';
+import { ToolbarMenuRow } from './ToolbarMenuPrimitives';
 
 const toolbarMenuPrimitivesPath = resolve(
   __dirname,
   './ToolbarMenuPrimitives.tsx'
 );
 const designSystemPath = resolve(__dirname, '../../../styles/system-b-app.css');
-
-const toolbarMenuSystemBClasses = [
-  'system-b-toolbar-menu-content',
-  'system-b-toolbar-menu-separator',
-  'system-b-toolbar-menu-header',
-  'system-b-toolbar-menu-header-badge',
-  'system-b-toolbar-menu-row-selected',
-  'system-b-toolbar-menu-item',
-  'system-b-toolbar-menu-sub-trigger',
-  'system-b-toolbar-menu-leading-visual',
-  'system-b-toolbar-menu-trailing-visual',
-  'system-b-toolbar-menu-check-icon',
-] as const;
 
 const rawVisualRecipes = [
   /color-mix\(/,
@@ -40,7 +33,7 @@ const rawVisualRecipes = [
 ] as const;
 
 describe('ToolbarMenuPrimitives', () => {
-  it('keeps toolbar menu chrome on named System B classes', () => {
+  it('keeps toolbar chrome in the shared menu atoms', () => {
     const source = readFileSync(toolbarMenuPrimitivesPath, 'utf8');
     const designSystem = readFileSync(designSystemPath, 'utf8');
     const offenders = rawVisualRecipes
@@ -52,10 +45,8 @@ describe('ToolbarMenuPrimitives', () => {
       `ToolbarMenuPrimitives leaked raw visual recipes: ${offenders.join(', ')}`
     ).toEqual([]);
 
-    for (const className of toolbarMenuSystemBClasses) {
-      expect(source).toContain(className);
-      expect(designSystem).toContain(className);
-    }
+    expect(source).not.toContain('system-b-toolbar-menu-');
+    expect(designSystem).not.toContain('system-b-toolbar-menu-');
   });
 
   it('renders leading, label, and trailing slots with stable data hooks', () => {
@@ -80,43 +71,44 @@ describe('ToolbarMenuPrimitives', () => {
     render(
       <DropdownMenu open>
         <DropdownMenuContent>
-          <ToolbarMenuChoiceItem
-            active
-            label='Done'
-            trailingVisual={<span>3</span>}
-            onSelect={vi.fn()}
-          />
+          <DropdownMenuRadioGroup value='done'>
+            <DropdownMenuRadioItem value='done'>
+              Done <span data-menu-trailing>3</span>
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     );
 
-    const row = screen.getByText('Done').closest('[data-menu-row]');
+    const row = screen.getByRole('menuitemradio', { checked: true });
 
-    expect(row).toHaveAttribute('data-selected', 'true');
+    expect(row).toHaveAttribute('aria-checked', 'true');
     expect(row?.querySelector('[data-menu-trailing]')).toHaveTextContent('3');
-    expect(row?.querySelector('[data-menu-trailing] svg')).toBeTruthy();
+    expect(row?.querySelector('svg')).toBeTruthy();
   });
 
   it('keeps disabled long-label rows on the same stable row contract', () => {
     render(
       <DropdownMenu open>
         <DropdownMenuContent>
-          <ToolbarMenuChoiceItem
-            active={false}
-            disabled
-            label='A very long toolbar menu label that should truncate without changing row geometry'
-            onSelect={vi.fn()}
-          />
+          <DropdownMenuRadioGroup>
+            <DropdownMenuRadioItem value='long' disabled>
+              <span className='truncate'>
+                A very long toolbar menu label that should truncate without
+                changing row geometry
+              </span>
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     );
 
     const row = screen
       .getByText(/A very long toolbar menu label/)
-      .closest('[data-menu-row]');
+      .closest('[role=menuitemradio]');
 
     expect(row).toHaveAttribute('data-disabled');
-    expect(row).toHaveClass('system-b-toolbar-menu-item');
+    expect(row).toHaveClass(MENU_ITEM_BASE);
     expect(row?.querySelector('.truncate')).toHaveTextContent(
       /A very long toolbar menu label/
     );

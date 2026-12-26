@@ -1,14 +1,8 @@
 'use client';
 
-import { MENU_ITEM_BASE, PlainButton } from '@jovie/ui';
+import { MENU_CHECK_SLOT, MENU_ITEM_BASE, PlainButton } from '@jovie/ui';
 import { Check } from 'lucide-react';
 import { type ReactNode, useCallback } from 'react';
-import { cn } from '@/lib/utils';
-import {
-  TOOLBAR_MENU_ITEM_CLASS,
-  TOOLBAR_MENU_ROW_SELECTED_CLASS,
-  ToolbarMenuRow,
-} from '../menus/ToolbarMenuPrimitives';
 
 interface FilterCheckboxItemProps {
   readonly role?: 'checkbox' | 'menuitemcheckbox';
@@ -61,18 +55,6 @@ export function FilterCheckboxItem({
     },
     [onCheckedChange, searchInputRef]
   );
-  const trailingVisual =
-    count !== undefined || checked ? (
-      <span className='flex items-center gap-1'>
-        {count === undefined ? null : (
-          <span className='text-3xs tabular-nums text-tertiary-token'>
-            {count}
-          </span>
-        )}
-        {checked ? <Check className='h-4 w-4 text-primary-token' /> : null}
-      </span>
-    ) : null;
-
   return (
     <PlainButton
       type='button'
@@ -87,30 +69,20 @@ export function FilterCheckboxItem({
         onCheckedChange();
       }}
       onKeyDown={handleKeyDown}
-      className={cn(
-        MENU_ITEM_BASE,
-        TOOLBAR_MENU_ITEM_CLASS,
-        'w-full',
-        checked
-          ? TOOLBAR_MENU_ROW_SELECTED_CLASS
-          : 'text-secondary-token hover:text-primary-token'
-      )}
+      className={`${MENU_ITEM_BASE} w-full`}
     >
-      <ToolbarMenuRow
-        leadingVisual={
-          icon ? (
-            <span
-              className={cn(
-                checked ? 'text-primary-token' : 'text-tertiary-token'
-              )}
-            >
-              {icon}
-            </span>
-          ) : null
-        }
-        label={label}
-        trailingVisual={trailingVisual}
-      />
+      {icon}
+      <span className='min-w-0 flex-1 truncate text-left'>{label}</span>{' '}
+      <span data-menu-trailing className='flex items-center gap-2'>
+        {count !== undefined && (
+          <span className='text-3xs tabular-nums text-tertiary-token'>
+            {count}
+          </span>
+        )}
+        <span className={MENU_CHECK_SLOT}>
+          {checked && <Check aria-hidden='true' />}
+        </span>
+      </span>
     </PlainButton>
   );
 }

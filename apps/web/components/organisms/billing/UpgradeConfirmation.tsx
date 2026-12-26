@@ -94,7 +94,7 @@ export function UpgradeConfirmation({
                 data-testid='checkout-check-again'
                 onClick={onCheckAgain}
               >
-                Try Again
+                Check Again
               </Button>
             ) : null}
           </div>
@@ -105,34 +105,22 @@ export function UpgradeConfirmation({
               <PrimaryAction
                 href={openCheckoutUrl}
                 testId='checkout-resume-open-session'
-                label={TRY_AGAIN_LABEL}
+                label='Try Again'
               />
             ) : null}
-            {onCheckAgain && openCheckoutUrl ? (
-              <Button
-                type='button'
-                size='lg'
-                variant='tertiary'
-                onClick={onCheckAgain}
-                data-testid='checkout-check-again'
-              >
-                {CHECK_AGAIN_LABEL}
-              </Button>
-            ) : null}
-            {onCheckAgain && !openCheckoutUrl ? (
+            {!openCheckoutUrl ? (
               <PrimaryAction
-                onClick={onCheckAgain}
+                href={onCheckAgain ? undefined : APP_ROUTES.BILLING}
+                onClick={onCheckAgain ?? undefined}
                 testId='checkout-check-again'
-                label={CHECK_AGAIN_LABEL}
+                label='Check Again'
               />
             ) : null}
-            <Link href={APP_ROUTES.BILLING} className={SECONDARY_LINK_CLASS}>
-              {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}
-              View billing
-            </Link>
-            <Link href={APP_ROUTES.SUPPORT} className={SECONDARY_LINK_CLASS}>
-              {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}
-              Contact support
+            <Link
+              href={secondary?.href ?? APP_ROUTES.SUPPORT}
+              className={SECONDARY_LINK_CLASS}
+            >
+              {secondary?.label ?? 'Contact Support'}
             </Link>
           </div>
         ) : null}
@@ -194,11 +182,6 @@ export function UpgradeConfirmation({
     </UpgradeScreen>
   );
 }
-
-// ui-casing-allow: recovery action sentence case (Tim, 2026-09-28)
-const CHECK_AGAIN_LABEL = 'Check again';
-// ui-casing-allow: recovery action sentence case (Tim, 2026-09-28)
-const TRY_AGAIN_LABEL = 'Try again';
 
 interface PrimaryActionProps {
   readonly label: string;

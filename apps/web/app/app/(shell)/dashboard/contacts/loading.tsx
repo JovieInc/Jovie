@@ -90,7 +90,10 @@ export default function ContactsLoading() {
       <div className='flex-1 min-h-0 overflow-hidden sm:hidden'>
         <div className='divide-y divide-subtle'>
           {CONTACTS_MOBILE_ROW_KEYS.map(key => (
-            <div key={key} className='flex items-center gap-3 px-4 py-3'>
+            <div
+              key={key}
+              className='flex h-(--phone-list-row-height) items-center gap-3 px-4'
+            >
               <LoadingSkeleton
                 announce={false}
                 height='h-10'
@@ -104,12 +107,6 @@ export default function ContactsLoading() {
                   height='h-4'
                   width='w-32'
                   rounded='md'
-                />
-                <LoadingSkeleton
-                  announce={false}
-                  height='h-3'
-                  width='w-24'
-                  rounded='sm'
                 />
                 <LoadingSkeleton
                   announce={false}
@@ -136,7 +133,7 @@ export default function ContactsLoading() {
           columns={CONTACTS_LOADING_COLUMNS}
           skeletonRows={SKELETON_ROW_COUNT.TABLE}
           skeletonColumnConfig={CONTACTS_SKELETON_COLUMN_CONFIG}
-          rowMode='dense'
+          rowMode='compact'
           minWidth='0'
           containerClassName='h-full'
           hideHeader={false}

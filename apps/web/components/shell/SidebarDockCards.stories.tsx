@@ -71,7 +71,9 @@ export const WhatsNew: Story = {
 export const LongContentWhatsNew: Story = {
   render: () => (
     <DockWhatsNewCard
-      title='Release pages now show every streaming service, presave countdowns and per-territory analytics'
+      title='Your plan carries over to signup'
+      deck='December 26, 2026'
+      picture='/images/changelog/pricing-signup-plan.webp'
       onOpen={fn()}
       onDismiss={fn()}
     />

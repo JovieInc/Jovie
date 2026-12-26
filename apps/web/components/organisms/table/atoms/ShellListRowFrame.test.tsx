@@ -24,6 +24,12 @@ describe('ShellListRowFrame', () => {
     expect(className).toContain('cursor-pointer');
   });
 
+  it('keeps two-line mobile rows on the phone list token', () => {
+    const className = getShellListRowFrameClassName({ density: 'spacious' });
+    expect(className).toContain('h-(--phone-list-row-height)');
+    expect(className).not.toContain('h-14');
+  });
+
   it('adds no side border, so a row inset of px-3 puts content on the 12px seam', () => {
     const className = getShellListRowFrameClassName({});
 

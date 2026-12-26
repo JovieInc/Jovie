@@ -98,3 +98,31 @@ export const MockRichTextEditor = React.forwardRef(function MockRichTextEditor(
     </div>
   );
 });
+
+const RadioValue = React.createContext<string | undefined>(undefined);
+export const radioMocks = {
+  DropdownMenuRadioGroup: RadioValue.Provider,
+  DropdownMenuRadioItem: function RadioItem({
+    children,
+    onSelect,
+    disabled,
+    value,
+  }: React.PropsWithChildren<{
+    onSelect: () => void;
+    disabled: boolean;
+    value: string;
+  }>) {
+    const current = React.useContext(RadioValue);
+    return (
+      <button
+        type='button'
+        role='menuitemradio'
+        aria-checked={value === current}
+        disabled={disabled}
+        onClick={onSelect}
+      >
+        {children}
+      </button>
+    );
+  },
+};

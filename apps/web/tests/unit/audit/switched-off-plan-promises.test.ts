@@ -149,3 +149,24 @@ describe('nothing sells a native pre-save', () => {
     expect(row?.jovie).toBe(false);
   });
 });
+
+/**
+ * The same class on the pages where people sign up: they named the moment,
+ * presales and merch while every send was denied in code.
+ */
+describe('sign-up pages promise no message while sends are off', () => {
+  const DELIVERY_PROMISE =
+    /\bthe moment (?:it|they) (?:launch(?:es)?|drops?)\b|\bpresale\b|\bwe'll (?:text|email) you when\b/iu;
+
+  it.each([
+    'app/[username]/[slug]/page.tsx',
+    'app/[username]/alerts/page.tsx',
+    'app/a/[handle]/[slug]/page.tsx',
+    'components/features/alerts/AlertGrowthLanding.tsx',
+    'components/features/alerts/UnpublishedEntityAlerts.tsx',
+  ])('%s', path => {
+    if (isSwitchedOff('canSendNotifications')) {
+      expect(source(path)).not.toMatch(DELIVERY_PROMISE);
+    }
+  });
+});

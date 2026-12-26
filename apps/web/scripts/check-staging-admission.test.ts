@@ -31,6 +31,7 @@ it('seeds 1,000 places only on isolated staging and never refills used places', 
 it('requires instant access on the confirmed handle and reports the hold', async () => {
   let handle = '';
   let kind = 'waitlist';
+  let goldenPathHold: string | undefined = 'hold_auto_accept_disabled';
   const control = {
     fill: async (value: string) => {
       handle = value;
@@ -58,7 +59,7 @@ it('requires instant access on the confirmed handle and reports the hold', async
           output: {
             action: 'propose_next_step',
             claimHandle: handle,
-            decision: { kind, goldenPathHold: 'hold_auto_accept_disabled' },
+            decision: { kind, goldenPathHold, rationale: 'signup_undecided' },
           },
         }),
     }),
@@ -68,9 +69,20 @@ it('requires instant access on the confirmed handle and reports the hold', async
     'hold_auto_accept_disabled'
   );
   expect(probe).toHaveBeenCalledTimes(1);
+  goldenPathHold = undefined;
+  const warning = vi.spyOn(console, 'warn');
+  try {
+    await verifyAdmission(probe);
+    expect(probe).toHaveBeenCalledTimes(3);
+    expect(warning).toHaveBeenCalledWith(
+      expect.stringContaining('::warning::')
+    );
+  } finally {
+    warning.mockRestore();
+  }
   kind = 'unexpected';
   await expect(verifyAdmission(probe)).rejects.toThrow('got unexpected');
-  expect(probe).toHaveBeenCalledTimes(2);
+  expect(probe).toHaveBeenCalledTimes(4);
   kind = 'instant_access';
   await expect(checkAdmission(page)).resolves.toBeUndefined();
 });
