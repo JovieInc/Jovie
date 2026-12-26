@@ -16,6 +16,9 @@ const RETURNABLE_HOLDS: readonly GoldenPathAdmissionReason[] = [
   'hold_learnings_unavailable',
   'hold_capacity_full',
   'hold_outranked',
+  'hold_auto_accept_disabled',
+  'hold_open_learnings',
+  'hold_support_load',
 ];
 
 /**
@@ -50,14 +53,29 @@ export async function readReturnableHold(
 export async function readReturnOptions(
   client: DbOrTransaction,
   entryId: string
-): Promise<{ recheckAdmission: boolean; placesOpenAt: string | null }> {
+): Promise<{
+  hold: GoldenPathAdmissionReason | null;
+  recheckAdmission: boolean;
+  placesOpenAt: string | null;
+}> {
   const hold = await readReturnableHold(client, entryId);
   const placesOpenAt =
     hold === 'hold_capacity_full' ? await readPlacesOpenAt() : null;
   return {
+    hold,
     recheckAdmission: hold !== null && placesOpenAt === null,
     placesOpenAt: placesOpenAt?.toISOString() ?? null,
   };
+}
+
+// The public gate can be off while an account is still on hold.
+export async function readAccountEntryId(appUserId: string) {
+  const [account] = await db
+    .select({ entryId: users.waitlistEntryId })
+    .from(users)
+    .where(eq(users.id, appUserId))
+    .limit(1);
+  return account?.entryId ?? null;
 }
 
 /** Whether this account may be decided again when the person comes back. */
