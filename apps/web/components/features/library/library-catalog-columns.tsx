@@ -322,7 +322,7 @@ export const LIBRARY_CATALOG_TABLE_COLUMNS = [
         title={row.original.title}
         className='system-b-library-release-title system-b-library-fluid-cell block truncate'
       >
-        {row.original.title}
+        <span className='block truncate'>{row.original.title}</span>
         <span className='block truncate text-app leading-4 text-tertiary-token sm:hidden'>
           {row.original.artist}
         </span>
