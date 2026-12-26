@@ -359,12 +359,17 @@ export function ReleaseTaskChecklist({
                     >
                       {variant === 'compact' ? (
                         <ReleaseTaskCompactRow
+                          releaseDate={releaseDate}
                           task={task}
                           onToggle={handleToggle}
                           onNavigate={onNavigateToTask ?? (() => {})}
                         />
                       ) : (
-                        <ReleaseTaskRow task={task} onToggle={handleToggle} />
+                        <ReleaseTaskRow
+                          releaseDate={releaseDate}
+                          task={task}
+                          onToggle={handleToggle}
+                        />
                       )}
                     </motion.div>
                   );

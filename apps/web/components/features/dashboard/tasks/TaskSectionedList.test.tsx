@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -50,6 +50,32 @@ function rowIds() {
 }
 
 describe('TaskSectionedList', () => {
+  it('opens actions for the exact task in the sidebar index', async () => {
+    const getMenuItems = vi.fn((task: TaskView) => [
+      { id: 'select', label: task.title, onClick: vi.fn() },
+    ]);
+    render(
+      <TaskSidebarIndexList
+        query=''
+        sections={buildTaskSections(createDemoBusyTasks(), DEMO_TASKS_NOW)}
+        selectedTaskId={null}
+        onOpenTask={vi.fn()}
+        getMenuItems={getMenuItems}
+        showAllYours
+        onShowAllYours={vi.fn()}
+        openReleaseIds={new Set()}
+        onToggleRelease={vi.fn()}
+        showDone={false}
+        onToggleDone={vi.fn()}
+      />
+    );
+    const row = screen.getAllByTestId(/^task-line-row-/)[0];
+    fireEvent.contextMenu(row);
+    const task = getMenuItems.mock.calls.find(
+      ([item]) => 'task-line-row-' + item.id === row.dataset.testid
+    )?.[0];
+    expect(await screen.findByRole('menuitem')).toHaveTextContent(task!.title);
+  });
   it('reads as Yours, Jovie is doing, folded old releases and a done line', async () => {
     const { container } = render(<Harness tasks={createDemoBusyTasks()} />);
 

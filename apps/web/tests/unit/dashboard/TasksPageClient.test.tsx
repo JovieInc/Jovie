@@ -1971,59 +1971,28 @@ describe('TasksPageClient', () => {
 
     expect(deleteItem).toMatchObject({
       id: 'delete-task',
-      label: 'Delete Task',
+      label: 'Delete…',
       destructive: true,
     });
   });
 
-  it('opens chat with the task named in words when Generate Pitch is chosen', () => {
+  it('uses the row menu for pitch tasks without sending a chat prompt', () => {
     mockTasksData = [mockTask, mockPitchTask];
     renderPage();
-
-    const pitchItem = getRowMenuItems(mockPitchTask).find(
-      item => item.id === 'generate-pitch'
-    );
-    expect(pitchItem).toMatchObject({ label: 'Generate Pitch' });
-
-    act(() => {
-      pitchItem?.onClick?.();
-    });
-
-    expect(mockToastError).not.toHaveBeenCalled();
-    expect(mockOpenChatWithPrompt).toHaveBeenCalledTimes(1);
-    const [prompt] = mockOpenChatWithPrompt.mock.calls[0];
-    expect(prompt).toContain('my task "Pitch to Spotify editorial playlists"');
-    expect(prompt).toContain('@release:release-1[QA Release]');
-  });
-
-  it('tells the artist to link a release instead of opening chat when Generate Pitch has no release', () => {
-    // The menu only offers Generate Pitch while the task has a release, so
-    // the release is unlinked after the menu was built for this task.
-    const pitchTask: { -readonly [K in keyof TaskView]: TaskView[K] } = {
-      ...mockPitchTask,
-    };
-    mockTasksData = [mockTask, pitchTask];
-    const view = renderPage();
-
-    const pitchItem = getRowMenuItems(pitchTask).find(
-      item => item.id === 'generate-pitch'
-    );
-    expect(pitchItem).toBeDefined();
-
-    pitchTask.releaseId = null;
-    pitchTask.releaseTitle = null;
-    act(() => {
-      pitchItem?.onClick?.();
-    });
-
-    expect(mockToastError).toHaveBeenCalledWith(
-      'Link a release to generate its pitch.'
-    );
-    expect(mockOpenChatWithPrompt).not.toHaveBeenCalled();
-    rerenderPage(view);
     expect(
-      getRowMenuItems(pitchTask).some(item => item.id === 'generate-pitch')
-    ).toBe(false);
+      getRowMenuItems(mockPitchTask)
+        .map(item => item.id)
+        .filter(Boolean)
+    ).toEqual([
+      'mark-done',
+      'change-assignee',
+      'due',
+      'change-priority',
+      'change-status',
+      'open-release',
+      'delete-task',
+    ]);
+    expect(mockOpenChatWithPrompt).not.toHaveBeenCalled();
   });
 
   it('opens a confirmation dialog before deleting a task from the context menu', () => {

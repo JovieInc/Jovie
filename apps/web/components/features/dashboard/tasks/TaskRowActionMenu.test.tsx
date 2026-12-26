@@ -5,6 +5,24 @@ import { describe, expect, it, vi } from 'vitest';
 import { TaskRowActionMenu } from './TaskRowActionMenu';
 
 describe('TaskRowActionMenu', () => {
+  it('returns focus to the detail trigger on Escape', async () => {
+    const user = userEvent.setup();
+    render(
+      <TaskRowActionMenu
+        surface='detail'
+        items={[
+          { kind: 'task', id: 'reopen', label: 'Reopen', onClick: vi.fn() },
+        ]}
+      />
+    );
+    const button = screen.getByRole('button');
+    await user.click(button);
+    expect(
+      await screen.findByRole('menuitem', { name: 'Reopen' })
+    ).toBeVisible();
+    await user.keyboard('{Escape}');
+    expect(button).toHaveFocus();
+  });
   it('opens the menu from the shared overflow trigger without bubbling row clicks', async () => {
     const onParentClick = vi.fn();
     const onActionClick = vi.fn();

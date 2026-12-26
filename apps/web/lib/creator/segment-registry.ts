@@ -341,8 +341,17 @@ ${lines}`;
 // Onboarding script lines and empty states are tagged where they are defined
 // (see onboarding-script/script.ts) using the same SegmentScope.
 // ---------------------------------------------------------------------------
+// The task menu only exposes this choice for a linked, dated release.
+export const TASK_RELEASE_DAY = {
+  id: 'task_release_day',
+  kind: 'cta',
+  segments: MUSIC,
+  text: 'Release Day',
+} as const satisfies SegmentedItem;
+
 export const ALL_REGISTRY_ITEMS: readonly SegmentedItem[] = [
   ...FEATURES,
+  TASK_RELEASE_DAY,
   ...INSIGHT_ACTIONS,
   ...NOTIFICATION_TEMPLATES,
   ...AGENT_PLAYBOOKS,

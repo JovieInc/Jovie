@@ -132,6 +132,7 @@ export function ReleaseTaskPage({
               <div className='p-1'>
                 {upNextTasks.map(task => (
                   <ReleaseTaskRow
+                    releaseDate={releaseDate}
                     key={task.id}
                     task={task}
                     onToggle={handleToggle}

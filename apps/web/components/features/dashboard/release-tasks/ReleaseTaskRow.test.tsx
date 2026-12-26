@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -33,7 +34,29 @@ function createTask(overrides: Partial<ReleaseTaskView> = {}): ReleaseTaskView {
   };
 }
 
+const remove = vi.fn();
+vi.mock('@/lib/queries/useReleaseTaskMutations', () => ({
+  useDeleteTaskMutation: () => ({ mutateAsync: remove }),
+  useUpdateTaskMutation: () => ({ mutate: vi.fn() }),
+}));
+
 describe('ReleaseTaskRow', () => {
+  it('waits for confirmation and leaves the task alone on Cancel', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ReleaseTaskRow task={createTask()} onToggle={vi.fn()} />
+      </QueryClientProvider>
+    );
+    const row = container.querySelector<HTMLElement>('[data-shell-list-row]')!;
+    row.focus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete…' }));
+    expect(await screen.findByRole('alertdialog')).toBeVisible();
+    expect(remove).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(remove).not.toHaveBeenCalled();
+  });
   it('marks a todo task complete from its checkbox', async () => {
     const onToggle = vi.fn();
     const user = userEvent.setup();

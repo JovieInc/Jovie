@@ -7,6 +7,18 @@ import type {
   TaskView,
 } from './types';
 
+export function findBoardTask(
+  columns: ReadonlyArray<TaskBoardColumnResult>,
+  taskId: string
+): TaskView | null {
+  for (const column of columns) {
+    const task = column.tasks.find(candidate => candidate.id === taskId);
+    if (task) return task;
+  }
+
+  return null;
+}
+
 export const TASK_BOARD_STATUSES = [
   'backlog',
   'todo',

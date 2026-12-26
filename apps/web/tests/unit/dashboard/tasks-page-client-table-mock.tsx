@@ -9,6 +9,7 @@ export function createTasksTableMock(
   mockUnifiedTable: (props: Record<string, unknown>) => void
 ) {
   return {
+    TableContextMenu: ({ children }: { children: React.ReactNode }) => children,
     PAGE_TOOLBAR_MENU_TRIGGER_CLASS: '',
     PAGE_TOOLBAR_ACTION_BUTTON_CLASS: '',
     PAGE_TOOLBAR_ACTION_ACTIVE_CLASS: '',

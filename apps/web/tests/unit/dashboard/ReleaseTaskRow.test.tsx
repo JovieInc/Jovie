@@ -33,6 +33,10 @@ function createTask(overrides: Partial<ReleaseTaskView> = {}): ReleaseTaskView {
   };
 }
 
+vi.mock('@/lib/queries/useReleaseTaskMutations', () => ({
+  useDeleteTaskMutation: () => ({ mutateAsync: vi.fn() }),
+  useUpdateTaskMutation: () => ({ mutate: vi.fn() }),
+}));
 describe('ReleaseTaskRow', () => {
   it('renders the full row through the shared shell list row frame', () => {
     const { container } = render(

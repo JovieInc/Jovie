@@ -9,6 +9,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import type { ContextMenuItemType } from '@/components/organisms/table';
 import { SidebarContext } from '@/components/shell/SidebarContext';
 import {
   type ShellSidebarOverride,
@@ -120,6 +121,7 @@ export function useRegisterTaskSidebarIndex(
     selectedTaskId,
     isLoading,
     onOpenTask,
+    getMenuItems,
     renderActions,
     onShowAllYours,
     onToggleRelease,
@@ -129,6 +131,7 @@ export function useRegisterTaskSidebarIndex(
     /** While tasks load the index shows no rows and no empty line. */
     readonly isLoading: boolean;
     readonly onOpenTask: (task: TaskView) => void;
+    readonly getMenuItems?: (task: TaskView) => ContextMenuItemType[];
     readonly renderActions?: (task: TaskView) => ReactNode;
     readonly onShowAllYours: () => void;
     readonly onToggleRelease: (releaseId: string) => void;
@@ -194,6 +197,7 @@ export function useRegisterTaskSidebarIndex(
               sections: index.sections,
               selectedTaskId,
               onOpenTask,
+              getMenuItems,
               renderActions,
               showAllYours: index.showAllYours,
               onShowAllYours,
@@ -217,6 +221,7 @@ export function useRegisterTaskSidebarIndex(
       onToggleDone,
       onToggleRelease,
       query,
+      getMenuItems,
       renderActions,
       selectedTaskId,
       setQuery,

@@ -14,17 +14,19 @@ import {
  */
 export function TaskRowActionMenu({
   items,
+  surface = 'overflow',
   selected = false,
   visibility = 'always',
 }: Readonly<{
   items: ContextMenuItemType[];
+  surface?: 'overflow' | 'detail';
   selected?: boolean;
   visibility?: TableRowActionBarVisibility;
 }>) {
   void selected;
   return (
     <TableActionMenu
-      items={convertContextMenuItems(items)}
+      items={convertContextMenuItems(items, surface)}
       trigger='custom'
       align='end'
     >

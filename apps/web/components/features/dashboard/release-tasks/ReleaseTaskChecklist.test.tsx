@@ -24,6 +24,8 @@ vi.mock('@/lib/queries/useReleaseCatalogQuery', () => ({
 }));
 
 vi.mock('@/lib/queries/useReleaseTaskMutations', () => ({
+  useDeleteTaskMutation: () => ({ mutateAsync: vi.fn() }),
+  useUpdateTaskMutation: () => ({ mutate: vi.fn() }),
   useInstantiateTasksMutation: () => ({
     mutate: mocks.instantiate,
     isPending: mocks.instantiatePending.value,

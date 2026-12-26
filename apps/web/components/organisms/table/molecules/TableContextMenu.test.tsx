@@ -2,9 +2,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { track } from '@/lib/analytics';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { type ContextMenuItemType, TableContextMenu } from './TableContextMenu';
+import {
+  type ContextMenuItemType,
+  convertContextMenuItems,
+  convertToCommonDropdownItems,
+  TableContextMenu,
+} from './TableContextMenu';
 
+vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 vi.mock('@/lib/utils/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }));
@@ -20,6 +27,49 @@ function openMenu() {
 }
 
 describe('TableContextMenu (colocated)', () => {
+  it.each(['task', 'show', 'contact', 'profile'] as const)(
+    'keeps %s telemetry independent of record data across surfaces',
+    async kind => {
+      const user = userEvent.setup();
+      const action = vi.fn();
+      const items: ContextMenuItemType[] = [
+        { kind, id: 'edit', label: 'Private example label', onClick: action },
+      ];
+      renderRow(
+        <TableContextMenu items={items}>
+          <button type='button'>Example row</button>
+        </TableContextMenu>
+      );
+      const trigger = screen.getByRole('button');
+      trigger.focus();
+      await user.keyboard('{Shift>}{F10}{/Shift}');
+      await screen.findByRole('menu');
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await user.keyboard('{Shift>}{F10}{/Shift}');
+      await screen.findByRole('menuitem');
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(track).toHaveBeenLastCalledWith('menu_action', {
+        kind,
+        action_id: 'edit',
+        surface: 'context',
+      });
+      convertContextMenuItems(items)[0]?.onClick?.();
+      expect(track).toHaveBeenLastCalledWith('menu_action', {
+        kind,
+        action_id: 'edit',
+        surface: 'overflow',
+      });
+      const detail = convertToCommonDropdownItems(items)[0];
+      if (detail?.type === 'action') detail.onClick?.();
+      expect(track).toHaveBeenLastCalledWith('menu_action', {
+        kind,
+        action_id: 'edit',
+        surface: 'detail',
+      });
+      expect(action).toHaveBeenCalledTimes(3);
+    }
+  );
   it('opens on right-click and runs the chosen action', async () => {
     const user = userEvent.setup();
     const onCopy = vi.fn();

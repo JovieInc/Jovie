@@ -15,14 +15,7 @@ import {
   DropdownMenuTrigger,
   UserAvatar,
 } from '@jovie/ui';
-import {
-  ArrowLeft,
-  ChevronDown,
-  FileText,
-  Layers,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
+import { ArrowLeft, ChevronDown, Layers, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
   type ComponentPropsWithoutRef,
@@ -71,7 +64,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
-import { openChatWithPrompt } from '@/lib/chat/open-chat-with-prompt';
+
 import { useReleaseEntityQuery } from '@/lib/queries/useReleaseEntityQuery';
 import {
   useCreateTaskMutation,
@@ -89,10 +82,6 @@ import {
   emptyRichTextDocument,
   type RichTextDocument,
 } from '@/lib/rich-text/document';
-import {
-  buildTaskPitchChatPrompt,
-  isPitchRelatedText,
-} from '@/lib/services/pitch/targets';
 import {
   compareTasksByBoardOrder,
   getVisibleTaskBoardStatuses,
@@ -122,6 +111,7 @@ import { getAccentCssVars } from '@/lib/ui/accent-palette';
 import { cn } from '@/lib/utils';
 import { TaskActivity } from './TaskActivity';
 import { TaskBoard } from './TaskBoard';
+import { TaskDateDialog } from './TaskDateDialog';
 import { TaskReleasePanel, TaskReleasePanelStatus } from './TaskReleasePanel';
 import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
 import { TaskWorkspaceLoadingRows } from './TaskWorkspaceLoadingRows';
@@ -131,6 +121,7 @@ import {
   TASK_PRIORITY_OPTIONS,
   TASK_STATUS_OPTIONS,
 } from './task-action-registry';
+import { consumeTaskDraft } from './task-draft';
 import { taskSearchFromPills } from './task-header-search';
 import {
   getReleasePanelStatus,
@@ -601,7 +592,7 @@ function TaskDocumentPanel({
               >
                 {primaryAction.label}
               </Button>
-              <TaskRowActionMenu items={actionItems} />
+              <TaskRowActionMenu surface='detail' items={actionItems} />
             </div>
           </div>
 
@@ -933,23 +924,24 @@ function TaskErrorState({
 
 function useTaskActions({
   artistName,
-  onGeneratePitch,
+  onPickDate,
   onRequestDelete,
   openReleaseSidebar,
-  openTaskDocument,
   updateTask,
   getExpectedMutationVersion,
   onMutationAcknowledged,
 }: {
   artistName: string | null | undefined;
-  onGeneratePitch: (task: TaskView) => void;
+  onPickDate: (task: TaskView) => void;
   onRequestDelete: (task: TaskView) => void;
   openReleaseSidebar: (task: TaskView) => void;
-  openTaskDocument: (task: TaskView) => void;
+
   updateTask: (
     params: {
       taskId: string;
-      data: Partial<Pick<TaskView, 'status' | 'priority' | 'assigneeKind'>> & {
+      data: Partial<
+        Pick<TaskView, 'status' | 'priority' | 'assigneeKind' | 'dueAt'>
+      > & {
         readonly expectedMutationVersion?: number;
       };
     },
@@ -961,7 +953,9 @@ function useTaskActions({
   const updateTaskField = useCallback(
     (
       taskId: string,
-      data: Partial<Pick<TaskView, 'status' | 'priority' | 'assigneeKind'>>
+      data: Partial<
+        Pick<TaskView, 'status' | 'priority' | 'assigneeKind' | 'dueAt'>
+      >
     ) => {
       updateTask(
         {
@@ -988,21 +982,15 @@ function useTaskActions({
   );
 
   const getTaskActionMenuItems = useCallback(
-    (task: TaskView, surface: 'context' | 'overflow' | 'detail') => {
+    (task: TaskView) => {
       const StageIcon = getTaskStageVisual(task.status, task.agentStatus).icon;
 
       return buildTaskActionMenuItems({
         task,
-        surface,
-        canGeneratePitch: Boolean(
-          task.releaseId &&
-            task.releaseTitle &&
-            isPitchRelatedText(`${task.title} ${task.category ?? ''}`)
-        ),
         handlers: {
-          onOpenTask: openTaskDocument,
+          onUpdateDue: (taskId, dueAt) => updateTaskField(taskId, { dueAt }),
           onOpenRelease: openReleaseSidebar,
-          onGeneratePitch,
+          onPickDate,
           onRequestDelete: handleDeleteTask,
           onUpdateStatus: (taskId, status) =>
             updateTaskField(taskId, { status }),
@@ -1012,9 +1000,8 @@ function useTaskActions({
             updateTaskField(taskId, { assigneeKind }),
         },
         visuals: {
-          openTask: <FileText className='h-4 w-4' />,
           openRelease: <Layers className='h-4 w-4' />,
-          generatePitch: <Sparkles className='h-4 w-4' />,
+
           deleteTask: <Trash2 className='h-4 w-4' />,
           status: status => {
             const StatusIcon =
@@ -1044,30 +1031,16 @@ function useTaskActions({
     [
       artistName,
       handleDeleteTask,
-      onGeneratePitch,
+      onPickDate,
       openReleaseSidebar,
-      openTaskDocument,
       updateTaskField,
     ]
   );
 
-  const getTaskContextMenuItems = useCallback(
-    (task: TaskView) => getTaskActionMenuItems(task, 'context'),
-    [getTaskActionMenuItems]
-  );
-  const getTaskOverflowMenuItems = useCallback(
-    (task: TaskView) => getTaskActionMenuItems(task, 'overflow'),
-    [getTaskActionMenuItems]
-  );
-  const getTaskDetailMenuItems = useCallback(
-    (task: TaskView) => getTaskActionMenuItems(task, 'detail'),
-    [getTaskActionMenuItems]
-  );
-
   return {
-    getTaskContextMenuItems,
-    getTaskDetailMenuItems,
-    getTaskOverflowMenuItems,
+    getTaskContextMenuItems: getTaskActionMenuItems,
+    getTaskOverflowMenuItems: getTaskActionMenuItems,
+    getTaskDetailMenuItems: getTaskActionMenuItems,
     updateTaskField,
   };
 }
@@ -1093,6 +1066,7 @@ export function TasksPageClient() {
   );
   const [showDone, setShowDone] = useState(false);
   const [showCancelledColumn, setShowCancelledColumn] = useState(false);
+  const [dateTask, setDateTask] = useState<TaskView | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
   const [taskPendingDelete, setTaskPendingDelete] = useState<TaskView | null>(
     null
@@ -1132,6 +1106,14 @@ export function TasksPageClient() {
   });
   const isBoardMode = isDesktopTaskLayout && viewMode === 'board';
   const profileId = selectedProfile?.id;
+  useEffect(() => {
+    if (!profileId) return;
+    const title = consumeTaskDraft(profileId);
+    if (title) {
+      setDraftTitle(title);
+      setHeaderMode('create');
+    }
+  }, [profileId]);
 
   useIsomorphicLayoutEffect(() => {
     setHasResolvedResponsiveLayout(true);
@@ -1573,31 +1555,12 @@ export function TasksPageClient() {
     });
   }, [editorSaveStatus, selectedTaskId]);
 
-  const handleGenerateTaskPitch = useCallback(
-    (task: TaskView) => {
-      if (!task.releaseId || !task.releaseTitle)
-        return void toast.error('Link a release to generate its pitch.');
-
-      openChatWithPrompt(
-        buildTaskPitchChatPrompt({
-          releaseId: task.releaseId,
-          releaseTitle: task.releaseTitle,
-          taskTitle: task.title,
-          taskCategory: task.category,
-        }),
-        router
-      );
-    },
-    [router]
-  );
-
   const { getTaskDetailMenuItems, getTaskOverflowMenuItems, updateTaskField } =
     useTaskActions({
       artistName,
-      onGeneratePitch: handleGenerateTaskPitch,
+      onPickDate: setDateTask,
       onRequestDelete: setTaskPendingDelete,
       openReleaseSidebar,
-      openTaskDocument,
       updateTask,
       getExpectedMutationVersion: useCallback(
         (taskId: string) =>
@@ -1961,6 +1924,7 @@ export function TasksPageClient() {
       sections={taskSections}
       selectedTaskId={effectiveSelectedTaskId}
       onOpenTask={openTaskDocument}
+      getMenuItems={getTaskOverflowMenuItems}
       renderActions={renderTaskRowActions}
       showAllYours={showAllYours}
       onShowAllYours={() => setShowAllYours(true)}
@@ -1974,6 +1938,7 @@ export function TasksPageClient() {
     selectedTaskId: effectiveSelectedTaskId,
     isLoading: isActiveListLoading,
     onOpenTask: openTaskDocument,
+    getMenuItems: getTaskOverflowMenuItems,
     renderActions: renderTaskRowActions,
     onShowAllYours: showAllYoursTasks,
     onToggleRelease: toggleOlderRelease,
@@ -2271,6 +2236,13 @@ export function TasksPageClient() {
         </section>
       </WorkspacePage>
 
+      {dateTask && (
+        <TaskDateDialog
+          dueAt={dateTask.dueAt}
+          onClose={() => setDateTask(null)}
+          onSave={dueAt => updateTaskField(dateTask.id, { dueAt })}
+        />
+      )}
       <ConfirmDialog
         open={taskPendingDelete !== null}
         onOpenChange={open => {

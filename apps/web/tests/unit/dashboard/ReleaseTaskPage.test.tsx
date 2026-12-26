@@ -12,6 +12,8 @@ vi.mock('@/lib/queries/useReleaseTasksQuery', () => ({
 }));
 
 vi.mock('@/lib/queries/useReleaseTaskMutations', () => ({
+  useDeleteTaskMutation: () => ({ mutateAsync: vi.fn() }),
+  useUpdateTaskMutation: () => ({ mutate: vi.fn() }),
   useTaskToggleMutation: vi.fn(() => ({ mutate: mockToggleMutate })),
 }));
 

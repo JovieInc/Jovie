@@ -1,6 +1,10 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContextMenuItemType } from '@/components/organisms/table';
 import type { TaskView } from '@/lib/tasks/types';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { TaskRowActionMenu } from './TaskRowActionMenu';
 import { buildTaskActionMenuItems } from './task-action-registry';
 
 const task = {
@@ -18,62 +22,74 @@ function itemIds(items: readonly ContextMenuItemType[]): string[] {
   return items.flatMap(item => ('id' in item ? [item.id] : []));
 }
 
-function renderActions(surface: 'context' | 'overflow' | 'detail') {
+function renderActions(overrides: Partial<TaskView> = {}) {
   return buildTaskActionMenuItems({
-    task,
-    surface,
-    canGeneratePitch: true,
+    task: { ...task, ...overrides },
     handlers: {
-      onOpenTask: vi.fn(),
       onOpenRelease: vi.fn(),
-      onGeneratePitch: vi.fn(),
       onRequestDelete: vi.fn(),
+      onPickDate: vi.fn(),
+      onUpdateDue: vi.fn(),
+      onUpdateAssignee: vi.fn(),
       onUpdateStatus: vi.fn(),
       onUpdatePriority: vi.fn(),
-      onUpdateAssignee: vi.fn(),
-    },
-    visuals: {
-      openTask: 'open-task',
-      openRelease: 'open-release',
-      generatePitch: 'generate-pitch',
-      deleteTask: 'delete-task',
-      status: status => status,
-      priority: priority => priority,
-      assignee: assignee => assignee,
     },
   });
 }
-
-describe('buildTaskActionMenuItems', () => {
-  it('keeps Open Task exclusive to the context menu while preserving core mutations in overflow', () => {
-    expect(itemIds(renderActions('context'))).toEqual(
-      expect.arrayContaining([
-        'open-task',
-        'change-status',
-        'change-priority',
-        'change-assignee',
-        'open-release',
-        'generate-pitch',
-        'delete-task',
-      ])
-    );
-    expect(itemIds(renderActions('overflow'))).not.toContain('open-task');
-    expect(itemIds(renderActions('overflow'))).toEqual(
-      expect.arrayContaining([
-        'change-status',
-        'change-priority',
-        'change-assignee',
-        'open-release',
-        'generate-pitch',
-        'delete-task',
-      ])
-    );
-  });
-
-  it('removes redundant property and release actions from task detail while retaining eligible generation and delete', () => {
-    expect(itemIds(renderActions('detail'))).toEqual([
-      'generate-pitch',
+describe('task menus', () => {
+  it('uses the same actions for the list, board and panel', () => {
+    expect(itemIds(renderActions())).toEqual([
+      'mark-done',
+      'change-assignee',
+      'due',
+      'change-priority',
+      'change-status',
+      'open-release',
       'delete-task',
     ]);
+    expect(itemIds(renderActions({ status: 'done', releaseId: null }))).toEqual(
+      [
+        'reopen',
+        'change-assignee',
+        'due',
+        'change-priority',
+        'change-status',
+        'delete-task',
+      ]
+    );
   });
+  it.each([
+    [null, null, false, false],
+    [new Date(0), new Date(), false, true],
+    [new Date(2100, 0, 1), null, true, false],
+  ] as const)(
+    'only offers applicable dates %s %s',
+    (releaseDate, dueAt, release, clear) => {
+      const menu = renderActions({ releaseDate, dueAt });
+      const due = menu[2];
+      expect(due && 'items' in due && itemIds(due.items)).toEqual([
+        'tomorrow',
+        'next-week',
+        ...(release ? ['release-day'] : []),
+        'pick-date',
+        ...(clear ? ['no-date'] : []),
+      ]);
+    }
+  );
+});
+
+it('opens the task actions with the keyboard and runs the focused item', async () => {
+  const user = userEvent.setup();
+  const items = renderActions();
+  const done = items[0];
+  if (!done || !('onClick' in done))
+    throw new Error('Expected completion action');
+  const action = vi.spyOn(done, 'onClick');
+  render(<TaskRowActionMenu items={items} />);
+  await user.tab();
+  await user.keyboard('{Enter}');
+  const menu = await screen.findByRole('menu');
+  await expectNoA11yViolations(menu);
+  await user.keyboard('{Home}{Enter}');
+  expect(action).toHaveBeenCalledOnce();
 });

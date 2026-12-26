@@ -23,8 +23,12 @@ import { PlainButton, UserAvatar } from '@jovie/ui';
 import { Layers, Plus } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
 import { ReleaseDueBadge } from '@/components/molecules/ReleaseDueBadge';
-import { type ContextMenuItemType } from '@/components/organisms/table';
 import {
+  type ContextMenuItemType,
+  TableContextMenu,
+} from '@/components/organisms/table';
+import {
+  findBoardTask,
   getTaskBoardColumnDroppableId,
   resolveTaskBoardMoveInput,
 } from '@/lib/tasks/task-board';
@@ -70,18 +74,6 @@ const TASK_AGENT_STATUS_LABELS: Partial<
   approved: 'Approved',
   failed: 'Failed',
 };
-
-function findBoardTask(
-  columns: ReadonlyArray<TaskBoardColumnResult>,
-  taskId: string
-): TaskView | null {
-  for (const column of columns) {
-    const task = column.tasks.find(candidate => candidate.id === taskId);
-    if (task) return task;
-  }
-
-  return null;
-}
 
 function useVisibleTaskBoardColumns({
   board,
@@ -340,41 +332,45 @@ function SortableTaskBoardCard({
     data: { type: 'task', task },
   });
 
+  const items = getTaskContextMenuItems(task);
   return (
-    <div
-      ref={setNodeRef}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-      }}
-      className={cn(
-        'group/task-board-card-shell relative',
-        isDragging && 'opacity-45'
-      )}
-    >
-      <PlainButton
-        type='button'
-        {...attributes}
-        {...listeners}
-        data-testid={`task-board-card-${task.id}`}
-        onClick={() => onOpenTask(task)}
-        className='block w-full cursor-grab text-left active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-base'
+    <TableContextMenu items={items}>
+      <div
+        tabIndex={-1}
+        ref={setNodeRef}
+        style={{
+          transform: CSS.Transform.toString(transform),
+          transition,
+        }}
+        className={cn(
+          'group/task-board-card-shell relative',
+          isDragging && 'opacity-45'
+        )}
       >
-        <TaskBoardCard
-          task={task}
-          artistName={artistName}
-          selected={selected}
-          showAssigneeChip={showAssigneeChip}
-        />
-      </PlainButton>
-      <div className='absolute right-2 top-2'>
-        <TaskRowActionMenu
-          items={getTaskContextMenuItems(task)}
-          selected={selected}
-          visibility='hover'
-        />
+        <PlainButton
+          type='button'
+          {...attributes}
+          {...listeners}
+          data-testid={`task-board-card-${task.id}`}
+          onClick={() => onOpenTask(task)}
+          className='block w-full cursor-grab text-left active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-base'
+        >
+          <TaskBoardCard
+            task={task}
+            artistName={artistName}
+            selected={selected}
+            showAssigneeChip={showAssigneeChip}
+          />
+        </PlainButton>
+        <div className='absolute right-2 top-2'>
+          <TaskRowActionMenu
+            items={items}
+            selected={selected}
+            visibility='hover'
+          />
+        </div>
       </div>
-    </div>
+    </TableContextMenu>
   );
 }
 

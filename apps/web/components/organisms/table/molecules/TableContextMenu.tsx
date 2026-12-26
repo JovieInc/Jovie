@@ -7,7 +7,6 @@ import type React from 'react';
 import {
   cloneElement,
   isValidElement,
-  type MouseEventHandler,
   type ReactElement,
   type ReactNode,
   useCallback,
@@ -17,12 +16,14 @@ import {
 } from 'react';
 import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
 import type { TableActionMenuItem } from '@/components/atoms/table-action-menu/types';
+import { track } from '@/lib/analytics';
 import { logger } from '@/lib/utils/logger';
 
 /**
  * A single action item in the context menu
  */
 export interface ContextMenuAction {
+  readonly kind?: 'task' | 'show' | 'contact' | 'profile';
   /** Unique identifier for the action */
   readonly id: string;
   /** Display label for the action */
@@ -164,9 +165,18 @@ function normalizeContextMenuItems(
   return normalized;
 }
 
+function actionHandler(item: ContextMenuAction, surface: string) {
+  if (!item.kind) return item.onClick;
+  return () => {
+    track('menu_action', { kind: item.kind, action_id: item.id, surface });
+    item.onClick();
+  };
+}
+
 function toTableActionMenuItems(
   items: readonly ContextMenuItemType[],
-  path = 'context'
+  path = 'context',
+  surface = 'overflow'
 ): TableActionMenuItem[] {
   return normalizeContextMenuItems(items).map((item, index) => {
     if (isSeparator(item)) {
@@ -183,7 +193,11 @@ function toTableActionMenuItems(
         label: item.label,
         icon: item.icon,
         disabled: item.disabled,
-        children: toTableActionMenuItems(item.items, `${path}-${item.id}`),
+        children: toTableActionMenuItems(
+          item.items,
+          `${path}-${item.id}`,
+          surface
+        ),
       };
     }
 
@@ -191,7 +205,7 @@ function toTableActionMenuItems(
       id: item.id,
       label: item.label,
       icon: item.icon,
-      onClick: item.onClick,
+      onClick: actionHandler(item, surface),
       disabled: item.disabled,
       variant: item.destructive ? ('destructive' as const) : undefined,
       subText: item.subText,
@@ -227,7 +241,7 @@ function toCommonDropdownItems(
       id: item.id,
       label: item.label,
       icon: item.icon,
-      onClick: item.onClick,
+      onClick: actionHandler(item, 'detail'),
       disabled: item.disabled,
       variant: item.destructive ? ('destructive' as const) : undefined,
       subText: item.subText,
@@ -268,9 +282,10 @@ function toCommonDropdownItems(
  * Exported so tables can use the same items for both ellipsis button and right-click menu
  */
 export function convertContextMenuItems(
-  items: ContextMenuItemType[]
+  items: ContextMenuItemType[],
+  surface: 'overflow' | 'detail' = 'overflow'
 ): TableActionMenuItem[] {
-  return toTableActionMenuItems(items);
+  return toTableActionMenuItems(items, 'context', surface);
 }
 
 export function TableContextMenu({
@@ -332,7 +347,7 @@ export function TableContextMenu({
 
   // Memoize conversion to prevent recalculation on every render
   const convertedItems = useMemo(
-    () => convertContextMenuItems(resolvedItems),
+    () => toTableActionMenuItems(resolvedItems, 'context', 'context'),
     [resolvedItems]
   );
 
@@ -342,17 +357,40 @@ export function TableContextMenu({
 
   let triggerChild = children;
 
-  if (getItems && isValidElement(children)) {
-    const contextMenuChild = children as ReactElement<{
-      onContextMenuCapture?: MouseEventHandler<Element>;
-    }>;
-    const originalOnContextMenuCapture =
-      contextMenuChild.props.onContextMenuCapture;
-
-    triggerChild = cloneElement(contextMenuChild, {
+  if (isValidElement(children)) {
+    const child = children as ReactElement<React.HTMLAttributes<HTMLElement>>;
+    triggerChild = cloneElement(child, {
       onContextMenuCapture: event => {
-        originalOnContextMenuCapture?.(event);
-        resolveItems();
+        child.props.onContextMenuCapture?.(event);
+        event.currentTarget.focus({ preventScroll: true });
+        if (getItems) resolveItems();
+      },
+      onPointerDownCapture: event => {
+        child.props.onPointerDownCapture?.(event);
+        // Radix opens touch menus directly, without a native contextmenu event.
+        if (getItems && event.pointerType === 'touch') resolveItems();
+      },
+      onKeyDownCapture: event => {
+        child.props.onKeyDownCapture?.(event);
+        if (
+          event.defaultPrevented ||
+          !(
+            event.key === 'ContextMenu' ||
+            (event.shiftKey && event.key === 'F10')
+          )
+        )
+          return;
+        event.preventDefault();
+        const row = event.currentTarget;
+        const bounds = row.getBoundingClientRect();
+        row.dispatchEvent(
+          new MouseEvent('contextmenu', {
+            bubbles: true,
+            cancelable: true,
+            clientX: bounds.left + 12,
+            clientY: bounds.bottom,
+          })
+        );
       },
     });
   }

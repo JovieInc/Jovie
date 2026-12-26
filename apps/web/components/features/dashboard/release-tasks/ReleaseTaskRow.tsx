@@ -10,6 +10,7 @@ import {
 import { ReleaseTaskAssigneeBadge } from './ReleaseTaskAssigneeBadge';
 import { ReleaseTaskDueBadge } from './ReleaseTaskDueBadge';
 import { ReleaseTaskExplainerPopover } from './ReleaseTaskExplainerPopover';
+import { ReleaseTaskMenu } from './ReleaseTaskMenu';
 import {
   isReleaseTaskAutomated,
   isReleaseTaskDone,
@@ -19,6 +20,7 @@ import {
 } from './ReleaseTaskRowPrimitives';
 
 interface ReleaseTaskRowProps {
+  readonly releaseDate?: Date | string | null;
   readonly task: ReleaseTaskView;
   readonly onToggle: (taskId: string, done: boolean) => void;
 }
@@ -40,6 +42,7 @@ const PRIORITY_DISPLAY: Record<string, { dots: string }> = {
  */
 export const ReleaseTaskRow = React.memo(function ReleaseTaskRow({
   task,
+  releaseDate,
   onToggle,
 }: ReleaseTaskRowProps) {
   const isDone = isReleaseTaskDone(task);
@@ -52,58 +55,59 @@ export const ReleaseTaskRow = React.memo(function ReleaseTaskRow({
   const aiAccent = getAccentCssVars('purple');
 
   return (
-    <ShellListRowFrame density='dense' className='flex items-center gap-2 px-4'>
-      <ReleaseTaskCheckbox
-        task={task}
-        isDone={isDone}
-        onToggle={onToggle}
-        className='h-3.5 w-3.5'
-      />
+    <ReleaseTaskMenu task={task} releaseDate={releaseDate}>
+      <ShellListRowFrame
+        tabIndex={-1}
+        density='dense'
+        className='flex items-center gap-2 px-4'
+      >
+        <ReleaseTaskCheckbox task={task} isDone={isDone} onToggle={onToggle} />
 
-      <ReleaseTaskTitleText className='flex-1 text-2xs' isDone={isDone}>
-        {task.title}
-        {isAi && (
-          <ReleaseTaskAutoBadge
-            className='ml-1.5 text-3xs font-medium'
-            style={{ color: aiAccent.solid }}
+        <ReleaseTaskTitleText className='flex-1 text-2xs' isDone={isDone}>
+          {task.title}
+          {isAi && (
+            <ReleaseTaskAutoBadge
+              className='ml-1.5 text-3xs font-medium'
+              style={{ color: aiAccent.solid }}
+            >
+              Auto
+            </ReleaseTaskAutoBadge>
+          )}
+        </ReleaseTaskTitleText>
+
+        {/* Assignee badge */}
+        <div className='flex-shrink-0 max-md:hidden'>
+          <ReleaseTaskAssigneeBadge assigneeType={task.assigneeType} />
+        </div>
+
+        {/* Due date */}
+        <div className='flex-shrink-0'>
+          <ReleaseTaskDueBadge
+            dueDate={task.dueDate}
+            dueDaysOffset={task.dueDaysOffset}
+            isCompleted={isDone}
+          />
+        </div>
+
+        {/* Priority */}
+        {priority.dots && (
+          <span
+            className='flex-shrink-0 w-6 text-right text-3xs'
+            style={priorityAccent ? { color: priorityAccent.solid } : undefined}
+            title={task.priority}
           >
-            Auto
-          </ReleaseTaskAutoBadge>
+            {priority.dots}
+          </span>
         )}
-      </ReleaseTaskTitleText>
 
-      {/* Assignee badge */}
-      <div className='flex-shrink-0 max-md:hidden'>
-        <ReleaseTaskAssigneeBadge assigneeType={task.assigneeType} />
-      </div>
-
-      {/* Due date */}
-      <div className='flex-shrink-0'>
-        <ReleaseTaskDueBadge
-          dueDate={task.dueDate}
-          dueDaysOffset={task.dueDaysOffset}
-          isCompleted={isDone}
-        />
-      </div>
-
-      {/* Priority */}
-      {priority.dots && (
-        <span
-          className='flex-shrink-0 w-6 text-right text-3xs'
-          style={priorityAccent ? { color: priorityAccent.solid } : undefined}
-          title={task.priority}
-        >
-          {priority.dots}
-        </span>
-      )}
-
-      {/* Explainer popover */}
-      {task.explainerText && (
-        <ReleaseTaskExplainerPopover
-          explainerText={task.explainerText}
-          learnMoreUrl={task.learnMoreUrl}
-        />
-      )}
-    </ShellListRowFrame>
+        {/* Explainer popover */}
+        {task.explainerText && (
+          <ReleaseTaskExplainerPopover
+            explainerText={task.explainerText}
+            learnMoreUrl={task.learnMoreUrl}
+          />
+        )}
+      </ShellListRowFrame>
+    </ReleaseTaskMenu>
   );
 });

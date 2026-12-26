@@ -3,7 +3,11 @@
 import { Button } from '@jovie/ui';
 import { type ReactNode, useContext, useId } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
-import { ShellListRowButton } from '@/components/organisms/table';
+import {
+  type ContextMenuItemType,
+  ShellListRowButton,
+  TableContextMenu,
+} from '@/components/organisms/table';
 import {
   formatReleaseDay,
   type OlderReleaseTaskGroup,
@@ -23,6 +27,7 @@ export interface TaskSectionedListProps {
   readonly sections: TaskSections;
   readonly selectedTaskId: string | null;
   readonly onOpenTask: (task: TaskView) => void;
+  readonly getMenuItems?: (task: TaskView) => ContextMenuItemType[];
   readonly renderActions?: (task: TaskView) => ReactNode;
   readonly showAllYours: boolean;
   readonly onShowAllYours: () => void;
@@ -48,6 +53,7 @@ function TaskRows({
   variant,
   selectedTaskId,
   onOpenTask,
+  getMenuItems,
   renderActions,
   now,
 }: Readonly<{
@@ -55,22 +61,25 @@ function TaskRows({
   variant?: TaskLineRowVariant;
   selectedTaskId: string | null;
   onOpenTask: (task: TaskView) => void;
+  getMenuItems?: (task: TaskView) => ContextMenuItemType[];
   renderActions?: (task: TaskView) => ReactNode;
   now?: Date;
 }>) {
   return (
     <ul className='flex flex-col'>
       {tasks.map(task => (
-        <li key={task.id}>
-          <TaskLineRow
-            task={task}
-            variant={variant ?? variantForTask(task)}
-            onOpen={onOpenTask}
-            isSelected={task.id === selectedTaskId}
-            actionSlot={renderActions?.(task)}
-            now={now}
-          />
-        </li>
+        <TableContextMenu key={task.id} items={getMenuItems?.(task)}>
+          <li tabIndex={-1}>
+            <TaskLineRow
+              task={task}
+              variant={variant ?? variantForTask(task)}
+              onOpen={onOpenTask}
+              isSelected={task.id === selectedTaskId}
+              actionSlot={renderActions?.(task)}
+              now={now}
+            />
+          </li>
+        </TableContextMenu>
       ))}
     </ul>
   );
@@ -105,6 +114,7 @@ function OlderReleaseLine({
   onToggle,
   selectedTaskId,
   onOpenTask,
+  getMenuItems,
   renderActions,
   now,
 }: Readonly<{
@@ -113,6 +123,7 @@ function OlderReleaseLine({
   onToggle: (releaseId: string) => void;
   selectedTaskId: string | null;
   onOpenTask: (task: TaskView) => void;
+  getMenuItems?: (task: TaskView) => ContextMenuItemType[];
   renderActions?: (task: TaskView) => ReactNode;
   now?: Date;
 }>) {
@@ -160,6 +171,7 @@ function OlderReleaseLine({
             tasks={group.tasks}
             selectedTaskId={selectedTaskId}
             onOpenTask={onOpenTask}
+            getMenuItems={getMenuItems}
             renderActions={renderActions}
             now={now}
           />
@@ -177,6 +189,7 @@ export function TaskSectionedList({
   sections,
   selectedTaskId,
   onOpenTask,
+  getMenuItems,
   renderActions,
   showAllYours,
   onShowAllYours,
@@ -192,7 +205,13 @@ export function TaskSectionedList({
     ? sections.yours
     : sections.yours.slice(0, YOURS_VISIBLE_LIMIT);
   const hiddenYoursCount = sections.yours.length - visibleYours.length;
-  const rowProps = { selectedTaskId, onOpenTask, renderActions, now };
+  const rowProps = {
+    selectedTaskId,
+    onOpenTask,
+    getMenuItems,
+    renderActions,
+    now,
+  };
   const density = useContext(TaskLineDensityContext);
 
   return (

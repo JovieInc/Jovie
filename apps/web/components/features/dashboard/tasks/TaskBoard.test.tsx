@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
@@ -110,6 +110,34 @@ const task: TaskView = {
 };
 
 describe('TaskBoard interactions', () => {
+  it('offers the same action on a card and its overflow', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <TaskBoard
+        {...boardProps}
+        board={{
+          totalCount: 1,
+          columns: [
+            { status: 'todo', tasks: [task], totalCount: 1, nextCursor: null },
+          ],
+        }}
+        isLoading={false}
+        getTaskContextMenuItems={() => [
+          { id: 'mark-done', label: 'Mark Done', onClick },
+        ]}
+      />
+    );
+    fireEvent.contextMenu(screen.getByTestId('task-board-card-task-1'));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Mark Done' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Open Task Actions' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Mark Done' })
+    );
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
   it('opens a task card and creates a task from a column', async () => {
     const user = userEvent.setup();
     const onOpenTask = vi.fn();

@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { ReleaseTaskView } from '@/lib/release-tasks/types';
@@ -30,7 +31,28 @@ const task: ReleaseTaskView = {
   updatedAt: new Date('2026-09-01T00:00:00.000Z'),
 };
 
+vi.mock('@/lib/queries/useReleaseTaskMutations', () => ({
+  useUpdateTaskMutation: () => ({ mutate: vi.fn() }),
+  useDeleteTaskMutation: () => ({ mutateAsync: vi.fn() }),
+}));
 describe('ReleaseTaskCompactRow', () => {
+  it('offers completion without navigating', async () => {
+    const onNavigate = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ReleaseTaskCompactRow
+          task={task}
+          onToggle={vi.fn()}
+          onNavigate={onNavigate}
+        />
+      </QueryClientProvider>
+    );
+    fireEvent.contextMenu(screen.getByText(task.title));
+    expect(
+      await screen.findByRole('menuitem', { name: 'Mark Done' })
+    ).toBeVisible();
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
   it('navigates from the title and toggles from the checkbox', async () => {
     const user = userEvent.setup();
     const onNavigate = vi.fn();
