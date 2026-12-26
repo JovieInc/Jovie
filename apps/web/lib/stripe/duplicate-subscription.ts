@@ -22,6 +22,7 @@ import type Stripe from 'stripe';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { stripe as defaultStripe } from './client';
 import { reviewPayment } from './duplicate-payment';
+import { refundDuplicatePayment } from './duplicate-payment-refund';
 import { queueReview } from './duplicate-payment-store';
 import {
   cancelSubscriptionNow,
@@ -75,7 +76,8 @@ export interface DuplicateSubscriptionResult {
 export async function cancelIfDuplicateSubscription(
   subscription: Stripe.Subscription,
   customerId: string | null,
-  client: Pick<Stripe, 'subscriptions'> = defaultStripe
+  client: Stripe = defaultStripe,
+  testRun = false
 ): Promise<DuplicateSubscriptionResult | null> {
   if (!customerId || !grantsPlan(subscription)) return null;
 
@@ -98,6 +100,7 @@ export async function cancelIfDuplicateSubscription(
   );
 
   await flagForRefund(result);
+  await refundDuplicatePayment(client, result, testRun);
   return result;
 }
 

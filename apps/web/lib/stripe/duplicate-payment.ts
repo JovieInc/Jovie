@@ -80,7 +80,7 @@ export async function reviewPayment(review: DuplicateSubscriptionResult) {
           '. Kept ' +
           first +
           '.',
-        'Check both payments and any refunds in Stripe before returning the outstanding amount.',
+        'Check both charges in Stripe. Send back only what’s still owed on the second charge.',
       ].join('\n'),
     });
     if (result.status !== 'sent')

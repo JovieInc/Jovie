@@ -1,6 +1,6 @@
 import type Stripe from 'stripe';
 import { expect, it, vi } from 'vitest';
-import { refundDuplicateInTestMode } from '@/lib/stripe/duplicate-payment-refund';
+import { refundDuplicatePayment } from '@/lib/stripe/duplicate-payment-refund';
 
 vi.mock('@/lib/stripe/client', () => ({ stripe: {} }));
 vi.mock('@/lib/stripe/duplicate-payment-store', () => ({}));
@@ -16,6 +16,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
         id,
         livemode: false,
         customer: 'cus_test',
+        items: { data: [{ price: { id: 'price_test' } }] },
         created: id === 'sub_a' ? 1 : 2,
         status: id === 'sub_a' ? 'active' : 'canceled',
       }),
@@ -62,7 +63,8 @@ function fixture(overrides: Record<string, unknown> = {}) {
   return {
     create,
     client,
-    run: () => refundDuplicateInTestMode(client as unknown as Stripe, review),
+    run: () =>
+      refundDuplicatePayment(client as unknown as Stripe, review, true),
   };
 }
 
@@ -99,4 +101,16 @@ it('does not repeat a settled or in-flight refund', async () => {
   });
   await expect(pending.run()).rejects.toThrow();
   expect(pending.create).not.toHaveBeenCalled();
+});
+it('defaults to no automatic refund and refuses a live subscription in a test run', async () => {
+  const { client, create, run } = fixture();
+  await refundDuplicatePayment(client as unknown as Stripe, review);
+  expect(create).not.toHaveBeenCalled();
+  const retrieve = client.subscriptions.retrieve;
+  client.subscriptions.retrieve = async (id: string) => ({
+    ...(await retrieve(id)),
+    livemode: true,
+  });
+  await expect(run()).rejects.toThrow();
+  expect(create).not.toHaveBeenCalled();
 });
