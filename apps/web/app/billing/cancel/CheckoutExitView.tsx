@@ -3,7 +3,6 @@ import { CircleCheck, Clock, XCircle } from 'lucide-react';
 import Link from 'next/link';
 
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { StandaloneProductPage } from '@/components/organisms/StandaloneProductPage';
 import { APP_ROUTES } from '@/constants/routes';
@@ -35,7 +34,7 @@ export function CheckoutExitView({
   const { title, subtitle, Icon } = messages[status];
   return (
     <StandaloneProductPage width='sm' centered>
-      <ContentSurfaceCard className='overflow-hidden'>
+      <div className='overflow-hidden'>
         <ContentSectionHeader
           density='compact'
           title={title}
@@ -63,7 +62,7 @@ export function CheckoutExitView({
             </Button>
           </div>
         </div>
-      </ContentSurfaceCard>
+      </div>
     </StandaloneProductPage>
   );
 }
