@@ -5,11 +5,9 @@ import { columnPrioritySpecsFromDefs } from '@/components/organisms/table/column
 import { useColumnPriorityLayout } from '@/components/organisms/table/hooks/useColumnPriorityLayout';
 import { PageToolbar } from '@/components/organisms/table/molecules/PageToolbar';
 import { UnifiedTableSkeleton } from '@/components/organisms/table/organisms/UnifiedTableSkeleton';
-import {
-  alignment,
-  type TableRowMode,
-} from '@/components/organisms/table/table.styles';
+import { alignment } from '@/components/organisms/table/table.styles';
 import { WorkspacePage } from '@/components/organisms/WorkspacePage';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { SKELETON_ROW_COUNT } from '@/lib/constants/layout';
 import { LIBRARY_LIFECYCLE_STAGES } from '@/lib/library/lifecycle-stage';
 import type { ColumnDef } from '@/lib/tanstack-table';
@@ -27,11 +25,8 @@ import type { LibraryReleaseAsset } from './library-data';
  */
 
 /**
- * Library list + catalog share dense 32px rows (DRI-21). Truncate secondary
- * lines in cells; do not fork row height for two-line content.
+ * The catalog and list inherit shared row geometry and fit the workspace.
  */
-export const LIBRARY_LIST_ROW_MODE = 'dense' satisfies TableRowMode;
-export const LIBRARY_CATALOG_ROW_MODE = 'dense' satisfies TableRowMode;
 export const LIBRARY_TABLE_MIN_WIDTH = '0';
 
 export const LIBRARY_STAGE_CHIP_KEYS = [
@@ -201,6 +196,7 @@ const CATALOG_PRIORITY_SPECS = columnPrioritySpecsFromDefs(
 );
 
 export function LibraryLoadingState() {
+  const phone = useBreakpointDown('sm');
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const { hiddenIds } = useColumnPriorityLayout(
     CATALOG_PRIORITY_SPECS,
@@ -210,7 +206,10 @@ export function LibraryLoadingState() {
   // fit policy to columns and placeholders so hidden headers have no body cell.
   const { columns, config } = useMemo(() => {
     const visibleIndexes = LIBRARY_CATALOG_SKELETON_COLUMNS.flatMap(
-      (column, index) => (hiddenIds.includes(column.id ?? '') ? [] : [index])
+      (column, index) =>
+        hiddenIds.includes(column.id ?? '') || (phone && column.id === 'artist')
+          ? []
+          : [index]
     );
     return {
       columns: visibleIndexes.map(
@@ -220,7 +219,7 @@ export function LibraryLoadingState() {
         index => LIBRARY_CATALOG_SKELETON_CONFIG[index]
       ),
     };
-  }, [hiddenIds]);
+  }, [hiddenIds, phone]);
   return (
     <WorkspacePage
       aria-busy='true'
@@ -251,7 +250,7 @@ export function LibraryLoadingState() {
       <div ref={setContainer} className='h-full min-w-0'>
         <UnifiedTableSkeleton<LibraryReleaseAsset>
           columns={columns}
-          rowMode={LIBRARY_CATALOG_ROW_MODE}
+          phoneList={phone}
           minWidth={LIBRARY_TABLE_MIN_WIDTH}
           skeletonRows={SKELETON_ROW_COUNT.TABLE}
           skeletonColumnConfig={config}

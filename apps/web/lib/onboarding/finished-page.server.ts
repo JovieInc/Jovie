@@ -2,8 +2,8 @@ import 'server-only';
 
 import { getDashboardDataFresh } from '@/app/app/(shell)/dashboard/actions';
 import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
-import { loadUpgradePreview } from '@/lib/billing/upgrade-preview.server';
 import { readCheckoutClaimState } from '@/lib/claim/checkout-claim-state.server';
+import { loadOnboardingPreview } from './load-onboarding-preview.server';
 
 export interface FinishedPage {
   readonly preview: UpgradePreview;
@@ -28,6 +28,6 @@ export async function loadFinishedPage(
     profile?.isPublic && profile.isClaimed && profile.onboardingCompletedAt
   );
   if (!live && claimState !== 'proof_pending') return null;
-  const preview = await loadUpgradePreview(profile);
+  const preview = await loadOnboardingPreview(profile);
   return preview ? { preview, live } : null;
 }

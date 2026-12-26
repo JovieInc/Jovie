@@ -5,13 +5,15 @@ import { Ellipsis, Share } from 'lucide-react';
 import Image from 'next/image';
 import './OnboardingSaveStep.css';
 import NextLink from 'next/link';
-import { useId } from 'react';
+import { lazy, Suspense, useId } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
 import { getProfileUrl } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { useShareLink } from '@/hooks/useShareLink';
 import { track } from '@/lib/analytics';
 import {
   previewArtistName,
+  toPreviewArtistRecord,
   type UpgradePreview,
 } from '@/lib/billing/upgrade-preview';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
@@ -111,17 +113,51 @@ export function OnboardingLiveStep({
             {copied ? 'Link copied' : ''}
           </span>
         </div>
-        <OnboardingPagePreview preview={preview} />
+        <OnboardingPagePreview preview={preview} showReleases />
       </section>
     </OnboardingStepFrame>
   );
 }
 
+const ProfileSurfacePreview = lazy(async () => ({
+  default: (await import('@/features/profile/ProfileSurfacePreview'))
+    .ProfileSurfacePreview,
+}));
+
 export function OnboardingPagePreview({
   preview,
-}: Readonly<{ preview: UpgradePreview }>) {
+  showReleases = false,
+}: Readonly<{ preview: UpgradePreview; showReleases?: boolean }>) {
   const { username } = preview.artist;
   const name = previewArtistName(preview.artist);
+  if (showReleases && preview.releases.length) {
+    return (
+      <ErrorBoundary fallback={null}>
+        <Suspense fallback={null}>
+          <figure className='system-b-onboarding-live-phone' data-catalog>
+            <figcaption className='sr-only'>
+              {`${name}’s page at jov.ie/${username}`}
+            </figcaption>
+            <div
+              inert
+              aria-hidden
+              data-no-photo={!preview.artist.avatarUrl || undefined}
+            >
+              <ProfileSurfacePreview
+                artist={toPreviewArtistRecord(preview.artist)}
+                socialLinks={[]}
+                latestRelease={preview.releases[0]}
+                releases={preview.releases}
+                profileHref={`/${username}`}
+                hideHeaderSocialLinks
+                dataTestId='onboarding-live-page'
+              />
+            </div>
+          </figure>
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
   return (
     <figure className='system-b-onboarding-live-phone'>
       <figcaption className='sr-only'>

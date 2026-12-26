@@ -70,7 +70,7 @@ const shellListRowDensityClassName = {
   compact: 'min-h-7 py-0.5',
   dense: 'min-h-8 py-1',
   standard: 'min-h-11 py-1.5',
-  spacious: 'h-14',
+  spacious: 'h-(--phone-list-row-height)',
 } as const satisfies Record<ShellListRowDensity, string>;
 
 function getTaskRowGroupState(isSelected: boolean): string {

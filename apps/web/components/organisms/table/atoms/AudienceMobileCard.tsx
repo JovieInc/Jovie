@@ -30,7 +30,7 @@ export interface AudienceMobileCardProps {
 /**
  * Compact mobile card matching the redesigned audience row.
  * Top row: monogram, name and last visit.
- * Bottom row: last-seen + Copy Contact action.
+ * Bottom row: latest action or visit count. Copy stays beside both lines.
  *
  * The card uses two sibling buttons: a "stretched" tap target absolutely
  * positioned behind the content for the row click, and the Copy Contact button
@@ -96,24 +96,23 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
             {displayName}
           </TruncatedText>
         </div>
-        <div className='flex items-center justify-between gap-2'>
-          <span className='truncate text-app text-secondary-token'>
-            {describeAudienceLastAction(member.latestActions[0])}
-          </span>
-          {canCopyContact ? (
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon-sm'
-              onClick={handleActionClick}
-              aria-label={`Copy contact for ${displayName}`}
-              className='relative z-10 pointer-events-auto'
-            >
-              <Copy aria-hidden='true' />
-            </Button>
-          ) : null}
-        </div>
+        <span className='truncate text-app leading-4 text-secondary-token'>
+          {describeAudienceLastAction(member.latestActions[0]) ??
+            `${member.visits} ${member.visits === 1 ? 'visit' : 'visits'}`}
+        </span>
       </div>
+      {canCopyContact ? (
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon-sm'
+          onClick={handleActionClick}
+          aria-label={`Copy contact for ${displayName}`}
+          className='relative z-10 pointer-events-auto'
+        >
+          <Copy aria-hidden='true' />
+        </Button>
+      ) : null}
       <AudienceLastCell member={member} />
     </div>
   );

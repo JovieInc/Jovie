@@ -448,3 +448,11 @@ test('push-device enrollment is non-rendering while adjacent native views still 
     { file: view, reason: 'unsupported-surface' },
   ]);
 });
+
+test('the shared iOS theme requires a screenshot of the library item actions', () => {
+  const routing = routeChangedFiles([
+    'apps/ios/Jovie/DesignSystem/JovieTheme.swift',
+  ]);
+  assert.ok(routing.nativeScreens?.includes('ios-library-item'));
+  assert.equal(routing.missingCoverage, undefined);
+});

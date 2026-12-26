@@ -10,7 +10,6 @@ describe('SkeletonRow', () => {
         <tbody>
           <SkeletonRow
             columns={2}
-            height='32px'
             columnConfig={[
               { variant: 'text', className: 'schema-name-col' },
               { variant: 'text' },
@@ -22,7 +21,7 @@ describe('SkeletonRow', () => {
 
     const row = container.querySelector('tr');
     const [nameCell, otherCell] = container.querySelectorAll('td');
-    expect(row).toHaveStyle({ height: '32px' });
+    expect(row).toHaveStyle({ height: '40px' });
     expect(nameCell).toHaveClass('schema-name-col');
     expect(otherCell).not.toHaveClass('schema-name-col');
   });
@@ -31,14 +30,14 @@ describe('SkeletonRow', () => {
     const { container } = render(
       <table>
         <tbody>
-          <SkeletonRow columns={1} height='32px' opacity={0.4} />
-          <SkeletonRow columns={1} height='32px' />
+          <SkeletonRow columns={1} height='40px' opacity={0.4} />
+          <SkeletonRow columns={1} height='40px' />
         </tbody>
       </table>
     );
 
     const [faded, solid] = container.querySelectorAll('tr');
-    expect(faded).toHaveStyle({ height: '32px', opacity: '0.4' });
+    expect(faded).toHaveStyle({ height: '40px', opacity: '0.4' });
     expect(solid.style.opacity).toBe('');
   });
 

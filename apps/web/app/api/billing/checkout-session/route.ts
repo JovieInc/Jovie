@@ -300,6 +300,40 @@ export async function GET(request: NextRequest) {
       billingData?.stripeCustomerId === customerId;
 
     if (!currentSubscriptionMatches) {
+      // Only repair a paid checkout owned by this account and its linked
+      // Stripe customer. A fresh read must still confirm the resulting access.
+      if (
+        session.payment_status === 'paid' &&
+        billingData?.userId === userId &&
+        billingData.isPro === false &&
+        customerId &&
+        customerId === subscriptionCustomerId &&
+        billingData.stripeCustomerId === customerId &&
+        lineItemPriceId &&
+        subscriptionItemPriceId(subscription) === lineItemPriceId
+      ) {
+        const { pickLiveGrantingSubscription } = await import(
+          '@/lib/stripe/live-subscription'
+        );
+        const grant = pickLiveGrantingSubscription([subscription]);
+        if (grant && grant.priceId === lineItemPriceId && grant.plan === plan) {
+          const { repairFreeAccount } = await import(
+            '@/lib/billing/reconciliation/live-subscription-sweep'
+          );
+          await repairFreeAccount(
+            {
+              id: userId,
+              billingVersion: billingData.billingVersion,
+              stripeCustomerId: customerId,
+            },
+            grant
+          ).catch(error =>
+            captureError('Checkout plan repair failed', error, {
+              route: '/api/billing/checkout-session',
+            })
+          );
+        }
+      }
       return settled;
     }
 

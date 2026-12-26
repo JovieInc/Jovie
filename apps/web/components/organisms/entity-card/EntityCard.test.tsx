@@ -838,7 +838,7 @@ describe('ProfilePacCard landscape states', () => {
     expect(listen).toHaveAttribute('href', '/tim/never-say-a-word');
     expect(listen).toHaveClass('h-11', 'w-full');
     // Neutral CTA face, not the glass slot.
-    expect(listen.firstElementChild).toHaveClass('h-7', 'rounded-full');
+    expect(listen.firstElementChild).toHaveClass('min-h-8', 'rounded-full');
     expect(listen.className).not.toContain('profile-glass-pill');
   });
 

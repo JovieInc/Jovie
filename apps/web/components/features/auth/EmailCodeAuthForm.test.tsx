@@ -421,6 +421,7 @@ describe('EmailCodeAuthForm', () => {
       expect(signInEmailOtp).toHaveBeenCalled();
       expect(locationAssign).not.toHaveBeenCalled();
     });
+    expect(screen.getByRole('status')).toHaveTextContent('Signing in…');
     expect(isPostAuthHardNavigationPending()).toBe(false);
   });
 });

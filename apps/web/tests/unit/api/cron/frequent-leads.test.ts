@@ -115,6 +115,7 @@ vi.mock(
 );
 
 vi.mock('@/lib/billing/sync-remediation', () => ({
+  runPaidAccessSweep: async () => ({ fixed: 1, errors: [], truncated: false }),
   runBillingSyncRemediation: mockRunBillingSyncRemediation,
 }));
 
@@ -139,6 +140,7 @@ vi.mock('@/lib/env-server', () => ({
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
+  captureWarning: vi.fn(),
   captureError: mockCaptureError,
 }));
 
