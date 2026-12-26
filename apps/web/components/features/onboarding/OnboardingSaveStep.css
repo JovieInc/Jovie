@@ -199,3 +199,17 @@ figure.system-b-onboarding-live-phone span[dir="ltr"] {
   border-radius: 9999px;
   font-size: 0.875rem;
 }
+
+/* The setup page announces these states in its heading. Keep the session
+   menu available and avoid a second message covering the frame. */
+[data-onboarding-session]:has([data-onboarding-save][data-claim-status="error"])
+  > p[role="alert"]:last-child,
+[data-onboarding-session]:has([data-onboarding-save][data-claim-status])
+  > [data-testid="onboarding-linking-status"],
+.system-b-onboarding-step-frame:has(
+    [data-onboarding-save][data-claim-status="identity-conflict"]
+  )
+  [data-testid="onboarding-sign-in-header"]
+  > button[aria-expanded][aria-controls]:not([aria-label]) {
+  display: none;
+}

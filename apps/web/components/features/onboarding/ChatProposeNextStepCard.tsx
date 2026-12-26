@@ -356,13 +356,7 @@ export function ChatProposeNextStepCard({
     return null;
   }
 
-  if (
-    savePage &&
-    (!isSignedIn ||
-      ['idle', 'pending', 'retry-after-webhook', 'claimed'].includes(
-        claimHandoffStatus
-      ))
-  ) {
+  if (savePage) {
     return (
       <OnboardingSaveStep
         {...savePage}
@@ -370,14 +364,7 @@ export function ChatProposeNextStepCard({
           kind === 'waitlist' ? payload.decision.goldenPathHold : undefined
         }
         canSignIn={canRenderClerkUi}
-        handoff={
-          isSignedIn
-            ? signedInHandoffCopy(
-                kind === 'undecided' ? 'waitlist' : kind,
-                claimHandoffStatus
-              )
-            : undefined
-        }
+        handoff={isSignedIn ? claimHandoffStatus : undefined}
         accessKind={kind === 'waitlist' ? 'waitlist' : 'claim'}
       />
     );

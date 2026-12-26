@@ -90,21 +90,28 @@ async function mockJourney(page: Page, matched: boolean) {
     })
   );
   await page.route('**/api/handle/check**', route =>
-    route.fulfill({ json: { handle, available: true } })
+    route.fulfill({
+      json: {
+        handle:
+          new URL(route.request().url()).searchParams.get('handle') ?? handle,
+        available: true,
+      },
+    })
   );
   await page.route('**/api/chat', route => {
     const turn = route.request().postDataJSON().messages.at(-1);
     const confirmed = turn.metadata.onboardingEvent === 'handle_confirmed';
+    const address = confirmed ? turn.metadata.handle : handle;
     if (!confirmed && !matched)
       expect(turn.metadata.scratchName).toBe('Nora Vale');
     const tools: [string, Record<string, unknown>][] = confirmed
       ? [
-          ['checkHandle', { action: 'handle_confirmed', handle }],
+          ['checkHandle', { action: 'handle_confirmed', handle: address }],
           [
             'proposeNextStep',
             {
               action: 'propose_next_step',
-              claimHandle: handle,
+              claimHandle: address,
               decision: {
                 kind,
                 goldenPathHold: matched
@@ -371,5 +378,92 @@ for (const width of [390, 1440]) {
         await verify();
       }
     );
+  }
+}
+
+for (const width of [390, 1440]) {
+  for (const scenario of ['edit address', 'retry claim']) {
+    test(scenario + ' at ' + width, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await mockJourney(page, false);
+      await page.goto('/start', { waitUntil: 'domcontentloaded' });
+      await waitForHydration(page);
+      const who = page.locator('[data-onboarding-who-input]');
+      await who.fill('Nora Vale');
+      await expect(page.getByText(/new here/i)).toBeVisible();
+      await who.press('Enter');
+      const next = page.getByTestId('onboarding-confirm-handle');
+      await next.click();
+      const save = page.locator('[data-onboarding-save]');
+      await expect(save).toBeVisible();
+      if (scenario === 'edit address') {
+        const back = page.getByTestId('onboarding-step-back');
+        await back.click();
+        const input = page.getByLabel('Your Address', { exact: true });
+        await input.fill('noravalemusic');
+        await next.click();
+        await expect(
+          save.getByText('jov.ie/noravalemusic', { exact: true }).first()
+        ).toBeVisible();
+        await back.click();
+        await expect(input).toHaveValue('noravalemusic');
+        return;
+      }
+      const results = [
+        { claimed: 0 },
+        { errorCode: 'CLAIM_FAILED' },
+        { waitlistIntakeRequired: true },
+        { errorCode: 'SPOTIFY_IDENTITY_CONFLICT' },
+      ];
+      await page.route('**/api/onboarding/claim', route => {
+        const json = results.shift();
+        return route.fulfill({
+          status: json?.errorCode === 'CLAIM_FAILED' ? 503 : 200,
+          json,
+        });
+      });
+      await save.getByRole('button', { name: 'Continue with email' }).click();
+      await page.getByLabel('Email', { exact: true }).fill(email);
+      await page
+        .getByRole('button', { name: 'Send Code', exact: true })
+        .click();
+      await page.getByLabel('Digit 1 of 6').pressSequentially('424242');
+      for (const status of ['no-op', 'error', 'intake-required']) {
+        await expect(save).toHaveAttribute('data-claim-status', status);
+        await expect(
+          page
+            .getByText(/reply below|refresh this page/i)
+            .filter({ visible: true })
+        ).toHaveCount(0);
+        await save.getByRole('button', { name: 'Try Again' }).click();
+      }
+      await expect(save).toHaveAttribute(
+        'data-claim-status',
+        'identity-conflict'
+      );
+      await expect(
+        save.getByRole('button', { name: 'Switch Account' })
+      ).toBeEnabled();
+      await expect(
+        save.getByRole('button', { name: 'Start Over' })
+      ).toBeEnabled();
+      expect(results).toHaveLength(0);
+      const action = width === 390 ? 'logout' : 'restart';
+      const request = page.waitForRequest(
+        req =>
+          req.method() === 'POST' &&
+          new URL(req.url()).pathname === '/api/onboarding/conversation'
+      );
+      await save
+        .getByRole('button', {
+          name: action === 'logout' ? 'Switch Account' : 'Start Over',
+        })
+        .click();
+      expect((await request).postDataJSON()).toEqual({
+        action,
+        identityId: 'test-nora',
+        conversationId: 'fixture',
+      });
+    });
   }
 }

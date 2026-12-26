@@ -1411,6 +1411,7 @@ export function OnboardingChat({
         claimHandle={username}
         savePage={{
           flowId: terminal.flowId,
+          conversationId,
           onBackChange,
           editAddress,
           preview: savePreview(username, artist, addressStep.scratchName),

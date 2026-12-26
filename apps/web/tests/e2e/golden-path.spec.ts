@@ -55,6 +55,7 @@ import { expectPendingDashboard } from './helpers/golden-path-pending-dashboard'
 import {
   assertPreviewCertificationReady,
   cleanupPreviewGoldenPathInvitations,
+  editSavedAddress,
   freshGoldenPathEmail,
   isPreviewCertification,
   issuePreviewGoldenPathInvitation,
@@ -591,7 +592,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
 
   const addressStep = page.getByTestId('onboarding-address-step');
   await expect(addressStep).toBeVisible({ timeout: 60_000 });
-  await addressStep.getByLabel('Your Address').fill(handle);
+  await editSavedAddress(page, handle);
   await expect(addressStep.getByText('It’s yours if you want it')).toBeVisible({
     timeout: 30_000,
   });

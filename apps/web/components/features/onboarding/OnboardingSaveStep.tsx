@@ -1,13 +1,20 @@
 'use client';
 
+import { Button } from '@jovie/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { AuthShell } from '@/features/auth';
+import { useJovieAuth } from '@/hooks/useJovieAuth';
+import {
+  type ClaimHandoffStatus,
+  useOnboardingClaimRetry,
+} from '@/hooks/useOnboardingClaimHandoff';
 import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
 import { OnboardingPagePreview } from './OnboardingLiveStep';
 import { OnboardingStepHeading } from './OnboardingStepFrame';
 
 export interface SavePageProps {
+  readonly conversationId?: string | null;
   readonly preview: UpgradePreview;
   readonly flowId: string;
   readonly editAddress: () => void;
@@ -52,8 +59,77 @@ function holdMessage(reason: string) {
   return 'Signups are paused for a health check.';
 }
 
+const claimDetails: Record<ClaimHandoffStatus, string> = {
+  idle: 'Getting your page ready…',
+  pending: 'Saving your page…',
+  'retry-after-webhook': 'Checking your account…',
+  claimed: 'Opening the next step…',
+  'no-op': 'Your page hasn’t been saved yet.',
+  error: 'We couldn’t save your page.',
+  'intake-required': 'We couldn’t confirm your artist details.',
+  'waitlist-saved': 'Your address is saved.',
+  'identity-conflict': 'This profile belongs to another account.',
+};
+
+function ClaimActions({
+  status,
+  conversationId,
+}: Readonly<{ status: ClaimHandoffStatus; conversationId?: string | null }>) {
+  const retry = useOnboardingClaimRetry();
+  const { userId, signOut } = useJovieAuth();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (['idle', 'pending', 'retry-after-webhook', 'claimed'].includes(status))
+    return null;
+  // Use the same identity and conversation checks as the account menu.
+  async function changeSession(action: 'logout' | 'restart') {
+    if (busy || !userId) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const response = await fetch('/api/onboarding/conversation', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action, identityId: userId, conversationId }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new Error('Session changed');
+      if (action === 'logout') await signOut({ redirectUrl: APP_ROUTES.START });
+      else globalThis.location.replace(APP_ROUTES.START);
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  }
+  const conflict = status === 'identity-conflict';
+  return (
+    <div className='flex flex-col items-center gap-4'>
+      <Button
+        type='button'
+        size='lg'
+        className='min-w-32'
+        disabled={busy}
+        onClick={conflict ? () => void changeSession('logout') : retry}
+      >
+        {conflict ? 'Switch Account' : 'Try Again'}
+      </Button>
+      <Button
+        type='button'
+        variant='ghost'
+        size='lg'
+        disabled={busy}
+        onClick={() => void changeSession('restart')}
+      >
+        Start Over
+      </Button>
+      {failed && <p role='alert'>Please try again.</p>}
+    </div>
+  );
+}
+
 export function OnboardingSaveStep({
   preview,
+  conversationId,
   flowId,
   editAddress,
   onBackChange,
@@ -64,7 +140,7 @@ export function OnboardingSaveStep({
 }: SavePageProps & {
   readonly canSignIn?: boolean;
   readonly holdReason?: string;
-  readonly handoff?: string;
+  readonly handoff?: ClaimHandoffStatus;
   readonly accessKind: 'waitlist' | 'claim';
 }) {
   const { username } = preview.artist;
@@ -116,11 +192,23 @@ export function OnboardingSaveStep({
     <section
       className='flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-clip'
       data-onboarding-step={activePage.step}
+      data-claim-status={handoff}
       data-onboarding-save=''
       aria-label={title}
     >
       <div className='w-full shrink-0 break-words px-4'>
-        <OnboardingStepHeading title={title} detail={detail} />
+        <OnboardingStepHeading
+          title={title}
+          detail={
+            handoff ? (
+              <span role='status' data-testid='onboarding-claim-handoff-copy'>
+                {claimDetails[handoff]}
+              </span>
+            ) : (
+              detail
+            )
+          }
+        />
       </div>
       <div
         className='system-b-onboarding-live-actions w-full max-w-xs px-2'
@@ -135,13 +223,7 @@ export function OnboardingSaveStep({
           </p>
         )}
         {handoff ? (
-          <p
-            role='status'
-            data-testid='onboarding-claim-handoff-copy'
-            className='text-center text-secondary-token'
-          >
-            {handoff}
-          </p>
+          <ClaimActions status={handoff} conversationId={conversationId} />
         ) : canSignIn ? (
           <AuthShell
             mode='sign-up'

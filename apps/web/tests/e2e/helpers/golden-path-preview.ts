@@ -234,6 +234,24 @@ export async function prepareGoldenPathEmailOtp(
   });
 }
 
+// Exercise a second confirmation against the real script engine. Only the
+// replacement address should persist through reload, sign-in and checkout.
+export async function editSavedAddress(page: Page, handle: string) {
+  const input = page.getByLabel('Your Address', { exact: true });
+  const first = handle + 'draft';
+  await input.fill(first);
+  await page.getByTestId('onboarding-confirm-handle').click();
+  await expect(
+    page
+      .locator('[data-onboarding-save]')
+      .getByText('jov.ie/' + first, { exact: true })
+      .first()
+  ).toBeVisible();
+  await page.getByTestId('onboarding-step-back').click();
+  await expect(input).toHaveValue(first);
+  await input.fill(handle);
+}
+
 // The separate provider recovery probe on /signup is outside the /start flow.
 export function observeSetupStarts(page: Page) {
   const steps: string[] = [];
