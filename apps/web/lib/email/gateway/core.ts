@@ -14,7 +14,11 @@ import {
   type StreamEmailRequest,
   type SuppressionFact,
 } from './policy';
-import type { EmailTransport, TransportResult } from './resend-transport';
+import type {
+  EmailTransport,
+  FailedDelivery,
+  TransportResult,
+} from './resend-transport';
 
 export type StreamSendResult =
   | {
@@ -40,6 +44,7 @@ export type StreamSendResult =
     }
   | {
       readonly status: 'error';
+      readonly delivery?: FailedDelivery;
       readonly stream: EmailStream;
       readonly error: string;
     };
@@ -206,7 +211,12 @@ export async function runGateway(
   return done(
     sent.ok
       ? { status: 'sent', stream, messageId: sent.messageId, from: email.from }
-      : { status: 'error', stream, error: sent.error },
+      : {
+          status: 'error',
+          stream,
+          error: sent.error,
+          ...(sent.delivery && { delivery: sent.delivery }),
+        },
     email.fromDomain,
     sent
   );

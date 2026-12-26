@@ -107,6 +107,22 @@ describe('stream registry', () => {
 });
 
 describe('send gateway contract', () => {
+  it.each(['unknown', 'refused', 'not-sent'] as const)(
+    'preserves %s delivery evidence for retries',
+    async delivery => {
+      const { deps, send } = makeDeps();
+      send.mockResolvedValueOnce({
+        ok: false,
+        error: 'Delivery failed',
+        delivery,
+      });
+      expect(await runGateway(transactional, deps)).toMatchObject({
+        status: 'error',
+        delivery,
+      });
+    }
+  );
+
   it('sends transactional mail from the registry sender with stream tags', async () => {
     const { deps, send } = makeDeps();
     const result = await runGateway(transactional, deps);

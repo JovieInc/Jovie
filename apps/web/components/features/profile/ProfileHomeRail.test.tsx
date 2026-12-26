@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { inquiryArtist } from './booking-press-fixture';
 import { ProfileHomeRail } from './ProfileHomeRail';
 import { PROFILE_STORY_ARTIST } from './profile-story-fixture';
 
@@ -26,6 +27,21 @@ const RELEASE_BASE = {
 } as const;
 
 describe('ProfileHomeRail', () => {
+  it('places inquiries before trailing songs even without a featured song', () => {
+    render(
+      <ProfileHomeRail
+        artist={inquiryArtist}
+        hasPlayableDestinations={false}
+        renderTrailing={() => <div>More songs</div>}
+      />
+    );
+    expect(
+      screen
+        .getByRole('button', { name: 'Booking & Press' })
+        .compareDocumentPosition(screen.getByText('More songs'))
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('renders the featured shelf as the only Home lead', () => {
     render(
       <ProfileHomeRail

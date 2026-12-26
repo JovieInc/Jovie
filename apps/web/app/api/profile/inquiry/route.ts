@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { trackServerEvent } from '@/lib/analytics/runtime-aware';
 import { inquiryRecipient, inquiryTerritory } from '@/lib/contacts/inquiry';
 import { db } from '@/lib/db';
@@ -132,6 +132,7 @@ async function deliver(
     token: undefined,
     requestId: undefined,
     recipientHash: digest(to),
+    delivery: 'sending',
   };
   const saved = await db
     .insert(profileInquiries)
@@ -161,10 +162,22 @@ async function deliver(
       prior.context?.recipientHash !== context.recipientHash
     )
       return failed(409, data);
-    if (prior.context?.accepted) return Response.json({ sent: true, name });
-    // Never repeat an ambiguous delivery after the provider's 24h dedupe window.
-    if (Date.now() - prior.createdAt.getTime() >= 23 * 3600000)
-      return failed(409, data);
+    if (prior.context?.delivery === 'accepted')
+      return Response.json({ sent: true, name });
+    // A timeout may hide an accepted email. Only a confirmed failure releases
+    // the row for one retry, even on transports without idempotency support.
+    if (prior.context?.delivery !== 'failed') return failed(409, data);
+    const acquired = await db
+      .update(profileInquiries)
+      .set({ context })
+      .where(
+        and(
+          eq(profileInquiries.id, requestId),
+          drizzleSql`${profileInquiries.context}->>'delivery' = 'failed'`
+        )
+      )
+      .returning({ id: profileInquiries.id });
+    if (!acquired.length) return failed(409, data);
   }
   const result = await sendStreamEmail({
     stream: 'transactional',
@@ -179,11 +192,18 @@ async function deliver(
         : 'Press inquiry via Jovie',
     text: `A visitor sent this from the artist’s Jovie page (jov.ie/${profile.usernameNormalized}). Reply by email to reach them.\n\nVisitor’s words:\n${quotedText(message)}`,
   });
-  if (result.status !== 'sent') return failed(502, data);
+  const delivery =
+    result.status === 'sent'
+      ? 'accepted'
+      : result.status === 'error' &&
+          (!result.delivery || result.delivery === 'unknown')
+        ? 'unknown'
+        : 'failed';
   await db
     .update(profileInquiries)
-    .set({ context: { ...context, accepted: true } })
+    .set({ context: { ...context, delivery } })
     .where(eq(profileInquiries.id, requestId));
+  if (result.status !== 'sent') return failed(502, data);
   void trackServerEvent('profile_inquiry_sent', { profileId, category });
   return Response.json({ sent: true, name });
 }

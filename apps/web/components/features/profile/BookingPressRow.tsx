@@ -1,5 +1,6 @@
 'use client';
 
+import { PlainButton } from '@jovie/ui';
 import { ChevronRight, Mail, X } from 'lucide-react';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { InvisibleTurnstile } from '@/components/atoms/InvisibleTurnstile';
@@ -31,7 +32,7 @@ export function BookingPressRow({ artist, afterShelf, desktop }: RowProps) {
   const title = both ? 'Booking & Press' : booking ? 'Booking' : 'Press';
   return (
     <>
-      <button
+      <PlainButton
         type='button'
         className='inquiry-row'
         data-after-shelf={afterShelf}
@@ -46,7 +47,7 @@ export function BookingPressRow({ artist, afterShelf, desktop }: RowProps) {
         <Mail size={19} aria-hidden />
         {title}
         <ChevronRight size={17} aria-hidden />
-      </button>
+      </PlainButton>
       <dialog
         ref={dialog}
         className='inquiry-sheet'
@@ -55,13 +56,13 @@ export function BookingPressRow({ artist, afterShelf, desktop }: RowProps) {
       >
         <header>
           <h2 id={heading}>{title}</h2>
-          <button
+          <PlainButton
             type='button'
             aria-label='Close'
             onClick={() => dialog.current?.close()}
           >
             <X size={20} />
-          </button>
+          </PlainButton>
         </header>
         {open && (
           <InquiryForm
@@ -155,7 +156,7 @@ function InquiryForm({
           {both && (
             <div className='inquiry-switch'>
               {(['booking', 'press'] as const).map(value => (
-                <button
+                <PlainButton
                   key={value}
                   type='button'
                   aria-pressed={value === category}
@@ -165,7 +166,7 @@ function InquiryForm({
                   }}
                 >
                   {value === 'booking' ? 'Book a Show' : 'Press'}
-                </button>
+                </PlainButton>
               ))}
             </div>
           )}
@@ -240,7 +241,7 @@ function InquiryForm({
           {status === 'failed' && (
             <p role='alert'>Your request wasn’t sent. Please try again.</p>
           )}
-          <button className='inquiry-send' type='submit'>
+          <PlainButton className='inquiry-send' type='submit'>
             {busy
               ? 'Sending…'
               : status === 'failed'
@@ -248,7 +249,7 @@ function InquiryForm({
                 : booking
                   ? 'Send to Booking'
                   : 'Send to Press'}
-          </button>
+          </PlainButton>
           <small>
             Goes to{' '}
             {recipient?.name ? `${recipient.name}, ${role}` : 'the ' + role}.

@@ -87,7 +87,18 @@ export const resendTransport: EmailTransport = {
         // The SDK turns an aborted fetch into a generic "Unable to fetch" error.
         return signal.aborted
           ? timedOut()
-          : { ok: false, error: response.error.message };
+          : {
+              ok: false,
+              error: response.error.message,
+              // A request rejection is definitive. Network and server errors are ambiguous.
+              ...(response.error.statusCode &&
+              response.error.statusCode >= 400 &&
+              response.error.statusCode < 500 &&
+              response.error.statusCode !== 408 &&
+              response.error.statusCode !== 409
+                ? { delivery: 'refused' as const }
+                : {}),
+            };
       }
       return { ok: true, messageId: response.data?.id ?? null };
     } catch (error) {

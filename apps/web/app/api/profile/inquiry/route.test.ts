@@ -197,19 +197,34 @@ describe('profile inquiries', () => {
     expect(f.send).not.toHaveBeenCalled();
   });
   it('retries with the same provider key and never resends an accepted inquiry', async () => {
-    f.send.mockResolvedValueOnce({ status: 'error' });
+    f.send.mockResolvedValueOnce({ status: 'error', delivery: 'not-sent' });
     expect((await submit()).status).toBe(502);
     const saved = { ...f.save.mock.calls[0][0], createdAt: new Date() };
     f.save.mockResolvedValue([]);
+    saved.context.delivery = 'failed';
+    f.update.mockReturnValue({ returning: () => [{ id: common.requestId }] });
     f.previous.mockResolvedValue([saved]);
     expect((await submit()).ok).toBe(true);
-    saved.context.accepted = true;
+    saved.context.delivery = 'accepted';
     expect((await submit()).ok).toBe(true);
     expect(f.send).toHaveBeenCalledTimes(2);
     expect(f.send.mock.calls[0][0].idempotencyKey).toEqual(
       f.send.mock.calls[1][0].idempotencyKey
     );
-    expect(f.update).toHaveBeenCalledTimes(1);
+    expect(f.update).toHaveBeenCalledTimes(3);
+  });
+  it('does not resend an uncertain or concurrent delivery', async () => {
+    f.send.mockResolvedValueOnce({ status: 'error', delivery: 'unknown' });
+    expect((await submit()).status).toBe(502);
+    const saved = f.save.mock.calls[0][0];
+    f.save.mockResolvedValue([]);
+    f.previous.mockResolvedValue([saved]);
+    for (const delivery of ['unknown', 'sending', 'failed']) {
+      saved.context.delivery = delivery;
+      f.update.mockReturnValue({ returning: () => [] });
+      expect((await submit()).status).toBe(409);
+    }
+    expect(f.send).toHaveBeenCalledTimes(1);
   });
   it('rejects bots and applies tighter outage quotas', async () => {
     f.verify.mockResolvedValueOnce({ success: false, reason: 'rejected' });

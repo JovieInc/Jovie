@@ -25,6 +25,7 @@
   "app/api/ovie/summer/history/route.test.ts",
   "app/api/ovie/summer/route.auth-integration.test.ts",
   "app/api/ovie/summer/route.test.ts",
+  "app/api/profile/inquiry/route.test.ts",
   "app/api/promo-downloads/[id]/_geo.test.ts",
   "app/api/search/header/route.test.ts",
   "app/api/spotify/search/__tests__/helpers.test.ts",
