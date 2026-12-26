@@ -18,6 +18,9 @@ const mocks = vi.hoisted(() => ({
   getAuthenticatedProfile: vi.fn(),
 }));
 
+vi.mock('@/lib/library/profile-visibility.server', () => ({
+  getLibraryProfileStateMapForProfile: vi.fn(async () => new Map()),
+}));
 vi.mock('next/cache', () => ({
   unstable_cache: (fn: () => Promise<unknown>, keyParts: unknown[]) => {
     const cacheKey = JSON.stringify(keyParts);

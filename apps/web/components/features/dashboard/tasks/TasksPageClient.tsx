@@ -1,6 +1,7 @@
 'use client';
 
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
+import { consumeWorkTask } from '@/lib/tasks/work-draft';
 // @coverage-via apps/web/tests/unit/dashboard/TasksPageClient.test.tsx
 
 import {
@@ -1094,6 +1095,14 @@ export function TasksPageClient() {
   const [showDone, setShowDone] = useState(false);
   const [showCancelledColumn, setShowCancelledColumn] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
+  const [draftReleaseId, setDraftReleaseId] = useState<string>();
+  useEffect(() => {
+    const draft = consumeWorkTask(selectedProfile?.id);
+    if (!draft) return;
+    setDraftTitle(draft.title);
+    setDraftReleaseId(draft.releaseId);
+    setHeaderMode('create');
+  }, [selectedProfile?.id]);
   const [taskPendingDelete, setTaskPendingDelete] = useState<TaskView | null>(
     null
   );
@@ -1986,6 +1995,7 @@ export function TasksPageClient() {
     revealCreatedTask.current = task => {
       if (task.creatorProfileId !== profileId) return;
       setDraftTitle('');
+      setDraftReleaseId(undefined);
       setHeaderMode('default');
       setCreatedTask(task);
       setRecentTaskId(task.id);
@@ -2023,7 +2033,7 @@ export function TasksPageClient() {
       return;
     }
     createTaskMutation.mutate(
-      { title },
+      { title, ...(draftReleaseId ? { releaseId: draftReleaseId } : {}) },
       {
         onSuccess: task => revealCreatedTask.current(task),
       }
@@ -2169,6 +2179,7 @@ export function TasksPageClient() {
             onDraftTitleChange={setDraftTitle}
             onCancelCreate={() => {
               setDraftTitle('');
+              setDraftReleaseId(undefined);
               setHeaderMode('default');
             }}
             onSubmitCreate={handleCreateTask}

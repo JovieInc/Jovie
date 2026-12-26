@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CatalogPicker } from '@/components/features/library/CatalogPicker';
 
 const noReleaseLabel = 'No release';
@@ -10,10 +10,14 @@ type ReleaseOption = { id: string; title: string };
 
 export function DocumentReleasePicker({
   documentId,
+  autoLoad = false,
+  video = false,
   releaseId,
   onChange,
 }: Readonly<{
   documentId: string;
+  autoLoad?: boolean;
+  video?: boolean;
   releaseId: string | null;
   onChange: (releaseId: string | null) => void;
 }>) {
@@ -25,7 +29,7 @@ export function DocumentReleasePicker({
   }, []);
   const noRelease = 'none';
 
-  async function loadReleases() {
+  const loadReleases = useCallback(async () => {
     setBusy(true);
     setError('');
     try {
@@ -39,17 +43,29 @@ export function DocumentReleasePicker({
     } finally {
       setBusy(false);
     }
-  }
+  }, []);
+  useEffect(() => {
+    if (autoLoad) void loadReleases();
+  }, [autoLoad, loadReleases]);
 
   async function saveRelease(nextReleaseId: string | null) {
     setBusy(true);
     setError('');
     try {
-      const response = await fetch('/api/library/documents/releases', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ documentId, releaseId: nextReleaseId }),
-      });
+      const response = await fetch(
+        video
+          ? '/api/library/relationships'
+          : '/api/library/documents/releases',
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            video
+              ? { videoId: documentId, releaseId: nextReleaseId }
+              : { documentId, releaseId: nextReleaseId }
+          ),
+        }
+      );
       if (!response.ok) throw new Error('Could not save selection');
       onChange(nextReleaseId);
     } catch {
@@ -76,7 +92,7 @@ export function DocumentReleasePicker({
             placeholder={noReleaseLabel}
             onValueChange={id => void saveRelease(id === noRelease ? null : id)}
             options={[
-              { value: noRelease, label: noReleaseLabel },
+              ...(video ? [] : [{ value: noRelease, label: noReleaseLabel }]),
               ...releases.map(release => ({
                 value: release.id,
                 label: release.title,
