@@ -8,5 +8,6 @@
     "apps/web/app/you/claim-you-copy.ts",
     "apps/web/app/you/claim-you.css"
   ],
+  "design": { "apps/web/app/you/page.tsx": "marketing" },
   "viewports": ["desktop", "mobile"]
 }

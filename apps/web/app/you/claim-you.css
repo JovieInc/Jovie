@@ -54,14 +54,12 @@
   content: "";
   position: absolute;
   z-index: -1;
+  mask-image:
+    linear-gradient(transparent -20%, var(--color-accent-blue) 63%),
+    linear-gradient(var(--color-accent-blue) 63%, transparent 95%);
+  mask-composite: intersect;
+  opacity: 0.62;
   background:
-    linear-gradient(
-      to bottom,
-      rgba(3, 10, 18, 0.84),
-      rgba(5, 18, 35, 0.58) 46%,
-      rgba(0, 0, 0, 0.38) 63%,
-      var(--canvas) 95%
-    ),
     url("/img/demo-artists/ivo-lindqvist/white-building.webp") center 65% / 122%
     181% no-repeat;
   filter: blur(16px);
@@ -78,7 +76,7 @@
   margin-top: 66px;
   width: min(100%, 372px);
   aspect-ratio: 372 / 585;
-  mask-image: linear-gradient(black 73%, transparent);
+  mask-image: linear-gradient(var(--color-accent-blue) 73%, transparent);
 }
 .claim-you-search {
   position: relative;
@@ -128,11 +126,16 @@
   font-size: 14px;
   opacity: 0.85;
 }
-.claim-you-release,
-.claim-you-signup {
+.claim-you-release::before,
+.claim-you-signup::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.09;
   background: radial-gradient(
     ellipse at 50% 54%,
-    rgb(17 175 255 / 9%),
+    var(--color-accent-blue),
     transparent 68%
   );
 }
@@ -184,9 +187,11 @@
   min-height: 730px;
 }
 .claim-you-close::before {
-  background:
-    linear-gradient(var(--canvas), rgb(5 6 8 / 46%) 65%, rgb(0 0 0 / 65%)),
-    url("/img/claim-page/sea.webp") center 44% / 100% 172% no-repeat;
+  mask-image:
+    linear-gradient(transparent, var(--color-accent-blue) 65%),
+    linear-gradient(var(--color-accent-blue) 65%, transparent 165%);
+  opacity: 0.54;
+  background: url("/img/claim-page/sea.webp") center 44% / 100% 172% no-repeat;
   filter: blur(16px);
   inset: -20px;
 }
@@ -272,7 +277,7 @@
   .claim-you-audience .claim-you-phone {
     width: min(100%, 358px);
     aspect-ratio: 358 / 490;
-    mask-image: linear-gradient(transparent, black 24%);
+    mask-image: linear-gradient(transparent, var(--color-accent-blue) 24%);
   }
   .claim-you-audience .claim-you-phone img {
     position: absolute;
@@ -288,12 +293,8 @@
     text-wrap: balance;
   }
   .claim-you-close::before {
-    background-size:
-      auto,
-      240% 165%;
-    background-position:
-      center,
-      center 54%;
+    background-size: 240% 165%;
+    background-position: center 54%;
   }
   .claim-you-page .claim-you-close .story-words p {
     max-width: 350px;
@@ -330,7 +331,7 @@
   }
 }
 .claim-you-hero .claim-you-phone img {
-  mask-image: linear-gradient(black 57%, transparent 73%);
+  mask-image: linear-gradient(var(--color-accent-blue) 57%, transparent 73%);
 }
 
 /* The final search sits near the bottom edge, especially with a keyboard open. */
