@@ -59,13 +59,13 @@ export function getFanSubscriptionVerifyEmail(
 
   return {
     subject,
-    text: `Open ${artistName}’s page and tap Confirm to get email updates.\n\n${confirmUrl}\n\nThis link expires in ${CONFIRM_HOURS} hours.`,
+    text: `Open this link to confirm email updates from ${artistName}.\n\n${confirmUrl}\n\nThis link expires in ${CONFIRM_HOURS} hours.`,
     html: renderEmailLayout({
       title: subject,
       sender: { kind: 'artist', name: artistName },
       bodyHtml: [
         emailParagraph(
-          `Open <strong>${escapeHtml(artistName)}</strong>’s page and tap Confirm to get email updates.`
+          `Open this link to confirm email updates from <strong>${escapeHtml(artistName)}</strong>.`
         ),
         emailButton(confirmUrl, 'Confirm Email'),
       ].join(''),
