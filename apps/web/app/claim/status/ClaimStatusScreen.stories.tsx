@@ -67,7 +67,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WaitingForSpotify: Story = {
+export const PartialWaitingForSpotify: Story = {
   args: { proof: null, waitingForSpotify: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
