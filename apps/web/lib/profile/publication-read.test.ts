@@ -58,6 +58,34 @@ describe('readProfilePublished', () => {
     );
   });
 
+  it('rechecks the lease before serving even a warm test profile', async () => {
+    const row = {
+      is_public: true,
+      owner_email: 'walk@example.com',
+      run_allowed: true,
+      run_scoped: true,
+      signup_walk: true,
+    };
+    queryMock
+      .mockResolvedValueOnce([row])
+      .mockResolvedValueOnce([{ ...row, run_allowed: false }])
+      .mockResolvedValueOnce([
+        { ...row, signup_walk: false, run_scoped: false },
+      ])
+      .mockResolvedValueOnce([row])
+      .mockResolvedValueOnce([{ ...row, is_public: false }]);
+    const read = (denyRunScoped = false) =>
+      readProfilePublished('walkartist', {
+        databaseUrl: 'postgres://x',
+        denyRunScoped,
+      });
+    expect(await read()).toBe(true);
+    expect(await read()).toBe(false);
+    expect(await read()).toBe(false);
+    expect(await read(true)).toBe(false);
+    expect(await read()).toBe(false);
+  });
+
   it('never approves cacheable discovery for a run-owned profile', async () => {
     queryMock.mockResolvedValue([
       { is_public: true, run_allowed: true, run_scoped: true },

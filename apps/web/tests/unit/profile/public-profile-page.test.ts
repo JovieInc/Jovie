@@ -217,7 +217,7 @@ describe('Public Profile Page Logic', () => {
         "import { notFound, permanentRedirect } from 'next/navigation'"
       );
       expect(PUBLIC_PROFILE_PAGE_SOURCE).toContain(
-        'const profileResult = await getProfileAndLinks(username)'
+        "const profileResult = await getProfileAndLinks(username, 'direct')"
       );
       expect(PUBLIC_PROFILE_PAGE_SOURCE).toContain(
         "profileResult.status === 'not_found'"
