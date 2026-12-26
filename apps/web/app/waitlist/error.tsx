@@ -34,5 +34,9 @@ export default function WaitlistError({ error, reset }: ErrorProps) {
       </main>
     );
   }
-  return <ErrorBoundary error={error} reset={reset} context='Waitlist' />;
+  return (
+    <main>
+      <ErrorBoundary error={error} reset={reset} context='Waitlist' />
+    </main>
+  );
 }
