@@ -21,9 +21,8 @@ import {
   lt,
   type SQL,
 } from 'drizzle-orm';
-import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core';
+import type { PgTable } from 'drizzle-orm/pg-core';
 import { db } from '@/lib/db';
-import { unwrapPgError } from '@/lib/db/errors';
 import { adminAuditLog } from '@/lib/db/schema/admin';
 import {
   audienceMembers,
@@ -45,13 +44,11 @@ import {
 } from '@/lib/db/schema/suppression';
 import { sqlTimestamp } from '@/lib/db/sql-helpers';
 import { env } from '@/lib/env-server';
-import { expiredSubscriptionCondition } from './subscription-retention';
+import { BATCH_SIZE, batchDelete } from './retention-batch';
 
 // Default retention period in days
 const DEFAULT_RETENTION_DAYS = 90;
 const CHAT_RETENTION_DAYS = 365;
-const BATCH_SIZE = 1000;
-const DEADLOCK_RETRY_DELAY_MS = 25;
 
 // Get configured retention period
 export function getRetentionDays(): number {
@@ -103,48 +100,6 @@ export interface RetentionCleanupResult {
   duration: number;
 }
 
-async function executeDeleteBatch(statement: SQL) {
-  try {
-    return await db.execute(statement);
-  } catch (error) {
-    // A deadlock aborts this standalone statement. Replay it once, not the
-    // cleanup or any preceding committed batch. Other outcomes are not replayed.
-    if (unwrapPgError(error).code !== '40P01') throw error;
-    await new Promise<void>(resolve =>
-      setTimeout(resolve, DEADLOCK_RETRY_DELAY_MS)
-    );
-    return db.execute(statement);
-  }
-}
-
-/**
- * Batch delete rows matching a condition to avoid table locks and timeouts.
- * Uses ctid-based subquery to delete in chunks without needing column references.
- */
-async function batchDelete(
-  table: PgTable,
-  condition: SQL,
-  batchSize = BATCH_SIZE
-): Promise<number> {
-  const { name: tableName } = getTableConfig(table);
-  const tableRef = drizzleSql.identifier(tableName);
-  let totalDeleted = 0;
-  let deleted: number;
-  do {
-    const result = await executeDeleteBatch(
-      drizzleSql`DELETE FROM ${tableRef}
-        WHERE ctid IN (
-          SELECT ctid FROM ${tableRef}
-          WHERE ${condition}
-          LIMIT ${batchSize}
-        )`
-    );
-    deleted = Number(result.rowCount ?? 0);
-    totalDeleted += deleted;
-  } while (deleted === batchSize);
-  return totalDeleted;
-}
-
 /**
  * Count rows matching a condition (for dry-run mode).
  */
@@ -185,7 +140,36 @@ async function cleanupNotificationSubscriptions(
   cutoffDate: Date,
   dryRun: boolean
 ): Promise<number> {
-  const condition = expiredSubscriptionCondition(cutoffDate);
+  const sub = notificationSubscriptions;
+  const staleActivity = drizzleSql`GREATEST(
+    ${sub.confirmationSentAt}, ${sub.emailOtpLastSentAt}, ${sub.emailOtpExpiresAt},
+    ${sub.unsubscribedAt}, ${sub.artistEmailOptOutAt}
+  ) < ${sqlTimestamp(cutoffDate)}`;
+  const staleRevocation = drizzleSql`${sub.unsubscribedAt} IS NOT NULL
+    AND (${sub.confirmedAt} IS NULL OR ${sub.confirmedAt} < ${sub.unsubscribedAt})`;
+  const unansweredChallenge = drizzleSql`${sub.unsubscribedAt} IS NULL
+    AND ${sub.confirmedAt} IS NULL AND ${sub.channel} = 'email'
+    AND (
+      (${sub.confirmationToken} IS NOT NULL AND ${sub.confirmationSentAt} IS NOT NULL)
+      OR (${sub.emailOtpHash} IS NOT NULL AND ${sub.emailOtpLastSentAt} IS NOT NULL
+        AND ${sub.emailOtpExpiresAt} IS NOT NULL)
+    )`;
+  const preservesExportRevocations = drizzleSql`(
+    (${sub.unsubscribedAt} IS NULL AND ${sub.artistEmailOptOutAt} IS NULL)
+    OR NOT EXISTS (
+      SELECT 1 FROM ${sub} AS sibling
+      WHERE sibling.creator_profile_id = ${sub.creatorProfileId}
+        AND sibling.id <> ${sub.id}
+        AND sibling.channel = 'email'
+        AND lower(trim(sibling.email)) = lower(trim(${sub.email}))
+    )
+  )`;
+  const condition = drizzleSql`${lt(sub.createdAt, cutoffDate)}
+    AND ${staleActivity}
+    AND ${sub.smsConsentAt} IS NULL
+    AND (${sub.artistEmailOptInAt} IS NULL OR ${sub.artistEmailOptInAt} <= ${sub.artistEmailOptOutAt})
+    AND ((${staleRevocation}) OR (${unansweredChallenge}))
+    AND ${preservesExportRevocations}`;
   return dryRun
     ? countRows(notificationSubscriptions, condition)
     : batchDelete(notificationSubscriptions, condition);
