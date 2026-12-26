@@ -7,9 +7,10 @@ import { PageToolbar } from '@/components/organisms/table/molecules/PageToolbar'
 import { UnifiedTableSkeleton } from '@/components/organisms/table/organisms/UnifiedTableSkeleton';
 import {
   alignment,
-  type TableRowMode,
+  TABLE_CANONICAL_ROW_MODE,
 } from '@/components/organisms/table/table.styles';
 import { WorkspacePage } from '@/components/organisms/WorkspacePage';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { SKELETON_ROW_COUNT } from '@/lib/constants/layout';
 import { LIBRARY_LIFECYCLE_STAGES } from '@/lib/library/lifecycle-stage';
 import type { ColumnDef } from '@/lib/tanstack-table';
@@ -27,11 +28,11 @@ import type { LibraryReleaseAsset } from './library-data';
  */
 
 /**
- * Library list + catalog share dense 32px rows (DRI-21). Truncate secondary
+ * Library list + catalog share compact 40px rows. Truncate secondary
  * lines in cells; do not fork row height for two-line content.
  */
-export const LIBRARY_LIST_ROW_MODE = 'dense' satisfies TableRowMode;
-export const LIBRARY_CATALOG_ROW_MODE = 'dense' satisfies TableRowMode;
+export const LIBRARY_LIST_ROW_MODE = TABLE_CANONICAL_ROW_MODE;
+export const LIBRARY_CATALOG_ROW_MODE = TABLE_CANONICAL_ROW_MODE;
 export const LIBRARY_TABLE_MIN_WIDTH = '0';
 
 export const LIBRARY_STAGE_CHIP_KEYS = [
@@ -201,6 +202,7 @@ const CATALOG_PRIORITY_SPECS = columnPrioritySpecsFromDefs(
 );
 
 export function LibraryLoadingState() {
+  const phone = useBreakpointDown('sm');
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const { hiddenIds } = useColumnPriorityLayout(
     CATALOG_PRIORITY_SPECS,
@@ -251,6 +253,7 @@ export function LibraryLoadingState() {
       <div ref={setContainer} className='h-full min-w-0'>
         <UnifiedTableSkeleton<LibraryReleaseAsset>
           columns={columns}
+          phoneList={phone}
           rowMode={LIBRARY_CATALOG_ROW_MODE}
           minWidth={LIBRARY_TABLE_MIN_WIDTH}
           skeletonRows={SKELETON_ROW_COUNT.TABLE}

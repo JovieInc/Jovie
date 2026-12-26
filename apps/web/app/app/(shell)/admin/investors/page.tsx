@@ -311,7 +311,7 @@ function TableSkeleton() {
         columns={INVESTOR_TABLE_SKELETON_COLUMNS}
         skeletonRows={5}
         skeletonColumnConfig={INVESTOR_TABLE_SKELETON_COLUMN_CONFIG}
-        rowMode='dense'
+        rowMode='compact'
         minWidth={INVESTOR_TABLE_MIN_WIDTH}
       />
     </ContentSurfaceCard>

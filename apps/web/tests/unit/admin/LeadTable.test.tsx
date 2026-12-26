@@ -175,7 +175,7 @@ describe('LeadTable', () => {
     expect(row).toHaveClass('system-b-table-row-hover');
     // Leads sit on the 32px dense people row with a face (JOV-7798).
     expect(
-      document.querySelector('table[data-table-row-mode="dense"]')
+      document.querySelector('table[data-table-row-mode="compact"]')
     ).not.toBeNull();
     expect(row?.querySelector('[data-table-person-cell]')).toHaveTextContent(
       'Test Artist@testartist'

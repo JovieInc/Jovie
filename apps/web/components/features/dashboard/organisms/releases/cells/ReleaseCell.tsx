@@ -19,7 +19,7 @@ interface ReleaseCellProps {
   readonly release: ReleaseViewModel;
   readonly artistName?: string | null;
   readonly showType?: boolean;
-  /** Dense desktop rows keep the artist on the title line so 32px rows do not clip. */
+  /** Dense desktop rows keep the artist on the title line so 40px rows do not clip. */
   readonly artistPlacement?: 'stacked' | 'inline';
   readonly onSelect?: (release: ReleaseViewModel) => void;
 }

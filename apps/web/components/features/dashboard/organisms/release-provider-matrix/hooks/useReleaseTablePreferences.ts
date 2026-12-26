@@ -2,14 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ColumnVisibility, Density } from '@/components/organisms/table';
+import { resolveTableRowHeightPx } from '@/lib/constants/table-row-geometry';
 
 const STORAGE_KEY = 'jovie:releases-table-preferences';
 
-/** Row heights for each density level — frozen to dense 32px (DRI-21). */
+/** Persisted density names share one scroll estimate. */
 export const DENSITY_ROW_HEIGHTS: Record<Density, number> = {
-  compact: 32,
-  normal: 32,
-  comfortable: 32,
+  compact: resolveTableRowHeightPx(),
+  normal: resolveTableRowHeightPx(),
+  comfortable: resolveTableRowHeightPx(),
 } as const;
 
 /** Column IDs that can be toggled */

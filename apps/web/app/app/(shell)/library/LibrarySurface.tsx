@@ -146,7 +146,7 @@ import { RowWaveform } from '@/components/shell/RowWaveform';
 import { APP_ROUTES } from '@/constants/routes';
 import { useFounderDoor } from '@/contexts/FounderDoorContext';
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
-import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { useBreakpoint, useBreakpointDown } from '@/hooks/useBreakpoint';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithDraft } from '@/lib/chat/open-chat-with-prompt';
 import { SKELETON_ROW_COUNT } from '@/lib/constants/layout';
@@ -1804,6 +1804,7 @@ function LibraryReleaseTable({
   readonly onTogglePreview?: LibraryPreviewToggle;
   readonly getContextMenuItems: LibraryContextMenuBuilder;
 }) {
+  const phone = useBreakpointDown('sm');
   const hierarchy = useMemo(() => groupLibraryDependencies(assets), [assets]);
   const tableData = hierarchy.rows;
   const previewContext = useMemo(
@@ -1840,6 +1841,7 @@ function LibraryReleaseTable({
       contextMenuSearchMode='recursive'
       columnSnap={false}
       enableVirtualization={assets.length >= 20}
+      phoneList={phone}
       rowMode={rowMode}
       minWidth={LIBRARY_TABLE_MIN_WIDTH}
       hideHeader={hideHeader}

@@ -1293,8 +1293,12 @@ body:has([data-app-shell-frame="true"]) {
   max-height: var(--table-cell-content-height);
 }
 
+:root {
+  --phone-list-row-height: 48px;
+}
+
 :where(.system-b-table-row-height) {
-  height: var(--table-row-height, 32px);
+  height: var(--table-row-height, 40px);
 }
 
 /* Table primary cell text: Linear's 13px. --text-app stays 12px for meta. */

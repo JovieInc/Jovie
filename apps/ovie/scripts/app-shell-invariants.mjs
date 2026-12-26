@@ -143,12 +143,20 @@ export async function auditOvieAppShell(repoRoot = defaultRepoRoot) {
     table: [
       'apps/web/components/organisms/table/organisms/UnifiedTable.tsx',
       text =>
-        // Dense 32px is owned via TABLE_CANONICAL_ROW_MODE (DRI-21); legacy
-        // TABLE_ROW_HEIGHTS.STANDARD default still satisfies the same geometry.
-        (text.includes('rowMode = TABLE_CANONICAL_ROW_MODE') ||
-          text.includes('rowHeight = TABLE_ROW_HEIGHTS.STANDARD')) &&
+        text.includes('rowMode = TABLE_CANONICAL_ROW_MODE') &&
+        text.includes('resolveTableRowHeightPx(rowMode, rowHeight)') &&
+        !text.includes('TABLE_ROW_HEIGHTS') &&
         text.includes("'w-full min-w-0 overflow-auto'"),
-      'UnifiedTable must own full width and the canonical fixed row height',
+      'UnifiedTable must own full width and resolve the canonical row height',
+    ],
+    tableGeometry: [
+      'apps/web/lib/constants/table-row-geometry.ts',
+      text =>
+        text.includes("TABLE_CANONICAL_ROW_MODE = 'compact'") &&
+        text.includes('rowHeight: 40') &&
+        text.includes('contentHeight: 32') &&
+        text.includes('export function resolveTableRowHeightPx'),
+      'canonical row geometry must declare 40 px/32 px that every mode aliases',
     ],
     cell: [
       'apps/web/components/organisms/table/atoms/TableCell.tsx',

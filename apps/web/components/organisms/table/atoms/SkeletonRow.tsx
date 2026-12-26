@@ -30,7 +30,7 @@ interface SkeletonRowProps {
   /**
    * Height of the skeleton row
    * Should match actual row height to prevent layout shift
-   * @default '52px'
+   * @default '40px'
    */
   readonly height?: string;
 
@@ -50,7 +50,7 @@ interface SkeletonRowProps {
  * SkeletonRow - Loading skeleton for a table row
  *
  * CRITICAL: Fixed height prevents layout shift when data loads
- * Height must match the actual row height (default: 52px)
+ * Height must match the actual row height (default: 40px)
  */
 export function SkeletonRow({
   columns,

@@ -181,7 +181,7 @@ function DensePeopleExample() {
   );
 }
 
-/** The one people row: 32px, 20px face, j/k, x selects, Shift+J/K extends. */
+/** The one people row: 40px, 20px face, j/k, x selects, Shift+J/K extends. */
 export const DensePeople: Story = {
   render: () => <DensePeopleExample />,
 };

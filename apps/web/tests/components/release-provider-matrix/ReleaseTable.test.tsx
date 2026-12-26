@@ -3,12 +3,17 @@ import type { ComponentProps, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ReleaseTable } from '@/features/dashboard/organisms/release-provider-matrix/ReleaseTable';
 import { ReleaseTableWithTracks } from '@/features/dashboard/organisms/release-provider-matrix/ReleaseTableWithTracks';
+import {
+  resolveTableRowHeightPx,
+  TABLE_ROW_MODES,
+  type TableRowMode,
+} from '@/lib/constants/table-row-geometry';
 import type { ProviderKey } from '@/lib/discography/types';
 import { createMockRelease } from '@/tests/test-utils/factories';
 
 const tableCapture = vi.hoisted(() => ({
   rowHeight: undefined as number | undefined,
-  rowMode: undefined as string | undefined,
+  rowMode: undefined as TableRowMode | undefined,
   columns: [] as Array<{
     id?: string;
     meta?: {
@@ -141,7 +146,7 @@ vi.mock('@/components/organisms/table', () => ({
     ) => ReactNode;
     emptyState?: ReactNode;
     rowHeight?: number;
-    rowMode?: string;
+    rowMode?: TableRowMode;
   }) => {
     tableCapture.columns = columns as typeof tableCapture.columns;
     tableCapture.rowHeight = rowHeight;
@@ -196,30 +201,29 @@ describe('ReleaseTable', () => {
     ['release list', ReleaseTable],
     ['release list with tracks', ReleaseTableWithTracks],
   ] as const)('%s density', (_name, Table) => {
-    it('lets the named mode own row and content sizing over a raw height', () => {
-      render(<Table {...commonProps} rowMode='dense' rowHeight={46} />);
+    it('uses the canonical height with the named density alias', () => {
+      render(<Table {...commonProps} rowMode='dense' />);
 
       expect(tableCapture.rowMode).toBe('dense');
       expect(tableCapture.rowHeight).toBeUndefined();
+      expect(
+        resolveTableRowHeightPx(tableCapture.rowMode, tableCapture.rowHeight)
+      ).toBe(TABLE_ROW_MODES.compact.rowHeight);
     });
 
-    it('preserves an explicit height when there is no named mode', () => {
-      render(<Table {...commonProps} rowHeight={46} />);
+    it('uses the same canonical height when there is no named mode', () => {
+      render(<Table {...commonProps} />);
 
       expect(tableCapture.rowMode).toBeUndefined();
-      expect(tableCapture.rowHeight).toBe(46);
+      expect(tableCapture.rowHeight).toBeUndefined();
+      expect(
+        resolveTableRowHeightPx(tableCapture.rowMode, tableCapture.rowHeight)
+      ).toBe(TABLE_ROW_MODES.compact.rowHeight);
     });
   });
 
   it('preserves the named density when delegating to the tracks table', async () => {
-    render(
-      <ReleaseTable
-        {...commonProps}
-        showTracks
-        rowMode='dense'
-        rowHeight={46}
-      />
-    );
+    render(<ReleaseTable {...commonProps} showTracks rowMode='dense' />);
 
     await screen.findByTestId('expanded-row-release_1');
     expect(tableCapture.rowMode).toBe('dense');

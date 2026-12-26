@@ -33,7 +33,7 @@ interface LoadingTableBodyProps {
 
   /**
    * Height of each skeleton row
-   * @default '52px'
+   * @default '40px'
    */
   readonly rowHeight?: string;
 }
