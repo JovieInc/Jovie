@@ -26,15 +26,14 @@
  * reason, so the score only counts real cases. Negatives are kept as written.
  * Free endpoints only, at each provider's published rate, cached under .cache/.
  */
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { formatBiomeJson } from '../lib/format-biome-json.mjs';
+import { getJson } from './provider-fetch.mjs';
 import {
-  isProviderRefusal,
+  HOST_SPACING_MS,
   isRefusalError,
-  MAX_REFUSAL_ATTEMPTS,
   retryDelayMs,
 } from './provider-retry.mjs';
 import { sameArtist, sameTitle } from './score.mjs';
@@ -46,6 +45,7 @@ import {
 
 export {
   classifyUrl,
+  HOST_SPACING_MS,
   isRefusalError,
   retryDelayMs,
   withYoutubeAlternates,
@@ -53,17 +53,7 @@ export {
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '../..');
 const TRACKS = path.join(HERE, 'fixtures/tracks.json');
-const CACHE = path.join(ROOT, '.cache/smart-link-eval/corpus');
-const USER_AGENT = 'Jovie/1.0.0 (https://jov.ie)';
-
-/** Minimum gap between requests to one host, from each provider's limits. */
-export const HOST_SPACING_MS = Object.freeze({
-  'musicbrainz.org': 1100,
-  'api.deezer.com': 150,
-  'itunes.apple.com': 3100,
-});
 
 const PLACEHOLDER = /zzEval|ZZEVL26|\/999\d{6}|[?&]i=999\d{6}/;
 
@@ -96,46 +86,6 @@ export function creditName(recording) {
     .map(credit => `${credit?.name ?? ''}${credit?.joinphrase ?? ''}`)
     .join('')
     .trim();
-}
-
-const lastCall = new Map();
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-async function getJson(rawUrl) {
-  const key = createHash('sha256').update(rawUrl).digest('hex');
-  const file = path.join(CACHE, `${key}.json`);
-  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
-  const host = new URL(rawUrl).hostname;
-  for (let attempt = 1; attempt <= MAX_REFUSAL_ATTEMPTS; attempt += 1) {
-    const wait = (lastCall.get(host) ?? 0) + (HOST_SPACING_MS[host] ?? 500);
-    if (Date.now() < wait) await sleep(wait - Date.now());
-    lastCall.set(host, Date.now());
-    let response;
-    try {
-      response = await fetch(rawUrl, {
-        headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
-        signal: AbortSignal.timeout(15_000),
-      });
-    } catch (error) {
-      if (attempt === MAX_REFUSAL_ATTEMPTS) throw error;
-      await sleep(retryDelayMs(attempt, null));
-      continue;
-    }
-    if (isProviderRefusal(response.status)) {
-      // A 503/429 is a throttle, never an answer and never a cache hit.
-      // Hosted runners share egress IPs, so MusicBrainz often refuses for
-      // someone else's traffic: wait as told, then back off further.
-      if (attempt === MAX_REFUSAL_ATTEMPTS) break;
-      await sleep(retryDelayMs(attempt, response.headers.get('retry-after')));
-      continue;
-    }
-    const body =
-      response.status === 404 ? { notFound: true } : await response.json();
-    fs.mkdirSync(CACHE, { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(body));
-    return body;
-  }
-  throw new Error(`${rawUrl}: provider kept refusing (429/503)`);
 }
 
 async function deezerRecord(identity) {

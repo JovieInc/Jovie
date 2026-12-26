@@ -22,7 +22,10 @@ export async function readProviderJson(
 ): Promise<unknown> {
   signal.throwIfAborted();
   const response = await fetch(url, {
-    headers: { accept: 'application/json' },
+    headers: {
+      accept: 'application/json',
+      'user-agent': 'Jovie/1.0.0 (https://jov.ie)',
+    },
     signal,
     redirect: 'error',
   });

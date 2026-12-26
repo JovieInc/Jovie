@@ -17,8 +17,11 @@ import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { expect, it, vi } from 'vitest';
 import {
+  deezerRefusalDetail,
+  isDeezerQuota,
   isProviderRefusal,
   MAX_REFUSAL_ATTEMPTS,
+  paceHost,
   retryDelayMs,
 } from './provider-retry.mjs';
 import { minimizeResponse, providerForHost, replayKey } from './replay.mjs';
@@ -119,18 +122,10 @@ const scenarios = (process.env.SMART_LINK_EVAL_SCENARIOS ?? 'base')
   .split(',')
   .filter(Boolean);
 
-const HOST_SPACING_MS: Record<string, number> = {
-  // MusicBrainz asks for at most one request per second.
-  'musicbrainz.org': 1100,
-  // Deezer allows 50 requests per 5 seconds; stay well under it.
-  'api.deezer.com': 150,
-  // The iTunes Search API allows about 20 requests per minute.
-  'itunes.apple.com': 3100,
-};
+const PROVIDER_USER_AGENT = 'Jovie/1.0.0 (https://jov.ie)';
 
 const realFetch = globalThis.fetch;
 const realSetTimeout = globalThis.setTimeout;
-const lastCall = new Map<string, number>();
 const captured: Record<string, RecordedResponse> = {};
 const misses = new Set<string>();
 let caseRequests = new Set<string>();
@@ -152,6 +147,15 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
+function withProviderIdentity(init?: RequestInit): RequestInit {
+  const headers = new Headers(init?.headers);
+  if (!headers.has('accept')) headers.set('accept', 'application/json');
+  if (!headers.has('user-agent')) {
+    headers.set('user-agent', PROVIDER_USER_AGENT);
+  }
+  return { ...init, headers };
+}
+
 async function liveFetch(url: URL, init?: RequestInit): Promise<Response> {
   const key = replayKey(url.href, init?.method ?? 'GET');
   const cacheFile = cacheDir
@@ -167,17 +171,33 @@ async function liveFetch(url: URL, init?: RequestInit): Promise<Response> {
   if (entry && isProviderRefusal(entry.status)) entry = null;
   if (!entry) {
     for (let attempt = 1; attempt <= MAX_REFUSAL_ATTEMPTS; attempt += 1) {
-      const spacing = HOST_SPACING_MS[url.hostname] ?? 0;
-      const wait = (lastCall.get(url.hostname) ?? 0) + spacing - Date.now();
-      if (wait > 0) await new Promise(done => realSetTimeout(done, wait));
-      lastCall.set(url.hostname, Date.now());
-      const response = await realFetch(url, init);
+      await paceHost(url.hostname);
+      const response = await realFetch(url, withProviderIdentity(init));
       const text = await response.text();
       let body: unknown = null;
       try {
         body = text ? JSON.parse(text) : null;
       } catch {
         body = null;
+      }
+      // Code 4 is the quota (HTTP 200). A 403 is an edge block. Neither is
+      // an answer, and the raw body is logged before the minimizer can hide it.
+      if (
+        url.hostname === 'api.deezer.com' &&
+        (response.status === 403 || isDeezerQuota(body))
+      ) {
+        console.error(
+          deezerRefusalDetail(url.href, response.status, response.headers, text)
+        );
+        if (attempt === MAX_REFUSAL_ATTEMPTS) {
+          throw new Error(`${url.href}: provider kept refusing (429/503)`);
+        }
+        const delay = retryDelayMs(
+          attempt,
+          response.headers.get('retry-after')
+        );
+        await new Promise(done => realSetTimeout(done, delay));
+        continue;
       }
       if (isProviderRefusal(response.status)) {
         if (attempt === MAX_REFUSAL_ATTEMPTS) {
