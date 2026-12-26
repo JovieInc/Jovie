@@ -20,17 +20,20 @@ describe('app not found', () => {
   it.each([
     ['inside the shell', ShellNotFound],
     ['outside the shell', AppNotFound],
-  ])('says what happened and offers one way back, %s', (_label, NotFound) => {
-    render(<NotFound />);
+  ])(
+    'says what happened and offers one way back, %s',
+    async (_label, NotFound) => {
+      render(<NotFound />);
 
-    expect(
-      screen.getByRole('heading', { name: "We can't find that page." })
-    ).toBeInTheDocument();
-    const links = screen.getAllByRole('link');
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAccessibleName('Go Home');
-    expect(links[0]).toHaveAttribute('href', '/app');
-  });
+      expect(
+        await screen.findByRole('heading', { name: "We can't find that page." })
+      ).toBeInTheDocument();
+      const links = screen.getAllByRole('link');
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAccessibleName('Go Home');
+      expect(links[0]).toHaveAttribute('href', '/app');
+    }
+  );
 
   it('keeps unknown app addresses in the app instead of the public 404', async () => {
     await expect(MissingAppPage()).rejects.toThrow('NEXT_NOT_FOUND');
