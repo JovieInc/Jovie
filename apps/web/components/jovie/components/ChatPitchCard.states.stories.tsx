@@ -1,14 +1,15 @@
+import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ChatPitchCard } from './ChatPitchCard';
 
 const meta = {
   title: 'Jovie/ChatPitchCard/States',
   component: ChatPitchCard,
-  parameters: { layout: 'centered' },
+  parameters: { layout: 'fullscreen' },
   decorators: [
     function PitchFrame(Story) {
       return (
-        <div className='w-96 bg-base p-3'>
+        <div className='w-full max-w-2xl bg-base p-4'>
           <Story />
         </div>
       );
@@ -35,11 +36,13 @@ export const PartialSomePlatforms: Story = {
   },
 };
 
-/** Long content: a long draft clamps behind a show more toggle. */
-export const LongContentClamped: Story = {
+/** Long content: the entire draft stays editable. */
+export const LongContent: Story = {
   args: {
     pitch: {
       destinationLabel: 'Spotify editorial',
+      platform: 'spotify',
+      target: 'playlist',
       subjectLine: 'New single: Midnight Drive',
       body: 'Midnight Drive is a driving synth-pop single built for late-night playlists. It pairs a pulsing bassline with bright, widescreen synths, and it follows a run of sold-out club dates where the track closed every set. The release lands on Friday with a video shot on location, a remix pack for DJs and a limited vinyl pressing for the fans who have asked for one since the first demo leaked.',
     },
@@ -58,10 +61,41 @@ export const RtlPitch: Story = {
   decorators: [
     function RtlFrame(Story) {
       return (
-        <div dir='rtl' className='w-96 bg-base p-3'>
+        <div dir='rtl' className='w-full max-w-2xl bg-base p-4'>
           <Story />
         </div>
       );
     },
   ],
+};
+
+export const LimitReached: Story = {
+  args: {
+    ...LongContent.args,
+    edits: {
+      draft: {
+        body: 'Midnight Drive. '.repeat(32),
+        subjectLine: 'An edited subject',
+        count: 6,
+      },
+    },
+  },
+};
+
+export const Offline: Story = {
+  args: { ...LongContent.args, toolCallId: 'synthetic-pitch' },
+  beforeEach: () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      if (input === '/api/chat/pitch') throw new TypeError('Offline');
+      return original(input, init);
+    };
+    return () => {
+      globalThis.fetch = original;
+    };
+  },
+  play: async ({ canvas }) => {
+    canvas.getByRole('button', { name: 'Shorter' }).click();
+    await canvas.findByRole('alert');
+  },
 };
