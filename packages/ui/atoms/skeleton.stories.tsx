@@ -44,7 +44,7 @@ export const LoadingShimmer: Story = {
 export const SharedLight: Story = {
   parameters: { layout: 'padded' },
   render: () => (
-    <div className='grid grid-cols-[auto_2fr_1fr_1fr_auto] items-center gap-4'>
+    <div className='grid grid-cols-5 items-center gap-4'>
       {Array.from({ length: 12 }, (_, i) => `row-${i}`).map(key => (
         <div key={key} className='contents'>
           <Skeleton height='h-8' className='w-8' />
