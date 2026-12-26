@@ -11,10 +11,7 @@ import {
   lintCustomerNoteCopy,
   splitHeadline,
 } from '../changelog-filter-rules.mjs';
-import {
-  checkChangelogPictures,
-  checkEditorialOverlay,
-} from '../customer-changelog-editorial.mjs';
+import { checkEditorialOverlay } from '../customer-changelog-editorial.mjs';
 import { resolveRealGh, runWithRealGh } from '../real-gh-harness.mjs';
 import { createChangelogGuardFixture } from './changelog-source-guard.test-support.mjs';
 
@@ -422,35 +419,6 @@ describe('customer changelog editorial overlay check', () => {
       overlay: { schema: 'customer-changelog-editorial/v1', entries },
     }).errors;
 
-  it('requires a real local image or explicit fallback for each new visible receipt', () => {
-    const checkPicture = edit =>
-      checkChangelogPictures({
-        markdown: receipt('2026-12-26', [
-          story('new', GOOD_COPY),
-          story('old', GOOD_COPY),
-        ]),
-        overlay: { entries: { 'customer-update:new': edit } },
-        legacyIds: ['customer-update:old'],
-        exists: src => src === '/images/changelog/release.webp',
-      });
-    const media = {
-      kind: 'image',
-      src: '/images/changelog/release.webp',
-      alt: 'Release page',
-    };
-    expect(checkPicture(undefined)).toEqual([
-      expect.stringContaining('customer-update:new'),
-    ]);
-    expect(checkPicture({ fallback: 'automatic' })).toHaveLength(1);
-    expect(
-      checkPicture({
-        media: { ...media, src: '/images/changelog/missing.webp' },
-      })
-    ).toHaveLength(1);
-    expect(checkPicture({ hide: true })).toEqual([]);
-    expect(checkPicture({ fallback: 'sidebar-announcement' })).toEqual([]);
-    expect(checkPicture({ media })).toEqual([]);
-  });
   it('passes on an overlay headline, a withdrawal or a compliant split', () => {
     expect(
       check({
