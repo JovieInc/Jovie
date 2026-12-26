@@ -33,6 +33,10 @@ export const FULL_CATALOG_STORIES = [
   },
   {
     directory: '../app/app',
+    files: '[(]shell[)]/admin/investors/page.states.stories.tsx',
+  },
+  {
+    directory: '../app/app',
     files:
       '[(]shell[)]/admin/platform-connections/PlatformConnectionsClient.stories.tsx',
   },

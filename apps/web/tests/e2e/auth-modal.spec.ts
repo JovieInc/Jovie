@@ -1,7 +1,7 @@
 /**
  * Intercepted auth modal E2E tests.
  *
- * Covers soft navigations from the homepage into the root `@auth` parallel
+ * Covers soft navigations from the homepage and /pay into the root `@auth` parallel
  * route. Hard reloads are covered by auth-pages.spec.ts.
  *
  * Run: pnpm run test:web:e2e -- tests/e2e/auth-modal.spec.ts
@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { waitForHydration } from './utils/smoke-test-utils';
 
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({ colorScheme: 'dark', storageState: { cookies: [], origins: [] } });
 
 const AUTH_MODAL_TIMEOUT = 30_000;
 
@@ -57,39 +57,38 @@ async function prepareHomepage(page: import('@playwright/test').Page) {
   }
 }
 
-async function openRequestAccess(page: import('@playwright/test').Page) {
-  // Homepage conversion lock keeps Request access off `/`. The intercepted
-  // signup modal opens from the shared marketing-header CTA. Pricing also
-  // renders a plan link with the same name that goes to /waitlist; that
-  // link is not this surface.
+async function claimPayHandle(
+  page: import('@playwright/test').Page,
+  submit: 'click' | 'enter' = 'click'
+) {
+  const handle = 'sampleclaim';
   await blockAnalytics(page);
-  await page.goto(APP_ROUTES.PRICING, {
+  await page.route(`**/api/handle/check?handle=${handle}`, route =>
+    route.fulfill({ json: { available: true } })
+  );
+  await page.goto(APP_ROUTES.PAY, {
     waitUntil: 'domcontentloaded',
     timeout: AUTH_MODAL_TIMEOUT,
   });
   await waitForHydration(page, { timeout: AUTH_MODAL_TIMEOUT });
 
-  const headerCta = page.locator('a.marketing-glass-header__cta:visible');
-  if (await headerCta.isVisible().catch(() => false)) {
-    await headerCta.click({
-      noWaitAfter: true,
-      timeout: AUTH_MODAL_TIMEOUT,
-    });
-    return;
+  const section = page.getByTestId('marketing-section-cta');
+  const input = section.getByRole('textbox', { name: 'Choose Your Handle' });
+  await input.fill(handle);
+  const claim = section.getByRole('button', { name: `Claim @${handle}` });
+  await expect(claim).toBeVisible({ timeout: AUTH_MODAL_TIMEOUT });
+  if (submit === 'enter') {
+    await input.press('Enter');
+  } else {
+    await claim.click();
   }
 
-  // Below lg the glass header CTA is `hidden lg:flex`. The same signup
-  // action is the mobile panel's primary link. Pricing plan links share
-  // the Request access name and go to /waitlist, so this stays inside
-  // the menu and matches the signup href, not the label.
-  await page.getByRole('button', { name: 'Open menu' }).click();
-  await page
-    .getByRole('navigation', { name: 'Mobile Navigation' })
-    .locator(`a[href="${APP_ROUTES.SIGNUP}"]`)
-    .click({
-      noWaitAfter: true,
-      timeout: AUTH_MODAL_TIMEOUT,
-    });
+  const target = `${APP_ROUTES.START}?handle=${handle}`;
+  await expect(page).toHaveURL(
+    `${APP_ROUTES.SIGNUP}?redirect_url=${encodeURIComponent(target)}`,
+    { timeout: AUTH_MODAL_TIMEOUT }
+  );
+  await expect(page.locator('[data-auth-modal-shell]')).toBeVisible();
 }
 
 async function openInterceptedModal(
@@ -97,7 +96,7 @@ async function openInterceptedModal(
   mode: 'signin' | 'signup'
 ) {
   if (mode === 'signup') {
-    await openRequestAccess(page);
+    await claimPayHandle(page);
   } else {
     await prepareHomepage(page);
     await page
@@ -149,6 +148,53 @@ async function expectSharedAuthSurface(page: import('@playwright/test').Page) {
 }
 
 test.describe('Intercepted auth modal', () => {
+  for (const viewport of [
+    { width: 375, height: 812 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`keeps the homepage header behind mobile sign-in at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await prepareHomepage(page);
+      const header = page.getByTestId('header-nav');
+      const initialLayer = await header.evaluate(
+        el => getComputedStyle(el).zIndex
+      );
+      const menu = page.getByRole('button', { name: 'Open menu' });
+      await menu.click();
+      await page
+        .getByRole('navigation', { name: 'Mobile Navigation' })
+        .getByRole('link', { name: 'Log in', exact: true })
+        .click();
+
+      await expect(page).toHaveURL(url => url.pathname === APP_ROUTES.SIGNIN);
+      const dialog = page.locator('[data-auth-modal-shell]');
+      await expect(dialog).toBeVisible();
+      const headerLayer = await header.evaluate(el =>
+        Number(getComputedStyle(el).zIndex)
+      );
+      for (const surface of [dialog, page.locator('[data-modal-backdrop]')]) {
+        const layer = await surface.evaluate(el =>
+          Number(getComputedStyle(el).zIndex)
+        );
+        expect(headerLayer).toBeLessThan(layer);
+      }
+
+      await expect(
+        dialog.getByRole('button', { name: 'Back to homepage' })
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page).toHaveURL(url => url.pathname === '/');
+      await expect(dialog).toBeHidden();
+      await expect(header).toHaveCSS('z-index', initialLayer);
+      await menu.click();
+      await expect(
+        page.getByRole('dialog', { name: 'Mobile Navigation' })
+      ).toBeVisible();
+    });
+  }
+
   test('opens sign-in from the homepage header', async ({ page }) => {
     await openInterceptedModal(page, 'signin');
 
@@ -160,9 +206,7 @@ test.describe('Intercepted auth modal', () => {
     );
   });
 
-  test('opens sign-up from the marketing header request access CTA', async ({
-    page,
-  }) => {
+  test('opens sign-up from the Pay handle claim button', async ({ page }) => {
     await openInterceptedModal(page, 'signup');
 
     await expect(page).toHaveURL(url => url.pathname === APP_ROUTES.SIGNUP, {
@@ -174,10 +218,10 @@ test.describe('Intercepted auth modal', () => {
     await expectSharedAuthSurface(page);
   });
 
-  test('request access opens the same shared sign-up auth surface', async ({
+  test('submitting a Pay handle with Enter opens the same sign-up surface', async ({
     page,
   }) => {
-    await openRequestAccess(page);
+    await claimPayHandle(page, 'enter');
 
     await expect(page).toHaveURL(url => url.pathname === APP_ROUTES.SIGNUP, {
       timeout: AUTH_MODAL_TIMEOUT,
@@ -202,34 +246,45 @@ test.describe('Intercepted auth modal', () => {
     await expectSharedAuthSurface(page);
   });
 
-  test('slow Clerk readiness keeps stable provider slots visible immediately', async ({
+  test('provider slots are visible and stable while Better Auth resolves the session', async ({
     page,
   }) => {
-    await page.route(/clerk|__clerk/, async route => {
-      await new Promise(resolve => setTimeout(resolve, 2_500));
+    const sessionPath = /\/api\/auth\/get-session(?:\?|$)/;
+    const session = Promise.withResolvers<void>();
+    await page.route(sessionPath, async route => {
+      await session.promise;
       await route.continue();
     });
 
-    await openInterceptedModal(page, 'signup');
-    if (await isAuthUnavailable(page)) {
-      return;
+    let request: import('@playwright/test').Request;
+    try {
+      [request] = await Promise.all([
+        page.waitForRequest(sessionPath),
+        openInterceptedModal(page, 'signup'),
+      ]);
+      const slots = page
+        .getByRole('dialog')
+        .locator('[data-auth-provider-slots]');
+      await expect(slots).toBeVisible({ timeout: 1_000 });
+      await expect(
+        slots.locator('[data-auth-provider-slot="google"]')
+      ).toContainText('Continue with Google');
+      await expect(
+        slots.locator('[data-auth-provider-slot="apple"]')
+      ).toContainText('Continue with Apple');
+
+      const before = await slots.evaluate(
+        el => el.getBoundingClientRect().height
+      );
+      await page.waitForTimeout(800);
+      const after = await slots.evaluate(
+        el => el.getBoundingClientRect().height
+      );
+      expect(Math.abs(before - after)).toBeLessThan(1);
+    } finally {
+      session.resolve();
     }
-
-    const slots = page.locator('[data-auth-provider-slots]').first();
-    await expect(slots).toBeVisible({ timeout: 1_000 });
-    await expect(
-      slots.locator('[data-auth-provider-slot="google"]')
-    ).toContainText('Continue with Google');
-    await expect(
-      slots.locator('[data-auth-provider-slot="apple"]')
-    ).toContainText('Continue with Apple');
-
-    const before = await slots.boundingBox();
-    await page.waitForTimeout(800);
-    const after = await slots.boundingBox();
-    expect(Math.abs((before?.height ?? 0) - (after?.height ?? 0))).toBeLessThan(
-      1
-    );
+    expect((await request.response())?.ok()).toBe(true);
   });
 
   test('Escape dismisses the intercepted modal', async ({ page }) => {

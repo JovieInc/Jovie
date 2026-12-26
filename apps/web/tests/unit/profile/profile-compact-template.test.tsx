@@ -2324,6 +2324,10 @@ describe('ProfileCompactTemplate', () => {
   });
 
   it('leads the featured editorial card with the newest catalog release when latestRelease is not provided', async () => {
+    const { ProfilePrimaryTabPanel } = await vi.importActual<
+      typeof import('@/features/profile/ProfilePrimaryTabPanel')
+    >('@/features/profile/ProfilePrimaryTabPanel');
+    mockProfilePrimaryTabPanel.mockImplementation(ProfilePrimaryTabPanel);
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -2334,23 +2338,13 @@ describe('ProfileCompactTemplate', () => {
       />
     );
 
-    // JOV-7123: the editorial card resolves the newest catalog release as its
-    // subject. JOV-17936: Home is the top of Music, so the rest of the
-    // catalog follows it as the Music list, never as a second card carousel.
     const card = screen.getByTestId('profile-featured-shelf');
     expect(card).toHaveTextContent("Don't Look Down");
     expect(card).not.toHaveTextContent('Holding On');
-    expect(screen.getByTestId('mock-primary-tab-panel')).toHaveAttribute(
-      'data-mode',
-      'listen'
-    );
-    const listed = (
-      mockProfilePrimaryTabPanel.mock.lastCall?.[0] as {
-        readonly releases: readonly { readonly title: string }[];
-      }
-    ).releases.map(release => release.title);
-    expect(listed).toContain('Holding On');
-    expect(listed).not.toContain("Don't Look Down");
+    const listed = screen.getByTestId('profile-primary-tab-releases');
+    expect(listed).toHaveTextContent('Holding On');
+    expect(listed).not.toHaveTextContent("Don't Look Down");
+    expect(within(listed).queryByText('Latest')).toBeNull();
     expect(screen.queryByTestId('profile-home-more-releases')).toBeNull();
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
   });

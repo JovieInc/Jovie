@@ -795,12 +795,12 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          RECEIPT_RECORD=$(node -e "console.log(require('./docs/design-system/approvals/homepage-visual-approval.json').approvalRecord)")
+          RECEIPT_MESSAGE=$(node -e "console.log(require('./docs/design-system/approvals/homepage-visual-approval.json').approvalMessage)")
           git add "$SNAPSHOT_DIR"/homepage-*.png
           git commit -m "chore(visual): adopt founder-approved homepage baselines [auto]
 
           Rendered by run ${GITHUB_RUN_ID} from ${GITHUB_SHA::8}.
-          Approval: ${RECEIPT_RECORD}"
+          Approval: ${RECEIPT_MESSAGE}"
           AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           # Upload the refreshed images (Git LFS) before the pointers that name them.
           git -c "http.https://github.com/.extraheader=$AUTH_HEADER" lfs push origin HEAD

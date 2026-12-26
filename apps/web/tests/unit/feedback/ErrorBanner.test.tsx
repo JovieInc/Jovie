@@ -249,7 +249,7 @@ describe('ErrorBanner semantic color and target ownership', () => {
     expect(retry).toHaveAttribute('data-size', ERROR_BANNER_ACTION_SIZE);
     expect(retry).toHaveClass(
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'before:h-full',
       'before:min-h-11',
       'before:min-w-11',
@@ -260,7 +260,7 @@ describe('ErrorBanner semantic color and target ownership', () => {
     expect(secondary).toHaveAttribute('data-size', ERROR_BANNER_ACTION_SIZE);
     expect(secondary).toHaveClass(
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'before:h-full',
       'before:min-h-11',
       'before:min-w-11'
@@ -295,7 +295,7 @@ describe('ErrorBanner semantic color and target ownership', () => {
     expect(copy).toHaveAttribute('data-size', ERROR_BANNER_COPY_SIZE);
     expect(copy).toHaveClass(
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'before:h-full',
       'before:min-h-11',
       'before:min-w-11',
@@ -374,7 +374,7 @@ describe('ErrorBanner semantic color and target ownership', () => {
     expect(link).toHaveAttribute('data-size', ERROR_BANNER_ACTION_SIZE);
     expect(link).toHaveClass(
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'before:h-full',
       'before:min-h-11',
       'before:min-w-11'

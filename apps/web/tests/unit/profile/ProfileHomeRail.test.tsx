@@ -62,7 +62,12 @@ function makePublicRelease(
 }
 
 describe('ProfileHomeRail', () => {
-  it('renders the featured shelf, never a PAC card', () => {
+  it('renders the featured shelf, never a PAC card', ({ onTestFinished }) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    vi.setSystemTime(new Date('2026-03-11T00:00:00Z'));
     render(
       <ProfileHomeRail
         artist={makeArtist()}

@@ -283,3 +283,13 @@ async function linearGraphql(
   }
   return body.data;
 }
+
+/** Run the same Stripe-side check as daily reconciliation for closed tabs. */
+export async function runPaidAccessSweep() {
+  const { sweepLiveSubscriptionsWithoutAccess } = await import(
+    './reconciliation/live-subscription-sweep'
+  );
+  const { stripe } = await import('@/lib/stripe/client');
+  const { db } = await import('@/lib/db');
+  return sweepLiveSubscriptionsWithoutAccess(db, stripe);
+}

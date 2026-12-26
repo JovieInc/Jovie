@@ -368,7 +368,7 @@ export function AdminFeaturesTable({
       <AdminTableShell testId='admin-features-table' toolbar={toolbar}>
         {() => (
           <AdminDataTable
-            rowMode='dense'
+            rowMode='compact'
             data={rows}
             columns={columns}
             enableVirtualization={false}

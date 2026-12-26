@@ -509,7 +509,7 @@ export function AdminCreatorProfilesUnified({
         >
           {() => (
             <AdminDataTable
-              rowMode='dense'
+              rowMode='compact'
               data={filteredProfiles}
               columns={columns}
               isLoading={false}

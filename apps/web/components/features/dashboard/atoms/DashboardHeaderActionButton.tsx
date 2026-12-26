@@ -2,18 +2,16 @@
 
 import { Button, IconButton, TooltipShortcut } from '@jovie/ui';
 import {
-  ACTION_BUTTON_FACE_CLASSNAME,
   ACTION_BUTTON_PRESET,
+  HEADER_BUTTON_CLASSNAME,
 } from '@jovie/ui/atoms/button-contract';
 import type { ReactNode } from 'react';
 import { APP_CONTROL_BUTTON_CLASS } from '@/components/molecules/page-toolbar-classes';
 import { cn } from '@/lib/utils';
 
-// Workspace header actions consume the shared ActionButton geometry preset
-// (web KEEP: 28 visible / 44 mobile hit). Native iOS 28-vs-32 is Tim-gated.
 export const DASHBOARD_HEADER_ACTION_TEXT_BUTTON_CLASS = cn(
   APP_CONTROL_BUTTON_CLASS,
-  ACTION_BUTTON_FACE_CLASSNAME,
+  HEADER_BUTTON_CLASSNAME,
   'gap-1.5 rounded-full border-transparent bg-transparent px-2 text-xs font-semibold text-secondary-token shadow-none hover:border-transparent hover:bg-surface-0 hover:text-primary-token focus-visible:border-transparent focus-visible:bg-surface-0 active:border-transparent active:bg-surface-0 [&_svg]:h-3.5 [&_svg]:w-3.5'
 );
 
