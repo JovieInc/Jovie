@@ -144,8 +144,9 @@ describe('@critical ReleaseCatalogPageClient', () => {
     mockQueryResult.data = [];
   });
 
-  it('allows tracking only for a visible, approved release', () => {
-    mockQueryResult.data = ['a', 'b', 'c'].map(id => ({
+  it('uses visitor access from the loader even when local approval data is stale', () => {
+    mockQueryResult.data = ['a', 'b', 'c', 'd'].map(id => ({
+      isPublicLink: id === 'a',
       id,
       artworkUrl: '/cover.png',
       releaseDate: '2020-01-01',
@@ -154,13 +155,22 @@ describe('@critical ReleaseCatalogPageClient', () => {
     render(
       <ReleaseCatalogPageClient
         view='list'
-        approvalStatusByAssetId={{ a: 'approved', b: 'approved' }}
-        profileVisibilityByAssetId={{ a: 'visible', b: 'hidden', c: 'visible' }}
+        approvalStatusByAssetId={{
+          a: 'approved',
+          b: 'approved',
+          d: 'approved',
+        }}
+        profileVisibilityByAssetId={{
+          a: 'visible',
+          b: 'hidden',
+          c: 'visible',
+          d: 'visible',
+        }}
       />
     );
     expect(screen.getByTestId('releases-experience')).toHaveAttribute(
       'data-public',
-      'true,false,false'
+      'true,false,false,false'
     );
     mockQueryResult.data = [];
   });
