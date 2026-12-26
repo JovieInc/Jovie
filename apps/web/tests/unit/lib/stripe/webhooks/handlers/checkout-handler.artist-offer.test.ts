@@ -54,9 +54,8 @@ vi.mock('@/lib/waitlist/paid-admission', () => ({
   admitPaidUser: mocks.admitPaidUser,
 }));
 vi.mock('@/lib/referrals/service', () => ({ activateReferral: vi.fn() }));
-vi.mock('@/lib/email/paid-welcome', () => ({
-  enqueuePaidWelcomeAfterEntitlement: vi.fn(),
-  maybeSendPaidWelcomeAfterEntitlement: vi.fn(),
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  sendSubscriptionReceipt: vi.fn(),
 }));
 vi.mock('@/lib/error-tracking', () => ({
   captureCriticalError: mocks.captureCriticalError,

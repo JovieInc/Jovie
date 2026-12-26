@@ -24,7 +24,6 @@ import {
   getFanSubscriptionVerifyEmail,
 } from '@/lib/email/templates/fan-subscription';
 import { getFounderWelcomeEmail } from '@/lib/email/templates/founder-welcome';
-import { getPaidWelcomeEmail } from '@/lib/email/templates/paid-welcome';
 import {
   getPaymentFailedHtml,
   getPaymentFailedSubject,
@@ -47,6 +46,7 @@ import {
   getPromoDownloadThankYouText,
 } from '@/lib/email/templates/promo-download-thank-you';
 import { getReleaseDayNotificationEmail } from '@/lib/email/templates/release-day-notification';
+import { getSubscriptionReceipt } from '@/lib/email/templates/subscription-receipt';
 import { getTipThankYouEmail } from '@/lib/email/templates/tip-thank-you';
 import { getVerificationApprovedEmail } from '@/lib/email/templates/verification-approved';
 import { EMAIL_THEME } from '@/lib/email/theme';
@@ -87,7 +87,6 @@ const paymentFailed: PaymentFailedTemplateData = {
   attemptCount: 3,
   planName: 'Pro',
   invoiceId: 'in_demo',
-  daysRemaining: 3,
 };
 
 const fromMessage = (result: {
@@ -162,10 +161,16 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
     build: () => getFounderWelcomeEmail({ firstName: 'Tim' }),
   },
   {
-    id: 'paid-welcome',
-    file: 'lib/email/templates/paid-welcome.ts',
+    id: 'subscription-receipt',
+    file: 'lib/email/templates/subscription-receipt.ts',
     fromArtist: false,
-    build: () => getPaidWelcomeEmail({ firstName: 'Tim', offerName: 'Pro' }),
+    build: () =>
+      getSubscriptionReceipt({
+        first: true,
+        product: 'Demo',
+        amount: 1000,
+        currency: 'usd',
+      }),
   },
   {
     id: 'payment-failed',
@@ -469,4 +474,57 @@ describe('email layout guard (JOV-17955)', () => {
       );
     }
   });
+});
+
+const routes = readdirSync(join(WEB_ROOT, 'app'), { recursive: true })
+  .map(String)
+  .filter(file => /(^|\/)(page|route)\.tsx?$/.test(file))
+  .map(file =>
+    file
+      .split('/')
+      .slice(0, -1)
+      .filter(segment => !segment.startsWith('(') && !segment.startsWith('@'))
+  );
+
+function assertTemplateLinks(message: BuiltEmail) {
+  const links = [
+    ...Array.from(message.html.matchAll(/href="([^"]+)"/g), match => match[1]),
+    ...(message.text.match(/https?:\/\/[^\s<>)]+/g) ?? []),
+  ];
+  for (const link of new Set(links)) {
+    const url = new URL(link.replace(/[.,]+$/, ''));
+    if (url.protocol === 'mailto:') continue;
+    expect(url.protocol).toBe('https:');
+    if (url.origin !== new URL(BASE_URL).origin) continue;
+    const path = url.pathname.split('/').filter(Boolean);
+    // A public profile wildcard must never validate a missing application route.
+    const found = routes.some(
+      route =>
+        route.length === path.length &&
+        route.every(
+          (segment, i) =>
+            segment === path[i] ||
+            (segment.startsWith('[') &&
+              !(i === 0 && ['app', 'api', 'claim'].includes(path[i])))
+        )
+    );
+    expect(found, url.pathname).toBe(true);
+  }
+}
+it.each(EMAIL_BUILDER_CASES)('$id links resolve to app routes', entry =>
+  assertTemplateLinks(entry.build())
+);
+it('failed payment describes the immediate pause and working billing destination', () => {
+  for (const attemptCount of [1, 2, 3]) {
+    const data = { ...paymentFailed, attemptCount };
+    for (const body of [
+      getPaymentFailedText(data),
+      getPaymentFailedHtml(data),
+    ]) {
+      expect(body).toContain('Pro is paused until your payment goes through.');
+      expect(body).toContain('Your page stays online.');
+      expect(body).not.toMatch(/days|expires soon/i);
+      expect(body).toContain('/app/settings/billing');
+    }
+  }
 });

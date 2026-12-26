@@ -236,6 +236,15 @@ export async function GET(request: Request) {
   results.supportMailReminder = await runSubJob('supportMailReminder', () =>
     remindUnansweredSupportMail()
   );
+  results.subscriptionReceipts = await runSubJob(
+    'subscriptionReceipts',
+    async () => {
+      const { auditSubscriptionReceipts } = await import(
+        '@/lib/email/subscription-receipt'
+      );
+      return auditSubscriptionReceipts();
+    }
+  );
   // Welcome cards per admitted visitor; sends only the ones Tim approved.
   results.founderWelcome = await runSubJob('founderWelcome', founderWelcomeJob);
 

@@ -3,6 +3,13 @@
  *
  * Tests for invoice.payment_succeeded handling.
  */
+vi.mock('@/lib/billing/subscription-conversion.server', () => ({
+  recordTrialConversion: vi.fn(),
+}));
+const receipt = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  sendSubscriptionReceipt: receipt,
+}));
 const mockTrackServerEvent = vi.hoisted(() =>
   vi.fn(async () => ({
     ok: true as const,
@@ -130,6 +137,7 @@ describe('@critical PaymentHandler - payment succeeded', () => {
             customer: 'cus_123',
             subscription: 'sub_123',
             amount_due: 19900,
+            livemode: true,
             amount_paid: 19900,
             currency: 'usd',
             attempt_count: 1,
@@ -143,6 +151,11 @@ describe('@critical PaymentHandler - payment succeeded', () => {
     const result = await handler.handle(context);
 
     expect(result.success).toBe(true);
+    expect(receipt).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'in_123' }),
+      mockSubscription,
+      'app_user_test'
+    );
     expect(result.skipped).toBeFalsy();
     expect(mockStripeSubscriptionsRetrieve).toHaveBeenCalledWith('sub_123');
     expect(mockUpdateUserBillingStatus).toHaveBeenCalledWith(

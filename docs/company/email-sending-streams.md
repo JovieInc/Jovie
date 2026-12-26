@@ -181,3 +181,28 @@ decision for amounts.
 - Resend Acceptable Use Policy: https://resend.com/legal/acceptable-use
 - Gmail sender guidelines: https://support.google.com/a/answer/81126
 - RFC 8058 one-click unsubscribe: https://www.rfc-editor.org/rfc/rfc8058
+
+## Purpose holds and subscription receipts
+
+An unlisted purpose or one marked `held` in the registry skips transport on every stream.
+The gateway records `purpose-held` before checking recipients or consuming quota.
+
+Approval for `subscription-receipt` — Tim, Dec 26 2026, payment email only, paid invoices only.
+
+The payment must have settled at or after 2026-12-27 01:00 UTC. Refunds,
+disputes and charges with Stripe receipt delivery requested are excluded.
+The audit flags a Stripe receipt request even if the gateway already sent.
+
+Only a positive live subscription payment triggers a receipt. The frequent
+cron reads Stripe payment events from the last 48 hours independently of
+webhook processing. It checks for provider acceptance within ten minutes,
+retries an unaccepted invoice once under the same invoice key, and reports
+the missed deadline once per invoice. An accepted late message is never resent.
+
+Use these synthetic examples to review the wording for first payments and renewals.
+
+| Payment | 390 px | 640 px |
+| --- | --- | --- |
+| First, confirmation pending | [Light](../screenshots/paid-receipt/pending-390-light.png) · [Dark](../screenshots/paid-receipt/pending-390-dark.png) | [Light](../screenshots/paid-receipt/pending-640-light.png) · [Dark](../screenshots/paid-receipt/pending-640-dark.png) |
+| First, confirmed | [Light](../screenshots/paid-receipt/confirmed-390-light.png) · [Dark](../screenshots/paid-receipt/confirmed-390-dark.png) | [Light](../screenshots/paid-receipt/confirmed-640-light.png) · [Dark](../screenshots/paid-receipt/confirmed-640-dark.png) |
+| Renewal | [Light](../screenshots/paid-receipt/renewal-390-light.png) · [Dark](../screenshots/paid-receipt/renewal-390-dark.png) | [Light](../screenshots/paid-receipt/renewal-640-light.png) · [Dark](../screenshots/paid-receipt/renewal-640-dark.png) |

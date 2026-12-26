@@ -1,3 +1,10 @@
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  sendSubscriptionReceipt: mockReceipt,
+}));
+vi.mock('@/lib/billing/subscription-conversion.server', () => ({
+  recordTrialConversion: vi.fn(),
+}));
+
 /**
  * Payment recovery email must survive billing duplicate_event retries and
  * analytics failures after the entitlement commit (invoice-keyed idempotency).
@@ -18,13 +25,13 @@ const {
   mockInvalidateBillingCache,
   mockUpdateUserBillingStatus,
   mockGetPlanFromPriceId,
-  mockSendPaymentRecoveredEmail,
+  mockReceipt,
 } = vi.hoisted(() => ({
   mockStripeSubscriptionsRetrieve: vi.fn(),
   mockInvalidateBillingCache: vi.fn(),
   mockUpdateUserBillingStatus: vi.fn(),
   mockGetPlanFromPriceId: vi.fn(),
-  mockSendPaymentRecoveredEmail: vi.fn(),
+  mockReceipt: vi.fn(),
 }));
 
 vi.mock('@/lib/server-analytics', () => ({
@@ -73,7 +80,7 @@ vi.mock('@/lib/referrals/service', () => ({
 
 vi.mock('@/lib/stripe/dunning', () => ({
   sendPaymentFailedEmail: vi.fn(),
-  sendPaymentRecoveredEmail: mockSendPaymentRecoveredEmail,
+  sendPaymentRecoveredEmail: vi.fn(),
   shouldSendDunningEmail: vi.fn(() => false),
 }));
 
@@ -95,6 +102,7 @@ function recoveryInvoiceContext(
       data: {
         object: {
           id: invoiceId,
+          livemode: true,
           amount_paid: 2999,
           amount_due: 2999,
           currency: 'usd',
@@ -120,7 +128,7 @@ describe('PaymentHandler recovery email retries', () => {
     handler = new PaymentHandler();
     mockGetPlanFromPriceId.mockReturnValue('standard');
     mockInvalidateBillingCache.mockResolvedValue(undefined);
-    mockSendPaymentRecoveredEmail.mockResolvedValue({ success: true });
+    mockReceipt.mockResolvedValue({ success: true });
     mockStripeSubscriptionsRetrieve.mockResolvedValue({
       id: 'sub_recovery_retry',
       status: 'active',
@@ -154,19 +162,17 @@ describe('PaymentHandler recovery email retries', () => {
       'analytics delivery failed'
     );
 
-    expect(mockSendPaymentRecoveredEmail).toHaveBeenCalledWith({
-      userId: 'app_user_recovery',
-      amountPaid: 2999,
-      currency: 'usd',
-      priceId: 'price_pro',
-      invoiceId: 'in_recovery_retry',
-    });
+    expect(mockReceipt).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'in_recovery_retry' }),
+      expect.anything(),
+      expect.any(String)
+    );
 
     const retry = await handler.handle(ctx);
     expect(retry.success).toBe(true);
-    expect(mockSendPaymentRecoveredEmail).toHaveBeenCalledTimes(2);
-    expect(
-      mockSendPaymentRecoveredEmail.mock.invocationCallOrder[0]
-    ).toBeLessThan(mockTrackServerEvent.mock.invocationCallOrder[0]);
+    expect(mockReceipt).toHaveBeenCalledTimes(2);
+    expect(mockReceipt.mock.invocationCallOrder[0]).toBeLessThan(
+      mockTrackServerEvent.mock.invocationCallOrder[0]
+    );
   });
 });

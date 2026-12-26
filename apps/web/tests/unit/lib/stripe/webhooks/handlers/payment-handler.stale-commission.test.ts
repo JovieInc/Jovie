@@ -2,6 +2,10 @@
  * Closed-loop: out-of-order invoice.payment_succeeded with stale_event still
  * records invoice-keyed referral commission; analytics stay gated.
  */
+const receipt = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  sendSubscriptionReceipt: receipt,
+}));
 const mockRecordTrialConversion = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.mock('@/lib/billing/subscription-conversion.server', () => ({
@@ -144,7 +148,9 @@ describe('PaymentHandler stale invoice commission', () => {
       appUserId: 'app_user_stale_pay',
     });
 
+    receipt.mockRejectedValueOnce(new Error('provider down'));
     const result = await handler.handle(paidInvoiceContext());
+    expect(receipt).toHaveBeenCalledOnce();
 
     expect(result).toMatchObject({
       success: true,
