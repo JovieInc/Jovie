@@ -783,12 +783,12 @@ export async function decideFallbackTurn(
   }
 
   // Artist confirmed but handle widget not shown yet (neither check nor confirm).
+  const prior = findLatestToolOutput(
+    uiMessages,
+    WIDGET_COMPLETION_ACTIONS.HANDLE_CONFIRMED
+  );
   const existingHandleCheck =
-    findLatestToolOutput(uiMessages, 'check_handle') ??
-    findLatestToolOutput(
-      uiMessages,
-      WIDGET_COMPLETION_ACTIONS.HANDLE_CONFIRMED
-    );
+    findLatestToolOutput(uiMessages, 'check_handle') ?? prior;
   if (!existingHandleCheck) {
     const handle =
       requestedHandleFrom(uiMessages, latest, Boolean(latestEvent)) ??
@@ -813,12 +813,13 @@ export async function decideFallbackTurn(
   }
 
   const confirmedNow = handleConfirmedEventFromLatest(latest);
+  // Back can replace a confirmed address. Only a new, valid widget answer
+  // reopens the handoff; a replay must not create a second decision.
   if (
     confirmedNow &&
-    !findLatestToolOutput(
-      uiMessages,
-      WIDGET_COMPLETION_ACTIONS.HANDLE_CONFIRMED
-    )
+    (!prior ||
+      (confirmedNow.handle !== prior.handle &&
+        validateUsername(confirmedNow.handle).isValid))
   ) {
     const handle =
       confirmedNow.handle ||
