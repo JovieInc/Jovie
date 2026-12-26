@@ -61,7 +61,7 @@ describe('inbox delivery proof', () => {
       })),
     });
     expect(await passed).toBe(true);
-    expect(deps.walk.mock.calls[0]?.[0] === email).toBe(true);
+    expect(deps.walk).toHaveBeenCalledExactlyOnceWith(email);
   });
 
   it('reports missing receiving setup without leasing or claiming a pass', async () => {
