@@ -2442,7 +2442,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 }
 
 .profile-tabs button.profile-tabs-active {
-  color: #f5f5f6;
+  color: var(--color-on-media);
 }
 
 .profile-tabs-capsule {
