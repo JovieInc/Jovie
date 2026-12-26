@@ -44,6 +44,7 @@ interface ArtistHeroProps {
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'long',
+  timeZone: 'UTC',
   day: 'numeric',
 });
 

@@ -6,5 +6,6 @@
     "apps/web/app/billing/success/page.tsx",
     "apps/web/app/billing/success/loading.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

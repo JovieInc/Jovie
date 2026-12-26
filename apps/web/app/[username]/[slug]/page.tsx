@@ -573,7 +573,7 @@ function buildContentDescription(
   isUnreleased: boolean
 ): string {
   const releaseYear = content.releaseDate
-    ? ` (${content.releaseDate.getFullYear()})`
+    ? ` (${content.releaseDate.getUTCFullYear()})`
     : '';
 
   if (isUnreleased) {

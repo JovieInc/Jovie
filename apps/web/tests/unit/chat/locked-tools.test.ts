@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 
 vi.mock('@/lib/entitlements/demand-signal', () => ({
   logEntitlementDenial: vi.fn(),
@@ -65,9 +66,9 @@ describe('buildLockedToolResult', () => {
       ENTITLEMENT_REGISTRY.pro.marketing.displayName
     );
     expect(result.reason).toContain('canGenerateAlbumArt');
-    expect(result.reason).toContain('Jovie Pro');
-    expect(result.upgrade_cta).toContain('Jovie Pro');
-    expect(result.summary).toContain('Jovie Pro');
+    expect(result.reason).toContain(PRO_NAME);
+    expect(result.upgrade_cta).toContain(PRO_NAME);
+    expect(result.summary).toContain(PRO_NAME);
   });
 });
 

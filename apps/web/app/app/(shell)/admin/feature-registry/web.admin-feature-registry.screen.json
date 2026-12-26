@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "admin-feature-registry",
   "sources": ["apps/web/app/app/(shell)/admin/feature-registry/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

@@ -7,6 +7,7 @@ import { CHAT_COMPOSER_DOCK_CLASSNAME } from '@/components/jovie/chat-layout';
 import { JovieChat } from '@/components/jovie/JovieChat';
 import type { ChatError } from '@/components/jovie/types';
 import { CHAT_TRANSCRIPT_ROW_ESTIMATE_PX } from '@/lib/chat/transcript-window';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { getDesktopWorkState } from '@/lib/desktop/session-work-state';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import type { InsightResponse } from '@/types/insights';
@@ -328,8 +329,7 @@ describe('JovieChat styling regressions', () => {
   it('shows the weekly plan limit once: no inline error beside the usage alert', () => {
     mockChatState.chatError = {
       type: 'rate_limit',
-      message:
-        'You have reached your weekly AI message limit. Upgrade to Jovie Pro for 70 messages per week.',
+      message: `You have reached your weekly AI message limit. Upgrade to ${PRO_NAME} for 70 messages per week.`,
     };
     try {
       const view = renderWithQueryClient(<JovieChat profileId='profile-1' />);

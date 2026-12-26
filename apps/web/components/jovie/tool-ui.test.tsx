@@ -5,6 +5,7 @@ import {
   type PersistedToolEvent,
   toolEventToMessagePart,
 } from '@/lib/chat/tool-events';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import {
   buildFailedToolEvent,
   buildRunningToolEvent,
@@ -79,7 +80,7 @@ describe('ToolPartsRenderer work opportunities', () => {
     expect(screen.getByText('1 open')).toBeInTheDocument();
     expect(screen.getByText('Stats')).toBeInTheDocument();
     expect(screen.getByText('Not connected')).toBeInTheDocument();
-    expect(screen.getByText(/nothing was sent/i)).toBeInTheDocument();
+    expect(screen.queryByText(/nothing was sent/i)).not.toBeInTheDocument();
     expect(success.textContent).not.toMatch(/streams|revenue|license/i);
   });
 
@@ -97,7 +98,7 @@ describe('ToolPartsRenderer work opportunities', () => {
 
     expect(screen.getByText('Work opportunities failed')).toBeInTheDocument();
     expect(
-      screen.getByText('Work presence lookup failed.')
+      screen.getByText('Jovie could not finish this action.')
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Try again' })
@@ -189,7 +190,9 @@ describe('ToolPartsRenderer ops data cards', () => {
     const card = screen.getByTestId('chat-ops-data-card');
     expect(card).toHaveAttribute('data-card-kind', 'shipping');
     expect(screen.getByText('Shipping lanes')).toBeInTheDocument();
-    expect(screen.getByText('Shipping read complete.')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Shipping read complete.')
+    ).not.toBeInTheDocument();
     expect(screen.getByText('Merge queue')).toBeInTheDocument();
     expect(screen.getByTestId('chat-ops-data-card-chart')).toHaveTextContent(
       'Queued'
@@ -262,7 +265,7 @@ describe('ToolPartsRenderer locked tool output', () => {
     ).toBeInTheDocument();
   });
 
-  it('falls back to the canonical Jovie Pro plan when plan_required is absent', () => {
+  it('falls back to the canonical paid plan when plan_required is absent', () => {
     render(
       <ToolPartsRenderer
         variant='chat'
@@ -284,7 +287,7 @@ describe('ToolPartsRenderer locked tool output', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeInTheDocument();
   });
 });

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-artists",
   "sources": ["apps/web/app/artists/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

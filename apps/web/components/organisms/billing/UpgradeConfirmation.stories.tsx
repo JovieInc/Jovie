@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
 import { fn } from 'storybook/test';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { UpgradeConfirmation } from './UpgradeConfirmation';
 import { UpgradeProfilePreview } from './UpgradeProfilePreview';
 import {
@@ -20,7 +21,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     kind: 'success',
-    title: "You're on Jovie Pro",
+    title: `You're on ${PRO_NAME}`,
     subtitle: 'Countdown pages and full numbers are on.',
     primary: {
       label: 'Open Countdown Page',

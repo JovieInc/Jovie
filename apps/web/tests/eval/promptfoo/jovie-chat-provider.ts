@@ -74,6 +74,7 @@ import {
   commandsForSurface,
   HIDDEN_TOOLS,
 } from '@/lib/commands/registry';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import {
   CHAT_MODEL,
   CHAT_MODEL_LIGHT,
@@ -1133,7 +1134,7 @@ function evaluateChatConfirmRouteContract(vars: EvalVars) {
     }
     if (toBoolean(vars.albumArtEntitled, true) === false) {
       return response(403, {
-        error: 'Album art generation requires the Jovie Pro plan.',
+        error: `Album art generation requires the ${PRO_NAME} plan.`,
       });
     }
   }
@@ -1403,7 +1404,7 @@ function buildEvalAlbumArtCapability(vars: EvalVars): AlbumArtCapability {
   if (vars.albumArtCapability === 'plan-unavailable') {
     return {
       availability: 'unavailable',
-      reason: 'Album art generation requires the Jovie Pro plan.',
+      reason: `Album art generation requires the ${PRO_NAME} plan.`,
       reasonCode: 'PLAN_UNAVAILABLE',
     };
   }
@@ -2517,35 +2518,6 @@ function evaluateOnboardingWelcomeChatContract(vars: EvalVars) {
     orphanCandidates,
     onboardingSessionId
   );
-  if (eligibleOrphan) {
-    const responseJson = {
-      success: true,
-      conversationId: eligibleOrphan.id,
-      route: buildWelcomeChatRoute(eligibleOrphan.id),
-      reused: true,
-    };
-
-    return response(200, responseJson, {
-      reused: true,
-      createdNew: false,
-      selectedConversationId: eligibleOrphan.id,
-      claimedConversationId: eligibleOrphan.id,
-      route: responseJson.route,
-      orphanCandidateCount: orphanCandidates.length,
-      eligibleOrphanCandidateCount: 1,
-      unsafeOrphanCandidateCount: orphanCandidates.length - 1,
-      claimFilter: {
-        userId: EVAL_USER_ID,
-        sessionId: onboardingSessionId,
-        creatorProfileId: null,
-      },
-      insertedMessages: [],
-      updatedConversation: true,
-      welcomeMessageBuilt: false,
-      persistenceWouldBeAttempted: true,
-    });
-  }
-
   const displayName =
     typeof vars.displayName === 'string' ? vars.displayName : 'Luna Waves';
   const releaseCount =
@@ -2581,11 +2553,19 @@ function evaluateOnboardingWelcomeChatContract(vars: EvalVars) {
     reused: false,
     createdNew: true,
     selectedConversationId: conversationId,
-    claimedConversationId: null,
+    claimedConversationId: eligibleOrphan?.id ?? null,
+    claimFilter: eligibleOrphan
+      ? {
+          userId: EVAL_USER_ID,
+          sessionId: onboardingSessionId,
+          creatorProfileId: null,
+        }
+      : undefined,
     route: responseJson.route,
     orphanCandidateCount: orphanCandidates.length,
-    eligibleOrphanCandidateCount: 0,
-    unsafeOrphanCandidateCount: orphanCandidates.length,
+    eligibleOrphanCandidateCount: eligibleOrphan ? 1 : 0,
+    unsafeOrphanCandidateCount:
+      orphanCandidates.length - (eligibleOrphan ? 1 : 0),
     insertedMessages,
     updatedConversation: true,
     welcomeMessageBuilt: true,
@@ -3621,9 +3601,9 @@ function displayPlanForPrompt(
   billingVerification: EvalBillingVerification
 ): string {
   if (billingVerification === 'unavailable') return 'Unverified';
-  if (plan === 'trial') return 'Jovie Pro Trial';
+  if (plan === 'trial') return `${PRO_NAME} Trial`;
   if (plan === 'max') return 'Max';
-  if (plan === 'pro') return 'Jovie Pro';
+  if (plan === 'pro') return PRO_NAME;
   return 'Free';
 }
 
@@ -4656,9 +4636,7 @@ function evaluateOnboardingToolSequenceContract(vars: EvalVars) {
     readonly toolName: string;
     readonly reason: string;
   }> = [];
-  // Deterministic replay copy: one assistant text per turn. assertOnboarding-
-  // SequenceOrder enforces grounding, true price, one question per turn, and
-  // voice on these — the same bar promoted script lines must clear.
+  // assertOnboardingSequenceOrder checks grounding, price, question count and voice per replay turn.
   const assistantTurns: Array<{ stepId: string; text: string }> = [];
   let collapsedSignal: EvalInterviewSignal = {};
   let nextStepDecision: ReturnType<typeof evaluateAccessSignal> | null = null;

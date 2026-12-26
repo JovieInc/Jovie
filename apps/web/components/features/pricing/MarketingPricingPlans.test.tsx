@@ -11,6 +11,10 @@ import {
   getPaidPlanAdditionNames,
   PUBLIC_PRICING_COMPARISON,
 } from '@/lib/billing/public-pricing-features';
+import {
+  PLAN_PRICES,
+  PRO_PLAN_DISPLAY_NAME as PRO_NAME,
+} from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { MarketingPricingPlans } from './MarketingPricingPlans';
 
@@ -70,8 +74,8 @@ describe('MarketingPricingPlans', () => {
         `[data-offer-contract="${ARTIST_VISIBILITY_OFFER_CONTRACT_ID}"]`
       )
     ).not.toBeNull();
-    expect(screen.getByText('Jovie Pro')).toBeInTheDocument();
-    expect(screen.getByText('$20')).toBeInTheDocument();
+    expect(screen.getByText(PRO_NAME)).toBeInTheDocument();
+    expect(screen.getByText(`$${PLAN_PRICES.pro.monthly}`)).toBeInTheDocument();
     expect(screen.queryByText('Max')).not.toBeInTheDocument();
     expect(screen.queryByText('$149')).not.toBeInTheDocument();
     const proCard = screen.getByTestId('marketing-pricing-plan-pro');

@@ -57,6 +57,20 @@ function renderPalette(
 }
 
 describe('SharedCommandPalette InlinePalette', () => {
+  it('omits the option when the search status supplies the feedback', () => {
+    render(
+      <PaletteList
+        sections={[]}
+        selectedIndex={0}
+        setSelectedIndex={vi.fn()}
+        commitIndex={vi.fn()}
+        emptyHint={null}
+        variant='cmdk'
+      />
+    );
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+  });
+
   it('lists suggestions in a labelled listbox and commits the pressed row', async () => {
     const onCommit = vi.fn();
     const setSelectedIndex = vi.fn();

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ChatUsageAlert } from './ChatUsageAlert';
 
@@ -87,7 +88,7 @@ describe('ChatUsageAlert', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/14 of 15 weekly messages/)).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeInTheDocument();
   });
 
@@ -105,7 +106,7 @@ describe('ChatUsageAlert', () => {
     const { container } = render(<ChatUsageAlert />);
 
     await user.click(
-      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     );
 
     expect(mockUpgrade).toHaveBeenCalledTimes(1);

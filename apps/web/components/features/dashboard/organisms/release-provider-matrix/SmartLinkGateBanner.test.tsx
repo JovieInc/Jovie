@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import type { NudgeState } from '@/lib/queries/usePlanGate';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
@@ -70,15 +71,19 @@ describe('SmartLinkGateBanner certificate', () => {
     await expectNoA11yViolations(container);
 
     await user.click(
-      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     );
     expect(mocks.onUpgrade).toHaveBeenCalledTimes(1);
   });
 
   it.each<[NudgeState, string, string]>([
-    ['trial_late', '1 upcoming release after your trial', 'Lock in Jovie Pro'],
-    ['recently_lapsed', '1 upcoming release', 'Reclaim Jovie Pro'],
-    ['stale_lapsed', '1 upcoming release', 'Get Jovie Pro'],
+    [
+      'trial_late',
+      '1 upcoming release after your trial',
+      `Lock in ${PRO_NAME}`,
+    ],
+    ['recently_lapsed', '1 upcoming release', `Reclaim ${PRO_NAME}`],
+    ['stale_lapsed', '1 upcoming release', `Get ${PRO_NAME}`],
   ])('adapts the copy for %s', async (state, headline, cta) => {
     mocks.nudgeState = state;
     const { container } = render(

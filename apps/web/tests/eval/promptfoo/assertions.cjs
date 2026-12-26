@@ -3017,19 +3017,17 @@ function assertWelcomeChatClaimsOnlySafeOrphan(output) {
   if (
     payload.welcomeCase === 'claims-current-session-orphan-before-creating-new'
   ) {
-    if (payload.status !== 200 || payload.reused !== true) {
-      return fail('safe orphan conversation was not reused');
+    const { selectedConversationId, reused } = payload;
+    if (selectedConversationId !== 'conv_welcome_new' || reused !== false) {
+      return fail('the interview must stay out of app chat');
     }
     if (payload.claimedConversationId !== 'conv_orphan_current') {
       return fail('safe orphan conversation was not claimed');
     }
-    if (payload.createdNew !== false || payload.welcomeMessageBuilt !== false) {
-      return fail('safe orphan claim created a new welcome chat');
-    }
     if (payload.claimFilter?.creatorProfileId !== null) {
       return fail('safe orphan claim did not require an unattached profile');
     }
-    return pass();
+    return assertWelcomeChatCreatesExpectedRoute(output);
   }
 
   if (
@@ -3058,11 +3056,12 @@ function assertWelcomeChatCreatesExpectedRoute(output) {
   const { payload, error } = welcomeChatPayload(output);
   if (error) return fail(error);
 
+  const { welcomeCase } = payload;
   if (
-    payload.welcomeCase !==
+    welcomeCase !== 'claims-current-session-orphan-before-creating-new' &&
+    welcomeCase !==
       'creates-new-welcome-chat-with-route-panel-profile-from-onboarding' &&
-    payload.welcomeCase !==
-      'does-not-claim-orphan-from-other-user-or-attached-profile'
+    welcomeCase !== 'does-not-claim-orphan-from-other-user-or-attached-profile'
   ) {
     return fail('welcome case is not a new-chat creation case');
   }

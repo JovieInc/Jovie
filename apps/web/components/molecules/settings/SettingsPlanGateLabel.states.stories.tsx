@@ -1,5 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor, within } from 'storybook/test';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import {
   LocalCheckoutApi,
   UpgradeQueryProvider,
@@ -64,7 +65,7 @@ export const PartialNoFeatureContext: Story = {
 /** Long content: a long plan name and feature context. */
 export const LongContentPlanName: Story = {
   args: {
-    planName: 'Jovie Pro Max with Label Services',
+    planName: `${PRO_NAME} Max with Label Services`,
     featureContext: 'Double opt-in confirmation for every fan email list',
   },
 };

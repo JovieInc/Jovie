@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { TimeRangeSelector } from '@/components/molecules/TimeRangeSelector';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 
 type SegmentRange = '1d' | '7d' | '30d' | '90d';
 
@@ -205,7 +206,7 @@ describe('TimeRangeSelector (tabs variant)', () => {
     expect(disabledTab).toHaveAttribute('data-disabled', '');
     expect(disabledTab).toHaveAttribute(
       'title',
-      'Upgrade to Jovie Pro for extended analytics'
+      `Upgrade to ${PRO_NAME} for extended analytics`
     );
   });
 

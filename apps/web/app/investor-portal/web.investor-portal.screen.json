@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "investor-portal",
   "sources": ["apps/web/app/investor-portal/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

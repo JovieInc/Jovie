@@ -5,6 +5,24 @@ import {
   deriveClaimedOnboardingStateFromToolEvents,
 } from './claimed-state';
 
+it('recovers a scratch display name without claiming a provider identity', () => {
+  const state = deriveClaimedOnboardingStateFromToolEvents([
+    event('searchSpotifyArtist', {
+      action: 'spotify_skipped',
+      scratchName: 'Nora Vale',
+    }),
+    event('checkHandle', {
+      action: 'handle_confirmed',
+      handle: 'anotheraddress',
+    }),
+  ]);
+  expect(state).toMatchObject({
+    scratchName: 'Nora Vale',
+    artist: null,
+    handle: 'anotheraddress',
+  });
+});
+
 function event(
   toolName: string,
   output: Record<string, unknown>,

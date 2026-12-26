@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveChatAccountContext } from '@/lib/chat/account-context';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import type { UserEntitlements } from '@/types';
 
 const hoisted = vi.hoisted(() => ({
@@ -104,7 +105,7 @@ describe('resolveChatAccountContext', () => {
 
     expect(context.email).toBe('tim@jov.ie');
     expect(context.plan).toBe('pro');
-    expect(context.displayPlan).toBe('Jovie Pro');
+    expect(context.displayPlan).toBe(PRO_NAME);
     expect(context.isPro).toBe(true);
     expect(context.billingVerification).toBe('verified');
     expect(context.entitlements.canAccessMerchCreation).toBe(true);

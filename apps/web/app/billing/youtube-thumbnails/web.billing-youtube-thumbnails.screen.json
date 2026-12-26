@@ -6,5 +6,6 @@
     "apps/web/app/billing/youtube-thumbnails/page.tsx",
     "apps/web/app/billing/youtube-thumbnails/layout.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

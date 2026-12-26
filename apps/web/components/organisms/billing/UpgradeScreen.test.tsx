@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { UpgradeScreen } from './UpgradeScreen';
 
@@ -10,14 +11,14 @@ describe('UpgradeScreen', () => {
         back={<button type='button'>Not Now</button>}
         preview={<figure data-testid='preview'>Page</figure>}
       >
-        <h1>Jovie Pro</h1>
+        <h1>{PRO_NAME}</h1>
       </UpgradeScreen>
     );
 
     const main = screen.getByRole('main');
     expect(main).toHaveAttribute('id', 'main-content');
     expect(main).toHaveClass('min-h-svh');
-    const heading = screen.getByRole('heading', { name: 'Jovie Pro' });
+    const heading = screen.getByRole('heading', { name: PRO_NAME });
     const preview = screen.getByTestId('preview');
     expect(
       heading.compareDocumentPosition(preview) &

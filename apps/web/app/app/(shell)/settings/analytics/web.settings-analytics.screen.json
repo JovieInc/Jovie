@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "screen.settings.analytics",
   "sources": ["apps/web/app/app/(shell)/settings/analytics/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

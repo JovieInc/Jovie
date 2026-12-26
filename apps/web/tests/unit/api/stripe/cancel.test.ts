@@ -8,7 +8,10 @@ const mockLoggerError = vi.hoisted(() => vi.fn());
 const mockLoggerInfo = vi.hoisted(() => vi.fn());
 const mockScheduleOthers = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/stripe/subscription-cancel', () => ({
+vi.mock('@/lib/stripe/subscription-cancel', async importOriginal => ({
+  ...(await importOriginal<
+    typeof import('@/lib/stripe/subscription-cancel')
+  >()),
   scheduleOtherSubscriptionsCancel: mockScheduleOthers,
 }));
 
@@ -221,7 +224,7 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
     mockCancelSubscription.mockResolvedValue({
       id: 'sub_123',
       status: 'active',
-      cancel_at_period_end: false,
+      cancel_at_period_end: true,
       // cancel_at intentionally null — Stripe sometimes omits it on the
       // initial update; current_period_end is the source of truth.
       cancel_at: null,
@@ -237,7 +240,7 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
-    expect(data.cancelAtPeriodEnd).toBe(false);
+    expect(data.cancelAtPeriodEnd).toBe(true);
     expect(data.cancelAt).toBe(new Date(periodEndSeconds * 1000).toISOString());
   });
 
@@ -271,6 +274,11 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
   });
 
   it.each([
+    [
+      'Stripe declines scheduling despite a period end',
+      { cancel_at_period_end: false, current_period_end: 1781481600 },
+    ],
+    ['Stripe returns an invalid timestamp', { cancel_at: 0 }],
     ['items is undefined', { cancel_at: null }],
     ['items.data is undefined', { cancel_at: null, items: {} }],
     ['items.data is empty', { cancel_at: null, items: { data: [] } }],
@@ -282,7 +290,7 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
       },
     ],
   ])(
-    'returns null cancelAt when %s and no top-level period end is set',
+    'rejects an unconfirmed cancellation when %s',
     async (_label, subscriptionOverrides) => {
       mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
       mockGetUserBillingInfo.mockResolvedValueOnce({
@@ -304,9 +312,10 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
       const response = await POST();
       const data = await response.json();
 
-      expect(response.status).toBe(200);
-      expect(data.cancelAt).toBeNull();
-      expect(data.cancelAtPeriodEnd).toBe(true);
+      expect(response.status).toBe(500);
+      expect(data).toEqual({ error: 'Failed to cancel subscription' });
+      expect(mockCaptureCriticalError).toHaveBeenCalledOnce();
+      expect(mockLoggerInfo).not.toHaveBeenCalled();
     }
   );
 

@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { toast } from '@/components/feedback';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import { requestReleaseCopy } from '@/lib/library/artist-copy';
 import { SmartLinkCell } from './SmartLinkCell';
@@ -28,16 +29,16 @@ const baseRelease: ReleaseViewModel = {
 };
 
 describe('SmartLinkCell', () => {
-  it('names the canonical Jovie Pro plan on the locked upsell', () => {
+  it('names the canonical paid plan on the locked upsell', () => {
     render(<SmartLinkCell release={baseRelease} locked />);
 
     expect(screen.getByTestId('smart-link-locked-release-1')).toHaveAttribute(
       'title',
-      'Upgrade to Jovie Pro to unlock this smart link'
+      `Upgrade to ${PRO_NAME} to unlock this smart link`
     );
   });
 
-  it('names the canonical Jovie Pro plan on the scheduled upsell', () => {
+  it('names the canonical paid plan on the scheduled upsell', () => {
     render(
       <SmartLinkCell
         release={{ ...baseRelease, status: 'scheduled' }}
@@ -48,7 +49,7 @@ describe('SmartLinkCell', () => {
 
     expect(screen.getByTestId('smart-link-locked-release-1')).toHaveAttribute(
       'title',
-      'Smart link goes live on release day. Upgrade to Jovie Pro for pre-release pages.'
+      `Smart link goes live on release day. Upgrade to ${PRO_NAME} for pre-release pages.`
     );
   });
 

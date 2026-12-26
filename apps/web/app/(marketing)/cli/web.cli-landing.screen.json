@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "cli-landing",
   "sources": ["apps/web/app/(marketing)/cli/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

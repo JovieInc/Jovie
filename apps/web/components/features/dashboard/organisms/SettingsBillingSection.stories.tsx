@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { queryKeys } from '@/lib/queries/keys';
 import type { BillingStatusData } from '@/lib/queries/useBillingStatusQuery';
 import { SettingsBillingSection } from './SettingsBillingSection';
@@ -212,7 +213,7 @@ export const RetryRecovery: Story = {
       );
       await expect(retry).toHaveFocus();
       await expect(retry.getBoundingClientRect().toJSON()).toEqual(bounds);
-      await expect(canvas.getByText('Jovie Pro plan')).toBeVisible();
+      await expect(canvas.getByText(`${PRO_NAME} plan`)).toBeVisible();
       await expect(requests).toBe(1);
     } finally {
       finishRetry();

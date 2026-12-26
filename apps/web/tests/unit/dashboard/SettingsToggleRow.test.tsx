@@ -2,6 +2,7 @@ import { TooltipProvider } from '@jovie/ui';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsToggleRow } from '@/components/molecules/settings/SettingsToggleRow';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 
 const checkout = await vi.hoisted(async () => {
   const { createUpgradeCheckoutFixture } = await import(
@@ -93,7 +94,7 @@ describe('SettingsToggleRow', () => {
     ).toBeDisabled();
   });
 
-  it('names the canonical Jovie Pro plan on a gated row', () => {
+  it('names the canonical paid plan on a gated row', () => {
     render(
       <TooltipProvider>
         <SettingsToggleRow
@@ -105,10 +106,10 @@ describe('SettingsToggleRow', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeEnabled();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     );
     expect(checkout.mutate).toHaveBeenCalledWith(
       { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },

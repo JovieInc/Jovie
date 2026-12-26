@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SettingsPlanGateLabel } from './SettingsPlanGateLabel';
 
@@ -41,11 +42,11 @@ describe('SettingsPlanGateLabel certificate', () => {
       <SettingsPlanGateLabel featureContext='Custom domains' />
     );
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeEnabled();
     expect(checkout.track).toHaveBeenCalledWith('upgrade_nudge_shown', {
       feature: 'Custom domains',
-      plan_required: 'Jovie Pro',
+      plan_required: PRO_NAME,
     });
     expect(checkout.track).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
@@ -55,10 +56,10 @@ describe('SettingsPlanGateLabel certificate', () => {
     const user = userEvent.setup();
     renderLabel(<SettingsPlanGateLabel />);
     await user.hover(
-      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     );
     expect(
-      (await screen.findAllByText('Available on Jovie Pro')).length
+      (await screen.findAllByText(`Available on ${PRO_NAME}`)).length
     ).toBeGreaterThan(0);
     expect(checkout.track).not.toHaveBeenCalledWith(
       'upgrade_nudge_shown',
@@ -70,19 +71,19 @@ describe('SettingsPlanGateLabel certificate', () => {
     const user = userEvent.setup();
     const { container } = renderLabel(
       <SettingsPlanGateLabel
-        planName='Jovie Pro Max with Label Services'
+        planName={`${PRO_NAME} Max with Label Services`}
         featureContext='Double opt-in confirmation'
       />
     );
     const link = screen.getByRole('link', {
-      name: 'Upgrade to Jovie Pro Max with Label Services',
+      name: `Upgrade to ${PRO_NAME} Max with Label Services`,
     });
     expect(link).toHaveAttribute('href', APP_ROUTES.PRICING);
     await expectNoA11yViolations(container);
     await user.click(link);
     expect(checkout.track).toHaveBeenCalledWith('upgrade_nudge_clicked', {
       feature: 'Double opt-in confirmation',
-      plan_required: 'Jovie Pro Max with Label Services',
+      plan_required: `${PRO_NAME} Max with Label Services`,
     });
   });
 

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { idleBillingQueries } from '@/tests/fixtures/idle-billing-queries';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
@@ -72,7 +73,7 @@ describe('TasksUpgradeInterstitial certificate', () => {
       screen.getByText(`Upgrade to track the tasks for ${title} in one place.`)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

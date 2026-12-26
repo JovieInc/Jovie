@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { idleBillingQueries } from '@/tests/fixtures/idle-billing-queries';
 import {
   CompactReleasePlanUpgradeCard,
@@ -18,11 +19,11 @@ vi.mock('@/lib/analytics', () => ({
 vi.mock('@/lib/queries', () => idleBillingQueries);
 
 describe('TasksUpgradeInterstitial', () => {
-  it('names the canonical Jovie Pro plan on the compact upgrade CTA', () => {
+  it('names the canonical paid plan on the compact upgrade CTA', () => {
     render(<CompactReleasePlanUpgradeCard onDismiss={() => {}} />);
 
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Maybe Later' })
@@ -36,7 +37,7 @@ describe('TasksUpgradeInterstitial', () => {
       screen.getByText(/track the tasks for Skyline Dreams/)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeInTheDocument();
   });
 });

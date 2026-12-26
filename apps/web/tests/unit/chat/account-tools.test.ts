@@ -4,6 +4,7 @@ import {
   buildAccountStatusPayload,
   createAccountChatTools,
 } from '@/lib/chat/account-tools';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { getEntitlements } from '@/lib/entitlements/registry';
 
 const hoisted = vi.hoisted(() => ({
@@ -26,7 +27,7 @@ function makeAccountContext(
   return {
     email: 'tim@jov.ie',
     plan: 'pro',
-    displayPlan: 'Jovie Pro',
+    displayPlan: PRO_NAME,
     isPro: true,
     billingVerification: 'verified',
     planMismatch: null,
@@ -95,7 +96,7 @@ describe('account chat tools', () => {
     expect(payload).not.toHaveProperty('email');
     expect(payload).toMatchObject({
       plan: 'pro',
-      displayPlan: 'Jovie Pro',
+      displayPlan: PRO_NAME,
       billingVerification: 'verified',
       merchAccess: { available: true, reason: 'available' },
     });
@@ -108,7 +109,7 @@ describe('account chat tools', () => {
 
     await expect(executeTool(tools.showUsage)).resolves.toMatchObject({
       success: true,
-      displayPlan: 'Jovie Pro',
+      displayPlan: PRO_NAME,
       usage: {
         weeklyLimit: 70,
         used: 4,

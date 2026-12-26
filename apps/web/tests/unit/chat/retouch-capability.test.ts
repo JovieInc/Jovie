@@ -4,6 +4,7 @@ import {
   detectRetouchIntent,
   resolveRetouchCapability,
 } from '@/lib/chat/retouch-capability';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 
 describe('retouch capability resolution', () => {
   it('marks retouch unavailable when the account lacks the entitlement', () => {
@@ -19,7 +20,7 @@ describe('retouch capability resolution', () => {
 
     expect(capability).toEqual({
       availability: 'unavailable',
-      reason: 'Image retouching requires the Jovie Pro plan.',
+      reason: `Image retouching requires the ${PRO_NAME} plan.`,
       reasonCode: 'PLAN_UNAVAILABLE',
     });
   });

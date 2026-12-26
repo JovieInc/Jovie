@@ -89,10 +89,8 @@ test.describe('Pricing Page', () => {
   });
 
   test('displays pricing plans correctly', async ({ page }) => {
-    // Check page title
     await expect(page).toHaveTitle(/Pricing|Jovie/);
 
-    // Check main heading
     await expect(page.locator('h1')).toHaveText('Pricing');
     await expect(
       page.getByRole('heading', {
@@ -229,7 +227,7 @@ test.describe('Pricing Page', () => {
               .getByRole('cell')
           ).toHaveText('Not included');
           await assertReadableCells();
-          await pick('j', new RegExp(PRO_NAME));
+          await pick(PRO_NAME.charAt(0).toLowerCase(), new RegExp(PRO_NAME));
           await expect(
             table.getByRole('columnheader', { name: new RegExp(PRO_NAME) })
           ).toContainText(PRO_PRICE);
@@ -286,7 +284,7 @@ test.describe('Pricing Page', () => {
           );
           await page.keyboard.press('Shift+Tab');
           await expect(selector).toBeFocused();
-          await pick('j', new RegExp(PRO_NAME));
+          await pick(PRO_NAME.charAt(0).toLowerCase(), new RegExp(PRO_NAME));
           await expect(
             table.getByRole('columnheader', { name: new RegExp(PRO_NAME) })
           ).toContainText(PRO_PRICE);
