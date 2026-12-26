@@ -1170,6 +1170,7 @@
   "tests/unit/api/deploy/",
   "tests/unit/api/dev/",
   "tests/unit/api/dsp-enrichment-status.test.ts",
+  "tests/unit/api/email-message.test.ts",
   "tests/unit/api/extension/",
   "tests/unit/api/feedback/route.test.ts",
   "tests/unit/api/growth-access-request/route.test.ts",

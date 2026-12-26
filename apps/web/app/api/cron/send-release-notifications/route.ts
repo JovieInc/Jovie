@@ -1,5 +1,6 @@
 import { and, sql as drizzleSql, eq, inArray, lte } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
+import { BASE_URL } from '@/constants/domains';
 import {
   isReleaseEmailCanaryRecipient,
   type ReleaseEmailCanaryScope,
@@ -15,6 +16,7 @@ import { discogReleases, providerLinks } from '@/lib/db/schema/content';
 import { fanReleaseNotifications } from '@/lib/db/schema/dsp-enrichment';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import type { ReleaseSourceType } from '@/lib/discography/queries';
+import { signOneClickUnsubscribeToken } from '@/lib/email/one-click-unsubscribe-token';
 import { getReleaseDayNotificationEmail } from '@/lib/email/templates/release-day-notification';
 import { getBatchCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
@@ -558,7 +560,14 @@ async function processNotificationWithBatchedData(ctx: {
     }
 
     const artistName = creator.displayName ?? creator.username;
+    const token =
+      subscriber.channel === 'email' && subscriber.email
+        ? signOneClickUnsubscribeToken(subscriber.id, subscriber.email)
+        : null;
     const emailData = getReleaseDayNotificationEmail({
+      unsubscribeUrl: token
+        ? `${BASE_URL}/api/notifications/unsubscribe?token=${encodeURIComponent(token)}`
+        : undefined,
       artistName,
       releaseTitle: release.title,
       artworkUrl: release.artworkUrl,

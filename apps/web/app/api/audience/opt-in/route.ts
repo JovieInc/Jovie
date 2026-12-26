@@ -6,7 +6,7 @@
  * Requires a signed token to prevent unauthenticated manipulation.
  *
  * GET /api/audience/opt-in?token=...
- * One-click opt-in from email CTA button (sets marketing_opt_in = true).
+ * Shows a confirmation form. Mail scanners can safely follow this link.
  * Token is HMAC-signed to prevent URL forgery.
  */
 
@@ -20,7 +20,8 @@ import { audienceMembers } from '@/lib/db/schema/analytics';
 import { tipAudience } from '@/lib/db/schema/tip-audience';
 import { verifyOptInToken } from '@/lib/email/opt-in-token';
 import { captureError } from '@/lib/error-tracking';
-import { renderStandalonePage } from '@/lib/html/standalone-page';
+import { publicArtist } from '@/lib/html/email-artist';
+import { oldLink, openPage, page, retry } from '@/lib/html/email-message';
 import { generalLimiter, getClientIP } from '@/lib/rate-limit';
 import { logger } from '@/lib/utils/logger';
 
@@ -30,23 +31,6 @@ const optInBodySchema = z.object({
   token: z.string().min(1),
   optIn: z.boolean(),
 });
-
-const HTML_HEADERS = {
-  'Content-Type': 'text/html; charset=utf-8',
-  'Cache-Control': 'no-store',
-} as const;
-
-function htmlResponse(
-  title: string,
-  message: string,
-  status: number,
-  tone: 'neutral' | 'success' | 'error' = 'neutral'
-) {
-  return new NextResponse(renderStandalonePage({ title, message, tone }), {
-    status,
-    headers: HTML_HEADERS,
-  });
-}
 
 async function applyOptIn(email: string, profileId: string, optIn: boolean) {
   const [existing] = await db
@@ -114,6 +98,11 @@ async function applyOptIn(email: string, profileId: string, optIn: boolean) {
  * POST handler — JSON body with { token, optIn }
  */
 export async function POST(req: NextRequest) {
+  if (
+    req.nextUrl.searchParams.has('token') &&
+    !req.headers.get('content-type')?.includes('application/json')
+  )
+    return optInPage(req, true);
   try {
     const ip = getClientIP(req);
     const rl = await generalLimiter.limit(ip);
@@ -166,65 +155,58 @@ export async function POST(req: NextRequest) {
   }
 }
 
-/**
- * GET handler — one-click opt-in from email CTA
- */
-export async function GET(req: NextRequest) {
+export function GET(req: NextRequest) {
+  return optInPage(req, false);
+}
+async function optInPage(req: NextRequest, submit: boolean) {
   try {
-    const ip = getClientIP(req);
-    const rl = await generalLimiter.limit(ip);
-    if (!rl.success) {
-      return htmlResponse(
-        'Too Many Requests',
-        'Please try again later.',
-        429,
-        'error'
-      );
-    }
-
-    const token = new URL(req.url).searchParams.get('token');
-    if (!token) {
-      return htmlResponse(
-        'Invalid Link',
-        'This opt-in link is invalid or expired.',
-        400,
-        'error'
-      );
-    }
-
+    const rl = await generalLimiter.limit(getClientIP(req));
+    if (!rl.success) return retry(429, submit);
+    const token = req.nextUrl.searchParams.get('token');
+    if (!token) return oldLink();
     const verified = verifyOptInToken(token);
-    if (!verified) {
-      return htmlResponse(
-        'Invalid Link',
-        'This opt-in link is invalid or expired.',
-        403,
-        'error'
-      );
-    }
-
-    const updated = await applyOptIn(verified.email, verified.profileId, true);
-    if (!updated) {
-      return htmlResponse(
-        'Not Found',
-        'We could not find your subscription record.',
+    if (!verified) return oldLink(403);
+    const { email, profileId } = verified;
+    const artist = await publicArtist(profileId);
+    const message = artist
+      ? `New music and shows from ${artist.name}`
+      : 'New music and shows';
+    const record = submit
+      ? await applyOptIn(email, profileId, true)
+      : (
+          await db
+            .select({ id: tipAudience.id })
+            .from(tipAudience)
+            .where(
+              and(
+                eq(tipAudience.profileId, profileId),
+                eq(tipAudience.email, email)
+              )
+            )
+            .limit(1)
+        )[0];
+    if (!record)
+      return oldLink(
         404,
-        'error'
+        artist,
+        openPage(artist),
+        'Sign up again on the page'
       );
-    }
-
-    return htmlResponse(
-      "You're Subscribed!",
-      "You'll now receive updates about upcoming shows and new releases. You can unsubscribe at any time from any email.",
-      200,
-      'success'
-    );
+    if (!submit)
+      return page({
+        title: 'Get Updates',
+        message,
+        primary: { label: 'Get Updates', submit: true },
+        artist,
+      });
+    return page({
+      title: 'You’re on the list',
+      message,
+      primary: openPage(artist),
+      artist,
+    });
   } catch (error) {
-    captureError('[audience] opt-in GET error', error);
-    return htmlResponse(
-      'Something went wrong',
-      'Please try again later.',
-      500,
-      'error'
-    );
+    void captureError('[audience] opt-in page error', error);
+    return retry(500, submit);
   }
 }

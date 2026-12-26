@@ -21,6 +21,7 @@ import { getEmailPostalFooterText } from '../legal-footer';
 import { escapeHtml } from '../utils';
 
 export interface ReleaseDayNotificationData {
+  unsubscribeUrl?: string;
   /** Artist's display name */
   artistName: string;
   /** Release title */
@@ -110,7 +111,7 @@ Or view all platforms: ${releaseUrl}
 
 ---
 You're getting this because you asked to be notified.
-To unsubscribe, visit: ${buildManageNotificationsUrl(username)}${getEmailPostalFooterText()}`;
+To unsubscribe, visit: ${data.unsubscribeUrl ?? buildManageNotificationsUrl(username)}${getEmailPostalFooterText()}`;
 }
 
 /**
@@ -154,8 +155,8 @@ export function getReleaseDayNotificationHtml(
     footerHtml: [
       emailFooterLine("You're getting this because you asked to be notified."),
       emailFooterLink(
-        buildManageNotificationsUrl(username),
-        'Manage notifications'
+        data.unsubscribeUrl ?? buildManageNotificationsUrl(username),
+        data.unsubscribeUrl ? 'Unsubscribe' : 'Manage notifications'
       ),
     ],
     postalAddress: true,

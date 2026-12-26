@@ -30,7 +30,10 @@ import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChangelogEmailSignup } from '@/app/(marketing)/changelog/ChangelogEmailSignup';
 import { POST as subscribePost } from '@/app/api/changelog/subscribe/route';
-import { GET as verifyGet } from '@/app/api/changelog/verify/route';
+import {
+  GET as verifyGet,
+  POST as verifyPost,
+} from '@/app/api/changelog/verify/route';
 
 const turnstileMock = vi.hoisted(() => ({
   provideToken: true,
@@ -304,10 +307,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function verifyRequest(token: string) {
+function verifyRequest(token: string, handler = verifyGet) {
   const searchParams = new URL(`${ORIGIN}/api/changelog/verify?token=${token}`)
     .searchParams;
-  return verifyGet({ nextUrl: { searchParams } } as never);
+  return handler({ nextUrl: { searchParams } } as never);
 }
 
 describe('changelog email signup connected flow (component + API + mail sink)', () => {
@@ -416,15 +419,18 @@ describe('changelog email signup connected flow (component + API + mail sink)', 
     const token = /token=([0-9a-f-]{36})/i.exec(mailSink.sends[2].text)?.[1];
     expect(token).toBeTruthy();
 
-    const verified = await verifyRequest(token as string);
+    const scan = await verifyRequest(token as string);
+    expect(await scan.text()).toContain('<form method="post">');
+    expect(store.rows.every(row => !row.verified)).toBe(true);
+    const verified = await verifyRequest(token as string, verifyPost);
     expect(verified.status).toBe(200);
-    expect(await verified.text()).toContain("You're subscribed!");
+    expect(await verified.text()).toContain('You’re on the list');
     expect(store.rows.find(row => row.email === 'artist@example.com')).toEqual(
       expect.objectContaining({ verified: true, verificationToken: null })
     );
 
     const replay = await verifyRequest(token as string);
     expect(replay.status).toBe(410);
-    expect(await replay.text()).toContain('Link expired');
+    expect(await replay.text()).toContain('This link is old');
   });
 });

@@ -1,11 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
+import { renderStandalonePage } from '@/lib/html/standalone-page';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { Message } from './Message';
 import meta, { Unsubscribe } from './Message.stories';
 
-it('opens the public page from the preview', async () => {
+it('matches the email document and opens the public page from the preview', async () => {
   const { container } = render(<Message {...meta.args} />);
+  const html = new DOMParser().parseFromString(
+    renderStandalonePage(meta.args),
+    'text/html'
+  );
+  const links = (root: ParentNode) =>
+    Array.from(root.querySelectorAll('a'), el => el.getAttribute('href'));
+  expect(links(container)).toEqual(links(html));
   expect(screen.getByRole('link', { name: /Open Page for/ })).toHaveAttribute(
     'href',
     meta.args.primary.href

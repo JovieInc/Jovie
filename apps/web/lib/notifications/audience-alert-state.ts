@@ -1,8 +1,8 @@
 import { and, sql as drizzleSql, eq, isNull, lte, or } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import {
+  notificationSubscriptions as alerts,
   audienceMembers,
-  notificationSubscriptions,
 } from '@/lib/db/schema/analytics';
 import { captureError } from '@/lib/error-tracking';
 
@@ -13,6 +13,34 @@ interface AlertContact {
   readonly phone?: string | null;
 }
 
+// Browser links are bound to both the signed subscription and its original
+// mailbox. Reading a profile never confirms, revives or stops a subscription.
+function emailSubscription(id: string, email: string) {
+  return and(
+    eq(alerts.id, id),
+    eq(alerts.email, email),
+    eq(alerts.channel, 'email')
+  );
+}
+
+export async function emailSubscriptionProfile(id: string, email: string) {
+  const [row] = await db
+    .select({ profileId: alerts.creatorProfileId })
+    .from(alerts)
+    .where(emailSubscription(id, email))
+    .limit(1);
+  return row?.profileId;
+}
+
+export async function stopEmailAlerts(id: string, email: string) {
+  const [changed] = await db
+    .update(alerts)
+    .set({ unsubscribedAt: new Date() })
+    .where(and(emailSubscription(id, email), isNull(alerts.unsubscribedAt)))
+    .returning({ profileId: alerts.creatorProfileId });
+  if (changed) await syncAudienceAlertState(changed.profileId, { email });
+}
+
 async function selectActiveAlerts(
   creatorProfileId: string,
   { phone, email }: AlertContact
@@ -20,20 +48,18 @@ async function selectActiveAlerts(
   if (!email && !phone) return [];
   return db
     .select({
-      channel: notificationSubscriptions.channel,
-      confirmedAt: notificationSubscriptions.confirmedAt,
+      channel: alerts.channel,
+      confirmedAt: alerts.confirmedAt,
     })
-    .from(notificationSubscriptions)
+    .from(alerts)
     .where(
       and(
-        eq(notificationSubscriptions.creatorProfileId, creatorProfileId),
-        lte(notificationSubscriptions.confirmedAt, drizzleSql`now()`),
-        isNull(notificationSubscriptions.unsubscribedAt),
+        eq(alerts.creatorProfileId, creatorProfileId),
+        lte(alerts.confirmedAt, drizzleSql`now()`),
+        isNull(alerts.unsubscribedAt),
         or(
-          phone ? eq(notificationSubscriptions.phone, phone) : undefined,
-          email
-            ? drizzleSql`lower(${notificationSubscriptions.email}) = ${email}`
-            : undefined
+          phone ? eq(alerts.phone, phone) : undefined,
+          email ? drizzleSql`lower(${alerts.email}) = ${email}` : undefined
         )
       )
     );

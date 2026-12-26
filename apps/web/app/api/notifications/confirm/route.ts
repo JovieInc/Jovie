@@ -4,11 +4,14 @@ import { z } from 'zod';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { db } from '@/lib/db';
 import { notificationSubscriptions } from '@/lib/db/schema/analytics';
+import { createColonTokenFns } from '@/lib/email/hmac-token';
 import {
   generateSubscribeConfirmToken,
   verifySubscribeConfirmToken,
 } from '@/lib/email/subscribe-confirm-token';
 import { captureError } from '@/lib/error-tracking';
+import { subscriptionArtist } from '@/lib/html/email-artist';
+import { oldLink, retry } from '@/lib/html/email-message';
 import { syncAudienceAlertState } from '@/lib/notifications/audience-alert-state';
 import { refreshAudience } from '@/lib/notifications/domain';
 import { emailOtpVerifyLimiter } from '@/lib/notifications/email-otp-limiters';
@@ -21,17 +24,24 @@ export const runtime = 'nodejs';
 
 // Mail scanners follow links. New links go directly to the artist profile.
 // Old, unbounded links cannot be safely upgraded into proof of consent.
-export function GET(_request: NextRequest) {
-  return new NextResponse(
-    'This link has expired. Sign up again on the artist’s page for a new link.',
-    {
-      status: 410,
-      headers: {
-        'Cache-Control': 'no-store',
-        'Referrer-Policy': 'no-referrer',
-      },
-    }
-  );
+const legacy = createColonTokenFns({
+  domain: 'jovie:subscribe-confirm-token-secret',
+  emailIndex: 1,
+});
+export async function GET(request: NextRequest) {
+  const token = request.nextUrl.searchParams.get('token');
+  const decoded = token && legacy.verify(token);
+  if (!decoded) return oldLink(410);
+  try {
+    // The old signature can identify the public page, never establish consent.
+    return oldLink(
+      410,
+      (await subscriptionArtist(decoded.first, decoded.second)) ?? undefined
+    );
+  } catch (error) {
+    void captureError('Confirmation preview failed', error);
+    return retry(500, false);
+  }
 }
 
 const input = z.object({

@@ -19,6 +19,20 @@ import { notificationSubscriptions } from '@/lib/db/schema/analytics';
 import { verifyOneClickUnsubscribeToken } from '@/lib/email/one-click-unsubscribe-token';
 import { logger } from '@/lib/utils/logger';
 
+// Older messages can expose the header URL as a browser link as well.
+export function GET(request: Request) {
+  const url = new URL(request.url);
+  url.pathname = '/api/notifications/unsubscribe';
+  return new NextResponse(null, {
+    status: 303,
+    headers: {
+      Location: url.pathname + url.search,
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
   try {
     const url = new URL(request.url);

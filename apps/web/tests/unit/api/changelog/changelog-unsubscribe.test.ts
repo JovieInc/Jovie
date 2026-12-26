@@ -42,14 +42,16 @@ describe('/api/changelog/unsubscribe', () => {
 
     const { GET } = await import('@/app/api/changelog/unsubscribe/route');
     const request = new NextRequest(
-      'http://localhost/api/changelog/unsubscribe?token=test-token'
+      'http://localhost/api/changelog/unsubscribe?token=11111111-4111-4111-8111-111111111111'
     );
     const response = await GET(request);
     const body = await response.text();
 
     expect(response.status).toBe(500);
-    expect(response.headers.get('Content-Type')).toBe('text/html');
-    expect(body).toContain('Something went wrong');
+    expect(response.headers.get('Content-Type')).toBe(
+      'text/html; charset=utf-8'
+    );
+    expect(body).toContain('Back in a moment');
   });
 
   it('returns 400 when token is missing', async () => {
@@ -60,10 +62,10 @@ describe('/api/changelog/unsubscribe', () => {
     const response = await GET(request);
 
     expect(response.status).toBe(400);
-    expect(await response.text()).toContain('Invalid link');
+    expect(await response.text()).toContain('This link is old');
   });
 
-  it('delegates POST to GET (RFC 8058 one-click unsubscribe)', async () => {
+  it('handles POST errors (RFC 8058 one-click unsubscribe)', async () => {
     mockDbSelect.mockImplementation(() => ({
       from: () => ({
         where: () => ({
@@ -76,11 +78,11 @@ describe('/api/changelog/unsubscribe', () => {
 
     const { POST } = await import('@/app/api/changelog/unsubscribe/route');
     const request = new NextRequest(
-      'http://localhost/api/changelog/unsubscribe?token=test-token'
+      'http://localhost/api/changelog/unsubscribe?token=11111111-4111-4111-8111-111111111111'
     );
     const response = await POST(request);
 
     expect(response.status).toBe(500);
-    expect(await response.text()).toContain('Something went wrong');
+    expect(await response.text()).toContain('Back in a moment');
   });
 });

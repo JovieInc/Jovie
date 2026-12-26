@@ -83,8 +83,10 @@ describe('/api/changelog/verify', () => {
     const body = await response.text();
 
     expect(response.status).toBe(500);
-    expect(response.headers.get('Content-Type')).toBe('text/html');
-    expect(body).toContain('Something went wrong');
+    expect(response.headers.get('Content-Type')).toBe(
+      'text/html; charset=utf-8'
+    );
+    expect(body).toContain('Back in a moment');
   });
 
   it('returns 400 for a malformed non-uuid token instead of a database 500', async () => {
@@ -102,9 +104,11 @@ describe('/api/changelog/verify', () => {
     const body = await response.text();
 
     expect(response.status).toBe(400);
-    expect(response.headers.get('Content-Type')).toBe('text/html');
-    expect(body).toContain('Invalid link');
-    expect(body).toContain('This verification link is missing or malformed.');
+    expect(response.headers.get('Content-Type')).toBe(
+      'text/html; charset=utf-8'
+    );
+    expect(body).toContain('This link is old');
+    expect(body).toContain('Sign up again for a new one');
     expect(mockDbSelect).not.toHaveBeenCalled();
   });
 
@@ -119,8 +123,8 @@ describe('/api/changelog/verify', () => {
     const body = await response.text();
 
     expect(response.status).toBe(410);
-    expect(body).toContain('Link expired');
-    expect(body).toContain('Resubscribe');
+    expect(body).toContain('This link is old');
+    expect(body).toContain('Go to What’s New');
   });
 
   it('returns 400 when token is missing', async () => {
@@ -129,6 +133,6 @@ describe('/api/changelog/verify', () => {
     const response = await GET(request);
 
     expect(response.status).toBe(400);
-    expect(await response.text()).toContain('Invalid link');
+    expect(await response.text()).toContain('This link is old');
   });
 });
