@@ -70,15 +70,18 @@ export function SidebarInboxLink({
     availability?.state === 'available' &&
     availability.minimumPendingCount !== undefined &&
     availability.minimumPendingCount > 0;
-  const label = pending
-    ? `Home — ${formatInboxPendingWorkLabel(pendingCount)}`
+  const attentionLabel = pending
+    ? formatInboxPendingWorkLabel(pendingCount)
     : partial
-      ? 'Home — Items Need Attention'
-      : availability?.state === 'empty'
-        ? 'Home — all caught up'
-        : qualified
-          ? 'Home: notifications'
-          : 'Home';
+      ? 'Items Need Attention'
+      : undefined;
+  const label = attentionLabel
+    ? `Home — ${attentionLabel}`
+    : availability?.state === 'empty'
+      ? 'Home — all caught up'
+      : qualified
+        ? 'Home: notifications'
+        : 'Home';
 
   const handlePointerDown = (event: PointerEvent<HTMLAnchorElement>) => {
     if (!isPlainPrimaryClick(event) || inboxIsCurrent) return;
