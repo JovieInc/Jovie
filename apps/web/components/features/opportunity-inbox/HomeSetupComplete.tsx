@@ -4,6 +4,7 @@ import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import { APP_ROUTES } from '@/constants/routes';
 import { HomeCatalogOverview } from './HomeCatalogOverview';
+import { HomeCatalogSkeleton } from './OpportunityInboxRouteSkeleton';
 import { useHomeCatalog } from './useHomeCatalog';
 
 export interface HomeSetupStep {
@@ -54,20 +55,14 @@ function HomePlanNextRelease() {
 function HomeFromCatalog({ profileId }: { readonly profileId: string }) {
   const state = useHomeCatalog(profileId);
   if (state.status === 'loading') {
-    return (
-      <div
-        aria-busy='true'
-        className='mx-auto w-full max-w-xl flex-1'
-        data-testid='home-catalog-loading'
-      />
-    );
+    return <HomeCatalogSkeleton />;
   }
   if (state.status === 'none') return <HomePlanNextRelease />;
   return <HomeCatalogOverview catalog={state.catalog} />;
 }
 
 /** A finished account leads with its own catalog (JOV-17992). Without a
- * profile, or with no released music to show, Home asks for the next release.
+ * profile, or with no activity to show, Home asks for the next release.
  */
 export function HomeSetupComplete({
   profileId,

@@ -1,10 +1,17 @@
 import type { ReleaseViewModel } from '@/lib/discography/types';
 
+export const HOME_ACTIVITY = {
+  heading: 'Since yesterday',
+  subscribers: 'New people',
+  clicks: 'Visits to your links',
+} as const;
+
 export interface HomeLeadRelease {
   readonly id: string;
   readonly title: string;
   readonly artworkUrl?: string;
   readonly releaseDate?: string;
+  readonly daysUntil?: number;
   readonly smartLinkPath: string;
   /** Non-bot smart-link clicks in the trailing 7 days; absent when none. */
   readonly weeklyClicks?: number;
@@ -23,10 +30,10 @@ export interface HomeStat {
 }
 
 export interface HomeCatalog {
-  readonly lead: HomeLeadRelease;
+  readonly lead: HomeLeadRelease | null;
   readonly waiting: readonly HomeRow[];
   readonly jovieDoing: readonly HomeRow[];
-  readonly last30Days: readonly HomeStat[];
+  readonly sinceYesterday: readonly HomeStat[];
 }
 
 function releaseTime(release: Pick<ReleaseViewModel, 'releaseDate'>): number {
@@ -70,20 +77,36 @@ export function selectHomeLeadRelease(
   };
 }
 
-/** A planned release means Home is not in the nothing-planned case. */
-export function hasPlannedRelease(
+const MS_PER_DAY = 86_400_000;
+
+/** Catalog dates are UTC calendar dates, including date-only imports. */
+export function nextHomeRelease(
   releases: readonly ReleaseViewModel[],
   now: Date
-): boolean {
-  return releases.some(
-    release =>
-      !release.deletedAt &&
-      (release.status === 'scheduled' ||
-        (release.status !== 'draft' && releaseTime(release) > now.getTime()))
+) {
+  const today = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate()
   );
+  const next = releases
+    .filter(
+      release =>
+        !release.deletedAt &&
+        release.status !== 'draft' &&
+        releaseTime(release) >= today + MS_PER_DAY
+    )
+    .toSorted((a, b) => releaseTime(a) - releaseTime(b))[0];
+  if (!next) return null;
+  return {
+    id: next.id,
+    title: next.title,
+    artworkUrl: next.artworkUrl,
+    releaseDate: next.releaseDate,
+    smartLinkPath: next.smartLinkPath,
+    daysUntil: Math.floor((releaseTime(next) - today) / MS_PER_DAY),
+  };
 }
-
-const MS_PER_DAY = 86_400_000;
 
 function startOfDay(date: Date): number {
   return new Date(

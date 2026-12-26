@@ -11,7 +11,7 @@ import { DEFAULT_TASK_WORKSPACE_FILTERS } from '@/lib/tasks/query-defaults';
 import { loadAppShellRouteContext } from '../app-shell-route-context';
 import { getTasks } from '../dashboard/tasks/task-actions';
 
-export async function TasksRoute() {
+export async function TasksRoute(initialTaskId?: string) {
   const routeContext = await loadAppShellRouteContext({
     route: APP_ROUTES.TASKS,
     dashboardErrorLogMessage: 'Dashboard data load failed on tasks page',
@@ -61,7 +61,7 @@ export async function TasksRoute() {
 
   return (
     <HydrateClient state={getDehydratedState()}>
-      <TasksPageClient />
+      <TasksPageClient key={initialTaskId} initialTaskId={initialTaskId} />
     </HydrateClient>
   );
 }

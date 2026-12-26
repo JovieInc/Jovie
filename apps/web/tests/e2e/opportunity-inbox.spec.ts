@@ -26,7 +26,7 @@ test.describe('Opportunity Inbox', () => {
         .getByRole('button', { name: 'Needs You', exact: true })
         .or(page.getByRole('heading', { name: 'Make Jovie Yours' }))
         .or(page.getByRole('heading', { name: 'Plan Your Next Release' }))
-        .or(page.getByRole('link', { name: 'Plan the Next One' }))
+        .or(page.getByTestId('home-ask-jovie'))
         .first()
     ).toBeVisible();
 
@@ -46,10 +46,16 @@ test.describe('Opportunity Inbox', () => {
         0
       );
       if ((await emptyState.getAttribute('data-home-case')) === 'catalog') {
-        // JOV-17992: the artist's own release leads and starts a chat.
+        await expect(emptyState.getByRole('heading').first()).toBeVisible();
         await expect(
-          emptyState.getByRole('link', { name: 'Plan the Next One' })
-        ).toHaveAttribute('href', new RegExp(`^${APP_ROUTES.CHAT}\\?q=`));
+          emptyState.locator('[class*="overflow-y-auto"]')
+        ).toHaveCount(0);
+        for (const task of await emptyState.getByRole('listitem').all()) {
+          await expect(task.getByRole('link')).toHaveAttribute(
+            'href',
+            /^\/app\/tasks\?task=[^&]+$/
+          );
+        }
         await expect(emptyState.getByTestId('home-ask-jovie')).toBeVisible();
       } else {
         await expect(

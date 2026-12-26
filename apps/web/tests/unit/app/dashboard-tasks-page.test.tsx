@@ -69,8 +69,10 @@ vi.mock('@/lib/queries/HydrateClient', () => ({
 }));
 
 vi.mock('@/components/features/dashboard/tasks/TasksPageClient', () => ({
-  TasksPageClient: () => (
-    <div data-testid='tasks-page-client'>Tasks Client</div>
+  TasksPageClient: ({ initialTaskId }: { initialTaskId?: string }) => (
+    <div data-testid='tasks-page-client' data-task={initialTaskId}>
+      Tasks Client
+    </div>
   ),
 }));
 
@@ -133,6 +135,17 @@ describe('tasks page routes', () => {
     ).toBeInTheDocument();
     expect(screen.queryByTestId('tasks-page-client')).not.toBeInTheDocument();
     expect(mockFetchQuery).not.toHaveBeenCalled();
+  });
+
+  it('passes a Home deep link through the gated workspace to the document', async () => {
+    render(
+      await TasksPage({ searchParams: Promise.resolve({ task: 'task-cover' }) })
+    );
+    expect(screen.getByTestId('tasks-page-client')).toHaveAttribute(
+      'data-task',
+      'task-cover'
+    );
+    expect(mockResolveTasksWorkspaceMountAccess).toHaveBeenCalledTimes(1);
   });
 
   it('prefetches only the default list before rendering the workspace', async () => {

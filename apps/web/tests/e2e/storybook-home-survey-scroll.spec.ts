@@ -75,3 +75,40 @@ test('keyboard can complete the survey in a short viewport', async ({
   await page.keyboard.press('Enter');
   await expect(page.getByText('Thanks for answering')).toBeVisible();
 });
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+  { width: 1470, height: 920 },
+  { width: 2560, height: 1440 },
+]) {
+  test(`Home keeps its column and composer in place at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    const geometry = async (story: string, testId: string) => {
+      await page.goto(
+        `/iframe.html?id=dashboard-opportunity-inbox-home-catalog-overview--${story}&viewMode=story`
+      );
+      const column = page.getByTestId(testId);
+      await expect(column).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      return column.evaluate(root =>
+        Array.from(root.children, element => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return { x, y, width, height };
+        })
+      );
+    };
+    const skeleton = await geometry('loading', 'home-catalog-loading');
+    expect(await geometry('desktop', 'opportunity-inbox-empty-state')).toEqual(
+      skeleton
+    );
+    for (const link of await page
+      .getByRole('listitem')
+      .getByRole('link')
+      .all()) {
+      expect((await link.boundingBox())?.height).toBe(40);
+    }
+  });
+}

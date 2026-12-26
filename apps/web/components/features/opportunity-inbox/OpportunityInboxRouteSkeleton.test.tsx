@@ -8,7 +8,7 @@ import {
 } from './OpportunityInboxRouteSkeleton';
 
 describe('OpportunityInboxRouteSkeleton', () => {
-  it('announces a busy Inbox and draws placeholder cards for Needs You', () => {
+  it('announces a busy Inbox and draws the Home column', () => {
     render(<OpportunityInboxRouteSkeleton />);
     expect(screen.getByLabelText('Loading Inbox')).toHaveAttribute(
       'aria-busy',
@@ -20,8 +20,10 @@ describe('OpportunityInboxRouteSkeleton', () => {
       'sr-only'
     );
     expect(
-      within(queue).getAllByTestId('opportunity-inbox-loading-card')
-    ).toHaveLength(3);
+      within(queue)
+        .getByTestId('home-catalog-loading')
+        .querySelectorAll('[data-slot="skeleton"]').length
+    ).toBeGreaterThan(6);
   });
 
   it('uses the loaded page frame so cards fill in without a layout swap', () => {

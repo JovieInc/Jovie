@@ -249,13 +249,13 @@ function FirstRunHome({
 
 describe('data-backed Home setup', () => {
   it.each([
-    [false, false, false, 'Add Your Music Platforms', false],
-    [true, false, false, 'Add Your Music Platforms', true],
-    [true, true, false, 'Start Chat', true],
-    [true, false, true, 'Add Your Music Platforms', false],
+    [false, false, false, 'Add Your Music Platforms'],
+    [true, false, false, 'Add Your Music Platforms'],
+    [true, true, false, 'Start Chat'],
+    [true, false, true, 'Add Your Music Platforms'],
   ] as const)(
     'keeps the creator action first (activated=%s, complete=%s, dismissed=%s)',
-    (activated, complete, dismissed, action, showSurvey) => {
+    (activated, complete, dismissed, action) => {
       const now = new Date('2026-12-10T00:00:00Z');
       render(
         <FirstRunHome
@@ -311,23 +311,12 @@ describe('data-backed Home setup', () => {
       } else {
         expect(sidebar.queryByRole('link')).not.toBeInTheDocument();
       }
-      const survey = screen.queryByTestId('pmf-survey-card');
-      if (showSurvey && survey) {
-        expect(
-          firstAction.compareDocumentPosition(survey) &
-            Node.DOCUMENT_POSITION_FOLLOWING
-        ).toBeTruthy();
-        expect(screen.getByTestId('opportunity-inbox-scroll')).toContainElement(
-          survey
-        );
-        // Below the screen-tall Home column, so Home content that loads late
-        // never moves it (dashboard CLS gate, JOV-17992).
-        expect(
-          screen.getByTestId('opportunity-inbox-content')
-        ).not.toContainElement(survey);
-      } else {
-        expect(survey !== null).toBe(showSurvey);
-      }
+      expect(screen.queryByTestId('pmf-survey-card')).not.toBeInTheDocument();
+      expect(
+        screen
+          .getByTestId('opportunity-inbox-scroll')
+          .querySelectorAll('.system-b-opportunity-inbox-page')
+      ).toHaveLength(1);
     }
   );
 

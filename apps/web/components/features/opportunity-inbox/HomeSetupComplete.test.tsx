@@ -66,7 +66,7 @@ describe('HomeSetupComplete', () => {
       'catalog'
     );
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Night Ferry' })
+      screen.getByRole('heading', { level: 2, name: /^Night Ferry, out / })
     ).toBeVisible();
     expect(screen.queryByText('Plan Your Next Release')).toBeNull();
   });

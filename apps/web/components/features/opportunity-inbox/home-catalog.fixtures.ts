@@ -1,7 +1,7 @@
-import type { HomeCatalog } from './home-catalog';
+import { HOME_ACTIVITY, type HomeCatalog } from './home-catalog';
 
 /** Made-up artist for tests and stories: the repo is public. */
-export const HOME_CATALOG_FIXTURE: HomeCatalog = {
+export const HOME_CATALOG_FIXTURE = {
   lead: {
     id: 'release-night-ferry',
     title: 'Night Ferry',
@@ -12,7 +12,7 @@ export const HOME_CATALOG_FIXTURE: HomeCatalog = {
   waiting: [
     {
       id: 'task-cover',
-      title: 'Pick a cover for the live video',
+      title: 'pick a cover for the live video',
       detail: 'Tomorrow',
     },
     {
@@ -25,17 +25,21 @@ export const HOME_CATALOG_FIXTURE: HomeCatalog = {
     {
       id: 'task-tidal',
       title: 'Finding Night Ferry on Tidal',
-      detail: 'Drafting',
+      detail: 'Now',
     },
-    { id: 'task-credits', title: 'Credits for Paper Satellites' },
+    {
+      id: 'task-credits',
+      title: 'Credits for Paper Satellites',
+      detail: 'Next',
+    },
   ],
-  last30Days: [
-    { id: 'profile-views', label: 'Profile Views', value: 1284 },
-    { id: 'link-clicks', label: 'Link Clicks', value: 412 },
+  sinceYesterday: [
+    { id: 'subscribers', label: HOME_ACTIVITY.subscribers, value: 1284 },
+    { id: 'link-clicks', label: HOME_ACTIVITY.clicks, value: 412 },
   ],
-};
+} satisfies HomeCatalog;
 
-export const HOME_CATALOG_LEAD_ONLY_FIXTURE: HomeCatalog = {
+export const HOME_CATALOG_LEAD_ONLY_FIXTURE = {
   lead: {
     id: 'release-low-sun',
     title: 'Low Sun',
@@ -44,5 +48,5 @@ export const HOME_CATALOG_LEAD_ONLY_FIXTURE: HomeCatalog = {
   },
   waiting: [],
   jovieDoing: [],
-  last30Days: [],
-};
+  sinceYesterday: [],
+} satisfies HomeCatalog;

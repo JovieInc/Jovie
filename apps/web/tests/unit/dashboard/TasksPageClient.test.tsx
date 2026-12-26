@@ -587,6 +587,18 @@ describe('TasksPageClient', () => {
     vi.useRealTimers();
   });
 
+  it('opens the Home task instead of the first row', () => {
+    mockTasksData = [mockTaskTwo, mockPitchTask];
+    render(
+      <ShellIndexHarness sidebar={{ state: 'open', isMobile: false }}>
+        <TasksPageClient initialTaskId={mockPitchTask.id} />
+      </ShellIndexHarness>
+    );
+    expect(
+      within(screen.getByTestId('task-document-pane')).getByRole('article')
+    ).toHaveAccessibleName(mockPitchTask.title);
+  });
+
   describe('sidebar index (JOV-17988)', () => {
     it.each([
       ['open', { state: 'open', isMobile: false }, 'sidebar-index', 3],

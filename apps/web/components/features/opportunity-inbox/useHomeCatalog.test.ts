@@ -46,7 +46,7 @@ describe('useHomeCatalog', () => {
     expect(result.current).toEqual({ status: 'loading' });
   });
 
-  it('has no catalog case without released music or with a planned release', () => {
+  it('has no catalog case without released music', () => {
     state.releases = { isPending: false, data: [] };
     expect(
       renderHook(() => useHomeCatalog('profile-1')).result.current
@@ -55,16 +55,35 @@ describe('useHomeCatalog', () => {
     });
     state.releases = {
       isPending: false,
-      data: [release({}), release({ id: 'first-frost', status: 'scheduled' })],
+      data: [
+        release({}),
+        release({
+          id: 'first-frost',
+          status: 'scheduled',
+          releaseDate: '2099-01-01',
+        }),
+      ],
     };
     expect(
       renderHook(() => useHomeCatalog('profile-1')).result.current
-    ).toEqual({
-      status: 'none',
+    ).toMatchObject({
+      status: 'ready',
+      catalog: { lead: { id: 'first-frost' } },
     });
   });
 
-  it('joins the lead release, tasks and non-zero 30-day numbers', () => {
+  it('keeps tasks visible without a release', () => {
+    state.releases.data = [];
+    state.tasks.set('human', { tasks: [{ id: 't1', title: 'Test' }] });
+    expect(
+      renderHook(() => useHomeCatalog('profile-1')).result.current
+    ).toMatchObject({
+      status: 'ready',
+      catalog: { lead: null, waiting: [{ id: 't1' }] },
+    });
+  });
+
+  it('joins the lead release, tasks and non-zero daily numbers', () => {
     state.tasks.set('human', {
       tasks: [
         { id: 't1', title: 'Pick a cover', dueAt: null, agentStatus: 'idle' },
@@ -80,7 +99,7 @@ describe('useHomeCatalog', () => {
         },
       ],
     });
-    state.analytics = { profile_views: 1284, total_clicks: 0 };
+    state.analytics = { subscribers: 1284, total_clicks: 0 };
 
     const { result } = renderHook(() => useHomeCatalog('profile-1'));
     expect(result.current).toEqual({
@@ -92,11 +111,11 @@ describe('useHomeCatalog', () => {
           {
             id: 't2',
             title: 'Credits for Paper Satellites',
-            detail: 'Drafting',
+            detail: 'Now',
           },
         ],
-        last30Days: [
-          { id: 'profile-views', label: 'Profile Views', value: 1284 },
+        sinceYesterday: [
+          { id: 'subscribers', label: 'New people', value: 1284 },
         ],
       },
     });

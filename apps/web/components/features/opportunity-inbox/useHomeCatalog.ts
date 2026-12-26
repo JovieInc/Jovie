@@ -2,39 +2,41 @@
 
 import { useMemo } from 'react';
 import { readMeasuredDashboardCount } from '@/lib/analytics/evidence-receipt';
-import { CANONICAL_METRICS } from '@/lib/analytics/metrics';
 import { WAITING_TASKS } from '@/lib/inbox/waiting';
 import { useDashboardAnalyticsQuery, useReleasesQuery } from '@/lib/queries';
 import { useTasksQuery } from '@/lib/queries/useTasksQuery';
-import type { TaskAgentStatus, TaskView } from '@/lib/tasks/types';
+import type { TaskView } from '@/lib/tasks/types';
 import {
   buildHomeStats,
   formatHomeDue,
+  HOME_ACTIVITY,
   type HomeCatalog,
   type HomeRow,
-  hasPlannedRelease,
+  nextHomeRelease,
   selectHomeLeadRelease,
 } from './home-catalog';
 
 const HOME_ROW_LIMIT = WAITING_TASKS.limit;
 
-const AGENT_STATUS_LABELS: Partial<Record<TaskAgentStatus, string>> = {
-  queued: 'Queued',
-  drafting: 'Drafting',
-  awaiting_review: 'Ready for You',
-};
-
 function toRows(
   tasks: readonly TaskView[] | undefined,
   now: Date,
-  withAgentStatus: boolean
+  jobs: boolean
 ): HomeRow[] {
   return (tasks ?? []).slice(0, HOME_ROW_LIMIT).map(task => ({
     id: task.id,
     title: task.title,
-    detail:
-      formatHomeDue(task.dueAt, now) ??
-      (withAgentStatus ? AGENT_STATUS_LABELS[task.agentStatus] : undefined),
+    detail: jobs
+      ? task.agentStatus === 'queued'
+        ? 'Next'
+        : 'Now'
+      : (formatHomeDue(task.dueAt, now) ??
+        (task.createdAt
+          ? new Intl.DateTimeFormat(undefined, {
+              month: 'short',
+              day: 'numeric',
+            }).format(new Date(task.createdAt))
+          : undefined)),
   }));
 }
 
@@ -43,10 +45,6 @@ export type HomeCatalogState =
   | { readonly status: 'none' }
   | { readonly status: 'ready'; readonly catalog: HomeCatalog };
 
-/** Read the artist's own catalog, open tasks and last 30 days for Home.
- * Only the release list decides the case; tasks and numbers that fail or
- * come back empty just leave their group out.
- */
 export function useHomeCatalog(profileId: string): HomeCatalogState {
   const releases = useReleasesQuery(profileId);
   const waiting = useTasksQuery(profileId, WAITING_TASKS);
@@ -56,40 +54,52 @@ export function useHomeCatalog(profileId: string): HomeCatalogState {
     limit: HOME_ROW_LIMIT,
   });
   const analytics = useDashboardAnalyticsQuery({
-    range: '30d',
+    range: '1d',
     view: 'traffic',
   });
 
   return useMemo(() => {
-    if (releases.isPending) return { status: 'loading' };
+    if (
+      releases.isPending ||
+      waiting.isPending ||
+      jovieDoing.isPending ||
+      analytics.isPending
+    )
+      return { status: 'loading' };
     const now = new Date();
     const releaseRows = releases.data ?? [];
-    const lead = hasPlannedRelease(releaseRows, now)
-      ? null
-      : selectHomeLeadRelease(releaseRows, now);
-    if (!lead) return { status: 'none' };
-
-    return {
-      status: 'ready',
-      catalog: {
-        lead,
-        waiting: toRows(waiting.data?.tasks, now, false),
-        jovieDoing: toRows(jovieDoing.data?.tasks, now, true),
-        last30Days: buildHomeStats([
-          {
-            id: 'profile-views',
-            label: CANONICAL_METRICS.profile_views.label,
-            value: readMeasuredDashboardCount(analytics.data, 'profile_views'),
-          },
-          {
-            id: 'link-clicks',
-            label: 'Link Clicks',
-            value: readMeasuredDashboardCount(analytics.data, 'total_clicks'),
-          },
-        ]),
-      },
+    const lead =
+      nextHomeRelease(releaseRows, now) ??
+      selectHomeLeadRelease(releaseRows, now);
+    const catalog = {
+      lead,
+      waiting: toRows(waiting.data?.tasks, now, false),
+      jovieDoing: toRows(jovieDoing.data?.tasks, now, true),
+      sinceYesterday: buildHomeStats([
+        {
+          id: 'subscribers',
+          label: HOME_ACTIVITY.subscribers,
+          value: readMeasuredDashboardCount(analytics.data, 'subscribers'),
+        },
+        {
+          id: 'link-clicks',
+          label: HOME_ACTIVITY.clicks,
+          value: readMeasuredDashboardCount(analytics.data, 'total_clicks'),
+        },
+      ]),
     };
+    if (
+      !lead &&
+      !catalog.waiting.length &&
+      !catalog.jovieDoing.length &&
+      !catalog.sinceYesterday.length
+    )
+      return { status: 'none' };
+    return { status: 'ready', catalog };
   }, [
+    waiting.isPending,
+    jovieDoing.isPending,
+    analytics.isPending,
     releases.isPending,
     releases.data,
     waiting.data,

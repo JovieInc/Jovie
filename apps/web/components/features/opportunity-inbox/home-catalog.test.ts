@@ -3,7 +3,7 @@ import type { ReleaseViewModel } from '@/lib/discography/types';
 import {
   buildHomeStats,
   formatHomeDue,
-  hasPlannedRelease,
+  nextHomeRelease,
   selectHomeLeadRelease,
 } from './home-catalog';
 
@@ -73,24 +73,17 @@ describe('selectHomeLeadRelease', () => {
   });
 });
 
-describe('hasPlannedRelease', () => {
-  it('sees a scheduled or future-dated release as planned', () => {
-    expect(hasPlannedRelease([release({ status: 'scheduled' })], NOW)).toBe(
-      true
-    );
-    expect(
-      hasPlannedRelease([release({ releaseDate: '2027-01-16' })], NOW)
-    ).toBe(true);
-    expect(
-      hasPlannedRelease([release({ releaseDate: '2026-01-16' })], NOW)
-    ).toBe(false);
-    expect(
-      hasPlannedRelease(
-        [release({ status: 'draft', releaseDate: '2027-01-16' })],
-        NOW
-      )
-    ).toBe(false);
-  });
+it('counts calendar days to the nearest published schedule, ignoring drafts', () => {
+  expect(
+    nextHomeRelease(
+      [
+        release({ status: 'draft', releaseDate: '2026-12-24' }),
+        release({ releaseDate: '2027-01-19' }),
+        release({ status: 'scheduled', releaseDate: '2027-01-12' }),
+      ],
+      NOW
+    )
+  ).toMatchObject({ daysUntil: 20 });
 });
 
 describe('formatHomeDue', () => {

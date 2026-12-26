@@ -7,7 +7,7 @@
 
   /* The sticky field reserves its own height. Mask only the 40px above
      it so scrolling content never shows through the bottom gutter. */
-  .catalog > form {
+  .catalog > .dock {
     bottom: 0;
     padding-block: 0 20px;
     border-top: 40px solid transparent;
@@ -15,12 +15,50 @@
     background-color: var(--app-shell-content-surface);
   }
 
-  .catalog > form::before {
+  .catalog > .dock::before {
     content: "";
     position: absolute;
     inset: auto 0 100%;
     height: 40px;
     pointer-events: none;
     background-color: inherit;
+  }
+}
+
+.catalog {
+  width: 100%;
+  max-width: 38rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--space-6);
+}
+
+.lead {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 7.5rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  height: 2.5rem;
+}
+
+@media (width >= 1024px) {
+  .catalog {
+    padding-top: clamp(1rem, 4vh, 3rem);
+  }
+
+  .catalog > .dock {
+    bottom: 0;
+    padding-block: var(--space-5);
+    background-color: var(--app-shell-content-surface);
   }
 }

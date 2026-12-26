@@ -1065,7 +1065,11 @@ function useTaskActions({
   };
 }
 
-export function TasksPageClient() {
+export function TasksPageClient({
+  initialTaskId,
+}: {
+  readonly initialTaskId?: string;
+} = {}) {
   const router = useRouter();
   const { selectedProfile, inboxNavigation } = useDashboardData();
   const isDesktopTaskLayout = useBreakpoint('lg');
@@ -1090,7 +1094,9 @@ export function TasksPageClient() {
   const [taskPendingDelete, setTaskPendingDelete] = useState<TaskView | null>(
     null
   );
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(
+    initialTaskId ?? null
+  );
   const { selectedReleaseId, openReleasePanel, closeReleasePanel } =
     useTaskReleasePanel(selectedTaskId);
   const [editorTitle, setEditorTitle] = useState('');
@@ -1305,7 +1311,7 @@ export function TasksPageClient() {
     });
   }, []);
   const effectiveSelectedTaskId = selectedTaskId;
-  const { data: selectedTaskData } = useTaskQuery(
+  const { data: selectedTaskData, isPending: loadingTask } = useTaskQuery(
     effectiveSelectedTaskId,
     profileId
   );
@@ -1622,7 +1628,10 @@ export function TasksPageClient() {
       return;
     }
 
-    if (isLoading) {
+    if (
+      isLoading ||
+      (initialTaskId === selectedTaskId && (loadingTask || selectedTaskData))
+    ) {
       return;
     }
 
@@ -1647,7 +1656,16 @@ export function TasksPageClient() {
     ) {
       setSelectedTaskId(null);
     }
-  }, [editorSaveStatus, isBoardMode, isLoading, selectedTaskId, tasks]);
+  }, [
+    editorSaveStatus,
+    initialTaskId,
+    isBoardMode,
+    isLoading,
+    loadingTask,
+    selectedTaskData,
+    selectedTaskId,
+    tasks,
+  ]);
 
   // JOV-17988: with the list in the sidebar a task is always the document.
   // Open the first one, or the row that took a removed task's place; never

@@ -26,7 +26,7 @@ const withShell: Decorator = function WithShell(Story) {
   );
 };
 
-/** Default: most opened release, open tasks, Jovie's work, 30-day numbers. */
+/** Default: most opened release, open tasks, Jovie's work, daily counts. */
 export const Default: Story = { decorators: [withShell] };
 
 /** Empty: no tasks and no numbers, so only the release and ask box show. */

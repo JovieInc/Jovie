@@ -1,4 +1,6 @@
 import { LoadingSkeleton } from '@jovie/ui';
+import styles from './HomeCatalogOverview.module.css';
+import { HomeDock } from './HomeDock';
 
 const INBOX_LOADING_CARDS = [
   { key: 'inbox-loading-1', titleWidth: 'w-3/4', bodyWidth: 'w-1/2' },
@@ -59,12 +61,41 @@ export function OpportunityInboxLoadingCards() {
   );
 }
 
-/**
- * First-boot main slot for Home (`/app`). Mirrors the loaded page's centered
- * inbox column and Needs You / Done For You toolbar so the queue fills in
- * place instead of the page flashing blank (or a chat composer) while it
- * loads. The shell skeleton owns the canvas, so this draws no frame of its own.
- */
+export function HomeCatalogSkeleton() {
+  return (
+    <div
+      className={styles.catalog}
+      aria-busy='true'
+      data-testid='home-catalog-loading'
+    >
+      <div className={styles.lead}>
+        <Bar height='h-24' rounded='md' />
+        <div className='space-y-2'>
+          <Bar height='h-7' width='w-4/5' />
+          <Bar height='h-5' width='w-3/4' />
+          <Bar height='h-8' width='w-32' />
+        </div>
+      </div>
+      {['waiting', 'doing', 'activity'].map(group => (
+        <div key={group}>
+          <div className='h-6'>
+            <Bar height='h-4' width='w-24' />
+          </div>
+          {['w-3/4', 'w-1/2'].map(width => (
+            <div key={width} className={styles.row}>
+              <Bar height='h-3' width={width} />
+              <Bar height='h-3' width='w-12' />
+            </div>
+          ))}
+        </div>
+      ))}
+      <HomeDock>
+        <Bar height='h-11 sm:h-10' rounded='md' />
+      </HomeDock>
+    </div>
+  );
+}
+
 export function OpportunityInboxRouteSkeleton() {
   return (
     <section
@@ -75,17 +106,13 @@ export function OpportunityInboxRouteSkeleton() {
     >
       <div className='system-b-opportunity-inbox-page'>
         <div
-          className='mb-4 flex min-h-7 items-center justify-center gap-1'
-          aria-hidden='true'
+          role='status'
+          className='flex flex-1 flex-col'
+          data-testid='opportunity-inbox-loading'
         >
-          <div className='w-24'>
-            <Bar height='h-7' rounded='md' />
-          </div>
-          <div className='w-28'>
-            <Bar height='h-7' rounded='md' />
-          </div>
+          <span className='sr-only'>Loading Your Inbox</span>
+          <HomeCatalogSkeleton />
         </div>
-        <OpportunityInboxLoadingCards />
       </div>
     </section>
   );
