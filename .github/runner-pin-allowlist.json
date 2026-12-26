@@ -21,7 +21,6 @@
     "ci.yml#ci-risk-classifier",
     "ci.yml#ci-env-example-guard",
     "ci.yml#ci-secret-scan",
-    "ci.yml#ci-golden-path-lock",
     "ci.yml#ci-fast-typecheck",
     "ci.yml#ci-fast",
     "ci.yml#ci-promptfoo-evals",
