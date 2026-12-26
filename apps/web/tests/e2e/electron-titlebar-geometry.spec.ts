@@ -29,6 +29,7 @@ import {
   waitForSettledShell,
 } from './utils/electron-titlebar-runtime';
 import { configureShellNavigation } from './utils/shell-navigation';
+import { checkPanelText, checkWindow } from './utils/window-geometry';
 
 configureShellNavigation();
 
@@ -570,3 +571,41 @@ test('settings shell keeps compact, 200% zoom, keyboard, and collapsed-sidebar c
     geometry?.titlebarRight ?? Number.POSITIVE_INFINITY
   );
 });
+
+for (const width of [1440, 800]) {
+  test(`window controls and panel text clear the edges at ${width}px`, async ({
+    page,
+  }) => {
+    test.skip(
+      process.env.E2E_USE_TEST_AUTH_BYPASS !== '1',
+      'Requires synthetic test auth'
+    );
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width, height: 800 });
+    await installElectronRuntime(page);
+    for (const route of [
+      APP_ROUTES.DASHBOARD,
+      APP_ROUTES.PRESENCE,
+      APP_ROUTES.CONTACTS_AUDIENCE,
+      APP_ROUTES.SETTINGS_ACCOUNT,
+    ]) {
+      await gotoShellRoute(page, route);
+      if (route === APP_ROUTES.DASHBOARD) {
+        const trigger = page.locator('[data-rail-toggle="right"]').first();
+        if ((await trigger.getAttribute('aria-pressed')) !== 'true')
+          await trigger.click();
+      }
+      for (const pinned of [true, false])
+        for (const fullscreen of [false, true]) {
+          await checkWindow(page, pinned, fullscreen);
+          await checkPanelText(
+            page.locator(
+              route === APP_ROUTES.DASHBOARD
+                ? '[data-testid="app-shell-right-rail"] [data-rail-phase="open"]'
+                : '#main-content'
+            )
+          );
+        }
+    }
+  });
+}

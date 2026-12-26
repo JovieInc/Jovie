@@ -5,6 +5,11 @@
   padding-inline: 0;
 }
 
+.canvas {
+  --app-shell-header-padding-x: var(--space-4);
+  --app-shell-content-padding-x: var(--space-4);
+}
+
 .canvas::after {
   content: "";
   position: absolute;

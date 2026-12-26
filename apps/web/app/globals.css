@@ -193,36 +193,123 @@ html[data-desktop-runtime="electron"]
    edge) is gone: it left the panel running to the window's bottom edge and
    the composer hugging it. */
 
-/* Keep the main surface past the native lights even before the titlebar
-   hydrates. Only the header needs to clear the toggle and history buttons.
-   On narrow windows the body has no gutters. */
+/* Only the title row clears native controls. Even before hydration the
+   canvas has one gutter, with no flex gap beside a zero-width rail. */
 html[data-desktop-runtime="electron"] [data-app-shell-body="true"] {
-  --window-inset: var(--chrome-traffic-lights-reserve);
+  padding: var(--app-shell-gap);
+  gap: 0;
   --window-header-inset: calc(
     var(--electron-controls-width) -
-    var(--chrome-traffic-lights-reserve)
+    var(--app-shell-gap)
   );
 
-  @media (min-width: 1024px) {
-    --window-inset: calc(
-      var(--chrome-traffic-lights-reserve) -
-      2 *
-      var(--app-shell-gap)
-    );
-
-    &:has(> [data-app-shell-sidebar-mount] > [data-rail-pinned="true"]) {
-      --window-inset: 0px;
-      --window-header-inset: 0px;
+  &:has(> [data-app-shell-sidebar-mount] > [data-rail-pinned="true"]) {
+    @media (min-width: 768px) {
+      gap: var(--app-shell-gap);
+      --window-header-inset: calc(var(--electron-panel-padding) + 50px);
     }
   }
 
-  > [data-app-shell-content-column="true"] {
-    margin-left: var(--window-inset);
+  #main-content {
+    border-radius: var(--app-shell-radius);
   }
 
   [data-top-spacing-owner="shell-header"] {
     padding-left: var(--window-header-inset);
-    transition: padding-left var(--duration-slow) var(--ease-out);
+  }
+
+  [data-testid="dashboard-header-row"],
+  [data-testid="settings-titlebar"] > div {
+    padding-inline: 14px var(--electron-panel-padding);
+  }
+
+  /* Let Settings' title span the canvas while keeping the form centered. */
+  [data-app-shell-content-inset]:has([data-testid="settings-shell-content"]) {
+    padding-inline: 0;
+  }
+  [data-testid="settings-shell-content"] > div,
+  [data-settings-layout-column] {
+    max-width: none;
+  }
+  [data-settings-layout-column]
+    section
+    > [data-testid="settings-titlebar"]
+    + div {
+    width: 100%;
+    max-width: var(--app-shell-content-max-settings);
+    margin-inline: auto;
+  }
+  [data-testid="settings-titlebar"][data-electron-drag-region] {
+    -webkit-app-region: no-drag;
+  }
+  [data-testid="drawer-header-close"] {
+    display: inline-flex;
+  }
+  [data-testid="dashboard-header-search-slot"] {
+    position: static;
+    translate: none;
+  }
+  [data-testid="dashboard-header-title-slot"] {
+    max-width: none;
+    overflow: hidden;
+  }
+  [data-testid="dashboard-header-row"] {
+    container-type: inline-size;
+  }
+  @container (width < 560px) {
+    [data-testid="header-search-field"] {
+      width: 28px;
+      padding: 0;
+      justify-content: center;
+      span,
+      kbd {
+        display: none;
+      }
+    }
+    [data-testid="dashboard-header-title-slot"] > :is(span, svg) {
+      display: none;
+    }
+  }
+}
+
+/* The history pair belongs visually to the panel. Keep it in the single
+   native no-drag group so tab order and back/forward subscriptions survive
+   pinning. The bell and drag strip stay over the sidebar. */
+html[data-desktop-runtime="electron"]
+  [data-electron-titlebar]:not([data-main-header-inset])
+  [data-testid="electron-nav-pill"] {
+  position: absolute;
+  margin-inline-start: 0;
+  left: calc(100% + var(--app-shell-gap) + var(--electron-panel-padding));
+}
+
+@media (768px <= width < 1024px) {
+  html[data-desktop-runtime="electron"] {
+    [data-app-shell-sidebar-mount] > [data-rail-pinned] {
+      display: block;
+    }
+    [data-app-shell-main-plane] {
+      container-type: inline-size;
+    }
+    [data-testid="app-shell-right-rail"] {
+      display: flex;
+      flex: none;
+      height: 100%;
+      width: auto;
+      max-width: 50cqw;
+      &:has([data-rail-phase="open"], [data-rail-phase="opening"]) {
+        padding-inline-start: var(--app-shell-gap);
+      }
+    }
+  }
+}
+
+html[data-desktop-runtime="electron"] [data-right-rail-workspace] {
+  padding: 0 var(--electron-panel-padding);
+  [data-entity-sidebar-header-band] [data-layout="chrome"] {
+    /* The inspector has a 1px border on both edges. */
+    min-height: calc(var(--electron-titlebar-height) - 2px);
+    padding: 0;
   }
 }
 

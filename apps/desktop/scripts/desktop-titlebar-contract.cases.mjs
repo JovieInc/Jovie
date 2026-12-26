@@ -33,15 +33,10 @@ test('hosted web app has an early Electron runtime marker before first paint', a
   );
   assert.match(globalsCss, /--chrome-title-row-height: 44px;/);
   assert.match(globalsCss, /--chrome-traffic-lights-leading: 12px;/);
-  assert.match(globalsCss, /--chrome-traffic-lights-reserve: 76px;/);
   assert.match(globalsCss, /--electron-traffic-light-control-size: 14px;/);
   assert.match(globalsCss, /--electron-traffic-light-clearance: 6px;/);
   assert.match(globalsCss, /--electron-traffic-light-toggle-gap: 12px;/);
   assert.match(globalsCss, /--electron-traffic-light-safe-width:\s*calc\(/);
-  assert.doesNotMatch(
-    globalsCss,
-    /--electron-traffic-light-safe-width:\s*\d+px;/
-  );
   assert.match(
     globalsCss,
     /--electron-traffic-light-x: var\(--chrome-traffic-lights-leading\);/
@@ -51,7 +46,7 @@ test('hosted web app has an early Electron runtime marker before first paint', a
   // to zero while the 44pt title row keeps its height above sidebar content.
   assert.match(
     globalsCss,
-    /html\[data-desktop-runtime="electron"\]\[data-electron-fullscreen="true"\] \{[\s\S]*?--electron-traffic-light-safe-width: calc\(\s*var\(--chrome-traffic-lights-reserve\)\s\*\s*0\s*\);/
+    /html\[data-desktop-runtime="electron"\]\[data-electron-fullscreen="true"\] \{[\s\S]*?--electron-traffic-light-safe-width: 0px;/
   );
   // JOV-8974: the shell keeps one gutter on every edge. The body's top
   // padding and the titlebar band's top offset both use the shell gap.
@@ -75,7 +70,7 @@ test('hosted web app has an early Electron runtime marker before first paint', a
     /grid-template-columns: var\(--electron-sidebar-width\)/
   );
   // The overlay reserves a fixed control-row width for native window controls.
-  assert.match(globalsCss, /--electron-controls-width: 176px;/);
+  assert.match(globalsCss, /--electron-controls-width: 166px;/);
   assert.doesNotMatch(
     globalsCss,
     /grid-template-columns: var\(--linear-app-sidebar-width\)/
@@ -159,31 +154,20 @@ test('macOS titlebar reserve safely contains traffic lights at every supported w
     toggleStart >= lightsEnd + toggleGap,
     `toggle window x (${toggleStart}px) must clear lights ending at ${lightsEnd}px plus ${toggleGap}px`
   );
-  // The page title must sit right after the controls, not float away from
-  // them (Tim, Nov 14: title 44px past the arrows read as broken). Controls:
-  // toggle 28 + toggle gap + back 24 + 2 + forward 24. The reserve may add at
-  // most 12px of drag strip before the header's own padding.
-  const controlsEnd = toggleStart + 28 + toggleGap + 24 + 2 + 24;
-  const controlsWidth = Number(
-    globalsCss.match(/--electron-controls-width: (\d+)px;/)?.[1]
+  // The title row alone reserves the full toggle and history footprint.
+  const historyWidth = 24 + 2 + 24;
+  const controls = 28 + 10 + historyWidth;
+  assert.equal(
+    Number(globalsCss.match(/--electron-controls-width: (\d+)px;/)?.[1]),
+    toggleStart + controls
   );
-  const deadSpan = controlsWidth - controlsEnd;
-  assert.ok(
-    deadSpan >= 0 && deadSpan <= 12,
-    `title must start within 12px of the titlebar controls (dead span ${deadSpan}px)`
-  );
-  const fullScreenControlsWidth = Number(
-    globalsCss.match(
-      /data-electron-fullscreen="true"\][^{]*\{[^}]*--electron-controls-width: (\d+)px;/s
-    )?.[1]
-  );
-  // Full screen drops the light reserve: toggle starts at shellGap + gap.
-  const fullScreenDeadSpan =
-    fullScreenControlsWidth -
-    (shellGap + toggleGap + 28 + toggleGap + 24 + 2 + 24);
-  assert.ok(
-    fullScreenDeadSpan >= 0 && fullScreenDeadSpan <= 12,
-    `full-screen title must start within 12px of the controls (dead span ${fullScreenDeadSpan}px)`
+  assert.equal(
+    Number(
+      globalsCss.match(
+        /data-electron-fullscreen="true"\][^{]*\{[^}]*--electron-controls-width: (\d+)px;/s
+      )?.[1]
+    ),
+    shellGap + 16 + controls
   );
   assert.ok(
     titlebarHeight >= y + controlDiameter,
@@ -200,12 +184,20 @@ test('macOS titlebar reserve safely contains traffic lights at every supported w
   // Main-content clearance comes from the header-inset path: the shared top
   // row reserves the fixed control-row width so chrome never overlaps the
   // native control reserve after resize.
-  assert.match(globalsCss, /margin-left: var\(--window-inset\);/);
+  assert.doesNotMatch(globalsCss, /--window-inset/);
   assert.match(globalsCss, /padding-left: var\(--window-header-inset\);/);
-  assert.match(
-    globalsCss,
-    /--window-header-inset: calc\(\s*var\(--electron-controls-width\)\s*-\s*var\(--chrome-traffic-lights-reserve\)\s*\);/
-  );
+  for (const name of ['preview', 'win']) {
+    assert.ok(
+      mainSource.includes(
+        `const ${name} = new BrowserWindow({\n    show: false,`
+      ) &&
+        mainSource
+          .split(`const ${name} = new BrowserWindow({`)
+          .at(-1)
+          .split('webPreferences:')[0]
+          .includes('...APP_WINDOW_CHROME')
+    );
+  }
   assert.match(mainSource, /minWidth: 800,/);
 });
 
@@ -258,10 +250,7 @@ test('Electron shell learns native full-screen transitions to collapse the traff
     css.match(
       /html\[data-desktop-runtime="electron"\]\[data-electron-fullscreen="true"\] \{([^}]+)\}/
     )?.[1] ?? '';
-  assert.match(
-    fullScreen,
-    /--electron-traffic-light-safe-width: calc\(\s*var\(--chrome-traffic-lights-reserve\)\s*\*\s*0\s*\)/
-  );
+  assert.match(fullScreen, /--electron-traffic-light-safe-width: 0px/);
   assert.doesNotMatch(fullScreen, /--electron-titlebar-height: 0/);
   assert.doesNotMatch(fullScreen, /--chrome-title-row-height: 0/);
 });

@@ -210,13 +210,13 @@ export function DesktopTitlebar() {
         <div
           data-testid='electron-titlebar-sidebar-cell'
           data-electron-no-drag='true'
-          className='flex h-full w-full min-w-0 items-center gap-(--electron-traffic-light-toggle-gap)'
+          className='flex h-full w-full min-w-0 items-center'
           style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
         >
           <div
             data-testid='electron-traffic-light-safe-area'
             data-electron-drag-region='true'
-            className='w-(--electron-traffic-light-safe-width) shrink-0 self-stretch'
+            className='w-(--electron-traffic-light-safe-width) me-(--electron-traffic-light-toggle-gap) shrink-0 self-stretch'
             style={{ WebkitAppRegion: 'drag' } as CSSProperties}
             aria-hidden='true'
           />
@@ -243,7 +243,7 @@ export function DesktopTitlebar() {
                 pending ? 'Expand sidebar, update available' : 'Expand sidebar'
               }
               onToggle={toggleSidebar}
-              className='shrink-0'
+              className='size-7 shrink-0'
               dataTestId='electron-sidebar-toggle'
               iconTestId='electron-sidebar-toggle-icon'
             />
@@ -255,7 +255,7 @@ export function DesktopTitlebar() {
           )}
           <div
             data-testid='electron-nav-pill'
-            className='flex shrink-0 items-center gap-0.5'
+            className='ms-2.5 flex shrink-0 items-center gap-0.5'
             style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
           >
             <PlainButton

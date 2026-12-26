@@ -1,7 +1,7 @@
 import '../../styles/system-b-app.css';
 import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Music } from 'lucide-react';
+import { House, Music, Settings, UserRound, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { DashboardStoryProviders } from '@/.storybook/dashboard-fixtures';
@@ -10,6 +10,7 @@ import { RailToggleButton } from '@/components/atoms/RailToggleButton';
 import { NavMenuItem } from '@/components/features/dashboard/dashboard-nav/NavMenuItem';
 import { DashboardHeader } from '@/components/features/dashboard/organisms/DashboardHeader';
 import { SettingsSection } from '@/components/features/dashboard/organisms/SettingsSection';
+import { EntitySidebarShell } from '@/components/molecules/drawer/EntitySidebarShell';
 import { RightDrawer } from '@/components/molecules/drawer/RightDrawer';
 import { useRailPreview } from '@/components/shell/useRailPreview';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
@@ -303,4 +304,132 @@ export const PreviewOverlayInspector: Story = {
 /** A chat release context already occupies the in-flow rail without a drawer. */
 export const OccupiedContextInspector: Story = {
   render: () => <InspectorFixture withPreview withContext />,
+};
+
+const destinations = [
+  { name: 'Home', icon: House },
+  { name: 'Profile', icon: UserRound },
+  { name: 'Library', icon: Music },
+  { name: 'Audience', icon: Users },
+  { name: 'Settings', icon: Settings },
+];
+const listeners = [
+  'Ari Lake',
+  'Pia Mora',
+  'Emil North',
+  'Mira West',
+  'Noa Vale',
+  'Alex Finch',
+  'Jo Reed',
+  'Kit Miro',
+];
+const visits = Array.from({ length: 80 }, (_, i) => 80 - i);
+const cities = [
+  'Lisbon',
+  'Seattle',
+  'Berlin',
+  'Melbourne',
+  'London',
+  'Toronto',
+  'Oslo',
+];
+
+function WindowFixture() {
+  const [details, setDetails] = useState(false);
+  return (
+    <SidebarProvider defaultOpen={false}>
+      <AppShellFrame
+        sidebar={
+          <Sidebar collapsible='offcanvas'>
+            <ul className='list-none p-2'>
+              {destinations.map(({ name, icon }) => (
+                <NavMenuItem
+                  key={name}
+                  item={{
+                    name,
+                    icon,
+                    href: '/app/' + name.toLowerCase(),
+                    id: name.toLowerCase(),
+                  }}
+                  isActive={name === 'Audience'}
+                />
+              ))}
+            </ul>
+          </Sidebar>
+        }
+        header={
+          <DashboardHeader
+            breadcrumbs={[{ label: 'Audience' }]}
+            railToggle={
+              <RailToggleButton
+                side='right'
+                open={details}
+                openLabel='Hide details'
+                closedLabel='Show details'
+                onToggle={() => setDetails(!details)}
+              />
+            }
+            action={
+              <Button size='sm' variant='secondary'>
+                Export
+              </Button>
+            }
+          />
+        }
+        main={
+          <AppShellContentPanel
+            frame='none'
+            contentPadding='none'
+            surfaceMode='table'
+          >
+            <div
+              className='min-h-0 overflow-y-auto'
+              data-testid='listener-scroll'
+            >
+              <table className='w-full text-left text-xs'>
+                <thead className='text-tertiary-token'>
+                  <tr>
+                    {['Listener', 'City', 'Visits'].map(label => (
+                      <th className='px-4 py-2 font-medium' key={label}>
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {visits.map((count, i) => (
+                    <tr key={count} className='border-t border-subtle'>
+                      <td className='px-4 py-3'>
+                        {listeners[i % listeners.length]} {i + 1}
+                      </td>
+                      <td className='px-4 py-3 text-secondary-token'>
+                        {cities[i % cities.length]}
+                      </td>
+                      <td className='px-4 py-3 tabular-nums'>{count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </AppShellContentPanel>
+        }
+        rightPanel={
+          <EntitySidebarShell
+            ariaLabel='Listener details'
+            title='Listener details'
+            isOpen={details}
+            onClose={() => setDetails(false)}
+            width={320}
+          >
+            <p className='text-sm font-medium'>Ari Lake 1</p>
+            <p className='text-xs text-secondary-token'>Lisbon · 80 visits</p>
+          </EntitySidebarShell>
+        }
+      />
+    </SidebarProvider>
+  );
+}
+
+export const WindowGeometry: Story = {
+  render: () => withDashboardShell(<WindowFixture />),
 };

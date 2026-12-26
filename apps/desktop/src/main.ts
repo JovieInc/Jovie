@@ -225,6 +225,12 @@ const URL_DISPOSITION_OPTIONS = { appUrl: APP_URL, appEnv: APP_ENV } as const;
 const APP_ENTRY_URL = buildAppUrl('/app/chat');
 const SETTINGS_URL = buildAppUrl('/app/settings');
 const APP_BACKGROUND_COLOR = SYSTEM_B_DESKTOP_TOKENS.backgroundColor;
+const APP_WINDOW_CHROME = {
+    backgroundColor: APP_BACKGROUND_COLOR,
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    trafficLightPosition:
+      process.platform === 'darwin' ? MACOS_TRAFFIC_LIGHT_POSITION : undefined,
+} as const;
 const NAVIGATION_ABORTED_ERROR_CODE = -3;
 // A crashed/killed renderer reloads up to this many times before the shell
 // shows the visible load-failure page. Reset to 0 only after a confirmed
@@ -1937,7 +1943,7 @@ function showPublicProfilePreview(urlString: string): boolean {
     ...PUBLIC_PROFILE_PREVIEW_BOUNDS,
     resizable: true,
     title: 'Jovie Public Profile',
-    backgroundColor: APP_BACKGROUND_COLOR,
+    ...APP_WINDOW_CHROME,
     webPreferences: {
       session: previewSession,
       contextIsolation: true,
@@ -2433,7 +2439,7 @@ function createWindow(initialUrl = APP_ENTRY_URL): BrowserWindow {
 
   const win = new BrowserWindow({
     show: false,
-    backgroundColor: APP_BACKGROUND_COLOR,
+    ...APP_WINDOW_CHROME,
     paintWhenInitiallyHidden: true,
     width: windowState.width,
     height: windowState.height,
@@ -2442,9 +2448,6 @@ function createWindow(initialUrl = APP_ENTRY_URL): BrowserWindow {
     minWidth: 800,
     minHeight: 600,
     icon: getAppIconPath(),
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    trafficLightPosition:
-      process.platform === 'darwin' ? MACOS_TRAFFIC_LIGHT_POSITION : undefined,
     webPreferences: {
       backgroundThrottling: false,
       contextIsolation: true,

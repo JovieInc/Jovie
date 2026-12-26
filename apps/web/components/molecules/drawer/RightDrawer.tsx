@@ -18,6 +18,7 @@ import {
   getFocusableElements,
   useModalFocusBoundary,
 } from '@/lib/a11y/modal-focus-boundary';
+import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import { cn } from '@/lib/utils';
 
 /**
@@ -304,7 +305,8 @@ export function RightDrawer({
 }: RightDrawerProps) {
   const asideRef = useRef<HTMLElement>(null);
   const drawerId = useId();
-  const isMobile = useBreakpointDown('lg');
+  const desktop = useIsElectronRuntime();
+  const isMobile = useBreakpointDown(desktop ? 'md' : 'lg');
   const isActiveMobileDrawer = useActiveMobileDrawer(
     isOpen,
     isMobile,
