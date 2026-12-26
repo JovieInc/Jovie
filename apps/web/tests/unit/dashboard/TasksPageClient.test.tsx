@@ -365,34 +365,13 @@ vi.mock('@/components/organisms/table', async () =>
   )
 );
 
-vi.mock('@/components/features/dashboard/tasks/TaskRowActionMenu', () => ({
-  TaskRowActionMenu: ({
-    items,
-  }: {
-    items: ReadonlyArray<{
-      readonly id?: string;
-      readonly label?: string;
-      readonly destructive?: boolean;
-      readonly onClick?: () => void;
-    }>;
-  }) => (
-    <div data-testid='task-row-action-menu'>
-      {items
-        .filter(item => item.id && item.label)
-        .map(item => (
-          <button
-            key={item.id}
-            type='button'
-            data-menu-item-id={item.id}
-            data-destructive={item.destructive ? 'true' : undefined}
-            onClick={item.onClick}
-          >
-            {item.label}
-          </button>
-        ))}
-    </div>
-  ),
-}));
+vi.mock(
+  '@/components/features/dashboard/tasks/TaskRowActionMenu',
+  async () => ({
+    TaskRowActionMenu: (await import('./tasks-page-client-mocks'))
+      .MockTaskRowActionMenu,
+  })
+);
 
 import { preloadRichTextEditor } from '@/components/organisms/RichTextEditor.lazy';
 import { HeaderSearchSurfaceFromContext } from '@/components/shell/HeaderSearchSurfaceFromContext';
@@ -766,6 +745,37 @@ describe('TasksPageClient', () => {
       );
   });
 
+  it.each(['ring', 'menu'])(
+    'saves immediately from the %s and leaves the uncapped count alone',
+    async action => {
+      mockOpenCount = 132;
+      mockTasksData = [mockTaskTwo, mockPitchTask];
+      mockUpdateTaskAsync.mockResolvedValueOnce({
+        ...mockTaskTwo,
+        status: 'done',
+        mutationVersion: 12,
+      });
+      renderPage();
+      const row = within(screen.getByTestId('task-line-row-task-2'));
+      fireEvent.click(
+        row.getByRole('button', {
+          name: action === 'ring' ? /Mark Done:/ : 'Mark Done',
+        })
+      );
+      expect(mockUpdateTaskAsync).toHaveBeenCalledWith({
+        taskId: mockTaskTwo.id,
+        data: { status: 'done', expectedMutationVersion: 7 },
+      });
+      expect(screen.getByText('132 Open Tasks')).toBeVisible();
+      await act(async () => {
+        fireEvent.click(row.getByText('Undo'));
+      });
+      expect(mockUpdateTaskAsync).toHaveBeenLastCalledWith({
+        taskId: mockTaskTwo.id,
+        data: { status: 'in_progress', expectedMutationVersion: 12 },
+      });
+    }
+  );
   it('keeps idle assignments separate from live work', () => {
     mockTasksData = [{ ...mockJovieTask, agentStatus: 'idle' }];
     renderPage();

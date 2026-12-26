@@ -19,11 +19,13 @@ import {
   type TaskLineRowVariant,
   taskLineHeightClass,
 } from './TaskListRow';
+import type { TaskCompletion } from './useTaskCompletion';
 
 export interface TaskSectionedListProps {
   readonly sections: TaskSections;
   readonly selectedTaskId: string | null;
   readonly onOpenTask: (task: TaskView) => void;
+  readonly completion?: TaskCompletion;
   readonly renderActions?: (task: TaskView) => ReactNode;
   readonly showAllYours: boolean;
   readonly onShowAllYours: () => void;
@@ -49,6 +51,7 @@ function TaskRows({
   variant,
   selectedTaskId,
   onOpenTask,
+  completion,
   renderActions,
   now,
 }: Readonly<{
@@ -56,6 +59,7 @@ function TaskRows({
   variant?: TaskLineRowVariant;
   selectedTaskId: string | null;
   onOpenTask: (task: TaskView) => void;
+  completion?: TaskCompletion;
   renderActions?: (task: TaskView) => ReactNode;
   now?: Date;
 }>) {
@@ -68,6 +72,7 @@ function TaskRows({
             variant={variant ?? variantForTask(task)}
             onOpen={onOpenTask}
             isSelected={task.id === selectedTaskId}
+            completion={completion}
             actionSlot={renderActions?.(task)}
             now={now}
           />
@@ -79,9 +84,15 @@ function TaskRows({
 
 function TaskSection({
   title,
+  count,
   children,
   testId,
-}: Readonly<{ title: string; children: ReactNode; testId: string }>) {
+}: Readonly<{
+  title: string;
+  count?: number;
+  children: ReactNode;
+  testId: string;
+}>) {
   const headingId = useId();
   const density = useContext(TaskLineDensityContext);
   return (
@@ -94,6 +105,14 @@ function TaskSection({
         )}
       >
         {title}
+        {count !== undefined && (
+          <>
+            {', '}
+            <span key={count} className='task-section-count ml-1 tabular-nums'>
+              {count}
+            </span>
+          </>
+        )}
       </h2>
       {children}
     </section>
@@ -106,6 +125,7 @@ function OlderReleaseLine({
   onToggle,
   selectedTaskId,
   onOpenTask,
+  completion,
   renderActions,
   now,
 }: Readonly<{
@@ -114,6 +134,7 @@ function OlderReleaseLine({
   onToggle: (releaseId: string) => void;
   selectedTaskId: string | null;
   onOpenTask: (task: TaskView) => void;
+  completion?: TaskCompletion;
   renderActions?: (task: TaskView) => ReactNode;
   now?: Date;
 }>) {
@@ -161,6 +182,7 @@ function OlderReleaseLine({
             tasks={group.tasks}
             selectedTaskId={selectedTaskId}
             onOpenTask={onOpenTask}
+            completion={completion}
             renderActions={renderActions}
             now={now}
           />
@@ -178,6 +200,7 @@ export function TaskSectionedList({
   sections,
   selectedTaskId,
   onOpenTask,
+  completion,
   renderActions,
   showAllYours,
   onShowAllYours,
@@ -193,7 +216,13 @@ export function TaskSectionedList({
     ? sections.yours
     : sections.yours.slice(0, YOURS_VISIBLE_LIMIT);
   const hiddenYoursCount = sections.yours.length - visibleYours.length;
-  const rowProps = { selectedTaskId, onOpenTask, renderActions, now };
+  const rowProps = {
+    selectedTaskId,
+    onOpenTask,
+    completion,
+    renderActions,
+    now,
+  };
   const density = useContext(TaskLineDensityContext);
 
   return (
@@ -203,11 +232,13 @@ export function TaskSectionedList({
         density === 'index' ? 'gap-(--app-shell-sidebar-row-height)' : 'gap-6',
         className
       )}
+      data-task-list=''
       data-testid='task-sectioned-list'
     >
       {sections.yours.length > 0 ? (
         <TaskSection
-          title={`Yours, ${sections.yours.length}`}
+          title='Yours'
+          count={sections.yours.length}
           testId='task-section-yours'
         >
           <TaskRows tasks={visibleYours} variant='yours' {...rowProps} />
@@ -226,7 +257,8 @@ export function TaskSectionedList({
 
       {sections.assignedToJovie.length > 0 ? (
         <TaskSection
-          title={`Assigned to Jovie, ${sections.assignedToJovie.length}`}
+          title='Assigned to Jovie'
+          count={sections.assignedToJovie.length}
           testId='task-section-assigned-to-jovie'
         >
           <TaskRows
@@ -239,7 +271,8 @@ export function TaskSectionedList({
 
       {sections.jovie.length > 0 ? (
         <TaskSection
-          title={`Jovie is doing, ${sections.jovie.length}`}
+          title='Jovie is doing'
+          count={sections.jovie.length}
           testId='task-section-jovie'
         >
           <TaskRows tasks={sections.jovie} variant='jovie' {...rowProps} />

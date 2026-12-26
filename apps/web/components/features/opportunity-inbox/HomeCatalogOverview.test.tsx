@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createDemoTask } from '@/lib/tasks/fixtures/task-sections';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { useTaskCompletion } from '../dashboard/tasks/useTaskCompletion';
 import { HomeCatalogOverview } from './HomeCatalogOverview';
 import {
   HOME_CATALOG_FIXTURE,
@@ -16,6 +18,49 @@ vi.mock('next/navigation', () => ({
 describe('HomeCatalogOverview', () => {
   beforeEach(() => pushMock.mockReset());
 
+  it('finishes and restores a waiting task without changing its link or Jovie’s work', async () => {
+    const user = userEvent.setup();
+    const task = createDemoTask({
+      id: 'cover',
+      title: 'Pick a cover',
+      status: 'todo',
+      mutationVersion: 2,
+    });
+    const write = vi
+      .fn()
+      .mockResolvedValueOnce({ ...task, status: 'done', mutationVersion: 6 })
+      .mockResolvedValueOnce({ ...task, mutationVersion: 8 });
+    function Home() {
+      const completion = useTaskCompletion(write, vi.fn(), [task]);
+      return (
+        <HomeCatalogOverview
+          catalog={{
+            ...HOME_CATALOG_FIXTURE,
+            completion,
+            waiting: [{ id: task.id, title: task.title, task }],
+          }}
+        />
+      );
+    }
+    const { container } = render(<Home />);
+    await user.click(
+      screen.getByRole('button', { name: 'Mark Done: Pick a cover' })
+    );
+    expect(screen.getByRole('link', { name: task.title })).toHaveAttribute(
+      'href',
+      '/app/tasks'
+    );
+    expect(screen.queryByRole('button', { name: /Mark Done/ })).toBeNull();
+    await expectNoA11yViolations(container);
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(write).toHaveBeenLastCalledWith({
+      taskId: task.id,
+      data: { status: 'todo', expectedMutationVersion: 6 },
+    });
+    expect(
+      screen.getByRole('button', { name: 'Mark Done: Pick a cover' })
+    ).toBeVisible();
+  });
   it('leads with the artist’s own release and its real numbers', async () => {
     const { container } = render(
       <HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />

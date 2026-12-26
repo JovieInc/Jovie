@@ -23,6 +23,7 @@ import {
 } from '@/lib/tasks/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { TaskSidebarIndexList } from './TaskSectionedList';
+import type { TaskCompletion } from './useTaskCompletion';
 
 export interface TaskSidebarIndexState {
   /** The list lives in the sidebar footprint instead of the page. */
@@ -120,6 +121,7 @@ export function useRegisterTaskSidebarIndex(
     selectedTaskId,
     isLoading,
     onOpenTask,
+    completion,
     renderActions,
     onShowAllYours,
     onToggleRelease,
@@ -129,6 +131,7 @@ export function useRegisterTaskSidebarIndex(
     /** While tasks load the index shows no rows and no empty line. */
     readonly isLoading: boolean;
     readonly onOpenTask: (task: TaskView) => void;
+    readonly completion?: TaskCompletion;
     readonly renderActions?: (task: TaskView) => ReactNode;
     readonly onShowAllYours: () => void;
     readonly onToggleRelease: (releaseId: string) => void;
@@ -194,6 +197,7 @@ export function useRegisterTaskSidebarIndex(
               sections: index.sections,
               selectedTaskId,
               onOpenTask,
+              completion,
               renderActions,
               showAllYours: index.showAllYours,
               onShowAllYours,
@@ -217,6 +221,7 @@ export function useRegisterTaskSidebarIndex(
       onToggleDone,
       onToggleRelease,
       query,
+      completion,
       renderActions,
       selectedTaskId,
       setQuery,

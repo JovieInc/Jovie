@@ -29,40 +29,7 @@ vi.mock('@/app/app/(shell)/dashboard/tasks/task-actions', () => ({
   updateTask: mockUpdateTask,
 }));
 
-function createTask(overrides: Partial<TaskView> = {}): TaskView {
-  const now = new Date('2026-03-30T12:00:00.000Z');
-
-  return {
-    id: 'task-1',
-    taskNumber: 12,
-    creatorProfileId: 'profile-1',
-    title: 'Update artist bio',
-    description: null,
-    status: 'todo',
-    priority: 'medium',
-    assigneeKind: 'human',
-    assigneeUserId: null,
-    agentType: null,
-    agentStatus: 'idle',
-    agentInput: null,
-    agentOutput: null,
-    agentError: null,
-    releaseId: null,
-    releaseTitle: null,
-    parentTaskId: null,
-    category: null,
-    dueAt: null,
-    scheduledFor: null,
-    startedAt: null,
-    completedAt: null,
-    position: 0,
-    sourceTemplateId: null,
-    metadata: null,
-    createdAt: now,
-    updatedAt: now,
-    ...overrides,
-  };
-}
+import { createTask } from './task-mutation-fixtures';
 
 function createTaskList(task: TaskView): TaskListResult {
   return {
@@ -122,6 +89,34 @@ describe('useTaskMutations', () => {
     });
   });
 
+  it('keeps server counts during concurrent finishes and never rolls another task back', async () => {
+    const key = queryKeys.tasks.stats('profile-1');
+    const stats = createTaskStats();
+    queryClient.setQueryData(key, stats);
+    const first = Promise.withResolvers<TaskView>();
+    mockUpdateTask
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(createTask({ id: 'second', status: 'done' }));
+    const { result } = renderHook(
+      () => useUpdateTaskMutation({ optimistic: false }),
+      { wrapper }
+    );
+    await act(async () => {
+      const failed = result.current
+        .mutateAsync({ taskId: 'first', data: { status: 'done' } })
+        .catch(() => null);
+      await result.current.mutateAsync({
+        taskId: 'second',
+        data: { status: 'done' },
+      });
+      expect(queryClient.getQueryData(key)).toEqual(stats);
+      const refreshed = { ...stats, activeTodoCount: 0 };
+      queryClient.setQueryData(key, refreshed);
+      first.reject(new Error('conflict'));
+      await failed;
+      expect(queryClient.getQueryData(key)).toEqual(refreshed);
+    });
+  });
   it('commits overlapping edits with the version each write advances', async () => {
     let version = 4;
     const seen: Array<number | undefined> = [];

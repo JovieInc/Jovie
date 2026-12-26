@@ -48,6 +48,15 @@ function CreateHarness(props: HeaderBarProps) {
 }
 
 describe('TaskWorkspaceHeaderBar certificate', () => {
+  it('reads the new server count with the correct singular', () => {
+    const { rerender } = render(
+      <TaskWorkspaceHeaderBar {...baseProps({ taskCount: 2 })} />
+    );
+    expect(screen.getByText('2 Open Tasks')).toBeVisible();
+    rerender(<TaskWorkspaceHeaderBar {...baseProps({ taskCount: 1 })} />);
+    expect(screen.getByText('1 Open Task')).toBeVisible();
+    expect(screen.queryByText('2 Open Tasks')).toBeNull();
+  });
   it('keeps task creation scoped to the toolbar beside the real empty-state action', async () => {
     const user = userEvent.setup();
     const props = baseProps({ taskCount: 0 });

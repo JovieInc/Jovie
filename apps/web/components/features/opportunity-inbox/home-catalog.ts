@@ -1,4 +1,6 @@
 import type { ReleaseViewModel } from '@/lib/discography/types';
+import type { TaskView } from '@/lib/tasks/types';
+import type { TaskCompletion } from '../dashboard/tasks/useTaskCompletion';
 
 export interface HomeLeadRelease {
   readonly id: string;
@@ -11,6 +13,7 @@ export interface HomeLeadRelease {
 }
 
 export interface HomeRow {
+  readonly task?: TaskView;
   readonly id: string;
   readonly title: string;
   readonly detail?: string;
@@ -23,6 +26,7 @@ export interface HomeStat {
 }
 
 export interface HomeCatalog {
+  readonly completion?: TaskCompletion;
   readonly lead: HomeLeadRelease;
   readonly waiting: readonly HomeRow[];
   readonly jovieDoing: readonly HomeRow[];

@@ -1,8 +1,8 @@
 'use client';
 
-// @coverage-via apps/web/tests/unit/dashboard/TaskListRow.test.tsx
 import { PlainButton, UserAvatar } from '@jovie/ui';
 import {
+  Check,
   Circle,
   CircleCheck,
   CircleX,
@@ -10,6 +10,8 @@ import {
   Sparkles,
   Tag,
 } from 'lucide-react';
+// @coverage-via apps/web/tests/unit/dashboard/TaskListRow.test.tsx
+import Link from 'next/link';
 import { createContext, memo, type ReactNode, useContext } from 'react';
 import {
   ShellListRowButton,
@@ -26,6 +28,12 @@ import {
 } from '@/lib/tasks/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { getAccentCssVars } from '@/lib/ui/accent-palette';
+import {
+  canFinish,
+  type TaskCompletion,
+  useCompletionFocus,
+} from './useTaskCompletion';
+import './task-completion.css';
 import { cn } from '@/lib/utils';
 import {
   getTaskAssigneeVisual,
@@ -282,6 +290,9 @@ export function taskLineHeightClass(
 
 interface TaskLineRowProps {
   readonly task: TaskView;
+  readonly completion?: TaskCompletion;
+  readonly homeHref?: string;
+  readonly homeDetail?: string;
   readonly variant: TaskLineRowVariant;
   readonly onOpen: (task: TaskView) => void;
   readonly isSelected?: boolean;
@@ -347,53 +358,134 @@ export const TaskLineRow = memo(function TaskLineRow({
   onOpen,
   isSelected = false,
   actionSlot,
+  completion,
+  homeHref,
+  homeDetail,
   now,
 }: Readonly<TaskLineRowProps>) {
   const density = useContext(TaskLineDensityContext);
   const isNarrow = density !== 'full';
   const context = getTaskLineContext(task);
   const when = getTaskLineWhen(task, variant, now);
-  const muted = variant === 'done';
-
+  const pending = completion?.pending.get(task.id);
+  const muted = variant === 'done' || Boolean(pending);
+  const interactive = completion && canFinish(task);
+  const { anchor, hoveredRef, focusedRef } = useCompletionFocus(pending);
+  const openClass = cn(
+    'flex h-full min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-left text-app focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55',
+    interactive && 'pl-0'
+  );
+  const content = (
+    <>
+      {!interactive && <TaskLineLeading task={task} variant={variant} />}
+      <span className='flex min-w-0 flex-1 items-baseline gap-2.5'>
+        <span
+          className={cn(
+            'min-w-0 truncate',
+            muted ? 'text-secondary-token' : 'text-primary-token'
+          )}
+          title={task.title}
+        >
+          {task.title}
+        </span>
+        {!pending && !homeHref && context && !isNarrow ? (
+          <span className='hidden min-w-0 max-w-2/5 shrink truncate text-tertiary-token sm:inline'>
+            {context}
+          </span>
+        ) : null}
+      </span>
+      {!pending && (homeHref ? homeDetail : when) && density !== 'index' ? (
+        <span className='shrink-0 whitespace-nowrap tabular-nums text-secondary-token'>
+          {homeHref ? homeDetail : when}
+        </span>
+      ) : null}
+    </>
+  );
   return (
     <ShellListRowFrame
       data-testid={`task-line-row-${task.id}`}
+      data-completion={pending?.phase}
+      onPointerEnter={event => {
+        if (event.pointerType !== 'touch') {
+          hoveredRef.current = true;
+          pending?.pause(true);
+        }
+      }}
+      onPointerLeave={() => {
+        hoveredRef.current = false;
+        pending?.pause(focusedRef.current);
+      }}
+      onFocus={() => {
+        focusedRef.current = true;
+        pending?.pause(true);
+      }}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          focusedRef.current = false;
+          pending?.pause(hoveredRef.current);
+        }
+      }}
       isSelected={isSelected}
       className={cn(
-        'group group/row flex items-center gap-1 pr-1',
+        'task-line group group/row flex items-center gap-1 pr-1',
         taskLineHeightClass(density)
       )}
     >
-      <ShellListRowButton
-        interaction='none'
-        onClick={() => onOpen(task)}
-        aria-current={isSelected ? 'true' : undefined}
-        className='flex h-full min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-left text-app focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55'
-      >
-        <TaskLineLeading task={task} variant={variant} />
-        <span className='flex min-w-0 flex-1 items-baseline gap-2.5'>
-          <span
-            className={cn(
-              'min-w-0 truncate',
-              muted ? 'text-secondary-token' : 'text-primary-token'
-            )}
-            title={task.title}
+      {homeHref ? (
+        <Link className={openClass} href={homeHref}>
+          {content}
+        </Link>
+      ) : (
+        <ShellListRowButton
+          interaction='none'
+          onClick={() => onOpen(task)}
+          aria-current={isSelected ? 'true' : undefined}
+          className={openClass}
+        >
+          {content}
+        </ShellListRowButton>
+      )}
+      {interactive &&
+        (pending ? (
+          <Check
+            aria-hidden
+            className='task-check order-first mx-2 size-4 shrink-0 text-primary-token'
+          />
+        ) : (
+          <PlainButton
+            type='button'
+            aria-label={`Mark Done: ${task.title}`}
+            className='focus-ring-themed order-first grid h-full w-8 shrink-0 place-items-center rounded-md'
+            onClick={() => completion.finish(task)}
           >
-            {task.title}
-          </span>
-          {context && !isNarrow ? (
-            <span className='hidden min-w-0 max-w-2/5 shrink truncate text-tertiary-token sm:inline'>
-              {context}
-            </span>
-          ) : null}
-        </span>
-        {when && density !== 'index' ? (
-          <span className='shrink-0 whitespace-nowrap tabular-nums text-secondary-token'>
-            {when}
-          </span>
-        ) : null}
-      </ShellListRowButton>
-      {actionSlot ? (
+            <TaskLineLeading task={task} variant='yours' />
+          </PlainButton>
+        ))}
+      <span
+        ref={anchor}
+        aria-live='polite'
+        role={pending?.phase === 'available' ? 'status' : undefined}
+        className='sr-only'
+      >
+        {pending?.phase === 'available' ? 'Done. Undo available' : ''}
+      </span>
+      {pending ? (
+        <PlainButton
+          data-task-undo=''
+          type='button'
+          className='focus-ring-themed h-full shrink-0 rounded-md px-2 text-app text-primary-token'
+          disabled={pending.phase !== 'available'}
+          onClick={event => {
+            const row = event.currentTarget.closest('.task-line');
+            row
+              ?.querySelector<HTMLElement>('a,button')
+              ?.focus({ preventScroll: true });
+            pending.undo();
+          }}
+        >
+          Undo
+        </PlainButton>
+      ) : actionSlot ? (
         <span className='flex shrink-0 items-center'>{actionSlot}</span>
       ) : null}
     </ShellListRowFrame>

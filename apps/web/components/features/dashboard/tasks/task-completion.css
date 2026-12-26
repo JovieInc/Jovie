@@ -1,0 +1,27 @@
+.task-line[data-completion="folding"] {
+  height: 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: height var(--duration-slow) var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .task-check path {
+    stroke-dasharray: 32;
+    animation: task-draw var(--ds-motion-subtle-duration) var(--ease-out);
+  }
+  .task-section-count {
+    animation: task-roll var(--ds-motion-subtle-duration) var(--ease-out);
+  }
+}
+@keyframes task-draw {
+  from {
+    stroke-dashoffset: 32;
+  }
+}
+@keyframes task-roll {
+  from {
+    transform: translateY(50%);
+    opacity: 0;
+  }
+}

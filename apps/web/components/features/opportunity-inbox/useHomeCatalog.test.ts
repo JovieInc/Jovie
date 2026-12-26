@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import { useHomeCatalog } from './useHomeCatalog';
 
+vi.mock('@/lib/queries/useTaskMutations', () => ({
+  useUpdateTaskMutation: () => ({ mutateAsync: vi.fn() }),
+}));
 const state = vi.hoisted(() => ({
   releases: { isPending: false, data: undefined as unknown },
   tasks: new Map<string, unknown>(),
@@ -67,7 +70,13 @@ describe('useHomeCatalog', () => {
   it('joins the lead release, tasks and non-zero 30-day numbers', () => {
     state.tasks.set('human', {
       tasks: [
-        { id: 't1', title: 'Pick a cover', dueAt: null, agentStatus: 'idle' },
+        {
+          id: 't1',
+          mutationVersion: 7,
+          title: 'Pick a cover',
+          dueAt: null,
+          agentStatus: 'idle',
+        },
       ],
     });
     state.tasks.set('jovie', {
@@ -87,7 +96,15 @@ describe('useHomeCatalog', () => {
       status: 'ready',
       catalog: {
         lead: expect.objectContaining({ id: 'night-ferry', weeklyClicks: 12 }),
-        waiting: [{ id: 't1', title: 'Pick a cover', detail: undefined }],
+        completion: expect.any(Object),
+        waiting: [
+          {
+            id: 't1',
+            title: 'Pick a cover',
+            detail: undefined,
+            task: expect.objectContaining({ id: 't1', mutationVersion: 7 }),
+          },
+        ],
         jovieDoing: [
           {
             id: 't2',

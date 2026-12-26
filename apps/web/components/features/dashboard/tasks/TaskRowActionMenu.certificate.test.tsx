@@ -6,7 +6,7 @@ import { TaskRowActionMenu } from './TaskRowActionMenu';
 
 describe('TaskRowActionMenu certificate', () => {
   it('keeps the closed trigger axe-clean in both visibilities', async () => {
-    const items = [{ id: 'archive', label: 'Archive', onClick: vi.fn() }];
+    const items = [{ id: 'mark-done', label: 'Mark Done', onClick: vi.fn() }];
     const always = render(<TaskRowActionMenu items={items} />);
     expect(
       screen.getByRole('button', { name: 'Open Task Actions' })
@@ -22,15 +22,17 @@ describe('TaskRowActionMenu certificate', () => {
 
   it('runs the chosen action once from the open menu', async () => {
     const user = userEvent.setup();
-    const onArchive = vi.fn();
+    const onFinish = vi.fn();
     render(
       <TaskRowActionMenu
-        items={[{ id: 'archive', label: 'Archive', onClick: onArchive }]}
+        items={[{ id: 'mark-done', label: 'Mark Done', onClick: onFinish }]}
       />
     );
 
     await user.click(screen.getByRole('button', { name: 'Open Task Actions' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Archive' }));
-    expect(onArchive).toHaveBeenCalledOnce();
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Mark Done' })
+    );
+    expect(onFinish).toHaveBeenCalledOnce();
   });
 });

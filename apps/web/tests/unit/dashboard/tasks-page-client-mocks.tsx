@@ -197,3 +197,30 @@ export const taskMenuMocks = {
   ),
   TooltipShortcut: ({ children }: { children: React.ReactNode }) => children,
 };
+
+export const MockTaskRowActionMenu = ({
+  items,
+}: {
+  items: ReadonlyArray<{
+    readonly id?: string;
+    readonly label?: string;
+    readonly destructive?: boolean;
+    readonly onClick?: () => void;
+  }>;
+}) => (
+  <div data-testid='task-row-action-menu'>
+    {items
+      .filter(item => item.id && item.label)
+      .map(item => (
+        <button
+          key={item.id}
+          type='button'
+          data-menu-item-id={item.id}
+          data-destructive={item.destructive ? 'true' : undefined}
+          onClick={item.onClick}
+        >
+          {item.label}
+        </button>
+      ))}
+  </div>
+);

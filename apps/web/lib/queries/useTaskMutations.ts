@@ -360,7 +360,7 @@ export function useCreateTaskMutation(onError: () => void) {
   });
 }
 
-export function useUpdateTaskMutation() {
+export function useUpdateTaskMutation({ optimistic = true } = {}) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -386,6 +386,9 @@ export function useUpdateTaskMutation() {
         });
       }),
     onMutate: async ({ taskId, data }) => {
+      // Completion has a row-local preview. Leave shared counts and other
+      // concurrent writes alone until the server refetch.
+      if (!optimistic) return undefined;
       await queryClient.cancelQueries({ queryKey: queryKeys.tasks.all });
 
       const snapshot = getTaskCacheSnapshot(queryClient, taskId);

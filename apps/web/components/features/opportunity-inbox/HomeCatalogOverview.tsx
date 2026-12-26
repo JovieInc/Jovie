@@ -9,6 +9,7 @@ import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { ContentMetricRow } from '@/components/molecules/ContentMetricRow';
 import { APP_ROUTES } from '@/constants/routes';
 import { formatReleaseDate } from '@/lib/discography/formatting';
+import { TaskLineRow } from '../dashboard/tasks/TaskListRow';
 import type { HomeCatalog, HomeRow, HomeStat } from './home-catalog';
 
 const numberFormatter = new Intl.NumberFormat();
@@ -22,10 +23,12 @@ function HomeGroup({
   id,
   heading,
   rows,
+  completion,
   href,
 }: {
   readonly id: string;
   readonly heading: string;
+  readonly completion?: HomeCatalog['completion'];
   readonly rows: readonly HomeRow[];
   readonly href: string;
 }) {
@@ -38,22 +41,33 @@ function HomeGroup({
       >
         {heading}
       </h2>
-      <ul>
+      <ul data-task-list=''>
         {rows.map(row => (
           <li key={row.id}>
-            <Link
-              href={href}
-              className='focus-ring-themed -mx-2 flex min-h-11 items-center justify-between gap-4 rounded-md px-2 text-sm hover:bg-surface-1 sm:min-h-9'
-            >
-              <span className='min-w-0 truncate text-primary-token'>
-                {row.title}
-              </span>
-              {row.detail ? (
-                <span className='shrink-0 text-xs tabular-nums text-secondary-token'>
-                  {row.detail}
+            {row.task && completion ? (
+              <TaskLineRow
+                variant='yours'
+                task={row.task}
+                completion={completion}
+                homeHref={href}
+                homeDetail={row.detail}
+                onOpen={() => undefined}
+              />
+            ) : (
+              <Link
+                href={href}
+                className='focus-ring-themed -mx-2 flex min-h-11 items-center justify-between gap-4 rounded-md px-2 text-sm hover:bg-surface-1 sm:min-h-9'
+              >
+                <span className='min-w-0 truncate text-primary-token'>
+                  {row.title}
                 </span>
-              ) : null}
-            </Link>
+                {row.detail ? (
+                  <span className='shrink-0 text-xs tabular-nums text-secondary-token'>
+                    {row.detail}
+                  </span>
+                ) : null}
+              </Link>
+            )}
           </li>
         ))}
       </ul>
@@ -185,6 +199,7 @@ export function HomeCatalogOverview({
         id='home-waiting-for-you'
         heading='Waiting for You'
         rows={waiting}
+        completion={catalog.completion}
         href={APP_ROUTES.TASKS}
       />
       <HomeGroup

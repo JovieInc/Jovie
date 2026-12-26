@@ -97,7 +97,10 @@ export function TaskWorkspaceHeaderBar({
       </form>
     ) : (
       <div className='flex h-full items-center'>
-        <span className='text-3xs font-semibold tabular-nums text-tertiary-token'>
+        <span
+          key={taskCount}
+          className='task-section-count text-3xs font-semibold tabular-nums text-tertiary-token'
+        >
           {taskCount === 1 ? '1 Open Task' : `${taskCount} Open Tasks`}
         </span>
       </div>

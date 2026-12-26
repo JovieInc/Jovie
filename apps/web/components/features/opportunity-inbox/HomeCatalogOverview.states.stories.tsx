@@ -1,6 +1,9 @@
 import '@/app/globals.css';
 import '@/styles/system-b-app.css';
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useState } from 'react';
+import { createDemoTask } from '@/lib/tasks/fixtures/task-sections';
+import { useTaskCompletion } from '../dashboard/tasks/useTaskCompletion';
 import { HomeCatalogOverview } from './HomeCatalogOverview';
 import {
   HOME_CATALOG_FIXTURE,
@@ -73,4 +76,37 @@ export const RtlDocument: Story = {
       );
     },
   ],
+};
+
+export const FinishWaitingTask: Story = {
+  decorators: [withShell],
+  render: function WaitingTasks({ catalog }) {
+    const [tasks, setTasks] = useState(() =>
+      catalog.waiting.map(row =>
+        createDemoTask({ id: row.id, title: row.title, status: 'todo' })
+      )
+    );
+    const completion = useTaskCompletion(
+      async ({ taskId, data }) => {
+        const task = tasks.find(row => row.id === taskId);
+        if (!task) throw new Error('Missing task');
+        const saved = {
+          ...task,
+          status: data.status,
+          mutationVersion: (data.expectedMutationVersion ?? 0) + 1,
+        };
+        setTasks(rows => rows.map(row => (row.id === taskId ? saved : row)));
+        return saved;
+      },
+      () => undefined,
+      tasks
+    );
+    const waiting = completion
+      .project(tasks)
+      .filter(task => task.status === 'todo')
+      .map(task => ({ id: task.id, title: task.title, task }));
+    return (
+      <HomeCatalogOverview catalog={{ ...catalog, waiting, completion }} />
+    );
+  },
 };

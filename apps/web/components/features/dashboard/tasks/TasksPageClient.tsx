@@ -141,6 +141,7 @@ import {
   getTaskStatusVisual,
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
+import { canFinish, useTaskCompletion } from './useTaskCompletion';
 import { useTaskReleasePanel } from './useTaskReleasePanel';
 import {
   TASK_DOCUMENT_TITLE_ID,
@@ -931,7 +932,11 @@ function TaskErrorState({
   );
 }
 
+function reportCompletionFailure() {
+  toast.error("Couldn't update task");
+}
 function useTaskActions({
+  finish,
   artistName,
   onGeneratePitch,
   onRequestDelete,
@@ -941,6 +946,7 @@ function useTaskActions({
   getExpectedMutationVersion,
   onMutationAcknowledged,
 }: {
+  finish?: (id: string) => boolean;
   artistName: string | null | undefined;
   onGeneratePitch: (task: TaskView) => void;
   onRequestDelete: (task: TaskView) => void;
@@ -963,6 +969,7 @@ function useTaskActions({
       taskId: string,
       data: Partial<Pick<TaskView, 'status' | 'priority' | 'assigneeKind'>>
     ) => {
+      if (data.status === 'done' && finish?.(taskId)) return;
       updateTask(
         {
           taskId,
@@ -977,7 +984,7 @@ function useTaskActions({
         }
       );
     },
-    [getExpectedMutationVersion, onMutationAcknowledged, updateTask]
+    [finish, getExpectedMutationVersion, onMutationAcknowledged, updateTask]
   );
 
   const handleDeleteTask = useCallback(
@@ -1277,8 +1284,27 @@ export function TasksPageClient() {
   const showJovieTasks = useCallback(() => {
     setAssigneeFilter('jovie');
   }, []);
+  const { mutateAsync: writeCompletion } = useUpdateTaskMutation({
+    optimistic: false,
+  });
+  const completion = useTaskCompletion(
+    writeCompletion,
+    reportCompletionFailure,
+    tasks
+  );
+  const presentedTasks = useMemo(
+    () =>
+      completion
+        .project(tasks)
+        .filter(
+          task =>
+            task.creatorProfileId === profileId ||
+            !completion.pending.has(task.id)
+        ),
+    [completion, tasks, profileId]
+  );
   const taskSections = useMemo(() => {
-    const sections = buildTaskSections(tasks);
+    const sections = buildTaskSections(presentedTasks);
     if (showAllYours || !recentTaskId) return sections;
     const position = sections.yours.findIndex(task => task.id === recentTaskId);
     if (position < YOURS_VISIBLE_LIMIT) return sections;
@@ -1287,7 +1313,7 @@ export function TasksPageClient() {
     const [recent] = yours.splice(position, 1);
     yours.unshift(recent);
     return { ...sections, yours };
-  }, [recentTaskId, showAllYours, tasks]);
+  }, [recentTaskId, showAllYours, presentedTasks]);
   const visibleTasks = useMemo(
     () =>
       flattenTaskSections(taskSections, {
@@ -1359,7 +1385,7 @@ export function TasksPageClient() {
     !selectedReleaseId;
   const taskIndex = useTaskSidebarIndexState({
     isAvailable: !isBoardMode && isDesktopTaskLayout && !selectedReleaseId,
-    tasks,
+    tasks: presentedTasks,
     sections: taskSections,
     openReleaseIds,
     showAllYours,
@@ -1377,7 +1403,7 @@ export function TasksPageClient() {
     router.push(APP_ROUTES.RELEASES);
   }, [router]);
   const showTaskWorkbenchEmptyState =
-    !isBoardMode && !isActiveListLoading && tasks.length === 0;
+    !isBoardMode && !isActiveListLoading && presentedTasks.length === 0;
   // With the list in the sidebar the page shows only loading and empty states.
   const pageShowsTaskList =
     !isTaskListInSidebar || isActiveListLoading || showTaskWorkbenchEmptyState;
@@ -1601,6 +1627,19 @@ export function TasksPageClient() {
 
   const { getTaskDetailMenuItems, getTaskOverflowMenuItems, updateTaskField } =
     useTaskActions({
+      finish: useCallback(
+        (id: string) => {
+          if (isBoardMode) return false;
+          const task =
+            selectedTask?.id === id
+              ? selectedTask
+              : tasks.find(row => row.id === id);
+          if (!task || !canFinish(task)) return false;
+          completion.finish(task);
+          return true;
+        },
+        [completion, isBoardMode, selectedTask, tasks]
+      ),
       artistName,
       onGeneratePitch: handleGenerateTaskPitch,
       onRequestDelete: setTaskPendingDelete,
@@ -1641,6 +1680,18 @@ export function TasksPageClient() {
       return;
     }
 
+    if (selectedTaskId && completion.pending.has(selectedTaskId)) {
+      const index = navigableTasks.findIndex(
+        task => task.id === selectedTaskId
+      );
+      const available = (task: TaskView) => !completion.pending.has(task.id);
+      const next =
+        navigableTasks.slice(index + 1).find(available) ??
+        navigableTasks.slice(0, index).findLast(available);
+      if (next && (editorSaveStatus === 'idle' || editorSaveStatus === 'saved'))
+        setSelectedTaskId(next.id);
+      return;
+    }
     if (tasks.length === 0) {
       if (
         selectedTaskId !== null &&
@@ -1662,7 +1713,15 @@ export function TasksPageClient() {
     ) {
       setSelectedTaskId(null);
     }
-  }, [editorSaveStatus, isBoardMode, isLoading, selectedTaskId, tasks]);
+  }, [
+    completion.pending,
+    navigableTasks,
+    editorSaveStatus,
+    isBoardMode,
+    isLoading,
+    selectedTaskId,
+    tasks,
+  ]);
 
   // JOV-17988: with the list in the sidebar a task is always the document.
   // Open the first one, or the row that took a removed task's place; never
@@ -1966,6 +2025,7 @@ export function TasksPageClient() {
   );
   const sectionedTaskList = (
     <TaskSectionedList
+      completion={completion}
       sections={taskSections}
       selectedTaskId={effectiveSelectedTaskId}
       onOpenTask={openTaskDocument}
@@ -1979,6 +2039,7 @@ export function TasksPageClient() {
     />
   );
   useRegisterTaskSidebarIndex(taskIndex, {
+    completion,
     selectedTaskId: effectiveSelectedTaskId,
     isLoading: isActiveListLoading,
     onOpenTask: openTaskDocument,

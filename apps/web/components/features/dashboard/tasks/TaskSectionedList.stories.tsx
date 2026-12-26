@@ -9,6 +9,7 @@ import {
 } from '@/lib/tasks/fixtures/task-sections';
 import { buildTaskSections } from '@/lib/tasks/task-sections';
 import { TaskSectionedList } from './TaskSectionedList';
+import { useTaskCompletion } from './useTaskCompletion';
 
 type ListProps = ComponentProps<typeof TaskSectionedList>;
 
@@ -102,5 +103,38 @@ export const ExpandedOldReleaseAndDone: Story = {
   args: {
     openReleaseIds: new Set(['release-paper-satellites']),
     showDone: true,
+  },
+};
+
+/** Interactive, including multiple clocks and Undo before the save settles. */
+export const FinishTasks: Story = {
+  render: function FinishTasks(args) {
+    const [tasks, setTasks] = useState(() =>
+      createDemoBusyTasks().filter(
+        task => task.assigneeKind === 'human' && task.status !== 'done'
+      )
+    );
+    const completion = useTaskCompletion(
+      async ({ taskId, data }) => {
+        const task = tasks.find(row => row.id === taskId);
+        if (!task) throw new Error('Missing task');
+        const saved = {
+          ...task,
+          status: data.status,
+          mutationVersion: (data.expectedMutationVersion ?? 0) + 1,
+        };
+        setTasks(rows => rows.map(row => (row.id === taskId ? saved : row)));
+        return saved;
+      },
+      () => undefined,
+      tasks
+    );
+    return (
+      <StatefulList
+        {...args}
+        completion={completion}
+        sections={buildTaskSections(completion.project(tasks), DEMO_TASKS_NOW)}
+      />
+    );
   },
 };
