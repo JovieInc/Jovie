@@ -219,6 +219,7 @@ describe('ProfileCompactTemplate states', () => {
 
     const surface = await screen.findByTestId('profile-compact-surface');
     expect(surface).toBeInTheDocument();
+    expect(within(surface).queryByText(/0 releases/i)).toBeNull();
     expect(screen.queryByText('Never Say A Word')).toBeNull();
     expect(within(surface).queryByTestId('profile-featured-shelf')).toBeNull();
     expect(within(surface).queryByRole('button', { name: 'Home' })).toBeNull();

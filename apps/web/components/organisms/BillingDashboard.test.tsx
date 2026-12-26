@@ -64,6 +64,7 @@ describe('BillingDashboard certificate', () => {
     const { container } = renderDashboard();
 
     expect(screen.queryByTestId('billing-error-state')).not.toBeInTheDocument();
+    expect(screen.queryByText(/current plan/i)).toBeNull();
     await expectNoA11yViolations(container);
   });
 

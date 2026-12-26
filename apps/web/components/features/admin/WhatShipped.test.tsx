@@ -110,6 +110,9 @@ describe('WhatShipped', () => {
     expect(
       await screen.findByText('What shipped is unavailable.')
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Nothing shipped in the last few hours.')
+    ).toBeNull();
     await expectNoA11yViolations(container);
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));

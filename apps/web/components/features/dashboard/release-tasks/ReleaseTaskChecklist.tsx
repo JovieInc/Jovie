@@ -90,7 +90,7 @@ export function ReleaseTaskChecklist({
   onNavigateToFullPage,
 }: ReleaseTaskChecklistProps) {
   const isCompact = variant === 'compact';
-  const { data: tasks, isLoading } = useReleaseTasksQuery(releaseId);
+  const { data: tasks, isLoading, refetch } = useReleaseTasksQuery(releaseId);
   const instantiate = useInstantiateTasksMutation(releaseId);
   const toggle = useTaskToggleMutation(releaseId);
 
@@ -200,7 +200,15 @@ export function ReleaseTaskChecklist({
     );
   }
 
-  if (!tasks) return <p role='status'>Tasks unavailable</p>;
+  if (!tasks)
+    return (
+      <div>
+        <p role='status'>Could not load tasks</p>
+        <PlainButton type='button' onClick={() => void refetch()}>
+          Retry
+        </PlainButton>
+      </div>
+    );
   const totalDone = tasks.filter(t => t.status === 'done').length;
   const totalTasks = tasks.length;
   // Empty state

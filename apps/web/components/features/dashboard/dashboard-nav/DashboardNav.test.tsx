@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { APP_ROUTES } from '@/constants/routes';
 import { AvailabilitySnapshotProvider } from '@/lib/availability/AvailabilitySnapshotProvider';
 import { NAVIGATION_DROP_OFF_MS } from '@/lib/tracking/navigation-telemetry';
@@ -147,6 +148,7 @@ describe('DashboardNav route warming', () => {
     const attention = document.querySelector('[data-inbox-attention]');
     // Qualified so it does not collide with the Home nav row.
     expect(attention).toHaveAccessibleName('Home — notifications');
+    expect(attention).not.toHaveAccessibleName(/all caught up/i);
     expect(attention).toHaveAttribute('href', APP_ROUTES.DASHBOARD);
     const retained = destinations();
     const attentionIndex = screen
@@ -293,13 +295,26 @@ describe('DashboardNav route warming', () => {
     expect(link).not.toHaveAttribute('aria-busy');
   });
 
+  it('does not announce a combined count before task stats arrive', () => {
+    const view = renderDashboardNav({
+      overrides: { inboxNavigation: { state: 'available', pendingCount: 3 } },
+    });
+    const bell = view.container.querySelector('[data-inbox-attention]');
+    expect(bell).toHaveAccessibleName('Home — notifications');
+    expect(view.container.querySelector('[data-inbox-count]')).toBeNull();
+  });
+
   it('keeps opportunity counts on the Home bell and leaves app updates to the shell pill', () => {
     // The update now lives in the shell's corner pill; Home shows
     // no update, so the bell must not point there for one.
     runtimeUpdateState.available = true;
     const pending = renderDashboardNav({
       renderFn: render,
+      waitingTaskCount: 0,
       overrides: {
+        selectedProfile: {
+          id: 'profile-1',
+        } as DashboardData['selectedProfile'],
         inboxNavigation: { state: 'available', pendingCount: 3 },
       },
     });
@@ -320,7 +335,11 @@ describe('DashboardNav route warming', () => {
 
     const updateOnly = renderDashboardNav({
       renderFn: render,
+      waitingTaskCount: 0,
       overrides: {
+        selectedProfile: {
+          id: 'profile-1',
+        } as DashboardData['selectedProfile'],
         inboxNavigation: { state: 'empty', pendingCount: 0 },
       },
     });
