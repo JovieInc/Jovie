@@ -61,6 +61,11 @@ beforeEach(() => {
 describe('checkout validates billable price before session creation', () => {
   it('preserves every off-mode parameter', async () => {
     await createCheckoutSession(args);
+    expect(mocks.create).toHaveBeenCalledTimes(1);
+    expect(mocks.create.mock.calls[0][0].automatic_tax.enabled).toBe(false);
+    expect(mocks.create.mock.calls[0][0]).not.toHaveProperty(
+      'billing_address_collection'
+    );
     expect(mocks.create.mock.calls[0]).toMatchInlineSnapshot(`
       [
         {
