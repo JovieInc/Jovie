@@ -42,6 +42,17 @@ export type SummerCanaryResult =
 
 type Frame = { event: string; data: Record<string, unknown> };
 
+// Keep in sync with Summer's runFastChat error event and PlannerRefusedError.
+const fastChatErrorCodes = new Set([
+  'provider-gateway-funding-paused',
+  'client-aborted',
+  'provider-token-pass-window-unavailable',
+  'chat-unavailable',
+  'planner-daily-ceiling-reached',
+  'planner-empty-output',
+  'planner-unavailable',
+]);
+
 export async function runSummerCanary(input: {
   readonly principalHash: string;
   readonly now?: () => number;
@@ -72,7 +83,16 @@ export async function runSummerCanary(input: {
     let finishedAt: number | null = null;
     let model: string | null = null;
     for await (const frame of parseSseFrames(response.body)) {
-      if (frame.event === 'error') return { ok: false, code: 'stream_error' };
+      if (frame.event === 'error') {
+        const { code } = frame.data;
+        return {
+          ok: false,
+          code:
+            typeof code === 'string' && fastChatErrorCodes.has(code)
+              ? code
+              : 'stream_error',
+        };
+      }
       if (frame.event === 'meta' && typeof frame.data.model === 'string')
         model = frame.data.model;
       if (
