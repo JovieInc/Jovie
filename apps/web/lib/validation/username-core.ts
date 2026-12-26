@@ -89,6 +89,7 @@ export const RESERVED_USERNAMES = [
   'terms',
   'legal',
   'help',
+  'faq',
   'support',
   'blog',
   'news',
