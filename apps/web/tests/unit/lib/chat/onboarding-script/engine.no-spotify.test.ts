@@ -36,6 +36,24 @@ import {
 } from './onboarding-script-test-fixtures';
 
 describe('no-Spotify setup path (JOV-17919)', () => {
+  it('takes the typed name to the address and persists it separately from identity', async () => {
+    const messages = [
+      user('Continue Without Spotify', {
+        onboardingEvent: ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE,
+        scratchName: 'Nora Vale',
+      }),
+    ];
+    const turn = await decideFallbackTurn({
+      uiMessages: messages,
+      state: stateFor(messages),
+    });
+    expect(turn.toolEvents[0]?.output).toMatchObject({
+      action: 'spotify_skipped',
+      scratchName: 'Nora Vale',
+    });
+    expect(turn.toolEvents[1]?.output.handle).toBe('noravale');
+  });
+
   it('never suggests a reserved or invalid handle', () => {
     for (const name of ['', 'Artist', 'Admin', '!!!', '21']) {
       const handle = handleFromArtistName(name, 'session-1');

@@ -7,5 +7,9 @@
     "apps/web/app/(home)/layout.tsx",
     "apps/web/app/content-preview/"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": {
+    "apps/web/app/(home)/page.tsx": "marketing",
+    "apps/web/app/content-preview/[versionId]/page.tsx": "none"
+  }
 }

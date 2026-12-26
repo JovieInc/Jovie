@@ -2,9 +2,11 @@
 
 import type { UIMessage } from 'ai';
 import { useCallback, useEffect, useState } from 'react';
-import { ONBOARDING_WIDGET_EVENTS } from '@/lib/chat/onboarding-script/widget-events';
+import {
+  ONBOARDING_WIDGET_EVENTS,
+  parseWidgetEventFromMetadata,
+} from '@/lib/chat/onboarding-script/widget-events';
 import { deriveAddressStep } from './onboardingAddressStepTurn';
-import { hasWidgetEvent } from './onboardingChatHelpers';
 import { findLastWhoAnswer } from './onboardingMusicStepTurn';
 import type { useOnboardingMusicStep } from './useOnboardingMusicStep';
 
@@ -31,9 +33,10 @@ export function useOnboardingAddressStep({
   const [reopenedSkipId, setReopenedSkipId] = useState<string | null>(null);
 
   const whoAnswer = findLastWhoAnswer(messages);
+  const answer = parseWidgetEventFromMetadata(whoAnswer?.metadata);
   const skipId =
     whoAnswer &&
-    hasWidgetEvent([whoAnswer], ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE)
+    answer?.onboardingEvent === ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE
       ? whoAnswer.id
       : null;
   const whoReopened = skipId !== null && skipId === reopenedSkipId;
@@ -71,6 +74,7 @@ export function useOnboardingAddressStep({
     onHandleChange: (handle: string) => setDraft({ suggested, handle }),
     /** Step 1 is open again after "Start from scratch". */
     whoReopened,
+    scratchName: answer?.scratchName ?? '',
     /** The same way out chosen again: nothing to send, step 3 reopens. */
     resume: () => setReopenedSkipId(null),
   };

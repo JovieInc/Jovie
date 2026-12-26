@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "library-asset-share",
   "sources": ["apps/web/app/p/[token]/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

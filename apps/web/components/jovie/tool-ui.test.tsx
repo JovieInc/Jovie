@@ -79,7 +79,7 @@ describe('ToolPartsRenderer work opportunities', () => {
     expect(screen.getByText('1 open')).toBeInTheDocument();
     expect(screen.getByText('Stats')).toBeInTheDocument();
     expect(screen.getByText('Not connected')).toBeInTheDocument();
-    expect(screen.getByText(/nothing was sent/i)).toBeInTheDocument();
+    expect(screen.queryByText(/nothing was sent/i)).not.toBeInTheDocument();
     expect(success.textContent).not.toMatch(/streams|revenue|license/i);
   });
 
@@ -97,7 +97,7 @@ describe('ToolPartsRenderer work opportunities', () => {
 
     expect(screen.getByText('Work opportunities failed')).toBeInTheDocument();
     expect(
-      screen.getByText('Work presence lookup failed.')
+      screen.getByText('Jovie could not finish this action.')
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Try again' })
@@ -189,7 +189,9 @@ describe('ToolPartsRenderer ops data cards', () => {
     const card = screen.getByTestId('chat-ops-data-card');
     expect(card).toHaveAttribute('data-card-kind', 'shipping');
     expect(screen.getByText('Shipping lanes')).toBeInTheDocument();
-    expect(screen.getByText('Shipping read complete.')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Shipping read complete.')
+    ).not.toBeInTheDocument();
     expect(screen.getByText('Merge queue')).toBeInTheDocument();
     expect(screen.getByTestId('chat-ops-data-card-chart')).toHaveTextContent(
       'Queued'

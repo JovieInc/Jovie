@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "developer-documentation",
   "sources": ["apps/web/app/(marketing)/developers/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

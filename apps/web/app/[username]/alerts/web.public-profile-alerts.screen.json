@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "public-profile",
   "sources": ["apps/web/app/[username]/alerts/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

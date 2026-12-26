@@ -47,6 +47,22 @@ describe('ReleasesView certificate', () => {
     );
   }
 
+  it('keeps year labels readable in a long catalog', () => {
+    renderView(
+      releases.flatMap(release =>
+        Array.from({ length: 8 }, (_, index) => ({
+          ...release,
+          id: release.id + index,
+          slug: release.slug + index,
+        }))
+      )
+    );
+    const headers = screen.getAllByTestId('release-year-header');
+    expect(headers.map(header => header.textContent)).toEqual(['2026', '2025']);
+    for (const header of headers)
+      expect(header).toHaveClass('text-on-media/65');
+  });
+
   it('tracks a release click with the row context', async () => {
     const user = userEvent.setup();
     renderView();

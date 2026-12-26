@@ -7,5 +7,6 @@
     "apps/web/app/[username]/[slug]/page.tsx",
     "apps/web/app/[username]/[slug]/not-found.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }
