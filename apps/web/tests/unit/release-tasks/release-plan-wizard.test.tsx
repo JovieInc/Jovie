@@ -110,9 +110,7 @@ describe('ReleasePlanWizard', () => {
     render(
       <ReleasePlanWizard {...baseProps} canGenerateReleasePlans={false} />
     );
-    expect(
-      screen.getByText(/included in Artist Presence yet/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/included in Jovie Pro yet/i)).toBeInTheDocument();
     // No self-serve plan grants release plans (JOV-INV-046 no dead ends).
     expect(
       screen.queryByRole('button', { name: 'Upgrade' })

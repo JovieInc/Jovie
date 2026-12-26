@@ -1,4 +1,5 @@
 import type Stripe from 'stripe';
+import { PRO_AMOUNT_CENTS } from './pro-offer';
 
 export interface ExpectedCheckout {
   readonly sessionId: string;
@@ -126,7 +127,7 @@ export function assertOriginalCheckoutProof(
     session.metadata?.run_id !== expected.runId ||
     id(session.customer) !== expected.customerId ||
     session.currency !== 'usd' ||
-    session.amount_total !== 1200
+    session.amount_total !== PRO_AMOUNT_CENTS
   ) {
     throw new Error(
       'Original Checkout has different actor, run, customer or amount'

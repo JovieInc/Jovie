@@ -1,6 +1,6 @@
 /**
  * ACQUISITION_ELIGIBLE (JOV-7696): a derived, fail-closed predicate over the
- * $12 artist revenue cone.
+ * Pro artist revenue cone.
  *
  * It composes receipts that existing owners already produce (the M2
  * revenue-path canary, the auth/signup and public-profile canaries, the
@@ -40,7 +40,7 @@ export interface ConeRequirement {
 
 /**
  * Ordered along the customer journey: stranger → entry → signup/claim →
- * profile truth → $12 offer/checkout → activation → verified payment and
+ * profile truth → Pro offer/checkout → activation → verified payment and
  * entitlement, plus the instrumentation that measures it. The first
  * non-green requirement in this order is the binding constraint.
  */
@@ -61,7 +61,7 @@ export const REVENUE_CONE_REQUIREMENTS = [
   },
   {
     id: 'claim',
-    label: 'Claim and $12 Pro signup surfaces are truthful',
+    label: 'Claim and Pro signup surfaces are truthful',
     owner: 'engineering (M2 revenue-path canary, JOV-6439)',
     nextAction:
       'Repair the pricing or Pro signup surface, then rerun the M2 revenue-path canary.',
@@ -94,10 +94,10 @@ export const REVENUE_CONE_REQUIREMENTS = [
   },
   {
     id: 'offer_checkout',
-    label: 'The $12 Pro offer is current and checkout is gated correctly',
+    label: 'The Pro offer is current and checkout is gated correctly',
     owner: 'billing (M2 revenue-path canary, JOV-6439)',
     nextAction:
-      'Repair the $12 price option or checkout gate, then rerun the M2 revenue-path canary.',
+      'Repair the Pro price option or checkout gate, then rerun the M2 revenue-path canary.',
   },
   {
     id: 'jov6258_preflight',
@@ -193,7 +193,7 @@ export interface ConeRequirementResult {
 
 export interface AcquisitionEligibility {
   readonly contract: typeof ACQUISITION_ELIGIBILITY_CONTRACT;
-  // Receipt-continuity id: the cone keeps its historical name; the offer is $12/mo.
+  // Receipt-continuity id: the cone keeps its historical name; the offer is Pro.
   readonly cone: '$199-artist-pro';
   readonly evaluatedAt: string;
   /** True only when every requirement is currently green. */
@@ -252,7 +252,7 @@ function explain(
 
 function policyInstruction(firstBlocker: ConeRequirementResult | null) {
   if (!firstBlocker) {
-    return 'The $12 cone is green: outbound acquisition may be recommended, sized from current funnel conversion.';
+    return 'The Pro cone is green: outbound acquisition may be recommended, sized from current funnel conversion.';
   }
   return `Do not recommend outbound acquisition or more traffic. Work the first blocking receipt instead: ${firstBlocker.label} (${firstBlocker.status}). Owner: ${firstBlocker.owner}. Next: ${firstBlocker.nextAction}`;
 }
@@ -393,6 +393,6 @@ export function describeAcquisitionBlock(
   eligibility: Pick<AcquisitionEligibility, 'verdict' | 'firstBlocker'>
 ): string {
   const blocker = eligibility.firstBlocker;
-  if (!blocker) return 'ACQUISITION_ELIGIBLE: the $12 cone is green.';
+  if (!blocker) return 'ACQUISITION_ELIGIBLE: the Pro cone is green.';
   return `ACQUISITION_ELIGIBLE is false (${eligibility.verdict}): first blocker ${blocker.id} is ${blocker.status}. ${blocker.nextAction}`;
 }

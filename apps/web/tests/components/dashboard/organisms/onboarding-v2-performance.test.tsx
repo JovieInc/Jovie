@@ -534,7 +534,7 @@ describe('Onboarding screen performance budgets', () => {
             spotifyFollowers={15000}
           />
         ),
-      /Artist Presence/i
+      /Jovie Pro/i
     );
 
     expect(renderTime).toBeLessThan(

@@ -49,6 +49,18 @@ describe('automatic public link capability', () => {
     expect(canAutomaticallyCreateLinks({ ...paid, ...patch })).toBe(false);
   });
 
+  it('keeps the capability for someone still paying an earlier price of the same plan', async () => {
+    const { LEGACY_STRIPE_PRICE_IDS } = await import(
+      '@/lib/stripe/price-id-mapping'
+    );
+    const { isLegacyFanSendPrice } = await import('@/lib/stripe/config');
+    const { canAutomaticallyCreateLinks } = await import('./automatic-links');
+    const stripePriceId = LEGACY_STRIPE_PRICE_IDS.proTwelveMonthly;
+    expect(canAutomaticallyCreateLinks({ ...paid, stripePriceId })).toBe(true);
+    // It is today's plan, so it never gains the older plans' fan sends.
+    expect(isLegacyFanSendPrice(stripePriceId)).toBe(false);
+  });
+
   it('fails closed when the configured offer price collides with a legacy price', async () => {
     vi.stubEnv('STRIPE_PRICE_PRO_MONTHLY', 'price_visibility');
     const { canAutomaticallyCreateLinks } = await import('./automatic-links');

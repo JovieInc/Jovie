@@ -17,10 +17,10 @@ vi.mock('@/lib/queries', () => ({
         {
           priceId: 'price_presence',
           plan: 'pro',
-          amount: 1200,
+          amount: 2000,
           currency: 'usd',
           interval: 'month',
-          description: 'Artist Presence',
+          description: 'Jovie Pro',
         },
       ],
     },

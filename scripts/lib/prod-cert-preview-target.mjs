@@ -8,6 +8,7 @@ import {
   completeRunListing,
   resolveStagingReleaseSource,
 } from '../../.github/scripts/staging-release-source.mjs';
+import { resolveCurrentProPriceId } from '../../apps/web/lib/stripe/price-id-mapping.ts';
 
 /**
  * @typedef {{
@@ -287,7 +288,11 @@ export async function runCertificationPreview(env = process.env) {
   );
   await verifyCertificationPreview({
     target,
-    testPrice: env.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY,
+    // The secret may still name a retired list price; the build charges its
+    // successor, so follow the same map the build does.
+    testPrice: resolveCurrentProPriceId(
+      env.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY
+    ),
     bypassSecret: env.VERCEL_AUTOMATION_BYPASS_SECRET,
     maskLineWriter: line => console.log(line),
   });

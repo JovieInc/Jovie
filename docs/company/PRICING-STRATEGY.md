@@ -12,9 +12,10 @@ how to read private material (`$JOVIE_PRIVATE_DIR`, default `~/Ops/jovie-private
 - Current subscription prices come from `apps/web/lib/config/plan-prices.ts`
   (`ARTIST_VISIBILITY_OFFER.pro.monthlyUsd`). The pricing page, checkout price
   contract, entitlements registry and Stripe startup checks all derive from it.
-- The first paid offer (2026-10-20) is a $12/month self-serve artist profile
-  (plan id `pro`, display name Artist Presence), bought through `/claim`,
-  sign-in and Stripe Checkout. Monthly only; Enterprise is contact sales.
+- The paid offer is Jovie Pro (plan id `pro`), bought through `/claim`, sign-in
+  and Stripe Checkout. It is $20/month for new signups (EVENT: Tim, 2026-12-25;
+  $12/month from 2026-10-20 until then). Monthly only; Enterprise is contact sales.
+- Anyone who signed up at an earlier price keeps it (`lib/billing/price-versions.ts`).
 - Payment never grants verification. High-profile artists (at least 100k
   Spotify followers) cannot be claimed self-serve; they need manual verification.
 - Retired Stripe prices stay mapped to `pro` so existing subscribers keep their

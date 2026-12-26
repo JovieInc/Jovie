@@ -101,7 +101,7 @@ export async function fileClaimVerificationCard(input: {
               `Approve links the artist and publishes the page. Reject keeps the page private; ${NOTHING_TO_REFUND}`,
             ]
           : [
-              `@${input.handle} paid $12 and asked to link ${artist} (${record.reach.value.toLocaleString('en-US')} Spotify followers, threshold ${record.reach.threshold.toLocaleString('en-US')}).`,
+              `@${input.handle} paid for Pro and asked to link ${artist} (${record.reach.value.toLocaleString('en-US')} Spotify followers, threshold ${record.reach.threshold.toLocaleString('en-US')}).`,
               `Requested ${record.requestedAt}, paid ${record.paidAt ?? 'unknown'}.`,
               ...(input.requesterEmail
                 ? [`Account email: ${input.requesterEmail}.`]

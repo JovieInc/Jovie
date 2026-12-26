@@ -511,7 +511,50 @@
         "apps/docs/content"
       ],
       "exts": [".ts", ".tsx", ".md", ".mdx"],
-      "allow": []
+      "allow": [
+        "apps/web/data/artistProfileCopy.ts",
+        "apps/web/data/marketing/payPageCopy.ts"
+      ]
+    },
+    {
+      "id": "retired-offer",
+      "domain": "plans-prices-offers",
+      "label": "Retired plan name or price",
+      "owner": "apps/web/lib/stripe/legacy-prices.ts",
+      "extract": ["retiredName:\\s*'([^']+)'", "retiredMonthlyUsd:\\s*(\\d+)"],
+      "literal": [
+        "\\${n}(?!\\d|[.,]\\d)",
+        "\\b{n}\\s*(?:/|per\\s+)(?:mo|month)\\b",
+        "\\b{n}\\b(?<=[A-Za-z])"
+      ],
+      "scope": [
+        "apps/web/app",
+        "apps/web/components",
+        "apps/web/data",
+        "apps/web/content",
+        "apps/web/constants",
+        "apps/web/lib",
+        "apps/docs/app",
+        "apps/docs/content",
+        "apps/ios",
+        "apps/macos",
+        "apps/desktop",
+        "apps/extension",
+        "packages"
+      ],
+      "exts": [
+        ".ts",
+        ".tsx",
+        ".md",
+        ".mdx",
+        ".swift",
+        ".strings",
+        ".xcstrings"
+      ],
+      "allow": [
+        "apps/web/lib/billing/price-versions.ts",
+        "apps/web/lib/stripe/price-id-mapping.ts"
+      ]
     },
     {
       "id": "plan-names",

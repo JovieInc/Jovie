@@ -17,10 +17,10 @@ const mocks = vi.hoisted(() => ({
           {
             priceId: 'price_presence',
             plan: 'pro',
-            amount: 1200,
+            amount: 2000,
             currency: 'usd',
             interval: 'month',
-            description: 'Artist Presence',
+            description: 'Jovie Pro',
           },
         ],
       } as { options: PricingOption[]; priceLock?: PriceLockView | null },
@@ -62,10 +62,10 @@ describe('UpgradeButton', () => {
           {
             priceId: 'price_presence',
             plan: 'pro',
-            amount: 1200,
+            amount: 2000,
             currency: 'usd',
             interval: 'month',
-            description: 'Artist Presence',
+            description: 'Jovie Pro',
           },
         ],
       },
@@ -80,11 +80,11 @@ describe('UpgradeButton', () => {
     };
   });
 
-  it('defaults its label to the canonical Artist Presence plan name', async () => {
+  it('defaults its label to the canonical Jovie Pro plan name', async () => {
     const { container } = render(<UpgradeButton />);
 
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     ).toBeEnabled();
     await expectNoA11yViolations(container);
   });
@@ -229,7 +229,7 @@ describe('UpgradeButton', () => {
 
     expect(screen.getByText('Network request failed')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     ).toBeEnabled();
     await expectNoA11yViolations(container);
   });
@@ -300,12 +300,12 @@ describe('UpgradeButton', () => {
     const control = (
       <UpgradeButton asChild>
         <Button type='button' disabled={false} onClick={onClick}>
-          Artist Presence
+          Jovie Pro
         </Button>
       </UpgradeButton>
     );
     const { rerender } = render(control);
-    const button = screen.getByRole('button', { name: 'Artist Presence' });
+    const button = screen.getByRole('button', { name: 'Jovie Pro' });
     fireEvent.click(button);
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -324,7 +324,7 @@ describe('UpgradeButton', () => {
     // Force a props render after replacing the query result.
     rerender(
       <UpgradeButton asChild>
-        <Button type='button'>Artist Presence</Button>
+        <Button type='button'>Jovie Pro</Button>
       </UpgradeButton>
     );
     expect(button).toBeDisabled();

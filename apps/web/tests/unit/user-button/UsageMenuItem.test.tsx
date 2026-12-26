@@ -76,7 +76,7 @@ describe('UsageMenuItem', () => {
 
     await user.click(screen.getByRole('button', { name: /usage remaining/i }));
     await user.click(
-      screen.getByRole('button', { name: /upgrade to artist presence/i })
+      screen.getByRole('button', { name: /upgrade to jovie pro/i })
     );
     expect(onUpgrade).toHaveBeenCalledTimes(1);
   });

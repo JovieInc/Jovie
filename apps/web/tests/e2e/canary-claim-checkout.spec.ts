@@ -12,6 +12,7 @@ import {
 } from './helpers/canary-reset-client';
 import { NO_PRIMARY_ERROR } from './helpers/cleanup-preserving-primary';
 import { ensureUserIsFree } from './helpers/ensure-user-is-free';
+import { PRO_AMOUNT_CENTS } from './helpers/pro-offer';
 import { requireCanaryCheckout } from './helpers/require-canary-checkout';
 import { restoreClaimCanary } from './helpers/restore-claim-canary';
 import {
@@ -46,7 +47,7 @@ import { waitForProductionAuthOtp } from './utils/production-auth-otp';
  * purchase producer is golden-path.spec / golden-path-paid-checkout.ts.
  *
  * Test mode only: getRequiredStripeTestContext fails closed on a live key,
- * another account, or a price that is not the $12 fixture. Missing Stripe
+ * another account, or a price that is not the current offer's fixture. Missing Stripe
  * TEST custody records synthetic-control-* as blocked (never Playwright-skip soft-green).
  * No live charges; no real artist profile is ever touched.
  */
@@ -148,7 +149,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
       ({ stripeClient, priceId } = await getRequiredStripeTestContext());
     } catch (error) {
       blockConeWalk(
-        `Stripe TEST custody unavailable: ${String(error)} (need Preview – jovie STRIPE_SECRET_KEY/STRIPE_WEBHOOK_SECRET + pinned $12 fixtures)`
+        `Stripe TEST custody unavailable: ${String(error)} (need Preview – jovie STRIPE_SECRET_KEY/STRIPE_WEBHOOK_SECRET + the offer's test price)`
       );
       throw error;
     }
@@ -277,7 +278,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
 
       const session = await stripeClient.checkout.sessions.retrieve(sessionId);
       expect(session.livemode).toBe(false);
-      expect(session.amount_total).toBe(1200);
+      expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
       expect(session.currency).toBe('usd');
 
       const appUserId = session.metadata?.clerk_user_id ?? '';

@@ -7,6 +7,7 @@ import {
   STORY_PREVIEW_NO_PHOTO,
 } from '@/components/organisms/billing/upgrade-story-fixtures';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
+import { PLAN_PRICES, toCents } from '@/lib/config/plan-prices';
 import { OnboardingCheckoutClient } from './OnboardingCheckoutClient';
 
 /**
@@ -22,7 +23,7 @@ const meta = {
     profileId: null,
     monthlyPriceId: 'price_story_month',
     annualPriceId: null,
-    monthlyAmount: 1200,
+    monthlyAmount: toCents(PLAN_PRICES.pro.monthly),
     annualAmount: null,
     spotifyFollowers: 48_200,
     isDefaultUpsell: true,
@@ -109,7 +110,9 @@ export const PaymentDeclined: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Start for $12' })
+      canvas.getByRole('button', {
+        name: `Start for $${PLAN_PRICES.pro.monthly}`,
+      })
     );
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
       'Your card was declined.'

@@ -19,7 +19,7 @@ const TRIAL_DAYS = 14;
 
 export const OFFER = {
   /** Bump when any fact below changes. Surfaces verified against an older version are stale. */
-  version: '2026-10-25.1',
+  version: '2026-12-25.1',
   currency: ARTIST_VISIBILITY_OFFER.pro.currency,
   plans: {
     free: {

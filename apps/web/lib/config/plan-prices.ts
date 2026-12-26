@@ -18,13 +18,13 @@ export const ARTIST_VISIBILITY_OFFER = {
     audienceCapture: true,
   },
   pro: {
-    displayName: 'Artist Presence',
+    displayName: 'Jovie Pro',
     /**
-     * EVENT: Tim, 2026-10-20 — first paid offer is a $12/month self-serve
-     * artist profile (claim → Stripe Checkout). Replaces the $199
-     * limited-access tier. See docs/company/PRICING-STRATEGY.md.
+     * EVENT: Tim, 2026-12-25 — the paid plan is Jovie Pro at $20/month for new
+     * signups. Anyone locked at the 2026-10-20 price keeps it (price-versions.ts).
+     * See docs/company/PRICING-STRATEGY.md.
      */
-    monthlyUsd: 12,
+    monthlyUsd: 20,
     currency: 'usd',
     interval: 'month',
     capabilities: {

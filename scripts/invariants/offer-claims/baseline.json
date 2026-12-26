@@ -81,9 +81,6 @@
     "no_card_claim": 1,
     "free_forever_claim": 1
   },
-  "apps/web/components/marketing/homepage-v2/HomepageV2Ctas.tsx": {
-    "free_forever_claim": 1
-  },
   "apps/web/components/organisms/PricingRecipeBody.tsx": {
     "billing_claim": 1,
     "free_forever_claim": 1

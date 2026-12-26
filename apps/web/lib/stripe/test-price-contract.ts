@@ -70,12 +70,13 @@ export function assertStripeTestAccount(
 
 /**
  * Metadata stamped on the Stripe price that carries the current offer
- * (EVENT: Tim, 2026-10-20 — $12/month self-serve artist profile). The retired
- * $199 fixture carried `issue: JOV-6218` and must no longer match.
+ * (EVENT: Tim, 2026-12-25 — Jovie Pro, monthly). A retired fixture carries an
+ * older decision and must no longer match. scripts/stripe-test-offer-price.mjs
+ * stamps these on the test price it creates.
  */
 export const ARTIST_VISIBILITY_PRICE_METADATA = {
   offer: 'artist_visibility_pro',
-  decision: 'tim-2026-10-20-artist-profile-12',
+  decision: 'tim-2026-12-25-jovie-pro-20',
 } as const;
 
 /** Field names that differ from the published monthly offer. No price id or amount. */

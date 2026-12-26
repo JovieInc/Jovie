@@ -38,8 +38,8 @@
         "id": "paid-conversion",
         "kind": "paid-conversion",
         "surface": "ios",
-        "oracle": "The canary's Settings billing handoff shows the canonical Artist Presence price, test-mode checkout completes, and the same account's paid entitlement is reflected after returning to the native app.",
-        "oraclePattern": "(?=.*\\bArtist Presence\\b)(?=.*\\b12\\b)"
+        "oracle": "The canary's Settings billing handoff shows the canonical Jovie Pro price, test-mode checkout completes, and the same account's paid entitlement is reflected after returning to the native app.",
+        "oraclePattern": "(?=.*\\bJovie Pro\\b)(?=.*\\b20\\b)"
       }
     ],
     "flows": { "ios": "canon/certification/flows/jovie-ios.mjs" },
@@ -49,8 +49,8 @@
     }
   },
   "paidOutcome": {
-    "plan": "Artist Presence",
-    "price": 12,
+    "plan": "Jovie Pro",
+    "price": 20,
     "currency": "USD",
     "interval": "month",
     "priceSource": "apps/web/lib/config/plan-prices.ts",

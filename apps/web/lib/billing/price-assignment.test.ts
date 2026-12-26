@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ARTIST_VISIBILITY_OFFER } from '@/lib/config/plan-prices';
 import {
   assertPriceExperimentsValid,
   PRICE_EXPERIMENTS,
@@ -6,7 +7,7 @@ import {
   resolveUserPrice,
 } from './price-assignment';
 
-const CANONICAL = 12;
+const CANONICAL = ARTIST_VISIBILITY_OFFER.pro.monthlyUsd;
 const experiment: PriceExperiment = {
   id: 'pro-price-2026-11',
   plan: 'pro',

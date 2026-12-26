@@ -25,7 +25,7 @@ export function PresenceOutcomeStrip({
 
   return (
     <section
-      aria-label='Artist Presence Outcomes'
+      aria-label='Jovie Pro Outcomes'
       data-testid='presence-outcomes'
       className='shrink-0 border-b border-subtle'
     >

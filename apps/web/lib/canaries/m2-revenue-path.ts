@@ -3,7 +3,7 @@
  *
  * Sequential money-path probe, distinct from generic uptime and the existing
  * auth / public-profile canaries:
- *   signed-out → claim (/pricing, /claim, bare /claim/start) → $12 Pro
+ *   signed-out → claim (/pricing, /claim, bare /claim/start) → Pro
  *   checkout → activation (step id keeps its
  *   historical `pro_checkout_199` name for receipt continuity)
  *
@@ -71,7 +71,7 @@ export const M2_CLAIM_FIRST_COPY = 'Claim my free profile';
 /** Pro CTA label from offer truth (self-serve since EVENT: Tim, 2026-10-20). */
 export const M2_CLAIM_PRO_ACCESS_COPY = getPublicPriceClaim('pro').ctaLabel;
 export const M2_CLAIM_PRICE_DISPLAY = `$${M2_PRO_MONTHLY_USD}`;
-/** Self-serve claim entry: artist search plus the $12/mo offer line. */
+/** Self-serve claim entry: artist search plus the Pro offer line. */
 export const M2_CLAIM_ENTRY_MARKER = 'claim-artist-search';
 export const M2_CLAIM_ENTRY_PRICE = `${M2_CLAIM_PRICE_DISPLAY}/mo`;
 /** Evidence recorded when anonymous /signup hands off to the waitlist role
@@ -80,8 +80,8 @@ export const M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE =
   'signup → waitlist (closed public signup)' as const;
 
 export const M2_ACTIVATION_MARKERS = [
-  "You're on Artist Presence",
-  'Artist Presence is active',
+  "You're on Jovie Pro",
+  'Jovie Pro is active',
   'Checkout not confirmed',
   'Confirming checkout',
 ] as const;
@@ -373,7 +373,7 @@ export function evaluateClaimSurface(input: {
 }
 
 /**
- * The /claim entry renders the artist search and the $12/mo offer, and a bare
+ * The /claim entry renders the artist search and the Pro offer, and a bare
  * /claim/start bounces back to /claim (307) without touching any account.
  */
 export function evaluateClaimEntry(input: {

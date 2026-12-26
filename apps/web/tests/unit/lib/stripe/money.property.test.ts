@@ -99,7 +99,7 @@ describe('toCents (property)', () => {
   });
 
   it('converts the published offer price without drift', () => {
-    expect(toCents(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd)).toBe(1200);
+    expect(toCents(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd)).toBe(2000);
     for (const tier of ['pro', 'max'] as const) {
       expect(toCents(PLAN_PRICES[tier].monthly)).toBeGreaterThan(0);
       expect(Number.isInteger(toCents(PLAN_PRICES[tier].monthly))).toBe(true);
@@ -169,8 +169,10 @@ describe('price table (property)', () => {
         expect(isMaxPriceId(priceId)).toBe(
           PRICE_MAPPINGS[priceId].plan === 'max'
         );
+        // A retired list price of today's plan keeps today's features only.
         expect(isLegacyFanSendPrice(priceId)).toBe(
-          PRICE_MAPPINGS[priceId].legacy === true
+          PRICE_MAPPINGS[priceId].legacy === true &&
+            !PRICE_MAPPINGS[priceId].offerCapabilities
         );
       })
     );

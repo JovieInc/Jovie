@@ -16,7 +16,7 @@ const LISTED = {
   amount: 1900,
   currency: 'usd',
   interval: 'month',
-  description: 'Artist Presence',
+  description: 'Jovie Pro',
   plan: 'pro',
 };
 const LOCK = priceLockViewFixture({
@@ -54,7 +54,7 @@ const NATIVE_LISTED = {
   amount: 1900,
   currency: 'usd',
   interval: 'month',
-  description: 'Artist Presence',
+  description: 'Jovie Pro',
   plan: 'pro',
 };
 const NATIVE_LOCK = {
