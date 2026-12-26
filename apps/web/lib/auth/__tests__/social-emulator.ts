@@ -44,7 +44,17 @@ export async function socialWalk(
       secret: crypto.randomUUID(),
       database: memoryAdapter(database),
       socialProviders: {
-        [provider]: { clientId: 'local-client', clientSecret: 'local-secret' },
+        [provider]:
+          provider === 'google'
+            ? {
+                clientId: kit.env.AUTH_GOOGLE_CLIENT_ID,
+                clientSecret: kit.env.AUTH_GOOGLE_CLIENT_SECRET,
+              }
+            : {
+                clientId: kit.env.AUTH_APPLE_CLIENT_ID,
+                // The Apple emulator registers the service ID and ignores client_secret.
+                clientSecret: crypto.randomUUID(),
+              },
       },
     });
     const post = (route: string, body: object) =>

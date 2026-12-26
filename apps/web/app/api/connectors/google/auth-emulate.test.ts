@@ -17,9 +17,8 @@ vi.mock('@/lib/auth/profile-access', () => ({
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 vi.mock('@/lib/env-server', () => ({
-  env: {
-    GOOGLE_OAUTH_CLIENT_ID: 'local-client',
-    GOOGLE_OAUTH_CLIENT_SECRET: 'local-secret',
+  get env() {
+    return kit.env;
   },
 }));
 vi.mock('@/lib/db', () => ({

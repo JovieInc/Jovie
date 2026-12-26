@@ -12,7 +12,7 @@ import { sendEmailOtp } from './email-otp-sender';
 const appUrl = 'http://localhost:3000';
 const email = 'e2e+artist@example.com';
 let kit: Emulators;
-const { env } = vi.hoisted(() => ({ env: { RESEND_API_KEY: 're_local' } }));
+const { env } = vi.hoisted(() => ({ env: { RESEND_API_KEY: '' } }));
 vi.mock('@/lib/env-server', () => ({ env, isTestEnv: () => true }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 let replay = false;
@@ -58,16 +58,15 @@ const started = vi.fn();
 beforeAll(async () => {
   kit = await startEmulators({ services: ['resend'], appUrl });
   const base = kit.url('resend');
-  env.RESEND_API_KEY = kit.env.RESEND_API_KEY ?? 're_local';
-  vi.stubEnv('RESEND_BASE_URL', base);
+  env.RESEND_API_KEY = kit.env.RESEND_API_KEY;
+  for (const [key, value] of Object.entries(kit.env)) vi.stubEnv(key, value);
   const localFetch = globalThis.fetch;
   vi.stubGlobal(
     'fetch',
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = new Request(input, init);
       const url = new URL(req.url);
-      if (url.origin !== base && url.origin !== 'https://api.resend.com')
-        throw new Error('Unexpected outbound request');
+      if (url.origin !== base) throw new Error('Unexpected outbound request');
       if (req.method === 'POST') {
         started();
         await slow;
@@ -80,12 +79,7 @@ beforeAll(async () => {
             redirect: 'error',
           });
       }
-      return localFetch(base + url.pathname, {
-        method: req.method,
-        headers: req.headers,
-        body: req.method === 'POST' ? await req.text() : undefined,
-        redirect: 'error',
-      });
+      return localFetch(req, { redirect: 'error' });
     }
   );
 });
