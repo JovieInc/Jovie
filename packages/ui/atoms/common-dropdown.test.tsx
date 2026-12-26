@@ -190,6 +190,23 @@ describe('CommonDropdown', () => {
   });
 
   describe('Default Trigger', () => {
+    it('forwards the field id and focus ref to the selected label trigger', () => {
+      const ref = React.createRef<HTMLButtonElement>();
+      render(
+        <CommonDropdown
+          items={basicItems}
+          defaultTriggerType='select'
+          selectTriggerLabel='Wild Iris'
+          selectTriggerId='recording'
+          selectTriggerRef={ref}
+          aria-label='Recording'
+        />
+      );
+      const trigger = screen.getByRole('button', { name: 'Recording' });
+      expect(trigger).toHaveTextContent('Wild Iris');
+      expect(trigger).toHaveAttribute('id', 'recording');
+      expect(ref.current).toBe(trigger);
+    });
     it.each([
       ['default button', {}, 'More actions'],
       ['select-style', { defaultTriggerType: 'select' }, 'Open dropdown'],
