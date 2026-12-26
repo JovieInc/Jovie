@@ -84,7 +84,7 @@ ACTIONS = ("buy", "borrow", "adopt", "clone", "ignore")
 SURFACES = ("product", "internal-ops", "both", "none")
 PRIORITIES = ("artist-profile-offer", "lyb-launch", "shipping-system", "general")
 
-CONTEXT = ("Jovie sells musicians an artist profile with smart links and fan capture (the $12/mo offer), "
+CONTEXT = ("Jovie sells musicians an artist profile with smart links and fan capture (the Jovie Pro offer), "
            "is launching LogYourBody (LYB, a fitness tracking app), and runs an autonomous agent shipping "
            "system (coding agents, CI, merge queue, ops agents) for its internal operations.")
 QUESTIONS = {
@@ -104,7 +104,7 @@ QUESTIONS = {
         "none": "Neither."}},
     "priority": {"type": "choice", "instructions": "Which current priority does it serve most directly?",
                  "criteria": {
-        "artist-profile-offer": "The artist profile, smart links, fan capture and the $12 offer.",
+        "artist-profile-offer": "The artist profile, smart links, fan capture and the Jovie Pro offer.",
         "lyb-launch": "The LogYourBody fitness app launch.",
         "shipping-system": "The autonomous shipping system: coding agents, CI, merge queue, model costs.",
         "general": "None of these specifically."}},

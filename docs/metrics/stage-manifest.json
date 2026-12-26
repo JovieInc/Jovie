@@ -533,7 +533,7 @@
     },
     "revenue-funnel": {
       "entityId": "pseudonymous user id (never leaves the app; only aggregates are published)",
-      "description": "Artist acquisition to the paid $12 profile.",
+      "description": "Artist acquisition to the paid Pro profile.",
       "endToEnd": [["signup", "paid"], ["visit", "paid"]],
       "stages": [
         {
@@ -823,7 +823,7 @@
     },
     "claim-dogfood": {
       "entityId": "claim-checkout-dogfood#<run id>@<run attempt>",
-      "description": "One browser dogfood of the $12 artist claim (Stripe test mode, fixture artists): from the staging deploy (or dispatch) that made it due to the journey verdict.",
+      "description": "One browser dogfood of the Pro artist claim (Stripe test mode, fixture artists): from the staging deploy (or dispatch) that made it due to the journey verdict.",
       "endToEnd": [["wait", "journey"]],
       "stages": [
         {
