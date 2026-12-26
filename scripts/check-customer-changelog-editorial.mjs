@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/data/customer-changelog-picture-baseline.json","semantic":"combine-safe"}
+// Frozen receipt IDs. New unillustrated IDs fail, removed IDs never block a merge.
 // Deterministic check of the customer changelog editorial overlay against the
 // published CHANGELOG.md. See docs/CHANGELOG_PUBLICATION.md ("Headlines").
 import { existsSync, readFileSync } from 'node:fs';
