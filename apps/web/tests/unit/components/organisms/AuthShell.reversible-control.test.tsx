@@ -118,7 +118,7 @@ vi.mock('@/components/organisms/whats-new/WhatsNewBanner', () => ({
 vi.mock('@/components/organisms/OperatorMobileNavigation', () => ({
   OperatorMobileNavigation: () => null,
 }));
-vi.mock('@/features/dashboard/organisms/DashboardMobileTabs', () => ({
+vi.mock('@/features/dashboard/dashboard-nav/DashboardMobileTabs', () => ({
   DashboardMobileTabs: () => null,
 }));
 vi.mock('@/features/dashboard/organisms/MobileProfileDrawer', () => ({
