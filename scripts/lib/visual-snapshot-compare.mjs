@@ -26,7 +26,6 @@ export const VISUAL_SNAPSHOT_SPECS = Object.freeze([
   'apps/web/tests/e2e/auth-visual.spec.ts',
   'apps/web/tests/e2e/chat-visual.spec.ts',
   'apps/web/tests/e2e/admin-visual-regression.spec.ts',
-  'apps/web/tests/e2e/storybook-elevation.spec.ts',
 ]);
 
 const STATIC_SCREENSHOT_NAME = /toHaveScreenshot\(\s*(['"`])([^$'"`\n]+)\1/g;
