@@ -1,7 +1,11 @@
 import { ImageryStage } from '@/components/marketing/ImageryStage';
+import { getProductShot } from '@/lib/screenshots/product-shots';
 import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { cn } from '@/lib/utils';
 
+const chart = getProductShot('notifications-audience');
+const mobileChart = chart.mobile;
+if (!mobileChart) throw new Error('Missing mobile audience capture');
 const capture = (scenario: string, alt: string) => {
   const image = getMarketingExportImage(scenario);
   return {
@@ -13,6 +17,13 @@ const capture = (scenario: string, alt: string) => {
   };
 };
 
+// Captured at 390px @2x on /demo/showcase/tim-white-profile?archetype=ivo
+// (release=live and mode=subscribe) and ReleaseLandingPage with Ivo’s
+// Night Ferry, Glass Coast and Paper Satellites and the demo provider wheel.
+function phone(name: string, alt: string, height = 1412) {
+  return { src: `/img/homepage-story/${name}.webp`, width: 780, height, alt };
+}
+
 export const HOMEPAGE_REAL_CAPTURES = {
   releases: capture(
     'release-catalog-desktop',
@@ -22,26 +33,26 @@ export const HOMEPAGE_REAL_CAPTURES = {
     'release-catalog-mobile',
     'Ivo Lindqvist’s releases in Jovie.'
   ),
-  profile: capture(
-    'demo-artist-profile-release-mobile',
-    'Ivo Lindqvist’s public profile featuring Night Ferry.'
+  profile: phone(
+    'profile',
+    'Ivo Lindqvist’s public profile featuring Night Ferry.',
+    1688
   ),
-  signup: capture(
-    'demo-artist-profile-signup-mobile',
-    'Get Updates by email from Ivo Lindqvist.'
+  signup: phone('signup', 'Get Updates by email from Ivo Lindqvist.', 1688),
+  releasePage: phone(
+    'night-ferry',
+    'Listen to Night Ferry on the release page.'
   ),
-  releasePage: capture(
-    'release-landing-mobile',
-    'Listen to Night Ferry in your music app.'
+  glassCoast: phone(
+    'glass-coast',
+    'Listen to Glass Coast on the release page.'
   ),
-  audience: capture(
-    'audience-overview-desktop',
-    'Ivo Lindqvist’s audience growth.'
+  paperSatellites: phone(
+    'paper-satellites',
+    'Listen to Paper Satellites on the release page.'
   ),
-  mobileAudience: capture(
-    'audience-overview-mobile',
-    'Ivo Lindqvist’s audience growth.'
-  ),
+  audience: { ...chart, src: chart.webp },
+  mobileAudience: { ...mobileChart, src: mobileChart.webp, alt: chart.alt },
 } as const;
 
 export type HomepageRealCaptureId = keyof typeof HOMEPAGE_REAL_CAPTURES;
@@ -68,7 +79,7 @@ export function RealCapture({
   // Desktop art follows the viewport. Phone art has a fixed frame, so two
   // density candidates are enough instead of a full viewport-width srcset.
   const sizing = sizes
-    ? { fill: true, sizes }
+    ? { width: image.width, height: image.height, sizes }
     : {
         width: PHONE_CAPTURE_WIDTH,
         height: Math.round((PHONE_CAPTURE_WIDTH * image.height) / image.width),
@@ -79,7 +90,7 @@ export function RealCapture({
       alt={decorative ? '' : image.alt}
       {...sizing}
       priority={priority}
-      quality={90}
+      quality={85}
       data-real-capture={capture}
       className={cn('hv3-capture', className)}
     />

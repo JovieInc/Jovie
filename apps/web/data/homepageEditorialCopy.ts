@@ -40,6 +40,7 @@ export { HOMEPAGE_INVITE_ANCHOR };
 const HOMEPAGE_CAPTURED_RELEASE = 'The Deep End';
 
 export const HOMEPAGE_EDITORIAL_COPY = {
+  musicApps: 'Which music apps people picked',
   seo: {
     title: 'Jovie | Public Profiles and Release Smart Links',
     description:
@@ -96,6 +97,10 @@ export const HOMEPAGE_EDITORIAL_COPY = {
    */
   claim: {
     chapter: 'claim',
+    field: 'Artist name',
+    fieldLabel: 'Artist Name',
+    formLabel: 'Artist Search',
+    submitLabel: 'Find Artist',
     handleLabel: 'Your handle',
     handlePlaceholder: 'yourname',
     headline: 'Start with your artist name.',
@@ -146,17 +151,11 @@ export const HOMEPAGE_HEADLINE_BREAKS: Readonly<
   Record<string, readonly string[]>
 > = {
   [HOMEPAGE_EDITORIAL_COPY.hero.headline]: ['Make your work', 'easy to find.'],
-  [HOMEPAGE_EDITORIAL_COPY.profile.headline]: [
-    'One name.',
-    'Found everywhere.',
-  ],
-  [HOMEPAGE_EDITORIAL_COPY.releases.headline]: [
-    'Every release,',
-    'ready on day one.',
-  ],
   [HOMEPAGE_EDITORIAL_COPY.invite.headline]: [
     'Your handle is reserved.',
     'You’re on the waitlist.',
   ],
-  [HOMEPAGE_EDITORIAL_COPY.claim.headline]: ['Claim your', 'Jovie profile.'],
+  [HOMEPAGE_EDITORIAL_COPY.claim.headline]: [
+    HOMEPAGE_EDITORIAL_COPY.claim.headline,
+  ],
 };

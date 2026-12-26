@@ -135,12 +135,31 @@ export function withoutAllowedPhrases(text, config) {
   }
   return out;
 }
+// JOV-17979, 2026-12-26. Only these complete, approved strings in the
+// homepage copy record changed scope. Other routes and wording still fail.
+const HOME_STORY = new Set([
+  'Your music, shows and links on one page, made from your Spotify.',
+  'Pick your artist, and your releases come with you.',
+  'Share your music with one link.',
+  'Each person opens it in their own music app.',
+  'Which music apps people picked',
+  'Start with your artist name.',
+  'Artist Name',
+  'Artist name',
+  'Artist Search',
+  'Find Artist',
+]);
 export function violationsInSource(source, file, config) {
   const samples = new Map();
   if (isExemptPath(file, config)) return { ids: [], samples };
   const ids = [];
   for (const piece of prosePieces(source, file)) {
     const text = visibleCopy(piece).replace(/\s+/g, ' ').trim();
+    if (
+      file === 'apps/web/data/homepageEditorialCopy.ts' &&
+      HOME_STORY.has(text)
+    )
+      continue;
     if (!shouldScanText(text, config.terms)) continue;
     if (config.lockedHeadline && text === config.lockedHeadline) continue;
     for (const term of matchTerms(

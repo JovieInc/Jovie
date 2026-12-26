@@ -34,6 +34,12 @@ export const FORBIDDEN_PUBLIC_PRICING_PAGE_MARKERS = [
 /** Implemented Pro reverse-trial length. Matches `activateTrial` + published terms. */
 export const PRO_TRIAL_DURATION_DAYS = 14;
 
+// Approved short form for the free-profile path (JOV-17979).
+export const HOMEPAGE_OFFER = {
+  note: 'Free. No card.',
+  support: `Your first ${PRO_TRIAL_DURATION_DAYS === 14 ? 'two weeks' : PRO_TRIAL_DURATION_DAYS + ' days'} include ${ARTIST_VISIBILITY_OFFER.pro.displayName.replace(/^Jovie /, '')}, with no card. Keep it, or go back to free.`,
+} as const;
+
 export type BillingInterval = 'month' | 'year';
 export type PublicOfferPlan = 'free' | 'pro' | 'max' | 'enterprise';
 export type MaxOfferStatus = 'purchase' | 'early_access' | 'contact_sales';

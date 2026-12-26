@@ -162,7 +162,7 @@ export function productEvidenceDeclarationIssue(
  * Exemptions are sanctioned (carry linearId + approvedBy + prUrl) per DX2.
  * The baseline exemption count for the ratchet = current sanctioned count.
  */
-const EDITORIAL_HOME = 'apps/web/components/homepage/HomepageEditorial.tsx';
+const EDITORIAL_HOME = 'apps/web/components/homepage/HomepageSpecSections.tsx';
 
 const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
   // ── Proven recipes ────────────────────────────────────────────────────────
@@ -173,12 +173,18 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       approvedVariantBinding(EDITORIAL_HOME, 'hero', 'left-none'),
       approvedVariantBinding(EDITORIAL_HOME, 'feature-split', 'phone-right'),
       approvedVariantBinding(EDITORIAL_HOME, 'product-gallery', 'release-rail'),
-      approvedVariantBinding(EDITORIAL_HOME, 'cta', 'final-single-claim'),
+      approvedBinding(EDITORIAL_HOME, 'feature-layout'),
+      approvedBinding(EDITORIAL_HOME, 'pricing'),
+      approvedVariantBinding(
+        'apps/web/components/marketing/MarketingFeatureLayouts.tsx',
+        'cta',
+        'final-single-claim'
+      ),
     ],
     bindingEvidence: {
       status: 'verified',
       source:
-        'Tim 2026-11-03 music-line homepage, invite-only close (HomepageEditorial.tsx); homepage-contract render test; marketing-route-health observer on the reviewed head',
+        'Tim 2026-12-26 six-section artist homepage (JOV-17979); homepage-contract render test; marketing-route-health observer on the reviewed head',
       notes:
         'One source owner for the hero, the profile and releases chapters, and the invitation close. Deployment, visual certification, and Tim Taste remain separate receipts.',
     },

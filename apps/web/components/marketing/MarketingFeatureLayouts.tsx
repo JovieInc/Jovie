@@ -1,6 +1,8 @@
+import { Button } from '@jovie/ui';
 import { Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
+import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
 import './MarketingStory.css';
 
 interface Words {
@@ -36,7 +38,11 @@ export function MarketingFeatureWide({
       data-accent='ion'
       data-marketing-owner={owner}
       data-marketing-variant={
-        section === 'product-gallery' ? 'single-stage' : 'wide-under'
+        section === 'product-gallery'
+          ? 'release-rail'
+          : section === 'feature-split'
+            ? 'phone-right'
+            : undefined
       }
       data-testid={`marketing-section-${section}`}
       className='story-wide'
@@ -55,33 +61,42 @@ export function MarketingPhoneFrame({
 }
 
 export function MarketingArtistClose() {
+  const { claim } = HOMEPAGE_EDITORIAL_COPY;
   return (
     <section
       id='request-invite'
       aria-labelledby='artist-close-title'
       className='story-close'
       data-testid='marketing-section-cta'
+      data-marketing-owner='apps/web/components/marketing/MarketingFeatureLayouts.tsx'
+      data-marketing-variant='final-single-claim'
       data-accent='ion'
     >
       <MarketingWords
         headingId='artist-close-title'
-        title='Start with your artist name.'
-        support='Find yourself, pick your address and sign in.'
+        title={claim.headline}
+        support={claim.subhead}
       />
-      <form action={APP_ROUTES.START} method='get' aria-label='Artist Search'>
-        <button
+      <form
+        data-testid='homepage-claim-entry'
+        action={APP_ROUTES.START}
+        method='get'
+        aria-label={claim.formLabel}
+      >
+        <Button
+          variant='ghost'
           type='submit'
-          aria-label='Find Artist'
+          aria-label={claim.submitLabel}
           data-testid='homepage-close-cta'
         >
           <Search aria-hidden size={20} />
-        </button>
+        </Button>
         <input
           name='artist_name'
           type='search'
           enterKeyHint='search'
-          aria-label='Artist Name'
-          placeholder='Artist name'
+          aria-label={claim.fieldLabel}
+          placeholder={claim.field}
           maxLength={60}
           required
         />

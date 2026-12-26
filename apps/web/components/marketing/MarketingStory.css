@@ -1,7 +1,7 @@
 .story-words {
   text-align: center;
   padding-inline: 16px;
-  color: #f4f5f6;
+  color: var(--color-text-primary-token);
 }
 .story-words :is(h1, h2) {
   margin-inline: auto;
@@ -19,7 +19,7 @@
   margin: 12px auto 0;
   font-size: 18px;
   line-height: 26px;
-  color: #a4a9af;
+  color: var(--color-text-secondary-token);
   text-wrap: balance;
 }
 .story-wide {
@@ -36,27 +36,32 @@
   margin-inline: auto;
   overflow: hidden;
   border-radius: 11% / 6%;
-  background: #05070a;
+  background: var(--color-bg-base);
 }
 .story-phone::after {
   content: "";
   position: absolute;
   inset: 0;
-  border: 1px solid #ffffff2b;
+  border: 1px solid
+    color-mix(in srgb, var(--color-text-primary-token) 17%, transparent);
   border-radius: inherit;
   pointer-events: none;
 }
 .story-close {
   text-align: center;
   padding: 128px 20px 330px;
-  color: #c4cbd2;
+  color: color-mix(in srgb, var(--color-text-primary-token) 84%, transparent);
   background:
-    radial-gradient(ellipse 110% 44% at 50% 62%, #2387df42, transparent),
+    radial-gradient(
+      ellipse 110% 44% at 50% 62%,
+      color-mix(in srgb, var(--color-accent) 17%, transparent),
+      transparent
+    ),
     linear-gradient(
       transparent 31%,
-      #10427630 52%,
-      #23639b70 60%,
-      #10385a40 69%,
+      color-mix(in srgb, var(--color-accent) 12%, transparent) 52%,
+      color-mix(in srgb, var(--color-accent) 29%, transparent) 60%,
+      color-mix(in srgb, var(--color-accent) 16%, transparent) 69%,
       transparent
     );
 }
@@ -70,9 +75,10 @@
   margin: 24px auto 4px;
   height: 52px;
   width: min(440px, 100%);
-  border: 1px solid #ffffff30;
+  border: 1px solid
+    color-mix(in srgb, var(--color-text-primary-token) 19%, transparent);
   border-radius: 28px;
-  background: #080b0edb;
+  background: color-mix(in srgb, var(--color-bg-base) 86%, transparent);
 }
 .story-close form:focus-within {
   outline: 2px solid currentColor;
@@ -94,7 +100,7 @@
   font-size: 16px;
 }
 .story-close input::placeholder {
-  color: #9da3aa;
+  color: var(--color-text-secondary-token);
 }
 .story-close a {
   display: inline-flex;

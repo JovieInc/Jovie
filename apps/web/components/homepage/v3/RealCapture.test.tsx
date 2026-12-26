@@ -32,11 +32,11 @@ describe('RealCapture', () => {
 
   it('lists only real catalog exports, with no face on the profile', () => {
     for (const capture of Object.values(HOMEPAGE_REAL_CAPTURES)) {
-      expect(capture.src).toMatch(/\.png(?:\?.*)?$/);
+      expect(capture.src).toMatch(/\.(?:png|webp)(?:\?.*)?$/);
       expect(capture.alt.length).toBeGreaterThan(0);
     }
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain(
-      'demo-artist-profile-release'
+      'homepage-story/profile'
     );
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).not.toMatch(/tim-white/);
   });
