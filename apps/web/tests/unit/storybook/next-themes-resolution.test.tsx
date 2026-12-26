@@ -64,6 +64,7 @@ describe('Storybook next-themes resolution', () => {
       '../app/claim/status/ProofForm.stories.tsx',
       '../app/onboarding/checkout/OnboardingCheckoutClient.stories.tsx',
       '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
+      '../app/app/AppNotFoundState.stories.tsx',
       {
         directory: '../app/drop',
         files: '[[]token[]]/not-found.stories.tsx',
