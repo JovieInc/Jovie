@@ -265,6 +265,14 @@ jobs:
           mkdir -p .next/standalone/apps/web/.next
           cp -r .next/static .next/standalone/apps/web/.next/static
           cp -r public .next/standalone/apps/web/public
+          # Only the development server can use stand-ins. Retain the
+          # production build and prove it refuses leaked test settings.
+          guard_log="$RUNNER_TEMP/matrix-production-guard.log"
+          if JOVIE_EMULATE=1 PORT=3101 timeout 10s node .next/standalone/apps/web/server.js > "$guard_log" 2>&1; then
+            echo "::error::Production startup accepted emulation"
+            exit 1
+          fi
+          grep -qF 'Emulator configuration is forbidden on deployed servers' "$guard_log"
           # Next builds request.url from HOSTNAME, so it must be the same host
           # Playwright browses (BASE_URL). With HOSTNAME=localhost every
           # absolute redirect jumped 127.0.0.1 -> localhost and dropped
@@ -272,7 +280,7 @@ jobs:
           # in claim-prebuilt.smoke).
           # Keep the stand-ins alive for the lifetime of this loopback server.
           node "$GITHUB_WORKSPACE/scripts/emulate.mjs" --services stripe,resend,google,apple,slack,ai -- \
-            node ../../scripts/lib/e2e-matrix-topology.mjs standalone > "$RUNNER_TEMP/e2e-full-web.log" 2>&1 &
+            node ../../scripts/lib/e2e-matrix-topology.mjs 127.0.0.1 > "$RUNNER_TEMP/e2e-full-web.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/e2e-full-web.pid"
           for _ in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:3100/api/dev/test-auth/session >/dev/null; then
@@ -291,12 +299,12 @@ jobs:
                   exit 1
                 fi
               done
-              echo "Standalone E2E server and personas ready"
+              echo "Local E2E server and personas ready"
               exit 0
             fi
             sleep 1
           done
-          echo "::error::Standalone E2E server failed to start"
+          echo "::error::Local E2E server failed to start"
           cat "$RUNNER_TEMP/e2e-full-web.log"
           exit 1
         env:
@@ -334,7 +342,7 @@ jobs:
           NEXT_DISABLE_TOOLBAR: '1'
           E2E_ALLOW_DEV_CSP: '1'
           FLAGS_SECRET: ${{ secrets.FLAGS_SECRET }}
-          # Required by the production server for pending-claim and
+          # Required by the E2E server for pending-claim and
           # lead-attribution cookies; without it claim routes 500.
           URL_ENCRYPTION_KEY: e2e-full-matrix-url-encryption-key
 
@@ -430,14 +438,14 @@ jobs:
           E2E_WEB_SERVER_COMMAND: >-
             APP_URL=http://localhost:3100 node ../../scripts/emulate.mjs
             --services stripe,resend,google,apple,slack,ai --
-            node ../../scripts/lib/e2e-matrix-topology.mjs dev -- --hostname localhost
+            node ../../scripts/lib/e2e-matrix-topology.mjs localhost
           E2E_TEST_MODE: '1'
           NEXT_PUBLIC_AUTH_MOCK: '1'
           NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
           NEXT_PUBLIC_E2E_MODE: '1'
           NEXT_PUBLIC_FEATURE_THEME_SWITCHING: '1'
 
-      - name: Stop standalone E2E server and stand-ins
+      - name: Stop local E2E server and stand-ins
         if: always()
         run: |
           if [ -f "$RUNNER_TEMP/e2e-full-web.pid" ]; then

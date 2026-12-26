@@ -194,7 +194,7 @@ jobs:
           cp -r .next/static .next/standalone/apps/web/.next/static
           cp -r public .next/standalone/apps/web/public
           # Prove the generated production entry refuses leaked emulation
-          # before serving the same artifact in the loopback test runtime.
+          # before starting the development server with local providers.
           guard_log="$RUNNER_TEMP/nightly-production-guard.log"
           if JOVIE_EMULATE=1 PORT=3101 timeout 10s node .next/standalone/apps/web/server.js > "$guard_log" 2>&1; then
             echo "::error::Production startup accepted emulation"
@@ -207,7 +207,7 @@ jobs:
           # gate rejects that host.
           # Keep the stand-ins alive for the lifetime of this loopback server.
           node "$GITHUB_WORKSPACE/scripts/emulate.mjs" --services stripe,resend,google,apple,slack,ai -- \
-            node ../../scripts/lib/e2e-matrix-topology.mjs standalone > "$RUNNER_TEMP/nightly-qa-web.log" 2>&1 &
+            node ../../scripts/lib/e2e-matrix-topology.mjs 127.0.0.1 > "$RUNNER_TEMP/nightly-qa-web.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/nightly-qa-web.pid"
           for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:3100/api/dev/test-auth/session >/dev/null; then
@@ -232,7 +232,7 @@ jobs:
             fi
             sleep 1
           done
-          echo "::error::Standalone server failed to start within 30s." >&2
+          echo "::error::Local test server failed to start within 30s." >&2
           cat "$RUNNER_TEMP/nightly-qa-web.log"
           exit 1
         env:

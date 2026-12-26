@@ -44,7 +44,6 @@ export function e2eMatrixShardArg(shardIndex) {
 // createGateway client uses the Helicone override for a custom gateway URL.
 // The SDK speaks the native /v4/ai protocol, not OpenAI's /v1 protocol.
 if (import.meta.main) {
-  const { createRequire } = await import('node:module');
   const { resolve } = await import('node:path');
   const { env } = process;
   const gateway = new URL(env.AI_GATEWAY_BASE_URL ?? '');
@@ -59,25 +58,24 @@ if (import.meta.main) {
   }
   env.HELICONE_GATEWAY_BASE_URL = gateway.origin + '/v4/ai';
 
-  if (process.argv[2] === 'dev') {
-    await import('../../apps/web/scripts/dev-fast.mjs');
-  } else if (process.argv[2] === 'standalone') {
-    // Next's generated production entry forces NODE_ENV=production, where
-    // emulation is forbidden. Serve the same traced build in the test runtime.
-    const dir = resolve('.next/standalone/apps/web');
-    const require = createRequire(resolve(dir, 'server.js'));
-    const { config } = require('./.next/required-server-files.json');
-    process.chdir(dir);
-    env.__NEXT_PRIVATE_STANDALONE_CONFIG = JSON.stringify(config);
-    const { startServer } = require('next/dist/server/lib/start-server');
-    await startServer({
-      dir,
-      isDev: false,
-      hostname: '127.0.0.1',
-      port: 3100,
-      allowRetry: false,
-    });
-  } else {
-    throw new Error('Expected dev or standalone');
+  // The production build intentionally rejects emulator variables. Start
+  // Next in development on loopback only. Replace the child process so the
+  // kit's teardown signal reaches Next directly on the Linux runners.
+  const host = process.argv[2];
+  if (host !== 'localhost' && host !== '127.0.0.1') {
+    throw new Error('Expected a loopback host');
   }
+  process.execve(
+    process.execPath,
+    [
+      process.execPath,
+      resolve('node_modules/next/dist/bin/next'),
+      'dev',
+      '--hostname',
+      host,
+      '--port',
+      '3100',
+    ],
+    env
+  );
 }
