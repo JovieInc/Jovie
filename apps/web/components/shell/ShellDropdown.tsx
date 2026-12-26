@@ -1,36 +1,30 @@
 'use client';
 
-// ShellDropdown — single dropdown primitive for the /exp/shell-v1 experiment.
-// Built on @radix-ui/react-dropdown-menu so a11y, focus management, escape,
-// click-outside, portal, collision, and submenu navigation are correct.
-//
-// Compound API: ShellDropdown (root + trigger + portal + content),
-// .Header, .Label, .Item, .EntityItem, .CheckboxItem, .RadioGroup,
-// .RadioItem, .Sub, .SubTrigger, .SubContent, .Separator.
-//
-// Filter: pass `searchable` to mount a sticky filter input at the top of the
-// content. Items registered via the FilterContext hide when their label
-// doesn't match. Submenu triggers stay visible (their contents may match).
-//
-// Entity hover: rows rendered via .EntityItem reveal an EntityPopover next
-// to the row after a 200ms hover delay (or instantly on keyboard focus).
-// One popover at a time; pointer-bridge between row and popover.
-import { CompositeField, HostDrawnInput, PlainButton } from '@jovie/ui';
+// PageToolbarSelect and the shell experiments share this compound API.
+// The UI atoms own portals, menu geometry, focus, selection and indicators.
 import {
-  dropdownMenuContentClasses,
-  MENU_CHECK_SLOT,
-  MENU_ITEM_BASE,
-  MENU_ITEM_DESTRUCTIVE,
-  MENU_LABEL_BASE,
+  CompositeField,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+  HostDrawnInput,
   MENU_SEARCH_FIELD_BASE,
+  MENU_SEARCH_HEADER_BASE,
   MENU_SEARCH_PREFIX_BASE,
-  MENU_SEPARATOR_BASE,
-} from '@jovie/ui/lib/dropdown-styles';
-import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
-import { Check, ChevronRight, Link2, Search, X } from 'lucide-react';
+  MENU_SHORTCUT_BASE,
+  PlainButton,
+} from '@jovie/ui';
+import { Link2, Search, X } from 'lucide-react';
 import {
-  type ComponentPropsWithoutRef,
-  type CSSProperties,
   createContext,
   type ElementRef,
   forwardRef,
@@ -45,7 +39,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { cn } from '@/lib/utils';
 import {
   EntityPopover,
   type EntityPopoverData,
@@ -112,28 +105,7 @@ const ENTITY_OPEN_DELAY_MS = 200;
 const ENTITY_CLOSE_DELAY_MS = 120;
 
 // ---------------------------------------------------------------------------
-// Style tokens (kept in one place so the gallery + sweep render identically).
-// ---------------------------------------------------------------------------
-
-const CONTENT_CLASSES = cn(
-  dropdownMenuContentClasses,
-  'system-b-shell-dropdown-content'
-);
-
-const SUB_CONTENT_CLASSES = cn(
-  CONTENT_CLASSES,
-  'system-b-shell-dropdown-sub-content'
-);
-
-const ROW_BASE = cn(MENU_ITEM_BASE, 'system-b-shell-dropdown-row');
-
-const ROW_DANGER = MENU_ITEM_DESTRUCTIVE;
-
-const ICON_CLASSES = 'system-b-shell-dropdown-icon';
-
-// ---------------------------------------------------------------------------
-// Trigger wrapper — the user passes any element + we attach Radix Trigger.
-// ---------------------------------------------------------------------------
+// Shell menu options
 
 interface ShellDropdownProps {
   readonly trigger: ReactNode;
@@ -283,68 +255,64 @@ function ShellDropdownRoot({
   );
 
   const isEmpty = searchable && query.trim().length > 0 && visibleCount === 0;
-  const widthStyle =
-    width === 'trigger'
-      ? { ['--w' as string]: 'var(--radix-dropdown-menu-trigger-width)' }
-      : { ['--w' as string]: `${width}px` };
+  const widthStyle = {
+    width:
+      width === 'trigger' ? 'var(--radix-dropdown-menu-trigger-width)' : width,
+    maxWidth: 'calc(100vw - 1rem)',
+  };
   return (
-    <DropdownMenuPrimitive.Root
+    <DropdownMenu
       open={open}
       defaultOpen={defaultOpen}
       onOpenChange={handleOpenChange}
       modal={modal}
     >
-      <DropdownMenuPrimitive.Trigger asChild>
-        {trigger}
-      </DropdownMenuPrimitive.Trigger>
-      <DropdownMenuPrimitive.Portal>
-        <DropdownMenuPrimitive.Content
-          role={searchable ? 'dialog' : 'menu'}
-          aria-orientation={searchable ? undefined : 'vertical'}
-          aria-label={searchable ? 'Filter Menu' : undefined}
-          align={align}
-          side={side}
-          sideOffset={sideOffset}
-          alignOffset={alignOffset}
-          collisionPadding={8}
-          loop
-          style={widthStyle as CSSProperties}
-          className={cn(CONTENT_CLASSES, contentClassName)}
-          onCloseAutoFocus={() => {
-            // When the menu closes, also close the entity popover.
-            setActive(null);
-          }}
-        >
-          <FilterContext.Provider value={filterCtx}>
-            <EntityHoverContext.Provider value={entityCtx}>
-              {searchable ? (
-                <FilterInput
-                  inputRef={inputRef}
-                  value={query}
-                  onChange={setQuery}
-                  placeholder={searchPlaceholder}
-                />
+      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+
+      <DropdownMenuContent
+        role={searchable ? 'dialog' : 'menu'}
+        aria-orientation={searchable ? undefined : 'vertical'}
+        aria-label={searchable ? 'Filter Menu' : undefined}
+        align={align}
+        side={side}
+        sideOffset={sideOffset}
+        alignOffset={alignOffset}
+        collisionPadding={8}
+        loop
+        style={widthStyle}
+        className={contentClassName}
+        onCloseAutoFocus={() => {
+          // When the menu closes, also close the entity popover.
+          setActive(null);
+        }}
+      >
+        <FilterContext.Provider value={filterCtx}>
+          <EntityHoverContext.Provider value={entityCtx}>
+            {searchable ? (
+              <FilterInput
+                inputRef={inputRef}
+                value={query}
+                onChange={setQuery}
+                placeholder={searchPlaceholder}
+              />
+            ) : null}
+            <div
+              role={searchable && !isEmpty ? 'menu' : undefined}
+              className='max-h-80 overflow-y-auto overflow-x-hidden'
+            >
+              {children}
+              {isEmpty ? (
+                <output className='block px-3 py-5 text-center text-xs text-tertiary-token'>
+                  {emptyMessage}
+                </output>
               ) : null}
-              <div
-                role={searchable && !isEmpty ? 'menu' : undefined}
-                className={cn(
-                  'system-b-shell-dropdown-scroll',
-                  searchable && 'pt-0'
-                )}
-              >
-                {children}
-                {isEmpty ? (
-                  <output className='system-b-shell-dropdown-empty'>
-                    {emptyMessage}
-                  </output>
-                ) : null}
-              </div>
-            </EntityHoverContext.Provider>
-          </FilterContext.Provider>
-        </DropdownMenuPrimitive.Content>
-      </DropdownMenuPrimitive.Portal>
+            </div>
+          </EntityHoverContext.Provider>
+        </FilterContext.Provider>
+      </DropdownMenuContent>
+
       <EntityHoverPortal value={entityCtx} />
-    </DropdownMenuPrimitive.Root>
+    </DropdownMenu>
   );
 }
 // ---------------------------------------------------------------------------
@@ -365,7 +333,7 @@ function FilterInput({
   placeholder,
 }: FilterInputProps) {
   return (
-    <div className='system-b-shell-dropdown-filter'>
+    <div className={MENU_SEARCH_HEADER_BASE}>
       <CompositeField
         shape='md'
         size='sm'
@@ -396,7 +364,7 @@ function FilterInput({
             type='button'
             onClick={() => onChange('')}
             aria-label='Clear Filter'
-            className='system-b-shell-dropdown-filter-clear'
+            className='flex size-6 items-center justify-center text-tertiary-token hover:text-primary-token'
           >
             <X className='h-3 w-3' strokeWidth={2.25} />
           </PlainButton>
@@ -439,15 +407,13 @@ function ShellDropdownHeader({ title, subtitle, avatar, entity }: HeaderProps) {
       onMouseLeave={onLeave}
       onFocus={onEnter}
       onBlur={onLeave}
-      className='system-b-shell-dropdown-header'
+      className='mb-1 flex items-start gap-2.5 border-b border-default p-2'
     >
       {avatar ? <span className='shrink-0'>{avatar}</span> : null}
       <div className='min-w-0 flex-1'>
-        <div className='system-b-shell-dropdown-header-title truncate'>
-          {title}
-        </div>
+        <div className='block text-xs text-primary-token truncate'>{title}</div>
         {subtitle ? (
-          <div className='system-b-shell-dropdown-header-subtitle truncate'>
+          <div className='mt-0.5 block text-2xs text-tertiary-token truncate'>
             {subtitle}
           </div>
         ) : null}
@@ -457,39 +423,7 @@ function ShellDropdownHeader({ title, subtitle, avatar, entity }: HeaderProps) {
 }
 
 // ---------------------------------------------------------------------------
-// Section label.
-// ---------------------------------------------------------------------------
-
-const ShellDropdownLabel = forwardRef<
-  ElementRef<typeof DropdownMenuPrimitive.Label>,
-  ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Label>
->(({ className, ...props }, ref) => (
-  <DropdownMenuPrimitive.Label
-    ref={ref}
-    className={cn(MENU_LABEL_BASE, className)}
-    {...props}
-  />
-));
-ShellDropdownLabel.displayName = 'ShellDropdown.Label';
-
-// ---------------------------------------------------------------------------
-// Separator
-// ---------------------------------------------------------------------------
-
-const ShellDropdownSeparator = forwardRef<
-  ElementRef<typeof DropdownMenuPrimitive.Separator>,
-  ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Separator>
->(({ className, ...props }, ref) => (
-  <DropdownMenuPrimitive.Separator
-    ref={ref}
-    className={cn(MENU_SEPARATOR_BASE, className)}
-    {...props}
-  />
-));
-ShellDropdownSeparator.displayName = 'ShellDropdown.Separator';
-
-// ---------------------------------------------------------------------------
-// Item
+// Menu item.
 // ---------------------------------------------------------------------------
 
 type LucideLikeIcon = React.ComponentType<{
@@ -509,7 +443,7 @@ interface ItemBaseProps {
 }
 
 const ShellDropdownItem = forwardRef<
-  ElementRef<typeof DropdownMenuPrimitive.Item>,
+  ElementRef<typeof DropdownMenuItem>,
   ItemBaseProps
 >(
   (
@@ -528,25 +462,17 @@ const ShellDropdownItem = forwardRef<
     const visible = useFilterMatch(label, description);
     if (!visible) return null;
     return (
-      <DropdownMenuPrimitive.Item
+      <DropdownMenuItem
         ref={ref}
         disabled={disabled}
         onSelect={onSelect}
-        className={cn('group', ROW_BASE, tone === 'danger' && ROW_DANGER)}
+        variant={tone === 'danger' ? 'destructive' : 'default'}
       >
-        {Icon ? (
-          <Icon
-            className={cn(
-              ICON_CLASSES,
-              tone === 'danger' && 'system-b-shell-dropdown-danger-icon'
-            )}
-            strokeWidth={2.25}
-          />
-        ) : null}
+        {Icon ? <Icon aria-hidden='true' strokeWidth={2.25} /> : null}
         <ItemBody label={label} description={description} />
         {trailing}
         {shortcut ? <ShortcutChip>{shortcut}</ShortcutChip> : null}
-      </DropdownMenuPrimitive.Item>
+      </DropdownMenuItem>
     );
   }
 );
@@ -565,7 +491,7 @@ function ItemBody({
   return (
     <span className='flex-1 min-w-0'>
       <span className='block truncate'>{label}</span>
-      <span className='system-b-shell-dropdown-item-description'>
+      <span className='mt-0.5 block text-2xs text-tertiary-token'>
         {description}
       </span>
     </span>
@@ -573,7 +499,7 @@ function ItemBody({
 }
 
 function ShortcutChip({ children }: { readonly children: ReactNode }) {
-  return <kbd className='system-b-shell-dropdown-shortcut'>{children}</kbd>;
+  return <kbd className={MENU_SHORTCUT_BASE}>{children}</kbd>;
 }
 
 // ---------------------------------------------------------------------------
@@ -590,7 +516,7 @@ interface CheckboxItemProps {
 }
 
 const ShellDropdownCheckboxItem = forwardRef<
-  ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
+  ElementRef<typeof DropdownMenuCheckboxItem>,
   CheckboxItemProps
 >(
   (
@@ -600,21 +526,15 @@ const ShellDropdownCheckboxItem = forwardRef<
     const visible = useFilterMatch(label, description);
     if (!visible) return null;
     return (
-      <DropdownMenuPrimitive.CheckboxItem
+      <DropdownMenuCheckboxItem
         ref={ref}
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
-        className={cn('group', ROW_BASE)}
       >
         <ItemBody label={label} description={description} />
         {shortcut ? <ShortcutChip>{shortcut}</ShortcutChip> : null}
-        <span className={MENU_CHECK_SLOT}>
-          <DropdownMenuPrimitive.ItemIndicator>
-            <Check aria-hidden='true' />
-          </DropdownMenuPrimitive.ItemIndicator>
-        </span>
-      </DropdownMenuPrimitive.CheckboxItem>
+      </DropdownMenuCheckboxItem>
     );
   }
 );
@@ -623,8 +543,6 @@ ShellDropdownCheckboxItem.displayName = 'ShellDropdown.CheckboxItem';
 // ---------------------------------------------------------------------------
 // RadioGroup / RadioItem
 // ---------------------------------------------------------------------------
-
-const ShellDropdownRadioGroup = DropdownMenuPrimitive.RadioGroup;
 
 interface RadioItemProps {
   readonly value: string;
@@ -636,27 +554,33 @@ interface RadioItemProps {
 }
 
 const ShellDropdownRadioItem = forwardRef<
-  ElementRef<typeof DropdownMenuPrimitive.RadioItem>,
+  ElementRef<typeof DropdownMenuRadioItem>,
   RadioItemProps
 >(({ value, label, description, icon: Icon, shortcut, disabled }, ref) => {
   const visible = useFilterMatch(label, description);
   if (!visible) return null;
+  // The table API sends the accessible label including the localized count.
+  const count = description
+    ? null
+    : /^(.+) \(([0-9,]+|Unavailable)\)$/.exec(label);
   return (
-    <DropdownMenuPrimitive.RadioItem
+    <DropdownMenuRadioItem
       ref={ref}
+      aria-label={count ? label : undefined}
+      textValue={label}
       value={value}
       disabled={disabled}
-      className={cn('group', ROW_BASE)}
     >
-      {Icon ? <Icon className={ICON_CLASSES} strokeWidth={2.25} /> : null}
-      <ItemBody label={label} description={description} />
+      {Icon ? <Icon aria-hidden='true' strokeWidth={2.25} /> : null}
+      <ItemBody label={count?.[1] ?? label} description={description} />
+      {count && (
+        <>
+          {' '}
+          <span className='text-tertiary-token tabular-nums'>({count[2]})</span>
+        </>
+      )}
       {shortcut ? <ShortcutChip>{shortcut}</ShortcutChip> : null}
-      <span className={MENU_CHECK_SLOT}>
-        <DropdownMenuPrimitive.ItemIndicator>
-          <Check aria-hidden='true' />
-        </DropdownMenuPrimitive.ItemIndicator>
-      </span>
-    </DropdownMenuPrimitive.RadioItem>
+    </DropdownMenuRadioItem>
   );
 });
 ShellDropdownRadioItem.displayName = 'ShellDropdown.RadioItem';
@@ -665,8 +589,6 @@ ShellDropdownRadioItem.displayName = 'ShellDropdown.RadioItem';
 // Sub / SubTrigger / SubContent
 // ---------------------------------------------------------------------------
 
-const ShellDropdownSub = DropdownMenuPrimitive.Sub;
-
 interface SubTriggerProps {
   readonly label: string;
   readonly icon?: LucideLikeIcon;
@@ -674,7 +596,7 @@ interface SubTriggerProps {
 }
 
 const ShellDropdownSubTrigger = forwardRef<
-  ElementRef<typeof DropdownMenuPrimitive.SubTrigger>,
+  ElementRef<typeof DropdownMenuSubTrigger>,
   SubTriggerProps
 >(({ label, icon: Icon, description }, ref) => {
   // Submenu triggers stay visible during filtering. The trigger label may
@@ -682,17 +604,10 @@ const ShellDropdownSubTrigger = forwardRef<
   // would cut off the only path to those matches. The submenu's own
   // FilterContext gates its inner items independently.
   return (
-    <DropdownMenuPrimitive.SubTrigger
-      ref={ref}
-      className={cn('group', ROW_BASE, 'system-b-shell-dropdown-sub-trigger')}
-    >
-      {Icon ? <Icon className={ICON_CLASSES} strokeWidth={2.25} /> : null}
+    <DropdownMenuSubTrigger ref={ref}>
+      {Icon ? <Icon aria-hidden='true' strokeWidth={2.25} /> : null}
       <ItemBody label={label} description={description} />
-      <ChevronRight
-        className='ml-auto h-3 w-3 shrink-0 text-tertiary-token group-data-[highlighted]:text-tertiary-token'
-        strokeWidth={2.25}
-      />
-    </DropdownMenuPrimitive.SubTrigger>
+    </DropdownMenuSubTrigger>
   );
 });
 ShellDropdownSubTrigger.displayName = 'ShellDropdown.SubTrigger';
@@ -742,36 +657,33 @@ function ShellDropdownSubContent({
   );
 
   const isEmpty = searchable && query.trim().length > 0 && visibleCount === 0;
-  const widthStyle = { ['--w' as string]: `${width}px` } as CSSProperties;
+  const widthStyle = { width, maxWidth: 'calc(100vw - 1rem)' };
 
   return (
-    <DropdownMenuPrimitive.Portal>
-      <DropdownMenuPrimitive.SubContent
-        sideOffset={6}
-        collisionPadding={8}
-        style={widthStyle}
-        className={SUB_CONTENT_CLASSES}
-      >
-        <FilterContext.Provider value={filterCtx}>
-          {searchable ? (
-            <FilterInput
-              inputRef={inputRef}
-              value={query}
-              onChange={setQuery}
-              placeholder={searchPlaceholder}
-            />
+    <DropdownMenuSubContent
+      sideOffset={6}
+      collisionPadding={8}
+      style={widthStyle}
+    >
+      <FilterContext.Provider value={filterCtx}>
+        {searchable ? (
+          <FilterInput
+            inputRef={inputRef}
+            value={query}
+            onChange={setQuery}
+            placeholder={searchPlaceholder}
+          />
+        ) : null}
+        <div className='max-h-80 overflow-x-hidden overflow-y-auto'>
+          {children}
+          {isEmpty ? (
+            <output className='block px-3 py-5 text-center text-xs text-tertiary-token'>
+              {emptyMessage}
+            </output>
           ) : null}
-          <div className='system-b-shell-dropdown-scroll'>
-            {children}
-            {isEmpty ? (
-              <output className='system-b-shell-dropdown-empty'>
-                {emptyMessage}
-              </output>
-            ) : null}
-          </div>
-        </FilterContext.Provider>
-      </DropdownMenuPrimitive.SubContent>
-    </DropdownMenuPrimitive.Portal>
+        </div>
+      </FilterContext.Provider>
+    </DropdownMenuSubContent>
   );
 }
 
@@ -790,7 +702,7 @@ interface EntityItemProps {
 }
 
 const ShellDropdownEntityItem = forwardRef<
-  ElementRef<typeof DropdownMenuPrimitive.Item>,
+  ElementRef<typeof DropdownMenuItem>,
   EntityItemProps
 >(
   (
@@ -813,7 +725,7 @@ const ShellDropdownEntityItem = forwardRef<
     const onLeave = () => ctx.requestClose();
 
     return (
-      <DropdownMenuPrimitive.Item
+      <DropdownMenuItem
         ref={localRef}
         disabled={disabled}
         onSelect={onSelect}
@@ -822,15 +734,14 @@ const ShellDropdownEntityItem = forwardRef<
         onFocus={onEnter}
         onBlur={onLeave}
         data-selected={selected ? '' : undefined}
-        className={cn('group', ROW_BASE, selected && 'is-selected')}
       >
         <EntityRowArt entity={entity} />
         <span className='min-w-0 flex-1'>
-          <span className='system-b-shell-dropdown-entity-title'>
+          <span className='block truncate text-xs text-primary-token'>
             {resolvedLabel}
           </span>
           {resolvedSubtitle ? (
-            <span className='system-b-shell-dropdown-item-description'>
+            <span className='mt-0.5 block text-2xs text-tertiary-token'>
               {resolvedSubtitle}
             </span>
           ) : null}
@@ -839,12 +750,12 @@ const ShellDropdownEntityItem = forwardRef<
           <ShortcutChip>{shortcut}</ShortcutChip>
         ) : (
           <Link2
-            className='system-b-shell-dropdown-link-icon'
+            className='text-tertiary-token'
             strokeWidth={2.25}
             aria-hidden='true'
           />
         )}
-      </DropdownMenuPrimitive.Item>
+      </DropdownMenuItem>
     );
   }
 );
@@ -877,16 +788,16 @@ function EntityHoverPortal({
 
 export const ShellDropdown = Object.assign(ShellDropdownRoot, {
   Header: ShellDropdownHeader,
-  Label: ShellDropdownLabel,
+  Label: DropdownMenuLabel,
   Item: ShellDropdownItem,
   EntityItem: ShellDropdownEntityItem,
   CheckboxItem: ShellDropdownCheckboxItem,
-  RadioGroup: ShellDropdownRadioGroup,
+  RadioGroup: DropdownMenuRadioGroup,
   RadioItem: ShellDropdownRadioItem,
-  Sub: ShellDropdownSub,
+  Sub: DropdownMenuSub,
   SubTrigger: ShellDropdownSubTrigger,
   SubContent: ShellDropdownSubContent,
-  Separator: ShellDropdownSeparator,
+  Separator: DropdownMenuSeparator,
 });
 
 export type { EntityPopoverData } from './EntityPopover';

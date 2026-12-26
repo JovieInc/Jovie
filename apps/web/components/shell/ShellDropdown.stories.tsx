@@ -102,3 +102,28 @@ export const WithRadioGroup: Story = {
   },
   render: () => <RadioGroupDemo />,
 };
+
+export const AudienceCounts: Story = {
+  args: {
+    trigger: (
+      <Button type='button' variant='secondary' size='sm'>
+        Identified
+      </Button>
+    ),
+    defaultOpen: true,
+    modal: false,
+    children: (
+      <>
+        <ShellDropdown.Label>Identity</ShellDropdown.Label>
+        <ShellDropdown.RadioGroup value='identified' onValueChange={fn()}>
+          <ShellDropdown.RadioItem value='all' label='All People (1,204)' />
+          <ShellDropdown.RadioItem
+            value='identified'
+            label='Identified (312)'
+          />
+          <ShellDropdown.RadioItem value='anonymous' label='Anonymous (892)' />
+        </ShellDropdown.RadioGroup>
+      </>
+    ),
+  },
+};

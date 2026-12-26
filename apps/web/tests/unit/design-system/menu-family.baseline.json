@@ -175,7 +175,6 @@
     "role": 1
   },
   "apps/web/components/shell/ShellDropdown.tsx": {
-    "import": 1,
     "role": 2
   },
   "apps/web/lib/marketing/CommandPaletteSurface.tsx": {
@@ -186,7 +185,7 @@
     "declarations": 1
   },
   "apps/web/styles/system-b-app.css": {
-    "css": 32,
-    "declarations": 129
+    "css": 3,
+    "declarations": 12
   }
 }

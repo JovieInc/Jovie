@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -66,20 +64,32 @@ describe('ShellDropdown', () => {
     expect(filter).toHaveValue('');
   });
 
-  it('shares the DS menu row geometry: concentric radius and 8px icon gap', () => {
-    // Surface is --radius-xl with a --space-1 inset, so rows take the
-    // matching inner radius, like OVERLAY_ITEM_RADIUS in packages/ui.
-    const css = readFileSync(
-      resolve(__dirname, '../../styles/system-b-app.css'),
-      'utf8'
+  it('keeps the full accessible name with the count at the end of the shared radio row', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <ShellDropdown
+        trigger={<button type='button'>Identity</button>}
+        modal={false}
+      >
+        <ShellDropdown.RadioGroup value='all' onValueChange={onValueChange}>
+          <ShellDropdown.RadioItem value='all' label='All People (1,204)' />
+          <ShellDropdown.RadioItem value='known' label='Identified (312)' />
+        </ShellDropdown.RadioGroup>
+      </ShellDropdown>
     );
-    const row = /:where\(\.system-b-shell-dropdown-row\) \{[^}]*\}/.exec(
-      css
-    )?.[0];
-    expect(row).toContain(
-      'border-radius: var(--system-b-radius-overlay-inner);'
+    await user.click(screen.getByRole('button', { name: 'Identity' }));
+    const row = screen.getByRole('menuitemradio', {
+      name: 'All People (1,204)',
+      checked: true,
+    });
+    expect(row).toHaveClass(
+      'rounded-(--system-b-radius-overlay-inner)',
+      'gap-2'
     );
-    expect(row).toContain('gap: var(--space-2);');
+    expect(screen.getByText('(1,204)')).toHaveClass('tabular-nums');
+    await user.keyboard('{End}{Enter}');
+    expect(onValueChange).toHaveBeenCalledWith('known');
   });
 });
 
@@ -92,7 +102,7 @@ describe('ShellDropdown muted text token', () => {
         modal={false}
       >
         <ShellDropdown.Sub>
-          <ShellDropdown.SubTrigger label='More' />
+          <ShellDropdown.SubTrigger label='More' description='Other options' />
         </ShellDropdown.Sub>
       </ShellDropdown>
     );
