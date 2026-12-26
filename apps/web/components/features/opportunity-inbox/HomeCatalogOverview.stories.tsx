@@ -10,11 +10,15 @@ const meta = {
   component: HomeCatalogOverview,
   parameters: { layout: 'fullscreen' },
   args: { catalog: HOME_CATALOG_FIXTURE },
-  render: args => (
-    <div className='system-b-opportunity-inbox-page min-h-screen bg-(--app-shell-content-surface)'>
-      <HomeCatalogOverview {...args} />
-    </div>
-  ),
+  decorators: [
+    Story => (
+      <div className='h-dvh overflow-y-auto bg-(--app-shell-content-surface) px-2 lg:px-0'>
+        <div className='system-b-opportunity-inbox-page'>
+          <Story />
+        </div>
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof HomeCatalogOverview>;
 
 export default meta;
@@ -27,9 +31,5 @@ export const Mobile: Story = {
 };
 
 export const Loading: Story = {
-  render: () => (
-    <div className='system-b-opportunity-inbox-page min-h-screen bg-(--app-shell-content-surface)'>
-      <HomeCatalogSkeleton />
-    </div>
-  ),
+  render: () => <HomeCatalogSkeleton />,
 };
