@@ -47,7 +47,7 @@ describe('AppShellFrame right rail', () => {
     expect(rightRail).toHaveAttribute('data-rail-below-header', 'true');
     expect(mainPlane).toHaveClass(
       'transition-[flex-basis,width]',
-      'duration-cinematic',
+      'duration-slow',
       'motion-reduce:transition-none'
     );
   });
