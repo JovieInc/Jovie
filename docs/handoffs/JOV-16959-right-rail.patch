@@ -1,0 +1,371 @@
+diff --git a/apps/web/app/app/(shell)/library/CreatorPlacementsPanel.tsx b/apps/web/app/app/(shell)/library/CreatorPlacementsPanel.tsx
+index d0ce9988ff..d3ba90b52e 100644
+--- a/apps/web/app/app/(shell)/library/CreatorPlacementsPanel.tsx
++++ b/apps/web/app/app/(shell)/library/CreatorPlacementsPanel.tsx
+@@ -2,7 +2,7 @@
+ 
+ import { Button } from '@jovie/ui';
+ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+-import { useRef, useState } from 'react';
++import { type RefObject, useState } from 'react';
+ import { ProviderIcon } from '@/components/atoms/ProviderIcon';
+ import { CatalogPicker } from '@/components/features/library/CatalogPicker';
+ import { toast } from '@/components/feedback';
+@@ -68,13 +68,13 @@ function errorMessage(error: unknown, fallback: string): string {
+ function PlacementImporter({
+   profileId,
+   disabled,
+-  onImported,
++  onImported, inputRef,
+ }: {
+   readonly profileId: string;
+   readonly disabled: boolean;
+-  readonly onImported: () => void;
++  readonly inputRef: RefObject<HTMLInputElement | null>; readonly onImported: () => void;
+ }) {
+-  const inputRef = useRef<HTMLInputElement>(null);
++
+   const [csvText, setCsvText] = useState<string | null>(null);
+   const [preview, setPreview] = useState<PlacementImportPreview | null>(null);
+   const [mappings, setMappings] = useState<Record<string, string>>({});
+@@ -150,9 +150,9 @@ function PlacementImporter({
+   );
+ 
+   return (
+-    <div className='space-y-2' data-testid='creator-placements-importer'>
++    <div hidden={!preview && !busy} className='space-y-2' data-testid='creator-placements-importer'>
+       <input
+-        ref={inputRef}
++        ref={inputRef} disabled={disabled || busy}
+         type='file'
+         accept='.csv,text/csv'
+         className='sr-only'
+@@ -253,17 +253,7 @@ function PlacementImporter({
+             </Button>
+           </div>
+         </div>
+-      ) : (
+-        <Button
+-          type='button'
+-          size='sm'
+-          variant='secondary'
+-          disabled={disabled || busy}
+-          onClick={() => inputRef.current?.click()}
+-        >
+-          {busy ? 'Reading export…' : 'Import Thematic CSV'}
+-        </Button>
+-      )}
++      ) : busy ? <p role='status'>Reading export…</p> : null}
+     </div>
+   );
+ }
+@@ -272,12 +262,12 @@ export function CreatorPlacementsPanel({
+   profileId,
+   releaseId,
+   disabled,
+-  closedTabIndex,
++  closedTabIndex, inputRef,
+ }: {
+   readonly profileId: string | null;
+   readonly releaseId: string;
+   readonly disabled: boolean;
+-  readonly closedTabIndex?: number;
++  readonly inputRef: RefObject<HTMLInputElement | null>; readonly closedTabIndex?: number;
+ }) {
+   const client = useQueryClient();
+   const queryKey = [
+@@ -316,16 +306,16 @@ export function CreatorPlacementsPanel({
+       : 'loading';
+   const reload = () => void client.invalidateQueries({ queryKey });
+ 
+-  if (!profileId || loadState === 'missing' || loadState === 'loading')
++  if (!profileId)
+     return null;
+   const importer = (
+-    <PlacementImporter
++    <PlacementImporter inputRef={inputRef}
+       profileId={profileId}
+       disabled={disabled}
+       onImported={reload}
+     />
+   );
+-  if (view?.placementCount === 0) return importer;
++  if (!view?.placementCount) return importer;
+ 
+   return (
+     <InspectorSection
+diff --git a/apps/web/app/app/(shell)/library/ReleaseDocumentsPanel.tsx b/apps/web/app/app/(shell)/library/ReleaseDocumentsPanel.tsx
+index 72ec3bcd87..5529670b39 100644
+--- a/apps/web/app/app/(shell)/library/ReleaseDocumentsPanel.tsx
++++ b/apps/web/app/app/(shell)/library/ReleaseDocumentsPanel.tsx
+@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
+ import Link from 'next/link';
+ import { useRouter } from 'next/navigation';
+ import { type FormEvent, useCallback, useRef, useState } from 'react';
++import { InspectorSection } from '@/components/molecules/inspector';
+ import { APP_ROUTES } from '@/constants/routes';
+ import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
+ 
+@@ -15,17 +16,16 @@ type ReleaseDocument = Pick<
+ 
+ export function ReleaseDocumentsPanel({
+   releaseId,
+-  profileId,
+-}: Readonly<{ releaseId: string; profileId: string }>) {
++  profileId, editing, onCancel,
++}: Readonly<{ releaseId: string; profileId: string; editing?:boolean; onCancel?:()=>void }>) {
+   const router = useRouter();
+-  const [editing, setEditing] = useState(false);
+   const [saving, setSaving] = useState(false);
+   const [saveFailed, setSaveFailed] = useState(false);
+   const retryKey = useRef<string | null>(null);
+   const focusTitle = useCallback((input: HTMLInputElement | null) => {
+     input?.focus();
+   }, []);
+-  const createButton = useRef<HTMLButtonElement>(null);
++
+ 
+   const { data: documents, isError: loadFailed } = useQuery({
+     queryKey: ['release-documents', profileId, releaseId],
+@@ -75,15 +75,12 @@ export function ReleaseDocumentsPanel({
+     }
+   }
+ 
++  if (!documents?.length && !editing && !loadFailed) return null;
+   return (
+-    <div className='flex min-w-0 flex-col items-start gap-2 text-sm'>
+-      {loadFailed ? (
+-        <p role='alert'>Could not load documents.</p>
+-      ) : documents === undefined ? (
+-        <p role='status' className='text-secondary-token'>
+-          Loading documents…
+-        </p>
+-      ) : documents.length ? (
++    <div className='flex min-w-0 flex-col gap-2 text-sm'>
++      {loadFailed && <p role='alert'>Could not load documents.</p>}
++      {documents?.length ? (
++        <InspectorSection title='Documents'>
+         <ul className='w-full space-y-2'>
+           {documents.map(document => (
+             <li key={document.id} className='min-w-0'>
+@@ -99,9 +96,8 @@ export function ReleaseDocumentsPanel({
+             </li>
+           ))}
+         </ul>
+-      ) : (
+-        <p className='text-xs text-secondary-token'>No documents yet.</p>
+-      )}
++        </InspectorSection>
++      ) : null}
+       {editing ? (
+         <form
+           onSubmit={createDocument}
+@@ -140,25 +136,13 @@ export function ReleaseDocumentsPanel({
+               variant='ghost'
+               type='button'
+               disabled={saving}
+-              onClick={() => {
+-                setEditing(false);
+-                requestAnimationFrame(() => createButton.current?.focus());
+-              }}
++              onClick={onCancel}
+             >
+               Cancel
+             </Button>
+           </div>
+         </form>
+-      ) : (
+-        <Button
+-          ref={createButton}
+-          size='sm'
+-          variant='secondary'
+-          onClick={() => setEditing(true)}
+-        >
+-          New Document
+-        </Button>
+-      )}
++      ) : null}
+     </div>
+   );
+ }
+diff --git a/apps/web/app/app/(shell)/library/WorkInspectorDocumentsAndActivity.tsx b/apps/web/app/app/(shell)/library/WorkInspectorDocumentsAndActivity.tsx
+index ad81ca81d7..8b859a386f 100644
+--- a/apps/web/app/app/(shell)/library/WorkInspectorDocumentsAndActivity.tsx
++++ b/apps/web/app/app/(shell)/library/WorkInspectorDocumentsAndActivity.tsx
+@@ -11,7 +11,7 @@ import { ReleaseDocumentsPanel } from './ReleaseDocumentsPanel';
+ 
+ export function WorkInspectorDocumentsAndActivity({
+   asset,
+-  documentsVisible,
++  documentsVisible, editingDocument, onCancelDocument,
+   activityVisible,
+   open,
+   profileId,
+@@ -19,7 +19,7 @@ export function WorkInspectorDocumentsAndActivity({
+   onFindingChange,
+ }: Readonly<{
+   asset: LibraryReleaseAsset;
+-  documentsVisible: boolean;
++  documentsVisible: boolean; editingDocument?:boolean; onCancelDocument?:()=>void;
+   activityVisible: boolean;
+   open: boolean;
+   profileId: string | null;
+@@ -29,13 +29,12 @@ export function WorkInspectorDocumentsAndActivity({
+   return (
+     <>
+       {documentsVisible && profileId ? (
+-        <InspectorSection title='Documents' className='py-3'>
+-          <ReleaseDocumentsPanel
++
++          <ReleaseDocumentsPanel editing={editingDocument} onCancel={onCancelDocument}
+             key={`${profileId}:${asset.id}`}
+             profileId={profileId}
+             releaseId={asset.id}
+           />
+-        </InspectorSection>
+       ) : null}
+       {activityVisible ? (
+         <InspectorSection title='Activity'>
+diff --git a/apps/web/components/features/library-asset-share/LibraryAssetSharePanel.tsx b/apps/web/components/features/library-asset-share/LibraryAssetSharePanel.tsx
+index 5539be138c..1c83c9a30a 100644
+--- a/apps/web/components/features/library-asset-share/LibraryAssetSharePanel.tsx
++++ b/apps/web/components/features/library-asset-share/LibraryAssetSharePanel.tsx
+@@ -12,7 +12,6 @@ import {
+ } from '@jovie/ui';
+ import { RotateCw } from 'lucide-react';
+ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+-import { useOptionalDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+ import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
+ import { LibraryLinkAccess } from '@/components/features/library/LibraryLinkAccess';
+ import { toast } from '@/components/feedback';
+@@ -32,13 +31,15 @@ import {
+   requestLibraryAssetShareMutation,
+ } from '@/lib/library/asset-share/client-mutations';
+ import { releaseItemLink } from '@/lib/library/item-link';
+-import { isReadablePublicProfile } from '@/lib/synthetic/private-launch-fixture';
+ 
+-function accessDescription(blocker: string | null, onProfile: boolean) {
+-  if (!blocker)
+-    return onProfile
+-      ? "Anyone can open it. It's on your profile."
+-      : 'Anyone can open it.';
++// Never guess a slug or expose a private key. Only shorten the display,
++ // keeping the path suffix that distinguishes releases with the same title.
++function displayReleaseAddress(address: string) {
++ const value = formatLibraryAssetShareDisplayUrl(address);
++ return value.length > 36 ? `${value.slice(0,21)}…${value.slice(-14)}` : value;
++}
++
++function accessDescription(blocker: string) {
+   if (blocker.startsWith('Opens ')) {
+     const date = new Date(blocker.slice(6)).toLocaleDateString('en-US', {
+       month: 'long',
+@@ -91,7 +92,6 @@ export function LibraryAssetSharePanel({
+   const [share, setShare] = useState<LibraryAssetShareViewModel | null>(
+     initialShare ?? null
+   );
+-  const profile = useOptionalDashboardData()?.selectedProfile;
+   const [resetOpen, setResetOpen] = useState(false);
+   const release = (asset.itemKind ?? 'release') === 'release';
+   const link = releaseItemLink({ ...asset, share });
+@@ -297,8 +297,8 @@ export function LibraryAssetSharePanel({
+         <CopyableUrlRow
+           url={link?.plain ?? shareUrl}
+           onCopy={() => navigator.clipboard.writeText(shareUrl)}
+-          displayValue={formatLibraryAssetShareDisplayUrl(
+-            link?.plain ?? shareUrl
++          displayValue={link ? displayReleaseAddress(link.plain) : formatLibraryAssetShareDisplayUrl(
++            shareUrl
+           )}
+           size={release ? 'md' : 'sm'}
+           surface={release ? 'boxed' : 'flat'}
+@@ -373,16 +373,6 @@ export function LibraryAssetSharePanel({
+   );
+ 
+   if (!release || !access) return row;
+-  const onProfile = Boolean(
+-    profile &&
+-      profile.id === profileId &&
+-      profile.id === asset.profileId &&
+-      isReadablePublicProfile(artistHandle, profile) &&
+-      asset.status === 'released' &&
+-      asset.approvalStatus === 'approved' &&
+-      asset.profileVisibility === 'visible' &&
+-      !access.disabled
+-  );
+   const archived = asset.lifecycleStatus === 'archived';
+   return (
+     <div className='space-y-1.5'>
+@@ -392,11 +382,11 @@ export function LibraryAssetSharePanel({
+         disabled={archived || access.disabled}
+       />
+       {row}
+-      {link && (
++      {(archived || link?.blocker) && (
+         <p className='system-b-library-meta-text text-secondary-token'>
+           {archived
+             ? 'Restore the release to allow public access.'
+-            : accessDescription(link.blocker, onProfile)}
++            : link?.blocker && accessDescription(link.blocker)}
+         </p>
+       )}
+     </div>
+diff --git a/apps/web/components/molecules/inspector/InspectorRail.test.tsx b/apps/web/components/molecules/inspector/InspectorRail.test.tsx
+index b0498caa45..7c5aad25bf 100644
+--- a/apps/web/components/molecules/inspector/InspectorRail.test.tsx
++++ b/apps/web/components/molecules/inspector/InspectorRail.test.tsx
+@@ -244,3 +244,10 @@ describe('InspectorShell', () => {
+     expect(loading.children).toHaveLength(3);
+   });
+ });
++
++it('omits tab semantics for a single continuous inspector', () => {
++ render(<InspectorShell isOpen ariaLabel='Work' tabs={[]} activeTab='overview' onTabChange={vi.fn()} tabsAriaLabel='Views'><p>Details</p></InspectorShell>);
++ expect(screen.queryByRole('tablist')).toBeNull();
++ expect(screen.queryByRole('tabpanel')).toBeNull();
++ expect(screen.getByText('Details')).toBeVisible();
++});
+diff --git a/apps/web/components/molecules/inspector/InspectorRail.tsx b/apps/web/components/molecules/inspector/InspectorRail.tsx
+index aa2f0bd5ef..1276dbff98 100644
+--- a/apps/web/components/molecules/inspector/InspectorRail.tsx
++++ b/apps/web/components/molecules/inspector/InspectorRail.tsx
+@@ -4,7 +4,6 @@
+ import type { CommonDropdownItem, SegmentControlOption } from '@jovie/ui';
+ import { type ReactNode, useLayoutEffect, useRef } from 'react';
+ import { EntitySidebarShell } from '@/components/molecules/drawer/EntitySidebarShell';
+-import { InspectorEmpty } from './InspectorEmpty';
+ import { InspectorLoading } from './InspectorLoading';
+ import { InspectorTabs } from './InspectorTabs';
+ 
+@@ -136,7 +135,7 @@ export function InspectorShell<T extends string>({
+         data-testid='inspector-tabbed-body'
+         data-inspector-shell='true'
+       >
+-        <div className='shrink-0 pb-2'>
++        {tabs.length > 0 && <div className='shrink-0 pb-2'>
+           <InspectorTabs
+             value={activeTab}
+             onValueChange={onTabChange}
+@@ -144,11 +143,11 @@ export function InspectorShell<T extends string>({
+             ariaLabel={tabsAriaLabel}
+             panelId={INSPECTOR_TAB_PANEL_ID}
+           />
+-        </div>
++        </div>}
+         <div className='relative flex min-h-0 flex-1 flex-col'>
+           <div
+             id={INSPECTOR_TAB_PANEL_ID}
+-            role='tabpanel'
++            role={tabs.length ? 'tabpanel' : undefined}
+             data-testid='inspector-tab-panel'
+             data-scroll-mode='internal'
+             aria-busy={isLoading}
+@@ -163,7 +162,7 @@ export function InspectorShell<T extends string>({
+               aria-hidden={isLoading}
+               className={isLoading ? 'invisible' : undefined}
+             >
+-              {children ?? <InspectorEmpty message='Nothing to show yet.' />}
++              {children}
+             </div>
+           </div>
+           {isLoading ? (
