@@ -10,6 +10,7 @@ import {
   lte,
   or,
 } from 'drizzle-orm';
+import { z } from 'zod';
 import { db } from '@/lib/db';
 import { webhookEvents } from '@/lib/db/schema/suppression';
 import { testAccountLeases } from '@/lib/db/schema/test-account-leases';
@@ -113,6 +114,22 @@ export async function recordOtpReport(
   }
 }
 
+const attemptSchema = z.object({
+  requestId: z.string().uuid(),
+  requestedAt: z.number(),
+  deliveredAt: z.number().optional(),
+  reportedAt: z.number().optional(),
+  delayedAt: z.number().optional(),
+  bouncedAt: z.number().optional(),
+  failed: z.boolean().optional(),
+});
+
+function parseAttempt(payload: unknown): Attempt {
+  const parsed = attemptSchema.safeParse(payload);
+  if (!parsed.success) throw new Error('Invalid OTP delivery record');
+  return parsed.data;
+}
+
 export async function reconcileOtpDelivery() {
   if (!trackingEnabled()) return { skipped: true };
   const now = Date.now();
@@ -126,7 +143,7 @@ export async function reconcileOtpDelivery() {
       )
     );
   const summary = deliverySummary(
-    rows.map(r => r.payload as unknown as Attempt),
+    rows.map(r => parseAttempt(r.payload)),
     now
   );
   // Only a successful fresh session releases an inbox lease. A killed

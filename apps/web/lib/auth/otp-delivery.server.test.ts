@@ -108,3 +108,13 @@ it('matches signed tags out of order, opens once for dropped reports and closes 
     graphql.mockReset();
   }
 });
+
+it('rejects malformed ledger payloads before reconciling alerts', async () => {
+  await client.exec(
+    "insert into webhook_events(provider,event_id,payload) values ('auth-otp','invalid','{}')"
+  );
+  await expect(reconcileOtpDelivery()).rejects.toThrow(
+    'Invalid OTP delivery record'
+  );
+  expect(graphql).not.toHaveBeenCalled();
+});

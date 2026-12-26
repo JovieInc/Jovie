@@ -471,6 +471,10 @@
       "required": [],
       "optional": "Falls back to URL_ENCRYPTION_KEY for admin impersonation signing (lib/admin/impersonation.ts)."
     },
+    "INBOX_DELIVERY_DOMAIN": {
+      "required": [],
+      "optional": "Receiving subdomain for leased signup proofs. Defaults to inbound.jov.ie and also accepts notify.jov.ie."
+    },
     "INGESTION_CRON_SECRET": {
       "required": [],
       "optional": "Falls back to CRON_SECRET (required) for the ingestion jobs route."
