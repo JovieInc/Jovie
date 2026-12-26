@@ -18,6 +18,8 @@ import {
   changelogVersionLabel,
   parseChangelogInline,
 } from '@/lib/changelog-parser';
+import { resolveCustomerChangelogEditorial } from '@/lib/customer-changelog-editorial';
+import { ChangelogEntryMedia } from './CustomerChangelogArchive';
 
 const INITIAL_RELEASE_COUNT = 25;
 const RELEASE_BATCH_SIZE = 25;
@@ -228,6 +230,14 @@ function ReleaseSectionBlock({
                   <p className='text-sm leading-normal text-secondary-token'>
                     {renderInlineMarkdown(body, `${itemKey}-body`)}
                   </p>
+                )}
+                {publication && (
+                  <ChangelogEntryMedia
+                    media={
+                      resolveCustomerChangelogEditorial()[publication.entryId]
+                        ?.media ?? null
+                    }
+                  />
                 )}
               </div>
             </li>

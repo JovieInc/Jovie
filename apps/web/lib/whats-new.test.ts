@@ -222,6 +222,20 @@ describe('parseWhatsNewFeed', () => {
 });
 
 describe('published hero inheritance', () => {
+  it('carries the lead screenshot through projection and parsing', () => {
+    const day = release('2026-12-26');
+    const lead = day.customerOutcomes?.[0];
+    if (!lead) throw new Error('Missing fixture');
+    day.customerOutcomes = [
+      { ...lead, entryId: 'customer-update:pricing-signup-plan' },
+    ];
+    const feed = projectWhatsNew([day], BASE_URL);
+    expect(parseWhatsNewFeed(feed)?.entries[0]?.hero).toMatchObject({
+      postId: day.version,
+      src: '/images/changelog/pricing-signup-plan.webp',
+      alt: expect.stringContaining('Jovie Pro'),
+    });
+  });
   it('round trips the post authority through the real feed parser', () => {
     const projected = projectWhatsNew([release('2026-10-02')], BASE_URL);
     const parsed = parseWhatsNewFeed(JSON.parse(JSON.stringify(projected)));
