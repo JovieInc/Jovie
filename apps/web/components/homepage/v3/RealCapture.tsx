@@ -1,13 +1,11 @@
 import { ImageryStage } from '@/components/marketing/ImageryStage';
-import { getProductShot } from '@/lib/screenshots/product-shots';
 import { cn } from '@/lib/utils';
 
-const chart = getProductShot('notifications-audience');
-const mobileChart = chart.mobile;
-if (!mobileChart) throw new Error('Missing mobile audience capture');
+// AudienceOverview with audienceDemoProps(), sampled every 15 days.
+const audienceAlt = 'Audience growth over the last 90 days in Jovie.';
 // Catalog from /demo/showcase/released-catalog at 1440 and 390.
 // Profile captured at 390px @2x on /demo/showcase/tim-white-profile?archetype=ivo
-// (release=live and mode=subscribe) and ReleaseLandingPage with Ivo’s
+// (live release and ProfileMobileNotificationsFlow drawer) and ReleaseLandingPage with Ivo’s
 // Night Ferry, Glass Coast and Paper Satellites and the demo provider wheel.
 function capture(name: string, alt: string, height = 1468, width = 780) {
   return { src: `/img/homepage-story/${name}-blue.webp`, width, height, alt };
@@ -43,8 +41,8 @@ export const HOMEPAGE_REAL_CAPTURES = {
     'paper-satellites',
     'Listen to Paper Satellites on the release page.'
   ),
-  audience: { ...chart, src: chart.webp },
-  mobileAudience: { ...mobileChart, src: mobileChart.webp, alt: chart.alt },
+  audience: capture('audience', audienceAlt, 700, 2496),
+  mobileAudience: capture('audience-phone', audienceAlt, 594, 700),
 } as const;
 
 export type HomepageRealCaptureId = keyof typeof HOMEPAGE_REAL_CAPTURES;
@@ -83,6 +81,7 @@ export function RealCapture({
       {...sizing}
       priority={priority}
       quality={85}
+      unoptimized={capture === 'releases' || undefined}
       data-real-capture={capture}
       className={cn('hv3-capture', className)}
     />

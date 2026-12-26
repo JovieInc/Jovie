@@ -1,5 +1,6 @@
 .home-story {
   --story-blue: var(--color-accent-blue);
+  --story-light: hsl(from var(--story-blue) 208 76% l);
   background: var(--color-bg-base);
   color: var(--color-text-primary-token);
   letter-spacing: normal;
@@ -13,11 +14,11 @@
   display: block;
 }
 .home-intro {
-  --color-accent-blue: color-mix(in srgb, var(--story-blue) 24%, transparent);
+  --color-accent-blue: color-mix(in srgb, var(--story-light) 15%, transparent);
   text-align: center;
   padding: 48px 16px 110px;
   background: radial-gradient(
-    ellipse max(700px, 55vw) 470px at 50% 48%,
+    ellipse max(370px, 52vw) 420px at 50% 48%,
     var(--color-accent-blue),
     transparent
   );
@@ -68,9 +69,9 @@
   mask-image: linear-gradient(var(--color-accent-blue) 80%, transparent);
 }
 .home-story .story-wide {
-  --color-accent-blue: color-mix(in srgb, var(--story-blue) 18%, transparent);
+  --color-accent-blue: color-mix(in srgb, var(--story-light) 11%, transparent);
   background: radial-gradient(
-    ellipse max(800px, 60vw) 48% at 50% 49%,
+    ellipse max(390px, 54vw) 43% at 50% 49%,
     var(--color-accent-blue),
     transparent
   );
@@ -127,7 +128,6 @@
 }
 .home-chart {
   width: 100%;
-  height: min(370px, 30vw);
 }
 .home-chart [data-real-capture="audience"] {
   width: 100%;
@@ -136,17 +136,17 @@
 }
 .home-signup {
   width: 310px;
-  height: 670px;
+  height: 643px;
   z-index: 1;
 }
 .home-signup [data-real-capture="signup"] {
   border-radius: 24px 24px 0 0;
 }
 .home-offer {
-  --color-accent-blue: color-mix(in srgb, var(--story-blue) 17%, transparent);
+  --color-accent-blue: color-mix(in srgb, var(--story-light) 11%, transparent);
   padding: 40px 16px 200px;
   background: radial-gradient(
-    ellipse max(660px, 55vw) 49% at 50% 50%,
+    ellipse max(380px, 51vw) 45% at 50% 50%,
     var(--color-accent-blue),
     transparent
   );
@@ -238,17 +238,10 @@
     mask-image: linear-gradient(transparent, var(--color-accent-blue) 20%);
     border-radius: 40px;
   }
-  .home-signup [data-real-capture="signup"] {
-    position: absolute;
-    bottom: 0;
-  }
   .home-chart {
     max-width: 350px;
-    height: min(270px, 70vw);
   }
-  .home-chart [data-real-capture="mobileAudience"] {
-    margin-top: 5%;
-  }
+
   .home-offer {
     padding: 0 16px 136px;
   }
@@ -268,7 +261,6 @@
   display: grid;
   align-items: center;
   background: var(--color-bg-surface-1);
-  padding: 20px;
 }
 .home-profile {
   background: color-mix(in srgb, var(--story-blue) 12%, transparent);
@@ -306,12 +298,10 @@
   }
   .home-story .home-signup img {
     top: auto;
-    bottom: -9%;
+    bottom: -31px;
     position: absolute;
   }
-  .home-story .home-chart {
-    padding: 10px;
-  }
+
   .home-story .home-plan {
     padding-inline: 22px;
   }

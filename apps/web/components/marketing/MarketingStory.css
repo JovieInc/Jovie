@@ -5,6 +5,7 @@
 }
 .story-words :is(h1, h2) {
   margin-inline: auto;
+  font-family: var(--font-display);
   font-weight: 450;
   font-size: 44px;
   line-height: 48px;
@@ -53,13 +54,13 @@
   color: color-mix(in srgb, var(--color-text-primary-token) 84%, transparent);
   --color-accent-blue: color-mix(
     in srgb,
-    var(--story-blue, var(--color-accent)) 33%,
+    var(--story-blue, var(--color-accent)) 22%,
     transparent
   );
   position: relative;
   overflow: clip;
   background: radial-gradient(
-    ellipse 135% 41% at 50% 60%,
+    ellipse 115% 33% at 50% 60%,
     var(--color-accent-blue),
     transparent
   );
