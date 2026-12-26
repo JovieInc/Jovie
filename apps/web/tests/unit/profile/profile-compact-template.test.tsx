@@ -706,6 +706,7 @@ describe('ProfileCompactTemplate', () => {
     );
   });
 
+  const portraitSize = 'size-24 md:max-h-20 md:max-w-20';
   it('reserves a 96px phone portrait capped at 80px from md with only the verified glyph', async () => {
     render(
       <ProfileCompactTemplate
@@ -730,9 +731,7 @@ describe('ProfileCompactTemplate', () => {
     expect(artistPhoto).not.toBeNull();
     expect(artistPhoto?.getAttribute('alt') ?? '').toBe('');
     expect(artistPhoto?.className).not.toContain('grayscale');
-    expect(
-      artistPhoto?.closest('[data-testid="profile-identity-portrait"]')
-    ).toHaveClass('size-24', 'md:max-h-20', 'md:max-w-20');
+    expect(artistPhoto?.closest('.size-24')).toHaveClass(portraitSize);
     const verified = within(identity).getByRole('img', {
       name: 'Verified Jovie Profile',
     });
@@ -839,7 +838,8 @@ describe('ProfileCompactTemplate', () => {
     );
 
     const identity = screen.getByTestId('profile-identity-header');
-    expect(identity.querySelector('.h-20.w-20')).not.toBeNull();
+    expect(identity.querySelector('.size-24')).toHaveClass(portraitSize);
+    expect(identity.querySelector('img')).toBeNull();
     expect(screen.queryByTestId('profile-identity-verified')).toBeNull();
   });
 
