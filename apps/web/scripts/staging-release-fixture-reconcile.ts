@@ -28,6 +28,26 @@ async function main() {
       'Staging test artist reconciliation failed. Check draft ownership and waitlist state.'
     );
   });
+  // Migration 0134 only updated existing rows. Schema-only branches can
+  // create the closed default later. Never refill today's places on deploy.
+  if (apply && result.converged) {
+    const { neon } = await import('@neondatabase/serverless');
+    const sql = neon(process.env.DATABASE_URL!);
+    await sql`
+      INSERT INTO waitlist_settings
+        (id, auto_accept_enabled, auto_accept_daily_limit, auto_accept_after_days, auto_accept_resets_at)
+      VALUES (1, true, 10, 1, date_trunc('day', now() AT TIME ZONE 'UTC') + interval '1 day')
+      ON CONFLICT (id) DO UPDATE SET
+        auto_accept_enabled = excluded.auto_accept_enabled,
+        auto_accept_daily_limit = excluded.auto_accept_daily_limit,
+        auto_accept_after_days = excluded.auto_accept_after_days,
+        updated_at = now()
+      WHERE (waitlist_settings.auto_accept_enabled, waitlist_settings.auto_accept_daily_limit,
+             waitlist_settings.auto_accept_after_days) IS DISTINCT FROM (true, 10, 1)
+    `.catch(() => {
+      throw new Error('Failed to reconcile staging admission settings.');
+    });
+  }
   process.stdout.write(
     `${JSON.stringify(
       {
