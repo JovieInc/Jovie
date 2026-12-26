@@ -1,12 +1,11 @@
 .story {
-  --ink: var(--color-ink-on-media);
   --paper: var(--color-on-media);
   --blue: color-mix(
     in srgb,
     var(--color-accent-blue) 69%,
     var(--color-accent-purple)
   );
-  --base: color-mix(in srgb, var(--blue) 2%, var(--ink));
+  --base: var(--color-bg-base);
   --dim: color-mix(in srgb, var(--paper) 64%, var(--base));
   --light: color-mix(in srgb, var(--paper) 96%, var(--base));
   color: var(--light);
@@ -43,7 +42,7 @@
   padding-block: 42px 40px;
   --color-accent-blue: color-mix(in srgb, var(--blue) 19%, var(--base));
   background: radial-gradient(
-    ellipse min(850px, 80vw) 570px at 48% 34%,
+    ellipse min(850px, 80vw) 45% at 48% 47%,
     var(--color-accent-blue),
     transparent
   );
@@ -71,7 +70,8 @@
   font-weight: 600;
 }
 .report h3 {
-  font-family: var(--font-display);
+  font-family: var(--font-inter), sans-serif;
+  font-size: inherit;
   font-weight: 600;
 }
 .price {
@@ -164,7 +164,7 @@
 .results {
   --color-accent-blue: color-mix(in srgb, var(--blue) 12%, var(--base));
   background: radial-gradient(
-    ellipse 900px 59% at 50% 60%,
+    ellipse 900px 45% at 50% 50%,
     var(--color-accent-blue),
     transparent
   );
@@ -293,9 +293,6 @@
     padding: 20px 22px;
     font-size: 15px;
   }
-  .report h3 {
-    font-size: 16px;
-  }
   .report dl div {
     line-height: 2.8;
   }
@@ -313,4 +310,9 @@
   display: flex;
   justify-content: space-between;
   color: color-mix(in srgb, var(--paper) 78%, var(--base));
+}
+
+/* Keep the same continuous canvas as the homepage, including full-page captures. */
+.story ~ :global(.marketing-noise) {
+  display: none;
 }
