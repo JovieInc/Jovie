@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORY_PREVIEW } from '@/components/organisms/billing/upgrade-story-fixtures';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
@@ -34,11 +34,6 @@ const renderStep = (props: Partial<OnboardingLiveStepProps> = {}) =>
 const { username, displayName } = STORY_PREVIEW.artist;
 
 describe('OnboardingLiveStep', () => {
-  // Loaded on demand in the step; its first cold import outlasts findBy's 1s.
-  beforeAll(async () => {
-    await import('@/features/profile/ProfileSurfacePreview');
-  }, 30_000);
-
   beforeEach(() => {
     share.copied = false;
     share.run.mockClear();
@@ -59,6 +54,9 @@ describe('OnboardingLiveStep', () => {
       'href',
       '/app/chat?from=onboarding'
     );
+    expect(
+      container.querySelector('.system-b-onboarding-live-phone [inert]')
+    ).toHaveAttribute('aria-hidden', 'true');
     expect(await screen.findByTestId('onboarding-live-page')).toHaveTextContent(
       displayName
     );
@@ -69,6 +67,18 @@ describe('OnboardingLiveStep', () => {
       title: displayName,
       url: expect.stringMatching(new RegExp(`/${username}$`)),
     });
+  });
+
+  it('leaves the photo slot empty when the artist has no photo', () => {
+    renderStep({
+      preview: {
+        ...STORY_PREVIEW,
+        artist: { ...STORY_PREVIEW.artist, avatarUrl: null },
+      },
+    });
+    const page = screen.getByTestId('onboarding-live-page');
+    expect(page.querySelector('img')).toBeNull();
+    expect(page).toHaveTextContent('Get Updates');
   });
 
   it('says when the link was copied', () => {

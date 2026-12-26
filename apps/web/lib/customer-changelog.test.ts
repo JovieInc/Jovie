@@ -493,7 +493,7 @@ describe('published version hero authority', () => {
     expect(hero).toEqual({
       postId: '2026-10-02',
       kind: 'image',
-      src: '/images/hero/changelog-version.webp',
+      src: '/images/changelog/sidebar-announcement.webp',
       alt: '',
       objectFit: 'cover',
       objectPosition: 'center',

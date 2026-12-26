@@ -60,7 +60,7 @@ export interface TableVirtualizationResult {
  * const { virtualRows, paddingTop, paddingBottom } = useTableVirtualization({
  *   rowCount: data.length,
  *   scrollElementRef: containerRef,
- *   estimatedRowHeight: 44,
+ *   estimatedRowHeight: 40,
  *   overscan: 5,
  *   enabled: data.length >= 20,
  * });

@@ -115,7 +115,7 @@ test('a late plan and a failed follow-up read keep the verified payment visible'
   await page.goto('/billing/success?session_id=cs_test_late');
   const received = page.getByRole('heading', { name: 'Payment received' });
   await expect(received).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Try Again' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Check Again' })).toBeEnabled();
   expect(reads).toBe(2);
   await expect(received).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(

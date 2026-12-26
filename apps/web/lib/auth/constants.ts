@@ -77,10 +77,10 @@ export const AUTH_CLASSES = {
   authCta:
     'w-full px-4 text-sm font-[510] select-none touch-manipulation [-webkit-tap-highlight-color:transparent] active:opacity-90 disabled:opacity-70',
   /**
-   * The auth pill starts at 28px with a 44px hit target and grows for wrapped text.
+   * Button owns the minimum height and touch target for auth actions.
    */
   authEntryCta:
-    'h-auto min-h-7 w-full px-4 py-1 text-sm font-[510] select-none touch-manipulation [-webkit-tap-highlight-color:transparent] active:opacity-90 disabled:opacity-70',
+    'w-full px-4 py-1 text-sm font-[510] select-none touch-manipulation [-webkit-tap-highlight-color:transparent] active:opacity-90 disabled:opacity-70',
 } as const;
 
 /**
