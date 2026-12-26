@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useState } from 'react';
 import type { TaskView } from '@/lib/tasks/types';
-import { TaskListRow } from './TaskListRow';
+import { TaskLineRow, TaskListRow } from './TaskListRow';
+import { useTaskCompletion } from './useTaskCompletion';
 
 const baseTask: TaskView = {
   id: 'task-state-1',
@@ -41,7 +43,7 @@ const meta = {
   },
   args: {
     task: baseTask,
-    artistName: 'Tim White',
+    artistName: 'Mira Vale',
     onOpenRelease: () => undefined,
   },
 } satisfies Meta<typeof TaskListRow>;
@@ -84,4 +86,72 @@ export const RtlTitle: Story = {
       );
     },
   ],
+};
+
+/** Waiting for the versioned save, with Undo still available. */
+export const PendingCompletion: Story = {
+  render: () => (
+    <TaskLineRow
+      task={baseTask}
+      variant='yours'
+      onOpen={() => undefined}
+      completion={{
+        finish: () => undefined,
+        project: rows => rows,
+        pending: new Map([
+          [
+            baseTask.id,
+            {
+              task: baseTask,
+              index: 0,
+              phase: 'available',
+              pause: () => undefined,
+              undo: () => undefined,
+            },
+          ],
+        ]),
+      }}
+    />
+  ),
+};
+
+/** A rejected save restores the ring and reports the existing failure. */
+export const OfflineCompletion: Story = {
+  render: function OfflineCompletion() {
+    const [failed, setFailed] = useState(false);
+    const completion = useTaskCompletion(
+      async () => {
+        throw new Error('Offline');
+      },
+      () => setFailed(true),
+      [baseTask]
+    );
+    return (
+      <>
+        <TaskLineRow
+          task={baseTask}
+          variant='yours'
+          completion={completion}
+          onOpen={() => undefined}
+        />
+        {failed && <p role='alert'>Couldn&apos;t update task</p>}
+      </>
+    );
+  },
+};
+
+/** An approval cannot be completed from a task ring. */
+export const RestrictedApproval: Story = {
+  render: () => (
+    <TaskLineRow
+      task={{ ...baseTask, agentStatus: 'awaiting_review' }}
+      variant='yours'
+      onOpen={() => undefined}
+      completion={{
+        finish: () => undefined,
+        project: rows => rows,
+        pending: new Map(),
+      }}
+    />
+  ),
 };

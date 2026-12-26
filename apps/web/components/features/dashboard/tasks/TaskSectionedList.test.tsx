@@ -50,6 +50,16 @@ function rowIds() {
 }
 
 describe('TaskSectionedList', () => {
+  it('rolls just the count when a row folds, keeping the heading and next row mounted', () => {
+    const tasks = createDemoManyYours(2);
+    const view = render(<Harness tasks={tasks} />);
+    const heading = screen.getByRole('heading', { name: 'Yours, 2' });
+    const next = screen.getByTestId('task-line-row-' + tasks[1].id);
+    view.rerender(<Harness tasks={tasks.slice(1)} />);
+    expect(screen.getByRole('heading', { name: 'Yours, 1' })).toBe(heading);
+    expect(within(heading).getByText('1')).toHaveClass('task-section-count');
+    expect(next).toBeInTheDocument();
+  });
   it('reads as Yours, Jovie is doing, folded old releases and a done line', async () => {
     const { container } = render(<Harness tasks={createDemoBusyTasks()} />);
 

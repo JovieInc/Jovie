@@ -88,7 +88,9 @@ describe('TaskWorkspaceHeaderBar start slot (JOV-17886, JOV-17988)', () => {
     const scroller = tabScroller('default');
 
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-    expect(scroller).toContainElement(screen.getByText('12 Open Tasks'));
+    const count = screen.getByText('12 Open Tasks');
+    expect(scroller).toContainElement(count);
+    expect(count).toHaveClass('task-section-count', 'tabular-nums');
     expect(scroller).toHaveClass('overflow-y-hidden');
     expect(scroller).not.toHaveClass('overflow-visible');
   });

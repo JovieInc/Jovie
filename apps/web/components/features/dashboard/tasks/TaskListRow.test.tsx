@@ -99,6 +99,31 @@ describe('TaskListRow', () => {
 });
 
 describe('TaskLineRow', () => {
+  it('keeps Undo separate from opening the task and suppresses redundant actions', async () => {
+    const undo = vi.fn();
+    const onOpen = vi.fn();
+    const pending = new Map([
+      [
+        task.id,
+        { task, index: 0, phase: 'available' as const, undo, pause: vi.fn() },
+      ],
+    ]);
+    const { container } = render(
+      <TaskLineRow
+        task={task}
+        variant='yours'
+        onOpen={onOpen}
+        actionSlot='More'
+        completion={{ pending, finish: vi.fn(), project: rows => rows }}
+      />
+    );
+    expect(screen.queryByText('More')).toBeNull();
+    expect(screen.getByTitle(task.title)).toHaveClass('text-secondary-token');
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledOnce();
+    expect(onOpen).not.toHaveBeenCalled();
+    await expectNoA11yViolations(container);
+  });
   it('is one line: circle, title, what it belongs to and when', async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
