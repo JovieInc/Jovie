@@ -313,6 +313,63 @@ describe('spotify-import', () => {
       );
     });
 
+    it('imports a recent Spotify release through the existing ingested-release writer', async () => {
+      const { importReleasesFromSpotify } = await import(
+        '@/lib/discography/spotify-import'
+      );
+      const { parseSpotifyReleaseDate } = await import('@/lib/spotify');
+      mockGetSpotifyArtistAlbums.mockResolvedValueOnce({
+        albums: [
+          {
+            id: 'new-album',
+            name: 'New single',
+            album_type: 'single',
+            total_tracks: 1,
+            release_date: '2026-10-30',
+            release_date_precision: 'day',
+            artists: [{ id: 'artist-1', name: 'Test Artist' }],
+            images: [],
+          },
+          {
+            id: 'old-album',
+            release_date: '2024-01-01',
+            release_date_precision: 'day',
+          },
+        ],
+        total: 2,
+        complete: true,
+      });
+
+      await vi.mocked(parseSpotifyReleaseDate).withImplementation(
+        date => new Date(date),
+        async () => {
+          const result = await importReleasesFromSpotify(
+            'profile-123',
+            '6Ghvu1VvMGScGpOUJBAHNH',
+            {
+              releaseDateFrom: new Date('2026-10-27T12:00:00Z'),
+              discoverLinks: false,
+            }
+          );
+          expect(result).toMatchObject({
+            success: true,
+            imported: 1,
+            total: 1,
+          });
+        }
+      );
+      expect(mockUpsertRelease).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          title: 'New single',
+          releaseDate: new Date('2026-10-30'),
+          sourceType: 'ingested',
+        })
+      );
+      expect(mockDbUpdateSet).not.toHaveBeenCalledWith(
+        expect.objectContaining({ settings: expect.anything() })
+      );
+    });
+
     it('should truncate releases when exceeding max limit', async () => {
       const manyAlbums = Array.from({ length: 250 }, (_, i) => ({
         id: `album-${i}`,

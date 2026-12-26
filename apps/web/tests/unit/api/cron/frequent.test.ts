@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
+  mockDetectSpotifyReleases,
   mockDbExecute,
   mockDbSelect,
   mockDbInsert,
@@ -33,6 +34,7 @@ const {
 } = vi.hoisted(() => ({
   mockRunReleaseEmailCanary: vi.fn(),
   mockGetReleaseEmailCanaryStatus: vi.fn(),
+  mockDetectSpotifyReleases: vi.fn(),
   mockDbExecute: vi.fn(),
   mockDbSelect: vi.fn(),
   mockDbInsert: vi.fn(),
@@ -61,6 +63,11 @@ const {
   mockApplySummerCardDefaults: vi.fn(),
   mockRefreshProofStats: vi.fn(),
 }));
+
+vi.mock('@/lib/discography/spotify-release-detection', () => ({
+  detectSpotifyReleases: mockDetectSpotifyReleases,
+}));
+
 vi.mock('@/lib/admin/ops-queries', () => ({
   getAuthSignupOnboardingCanaryStatus: mockGetAuthSignupOnboardingCanaryStatus,
   getPublicProfileCanaryStatus: mockGetPublicProfileCanaryStatus,
@@ -197,6 +204,12 @@ vi.mock('@/app/api/cron/send-release-notifications/route', () => ({
   sendPendingNotifications: mockSendPendingNotifications,
 }));
 
+function cronRequest() {
+  return new Request('http://localhost/api/cron/frequent', {
+    headers: { authorization: 'Bearer test-secret' },
+  });
+}
+
 describe('GET /api/cron/frequent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -293,6 +306,25 @@ describe('GET /api/cron/frequent', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+  });
+
+  it('runs Spotify release detection in the authorized cron', async () => {
+    mockDetectSpotifyReleases.mockResolvedValueOnce({
+      attempted: 1,
+      synced: 1,
+      failed: 0,
+      imported: 1,
+    });
+    const { GET } = await import('@/app/api/cron/frequent/route');
+    const response = await GET(cronRequest());
+    expect((await response.json()).results.spotifyReleaseDetection).toEqual({
+      success: true,
+      data: { attempted: 1, synced: 1, failed: 0, imported: 1 },
+    });
+    expect(mockDetectSpotifyReleases).toHaveBeenCalledBefore(
+      mockScheduleReleaseNotifications
+    );
+    expect(mockScheduleReleaseNotifications).toHaveBeenCalledOnce();
   });
 
   it('alarms on a deliberately expired canary without blocking sibling jobs', async () => {
