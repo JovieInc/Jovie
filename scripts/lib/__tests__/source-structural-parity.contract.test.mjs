@@ -229,6 +229,6 @@ test('a setup action that changed on main cannot break cleanup on an older branc
   ].map(name => unit.steps.findIndex(entry => entry.name === name));
   assert.deepEqual(
     order,
-    order.toSorted((a, b) => a - b)
+    [...order].sort((a, b) => a - b)
   );
 });
