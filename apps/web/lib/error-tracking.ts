@@ -1,4 +1,3 @@
-import { writeServerLog } from '@/lib/utils/server-log';
 /**
  * Error Tracking Utility
  *
@@ -10,18 +9,6 @@ import { writeServerLog } from '@/lib/utils/server-log';
  * - Checks SDK initialization state before capturing errors
  * - Includes SDK mode (lite/full) in error tags for dashboard filtering
  * - Provides graceful fallbacks when SDK is not initialized
- *
- * Usage:
- *   import { captureError, captureCriticalError } from '@/lib/error-tracking'
- *
- *   try {
- *     // revenue-critical code
- *   } catch (error) {
- *     captureCriticalError('Stripe webhook failed', error, {
- *       subscriptionId: subscription.id,
- *       userId: userId
- *     })
- *   }
  */
 
 import * as Sentry from '@sentry/nextjs';
@@ -45,6 +32,7 @@ import {
   unwrapCapturedError,
   unwrapFailedQueryError,
 } from '@/lib/utils/errors';
+import { writeServerLog } from '@/lib/utils/server-log';
 
 // NOTE: This module is used in both server and client contexts, so we read
 // NODE_ENV directly from process.env rather than importing from env-server.ts
