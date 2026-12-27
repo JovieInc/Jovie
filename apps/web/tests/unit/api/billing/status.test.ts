@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const checkCard = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/billing/card-failed', () => ({ hasFailedCard: checkCard }));
 const mockAuth = vi.hoisted(() => vi.fn());
 const mockGetUserBillingInfo = vi.hoisted(() => vi.fn());
 const mockGetRedis = vi.hoisted(() => vi.fn());
@@ -42,10 +44,6 @@ vi.mock('@sentry/nextjs', async importOriginal => {
     breadcrumbsIntegration: vi.fn(),
   };
 });
-
-vi.mock('@/lib/utils/logger', () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
-}));
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
@@ -124,6 +122,28 @@ describe('GET /api/billing/status', () => {
     expect(response.status).toBe(401);
     expect(data.error).toBe('Unauthorized');
     expect(mockAuth).toHaveBeenCalledWith({ session: 'fresh' });
+  });
+
+  it('reports an unresolved decline without caching it', async () => {
+    mockAuth.mockResolvedValue({ userId: 'user_123' });
+    mockGetUserBillingInfo.mockResolvedValue({
+      success: true,
+      data: {
+        isPro: false,
+        plan: 'free',
+        stripeCustomerId: 'cus_123',
+        stripeSubscriptionId: null,
+      },
+    });
+    checkCard.mockResolvedValue(true);
+    const { GET } = await loadRouteModule();
+    const response = await GET();
+    expect(await response.json()).toMatchObject({
+      isPro: false,
+      cardFailed: true,
+    });
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(checkCard).toHaveBeenCalledWith('cus_123');
   });
 
   it('returns billing status for authenticated user', async () => {

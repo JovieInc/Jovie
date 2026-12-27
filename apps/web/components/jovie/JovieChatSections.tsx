@@ -3,6 +3,10 @@
 import { Button } from '@jovie/ui';
 import type { VirtualItem } from '@tanstack/react-virtual';
 import { memo, type ReactNode, type RefCallback } from 'react';
+import {
+  CardFailureBar,
+  useCardFailure,
+} from '@/components/organisms/CardFailure';
 import { PageComposerHost } from '@/components/organisms/o-presence/PageComposerHost';
 import { useDesktopChatWorkState } from '@/lib/desktop/chat-work-state';
 import { composerPlaceholderForChatMode } from './chat-composer-copy';
@@ -124,6 +128,7 @@ export function ChatComposerSurface({
   onCollapseManifest,
   onExpandManifest,
 }: ChatComposerSurfaceProps) {
+  const cardFailed = useCardFailure();
   const showManifest =
     showManifestOverride ??
     (pendingFiles.length > 0 &&
@@ -138,7 +143,7 @@ export function ChatComposerSurface({
 
   return (
     <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
-      {suppressUsageAlert ? null : <ChatUsageAlert />}
+      {cardFailed || suppressUsageAlert ? null : <ChatUsageAlert />}
 
       {isRateLimited ? (
         <p className='mb-1.5 text-xs text-tertiary-token' aria-live='polite'>
@@ -182,11 +187,15 @@ export function ChatComposerSurface({
       <PageComposerHost
         replyPending={chatInputProps.isLoading || chatInputProps.isSubmitting}
       >
-        <ChatInput
-          {...chatInputProps}
-          placeholder={composerPlaceholderForChatMode(chatMode)}
-          variant={showThreadView ? 'compact' : 'hero'}
-        />
+        {cardFailed ? (
+          <CardFailureBar />
+        ) : (
+          <ChatInput
+            {...chatInputProps}
+            placeholder={composerPlaceholderForChatMode(chatMode)}
+            variant={showThreadView ? 'compact' : 'hero'}
+          />
+        )}
       </PageComposerHost>
     </div>
   );
