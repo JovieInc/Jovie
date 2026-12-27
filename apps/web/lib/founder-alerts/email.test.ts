@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
-import { canDeliverToFan } from '../gateway/fan-consent';
-import registry from '../stream-registry.json';
-import { getFounderAlertEmail } from './founder-alert';
+import { canDeliverToFan } from '../email/gateway/fan-consent';
+import registry from '../email/stream-registry.json';
+import { getFounderAlertEmail } from '../email/templates/founder-alert';
 
 vi.mock('server-only', () => ({}));
 
@@ -15,7 +15,7 @@ it('says what happened first, escapes names and explains why it is an email', ()
   expect(email.html).not.toContain('<b>Vale');
   for (const part of [email.html, email.text]) {
     expect(part).toContain('1,204 followers');
-    expect(part).toContain('Sent by email because');
+    expect(part).toContain('so this came by email');
   }
 });
 it('is an open purpose on the stream that can never be paused', async () => {

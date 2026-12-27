@@ -7,7 +7,7 @@ import {
 import { escapeHtml } from '../utils';
 
 const WHY_EMAIL =
-  "Sent by email because your text and phone alert didn't go through.";
+  "The text and the phone alert didn't go through, so this came by email.";
 
 /** The backup for an alert to Tim that neither the text nor the phone alert delivered. */
 export function getFounderAlertEmail(alert: {
