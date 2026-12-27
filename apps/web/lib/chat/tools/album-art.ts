@@ -5,7 +5,9 @@ import { z } from 'zod';
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import {
+  ALBUM_ART_GLOBAL_KEY,
   albumArtGenerationBurstLimiter,
+  albumArtGenerationGlobalLimiter,
   albumArtGenerationLimiter,
 } from '@/lib/rate-limit';
 import {
@@ -170,6 +172,27 @@ export function createGenerateAlbumArtTool(params: {
         };
       }
 
+      // Last, so an artist who is already over their own limit spends nothing
+      // from the one that everybody shares.
+      const globalLimit =
+        await albumArtGenerationGlobalLimiter.limit(ALBUM_ART_GLOBAL_KEY);
+      if (!globalLimit.success) {
+        Sentry.captureMessage(
+          globalLimit.unavailable
+            ? 'Album art refused: daily limit unavailable'
+            : 'Album art refused: daily limit for all artists reached',
+          { level: 'warning', tags: { feature: 'album-art-generation' } }
+        );
+        return {
+          success: false as const,
+          retryable: true,
+          errorCode: 'RATE_LIMITED' as const,
+          error: globalLimit.unavailable
+            ? 'Album art generation is temporarily unavailable.'
+            : "Jovie has reached today's limit for cover art. Please try again tomorrow.",
+        };
+      }
+
       try {
         const style = getAlbumArtStyle(styleId as AlbumArtStyleId | undefined);
         const generationId = randomUUID();
@@ -217,7 +240,7 @@ export function createGenerateAlbumArtTool(params: {
             previewUrl: urls.previewUrl,
             fullResUrl: urls.fullResUrl,
             generatedAt: now,
-            provider: 'xai',
+            provider: 'meta',
             model: generated.model,
             releaseTitle: targetRelease.title,
             artistName: params.artistName,
@@ -233,7 +256,7 @@ export function createGenerateAlbumArtTool(params: {
           releaseId: targetRelease.id,
           releaseTitle: targetRelease.title,
           artistName: params.artistName,
-          provider: 'xai',
+          provider: 'meta',
           model: generated.model,
           styleId: style.id,
           prompt: providerPrompt,
