@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { loadPublicReleaseCredits } from '@/app/[username]/[slug]/_lib/data';
 import {
   isScreenCertSmartLinkProfileRequest,
   SCREEN_CERT_SMARTLINK_ARTIST_NAME,
@@ -398,7 +397,6 @@ async function ArtistPageContent({
     entityLinks,
     creditedArtists,
     releaseCollaborators,
-    releaseCredits,
   ] = await Promise.all([
     tourDatesPromise.catch(() => [] as TourDateViewModel[]),
     releasesPromise,
@@ -411,10 +409,6 @@ async function ArtistPageContent({
     entityLinksPromise.catch(() => []),
     creditedArtistsPromise,
     releaseCollaboratorsPromise,
-    // Latest-release credits ride this batch instead of a serial await.
-    latestRelease?.id
-      ? loadPublicReleaseCredits(latestRelease.id).catch(() => [])
-      : [],
   ]);
   const tourDates = [...tourDatesRaw].sort(
     (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
@@ -535,7 +529,6 @@ async function ArtistPageContent({
         enableDynamicEngagement={creatorIsPro}
         smsEnabled={isFanSmsAvailable(creatorIsPro, 'US')}
         latestRelease={latestRelease}
-        releaseCredits={releaseCredits}
         photoDownloadSizes={photoDownloadSizes}
         allowPhotoDownloads={allowPhotoDownloads}
         pressPhotos={pressPhotos}

@@ -547,6 +547,8 @@ func shouldApplyAuthenticatedUserIDChange(
 
 
 struct RootView: View {
+  @State private var showsLockFixture = LaunchFixtures.overlay == .locked
+
   @Bindable var appState: AppState
   let isAuthAvailable: Bool
   let isSignInUnavailable: Bool
@@ -572,6 +574,13 @@ struct RootView: View {
       }
 #endif
     }
+      .fullScreenCover(isPresented: $showsLockFixture) {
+        BiometricLockView(
+          state: .locked(message: nil),
+          onAuthenticate: { showsLockFixture = false },
+          onLogout: { showsLockFixture = false }
+        )
+      }
       .task(id: "\(appState.didInitializeAuth)-\(authenticatedUserID ?? "signed-out")") {
         if appState.launchMode == .uiTestingAuthCallback, authenticatedUserID == nil {
           return
