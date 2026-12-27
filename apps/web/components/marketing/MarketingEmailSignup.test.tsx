@@ -36,9 +36,24 @@ vi.mock('@/app/(marketing)/changelog/ChangelogEmailSignup', () => ({
 }));
 
 describe('MarketingEmailSignup placement', () => {
+  it.each([
+    '/blog',
+    '/engineering',
+    '/launch',
+    '/cli',
+    '/developers',
+    '/download',
+  ])(
+    'does not collect addresses without a working broadcast sender on %s',
+    pathname => {
+      route.pathname = pathname;
+      const { container } = render(<MarketingEmailSignup />);
+      expect(container).toBeEmptyDOMElement();
+    }
+  );
   it('tells an already-subscribed visitor they receive product updates', () => {
     route.pathname = '/about';
-    render(<MarketingEmailSignup />);
+    render(<MarketingEmailSignup broadcastAvailable />);
     expect(screen.getByTestId('signup')).toHaveAttribute(
       'data-subscribed-description',
       'This email already receives Jovie product updates.'
@@ -46,7 +61,7 @@ describe('MarketingEmailSignup placement', () => {
   });
   it('renders a compact footer strip without the oversized card wrapper', () => {
     route.pathname = '/about';
-    const { container } = render(<MarketingEmailSignup />);
+    const { container } = render(<MarketingEmailSignup broadcastAvailable />);
     const wrapper = container.firstElementChild;
     expect(wrapper).toHaveClass('public-container');
     expect(wrapper).not.toHaveClass('max-w-2xl');
@@ -69,7 +84,7 @@ describe('MarketingEmailSignup placement', () => {
     '/developers',
   ])('offers product updates on %s with route attribution', async pathname => {
     route.pathname = pathname;
-    const { container } = render(<MarketingEmailSignup />);
+    const { container } = render(<MarketingEmailSignup broadcastAvailable />);
     expect(screen.getByTestId('signup')).toHaveTextContent(
       `marketing:${pathname}`
     );
@@ -94,7 +109,7 @@ describe('MarketingEmailSignup placement', () => {
     '/investors',
   ])('avoids duplicate or internal signup on %s', pathname => {
     route.pathname = pathname;
-    const { container } = render(<MarketingEmailSignup />);
+    const { container } = render(<MarketingEmailSignup broadcastAvailable />);
     expect(container).toBeEmptyDOMElement();
   });
 

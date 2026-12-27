@@ -3,21 +3,19 @@
 import { Button } from '@jovie/ui';
 import type { VirtualItem } from '@tanstack/react-virtual';
 import { memo, type ReactNode, type RefCallback } from 'react';
+import {
+  CardFailureBar,
+  useCardFailure,
+} from '@/components/organisms/CardFailureProvider';
 import { PageComposerHost } from '@/components/organisms/o-presence/PageComposerHost';
 import { useDesktopChatWorkState } from '@/lib/desktop/chat-work-state';
 import { composerPlaceholderForChatMode } from './chat-composer-copy';
 import {
-  CHAT_COMPOSER_DOCK_CLASSNAME,
-  CHAT_COMPOSER_SCROLL_FADE_CLASSNAME,
-  CHAT_COMPOSER_THREAD_SCROLL_PADDING_CLASSNAME,
   CHAT_CONTENT_SHELL_CLASSNAME,
-  CHAT_EMPTY_TOP_SPACING_OWNER,
-  CHAT_EMPTY_VIEWPORT_CLASSNAME,
   CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME,
 } from './chat-layout';
 import {
   ChatConversationComposerSkeleton,
-  ChatEmptyStateComposerRegion,
   ChatInput,
   ChatMessage,
   ChatMessageSkeleton,
@@ -127,6 +125,7 @@ export function ChatComposerSurface({
   onCollapseManifest,
   onExpandManifest,
 }: ChatComposerSurfaceProps) {
+  const cardFailed = useCardFailure();
   const showManifest =
     showManifestOverride ??
     (pendingFiles.length > 0 &&
@@ -141,7 +140,7 @@ export function ChatComposerSurface({
 
   return (
     <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
-      {suppressUsageAlert ? null : <ChatUsageAlert />}
+      {cardFailed || suppressUsageAlert ? null : <ChatUsageAlert />}
 
       {isRateLimited ? (
         <p className='mb-1.5 text-xs text-tertiary-token' aria-live='polite'>
@@ -185,11 +184,15 @@ export function ChatComposerSurface({
       <PageComposerHost
         replyPending={chatInputProps.isLoading || chatInputProps.isSubmitting}
       >
-        <ChatInput
-          {...chatInputProps}
-          placeholder={composerPlaceholderForChatMode(chatMode, isWelcome)}
-          variant={showThreadView ? 'compact' : 'hero'}
-        />
+        {cardFailed ? (
+          <CardFailureBar />
+        ) : (
+          <ChatInput
+            {...chatInputProps}
+            placeholder={composerPlaceholderForChatMode(chatMode, isWelcome)}
+            variant={showThreadView ? 'compact' : 'hero'}
+          />
+        )}
       </PageComposerHost>
     </div>
   );
@@ -296,10 +299,8 @@ export function ChatThreadMessages({
   const virtualItems = shouldVirtualizeMessages
     ? virtualizer.getVirtualItems()
     : [];
-  // TanStack Virtual reports nothing while outerSize is 0. A zero-size
-  // scrollport must stay on that path (jsdom, hidden surface). Once the
-  // scrollport has height and the virtualizer is still empty, mount the
-  // transcript so the latest reply is reachable.
+  // Only fall back to the full transcript when a visible scrollport
+  // outpaces the virtualizer. Hidden surfaces and jsdom report zero height.
   const virtualizerStuck =
     shouldVirtualizeMessages &&
     virtualItems.length === 0 &&
@@ -496,5 +497,5 @@ export {
   CHAT_COMPOSER_THREAD_SCROLL_PADDING_CLASSNAME,
   CHAT_EMPTY_TOP_SPACING_OWNER,
   CHAT_EMPTY_VIEWPORT_CLASSNAME,
-  ChatEmptyStateComposerRegion,
-};
+} from './chat-layout';
+export { ChatEmptyStateComposerRegion } from './components';

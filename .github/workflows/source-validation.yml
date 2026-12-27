@@ -2250,21 +2250,11 @@ jobs:
           else
             echo 'ui=true' >> "$GITHUB_OUTPUT"
           fi
-      - name: Setup Node.js and pnpm
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
-        uses: ./.github/actions/setup-node-pnpm
-      - name: Setup Playwright (Chromium)
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
-        uses: ./.github/actions/setup-playwright
-      - name: Run rendered WCAG 2.2 AA gate
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
-        run: >-
-          node .github/scripts/guard-playwright-artifacts.mjs --run --
-          pnpm --filter @jovie/web exec playwright test --config=playwright.a11y-gate.config.ts
       # JOV-18056: the Storybook Surface Matrix runs only in the merge queue
       # and on main, so a PR that broke its own Storybook spec merged
       # (#29670) and then failed main's release gate. Run the queue specs
-      # this PR touches (the spec, its story, or a module the story imports)
+      # this PR touches (the spec, its story, a module either imports, or a
+      # spec it adds to the queue list)
       # with the queue's own command. The list comes from ci.yml.
       # The selector runs from the base branch, so a branch older than it
       # still selects and a PR cannot edit its own selection. ls-tree decides
@@ -2272,7 +2262,7 @@ jobs:
       # contents are read through GIT_READ, so a refused read retries and
       # then fails instead of passing as "not on main".
       - name: Read the base Storybook spec selector
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
+        if: steps.reuse.outputs.reuse != 'true'
         env:
           GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
@@ -2293,7 +2283,7 @@ jobs:
       # specs and stories.
       - name: Select queue Storybook specs this PR touches
         id: storybook
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
+        if: steps.reuse.outputs.reuse != 'true'
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
@@ -2317,8 +2307,19 @@ jobs:
           specs="$(node "$selector" | tr '\n' ' ' | sed 's/ *$//')"
           echo "Selected Storybook specs: ${specs:-none}"
           echo "specs=$specs" >> "$GITHUB_OUTPUT"
+      - name: Setup Node.js and pnpm
+        if: steps.reuse.outputs.reuse != 'true' && (steps.scope.outputs.ui == 'true' || steps.storybook.outputs.specs != '')
+        uses: ./.github/actions/setup-node-pnpm
+      - name: Setup Playwright (Chromium)
+        if: steps.reuse.outputs.reuse != 'true' && (steps.scope.outputs.ui == 'true' || steps.storybook.outputs.specs != '')
+        uses: ./.github/actions/setup-playwright
+      - name: Run rendered WCAG 2.2 AA gate
+        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
+        run: >-
+          node .github/scripts/guard-playwright-artifacts.mjs --run --
+          pnpm --filter @jovie/web exec playwright test --config=playwright.a11y-gate.config.ts
       - name: Run selected Storybook specs (merge-queue command)
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true' && steps.storybook.outputs.specs != ''
+        if: steps.reuse.outputs.reuse != 'true' && steps.storybook.outputs.specs != ''
         working-directory: apps/web
         run: |
           set -euo pipefail

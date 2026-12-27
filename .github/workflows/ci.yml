@@ -2226,7 +2226,7 @@ jobs:
           SMART_LINK_STORYBOOK_PATTERN='^apps/web/(components/features/release/(SmartLinkShell|MusicServiceDial|ActionDial)(\.stories|\.test)?\.tsx|components/organisms/public-surface/PublicSurface(Shell|Stage)(\.stories|\.test)?\.tsx|components/organisms/ReleaseLandingPage\.stories\.tsx|app/r/\[slug\]/ReleaseLandingPage\.tsx|app/globals\.css|styles/design-system\.css|tests/e2e/storybook-smart-link-reachability\.spec\.ts)$'
           # Account menu, What's new banner and sidebar footer: light/dark,
           # desktop/mobile captures land in the browser evidence.
-          ACCOUNT_SURFACE_STORYBOOK_PATTERN='^(packages/ui/(atoms/inset-panel(\.stories)?\.tsx|lib/inset-panel-styles\.ts)|apps/web/(components/organisms/user-button/(UserButton|UsageMenuItem)(\.stories)?\.tsx|components/organisms/user-button/account-loading-fill\.ts|components/organisms/sidebar-identity-group/SidebarIdentityGroup\.tsx|components/shell/SidebarDock(Cards)?(\.stories)?\.tsx|components/jovie/(tool-ui|components/ChatPresenceArtifactCard)(\.stories)?\.tsx|tests/e2e/(storybook-(account-surface|rendered-rules)\.spec\.ts|rendered-rules\.baseline\.json)))$'
+          ACCOUNT_SURFACE_STORYBOOK_PATTERN='^(packages/ui/(atoms/inset-panel(\.stories)?\.tsx|lib/inset-panel-styles\.ts)|apps/web/(components/organisms/user-button/(UserButton|UsageMenuItem)(\.stories)?\.tsx|components/organisms/user-button/account-loading-fill\.ts|components/organisms/sidebar-identity-group/SidebarIdentityGroup\.tsx|components/shell/SidebarDock(Cards)?(\.stories)?\.tsx|tests/e2e/storybook-account-surface\.spec\.ts))$'
           # Overlay primitives, their layer tokens, and the
           # collision harness re-prove stacking, focus, and viewport fit.
           OVERLAY_STORYBOOK_PATTERN='^(packages/ui/atoms/(dialog|alert-dialog|sheet|popover|dropdown-menu|context-menu|select|tooltip)\.tsx|packages/ui/lib/(overlay-styles|overlay-focus|dropdown-styles|utils)\.ts|apps/web/styles/tailwind-foundation\.css|apps/web/\.storybook/stories/overlay-collisions\.stories\.tsx|apps/web/tests/e2e/storybook-overlay-collisions\.spec\.ts)$'
@@ -3919,6 +3919,7 @@ jobs:
                   tests/e2e/storybook-dsp-details.spec.ts \
                   tests/e2e/storybook-smart-link-reachability.spec.ts \
                   tests/e2e/storybook-teleprompter-dock.spec.ts \
+                  tests/e2e/storybook-rendered-rules.spec.ts \
                   --config=playwright.config.storybook.ts --project=chromium --reporter=line \
                   --workers=2 --shard="$STORYBOOK_SHARD/6"
               exit 0

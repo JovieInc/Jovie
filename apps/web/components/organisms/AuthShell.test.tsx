@@ -23,6 +23,10 @@ const mocks = vi.hoisted(() => ({
   isMobile: false,
 }));
 
+vi.mock('@/lib/queries', () => ({
+  useBillingStatusQuery: () => ({ data: { cardFailed: true } }),
+  usePortalMutation: () => ({}),
+}));
 vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,
   useSearchParams: () => new URLSearchParams(),
@@ -30,10 +34,6 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/hooks/useBreakpoint', () => ({
   useBreakpointDown: () => mocks.isMobile,
-}));
-vi.mock('@/lib/desktop/electron-runtime', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/desktop/electron-runtime')>()),
-  useIsElectronRuntime: () => false,
 }));
 vi.mock('./AppShellFrame', () => ({
   AppShellFrame: ({
@@ -177,6 +177,16 @@ function Shell({
 }
 
 describe('AuthShell', () => {
+  it('keeps the failed payment in the plan row on Billing', async () => {
+    mocks.pathname = '/app/library';
+    const view = render(<Shell />);
+    expect(
+      await screen.findByText('Your card didn’t go through')
+    ).toBeVisible();
+    mocks.pathname = APP_ROUTES.SETTINGS_BILLING;
+    view.rerender(<Shell />);
+    expect(screen.queryByText('Update Card')).toBeNull();
+  });
   afterEach(() => {
     mocks.pathname = '/';
   });

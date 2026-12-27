@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   captureTypecheck,
+  compilerTimer,
   evaluateCiTypecheckRatchet,
   isRunnerKillExitCode,
   loadRatchetConfig,
@@ -18,6 +19,13 @@ import {
 } from '../ci-typecheck-telemetry.mjs';
 
 describe('ci-typecheck-telemetry', () => {
+  it('measures peak memory on Linux and runs the compiler unwrapped on macOS', () => {
+    expect(compilerTimer('ci-peak-kb=%M', 'linux')).toMatch(
+      /^(?:\/usr\/bin\/)?time -f "ci-peak-kb=%M" \/bin\/sh -c 'exec "\$@"' sh$/
+    );
+    expect(compilerTimer('ci-peak-kb=%M', 'darwin')).toBe('');
+  });
+
   const config = {
     marginFraction: 0.1,
     lanes: {

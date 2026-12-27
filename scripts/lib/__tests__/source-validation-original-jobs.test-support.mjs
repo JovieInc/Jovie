@@ -57,6 +57,7 @@ import {
   assertUnitLaneSteps,
   storybookSelectorRetained,
 } from './source-validation-step-checks.test-support.mjs';
+import { storybookSetupJobs } from './source-validation-storybook-setup.test-support.mjs';
 import {
   isPlaywrightWarmMovedToContracts,
   normalizeDiskReadStep,
@@ -244,15 +245,14 @@ export function assertOriginalJobsRetained(current, baseline) {
     ...job,
     steps: job.steps?.filter(step => !owned.has(step.name)),
   });
-  // A called lane PR Ready needs (visual, 2026-11-29) may join the jobs.
+  // Called lanes may join; they have no baseline steps (visual, 2026-11-29).
   const added = new Set(['cancel-superseded', 'visual']);
   const keep = id => !added.has(id) || id in baseline.jobs;
   assert.deepEqual(
     Object.keys(current.jobs).filter(keep),
     Object.keys(baseline.jobs).filter(keep)
   );
-  for (const [id, job] of Object.entries(baseline.jobs)) {
-    // Added called lanes (e.g. visual) have no baseline steps to compare.
+  for (const [id, job] of storybookSetupJobs(baseline, current)) {
     if (added.has(id)) continue;
     const actual =
       id === 'ready'
