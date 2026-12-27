@@ -145,6 +145,7 @@ private struct AudienceReport: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 20)
+      .accessibilityElement(children: .contain)
       .accessibilityIdentifier("audience-highlights-hero")
 
       if let days = numbers.days {
@@ -174,10 +175,12 @@ private struct AudienceReport: View {
               .accessibilityHidden(true)
           }
           .frame(minHeight: 58)
+          .accessibilityElement(children: .contain)
           .accessibilityIdentifier("audience-highlights-stat-\(tile.label)")
         }
       }
       .padding(.horizontal, 20)
+      .accessibilityElement(children: .contain)
       .accessibilityIdentifier("audience-highlights-stat-tiles")
     }
     .foregroundStyle(JovieColor.textPrimary)

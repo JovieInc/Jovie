@@ -10,8 +10,9 @@ final class PRVisualUITests: XCTestCase {
 
   func testAudienceNumbers() {
     let app = launch("-ui-testing-audience")
-    XCTAssertTrue(app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8))
-    XCTAssertTrue(app.otherElements["audience-chart"].exists)
+    XCTAssertTrue(
+      app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
+    XCTAssertTrue(app.otherElements["audience-chart"].exists, app.debugDescription)
     capture("pr-visual-audience", app: app)
   }
 
@@ -29,7 +30,8 @@ final class PRVisualUITests: XCTestCase {
     capture("pr-visual-audience-loading-large-text", app: loading)
     loading.terminate()
     let app = launch("-ui-testing-audience", extraArguments: size)
-    XCTAssertTrue(app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8))
+    XCTAssertTrue(
+      app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
     capture("pr-visual-audience-large-text", app: app)
   }
 
