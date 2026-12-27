@@ -11,6 +11,7 @@ import {
 import { ReleaseResultsBreakdown } from '@/components/organisms/release-sidebar/ReleaseResultsBreakdown';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import { pricingStory } from '@/data/marketing/pricingPageCopy';
 import { requireClaim } from '@/lib/billing/offer/claims';
 import {
@@ -221,6 +222,10 @@ export default function PricingPage() {
       <section
         className={`story-close ${styles.close}`}
         aria-labelledby='pricing-close'
+        data-testid='marketing-section-cta'
+        data-marketing-owner={owner}
+        data-marketing-variant='plan-actions'
+        data-pen-contract={MARKETING_PEN_CONTRACT_IDS.section.cta}
       >
         <MarketingWords
           headingId='pricing-close'
