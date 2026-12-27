@@ -14,7 +14,7 @@ export function UpgradeScreenSkeleton({ variant }: UpgradeScreenSkeletonProps) {
   return (
     <UpgradeScreen data-testid='upgrade-screen-skeleton'>
       <div
-        className='system-b-onboarding-step-heading flex w-full flex-col items-center'
+        className='flex w-full flex-col items-center'
         role='status'
         aria-label='Loading'
       >

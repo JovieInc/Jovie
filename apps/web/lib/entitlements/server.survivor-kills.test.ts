@@ -44,6 +44,7 @@ vi.mock('@/lib/observability/revenue-spine', () => ({
 vi.mock('@/lib/stripe/config', () => ({
   isLegacyFanSendPrice: mockIsLegacyFanSendPrice,
   getPriceMappingDetails: mockGetPriceMappingDetails,
+  PRICE_MAPPING_COLLISIONS: new Set(),
 }));
 
 vi.mock('@/lib/utils/logger', () => ({
