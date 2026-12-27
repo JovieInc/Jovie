@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<title>Sunset over the ferry crossing</title>
 <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#14243f"/><stop offset="0.64" stop-color="#f49b72"/><stop offset="1" stop-color="#4d3662"/></linearGradient></defs>
 <path fill="url(#sky)" d="M0 0h400v400H0z"/><circle cx="242" cy="211" r="44" fill="#ffe3a7"/>
 <path fill="#362f57" d="M0 202L100 236L148 229L255 256L400 211V268H0z"/>
