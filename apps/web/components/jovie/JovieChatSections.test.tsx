@@ -27,13 +27,26 @@ import {
 
 vi.mock('@/components/jovie/components', async importOriginal => ({
   ...(await importOriginal<typeof import('@/components/jovie/components')>()),
-  ChatMessage: ({ id }: { id: string }) => (
-    <div data-testid='thread-row'>{id}</div>
+  ChatMessage: ({ id, retryPrompt }: { id: string; retryPrompt?: string }) => (
+    <div data-testid='thread-row' data-prompt={retryPrompt}>
+      {id}
+    </div>
   ),
 }));
 
 vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => <div data-testid='usage-alert-probe'>usage-alert</div>,
+  ChatUsageAlert: ({
+    children,
+    suppressWarning,
+  }: {
+    children: ReactNode;
+    suppressWarning?: boolean;
+  }) => (
+    <>
+      {!suppressWarning && <div data-testid='usage-alert-probe' />}
+      {children}
+    </>
+  ),
 }));
 
 vi.mock('motion/react', () => ({
@@ -408,13 +421,16 @@ describe('ChatComposerSurface reply-pending Breath', () => {
   });
 });
 
+function threadMessages() {
+  return Array.from({ length: 6 }, (_, index) => ({
+    id: `m${index}`,
+    role: index % 2 ? ('assistant' as const) : ('user' as const),
+    parts: [{ type: 'text' as const, text: 'Prompt ' + index }],
+  }));
+}
 describe('ChatThreadMessages virtualized window', () => {
   it('renders the rows the virtualizer reports on every render, not the first window', async () => {
-    const messages = Array.from({ length: 6 }, (_, index) => ({
-      id: `m${index}`,
-      role: index % 2 ? ('assistant' as const) : ('user' as const),
-      parts: [],
-    }));
+    const messages = threadMessages();
     let window = [0, 1];
     const virtualizer = {
       getVirtualItems: () =>
@@ -450,19 +466,17 @@ describe('ChatThreadMessages virtualized window', () => {
       screen.getAllByTestId('thread-row').map(row => row.textContent)
     ).toEqual(['m0', 'm1']);
 
+    expect(screen.getByText('m1')).toHaveAttribute('data-prompt', 'Prompt 0');
     window = [4, 5];
     view.rerender(<ChatThreadMessages {...props} />);
     expect(
       screen.getAllByTestId('thread-row').map(row => row.textContent)
     ).toEqual(['m4', 'm5']);
+    expect(screen.getByText('m5')).toHaveAttribute('data-prompt', 'Prompt 4');
   });
 
   it('keeps a zero-size scrollport on the virtual path', () => {
-    const messages = Array.from({ length: 6 }, (_, index) => ({
-      id: `m${index}`,
-      role: index % 2 ? ('assistant' as const) : ('user' as const),
-      parts: [],
-    }));
+    const messages = threadMessages();
     const virtualizer = {
       getVirtualItems: () => [],
       measureElement: () => undefined,
@@ -489,11 +503,7 @@ describe('ChatThreadMessages virtualized window', () => {
   });
 
   it('mounts the transcript when a sized scrollport has no virtual rows', () => {
-    const messages = Array.from({ length: 6 }, (_, index) => ({
-      id: `m${index}`,
-      role: index % 2 ? ('assistant' as const) : ('user' as const),
-      parts: [],
-    }));
+    const messages = threadMessages();
     const virtualizer = {
       getVirtualItems: () => [],
       measureElement: () => undefined,

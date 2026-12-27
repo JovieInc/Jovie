@@ -31,12 +31,12 @@ import {
 import type { ChatInputProps } from './components/ChatInput';
 import { ChatUploadManifest } from './components/ChatUploadManifest';
 import { ChatUsageAlert } from './components/ChatUsageAlert';
-import type { PendingAudio } from './hooks/useChatAudioAttachments';
 import type { PendingFile } from './hooks/useChatFileAttachments';
 import { type ComposerDraft, useComposerDraft } from './hooks/useComposerDraft';
+import { toPendingAudio } from './pending-audio';
 import { useSourceFactsByMessage } from './source-evidence-context';
 import type { ChatError, MessagePart } from './types';
-import { isWeeklyPlanLimitError } from './utils';
+import { isWeeklyPlanLimitError, promptForTurn } from './utils';
 
 interface ChatComposerSurfaceProps {
   readonly chatInputProps: ChatInputProps;
@@ -140,8 +140,6 @@ export function ChatComposerSurface({
 
   return (
     <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
-      {cardFailed || suppressUsageAlert ? null : <ChatUsageAlert />}
-
       {isRateLimited ? (
         <p className='mb-1.5 text-xs text-tertiary-token' aria-live='polite'>
           Sending too fast. Please wait a second before your next message.
@@ -187,11 +185,13 @@ export function ChatComposerSurface({
         {cardFailed ? (
           <CardFailureBar />
         ) : (
-          <ChatInput
-            {...chatInputProps}
-            placeholder={composerPlaceholderForChatMode(chatMode, isWelcome)}
-            variant={showThreadView ? 'compact' : 'hero'}
-          />
+          <ChatUsageAlert suppressWarning={suppressUsageAlert}>
+            <ChatInput
+              {...chatInputProps}
+              placeholder={composerPlaceholderForChatMode(chatMode, isWelcome)}
+              variant={showThreadView ? 'compact' : 'hero'}
+            />
+          </ChatUsageAlert>
         )}
       </PageComposerHost>
     </div>
@@ -315,9 +315,6 @@ export function ChatThreadMessages({
     onFollowUp
   );
   const renderMessage = (message: ChatThreadMessage, index: number) => {
-    const isThinking =
-      message.role === 'assistant' && message.status === 'pending';
-
     return (
       <div key={message.id} className='pb-4'>
         {message.modelRotationNotice ? (
@@ -329,7 +326,11 @@ export function ChatThreadMessages({
           parts={message.parts}
           sourceFacts={sourceFacts.get(message.id)}
           isStreaming={isStreaming && index === lastAssistantIndex}
-          isThinking={isThinking}
+          isThinking={
+            message.role === 'assistant' && message.status === 'pending'
+          }
+          retryPrompt={promptForTurn(messages, index)}
+          onRetryTurn={onFollowUp}
           avatarUrl={message.role === 'user' ? avatarUrl : undefined}
           profileId={profileId}
           skipEntrance={knownMessageIds.has(message.id)}
@@ -428,34 +429,6 @@ export function ChatThreadMessages({
       <ScrollToBottom visible={!isStuckToBottom} onClick={onScrollToBottom} />
     </div>
   );
-}
-
-function toPendingAudio(file: PendingFile): PendingAudio {
-  const status: PendingAudio['status'] =
-    file.status === 'queued'
-      ? 'uploading'
-      : file.status === 'duplicate' || file.status === 'locked'
-        ? 'failed'
-        : file.status;
-
-  return {
-    id: file.id,
-    name: file.name,
-    mediaType: file.mediaType,
-    status,
-    error:
-      file.error ??
-      (file.status === 'duplicate'
-        ? 'Duplicate file skipped'
-        : file.status === 'locked'
-          ? 'Upload limit reached'
-          : undefined),
-    previewUrl: file.previewUrl,
-    inference: file.inference,
-    releaseId: file.releaseId,
-    releaseTitle: file.releaseTitle,
-    prompt: file.prompt,
-  };
 }
 
 function ChatModelRotationMetadata({ notice }: { readonly notice: string }) {

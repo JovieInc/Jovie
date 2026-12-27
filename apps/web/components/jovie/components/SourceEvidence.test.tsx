@@ -86,6 +86,10 @@ describe('inline typed source evidence', () => {
       expect(
         screen.getAllByRole('button', { name: 'Good response' })
       ).toHaveLength(1);
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: /^(Show|Hide) steps for/ }));
+      expect(screen.getAllByTestId('chat-feedback-control')).toHaveLength(1);
     }
   );
 

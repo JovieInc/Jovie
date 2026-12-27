@@ -1,0 +1,14 @@
+/* A centered column starts wherever the pane's width leaves it, often between
+   grid lines. Trim it by at most 8px so both margins are whole 4px steps and it
+   stays exactly centered. Browsers without round() keep the plain maximum. */
+.column {
+  max-width: calc(
+    100% -
+    2 *
+    round(
+      up,
+      calc((100% - var(--app-shell-content-max-settings)) / 2),
+      var(--space-1)
+    )
+  );
+}

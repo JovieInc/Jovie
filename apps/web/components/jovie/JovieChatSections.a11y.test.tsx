@@ -16,9 +16,10 @@ import {
 } from './JovieChatSections';
 import type { ChatError } from './types';
 
-vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => null,
-}));
+vi.mock(
+  '@/components/jovie/components/ChatUsageAlert',
+  () => import('@/tests/fixtures/chat-usage-slot')
+);
 
 const serverError: ChatError = {
   type: 'server',
@@ -109,7 +110,7 @@ describe('JovieChatSections accessibility', () => {
       </QueryClientProvider>
     );
 
-    expect(screen.getByText('2 files locked')).toBeInTheDocument();
+    expect(screen.getByText('2 more files')).toBeInTheDocument();
     expect(screen.getByText(/Sending too fast/)).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

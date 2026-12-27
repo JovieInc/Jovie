@@ -4213,57 +4213,99 @@ body:has([data-app-shell-frame="true"]) {
   max-width: 100%;
 }
 
-:where(.system-b-chat-loading-indicator) {
+:where(.system-b-chat-working-line) {
   display: flex;
-  min-height: var(--system-b-chat-body-line-height);
-  width: 100%;
-  max-width: var(--system-b-chat-message-max-width);
   align-items: center;
-  font-size: var(--system-b-chat-body-size);
-  line-height: var(--system-b-chat-body-line-height);
+  gap: var(--space-2);
+  /* The steps toggle's height, so the line never grows when it settles. */
+  min-height: var(--space-6);
+  color: var(--system-b-chat-activity-meta-color);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-:where(.system-b-chat-typing-bubble) {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--system-b-chat-body-line-height);
+:where(.system-b-chat-working-line > svg) {
+  color: var(--color-text-primary-token);
 }
 
-:where(.system-b-chat-typing-dot) {
-  width: var(--space-1-5);
-  height: var(--space-1-5);
-  border-radius: var(--radius-full);
-  background: var(--color-text-tertiary-token);
-  animation: system-b-chat-typing-dot 1.05s var(--ease-in-out) infinite;
+:where(.system-b-chat-working-label) {
+  min-width: 0;
+  overflow: hidden;
 }
 
-:where(.system-b-chat-typing-dot:nth-child(2)) {
-  animation-delay: 0.15s;
+:where(.system-b-chat-working-clip) {
+  display: block;
+  position: relative;
 }
 
-:where(.system-b-chat-typing-dot:nth-child(3)) {
-  animation-delay: 0.3s;
+:where(.system-b-chat-working-clip .system-b-chat-activity-title) {
+  display: block;
+  width: max-content;
 }
 
-@keyframes system-b-chat-typing-dot {
-  0%,
-  80%,
-  100% {
-    opacity: 0.28;
-    transform: translateY(0);
+:where(.system-b-chat-working-line > button[aria-expanded="true"] svg) {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(.system-b-chat-working-label) {
+    transition: width var(--duration-slow) var(--ease-out);
   }
-  40% {
-    opacity: 1;
-    transform: translateY(-0.125rem);
+
+  :where(.system-b-chat-working-line > button svg) {
+    transition: transform var(--duration-subtle) var(--ease-out);
+  }
+
+  :where(
+    .system-b-chat-working-clip[data-previous] .system-b-chat-activity-title
+  ) {
+    animation: chat-step-enter var(--duration-slow) var(--ease-out);
+  }
+
+  :where(.system-b-chat-working-clip[data-previous])::before {
+    content: attr(data-previous) / "";
+    position: absolute;
+    inset: 0;
+    color: var(--system-b-chat-activity-color);
+    animation: chat-step-exit var(--duration-slow) var(--ease-out) both;
+  }
+
+  @media (forced-colors: none) {
+    .system-b-chat-working-line[data-busy="true"]
+      .system-b-chat-activity-title::after {
+      content: attr(data-light) / "";
+      position: absolute;
+      inset: 0;
+      color: var(--color-text-primary-token);
+      opacity: 0;
+      animation: chat-step-light var(--duration-o-turn) var(--ease-out);
+    }
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :where(.system-b-chat-typing-dot) {
-    animation: none;
-    opacity: 0.7;
-    transform: none;
+@keyframes chat-step-enter {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes chat-step-exit {
+  to {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes chat-step-light {
+  from {
+    clip-path: inset(0 100% 0 -30%);
+  }
+  50% {
+    opacity: 0.5;
+  }
+  to {
+    clip-path: inset(0 -30% 0 100%);
   }
 }
 
@@ -4392,7 +4434,7 @@ body:has([data-app-shell-frame="true"]) {
 :where(.system-b-chat-activity-feed) {
   width: 100%;
   max-width: var(--system-b-chat-message-content-max);
-  padding-left: var(--system-b-chat-activity-indent);
+
   color: var(--system-b-chat-activity-color);
   font-size: var(--system-b-chat-activity-size);
   font-weight: var(--system-b-chat-activity-weight);
@@ -4403,7 +4445,7 @@ body:has([data-app-shell-frame="true"]) {
   max-width: 100%;
 }
 
-:where(.system-b-chat-activity-feed > * + *) {
+:where(.system-b-chat-activity-row + .system-b-chat-activity-row) {
   margin-top: var(--system-b-chat-activity-gap);
 }
 
@@ -4413,73 +4455,13 @@ body:has([data-app-shell-frame="true"]) {
   width: 100%;
   align-items: flex-start;
   gap: var(--space-2);
-  /* Reserve vertical space so body/next-step text does not shift layout */
+
   min-height: calc(
     var(--system-b-chat-activity-line-height) +
     (var(--system-b-chat-activity-row-py) * 2)
   );
   padding-block: var(--system-b-chat-activity-row-py);
   color: var(--system-b-chat-activity-color);
-}
-
-:where(.system-b-chat-activity-timeline) {
-  position: absolute;
-  left: calc(var(--system-b-chat-activity-icon-size) / 2);
-  width: var(--space-px);
-  transform: translateX(-50%);
-  background: var(--system-b-chat-activity-timeline-color);
-}
-
-:where(.system-b-chat-activity-timeline[data-edge="first"]) {
-  top: calc(
-    var(--system-b-chat-activity-row-py) +
-    (var(--system-b-chat-activity-icon-size) / 2)
-  );
-  bottom: 0;
-}
-
-:where(.system-b-chat-activity-timeline[data-edge="last"]) {
-  top: 0;
-  bottom: calc(
-    100% -
-    (
-      var(--system-b-chat-activity-row-py) +
-      (var(--system-b-chat-activity-icon-size) / 2)
-    )
-  );
-}
-
-:where(.system-b-chat-activity-timeline[data-edge="middle"]) {
-  top: 0;
-  bottom: 0;
-}
-
-:where(.system-b-chat-activity-icon) {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  width: var(--system-b-chat-activity-icon-size);
-  height: var(--system-b-chat-activity-icon-size);
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  margin-top: var(--space-0-5);
-  border-radius: var(--radius-full);
-  background: var(--app-shell-content-surface);
-  color: var(--system-b-chat-activity-color);
-}
-
-:where(.system-b-chat-activity-icon[data-state="success"]) {
-  color: var(--color-success);
-}
-
-:where(.system-b-chat-activity-icon[data-state="error"]) {
-  color: var(--color-error);
-}
-
-:where(.system-b-chat-activity-icon svg) {
-  width: 100%;
-  height: 100%;
 }
 
 :where(.system-b-chat-activity-copy) {
@@ -4498,20 +4480,12 @@ body:has([data-app-shell-frame="true"]) {
   white-space: nowrap;
 }
 
-:where(.system-b-chat-activity-title[data-state="error"]) {
-  color: var(--color-error);
-}
-
 :where(.system-b-chat-activity-body) {
-  display: -webkit-box;
   margin-top: var(--space-0-5);
-  overflow: hidden;
   color: var(--system-b-chat-activity-meta-color);
-  font-size: var(--text-2xs);
-  font-weight: var(--system-b-chat-activity-weight);
+  font-size: var(--text-xs);
   line-height: var(--space-4);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 :where(.system-b-chat-activity-next) {
