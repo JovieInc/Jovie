@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 
 // Free release pages already open before release day, so the row offers what
 // Pro really adds to them, in the words the offer page uses.
-const RELEASE_TAPS = UPGRADE_OFFER_LINES.find(line => line.id === 'taps')!;
+const [, RELEASE_TAPS] = UPGRADE_OFFER_LINES;
 
 type SmartLinkGateBannerProps = {
   readonly className?: string;
