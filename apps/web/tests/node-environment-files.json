@@ -985,6 +985,7 @@
   "scripts/seed-database-guard.test.ts",
   "scripts/seo-ratchet-live.test.ts",
   "scripts/stage-screenshot-catalog-transfer.test.ts",
+  "scripts/staged-deployment-fetch.test.ts",
   "scripts/sync-screenshot-public-export.test.ts",
   "scripts/sync-skills-catalog.test.ts",
   "scripts/synthetic-audience-markers.test.ts",
