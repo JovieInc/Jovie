@@ -23,7 +23,7 @@ const meta = {
   args: {
     kind: 'success',
     title: paidScreen.title,
-    subtitle: paidScreen.badge,
+    subtitle: paidScreen.noEmails,
     primary: { label: paidScreen.open, href: '/app' },
     secondary: null,
     status: 'Paid $20.00. Renews January 26.',
@@ -141,7 +141,7 @@ export const SignedOutPayment: Story = {
 
 export const ExportAvailable: Story = {
   args: {
-    subtitle: paidScreen.emails,
+    subtitle: paidScreen.withEmails,
     primary: {
       label: paidScreen.download,
       href: APP_ROUTES.CONTACTS_AUDIENCE_LIST,

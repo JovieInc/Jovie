@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { readOwnRefundAction } from '@/app/claim/status/actions';
 import { Avatar } from '@/components/molecules/Avatar';
 import { AvatarProgressRing } from '@/components/molecules/AvatarProgressRing';
-import { sidebarCard } from '@/lib/billing/offer/paid';
+import { sidebarView } from '@/lib/billing/offer/paid';
 import type { ArtistProofStage } from '@/lib/claim/artist-proof';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { useReviewTime } from '@/lib/claim/ReviewTime';
@@ -55,7 +55,7 @@ export function ClaimStatusLink(props: Props) {
     };
   }, [paid, checkRefund, profileId, stage]);
   if (key && key === dismissed) return null;
-  const [caption, title, detail, progress] = sidebarCard(
+  const [caption, title, detail, progress] = sidebarView(
     time,
     !!sentAt,
     'jov.ie/' + handle,

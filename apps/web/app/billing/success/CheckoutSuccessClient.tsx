@@ -3,14 +3,7 @@
 import { Button } from '@jovie/ui';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ReceiptContext,
   UpgradeConfirmation,
@@ -24,7 +17,6 @@ import type {
   UpgradePreview,
 } from '@/lib/billing/upgrade-preview';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
-
 import { useBillingStatusQuery } from '@/lib/queries';
 import {
   isArtistVisibilityPlan,
@@ -47,7 +39,7 @@ const UpgradeProfilePreview = dynamic(
 
 export interface CheckoutSuccessClientProps {
   readonly hasEmails?: boolean;
-  readonly claimScreen?: ReactNode;
+  readonly claimScreen?: React.ReactNode;
   readonly claimStage?: string | null;
   /** The buyer's own page, when they have one. */
   readonly preview?: UpgradePreview | null;
@@ -131,8 +123,8 @@ function usePaidCheckout({
     : preview?.artist.isVerified
       ? 'verified'
       : hasEmails
-        ? 'emails'
-        : 'badge';
+        ? 'withEmails'
+        : 'noEmails';
   const version = inlineClaim ? claimStage : (variant ?? view.kind);
   useLayoutEffect(() => {
     dropHiddenStreamedSuccessCopies();
@@ -304,7 +296,7 @@ export function CheckoutSuccessClient(props: CheckoutSuccessClientProps) {
       title={variant ? paidScreen.title : title}
       subtitle={variant ? paidScreen[variant] : subtitle}
       primary={
-        variant === 'emails'
+        variant === 'withEmails'
           ? {
               href: APP_ROUTES.CONTACTS_AUDIENCE_LIST,
               label: paidScreen.download,

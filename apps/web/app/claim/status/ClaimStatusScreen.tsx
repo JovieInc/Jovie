@@ -12,11 +12,10 @@ import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
 import { SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { CLAIM_REJECTION_REFUND_STATUS_MESSAGE } from '@/lib/billing/offer/claim-rejection';
-import { paidScreen } from '@/lib/billing/offer/paid';
+import { paidScreen, sidebarCard } from '@/lib/billing/offer/paid';
 import { PROOF_PLACE_LABELS } from '@/lib/claim/artist-proof';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { ClaimHeading, useReviewTime } from '@/lib/claim/ReviewTime';
-
 import {
   CLAIM_STATUS_ERRORS,
   type ClaimStatusError,
@@ -162,10 +161,10 @@ export function ClaimStatusScreen({
         )}
         {checking && (
           <ClaimHeading
-            title={time ? paidScreen.checking : paidScreen.late}
+            title={time ? sidebarCard.checking : paidScreen.late}
             body={
               time
-                ? paidScreen.review + ' ' + paidScreen.deadline(place, time)
+                ? paidScreen.checking + ' ' + paidScreen.deadline(place, time)
                 : paidScreen.lateDetail
             }
           />
@@ -182,7 +181,7 @@ export function ClaimStatusScreen({
         )}
         {rejected && (
           <ClaimHeading
-            title={paidScreen.declined}
+            title={sidebarCard.pageFailed}
             body={`We turned down your claim to this artist profile.${CLAIM_REJECTION_REFUND_STATUS_MESSAGE[paid ? (proof.refundStatus ?? 'failed') : 'failed']}`}
           />
         )}

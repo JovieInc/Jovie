@@ -51,7 +51,7 @@ export function normalizeOpenCheckoutUrl(url: unknown): string | null {
  */
 export const ARTIST_VISIBILITY_ACTIVATION_COPY = {
   status: `You're on ${PRO_PLAN_DISPLAY_NAME}`,
-  summary: paidScreen.badge,
+  summary: paidScreen.noEmails,
 } as const;
 
 export function resolvePaidPlan(
@@ -208,7 +208,7 @@ export function resolveCheckoutSuccessCopy(input: {
   return {
     title,
     subtitle: isArtistVisibilityPlan(view.plan)
-      ? paidScreen.badge
+      ? paidScreen.noEmails
       : 'Your plan is active.',
   };
 }

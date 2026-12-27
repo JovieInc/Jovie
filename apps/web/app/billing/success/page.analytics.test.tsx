@@ -278,7 +278,7 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
         expect(trackMock).toHaveBeenCalledWith(
           'subscription_success',
           expect.objectContaining({
-            version: 'badge',
+            version: 'noEmails',
           })
         );
       });

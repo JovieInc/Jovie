@@ -12,6 +12,7 @@ import { PROOF_PLACES, type ProofPlace } from '@/lib/claim/claim-verification';
 import { CopyProofText } from './CopyProofText';
 import styles from './ProofForm.module.css';
 
+const [copy, paste, tell] = paidScreen.steps;
 export function ProofForm({
   handle,
   code,
@@ -31,7 +32,7 @@ export function ProofForm({
     >
       <ol className='ms-5 list-decimal space-y-5 marker:text-secondary-token'>
         <li className='ps-2.5'>
-          <p className='mb-2 font-medium'>{paidScreen.first}</p>
+          <p className='mb-2 font-medium'>{copy}</p>
           <CopyProofText text={proofPasteText(handle, code)} />
           <p className='sr-only'>
             If the text doesn’t fit, end it right after the code. This code
@@ -46,7 +47,7 @@ export function ProofForm({
         </li>
         <li className='ps-2.5'>
           <p id='proof-place' className='mb-1 font-medium'>
-            {paidScreen.second}
+            {paste.replace(/:.*/, ':')}
           </p>
           <RadioGroup
             name='place'
@@ -76,12 +77,12 @@ export function ProofForm({
           </RadioGroup>
           {selected !== 'spotify_bio' && (
             <p className='mt-1 text-pretty text-xs leading-5 text-secondary-token'>
-              {paidScreen.note}
+              {paidScreen.otherBios}
             </p>
           )}
         </li>
         <li className='ps-2.5'>
-          <p className='font-medium'>{paidScreen.third}</p>
+          <p className='font-medium'>{tell}</p>
           <Button
             type='submit'
             variant='primary'
