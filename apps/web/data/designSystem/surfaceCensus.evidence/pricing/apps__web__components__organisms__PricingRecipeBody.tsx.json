@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/organisms/PricingRecipeBody.tsx",
-  "sha256": "15defffe83e8005145fc86f10b5a2929d5eb5610d0e2fd5e0008a044152de772",
-  "at": "2026-12-27T02:30:45.692Z",
-  "ref": "JOV-17938 shared pricing CTA boundary. Chromium matched the 17b06771 renders pixel for pixel at 390, 1440 and 2560. The rendered DOM checks and closing Start Free link passed at each width."
+  "sha256": "e50c73b89a2f32c94fd6dc7bb11a80cf17563b4099c7947836b26bf0231a181e",
+  "at": "2026-12-23T04:14:11.370Z",
+  "ref": "JOV-17938: /pricing two cards (paid accented, roster line), no hero CTAs, no hard lines, sentence-case headings; verified local dark render at 390 and 1440 plus PricingRecipeBody/MarketingPricingPlans unit tests"
 }

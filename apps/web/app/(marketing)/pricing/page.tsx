@@ -8,10 +8,11 @@ import {
   MarketingPhoneFrame,
   MarketingWords,
 } from '@/components/marketing/MarketingFeatureLayouts';
-import { PricingPlanActions } from '@/components/organisms/PricingRecipeBody';
 import { ReleaseResultsBreakdown } from '@/components/organisms/release-sidebar/ReleaseResultsBreakdown';
+import { MarketingCtaSection } from '@/components/site/MarketingCtaSection';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import { pricingStory } from '@/data/marketing/pricingPageCopy';
 import { requireClaim } from '@/lib/billing/offer/claims';
 import {
@@ -219,9 +220,12 @@ export default function PricingPage() {
           </div>
         </MarketingFeatureWide>
       </div>
-      <PricingPlanActions
+      <MarketingCtaSection
         className={`story-close ${styles.close}`}
-        headingId='pricing-close'
+        aria-labelledby='pricing-close'
+        sectionVariant='plan-actions'
+        data-marketing-owner={owner}
+        data-pen-contract={MARKETING_PEN_CONTRACT_IDS.section.cta}
       >
         <MarketingWords
           headingId='pricing-close'
@@ -233,7 +237,7 @@ export default function PricingPage() {
           support={requireClaim('trial.pricing_close')}
         />
         <StartFree />
-      </PricingPlanActions>
+      </MarketingCtaSection>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 {
   "file": "apps/web/app/(marketing)/pricing/page.tsx",
-  "sha256": "98edb5dfc8d0b7b65125b708db8ff67e2a182301ee35b5295c6f059e3ac5bae6",
-  "at": "2026-12-27T02:30:45.692Z",
-  "ref": "JOV-17938 shared pricing CTA boundary. Chromium matched the 17b06771 renders pixel for pixel at 390, 1440 and 2560. The rendered DOM checks and closing Start Free link passed at each width."
+  "sha256": "86efa67810007f6b4849d99bbd1b535fa0fd11d8b23e501cfc4047558c3832ac",
+  "at": "2026-12-27T02:42:55.391Z",
+  "ref": "JOV-17938 shared marketing CTA boundary. Verified identical Chromium pixels to 17b06771 at 390, 1440 and 2560, zero DOM findings, and the closing Start Free link to /start at each width."
 }
