@@ -4,8 +4,8 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { invalidateSocialLinksCache } from '@/lib/cache/profile';
 import { db } from '@/lib/db';
-import { socialLinks } from '@/lib/db/schema/links';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { persistUnclaimedDestinations } from '@/lib/discography/unclaimed-artist-enrichment';
 import { discoverArtistLinks } from '@/lib/dsp-enrichment/jobs/musicbrainz-artist-links';
 import {
   getMusicBrainzArtist,
@@ -26,7 +26,7 @@ import { pendingPrivateArtist } from './claim-profile-settings';
  * nothing to compare. This one starts from the exact Spotify ID they picked and
  * keeps only accounts that MusicBrainz and Wikidata both name. It never assigns
  * an identity, and a rejected claim removes these links with the songs
- * (`removePrivateCatalog` matches the platform and first source below).
+ * (`removePrivateCatalog` finds them by the artist ID saved as first source).
  */
 const payloadSchema = z.object({
   creatorProfileId: z.string().uuid(),
@@ -108,31 +108,14 @@ export async function processPrivateArtistLinksJob(rawPayload: unknown) {
       .limit(1)
       .for('update');
     if (!stillPicked(profile?.settings)) return null;
-    const rows = await tx
-      .insert(socialLinks)
-      .values(
-        links.map((link, index) => ({
-          creatorProfileId,
-          platform: link.platform,
-          platformType: link.platformType,
-          url: link.url,
-          sortOrder: index + 1,
-          confidence: link.confidence.toFixed(2),
-          sourceType: 'ingested' as const,
-          sourcePlatform: 'onboarding',
-          evidence: {
-            sources: [
-              spotifyArtistId,
-              ...link.sources.map(source => 'artist_discovery_' + source),
-            ],
-            signals: [link.identity],
-          },
-          verificationStatus: 'verified',
-        }))
-      )
-      .onConflictDoNothing()
-      .returning({ id: socialLinks.id });
-    return { added: rows.length, handle: profile.handle };
+    const added = await persistUnclaimedDestinations(
+      tx,
+      creatorProfileId,
+      { destinations: links },
+      'artist_discovery',
+      spotifyArtistId
+    );
+    return { added, handle: profile.handle };
   });
   if (saved?.added)
     await invalidateSocialLinksCache(creatorProfileId, saved.handle);
