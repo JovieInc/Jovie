@@ -28,6 +28,7 @@ const MAC_APPROVAL_VISUAL_TEST =
 
 const AUDIENCE_FILES = [
   'Audience/AudienceHighlightsView.swift',
+  'DesignSystem/JovieTheme.swift',
   'App/LaunchFixtures.swift',
   'App/RootView.swift',
   'Core/MobileAudienceHighlightsResponse.swift',

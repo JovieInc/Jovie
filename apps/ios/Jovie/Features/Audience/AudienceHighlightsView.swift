@@ -123,7 +123,7 @@ private struct AudienceReport: View {
           .frame(minHeight: heroHeight)
           .accessibilityIdentifier("audience-highlights-hero-value")
         if let change = numbers.change {
-          let tint = Color(hex: change.hasPrefix("-") ? 0xCF9191 : 0x8FBF9F)
+          let tint = change.hasPrefix("-") ? JovieColor.audienceDecrease : JovieColor.audienceIncrease
           Text("\(Text(change).foregroundColor(tint)) on last week")
             .font(JovieFont.body(size: 16))
             .foregroundStyle(JovieColor.textSecondary)
@@ -145,7 +145,7 @@ private struct AudienceReport: View {
       VStack(spacing: 0) {
         ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
           let fraction = numbers.views > 0 ? min(1, max(0, CGFloat(tile.value) / CGFloat(numbers.views))) : 0
-          VStack(spacing: 9) {
+          VStack(spacing: JovieSpacing.small) {
             HStack {
               Text(tile.label).foregroundStyle(JovieColor.textSecondary)
               Spacer(minLength: 8)
@@ -153,10 +153,10 @@ private struct AudienceReport: View {
             }
             .font(JovieFont.body(size: 16))
             Capsule()
-              .fill(Color.white.opacity(0.09))
+              .fill(JovieColor.imageForeground.opacity(0.09))
               .overlay {
                 Capsule()
-                  .fill(Color.white.opacity(0.66))
+                  .fill(JovieColor.imageForeground.opacity(0.66))
                   .scaleEffect(x: complete ? fraction : 0, y: 1, anchor: .leading)
                   .animation(reduceMotion ? nil : .easeOut(duration: 0.55).delay(Double(index) * 0.07), value: complete)
               }
@@ -216,7 +216,7 @@ private struct AudienceChart: View {
   let days: [Int]
   let complete: Bool
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  private let blue = Color(hex: 0x6DB9E3)
+  private let blue = JovieColor.audienceLine
 
   var body: some View {
     Canvas { context, size in
@@ -270,10 +270,10 @@ private struct AudienceLoading: View {
       .padding(.horizontal, 20)
 
       // Diffuse wash only. There is no line or data path until measurements arrive.
-      LinearGradient(colors: [.clear, .white, .clear], startPoint: .top, endPoint: .bottom)
+      LinearGradient(colors: [.clear, JovieColor.imageForeground, .clear], startPoint: .top, endPoint: .bottom)
         .frame(height: 200)
       ForEach(0..<4, id: \.self) { _ in
-        VStack(spacing: 9) {
+        VStack(spacing: JovieSpacing.small) {
           HStack {
             block(108, 14)
             Spacer()
@@ -286,8 +286,8 @@ private struct AudienceLoading: View {
         .frame(height: 58)
       }
     }
-    .foregroundStyle(.white)
-    .mask(LinearGradient(colors: [.white.opacity(0.09), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom))
+    .foregroundStyle(JovieColor.imageForeground)
+    .mask(LinearGradient(colors: [JovieColor.imageForeground.opacity(0.09), JovieColor.imageForeground.opacity(0.04)], startPoint: .top, endPoint: .bottom))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Loading audience")
     .accessibilityIdentifier("audience-loading")
