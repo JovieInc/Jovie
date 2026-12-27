@@ -199,7 +199,22 @@ export const Viewport: Story = {
     >
       <div className='bg-surface-1 p-5 text-primary-token'>
         <h2 id='heading'>Jovie Alerts</h2>
-        <p id='detail'>Check your email</p>
+        <p id='detail'>Check your email for a link to turn on alerts.</p>
+      </div>
+    </ViewportDialog>
+  ),
+};
+
+export const Empty: Story = {
+  render: () => (
+    <ViewportDialog
+      labelledBy='heading'
+      describedBy='detail'
+      onDismiss={() => {}}
+    >
+      <div className='bg-surface-1 p-5 text-primary-token'>
+        <h2 id='heading'>Jovie Alerts</h2>
+        <p id='detail'>No alerts yet.</p>
       </div>
     </ViewportDialog>
   ),

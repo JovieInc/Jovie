@@ -466,6 +466,7 @@ it('labels the viewport dialog and lets its owner handle Escape', () => {
   );
   const dialog = screen.getByRole('dialog', { name: 'Jovie Alerts' });
   expect(dialog).toHaveAccessibleDescription('Check your email');
+  expect(dialog).toHaveClass('backdrop:bg-surface-page/65');
   fireEvent(dialog, new Event('cancel', { cancelable: true }));
   expect(onDismiss).toHaveBeenCalledTimes(1);
 });

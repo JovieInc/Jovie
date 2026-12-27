@@ -286,7 +286,7 @@ export function ViewportDialog({
         e.preventDefault();
         onDismiss();
       }}
-      className='dark fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-page/65 open:flex open:items-end open:justify-center md:open:items-center'
+      className='dark fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-surface-page/65 open:flex open:items-end open:justify-center md:open:items-center'
     >
       {children}
     </dialog>
