@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import sharp from 'sharp';
 const root = process.argv[2];
 const read = (dir, f) => existsSync(`${root}/${dir}/${f}`) ? readFileSync(`${root}/${dir}/${f}`, 'utf8').trim() : null;
+const bl = existsSync(`${root}/out-blood`) ? 'out-blood' : '.';
 const runs = {};
 for (const dir of readdirSync(root).filter(d => /^out-.*-\d$/.test(d)).sort()) {
   const report = JSON.parse(read(dir, 'report.json') ?? 'null');
@@ -32,12 +33,12 @@ for (const tool of ['flashwright', 'flashwright-strict', 'blood']) {
 const slow = Object.keys(base).filter(n => base[n].ok && runs['out-blood-clean-1']?.[n]?.ok).map(n => [n, base[n].ms, runs['out-blood-clean-1'][n].ms]).sort((a, b) => b[2] / b[1] - a[2] / a[1]);
 console.log('BLOODSAME both passed', slow.length, 'chrome ms', slow.reduce((a, s) => a + s[1], 0), 'blood ms', slow.reduce((a, s) => a + s[2], 0));
 for (const s of [...slow.slice(0, 12), ...slow.slice(-12)]) console.log('SPEED', ...s);
-const blood = JSON.parse(read('out-blood', 'blood.json'));
-console.log('MEM', read('out-blood', 'mem-blood.json'), read('out-blood', 'mem-chrome.json'));
+const blood = JSON.parse(read(bl, 'blood.json'));
+console.log('MEM', read(bl, 'mem-blood.json'), read(bl, 'mem-chrome.json'));
 for (const r of blood) if (r.bloodError || r.chromeError || !r.sameText || r.diff > 0.005) {
   console.log('STORY', JSON.stringify(r));
   if (r.diff > 0.005) {
-    const [a, b] = await Promise.all(['chrome', 'blood'].map(k => sharp(`${root}/out-blood/${r.id}-${k}.png`).resize(640).toBuffer()));
+    const [a, b] = await Promise.all(['chrome', 'blood'].map(k => sharp(`${root}/${bl}/${r.id}-${k}.png`).resize(640).toBuffer()));
     const both = await sharp({ create: { width: 1290, height: 400, channels: 3, background: '#f0f' } }).composite([{ input: a, left: 0, top: 0 }, { input: b, left: 650, top: 0 }]).jpeg({ quality: 70 }).toBuffer();
     console.log('IMG', r.id, both.toString('base64'));
   }
