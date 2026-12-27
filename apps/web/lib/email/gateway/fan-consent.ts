@@ -23,6 +23,7 @@ const NON_FAN_MAIL = new Set([
   'transactional:auth-otp',
   'transactional:changelog-subscribe-verify',
   'transactional:content-universe-today',
+  'transactional:customer-voice-reply',
   'transactional:dsp-bio-update',
   'transactional:dunning-payment-failed',
   'transactional:dunning-payment-recovered',
