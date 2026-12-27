@@ -99,6 +99,15 @@ describe('PricingRecipeBody', () => {
     );
   });
 
+  it('never sells artists their own list as a paid benefit', () => {
+    render(<PricingPage />);
+    const card = screen.getByTestId('marketing-pricing-plan-pro');
+    for (const benefit of within(card).getAllByRole('listitem')) {
+      expect(benefit).not.toHaveTextContent(/download|export|your list, to/i);
+    }
+    expect(card).toHaveTextContent('you keep your page and your list, free');
+  });
+
   it('places cancellation terms immediately below the paid link', () => {
     render(<PricingPage />);
     const paid = screen.getByRole('link', { name: 'Get Pro today' });

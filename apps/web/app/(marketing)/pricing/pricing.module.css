@@ -301,7 +301,8 @@
     padding-block: 60px 288px;
   }
   .close h2 {
-    font-size: 35px;
+    /* Never larger than the h1 at the same width. */
+    font-size: clamp(26px, 8.2vw, 32px);
     max-width: 300px;
   }
 }
