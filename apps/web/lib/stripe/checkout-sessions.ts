@@ -1,22 +1,26 @@
 import 'server-only';
 import type Stripe from 'stripe';
 import { IdempotencyError, withIdempotency } from '@/lib/idempotency';
+import { redisStoreEnvFrom, selectRedisStore } from '@/lib/redis-store';
 import { stripe } from './client';
 
 export type CheckoutOptions = () => Stripe.RequestOptions;
 
 // Stripe idempotency only coordinates the same press. Serialize different
 // presses too, across instances, including the read before the first create.
+// A single test server with no Redis by design locks in memory; a deployment
+// that should have Redis never does, so a lost connection isn't read as that.
 export async function withCheckoutLock<T>(
   customerId: string,
   options: CheckoutOptions,
   run: () => Promise<T>
 ): Promise<T> {
+  const { kind } = selectRedisStore(redisStoreEnvFrom(process.env));
   for (;;) {
     options();
     try {
       return await withIdempotency(`checkout:${customerId}`, 30, run, {
-        requireBackend: true,
+        requireBackend: kind !== 'memory',
       });
     } catch (error) {
       if (!(error instanceof IdempotencyError)) throw error;

@@ -63,6 +63,7 @@ export function retryArgs(r, bodyFile) {
     'scripts/pr-open.mjs',
     'open',
     '--hosted-draft',
+    ...(r.parked ? ['--park'] : []),
     '--no-push',
     '--expected-head',
     r.sha,

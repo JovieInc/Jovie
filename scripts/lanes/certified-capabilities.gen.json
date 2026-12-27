@@ -4,16 +4,20 @@
   "source": "apps/web/data/product-truth/registry.ts",
   "ids": [
     "agent-readable-profile-summary",
+    "ai-assistant",
+    "analytics",
     "app-download",
     "artist-notifications",
     "artist-profiles",
     "cli",
+    "fan-crm",
     "instant-merch",
     "pay",
     "public-ask",
     "public-profile",
     "release-launch",
     "smart-links",
+    "verified-badge",
     "youtube-thumbnails"
   ],
   "registryIds": [

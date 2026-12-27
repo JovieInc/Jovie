@@ -19,7 +19,18 @@ export function CurrentPlanCard({
   readonly billingInfo: BillingStatusData;
   readonly defaultPriceId: string | undefined;
 }) {
-  const { isPro, plan, isTrialing, trialEndsAt } = derivePlanGate(billingInfo);
+  const gate = derivePlanGate(billingInfo);
+  const { trialEndsAt } = gate;
+  // A trial can already read as Pro. Without a subscription nobody has paid,
+  // so it stays a trial that can upgrade.
+  const isTrialing =
+    gate.isTrialing ||
+    Boolean(
+      !billingInfo.stripeSubscriptionId &&
+        trialEndsAt &&
+        Date.parse(trialEndsAt) > Date.now()
+    );
+  const isPro = gate.isPro && !isTrialing;
   const trialLine =
     isTrialing && trialEndsAt
       ? trialStatusLine(
@@ -29,7 +40,7 @@ export function CurrentPlanCard({
           })
         )
       : null;
-  const planName = getPlanDisplayName(plan);
+  const planName = getPlanDisplayName(isTrialing ? 'trial' : gate.plan);
 
   return (
     <motion.div
@@ -66,8 +77,8 @@ export function CurrentPlanCard({
               <p className='mt-1 text-app leading-[18px] text-secondary-token'>
                 {trialLine ??
                   (isPro
-                    ? 'Full access to pre-release pages, deeper analytics, and fan growth tools.'
-                    : 'Upgrade to unlock pre-release pages, advanced analytics, and more.')}
+                    ? 'See release results and download your subscriber list.'
+                    : 'Upgrade for release results and subscriber exports.')}
               </p>
             </div>
           </div>
