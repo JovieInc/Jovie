@@ -112,3 +112,39 @@ enum LaunchFixtures {
     return launchMode.usesEmptyLibraryPreview ? [] : LibraryFeed.previewAssets
   }
 }
+
+extension LaunchFixtures {
+  struct Bar {
+    let state: JovieBarState
+    let width: CGFloat?
+    let largest: Bool
+  }
+
+  /// The bar lives in signed-in Chat. These launches get a made-up account and
+  /// an empty conversation, so Chat renders for real and never uses the network.
+  static func signsInChat(for mode: LaunchMode) -> Bool {
+    bar(for: mode) != nil
+  }
+
+  static func bar(for mode: LaunchMode = .current()) -> Bar? {
+    guard mode == .uiTestingChat else { return nil }
+    let arguments = ProcessInfo.processInfo.arguments
+    func value(_ key: String) -> String? {
+      guard let index = arguments.firstIndex(of: key) else { return nil }
+      return arguments.dropFirst(index + 1).first
+    }
+    let state: JovieBarState
+    switch value("-bar-state") {
+    case "ask": state = .ask
+    case "small": state = .small
+    case "approval": state = .approval("Playlist pitch", "14 playlists, today", true, true)
+    case "undo": state = .undo("Pitch approved", true, .now.addingTimeInterval(4))
+    case "listening": state = .listening(0.7)
+    case "question": state = .question("checklist", "Becomes a task", "Friday, Jan 1", "Cancel", "Send")
+    default: return nil
+    }
+    let size = value("-bar-size")
+    return Bar(state: state, width: size == "375" ? 375 : size == "402" ? 402 : nil,
+               largest: size == "largest")
+  }
+}

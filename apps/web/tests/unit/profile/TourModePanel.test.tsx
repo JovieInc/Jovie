@@ -220,7 +220,7 @@ describe('TourModePanel', () => {
       'profile-glass-pill',
       'profile-glass-pill--flat'
     );
-    expect(notificationsCta).toHaveTextContent('Turn on event alerts');
+    expect(notificationsCta).toHaveTextContent('Get Alerts');
     expect(notificationsCta).toHaveClass('h-auto', 'min-h-8');
     expect(notificationsCta).toHaveClass(
       'before:h-full',
@@ -238,7 +238,7 @@ describe('TourModePanel', () => {
     );
 
     const previewCta = screen.getByRole('button', {
-      name: 'Turn on event alerts',
+      name: 'Get Alerts',
     });
     expect(previewCta).toHaveClass('h-auto', 'min-h-8');
     expect(previewCta).toHaveClass(
