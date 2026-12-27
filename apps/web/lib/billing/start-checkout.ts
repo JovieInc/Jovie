@@ -57,12 +57,11 @@ function validAnswer(value: unknown, origin: string): value is Answer {
   try {
     const url = new URL(value.url);
     return (
-      url.protocol === 'https:' &&
       !url.username &&
       !url.password &&
       (url.origin === origin ||
-        url.host === 'checkout.stripe.com' ||
-        url.host === 'billing.stripe.com')
+        url.origin === 'https://checkout.stripe.com' ||
+        url.origin === 'https://billing.stripe.com')
     );
   } catch {
     return false;
