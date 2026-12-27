@@ -1,3 +1,4 @@
+// @coverage-via apps/web/components/features/profile/ProfileFeaturedShelf.test.tsx
 'use client';
 
 import Link from 'next/link';
