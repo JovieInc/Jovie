@@ -106,7 +106,8 @@ export function CheckoutSuccessClient({
 
   const artistSuccess =
     view.kind === 'success' &&
-    view.plan === 'pro' &&
+    isArtistVisibilityPlan(view.plan) &&
+    view.paymentStatus === 'paid' &&
     !receipt.returnChatHref &&
     !receipt.needsProfile;
   const inlineClaim =
@@ -115,9 +116,9 @@ export function CheckoutSuccessClient({
     receipt.proofPending &&
     claimScreen;
   const ready =
-    artistSuccess && !receipt.proofPending && receipt.profileLive === true;
+    artistSuccess && !receipt.proofPending && receipt.profileLive !== null;
   const countdown =
-    ready && nextStep?.kind === 'countdown'
+    ready && receipt.profileLive && nextStep?.kind === 'countdown'
       ? preview?.releases.find(
           release => nextStep.href === nextStep.pageHref + '/' + release.slug
         )

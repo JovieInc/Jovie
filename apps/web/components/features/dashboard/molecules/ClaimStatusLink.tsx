@@ -1,5 +1,6 @@
 'use client';
 
+import { IconButton } from '@jovie/ui';
 import { ChevronRight, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -126,10 +127,12 @@ export function ClaimStatusLink({
         )}
       </Link>
       {done && key && (
-        <button
+        <IconButton
+          size='sm'
+          variant='ghost'
           type='button'
-          className='focus-ring-themed absolute end-0 top-0 grid size-11 place-items-center'
-          aria-label='Dismiss Confirmation'
+          className='absolute end-1 top-1'
+          ariaLabel='Dismiss Confirmation'
           onClick={() => {
             setDismissed(key);
             try {
@@ -140,7 +143,7 @@ export function ClaimStatusLink({
           }}
         >
           <X aria-hidden className='size-4' />
-        </button>
+        </IconButton>
       )}
     </div>
   );
