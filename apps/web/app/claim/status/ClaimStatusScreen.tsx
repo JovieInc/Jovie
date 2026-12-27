@@ -113,7 +113,10 @@ export function ClaimStatusScreen({
         ) : null
       }
     >
-      <section data-testid='claim-status' className='w-full pb-5'>
+      <section
+        data-testid='claim-status'
+        className='w-full max-w-[520px] pt-2 md:pt-3'
+      >
         {error && (
           <p className='mb-3 text-sm text-error' role='alert'>
             {CLAIM_STATUS_ERRORS[error]}

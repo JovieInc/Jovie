@@ -9,7 +9,11 @@ function getVerificationButtonLabel(state: string): string {
   return 'Request Badge';
 }
 
-export function RequestBadge() {
+export function RequestBadge({
+  source = 'claim_status',
+}: {
+  readonly source?: string;
+}) {
   const [requestState, setRequestState] = useState<
     'idle' | 'submitting' | 'success' | 'error'
   >('idle');
@@ -36,7 +40,7 @@ export function RequestBadge() {
       }
 
       track('verification_request_submitted', {
-        source: 'billing_success',
+        source,
       });
       setRequestState('success');
       setFeedback('Request sent. Our team has been notified.');

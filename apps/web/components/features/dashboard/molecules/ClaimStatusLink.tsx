@@ -76,30 +76,12 @@ export function ClaimStatusLink({
           aria-hidden
           className='relative grid size-[60px] shrink-0 place-items-center'
         >
-          <svg
-            aria-hidden
-            viewBox='0 0 60 60'
-            className='absolute inset-0 size-full -rotate-90'
-            fill='none'
-          >
-            <circle
-              cx='30'
-              cy='30'
-              r='29'
-              strokeWidth='2'
-              stroke='currentColor'
-              opacity='.15'
-            />
-            <circle
-              cx='30'
-              cy='30'
-              r='29'
-              strokeWidth='2'
-              pathLength='100'
-              strokeDasharray={progress + ' 100'}
-              stroke={done ? 'currentColor' : 'var(--color-accent-blue)'}
-            />
-          </svg>
+          <span
+            className='absolute inset-0 rounded-full [mask:radial-gradient(closest-side,transparent_92%,black_94%)]'
+            style={{
+              background: `conic-gradient(${done ? 'currentColor' : 'var(--color-accent-blue)'} ${progress}%, transparent 0)`,
+            }}
+          />
           {avatar ? (
             <Image
               unoptimized

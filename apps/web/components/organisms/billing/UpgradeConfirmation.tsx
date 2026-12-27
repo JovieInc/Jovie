@@ -2,8 +2,7 @@ import { Button, Spinner } from '@jovie/ui';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
-import { Wordmark } from '@/lib/brand/primitives';
-import { UpgradeScreen } from './UpgradeScreen';
+import { UpgradeHeading, UpgradeScreen } from './UpgradeScreen';
 
 export interface UpgradeConfirmationAction {
   readonly label: string;
@@ -38,21 +37,16 @@ export interface UpgradeConfirmationProps {
 
 export function confirmationFrame(showExit: boolean) {
   return {
-    className:
-      'h-svh overflow-y-auto bg-[radial-gradient(ellipse_55%_42%_at_50%_25%,color-mix(in_oklab,var(--color-accent-blue)_13%,transparent),transparent)] px-4 pt-0 sm:pt-0 [&>header]:h-14 [&>header]:shrink-0 [&>header]:max-w-none [&>header>span]:hidden [&>header>div]:w-full [&>header>div]:justify-between [&>div:first-of-type]:mt-3.5 sm:[&>div:first-of-type]:mt-11 [&>div:first-of-type]:max-w-[520px]',
-    back: (
-      <>
-        <Wordmark height={24} color='currentColor' title='Jovie' />
-        {showExit && (
-          <Link
-            href={APP_ROUTES.DASHBOARD}
-            className='inline-flex min-h-11 items-center text-[13px] text-secondary-token'
-          >
-            Open Jovie
-          </Link>
-        )}
-      </>
-    ),
+    wide: true,
+    className: 'h-svh overflow-y-auto [&>header]:shrink-0',
+    back: showExit ? (
+      <Link
+        href={APP_ROUTES.DASHBOARD}
+        className='inline-flex min-h-11 items-center text-[13px]'
+      >
+        Open Jovie
+      </Link>
+    ) : null,
   };
 }
 
@@ -94,12 +88,10 @@ export function UpgradeConfirmation({
       preview={kind === 'recovery' ? null : preview}
     >
       <div
-        className='flex w-full flex-col items-center'
+        className='flex w-full max-w-[520px] flex-col items-center'
         data-testid={TEST_IDS[kind]}
       >
-        <h1 className='text-balance text-[29px] leading-[33px] font-medium tracking-tight text-primary-token sm:text-[46px] sm:leading-[52px]'>
-          {title}
-        </h1>
+        <UpgradeHeading>{title}</UpgradeHeading>
         <p
           className='mt-2 text-sm leading-6 text-secondary-token'
           aria-live={kind === 'pending' ? 'polite' : undefined}

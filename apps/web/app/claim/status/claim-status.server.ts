@@ -3,11 +3,13 @@ import 'server-only';
 import { and, eq } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { getOptionalAuth } from '@/lib/auth/cached';
+import { loadUpgradePreview } from '@/lib/billing/upgrade-preview.server';
 import { readArtistProof } from '@/lib/claim/artist-proof.server';
 import { readClaimVerification } from '@/lib/claim/claim-verification';
 import { isReachHold } from '@/lib/claim/reach-hold';
 import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import {
   claimStatusSignInHref,
   claimView,
@@ -48,18 +50,10 @@ export async function readClaimStatus(error: string | string[] | undefined) {
             )
           )
       : [];
-  const preview = profile
-    ? await (
-        await import('@/lib/billing/upgrade-preview.server')
-      ).loadUpgradePreview(profile)
-    : null;
+  const preview = profile ? await loadUpgradePreview(profile) : null;
   const canRequestBadge =
     profile?.isPublic && !profile.isVerified && proof?.stage === 'approved'
-      ? (
-          await (
-            await import('@/lib/entitlements/server')
-          ).getCurrentUserEntitlements()
-        ).canBeVerified
+      ? (await getCurrentUserEntitlements()).canBeVerified
       : false;
   const now = new Date();
   return {

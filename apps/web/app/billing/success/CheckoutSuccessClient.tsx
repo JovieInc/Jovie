@@ -240,7 +240,7 @@ export function CheckoutSuccessClient({
         !proofPending &&
         !needsProfile &&
         !preview?.artist.isVerified ? (
-          <RequestBadge />
+          <RequestBadge source='billing_success' />
         ) : null
       }
       status={view.kind === 'success' ? status : null}

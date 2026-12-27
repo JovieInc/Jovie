@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { UpgradeHeading } from '@/components/organisms/billing/UpgradeScreen';
 import { PROOF_REVIEW_MS } from '@/lib/claim/artist-proof';
 
 export function reviewTime(sentAt: string, now: Date, local: boolean) {
@@ -79,9 +80,7 @@ export function ClaimHeading({
 }) {
   return (
     <>
-      <h1 className='text-balance text-[29px] font-medium leading-[33px] tracking-tight sm:text-[46px] sm:leading-[52px]'>
-        {title}
-      </h1>
+      <UpgradeHeading>{title}</UpgradeHeading>
       <p className='mt-2 text-balance text-[15px] leading-[21px] text-secondary-token sm:mt-3 sm:text-[17px] sm:leading-[25px]'>
         {body}
       </p>
