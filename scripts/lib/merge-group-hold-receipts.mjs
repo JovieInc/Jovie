@@ -13,6 +13,7 @@
 import { appendFileSync } from 'node:fs';
 
 export const FAILURE_HOLD_SCHEMA = 'jovie-merge-group-failure-hold/v1';
+export const FAILURE_HOLD_CONTEXT = 'jovie-queue-failure-hold/v1';
 export const FAILURE_DEFERRAL_SCHEMA = 'jovie-merge-group-failure-deferral/v1';
 export const FAILURE_DEFERRAL_CONTEXT = 'jovie-queue-failure-deferral/v1';
 export const DEFERRED_FAILURE_REASONS = Object.freeze([
@@ -20,6 +21,10 @@ export const DEFERRED_FAILURE_REASONS = Object.freeze([
 ]);
 
 const SHA = /^[0-9a-f]{40}$/;
+const FAILURE_DESCRIPTION =
+  /^class=(deterministic-source|retryable-product|transient-infrastructure|unclassified);n=([1-9][0-9]*);run=([1-9][0-9]*);try=([1-9][0-9]*)$/;
+const BASE_BRANCH_DESCRIPTION =
+  /^class=base-branch;n=([1-9][0-9]*);run=([1-9][0-9]*);try=([1-9][0-9]*);main=([0-9a-f]{40})$/;
 const DEFERRAL_DESCRIPTION =
   /^deferred=([a-z-]+);pr=([1-9][0-9]*);run=([1-9][0-9]*);try=([1-9][0-9]*)$/;
 const TRUSTED_WRITERS = new Set(
@@ -141,6 +146,79 @@ export function deferredRevisionFromReceipt(raw, repository) {
     headSha: receipt.sourceHeadSha,
     reason: receipt.reason,
   };
+}
+
+function parseFailureDescription(description) {
+  const base = BASE_BRANCH_DESCRIPTION.exec(description);
+  if (base) {
+    return {
+      classification: 'base-branch',
+      failureNumber: Number(base[1]),
+      runId: Number(base[2]),
+      runAttempt: Number(base[3]),
+      mainSha: base[4],
+    };
+  }
+  const match = FAILURE_DESCRIPTION.exec(description);
+  if (!match) return null;
+  return {
+    classification: match[1],
+    failureNumber: Number(match[2]),
+    runId: Number(match[3]),
+    runAttempt: Number(match[4]),
+    mainSha: null,
+  };
+}
+
+export function actionsRunId(targetUrl, repository) {
+  const prefix = `https://github.com/${repository}/actions/runs/`;
+  if (typeof targetUrl !== 'string' || !targetUrl.startsWith(prefix))
+    return null;
+  const suffix = targetUrl.slice(prefix.length);
+  return /^[1-9][0-9]*$/.test(suffix) ? Number(suffix) : null;
+}
+
+/** A failure hold on the head, trusted only from a lane bot and bound to its run. */
+export function parseTrustedFailureStatus(status, repository) {
+  if (
+    status?.context !== FAILURE_HOLD_CONTEXT ||
+    String(status?.state ?? '').toLowerCase() !== 'success'
+  ) {
+    return null;
+  }
+  const creator = status.creator;
+  if (
+    (creator?.type ?? creator?.__typename) !== 'Bot' ||
+    !TRUSTED_WRITERS.has(creator?.login)
+  ) {
+    return null;
+  }
+  const parsed = parseFailureDescription(String(status.description ?? ''));
+  if (!parsed) return null;
+  const targetRunId = actionsRunId(
+    status.target_url ?? status.targetUrl,
+    repository
+  );
+  if (targetRunId !== parsed.runId) return null;
+  return {
+    ...parsed,
+    targetUrl: status.target_url ?? status.targetUrl,
+  };
+}
+
+/**
+ * True when the newest trusted failure hold among a head's statuses, from any
+ * run, is deterministic-source: only a new head can pass.
+ */
+export function deterministicSourceHeld(statuses, repository) {
+  let newest = null;
+  for (const status of statuses) {
+    const hold = parseTrustedFailureStatus(status, repository);
+    if (!hold) continue;
+    const at = Date.parse(status.created_at) || 0;
+    if (!newest || at > newest.at) newest = { at, hold };
+  }
+  return newest?.hold.classification === 'deterministic-source';
 }
 
 /** A deferral status on the head, trusted only from a lane bot and bound to its run. */
