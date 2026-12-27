@@ -14,6 +14,9 @@ name: Summer PR No-Stall
 # (PR #28351).
 
 on:
+  pull_request_target:
+    branches: [main]
+    types: [closed, converted_to_draft, unlabeled, labeled]
   push:
     branches: [main]
   workflow_run:
@@ -44,15 +47,19 @@ permissions:
   issues: read
   actions: read
 
-concurrency:
-  group: summer-pr-no-stall-${{ (github.event_name == 'workflow_run' && format('sv-{0}', github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id)) || 'global' }}
-  cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
-
 jobs:
   reclaim:
+    concurrency:
+      group: summer-pr-no-stall-${{ (github.event_name == 'workflow_run' && format('sv-{0}', github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id)) || (github.event_name == 'pull_request_target' && 'lane-health') || 'global' }}
+      cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
     name: Classify and reclaim orphans
     if: >-
-      github.event_name != 'workflow_run' ||
+      github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request_target' &&
+       ((github.event.action == 'closed' && !github.event.pull_request.merged) ||
+        github.event.action == 'converted_to_draft' ||
+        (github.event.action == 'unlabeled' && contains(fromJSON('["lane-fix-red","lane-fix-exhausted","queue-poison"]'), github.event.label.name)) ||
+        (github.event.action == 'labeled' && github.event.pull_request.draft && contains(fromJSON('["prod-blocking","compounding","golden-path","production-promotion","security-fast-track","merge-queue","lane-admission"]'), github.event.label.name)))) ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'pull_request')
     runs-on: ubuntu-24.04
@@ -116,6 +123,7 @@ jobs:
           echo "unparked_drafts=$(jq '[.rows[]? | select(.isDraft and .class != "draft-parked" and .class != "tim-or-hold" and .class != "cross-repo")] | length' "$RUNNER_TEMP/no-stall.json")" >> "$GITHUB_OUTPUT"
           echo "deadlocks=$deadlocks" >> "$GITHUB_OUTPUT"
           echo "::notice title=Summer no-stall::open=$(jq -r .openCount "$RUNNER_TEMP/no-stall.json") actionable=$(jq -r '.actionable|length' "$RUNNER_TEMP/no-stall.json") reclaimable=$reclaimable deadlocks=$deadlocks"
+          jq -r '.rows[] | select(.class == "draft-green-stale" and .checksGreen) | "::warning title=Green draft overdue::PR #\(.number) idle for \(.ageHours) hours; requesting admission recheck"' "$RUNNER_TEMP/no-stall.json"
 
       # App token: GITHUB_TOKEN pushes do not start workflows. Same pattern as
       # node-runtime-freshness / green-enroll (Jovie Bot installation).
@@ -167,7 +175,7 @@ jobs:
       # A merge frees lane room (JOV-17728). Wake the same sweep the 20-minute clock sends, so a
       # green draft waiting only for its lane is released now. Admission still decides each one.
       - name: Release drafts waiting for lane room
-        if: ${{ !cancelled() && github.event_name == 'push' && steps.inventory.outputs.unparked_drafts != '0' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'pull_request_target') && steps.inventory.outputs.unparked_drafts != '0' }}
         env:
-          GH_TOKEN: ${{ steps.age-token.outputs.token }}
+          GH_TOKEN: ${{ github.event_name == 'pull_request_target' && github.token || steps.age-token.outputs.token }}
         run: node packages/api-client/cli.ts gh --priority merge -- api "repos/${GITHUB_REPOSITORY}/dispatches" -f event_type=clock_auto_ready_green_drafts

@@ -240,6 +240,23 @@ describe('pr-no-stall classifier', () => {
     assert.equal(row.class, 'draft-green-stale');
   });
 
+  it('requests repair after six idle hours even without a lane-fix label', () => {
+    const pr = {
+      number: 20874,
+      isDraft: true,
+      labels: ['open-pr-cap'],
+      updatedAt: new Date(NOW - 6 * 3600000).toISOString(),
+      statusCheckRollup: [
+        { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' },
+      ],
+    };
+    assert.equal(classifyOpenPr(pr, { nowMs: NOW }).action, 'auto-ready');
+    assert.notEqual(
+      classifyOpenPr(pr, { nowMs: NOW - 1 }).action,
+      'auto-ready'
+    );
+  });
+
   it('never spends an apply slot on a parked draft (JOV-17728)', () => {
     const draft = (number, body) => ({
       number,

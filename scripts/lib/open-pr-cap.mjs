@@ -25,6 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   laneHealth,
+  lanePriority,
   openLaneAdmission,
   readLaneSnapshot,
 } from './lane-admission.mjs';
@@ -222,6 +223,15 @@ export function capAdmission(
   }
   if (!snapshot.prs)
     return flatAdmission(pr, withRestFallback(snapshot.open, restOpen), cap);
+  const priority = lanePriority(pr);
+  if (priority)
+    return {
+      allowed: true,
+      exemption: priority,
+      count: null,
+      cap,
+      mode: 'lane',
+    };
   const lane = subjectLane(pr, snapshot.prs);
   const verdict = openLaneAdmission(
     { number: pr.number, lane },
@@ -293,7 +303,7 @@ export function capComment({ count, cap, lane, reason }, redrafted = true) {
         CAP_MARKER,
         `Moved back to draft by ${byLane ? 'lane admission' : 'the open-PR cap'}: ${over}`,
         '',
-        `This PR is not closed and nothing on it changed except its draft state. Mark it ready again once ${below}. ${exempt}`,
+        `Green drafts are reconsidered automatically once ${below}. Explicit holds still apply. ${exempt}`,
       ].join('\n')
     : [
         CAP_MARKER,

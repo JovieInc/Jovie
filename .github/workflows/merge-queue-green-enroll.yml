@@ -623,7 +623,7 @@ jobs:
                 query($owner: String!, $repo: String!, $number: Int!) {
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $number) {
-                      id number state isDraft body baseRefName headRefName headRefOid mergeStateStatus
+                      id number state isDraft body baseRefName headRefName headRefOid mergeStateStatus title
                       isInMergeQueue isCrossRepository mergeable
                       autoMergeRequest { enabledAt }
                       labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
@@ -1200,7 +1200,7 @@ jobs:
                   if (snapshot.prs) {
                     const self = snapshot.prs.find(item => item.number === pr.number) ?? null;
                     laneVerdict = lanePolicy.queueLaneAdmission(
-                      { number: pr.number, lane: self?.lane ?? 'shared' },
+                      { number: pr.number, lane: self?.lane ?? 'shared', priority: lanePolicy.lanePriority(pr) },
                       lanePolicy.laneHealth(snapshot.prs), self
                     );
                   }

@@ -214,7 +214,9 @@ export function classifyOpenPr(pr, opts = {}) {
   const prodBlocking = labelSet.has('prod-blocking');
   const draftGreen =
     pr.isDraft === true &&
-    (labelSet.has('lane-fix-green') || labelSet.has('lane-fix-stale'));
+    (checksGreen ||
+      labelSet.has('lane-fix-green') ||
+      labelSet.has('lane-fix-stale'));
 
   // Prod-blocking fixes must never sit behind lane-fix-red (JOV-17156): release
   // the hold and sync with main instead of an empty-head bump.
@@ -269,7 +271,7 @@ export function classifyOpenPr(pr, opts = {}) {
       ...base,
       class: 'draft-green-stale',
       action: 'auto-ready',
-      reason: 'draft carries lane-fix-green/stale and owner went idle',
+      reason: 'idle draft with green checks or a lane recovery signal',
     };
   }
 
