@@ -5,6 +5,7 @@ import { Bell, Check } from 'lucide-react';
 import Link from 'next/link';
 import {
   type MouseEvent,
+  type ReactNode,
   useContext,
   useEffect,
   useRef,
@@ -141,13 +142,20 @@ export function CompactArtistIdentity({
  * action: songs carry their own Listen buttons. Profiles that cannot take
  * fans keep Listen as the primary pill when there is somewhere to listen.
  */
-export interface ProfileIdentityHeaderProps {
+type SocialDestination = Pick<LegacySocialLink, 'id' | 'platform' | 'url'>;
+
+export interface ProfileIdentityHeaderProps<
+  T extends SocialDestination = LegacySocialLink,
+> {
   readonly name: string;
+  readonly nameLabel?: ReactNode;
+  readonly portraitVariant?: 'person' | 'company';
+  readonly primaryLink?: { readonly href: string; readonly label: string };
   readonly handle: string;
   readonly imageUrl: string | null;
   readonly isVerified?: boolean;
   readonly profileHref: string;
-  readonly listenHref: string;
+  readonly listenHref?: string;
   readonly isListenActive?: boolean;
   readonly onListenClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** Opens the fan subscribe flow. When set, Get Updates is the primary. */
@@ -156,8 +164,8 @@ export interface ProfileIdentityHeaderProps {
   readonly isSubscribed?: boolean;
   /** Listen fallback only: false when there is nowhere to listen. */
   readonly hasListenDestination?: boolean;
-  readonly socialLinks?: readonly LegacySocialLink[];
-  readonly onSocialClick?: (link: LegacySocialLink) => void;
+  readonly socialLinks?: readonly T[];
+  readonly onSocialClick?: (link: T) => void;
   /** `p` for previews and embeds that must not add a second page h1. */
   readonly headingAs?: 'h1' | 'p';
   readonly headingTestId?: string;
@@ -184,8 +192,13 @@ const PILL_HIT_OVERLAY_CLASS_NAME =
 const SOCIAL_ICON_CLASS_NAME =
   'inline-flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-tertiary-token transition-colors duration-subtle hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 
-export function ProfileIdentityHeader({
+export function ProfileIdentityHeader<
+  T extends SocialDestination = LegacySocialLink,
+>({
   name,
+  nameLabel,
+  portraitVariant = 'person',
+  primaryLink,
   handle,
   imageUrl,
   isVerified = false,
@@ -203,7 +216,7 @@ export function ProfileIdentityHeader({
   imagePriority = false,
   publicPhone = false,
   className,
-}: Readonly<ProfileIdentityHeaderProps>) {
+}: Readonly<ProfileIdentityHeaderProps<T>>) {
   const displayHost = useContext(ProfileIllustration)
     ? PUBLIC_DISPLAY_HOST
     : HOSTNAME;
@@ -228,11 +241,11 @@ export function ProfileIdentityHeader({
         default='none'
       >
         <EntityHeaderThumbnail
-          variant='person'
+          variant={portraitVariant}
           name={name}
           alt=''
           src={imageUrl}
-          size={publicPhone ? 96 : 80}
+          size={publicPhone || primaryLink ? 96 : 80}
           priority={imagePriority}
           sizes={
             publicPhone
@@ -274,12 +287,16 @@ export function ProfileIdentityHeader({
           <ProfileExampleLink
             href={profileHref}
             prefetch={false}
-            className='flex min-h-11 min-w-0 items-center justify-center rounded-md text-2xl font-normal leading-8 tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+            className={cn(
+              'flex min-h-11 min-w-0 items-center justify-center rounded-md text-2xl font-normal leading-8 tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+              primaryLink && 'flex-wrap text-[1.75rem]'
+            )}
             data-testid='profile-identity-link'
           >
             <span className='min-w-0 truncate' title={name}>
               {name}
             </span>
+            {nameLabel && <> {nameLabel}</>}
           </ProfileExampleLink>
         </Heading>
       </ViewTransition>
@@ -291,10 +308,20 @@ export function ProfileIdentityHeader({
       </p>
 
       <div
-        className='mt-2 flex min-h-11 w-full items-center gap-2'
+        className={cn(
+          'mt-2 flex min-h-11 w-full items-center gap-2',
+          primaryLink && 'flex-wrap justify-center'
+        )}
         data-testid='profile-identity-actions'
       >
-        {onGetUpdatesClick ? (
+        {primaryLink ? (
+          <a
+            href={primaryLink.href}
+            className='flex min-h-11 min-w-0 flex-auto items-center justify-center rounded-full bg-primary-token px-3 py-2 text-sm font-semibold text-(--noir-ion-canvas) [overflow-wrap:anywhere] hover:opacity-90 focus-visible:ring-2 focus-visible:ring-focus'
+          >
+            {primaryLink.label}
+          </a>
+        ) : onGetUpdatesClick ? (
           <div className={PILL_HIT_SLOT_CLASS_NAME}>
             <span aria-hidden='true' className={PILL_FACE_CLASS_NAME}>
               {isSubscribed ? (
@@ -313,7 +340,7 @@ export function ProfileIdentityHeader({
               data-subscribed={isSubscribed ? 'true' : undefined}
             />
           </div>
-        ) : hasListenDestination ? (
+        ) : hasListenDestination && listenHref ? (
           <Link
             href={listenHref}
             prefetch={false}
@@ -328,7 +355,10 @@ export function ProfileIdentityHeader({
 
         {renderedSocialLinks.length > 0 ? (
           <div
-            className='flex min-w-0 flex-1 items-center justify-around'
+            className={cn(
+              'flex min-w-0 items-center justify-around',
+              primaryLink ? 'gap-2' : 'flex-1'
+            )}
             data-testid='profile-identity-social-row'
           >
             {renderedSocialLinks.map(({ link, href, platform }) => (
@@ -338,7 +368,10 @@ export function ProfileIdentityHeader({
                 target='_blank'
                 rel='noopener noreferrer'
                 onClick={() => onSocialClick?.(link)}
-                className={SOCIAL_ICON_CLASS_NAME}
+                className={cn(
+                  SOCIAL_ICON_CLASS_NAME,
+                  primaryLink && 'bg-on-media/10 text-primary-token'
+                )}
                 aria-label={publicLinkAriaLabel(
                   name,
                   platform,

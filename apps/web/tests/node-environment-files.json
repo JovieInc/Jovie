@@ -2222,7 +2222,6 @@
   "tests/unit/routing/chat-route-rewrite.test.ts",
   "tests/unit/routing/earnings-auth-redirect.test.ts",
   "tests/unit/routing/hud-rewrite-exemptions.test.ts",
-  "tests/unit/routing/jovie-handle-redirect.test.ts",
   "tests/unit/routing/profile-alias-redirect-query-order.test.ts",
   "tests/unit/routing/social-shortcut-alias.test.ts",
   "tests/unit/routing/static-top-level-route-segments.test.ts",

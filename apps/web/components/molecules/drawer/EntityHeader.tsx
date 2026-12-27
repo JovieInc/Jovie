@@ -39,6 +39,7 @@ export const ENTITY_HEADER_THUMBNAIL_SIZE_PX = 56;
 export type EntityHeaderThumbnailVariant =
   | 'artwork'
   | 'person'
+  | 'company'
   | 'event'
   | 'connection';
 
@@ -110,15 +111,15 @@ export function EntityHeaderThumbnail({
       )}
       style={{ width: size, height: size }}
     >
-      {variant === 'person' ? (
+      {variant === 'person' || variant === 'company' ? (
         <DrawerMediaThumb
           src={src}
           alt={label}
           dimension={size}
           sizes={sizes ?? `${size}px`}
           sizeClassName='h-full w-full'
-          className='rounded-full'
-          imageClassName='rounded-full'
+          className={shape}
+          imageClassName={shape}
           priority={priority}
           fallback={
             <span className='text-sm font-semibold tracking-tight text-secondary-token'>
@@ -159,7 +160,7 @@ export function EntityHeaderThumbnail({
           )}
         </div>
       )}
-      {variant === 'person' && verified ? (
+      {(variant === 'person' || variant === 'company') && verified ? (
         <span className='absolute -bottom-0.5 -right-0.5'>
           <VerifiedBadge size={size >= 64 ? 'lg' : 'sm'} />
         </span>
