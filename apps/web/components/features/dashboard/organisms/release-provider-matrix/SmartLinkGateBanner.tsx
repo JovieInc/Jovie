@@ -4,6 +4,7 @@ import { Icon } from '@/components/atoms/Icon';
 import { DrawerButton, DrawerSurfaceCard } from '@/components/molecules/drawer';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { LINEAR_SURFACE } from '@/features/dashboard/tokens';
+import { RELEASE_REPORT_DESCRIPTION } from '@/lib/billing/offer/paywall';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { usePlanGate } from '@/lib/queries/usePlanGate';
 import { cn } from '@/lib/utils';
@@ -18,7 +19,7 @@ type SmartLinkGateBannerProps = {
       readonly softCap: number;
     }
   | {
-      /** Unreleased mode: encourage upgrading for pre-release pages */
+      /** Unreleased mode: offer first-week reporting */
       readonly mode: 'unreleased';
       readonly unreleasedCount: number;
     }
@@ -41,26 +42,26 @@ function getUnreleasedCopy(
     case 'trial_late':
     case 'trial_last_day':
       return {
-        headline: `${unreleasedCount} upcoming ${releaseLabel} after your trial`,
-        body: `Lock in ${PRO_PLAN_DISPLAY_NAME} to keep pre-release pages live past day 14.`,
+        headline: `${unreleasedCount} upcoming ${releaseLabel}`,
+        body: RELEASE_REPORT_DESCRIPTION,
         cta: `Lock in ${PRO_PLAN_DISPLAY_NAME}`,
       };
     case 'recently_lapsed':
       return {
         headline: `${unreleasedCount} upcoming ${releaseLabel}`,
-        body: `Reclaim ${PRO_PLAN_DISPLAY_NAME} to bring pre-release pages and countdowns back.`,
+        body: RELEASE_REPORT_DESCRIPTION,
         cta: `Reclaim ${PRO_PLAN_DISPLAY_NAME}`,
       };
     case 'stale_lapsed':
       return {
         headline: `${unreleasedCount} upcoming ${releaseLabel}`,
-        body: `Get ${PRO_PLAN_DISPLAY_NAME} to enable pre-release pages and countdowns.`,
+        body: RELEASE_REPORT_DESCRIPTION,
         cta: `Get ${PRO_PLAN_DISPLAY_NAME}`,
       };
     default:
       return {
         headline: `You have ${unreleasedCount} upcoming ${releaseLabel}`,
-        body: 'Enable pre-release pages with countdowns and notify-me.',
+        body: RELEASE_REPORT_DESCRIPTION,
         cta: `Upgrade to ${PRO_PLAN_DISPLAY_NAME}`,
       };
   }
@@ -70,10 +71,8 @@ function getUnreleasedCopy(
  * Contextual banner for free-tier users:
  * - soft-cap: shown when released count exceeds the soft cap (100). Links still
  *   work, but the user is prompted to request a higher limit via email.
- * - unreleased: shown when the user has upcoming releases but can't access
- *   pre-release pages. Copy adapts to nudgeState — trial users see "after your
- *   trial," lapsed users see reclaim language, never-trialed users see the
- *   discovery copy.
+ * - unreleased: shown when the user has upcoming releases. The action reflects
+ *   the artist's trial or subscription history.
  *
  * Pro and Max users never reach this banner — the parent component checks
  * `!isPro` before rendering. The nudgeState lookup here is for copy only;
