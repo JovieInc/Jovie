@@ -201,6 +201,7 @@ final class AppState {
       route = .ready
       dashboardState = .loaded(.previewReady)
       isOffline = false
+      if LaunchFixtures.signsInChat(for: launchMode) { activeUserID = "user_ui_testing_shared_bar" }
     case .uiTestingChatEntityFixture, .uiTestingChatAllComponents, .uiTestingStorefrontChat:
       // Unlike the other `.ready` UI-testing modes, fixture chat modes need a
       // real `ChatRepository` instance so `RootView` can seed the timeline --

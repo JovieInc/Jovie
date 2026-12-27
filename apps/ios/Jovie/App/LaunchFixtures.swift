@@ -105,6 +105,12 @@ extension LaunchFixtures {
     let largest: Bool
   }
 
+  /// The bar lives in signed-in Chat. These launches get a made-up account and
+  /// an empty conversation, so Chat renders for real and never uses the network.
+  static func signsInChat(for mode: LaunchMode) -> Bool {
+    bar(for: mode) != nil
+  }
+
   static func bar(for mode: LaunchMode = .current()) -> Bar? {
     guard mode == .uiTestingChat else { return nil }
     let arguments = ProcessInfo.processInfo.arguments
