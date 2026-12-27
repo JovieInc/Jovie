@@ -50,7 +50,7 @@ read_state() {  # read_state <num>
   local name="${REPO#*/}"
   [[ -n "$owner" && -n "$name" && "$owner" != "$name" ]]
   state_json="$(gh_retry api graphql \
-    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){isDraft headRefOid headRefName baseRefName body title author{__typename login} state mergeable mergeStateStatus reviewDecision labels(first:100){nodes{name}} timelineItems(last:50,itemTypes:[CONVERT_TO_DRAFT_EVENT,HEAD_REF_FORCE_PUSHED_EVENT]){nodes{__typename ... on ConvertToDraftEvent{createdAt actor{__typename login}} ... on HeadRefForcePushedEvent{createdAt}}}}}}' \
+    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){isDraft headRefOid headRefName baseRefName body title author{__typename login} state mergeable mergeStateStatus reviewDecision labels(first:100){nodes{name}} timelineItems(last:50,itemTypes:[CONVERT_TO_DRAFT_EVENT,HEAD_REF_FORCE_PUSHED_EVENT]){nodes{__typename ... on ConvertToDraftEvent{createdAt} ... on HeadRefForcePushedEvent{createdAt}}}}}}' \
     -f owner="$owner" \
     -f name="$name" \
     -F number="$n" \
@@ -76,10 +76,9 @@ read_state() {  # read_state <num>
       parkedAt: ([.timelineItems.nodes[]? | select(.__typename == "ConvertToDraftEvent") | .createdAt] | max),
       # Commit dates do not describe when source reached this branch.
       parkedDraft: (
-        ([.timelineItems.nodes[]? | select(.__typename == "ConvertToDraftEvent")] | last) as $conversion
-        | ($conversion.actor.__typename == "Bot" and $conversion.actor.login == "github-actions" and any(.labels.nodes[]?; .name == "open-pr-cap")) as $admission
+        ([.timelineItems.nodes[]? | select(.__typename == "ConvertToDraftEvent") | .createdAt] | max) as $parked
         | ([.timelineItems.nodes[]? | select(.__typename == "HeadRefForcePushedEvent") | .createdAt] | max) as $pushed
-        | ($conversion != null and ($admission | not) and ($pushed == null or $conversion.createdAt > $pushed))
+        | ($parked != null and ($pushed == null or $parked > $pushed))
       )
     }')" || return 1
   if jq -e '.draft == true and .parkedDraft == true' <<<"$state_json" >/dev/null; then

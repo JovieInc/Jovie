@@ -30,7 +30,7 @@ import {
 } from './lane-admission.mjs';
 import { MARKETING_FAST_TRACK_LABEL } from './marketing-fast-track.mjs';
 import { restOpenPrs, withRestFallback } from './open-pr-rest.mjs';
-import { classifyPrLane, LANES, lanePriority } from './pr-lanes.mjs';
+import { classifyPrLane, LANES } from './pr-lanes.mjs';
 
 export const OPEN_PR_CAP = 20;
 export const CAP_EXIT = 75;
@@ -222,15 +222,6 @@ export function capAdmission(
   }
   if (!snapshot.prs)
     return flatAdmission(pr, withRestFallback(snapshot.open, restOpen), cap);
-  const priority = lanePriority(pr);
-  if (priority)
-    return {
-      allowed: true,
-      exemption: priority,
-      count: null,
-      cap,
-      mode: 'lane',
-    };
   const lane = subjectLane(pr, snapshot.prs);
   const verdict = openLaneAdmission(
     { number: pr.number, lane },
@@ -302,7 +293,7 @@ export function capComment({ count, cap, lane, reason }, redrafted = true) {
         CAP_MARKER,
         `Moved back to draft by ${byLane ? 'lane admission' : 'the open-PR cap'}: ${over}`,
         '',
-        `Green drafts are reconsidered automatically once ${below}. Explicit holds still apply. ${exempt}`,
+        `This PR is not closed and nothing on it changed except its draft state. Mark it ready again once ${below}. ${exempt}`,
       ].join('\n')
     : [
         CAP_MARKER,

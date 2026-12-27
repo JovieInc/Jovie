@@ -79,16 +79,6 @@ if (head === 'pr checks') {
 }
 
 if (head === 'api graphql') {
-  if (process.env.FAKE_LANE_OPEN && query.includes('isInMergeQueue')) {
-    const { snapshotGraphql } = await import('./lane-admission-nodes.mjs');
-    emitJson(
-      snapshotGraphql({ open: JSON.parse(process.env.FAKE_LANE_OPEN) })(
-        query,
-        {}
-      )
-    );
-    process.exit(0);
-  }
   if (query.includes('pullRequests(states:OPEN')) {
     const nonDraft = Number(process.env.FAKE_NON_DRAFT_OPEN || '0');
     emitJson({

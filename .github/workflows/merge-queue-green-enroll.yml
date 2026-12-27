@@ -1,5 +1,5 @@
 # controller-hop-exception: jovie-controller-hop/v1
-# github-token-budget: 6 calls/run - one lane recovery dispatch plus one blocked-recheck per PR wake, or at most 5 green-not-queued repair dispatches per roster sweep (JOV-17667)
+# github-token-budget: 6 calls/run - one blocked-recheck dispatch per per-PR wake, or at most 5 green-not-queued repair dispatches per roster sweep (JOV-17667)
 # accountable-writer: Summer
 # capability-gap: GitHub merge queue has no native auto-enroll for green PRs; GITHUB_TOKEN-created merge groups start no CI, so a hosted hop with the Jovie Bot app token must enqueue.
 # removal-trigger: Remove when GitHub offers native auto-enqueue of CLEAN PRs with merge-group CI, or when Summer's own enqueue tool proves 30 consecutive days of queue admission.
@@ -101,45 +101,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'merge_group' }}
 
 jobs:
-  release-lane-drafts:
-    if: >-
-      github.event_name == 'pull_request_target' &&
-      (github.event.action == 'converted_to_draft' ||
-       (github.event.action == 'unlabeled' && contains(fromJSON('["lane-fix-red","lane-fix-exhausted","queue-poison"]'), github.event.label.name)) ||
-       (github.event.action == 'labeled' && github.event.pull_request.draft && contains(fromJSON('["prod-blocking","compounding","golden-path","production-promotion","security-fast-track","merge-queue","lane-admission"]'), github.event.label.name)))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-          # sparse-closure: .nvmrc packages/api-client/cli.ts
-          sparse-checkout: |
-            .github/actions/prime-node-toolcache
-            .nvmrc
-            packages/api-client/cache.ts
-            packages/api-client/cli.ts
-            packages/api-client/client.ts
-            packages/api-client/contract.ts
-            packages/api-client/gh.ts
-            packages/api-client/headers.ts
-            packages/api-client/policy.ts
-            packages/api-client/providers.json
-            packages/api-client/store.ts
-            packages/api-client/types.ts
-          sparse-checkout-cone-mode: false
-      - uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-      - name: Recheck waiting drafts after lane recovery or priority change
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node packages/api-client/cli.ts gh --priority merge -- api "repos/${GITHUB_REPOSITORY}/dispatches" -f event_type=clock_auto_ready_green_drafts
-
   # CI failures, plus PR Size Guard's "Require combined-head workflows to
   # load" step: a ci.yml GitHub cannot load reports no CI check at all
   # (2026-10-20, #21826), and the script ignores every other size failure.
@@ -662,7 +623,7 @@ jobs:
                 query($owner: String!, $repo: String!, $number: Int!) {
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $number) {
-                      id number state isDraft body baseRefName headRefName headRefOid mergeStateStatus title
+                      id number state isDraft body baseRefName headRefName headRefOid mergeStateStatus
                       isInMergeQueue isCrossRepository mergeable
                       autoMergeRequest { enabledAt }
                       labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
@@ -1239,7 +1200,7 @@ jobs:
                   if (snapshot.prs) {
                     const self = snapshot.prs.find(item => item.number === pr.number) ?? null;
                     laneVerdict = lanePolicy.queueLaneAdmission(
-                      { number: pr.number, lane: self?.lane ?? 'shared', pr },
+                      { number: pr.number, lane: self?.lane ?? 'shared' },
                       lanePolicy.laneHealth(snapshot.prs), self
                     );
                   }

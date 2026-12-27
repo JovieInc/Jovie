@@ -14,7 +14,6 @@ import {
   readLaneSnapshot,
   readoutRows,
 } from '../lane-admission.mjs';
-import { capAdmission } from '../open-pr-cap.mjs';
 import {
   at,
   failed,
@@ -192,31 +191,6 @@ describe('queue isolation', () => {
     assert.match(verdict.message, /#3 is its probe/);
     assert.equal(
       queueLaneAdmission({ number: 3, lane: 'ios' }, health(churningIos))
-        .allowed,
-      true
-    );
-  });
-
-  test.each([
-    'prod-blocking',
-    'compounding',
-    'security-fast-track',
-    'golden-path',
-    'production-promotion',
-    'merge-queue',
-    'lane-admission',
-  ])('%s skips both lane budgets', name => {
-    const pr = { labels: { nodes: [{ name }] } };
-    assert.equal(
-      capAdmission(
-        { number: 4, labels: [name], files: ['apps/ios/App.swift'] },
-        snapshotGraphql({ open: churningIos }),
-        { now: NOW }
-      ).allowed,
-      true
-    );
-    assert.equal(
-      queueLaneAdmission({ number: 4, lane: 'ios', pr }, health(churningIos))
         .allowed,
       true
     );

@@ -27,7 +27,7 @@
  * a repeat offender (REPEAT_OFFENDER_FAILURES own failures in the window on
  * an unchanged head) goes to its repair lane instead of back into the queue.
  */
-import { classifyPrLane, lanePriority } from './pr-lanes.mjs';
+import { classifyPrLane } from './pr-lanes.mjs';
 
 export const LANE_WINDOW_MS = 24 * 3_600_000;
 /** The issue's bar for merge-group pass rate (JOV-17672). */
@@ -295,7 +295,7 @@ export function openLaneAdmission(subject, health) {
 
 /**
  * Queue admission for one green PR in its own lane.
- * @param {{ number: number; lane: string; lastCommitAt?: number | null; pr?: object }} subject
+ * @param {{ number: number; lane: string; lastCommitAt?: number | null }} subject
  * @param {ReturnType<typeof normalizePr> | null} [subjectPr] its normalized record
  * @returns {QueueLaneVerdict}
  */
@@ -324,7 +324,7 @@ export function queueLaneAdmission(subject, health, subjectPr = null) {
       };
   }
   const probe = stats.queued.find(n => n !== Number(subject.number));
-  if (stats.churning && probe !== undefined && !lanePriority(subject.pr ?? {}))
+  if (stats.churning && probe !== undefined)
     return {
       allowed: false,
       reason: 'lane-churning',

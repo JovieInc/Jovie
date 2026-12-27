@@ -116,7 +116,6 @@ jobs:
           echo "unparked_drafts=$(jq '[.rows[]? | select(.isDraft and .class != "draft-parked" and .class != "tim-or-hold" and .class != "cross-repo")] | length' "$RUNNER_TEMP/no-stall.json")" >> "$GITHUB_OUTPUT"
           echo "deadlocks=$deadlocks" >> "$GITHUB_OUTPUT"
           echo "::notice title=Summer no-stall::open=$(jq -r .openCount "$RUNNER_TEMP/no-stall.json") actionable=$(jq -r '.actionable|length' "$RUNNER_TEMP/no-stall.json") reclaimable=$reclaimable deadlocks=$deadlocks"
-          jq -r '.rows[] | select(.class == "draft-green-stale" and .checksGreen) | "::warning title=Green draft overdue::PR #\(.number) idle for \(.ageHours) hours; requesting admission recheck"' "$RUNNER_TEMP/no-stall.json"
 
       # App token: GITHUB_TOKEN pushes do not start workflows. Same pattern as
       # node-runtime-freshness / green-enroll (Jovie Bot installation).
