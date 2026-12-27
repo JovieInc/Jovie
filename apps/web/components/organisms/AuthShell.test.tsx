@@ -35,10 +35,6 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/hooks/useBreakpoint', () => ({
   useBreakpointDown: () => mocks.isMobile,
 }));
-vi.mock('@/lib/desktop/electron-runtime', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/desktop/electron-runtime')>()),
-  useIsElectronRuntime: () => false,
-}));
 vi.mock('./AppShellFrame', () => ({
   AppShellFrame: ({
     sidebar,
