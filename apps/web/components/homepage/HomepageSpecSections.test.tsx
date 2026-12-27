@@ -81,7 +81,7 @@ describe('HomepageSpecSections', () => {
     const headings = [...container.querySelectorAll('h1, h2')].map(
       node => node.tagName
     );
-    expect(headings).toEqual(['H1', 'H2']);
+    expect(headings).toEqual(['H1', 'H2', 'H2', 'H2']);
     expect(container.querySelector('#request-invite')).toBeTruthy();
     await expectNoA11yViolations(container);
   });

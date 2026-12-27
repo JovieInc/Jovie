@@ -1,22 +1,24 @@
 'use client';
 // @coverage-via apps/web/components/features/admin/hud/OvieInbox.markdown.test.tsx
 
-import { Button, LoadingSkeleton, Textarea } from '@jovie/ui';
+import { LoadingSkeleton, Textarea } from '@jovie/ui';
 import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
 import { FounderReviewRecorder } from '@/components/features/opportunity-inbox/FounderReviewRecorder';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { DrawerButton } from '@/components/molecules/drawer';
 import { EmptyState } from '@/components/molecules/EmptyState';
-import { decisionCardView } from '@/lib/ovie/decision-card-view';
+import { decisionCardView, evidenceLabel } from '@/lib/ovie/decision-card-view';
 import { discussDecisionHref } from '@/lib/ovie/discuss-decision';
 import {
   redactFilesystemPaths,
   summarizeSourceIssues,
 } from '@/lib/ovie/home/operator-copy';
 import type { OvieInboxCase } from '@/lib/ovie/inbox';
+import { linearIssueHref } from '@/lib/ovie/inbox-row';
 import { isOperatorInboxInlineImageRef } from '@/lib/ovie/linear-inbox-body';
 import { operatorInboxCount } from '@/lib/ovie/operator-inbox-preview';
+import { cn } from '@/lib/utils';
 import { CertificationReviewCard } from '../certifications/CertificationReviewCard';
 import {
   DecisionCard,
@@ -24,6 +26,7 @@ import {
 } from '../decision-card/DecisionCard';
 import { MoreProofRequest } from './MoreProofRequest';
 import { OvieInboxMarkdownImage } from './OvieInboxMarkdownImage';
+import { OvieInboxWorkspace } from './OvieInboxWorkspace';
 import { useNowMinute } from './useNowMinute';
 import {
   isOvieInboxAccessDenied,
@@ -109,26 +112,304 @@ export function OvieInbox({
     if (recorded) setDrafts(current => ({ ...current, [item.id]: '' }));
   }
 
+  const issueHref = item ? linearIssueHref(item) : null;
+  const decisionActions = !item ? null : item.decisionTarget ? (
+    <div className={showQueue ? 'space-y-3' : 'mt-4 space-y-3'}>
+      <label
+        htmlFor='ovie-inbox-decision-notes'
+        hidden={item.decisionTarget.kind === 'linear'}
+        className='block text-xs text-secondary-token'
+      >
+        Decision notes
+        <Textarea
+          id='ovie-inbox-decision-notes'
+          textareaSize='sm'
+          className='mt-1'
+          value={notes}
+          onChange={event => setNotes(event.target.value)}
+          rows={3}
+          maxLength={designDecision ? 4000 : 2000}
+          disabled={submitting}
+        />
+      </label>
+      <div className={cn('flex flex-wrap gap-2', showQueue && 'justify-end')}>
+        <DrawerButton
+          type='button'
+          tone='primary'
+          disabled={busy}
+          onClick={() => void submitDecision('approve')}
+        >
+          {item.decisionTarget.kind === 'linear'
+            ? 'Mark done'
+            : item.decisionTarget.kind === 'certification'
+              ? 'Certify'
+              : 'Approve'}
+        </DrawerButton>
+        <DrawerButton
+          type='button'
+          tone='secondary'
+          disabled={busy}
+          onClick={() => void submitDecision('reject')}
+          hidden={item.decisionTarget.kind === 'linear'}
+        >
+          Reject
+        </DrawerButton>
+        {item.decisionTarget.kind === 'certification' ? (
+          <DrawerButton
+            type='button'
+            tone='secondary'
+            disabled={busy}
+            onClick={() => void submitDecision('modify')}
+          >
+            Request changes
+          </DrawerButton>
+        ) : null}
+      </div>
+    </div>
+  ) : (
+    <p className='mt-3 text-pretty text-xs text-secondary-token'>
+      More evidence is required before this decision can be recorded.
+    </p>
+  );
+  const content = query.isPending ? (
+    <div role='status' aria-label='Loading Decisions…'>
+      <LoadingSkeleton announce={false} height='h-5' width='w-48' />
+      <LoadingSkeleton announce={false} className='mt-2' />
+      <LoadingSkeleton announce={false} className='mt-3' width='w-3/4' />
+      <LoadingSkeleton
+        announce={false}
+        className='mt-3'
+        height='h-8'
+        width='w-24'
+      />
+    </div>
+  ) : query.isError && !snapshot ? (
+    <div role='alert'>
+      <p>{query.error.message}</p>
+      <DrawerButton type='button' tone='secondary' onClick={refresh}>
+        Retry
+      </DrawerButton>
+    </div>
+  ) : item && isSwipeDecision(item) ? (
+    <div data-testid='ovie-inbox-decision' key={item.id}>
+      <DecisionCard
+        view={decisionCardView(item, now)}
+        status={cardStatus(item, failure)}
+        discussHref={discussDecisionHref(item.id)}
+        approveLabel={item.buyerScreenshot ? 'Yes' : undefined}
+        rejectLabel={item.buyerScreenshot ? 'No' : undefined}
+        onApprove={() => void decideNow(item, 'approve', notes)}
+        onReject={
+          designDecision && !notes.trim()
+            ? undefined
+            : () => void decideNow(item, 'reject', notes)
+        }
+        onRetry={
+          failure?.item.id === item.id
+            ? () => void decideNow(item, failure.decision, notes)
+            : undefined
+        }
+      >
+        {item.moreProofProfileId ? (
+          <MoreProofRequest
+            profileId={item.moreProofProfileId}
+            disabled={busy}
+            onAsked={refresh}
+          />
+        ) : null}
+        {item.buyerScreenshot || designDecision ? (
+          <label
+            htmlFor={decisionNoteId}
+            className='flex flex-col gap-1 text-xs text-secondary-token'
+          >
+            {designDecision
+              ? 'Review notes (required to reject)'
+              : 'Note (optional)'}
+            <Textarea
+              id={decisionNoteId}
+              textareaSize='sm'
+              rows={2}
+              maxLength={designDecision ? 4000 : 2000}
+              value={notes}
+              onChange={event => setNotes(event.target.value)}
+            />
+          </label>
+        ) : null}
+      </DecisionCard>
+      {showQueue && item.body.trim() && item.body !== item.recommendation ? (
+        <div className='mt-6'>
+          <OvieInboxBody body={item.body} variant='document' />
+        </div>
+      ) : null}
+    </div>
+  ) : item ? (
+    <article data-testid='ovie-inbox-decision' key={item.id}>
+      {item.certification ? (
+        <CertificationReviewCard {...item.certification} />
+      ) : (
+        <>
+          <h3
+            className={cn(
+              'text-balance text-primary-token',
+              showQueue ? 'text-xl font-semibold' : 'text-app font-medium'
+            )}
+          >
+            {item.title}
+          </h3>
+          <OvieInboxBody
+            body={item.body}
+            variant={showQueue ? 'document' : 'card'}
+          />
+          {showQueue && issueHref && !item.answers ? null : (
+            <p className='mt-3 text-app text-secondary-token'>
+              {item.recommendation}
+            </p>
+          )}
+        </>
+      )}
+      {item.certification ? null : (
+        <ul className='mt-3 space-y-1'>
+          {item.evidence
+            .filter(
+              ref =>
+                // The reader already links the issue and shows
+                // these images in the document.
+                !(showQueue && (ref === issueHref || item.body.includes(ref)))
+            )
+            .filter(
+              ref =>
+                /^https?:\/\//u.test(ref) ||
+                ref.startsWith('/api/admin/hud/visual-qa/')
+            )
+            .map(ref => (
+              <li key={ref}>
+                {isOperatorInboxInlineImageRef(ref) ? (
+                  <OvieInboxMarkdownImage src={ref} alt='Evidence attachment' />
+                ) : (
+                  <a
+                    className='break-all text-xs underline'
+                    href={ref}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                  >
+                    {showQueue ? evidenceLabel(ref) : `View evidence: ${ref}`}
+                  </a>
+                )}
+              </li>
+            ))}
+        </ul>
+      )}
+      {showQueue ? null : decisionActions}
+    </article>
+  ) : selectedId != null && (!showQueue || selection === undefined) ? (
+    <EmptyState
+      presentation='quiet'
+      heading='This decision is not in the current inbox. Refresh to check its status.'
+      action={{
+        label: 'Refresh',
+        onClick: refresh,
+      }}
+    />
+  ) : cases.length === 0 ? (
+    <EmptyState
+      presentation='quiet'
+      heading={
+        showQueue
+          ? query.data?.issues.length
+            ? 'Some sources could not be checked.'
+            : 'Nothing is waiting on you.'
+          : query.data?.issues.length
+            ? 'No asks from Summer could be loaded.'
+            : 'Summer has nothing for you right now.'
+      }
+    />
+  ) : null;
+  const notices = (
+    <>
+      {receipt ? (
+        <p
+          role='status'
+          className='truncate text-xs text-tertiary-token'
+          data-testid='ovie-inbox-receipt'
+        >
+          <span className='text-secondary-token'>
+            {receipt.item.buyerScreenshot
+              ? receipt.decision === 'approve'
+                ? 'Yes'
+                : 'No'
+              : receipt.decision === 'approve'
+                ? 'Approved'
+                : 'Rejected'}
+          </span>{' '}
+          {receipt.item.title}
+        </p>
+      ) : null}
+      {error ? (
+        <p role='alert' className='text-xs text-error'>
+          {error}
+        </p>
+      ) : null}
+    </>
+  );
+  const capture = (
+    <details
+      className='mt-4 border-t border-subtle pt-3'
+      onToggle={event => setCaptureOpen(event.currentTarget.open)}
+    >
+      <summary className='cursor-pointer text-xs text-secondary-token'>
+        Capture A Note
+      </summary>
+      <div className='mt-3'>
+        {captureOpen ? (
+          <FounderReviewRecorder target={FOUNDER_NOTE_TARGET} />
+        ) : null}
+      </div>
+    </details>
+  );
+  const sourceIssues = snapshot?.issues.length ? (
+    <SourceIssues issues={snapshot.issues} />
+  ) : null;
+
+  if (showQueue) {
+    return (
+      <OvieInboxWorkspace
+        cases={cases}
+        item={item}
+        now={now}
+        busy={busy}
+        loading={query.isPending || submitting}
+        countLabel={count?.label}
+        issueHref={issueHref}
+        initiallyOpen={caseId !== undefined}
+        listFooter={
+          <>
+            {sourceIssues}
+            {capture}
+          </>
+        }
+        sourceIssues={sourceIssues}
+        notices={notices}
+        actions={item && !isSwipeDecision(item) ? decisionActions : null}
+        onSelect={setSelection}
+        onSkip={skip}
+        onRefresh={refresh}
+      >
+        {content}
+      </OvieInboxWorkspace>
+    );
+  }
+
   return (
     <ContentSurfaceCard data-testid='ovie-inbox'>
       <div
         data-testid='ovie-inbox-scrollport'
-        className={
-          showQueue
-            ? 'flex min-h-64 flex-col p-4'
-            : 'flex h-64 flex-col overflow-hidden p-4'
-        }
+        className='flex h-64 flex-col overflow-hidden p-4'
       >
         <div className='flex shrink-0 items-center justify-between gap-3'>
           {showHeading ? (
             <h2 className='whitespace-nowrap text-sm font-semibold text-primary-token'>
               Inbox
             </h2>
-          ) : null}
-          {showQueue && count ? (
-            <p role='status' className='text-app text-secondary-token'>
-              {count.label}
-            </p>
           ) : null}
           <DrawerButton
             type='button'
@@ -140,287 +421,16 @@ export function OvieInbox({
             Refresh
           </DrawerButton>
         </div>
-        <div
-          className={showQueue ? 'mt-3' : 'mt-3 min-h-0 flex-1 overflow-y-auto'}
-        >
+        <div className='mt-3 min-h-0 flex-1 overflow-y-auto'>
           <div
             className='min-w-0 space-y-3'
             aria-busy={query.isPending || submitting}
           >
-            {showQueue && item && cases.length > 1 ? (
-              <DrawerButton
-                type='button'
-                tone='secondary'
-                disabled={busy}
-                onClick={skip}
-              >
-                Skip
-              </DrawerButton>
-            ) : null}
-            {query.isPending ? (
-              <div role='status' aria-label='Loading Decisions…'>
-                <LoadingSkeleton announce={false} height='h-5' width='w-48' />
-                <LoadingSkeleton announce={false} className='mt-2' />
-                <LoadingSkeleton
-                  announce={false}
-                  className='mt-3'
-                  width='w-3/4'
-                />
-                <LoadingSkeleton
-                  announce={false}
-                  className='mt-3'
-                  height='h-8'
-                  width='w-24'
-                />
-              </div>
-            ) : query.isError && !snapshot ? (
-              <div role='alert'>
-                <p>{query.error.message}</p>
-                <DrawerButton type='button' tone='secondary' onClick={refresh}>
-                  Retry
-                </DrawerButton>
-              </div>
-            ) : item && isSwipeDecision(item) ? (
-              <div data-testid='ovie-inbox-decision' key={item.id}>
-                <DecisionCard
-                  view={decisionCardView(item, now)}
-                  status={cardStatus(item, failure)}
-                  discussHref={discussDecisionHref(item.id)}
-                  approveLabel={item.buyerScreenshot ? 'Yes' : undefined}
-                  rejectLabel={item.buyerScreenshot ? 'No' : undefined}
-                  onApprove={() => void decideNow(item, 'approve', notes)}
-                  onReject={
-                    designDecision && !notes.trim()
-                      ? undefined
-                      : () => void decideNow(item, 'reject', notes)
-                  }
-                  onRetry={
-                    failure?.item.id === item.id
-                      ? () => void decideNow(item, failure.decision, notes)
-                      : undefined
-                  }
-                >
-                  {item.moreProofProfileId ? (
-                    <MoreProofRequest
-                      profileId={item.moreProofProfileId}
-                      disabled={busy}
-                      onAsked={refresh}
-                    />
-                  ) : null}
-                  {item.buyerScreenshot || designDecision ? (
-                    <label
-                      htmlFor={decisionNoteId}
-                      className='flex flex-col gap-1 text-xs text-secondary-token'
-                    >
-                      {designDecision
-                        ? 'Review notes (required to reject)'
-                        : 'Note (optional)'}
-                      <Textarea
-                        id={decisionNoteId}
-                        textareaSize='sm'
-                        rows={2}
-                        maxLength={designDecision ? 4000 : 2000}
-                        value={notes}
-                        onChange={event => setNotes(event.target.value)}
-                      />
-                    </label>
-                  ) : null}
-                </DecisionCard>
-              </div>
-            ) : item ? (
-              <article data-testid='ovie-inbox-decision' key={item.id}>
-                {item.certification ? (
-                  <CertificationReviewCard {...item.certification} />
-                ) : (
-                  <>
-                    <h3 className='text-balance text-app font-medium text-primary-token'>
-                      {item.title}
-                    </h3>
-                    <OvieInboxBody body={item.body} />
-                    <p className='mt-3 text-app text-secondary-token'>
-                      {item.recommendation}
-                    </p>
-                  </>
-                )}
-                {item.certification ? null : (
-                  <ul className='mt-3 space-y-1'>
-                    {item.evidence
-                      .filter(
-                        ref =>
-                          /^https?:\/\//u.test(ref) ||
-                          ref.startsWith('/api/admin/hud/visual-qa/')
-                      )
-                      .map(ref => (
-                        <li key={ref}>
-                          {isOperatorInboxInlineImageRef(ref) ? (
-                            <OvieInboxMarkdownImage
-                              src={ref}
-                              alt='Evidence attachment'
-                            />
-                          ) : (
-                            <a
-                              className='break-all text-xs underline'
-                              href={ref}
-                              target='_blank'
-                              rel='noopener noreferrer'
-                            >
-                              View evidence: {ref}
-                            </a>
-                          )}
-                        </li>
-                      ))}
-                  </ul>
-                )}
-                {item.decisionTarget ? (
-                  <div className='mt-4 space-y-3'>
-                    <label
-                      htmlFor='ovie-inbox-decision-notes'
-                      hidden={item.decisionTarget.kind === 'linear'}
-                      className='block text-xs text-secondary-token'
-                    >
-                      Decision notes
-                      <Textarea
-                        id='ovie-inbox-decision-notes'
-                        textareaSize='sm'
-                        className='mt-1'
-                        value={notes}
-                        onChange={event => setNotes(event.target.value)}
-                        rows={3}
-                        maxLength={designDecision ? 4000 : 2000}
-                        disabled={submitting}
-                      />
-                    </label>
-                    <div className='flex flex-wrap gap-2'>
-                      <DrawerButton
-                        type='button'
-                        tone='primary'
-                        disabled={busy}
-                        onClick={() => void submitDecision('approve')}
-                      >
-                        {item.decisionTarget.kind === 'linear'
-                          ? 'Mark done'
-                          : item.decisionTarget.kind === 'certification'
-                            ? 'Certify'
-                            : 'Approve'}
-                      </DrawerButton>
-                      <DrawerButton
-                        type='button'
-                        tone='secondary'
-                        disabled={busy}
-                        onClick={() => void submitDecision('reject')}
-                        hidden={item.decisionTarget.kind === 'linear'}
-                      >
-                        Reject
-                      </DrawerButton>
-                      {item.decisionTarget.kind === 'certification' ? (
-                        <DrawerButton
-                          type='button'
-                          tone='secondary'
-                          disabled={busy}
-                          onClick={() => void submitDecision('modify')}
-                        >
-                          Request changes
-                        </DrawerButton>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : (
-                  <p className='mt-3 text-xs text-secondary-token'>
-                    More evidence is required before this decision can be
-                    recorded.
-                  </p>
-                )}
-              </article>
-            ) : selectedId != null &&
-              (!showQueue || selection === undefined) ? (
-              <EmptyState
-                presentation='quiet'
-                heading='This decision is not in the current inbox. Refresh to check its status.'
-                action={{
-                  label: 'Refresh',
-                  onClick: refresh,
-                }}
-              />
-            ) : cases.length === 0 ? (
-              <EmptyState
-                presentation='quiet'
-                heading={
-                  showQueue
-                    ? query.data?.issues.length
-                      ? 'Some sources could not be checked.'
-                      : 'Nothing is waiting on you.'
-                    : query.data?.issues.length
-                      ? 'No asks from Summer could be loaded.'
-                      : 'Summer has nothing for you right now.'
-                }
-              />
-            ) : null}
-            {receipt ? (
-              <p
-                role='status'
-                className='truncate text-xs text-tertiary-token'
-                data-testid='ovie-inbox-receipt'
-              >
-                <span className='text-secondary-token'>
-                  {receipt.item.buyerScreenshot
-                    ? receipt.decision === 'approve'
-                      ? 'Yes'
-                      : 'No'
-                    : receipt.decision === 'approve'
-                      ? 'Approved'
-                      : 'Rejected'}
-                </span>{' '}
-                {receipt.item.title}
-              </p>
-            ) : null}
-            {error ? (
-              <p role='alert' className='text-xs text-error'>
-                {error}
-              </p>
-            ) : null}
-            {snapshot?.issues.length ? (
-              <SourceIssues issues={snapshot.issues} />
-            ) : null}
+            {content}
+            {notices}
+            {sourceIssues}
           </div>
-          {showQueue && cases.length > (item ? 1 : 0) ? (
-            <details className='mt-4 border-t border-subtle pt-3'>
-              <summary className='cursor-pointer text-xs text-secondary-token'>
-                Browse open cases
-              </summary>
-              <ul
-                aria-label='Open Cases'
-                className='mt-2 divide-y divide-subtle'
-              >
-                {cases.map(entry => (
-                  <li key={entry.id} className='py-2'>
-                    <Button
-                      type='button'
-                      variant={entry.id === item?.id ? 'secondary' : 'ghost'}
-                      aria-current={entry.id === item?.id ? 'true' : undefined}
-                      className='w-full justify-start text-left'
-                      disabled={busy}
-                      onClick={() => setSelection(entry.id)}
-                    >
-                      <span className='min-w-0 break-words'>{entry.title}</span>
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : null}
-          <details
-            className='mt-4 border-t border-subtle pt-3'
-            onToggle={event => setCaptureOpen(event.currentTarget.open)}
-          >
-            <summary className='cursor-pointer text-xs text-secondary-token'>
-              Capture A Note
-            </summary>
-            <div className='mt-3'>
-              {captureOpen ? (
-                <FounderReviewRecorder target={FOUNDER_NOTE_TARGET} />
-              ) : null}
-            </div>
-          </details>
+          {capture}
         </div>
       </div>
     </ContentSurfaceCard>

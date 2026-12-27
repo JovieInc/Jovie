@@ -27,7 +27,7 @@
       "step": "homepage",
       "route": "/",
       "source": "apps/web/data/homepageEditorialCopy.ts",
-      "copy": "Claim your name. Jovie makes you easy to reach, for people and for agents.",
+      "copy": "Your music, shows and links on one page, made from your Spotify.",
       "nature": "capability",
       "evidenceClass": null,
       "status": "admissible",
@@ -38,18 +38,18 @@
       "step": "homepage",
       "route": "/",
       "source": "apps/web/data/homepageEditorialCopy.ts",
-      "copy": "Your profile at jov.ie leads with what matters now: your latest release, your links, and a way for listeners to get updates.",
+      "copy": "Pick your artist, and your releases come with you.",
       "nature": "capability",
       "evidenceClass": null,
       "status": "admissible",
-      "detail": "certified: artist-profiles, artist-notifications"
+      "detail": "certified: artist-profiles, public-profile"
     },
     {
       "id": "homepage.releases.body",
       "step": "homepage",
       "route": "/",
       "source": "apps/web/data/homepageEditorialCopy.ts",
-      "copy": "Each release gets its own page with listen links for every service",
+      "copy": "Each person opens it in their own music app.",
       "nature": "capability",
       "evidenceClass": null,
       "status": "admissible",
@@ -144,15 +144,15 @@
       "detail": "computed slot assembled-profile: Jovie built a profile from the visitor’s own data."
     },
     {
-      "id": "upgrade.checkout.pre-release-pages",
+      "id": "upgrade.checkout.verified-badge",
       "step": "upgrade",
       "route": "/onboarding/checkout",
       "source": "apps/web/app/onboarding/checkout/checkout-copy.ts",
-      "copy": "Countdown pages before every release",
+      "copy": "A verified badge, once we confirm it's you",
       "nature": "capability",
       "evidenceClass": null,
       "status": "admissible",
-      "detail": "certified: release-launch"
+      "detail": "certified: artist-profiles"
     },
     {
       "id": "pricing.pro.note",
