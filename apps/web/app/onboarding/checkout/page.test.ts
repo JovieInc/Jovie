@@ -54,7 +54,6 @@ vi.mock('@/lib/onboarding/upgrade-offer', () => ({
 
 import * as checkoutClaim from '@/lib/claim/checkout-claim-state.server';
 import { PRICING } from '@/lib/config/pricing';
-import * as subscriberExport from '@/lib/notifications/subscriber-export.server';
 import Page from './page';
 
 function stubCheckoutClaimState(
@@ -65,7 +64,6 @@ function stubCheckoutClaimState(
 
 beforeEach(() => {
   stubCheckoutClaimState();
-  vi.spyOn(subscriberExport, 'getExportableEmailCount').mockResolvedValue(null);
   mocks.quote.mockReset().mockResolvedValue({
     decision: {
       kind: 'locked',
@@ -318,22 +316,14 @@ it('withholds the offer price on lock read failure', async () => {
 });
 
 it.each([false, true])(
-  'uses owned profile eligibility and only the exportable count (verified %s)',
+  'offers the badge only to an artist who can still request it (verified %s)',
   async isVerified => {
     mocks.profile.mockResolvedValue({
       selectedProfile: { ...PROFILE, userId: 'app-user', isVerified },
     });
-    vi.mocked(subscriberExport.getExportableEmailCount).mockResolvedValue(12);
     const page = await Page({
       searchParams: Promise.resolve({ source: 'intent' }),
     });
-    expect(subscriberExport.getExportableEmailCount).toHaveBeenCalledWith(
-      'app-user',
-      PROFILE_ID
-    );
-    expect(page.props).toMatchObject({
-      emailCount: 12,
-      canRequestBadge: !isVerified,
-    });
+    expect(page.props).toMatchObject({ canRequestBadge: !isVerified });
   }
 );

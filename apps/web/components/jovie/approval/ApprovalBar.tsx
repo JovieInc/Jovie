@@ -15,6 +15,8 @@ import { type Approval, byDeadline, type Decision, keyOf } from './approval';
 interface Props {
   readonly children: ReactNode;
   readonly items: readonly Approval[];
+  /** Something is typed or a reply is coming: an approval waits its turn. */
+  readonly busy?: boolean;
   readonly onDecision: (
     item: Approval,
     choice: Decision,
@@ -22,7 +24,7 @@ interface Props {
   ) => Promise<void>;
 }
 
-export function ApprovalBar({ children, items, onDecision }: Props) {
+export function ApprovalBar({ children, items, busy, onDecision }: Props) {
   const [asking, setAsking] = useState<string | null>(null);
   const { answers, answer, undo: cancel } = useUndoableAnswers();
   const [reverse, setReverse] = useState<(Review & { elapsed: number }) | null>(
@@ -89,6 +91,9 @@ export function ApprovalBar({ children, items, onDecision }: Props) {
         composer={<div ref={focusAsk}>{children}</div>}
       />
     );
+
+  if (busy && !working && !delay && !dialog)
+    return <ApprovalMotion active={false} composer={children} />;
 
   const retry =
     answers[key]?.state === 'failed' ? answers[key].review?.choice : null;

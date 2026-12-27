@@ -184,10 +184,18 @@ export function ChatComposerSurface({
       <PageComposerHost
         replyPending={chatInputProps.isLoading || chatInputProps.isSubmitting}
       >
-        {cardFailed ? (
-          <CardFailureBar />
-        ) : (
-          <ApprovalSlot disabled={chatMode === 'ov'}>
+        {/* One bar at a time: an approval, then a failed card, then the limit. */}
+        <ApprovalSlot
+          disabled={chatMode === 'ov'}
+          busy={
+            !!chatInputProps.value.trim() ||
+            chatInputProps.isLoading ||
+            chatInputProps.isSubmitting
+          }
+        >
+          {cardFailed ? (
+            <CardFailureBar />
+          ) : (
             <ChatUsageAlert suppressWarning={suppressUsageAlert}>
               <ChatInput
                 {...chatInputProps}
@@ -198,8 +206,8 @@ export function ChatComposerSurface({
                 variant={showThreadView ? 'compact' : 'hero'}
               />
             </ChatUsageAlert>
-          </ApprovalSlot>
-        )}
+          )}
+        </ApprovalSlot>
       </PageComposerHost>
     </div>
   );

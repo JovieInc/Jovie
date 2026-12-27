@@ -63,18 +63,15 @@ const withDeclinedCard: Decorator = Story => (
 type Story = StoryObj<typeof meta>;
 
 export const Offer: Story = {
-  args: { emailCount: 32, canRequestBadge: true, trialDaysRemaining: 9 },
+  args: { canRequestBadge: true, trialDaysRemaining: 9 },
 };
 export const TrialOver: Story = {
-  args: { emailCount: 32, canRequestBadge: true, trialDaysRemaining: null },
+  args: { canRequestBadge: true, trialDaysRemaining: null },
 };
 export const Badge: Story = {
   args: { canRequestBadge: true, preview: { ...STORY_PREVIEW, releases: [] } },
 };
 export const AlreadyVerified: Story = { args: { canRequestBadge: false } };
-export const EmailCountUnavailable: Story = {
-  args: { emailCount: null, canRequestBadge: false },
-};
 
 export const YearlyPriceOn: Story = {
   args: { annualPriceId: 'price_story_year', annualAmount: 9600 },

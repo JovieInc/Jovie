@@ -47,7 +47,7 @@ test.describe('Billing payment flow - Stripe Checkout', () => {
     await expect(
       page.getByRole('heading', {
         level: 1,
-        name: /Get a verified badge|See which music app people tap|fans shared their email/,
+        name: /Get a verified badge|See which music app people tap/,
       })
     ).toBeVisible();
     await expect(page.getByTestId('upgrade-profile-preview')).toContainText(

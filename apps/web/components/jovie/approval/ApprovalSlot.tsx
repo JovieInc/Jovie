@@ -11,13 +11,15 @@ import { decide, suggestedLinks } from './decisions';
 export function ApprovalSlot({
   children,
   disabled,
+  busy,
 }: {
   readonly children: ReactNode;
   readonly disabled?: boolean;
+  readonly busy?: boolean;
 }) {
   const profileId = useOptionalDashboardData()?.selectedProfile?.id;
   return profileId && !disabled ? (
-    <ConnectedSlot key={profileId} profileId={profileId}>
+    <ConnectedSlot key={profileId} profileId={profileId} busy={busy}>
       {children}
     </ConnectedSlot>
   ) : (
@@ -28,9 +30,11 @@ export function ApprovalSlot({
 function ConnectedSlot({
   children,
   profileId,
+  busy,
 }: {
   readonly children: ReactNode;
   readonly profileId: string;
+  readonly busy?: boolean;
 }) {
   const client = useQueryClient();
   const inboxKey = ['composer-approvals', profileId] as const;
@@ -53,6 +57,7 @@ function ConnectedSlot({
   });
   return (
     <ApprovalBar
+      busy={busy}
       items={[...(inbox.data ?? []), ...(links.data ?? [])]}
       onDecision={async (item, choice, reason) => {
         await decide(item, choice, reason);

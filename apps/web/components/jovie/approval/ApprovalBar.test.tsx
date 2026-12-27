@@ -58,6 +58,31 @@ describe('Approval takeover', () => {
     await advance(1);
     expect(save).toHaveBeenCalledExactlyOnceWith(first, 'reject', '');
   });
+  it('never takes the box while something is being typed', () => {
+    const props = { items: [first], onDecision: vi.fn() };
+    const box = <input aria-label='Ask' />;
+    const { rerender } = render(
+      <ApprovalBar {...props} items={[]} busy>
+        {box}
+      </ApprovalBar>
+    );
+    const field = screen.getByLabelText('Ask');
+    field.focus();
+    rerender(
+      <ApprovalBar {...props} busy>
+        {box}
+      </ApprovalBar>
+    );
+    expect(screen.getByLabelText('Ask')).toBe(field);
+    expect(field).toHaveFocus();
+    expect(screen.queryByText('North Window')).toBeNull();
+    rerender(
+      <ApprovalBar {...props} busy={false}>
+        {box}
+      </ApprovalBar>
+    );
+    expect(screen.getByText('North Window')).toBeVisible();
+  });
   it('holds until the last decision, earliest first, with no dismissal', async () => {
     const user = setup([
       { ...first, id: 'last', name: 'Last', deadline: undefined },

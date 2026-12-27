@@ -10,6 +10,12 @@ import {
   HOME_CATALOG_LEAD_ONLY_FIXTURE,
 } from './home-catalog.fixtures';
 
+const { cardFailed } = vi.hoisted(() => ({ cardFailed: vi.fn(() => false) }));
+vi.mock('@/components/organisms/CardFailureProvider', () => ({
+  CardFailureBar: () => <div role='alert'>Your card didn’t go through</div>,
+  useAskBoxCardFailure: cardFailed,
+}));
+
 function render(element: React.ReactElement) {
   const client = new QueryClient();
   return mount(element, {
@@ -54,6 +60,18 @@ describe('HomeCatalogOverview', () => {
       '/paper-satellites/night-ferry'
     );
     await expectNoA11yViolations(container);
+  });
+
+  it('gives the Ask Jovie box to a failed card, then gives it back', () => {
+    cardFailed.mockReturnValue(true);
+    const { rerender } = render(
+      <HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />
+    );
+    expect(screen.getByRole('alert')).toBeVisible();
+    expect(screen.queryByLabelText('Chat Message Input')).toBeNull();
+    cardFailed.mockReturnValue(false);
+    rerender(<HomeCatalogOverview catalog={{ ...HOME_CATALOG_FIXTURE }} />);
+    expect(screen.getByLabelText('Chat Message Input')).toBeVisible();
   });
 
   it('keeps the sticky question field after all metrics inside the catalog scroll area', () => {
