@@ -11,13 +11,16 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rememberSignup } from '@/lib/notifications/fan-confirmation-client';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { SubscriptionConfirmedBanner } from './SubscriptionConfirmedBanner';
+import {
+  AlertsDialog,
+  SubscriptionConfirmedBanner,
+} from './SubscriptionConfirmedBanner';
 
 const sourcePath = resolve(__dirname, './SubscriptionConfirmedBanner.tsx');
 
 describe('SubscriptionConfirmedBanner', () => {
   beforeEach(() => {
-    window.history.replaceState({}, '', '/tim');
+    window.history.replaceState({}, '', '/ivo');
     vi.useFakeTimers();
   });
 
@@ -30,7 +33,7 @@ describe('SubscriptionConfirmedBanner', () => {
     window.history.replaceState({}, '', '/');
   });
 
-  it('waits for a visible page, confirms once across remounts and stays on the artist page', async () => {
+  it('waits for a tap, confirms once across remounts and stays on the artist page', async () => {
     const post = vi.fn(async () =>
       Response.json({ state: 'confirmed', receipt: 'status' })
     );
@@ -44,12 +47,20 @@ describe('SubscriptionConfirmedBanner', () => {
     );
     expect(location.hash).toBe('');
     expect(post).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Turn On Alerts' })
+    ).toBeVisible();
     hidden.mockReturnValue(false);
     await act(async () => {
       document.dispatchEvent(new Event('visibilitychange'));
       window.dispatchEvent(new Event('pageshow'));
       window.dispatchEvent(new Event('focus'));
+    });
+    expect(post).not.toHaveBeenCalled();
+    await act(async () => {
+      const button = screen.getByRole('button', { name: 'Turn On Alerts' });
+      fireEvent.click(button);
+      fireEvent.click(button);
     });
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith(
@@ -65,7 +76,7 @@ describe('SubscriptionConfirmedBanner', () => {
     );
     expect(location.pathname).toBe('/lunarfern');
     act(() => vi.advanceTimersByTime(60000));
-    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    expect(screen.getByRole('status')).toHaveTextContent('Alerts are on');
     expect(sessionStorage.getItem('fan-confirmation:one')).toBe('status');
   });
 
@@ -86,6 +97,12 @@ describe('SubscriptionConfirmedBanner', () => {
       await act(async () => {
         document.dispatchEvent(new Event('prerenderingchange'));
       });
+      expect(post).not.toHaveBeenCalled();
+      await act(async () => {
+        const button = screen.getByRole('button', { name: 'Turn On Alerts' });
+        fireEvent.click(button);
+        fireEvent.click(button);
+      });
       expect(post).toHaveBeenCalledTimes(1);
       expect(screen.getByRole('status')).toHaveAttribute(
         'data-variant',
@@ -96,7 +113,7 @@ describe('SubscriptionConfirmedBanner', () => {
     }
   });
 
-  it('offers Confirm only after failure and never retries on focus', async () => {
+  it('offers another tap after failure and never retries on focus', async () => {
     const post = vi
       .fn()
       .mockRejectedValueOnce(new Error('offline'))
@@ -115,14 +132,20 @@ describe('SubscriptionConfirmedBanner', () => {
     act(() => {
       window.dispatchEvent(new Event('focus'));
     });
+    expect(post).not.toHaveBeenCalled();
+    await act(async () => {
+      const button = screen.getByRole('button', { name: 'Turn On Alerts' });
+      fireEvent.click(button);
+      fireEvent.click(button);
+    });
     expect(post).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t confirm');
+    expect(screen.getByRole('alert')).toHaveTextContent('couldn’t turn on');
     expect(sessionStorage.getItem('fan-confirmation:fallback')).toBeNull();
     await act(async () =>
-      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Turn On Alerts' }))
     );
     expect(post).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    expect(screen.getByRole('status')).toHaveTextContent('Alerts are on');
     expect(sessionStorage.getItem('fan-confirmation:fallback')).toBe(
       'read-only'
     );
@@ -133,9 +156,15 @@ describe('SubscriptionConfirmedBanner', () => {
       Response.json({ state: 'invalid' }, { status: 400 })
     );
     vi.stubGlobal('fetch', post);
-    window.history.replaceState({}, '', '/tim#confirm-updates=expired');
+    window.history.replaceState({}, '', '/ivo#confirm-updates=expired');
     await act(async () => {
       render(<SubscriptionConfirmedBanner artistId='expired' />);
+    });
+    expect(post).not.toHaveBeenCalled();
+    await act(async () => {
+      const button = screen.getByRole('button', { name: 'Turn On Alerts' });
+      fireEvent.click(button);
+      fireEvent.click(button);
     });
     expect(post).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: 'Get New Link' })).toHaveAttribute(
@@ -149,24 +178,32 @@ describe('SubscriptionConfirmedBanner', () => {
       'bg-surface-1',
       'border-default'
     );
-    expect(screen.queryByText('Notifications on!')).toBeNull();
+    expect(screen.queryByText('Alerts are on')).toBeNull();
     expect(sessionStorage.getItem('fan-confirmation:expired')).toBeNull();
   });
 
-  it('handles a link opened in the current tab without a second tap', async () => {
+  it('handles a link opened in the current tab only on tap', async () => {
     const post = vi.fn(async () =>
       Response.json({ state: 'confirmed', receipt: 'status' })
     );
     vi.stubGlobal('fetch', post);
     render(<SubscriptionConfirmedBanner artistId='same-tab' />);
-    window.history.replaceState({}, '', '/tim#confirm-updates=fixture');
+    window.history.replaceState({}, '', '/ivo#confirm-updates=fixture');
     await act(async () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(location.hash).toBe('');
-    expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Turn On Alerts' })
+    ).toBeVisible();
+    expect(post).not.toHaveBeenCalled();
+    await act(async () => {
+      const button = screen.getByRole('button', { name: 'Turn On Alerts' });
+      fireEvent.click(button);
+      fireEvent.click(button);
+    });
     expect(post).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    expect(screen.getByRole('status')).toHaveTextContent('Alerts are on');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
   });
 
@@ -195,24 +232,24 @@ describe('SubscriptionConfirmedBanner', () => {
       )
     );
     const pending = screen.getByRole('status');
-    expect(pending).toHaveTextContent('Check your email to confirm');
+    expect(pending).toHaveTextContent('Check your email');
     expect(pending).not.toHaveTextContent('You’re on the list');
     expect(pending).toHaveAttribute('data-variant', 'info');
     expect(pending).toHaveClass('bg-surface-1', 'border-default');
     expect(pending.querySelector('.lucide-circle-check')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Resend' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send Again' })).toBeNull();
     act(() => vi.advanceTimersByTime(30000));
-    expect(screen.getByRole('button', { name: 'Resend' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Send Again' })).toBeEnabled();
     await act(async () => {
       window.dispatchEvent(new Event('focus'));
     });
-    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    expect(screen.getByRole('status')).toHaveTextContent('Alerts are on');
     cleanup();
     sessionStorage.setItem('fan-confirmation:three', 'only-status');
     await act(async () => {
       render(<SubscriptionConfirmedBanner artistId='three' />);
     });
-    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    expect(screen.getByRole('status')).toHaveTextContent('Alerts are on');
     expect(post).toHaveBeenCalledTimes(2);
   });
 
@@ -226,11 +263,13 @@ describe('SubscriptionConfirmedBanner', () => {
           message: '',
           durationMs: 1,
           emailDispatched: false,
+          confirmationReceipt: 'unavailable',
           pendingConfirmation: true,
         },
         vi.fn()
       )
     );
+    expect(sessionStorage.getItem('fan-confirmation:send-failure')).toBeNull();
     const failure = screen.getByRole('status');
     expect(failure).not.toHaveTextContent('You’re on the list');
     expect(failure).toHaveTextContent('We couldn’t send the email');
@@ -240,7 +279,7 @@ describe('SubscriptionConfirmedBanner', () => {
   it('renders nothing when the confirmation query is absent', () => {
     render(<SubscriptionConfirmedBanner />);
 
-    expect(screen.queryByText(/Notifications on!/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Alerts are on/)).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('subscription-confirmed-banner-viewport')
     ).not.toBeInTheDocument();
@@ -250,11 +289,15 @@ describe('SubscriptionConfirmedBanner', () => {
     // Regression (JOV-6454): the banner used to render an in-flow spacing
     // wrapper after first paint, pushing the profile down and pulling it
     // back up on dismissal — two layout shifts on the post-subscribe visit.
-    window.history.replaceState({}, '', '/tim?subscribed=confirmed');
+    sessionStorage.setItem('fan-confirmation:overlay', 'read-only');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ state: 'confirmed' }))
+    );
     render(
       <div>
         <p>Profile</p>
-        <SubscriptionConfirmedBanner />
+        <SubscriptionConfirmedBanner artistId='overlay' />
       </div>
     );
 
@@ -276,9 +319,9 @@ describe('SubscriptionConfirmedBanner', () => {
     act(() => {
       vi.advanceTimersByTime(8000);
     });
-    expect(screen.getByText(/Notifications on!/)).toBeInTheDocument();
+    expect(screen.getByText(/Alerts are on/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /dismiss/i }));
-    expect(screen.queryByText(/Notifications on!/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Alerts are on/)).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('subscription-confirmed-banner-viewport')
     ).not.toBeInTheDocument();
@@ -286,11 +329,17 @@ describe('SubscriptionConfirmedBanner', () => {
   });
 
   it('announces the confirmation without axe violations and dismisses on press', async () => {
-    window.history.replaceState({}, '', '/tim?subscribed=confirmed');
-    const { container } = render(<SubscriptionConfirmedBanner />);
+    sessionStorage.setItem('fan-confirmation:accessible', 'read-only');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ state: 'confirmed' }))
+    );
+    const { container } = render(
+      <SubscriptionConfirmedBanner artistId='accessible' />
+    );
     await act(async () => {});
 
-    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    expect(screen.getByRole('status')).toHaveTextContent('Alerts are on');
     vi.useRealTimers();
     await expectNoA11yViolations(container);
 
@@ -303,4 +352,24 @@ describe('SubscriptionConfirmedBanner', () => {
     expect(source).toContain('Banner');
     expect(source).not.toMatch(/bg-green-|border-green-|text-green-/);
   });
+});
+
+it('keeps one named dialog during transitions and yields the consent card until close', () => {
+  const onClose = vi.fn();
+  const panel = (title: string) => (
+    <AlertsDialog title={title} description='Jovie Alerts' onClose={onClose}>
+      nora@example.com
+    </AlertsDialog>
+  );
+  const { rerender, unmount } = render(panel('Get Ivo Lindqvist alerts'));
+  const dialog = screen.getByRole('dialog', {
+    name: 'Get Ivo Lindqvist alerts',
+  });
+  expect(document.documentElement.dataset.profileFlowOpen).toBe('true');
+  rerender(panel('Check your email'));
+  expect(screen.getByRole('dialog', { name: 'Check your email' })).toBe(dialog);
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+  unmount();
+  expect(document.documentElement.dataset.profileFlowOpen).toBeUndefined();
 });

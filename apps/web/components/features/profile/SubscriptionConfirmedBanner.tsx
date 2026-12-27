@@ -1,9 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { PlainButton } from '@jovie/ui';
+import { X } from 'lucide-react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Banner, type BannerProps } from '@/components/feedback/Banner';
+import { useProfileNotifications } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
 import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
 import { cn } from '@/lib/utils';
+import { useConsentCardYield } from './artist-notifications-cta/consent-card-yield';
 
 const neutral = 'border-default bg-surface-1 [&>svg]:text-secondary-token';
 
@@ -16,16 +21,20 @@ export function fanNotice({
   ReturnType<typeof useFanConfirmation>,
   'view' | 'confirm' | 'resend'
 > & { dismiss?: () => void }): BannerProps {
-  const again = resend && { label: 'Resend', onClick: resend };
+  const again = resend && { label: 'Send Again', onClick: resend };
   switch (view) {
     case 'confirm':
+      return {
+        title: 'Turn on Jovie Alerts',
+        action: { label: 'Turn On Alerts', onClick: confirm },
+      };
     case 'saving':
       return { title: 'Confirming your email…', className: neutral };
     case 'retry':
       return {
         title: 'Couldn’t confirm your email',
         variant: 'error',
-        action: { label: 'Confirm', onClick: confirm },
+        action: { label: 'Turn On Alerts', onClick: confirm },
       };
     case 'invalid':
       return {
@@ -56,33 +65,67 @@ export function fanNotice({
     default:
       return {
         variant: 'success',
-        title: 'Notifications on!',
-        description: "You'll receive updates from this artist.",
+        title: 'Alerts are on',
+        description: 'You’ll get a short email when new music is out.',
       };
   }
 }
 
 export function SubscriptionConfirmedBanner({
   artistId = '',
+  artistName = 'this artist',
   onVisible,
 }: {
   readonly artistId?: string;
+  readonly artistName?: string;
   readonly onVisible?: (visible: boolean) => void;
 } = {}) {
   const confirmation = useFanConfirmation(artistId);
-  const [legacy, setLegacy] = useState(false);
-  const visible = Boolean(confirmation.view || legacy);
-
+  const { view, email, inSheet, dismiss, already, confirm } = confirmation;
+  const visible = Boolean(!inSheet && view);
+  const { setSubscribedChannels, setState, setSubscriptionDetails } =
+    useProfileNotifications();
   useEffect(() => {
-    setLegacy(
-      !artistId &&
-        new URLSearchParams(globalThis.location.search).get('subscribed') ===
-          'confirmed'
-    );
-  }, [artistId]);
+    if (view !== 'confirmed' || !email) return;
+    setSubscribedChannels(prev => ({ ...prev, email: true }));
+    setSubscriptionDetails(prev => ({ ...prev, email }));
+    setState('success');
+  }, [view, email, setSubscribedChannels, setSubscriptionDetails, setState]);
+
   useEffect(() => onVisible?.(visible), [visible, onVisible]);
 
   if (!visible) return null;
+  if (view === 'confirm' || view === 'retry' || view === 'saving') {
+    return (
+      <AlertsDialog
+        title={'Turn on ' + artistName + ' alerts'}
+        description='One short email each time new music is out.'
+        onClose={dismiss}
+      >
+        {view === 'retry' && (
+          <p role='alert' className='mb-3 text-sm text-secondary-token'>
+            We couldn’t turn on alerts. Try again.
+          </p>
+        )}
+        <PlainButton
+          type='button'
+          disabled={view === 'saving'}
+          onClick={confirm}
+          className={primaryAlertAction}
+        >
+          {view === 'saving' ? 'Turning on…' : 'Turn On Alerts'}
+        </PlainButton>
+      </AlertsDialog>
+    );
+  }
+  if (view === 'confirmed' && (email || already))
+    return (
+      <AlertsDialog
+        title={already ? 'Alerts are already on' : 'Alerts are on'}
+        description='You’ll get a short email when new music is out.'
+        onClose={dismiss}
+      />
+    );
   const notice = fanNotice(confirmation);
 
   return (
@@ -99,7 +142,6 @@ export function SubscriptionConfirmedBanner({
         <Banner
           {...notice}
           onDismiss={() => {
-            setLegacy(false);
             confirmation.dismiss();
           }}
           className={cn('pointer-events-auto', notice.className)}
@@ -107,5 +149,124 @@ export function SubscriptionConfirmedBanner({
         />
       </div>
     </div>
+  );
+}
+
+export const alertAction =
+  'flex min-h-11 w-full items-center justify-center rounded-full bg-surface-3 px-4 text-base font-semibold text-primary-token hover:opacity-90 disabled:opacity-60';
+export const primaryAlertAction =
+  alertAction + ' bg-btn-primary! text-btn-primary-foreground!';
+
+type AlertsDialogProps = Readonly<{
+  title: string;
+  description: string;
+  onClose: () => void;
+  children?: ReactNode;
+  inline?: boolean;
+  portalContainer?: HTMLElement | null;
+}>;
+
+// Keep the entire task inside Safari's visual viewport, including when the
+// keyboard pans the page without resizing the layout viewport.
+export function AlertsDialog({
+  title,
+  description,
+  onClose,
+  children,
+  inline,
+  portalContainer,
+}: AlertsDialogProps) {
+  useConsentCardYield(!inline);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
+  const detail = useId();
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    const viewport = window.visualViewport;
+    function fit() {
+      if (!node || !viewport) return;
+      node.style.height = viewport.height + 'px';
+      node.style.top = viewport.offsetTop + 'px';
+      if (node.querySelector('input:focus'))
+        node.querySelector('form')?.scrollIntoView?.({ block: 'nearest' });
+    }
+    let frame: number | undefined;
+    function scheduleFit() {
+      if (frame !== undefined) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        fit();
+      });
+    }
+    if (node.showModal) node.showModal();
+    else node.open = true;
+    fit();
+    viewport?.addEventListener('resize', scheduleFit);
+    viewport?.addEventListener('scroll', scheduleFit, { passive: true });
+    return () => {
+      viewport?.removeEventListener('resize', scheduleFit);
+      viewport?.removeEventListener('scroll', scheduleFit);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      node.close?.();
+    };
+  }, [portalContainer, inline]);
+  const panel = (
+    <div
+      className='w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl bg-surface-1 px-5 pt-3 pb-8 text-left text-primary-token md:rounded-3xl'
+      data-testid='profile-mobile-notifications-flow'
+      style={{
+        paddingBottom: 'max(var(--space-8), env(safe-area-inset-bottom))',
+      }}
+    >
+      <div className='flex items-center justify-between gap-2'>
+        <h2
+          id={heading}
+          aria-live='polite'
+          className='text-balance text-xl font-semibold leading-6 wrap-anywhere'
+        >
+          {title}
+        </h2>
+        <PlainButton
+          type='button'
+          aria-label='Close'
+          onClick={onClose}
+          className='-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-secondary-token'
+        >
+          <X aria-hidden size={20} />
+        </PlainButton>
+      </div>
+      <p
+        id={detail}
+        className='mt-1 mb-5 text-base leading-snug text-secondary-token wrap-anywhere'
+      >
+        {description}
+      </p>
+      {children}
+    </div>
+  );
+  if (inline) return <div className='flex justify-center'>{panel}</div>;
+  if (typeof document === 'undefined' || portalContainer === null) return null;
+  return createPortal(
+    <dialog
+      ref={dialog}
+      aria-labelledby={heading}
+      aria-describedby={detail}
+      onCancel={e => {
+        e.preventDefault();
+        onClose();
+      }}
+      className='dark fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-black/65 open:flex open:items-end open:justify-center md:open:items-center'
+    >
+      <PlainButton
+        type='button'
+        tabIndex={-1}
+        aria-label='Dismiss'
+        className='absolute inset-0 -z-10'
+        onClick={onClose}
+      />
+      {panel}
+    </dialog>,
+    portalContainer ?? document.body
   );
 }
