@@ -17,7 +17,6 @@ export {
   ChatMessageSkeleton,
 } from './ChatMessageSkeleton';
 export { ChatPinnedOpportunityHeader } from './ChatPinnedOpportunityHeader';
-export { ChatPitchCard } from './ChatPitchCard';
 export { ChatUploadManifest } from './ChatUploadManifest';
 export { EntityChip, type EntityChipData } from './EntityChip';
 export { ErrorDisplay } from './ErrorDisplay';

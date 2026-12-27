@@ -48,15 +48,26 @@ describe('ChatMessage System B source contract', () => {
       'system-b-chat-user-attachments',
       'system-b-chat-user-text',
       'system-b-chat-assistant-frame',
-      'system-b-chat-loading-indicator',
-      'system-b-chat-typing-bubble',
-      'system-b-chat-typing-dot',
+
       'system-b-chat-assistant-stack',
       'system-b-chat-message-reply',
       'system-b-chat-copy-row',
       'system-b-chat-copy-icon',
     ];
 
+    const tools = readFileSync(
+      resolve(appRoot, 'components/jovie/tool-ui.tsx'),
+      'utf8'
+    );
+    for (const name of [
+      'system-b-chat-working-line',
+      'system-b-chat-working-label',
+      'system-b-chat-working-clip',
+    ]) {
+      expect(tools).toContain(name);
+      expect(styles).toContain('.' + name);
+    }
+    expect(styles).not.toContain('system-b-chat-typing-');
     for (const className of requiredClasses) {
       expect(source).toContain(className);
       expect(styles).toContain(`.${className}`);

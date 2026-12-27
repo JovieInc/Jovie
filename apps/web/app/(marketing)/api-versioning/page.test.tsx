@@ -16,6 +16,11 @@ import ApiVersioningPage, { metadata } from './page';
 describe('ApiVersioningPage', () => {
   it('publishes the canonical lifecycle policy and machine-readable contract links', () => {
     render(<ApiVersioningPage />);
+    const column = screen
+      .getByRole('heading', { name: 'Versioning' })
+      .closest('.max-w-prose-canonical');
+    expect(column?.parentElement).toHaveClass('public-container');
+    expect(column).not.toHaveClass('mx-auto');
 
     expect(
       screen.getByRole('heading', {

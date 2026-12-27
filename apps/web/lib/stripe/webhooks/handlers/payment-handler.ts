@@ -1,18 +1,18 @@
 /** Stripe invoice.payment_succeeded / invoice.payment_failed webhook handler. */
 
 import type Stripe from 'stripe';
-
+import { sendSubscriptionReceipt } from '@/lib/email/subscription-receipt';
 import {
   captureCriticalError,
   captureWarning,
   logFallback,
 } from '@/lib/error-tracking';
+import { billingAlert } from '@/lib/founder-alerts/stripe';
 import { trackServerEvent } from '@/lib/server-analytics';
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
 import {
   sendPaymentFailedEmail,
-  sendPaymentRecoveredEmail,
   shouldSendDunningEmail,
 } from '@/lib/stripe/dunning';
 import { logger } from '@/lib/utils/logger';
@@ -68,6 +68,7 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     const { event, stripeEventId, stripeEventTimestamp } = context;
     const invoice = event.data.object as Stripe.Invoice;
 
+    billingAlert(event);
     switch (event.type) {
       case 'invoice.payment_succeeded':
         return this.handlePaymentSucceeded(
@@ -93,42 +94,7 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
   }
 
-  /**
-   * Send a recovery email if this payment recovered from a previous failure.
-   * Fire-and-forget — failures are logged but do not propagate.
-   * @private
-   */
-  private sendRecoveryEmailIfNeeded(
-    invoice: Stripe.Invoice,
-    subscription: Stripe.Subscription,
-    userId: string
-  ): void {
-    if (!invoice.attempt_count || invoice.attempt_count <= 1) return;
-
-    const priceId = subscription.items.data[0]?.price?.id;
-    sendPaymentRecoveredEmail({
-      userId,
-      amountPaid: invoice.amount_paid,
-      currency: invoice.currency,
-      priceId,
-      invoiceId: invoice.id,
-    }).catch(error => {
-      logger.warn('Failed to send payment recovery email', {
-        userId,
-        error: error instanceof Error ? error.message : 'Unknown error',
-      });
-    });
-  }
-
-  /**
-   * Handle invoice.payment_succeeded event.
-   *
-   * When a subscription payment succeeds, ensures the user has pro access.
-   * This is especially important for recovering from past_due states
-   * where a subsequent successful payment should restore access.
-   *
-   * @private
-   */
+  /** Restore paid access on successful invoices, including recovery from past due. */
   private async handlePaymentSucceeded(
     invoice: Stripe.Invoice,
     stripeEventId: string,
@@ -192,9 +158,22 @@ export class PaymentHandler extends BaseSubscriptionHandler {
 
       await invalidateBillingCache(result.appUserId);
 
+      // Recovered and reordered payments use the same invoice claim.
+      if (
+        canRecordInvoiceKeyedCommission(result) &&
+        invoice.livemode &&
+        invoice.amount_paid > 0 &&
+        subscription.status !== 'trialing'
+      ) {
+        await sendSubscriptionReceipt(
+          invoice,
+          subscription,
+          result.appUserId
+        ).catch(() => {
+          logger.warn('Subscription receipt failed', { invoiceId: invoice.id });
+        });
+      }
       if (canCompleteIdempotentPostEffects(result)) {
-        this.sendRecoveryEmailIfNeeded(invoice, subscription, result.appUserId);
-
         const paymentDelivery = await trackServerEvent(
           invoice.billing_reason === 'subscription_cycle'
             ? 'subscription_renewed'
@@ -369,22 +348,32 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
     await invalidateBillingCache(result.appUserId);
 
-    if (!result.skipped && shouldSendDunningEmail(invoice.attempt_count ?? 1)) {
-      const priceId = subscription.items.data[0]?.price?.id;
-      sendPaymentFailedEmail({
-        userId: result.appUserId,
-        amountDue: invoice.amount_due,
-        currency: invoice.currency,
-        attemptCount: invoice.attempt_count ?? 1,
-        invoiceId: invoice.id,
-        priceId,
-        customerId: customerId ?? undefined,
-      }).catch(error => {
-        logger.warn('Failed to send dunning email', {
-          userId,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-      });
+    if (invoice.livemode && canCompleteIdempotentPostEffects(result)) {
+      const { routePaymentFailure } = await import(
+        '@/lib/email/notices.server'
+      );
+      const appUserId = result.appUserId;
+      await routePaymentFailure(
+        appUserId,
+        invoice,
+        stripeEventTimestamp,
+        async () => {
+          if (
+            result.skipped ||
+            !shouldSendDunningEmail(invoice.attempt_count ?? 1)
+          )
+            return;
+          await sendPaymentFailedEmail({
+            userId: appUserId,
+            amountDue: invoice.amount_due,
+            currency: invoice.currency,
+            attemptCount: invoice.attempt_count ?? 1,
+            invoiceId: invoice.id,
+            priceId: subscription.items.data[0]?.price?.id,
+            customerId: customerId ?? undefined,
+          });
+        }
+      );
     }
 
     return {

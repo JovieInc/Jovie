@@ -165,6 +165,7 @@ export function createGenerateReleasePitchTool(
 
         return {
           success: true as const,
+          releaseId: release.id,
           releaseTitle: release.title,
           destinationLabel: destination.label,
           target: destination.target,

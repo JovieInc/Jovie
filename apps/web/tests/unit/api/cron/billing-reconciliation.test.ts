@@ -54,7 +54,8 @@ vi.mock('@/lib/db/schema/auth', () => ({
   },
 }));
 
-vi.mock('@/lib/db/schema/billing', () => ({
+vi.mock('@/lib/db/schema/billing', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/db/schema/billing')>()),
   billingAuditLog: {
     createdAt: 'createdAt',
   },

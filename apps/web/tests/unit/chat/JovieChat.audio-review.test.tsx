@@ -177,9 +177,10 @@ vi.mock('@/components/jovie/components', () => ({
   SuggestedPrompts: () => null,
 }));
 
-vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => <div data-testid='chat-usage' />,
-}));
+vi.mock(
+  '@/components/jovie/components/ChatUsageAlert',
+  () => import('@/tests/fixtures/chat-usage-slot')
+);
 
 // ── DOM setup ─────────────────────────────────────────────────────────────────
 

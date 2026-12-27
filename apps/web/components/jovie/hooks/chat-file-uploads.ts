@@ -11,6 +11,7 @@ import {
   resolveChatFileUploadMime,
 } from '@/lib/media/file-policy';
 import type { MediaLifecycleState } from '@/lib/media/lifecycle';
+import { filmPreview, rememberPreview } from '../chat-films';
 
 export interface AudioUploadResult {
   readonly fileName: string;
@@ -22,6 +23,7 @@ export interface AudioUploadResult {
 }
 
 export interface FileConfirmationRetry {
+  readonly preview?: Awaited<ReturnType<typeof filmPreview>>;
   readonly blobPathname: string;
   readonly fileName: string;
   readonly fileMimeType: string;
@@ -102,6 +104,7 @@ export async function resumeFileConfirmation(
       retry.fileMimeType,
       signal
     );
+    rememberPreview(confirmed.blobUrl, retry.preview);
     update(id, {
       status: 'ready',
       progress: 100,
@@ -282,6 +285,9 @@ export async function uploadGenericAttachment(
     if (!uploadMime) {
       throw new Error('Unsupported file type');
     }
+    const preview = uploadMime.startsWith('video/')
+      ? filmPreview(file, signal)
+      : undefined;
     const blob = await uploadPresigned(
       buildFileBlobPath('chat', userId, file.name),
       file,
@@ -298,6 +304,7 @@ export async function uploadGenericAttachment(
         blobPathname: blob.pathname,
         fileName: file.name,
         fileMimeType: uploadMime,
+        preview: await preview,
       },
       updateFile,
       signal

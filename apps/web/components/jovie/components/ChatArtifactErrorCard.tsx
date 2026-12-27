@@ -10,7 +10,7 @@ interface ChatArtifactErrorCardProps {
   readonly showRetry?: boolean;
 }
 
-function submitRetryPrompt(prompt: string): void {
+export function submitRetryPrompt(prompt: string): void {
   globalThis.dispatchEvent(
     new CustomEvent('jovie-chat-submit-prompt', {
       detail: { prompt },

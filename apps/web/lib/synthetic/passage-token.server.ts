@@ -4,6 +4,7 @@ import { env } from '@/lib/env-server';
 import { syntheticPassageTokenLimiter } from '@/lib/rate-limit/limiters';
 import { createRateLimiter } from '@/lib/rate-limit/rate-limiter';
 import { getRedis } from '@/lib/redis';
+import { usesPreviewLedger } from '@/lib/redis-store';
 import { logger } from '@/lib/utils/logger';
 import {
   derivePassageKey,
@@ -106,6 +107,19 @@ function passageKey(): Buffer | null {
   return derivePassageKey(root);
 }
 
+/** Single use, across instances. Null when there is no store to claim in. */
+async function claimJti(claims: PassageTokenClaims): Promise<boolean | null> {
+  const key = `${JTI_KEY_PREFIX}${claims.jti}`;
+  const ttl = Math.max(60, claims.exp - Math.floor(Date.now() / 1000) + 60);
+  if (usesPreviewLedger(env)) {
+    const { claimOnce } = await import('@/lib/preview-ledger.server');
+    return claimOnce(key, ttl);
+  }
+  const redis = getRedis();
+  if (!redis) return null;
+  return (await redis.set(key, 1, { nx: true, ex: ttl })) === 'OK';
+}
+
 /**
  * Resolve and (optionally) consume a passage token, naming the deny cause
  * (JOV-9826). Same fail-closed steps and byte-identical log lines as the
@@ -164,19 +178,14 @@ export async function resolveSyntheticPassageTokenDetailed(
         console.warn('[synthetic-passage-token] denied: rate limit', audit);
       return { grant: null, denyCause: 'rate_limited' };
     }
-    const redis = getRedis();
-    if (!redis) {
+    const claimed = await claimJti(claims);
+    if (claimed === null) {
       logger.warn('[synthetic-passage-token] denied: no redis', audit);
       if (!logger.enabled)
         console.warn('[synthetic-passage-token] denied: no redis', audit);
       return { grant: null, denyCause: 'store_error' };
     }
-    const ttl = Math.max(60, claims.exp - Math.floor(Date.now() / 1000) + 60);
-    const claimed = await redis.set(`${JTI_KEY_PREFIX}${claims.jti}`, 1, {
-      nx: true,
-      ex: ttl,
-    });
-    if (claimed !== 'OK') {
+    if (!claimed) {
       logger.warn('[synthetic-passage-token] denied: replay', audit);
       if (!logger.enabled)
         console.warn('[synthetic-passage-token] denied: replay', audit);

@@ -55,8 +55,13 @@ export function mapReleaseToViewModel(
     slug,
     smartLinkPath: buildSmartLinkPath(profileHandle, slug),
     spotifyPopularity: release.spotifyPopularity,
+    discoveryPending: release.discoveryPending,
     providers: mapProviderLinksToViewModel({
-      providerLinks: release.providerLinks,
+      providerLinks: release.providerLinks.filter(
+        link =>
+          link.sourceType === 'manual' ||
+          link.metadata?.discoveredFrom !== 'search_fallback'
+      ),
       profileHandle,
       slug,
     }),

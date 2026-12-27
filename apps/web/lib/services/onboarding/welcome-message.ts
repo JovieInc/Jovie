@@ -1,53 +1,40 @@
 /**
- * Welcome Message Builder
- *
- * Constructs the first assistant message for new artists after onboarding.
- * Extracted from the welcome-chat API route for testability.
+ * The first thing Jovie says to a new customer: what it already has, in their
+ * words, then one question. No zeros and no internal words.
  */
-
-function formatCount(value: number, singular: string, plural = `${singular}s`) {
-  return `${value} ${value === 1 ? singular : plural}`;
-}
-
-function getFirstName(displayName: string): string {
-  const trimmed = displayName.trim();
-  return trimmed.split(/\s+/)[0] ?? '';
-}
 
 export interface WelcomeMessageParams {
   displayName: string;
   releaseCount: number;
   trackCount: number;
-  dspCount: number;
-  socialCount: number;
-  careerHighlights: string | null;
+}
+
+function foundLine(releaseCount: number, trackCount: number): string | null {
+  if (trackCount > 0) {
+    return trackCount === 1
+      ? 'I found your track.'
+      : `I found ${trackCount.toLocaleString('en-US')} of your tracks.`;
+  }
+  if (releaseCount > 0) {
+    return releaseCount === 1
+      ? 'I found your release.'
+      : `I found ${releaseCount.toLocaleString('en-US')} of your releases.`;
+  }
+  return null;
 }
 
 export function buildWelcomeMessage({
   displayName,
   releaseCount,
   trackCount,
-  dspCount,
-  socialCount,
-  careerHighlights,
-}: WelcomeMessageParams) {
-  const resolvedName = getFirstName(displayName) || 'there';
-  const musicSummary =
-    trackCount > 0
-      ? formatCount(trackCount, 'track')
-      : formatCount(releaseCount, 'release');
-
-  const lines = [
-    `Welcome to Jovie, ${resolvedName}.`,
-    `I can already see ${musicSummary}, ${formatCount(dspCount, 'connected DSP')}, and ${formatCount(socialCount, 'active social link')}.`,
-  ];
-
-  if (!careerHighlights?.trim()) {
-    lines.push(
-      'If you share your career highlights — streaming milestones, press coverage, playlist placements — I can write sharper pitches for you.'
-    );
-  }
-
-  lines.push('What would you like to work on first?');
-  return lines.join(' ');
+}: WelcomeMessageParams): string {
+  // The whole name: a band or pen name cut to its first word greets nobody.
+  const name = displayName.trim();
+  return [
+    name ? `Welcome to Jovie, ${name}.` : 'Welcome to Jovie.',
+    foundLine(releaseCount, trackCount),
+    'What are you putting out next?',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }

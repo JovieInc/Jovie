@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { queryKeys } from '@/lib/queries/keys';
 import type { BillingStatusData } from '@/lib/queries/useBillingStatusQuery';
+import { LocalCheckoutApi } from '@/tests/fixtures/upgrade-checkout-story';
 import { SmartLinkGateBanner } from './SmartLinkGateBanner';
 
 const freeBilling: BillingStatusData = {
@@ -38,9 +39,11 @@ const meta = {
   },
   decorators: [
     Story => (
-      <BillingStoryShell>
-        <Story />
-      </BillingStoryShell>
+      <LocalCheckoutApi reply='pending'>
+        <BillingStoryShell>
+          <Story />
+        </BillingStoryShell>
+      </LocalCheckoutApi>
     ),
   ],
 } satisfies Meta<typeof SmartLinkGateBanner>;

@@ -7,6 +7,7 @@ import { users } from '@/lib/db/schema/auth';
 import { ingestionJobs } from '@/lib/db/schema/ingestion';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
+import { notesOn } from '@/lib/email/lifecycle/activation';
 import { sendNotification } from '@/lib/notifications/service';
 import { getEmailSendBlockReason } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
@@ -677,11 +678,9 @@ async function processWelcomeEmail(params: {
     )
     .limit(1);
 
-  if (!user) {
-    throw new Error(`User not found for waitlist entry: ${entry.id}`);
-  }
+  if (!user) throw new Error(`User not found for waitlist entry: ${entry.id}`);
 
-  if (user.founderWelcomeSentAt && !payload.force) {
+  if (notesOn(+now) || (user.founderWelcomeSentAt && !payload.force)) {
     return skippedWaitlistEmailResult({
       entryId: entry.id,
       type: payload.type,

@@ -55,7 +55,7 @@ describe('ChangelogTimeline', () => {
     );
     expect(screen.getByRole('img', { name: /Jovie Pro/ })).toHaveAttribute(
       'src',
-      expect.stringContaining('/images/changelog/pricing-signup-plan.webp')
+      expect.stringContaining('/images/changelog/pricing-signup-plan-v2.webp')
     );
   });
   it('renders the deterministic release state and every populated section', () => {

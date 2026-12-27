@@ -143,6 +143,7 @@ function MobileNavCta({
 export function MobileNav({
   navLinks: customNavLinks,
   groups,
+  publicActions,
   includePublicLogin = true,
   publicCtaHref,
   publicCtaLabel,
@@ -151,6 +152,7 @@ export function MobileNav({
 }: {
   readonly navLinks?: readonly NavLink[];
   readonly groups?: readonly NavGroup[];
+  readonly publicActions?: (close: () => void) => ReactNode;
   readonly includePublicLogin?: boolean;
   readonly publicCtaHref?: string;
   readonly publicCtaLabel?: string;
@@ -232,7 +234,7 @@ export function MobileNav({
   const navLinks = buildNavLinks(
     customNavLinks,
     showAuthenticatedAction,
-    includePublicLogin
+    includePublicLogin && !publicActions
   );
 
   function renderLink(link: NavLink, index: number) {
@@ -359,12 +361,18 @@ export function MobileNav({
                     animationDelay: `${80 + navLinks.length * 50}ms`,
                   }}
                 >
-                  <MobileNavCta
-                    showAuthenticatedAction={showAuthenticatedAction}
-                    close={close}
-                    publicCtaHref={publicCtaHref}
-                    publicCtaLabel={publicCtaLabel}
-                  />
+                  {publicActions && !showAuthenticatedAction ? (
+                    <div className='flex justify-center py-1.5'>
+                      {publicActions(close)}
+                    </div>
+                  ) : (
+                    <MobileNavCta
+                      showAuthenticatedAction={showAuthenticatedAction}
+                      close={close}
+                      publicCtaHref={publicCtaHref}
+                      publicCtaLabel={publicCtaLabel}
+                    />
+                  )}
                 </div>
               </nav>
 
