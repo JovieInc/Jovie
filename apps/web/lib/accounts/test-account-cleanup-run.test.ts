@@ -152,7 +152,7 @@ describe('runScheduledTestAccountCleanup', () => {
       })
     ).rejects.toThrow('db down');
     expect(errors).toHaveBeenCalledWith(
-      expect.stringContaining('[test-account-cleanup] failed')
+      expect.stringContaining('test-account-cleanup: failed')
     );
     expect(JSON.stringify(errors.mock.calls)).not.toContain('db down');
     expect(graphql).toHaveBeenCalledTimes(3);
@@ -211,7 +211,7 @@ describe('fileTestAccountCleanupRepair', () => {
       await fileTestAccountCleanupRepair(graphql, { at, cause: 'x' })
     ).toBe('failed');
     expect(errors).toHaveBeenCalledWith(
-      expect.stringContaining('[test-account-cleanup] repair unfiled')
+      expect.stringContaining('test-account-cleanup: repair unfiled')
     );
     expect(JSON.stringify(errors.mock.calls)).not.toContain('db down');
     errors.mockRestore();

@@ -164,7 +164,7 @@ export async function executeCanaryReset(): Promise<CanaryResetOutcome> {
   );
 
   const summary = summarizeCanaryResetPlan(plan);
-  writeServerLog('info', '[canary-reset] completed', {
+  writeServerLog('info', 'canary-reset: completed', {
     internal: true,
     claims: plan.claimRowIds.length,
     profiles: plan.profileUpdates.length,

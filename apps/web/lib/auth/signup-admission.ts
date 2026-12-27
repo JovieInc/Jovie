@@ -34,7 +34,7 @@ export async function assertNewAccountAdmission(user: {
   const deny = (reason: 'email_unverified' | 'no_active_invitation') => {
     // The OTP is already consumed when this runs, and the client sees only a
     // 403. Keep the denial reason without any part of the address.
-    writeServerLog('warn', '[auth] new account denied', { reason });
+    writeServerLog('warn', 'auth: new account denied', { reason });
     throw new APIError('FORBIDDEN', {
       code: 'SIGNUP_INVITE_REQUIRED',
       message: 'An active invitation is required to create an account.',
@@ -50,10 +50,10 @@ export async function assertNewAccountAdmission(user: {
 
   // Founder dogfood mailboxes live on the founder's own domain, whose
   // catch-all only he reads, so the verified OTP above proves it is him.
-  // Audited server-side without the address, never the address.
+  // Log the admission reason and lifetime without the address.
   const dogfood = dogfoodAdmissionAudit(user.email);
   if (dogfood) {
-    writeServerLog('info', '[auth] dogfood account admitted', {
+    writeServerLog('info', 'auth: dogfood account admitted', {
       reason: dogfood.reason,
       lifetime: dogfood.lifetime,
     });

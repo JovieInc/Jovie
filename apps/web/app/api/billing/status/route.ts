@@ -68,7 +68,7 @@ async function readTrialFields(appUserId: string): Promise<{
       trialNotificationsSent: record.trialNotificationsSent ?? 0,
     };
   } catch (error) {
-    logger.warn('Trial field read failed; defaulting to nulls', {
+    logger.warn('trial_fields_unavailable', {
       appUserId,
       error,
     });

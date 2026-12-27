@@ -112,14 +112,14 @@ export async function resolveSyntheticPassageTokenDetailed(
 
   const key = passageKey();
   if (!key) {
-    writeServerLog('warn', '[synthetic-passage-token] denied: disabled', base);
+    writeServerLog('warn', 'synthetic-passage-token: denied: disabled', base);
 
     return { grant: null, denyCause: 'disabled' };
   }
 
   const verdict = verifyPassageToken(token, key, scope);
   if (!verdict.ok) {
-    writeServerLog('warn', '[synthetic-passage-token] denied', {
+    writeServerLog('warn', 'synthetic-passage-token: denied', {
       ...base,
       reason: verdict.reason,
     });
@@ -136,7 +136,7 @@ export async function resolveSyntheticPassageTokenDetailed(
     if (!rate.success) {
       writeServerLog(
         'warn',
-        '[synthetic-passage-token] denied: rate limit',
+        'synthetic-passage-token: denied: rate limit',
         base
       );
 
@@ -144,11 +144,7 @@ export async function resolveSyntheticPassageTokenDetailed(
     }
     const redis = getRedis();
     if (!redis) {
-      writeServerLog(
-        'warn',
-        '[synthetic-passage-token] denied: no redis',
-        base
-      );
+      writeServerLog('warn', 'synthetic-passage-token: denied: no redis', base);
 
       return { grant: null, denyCause: 'store_error' };
     }
@@ -158,12 +154,12 @@ export async function resolveSyntheticPassageTokenDetailed(
       ex: ttl,
     });
     if (claimed !== 'OK') {
-      writeServerLog('warn', '[synthetic-passage-token] denied: replay', base);
+      writeServerLog('warn', 'synthetic-passage-token: denied: replay', base);
 
       return { grant: null, denyCause: 'invalid_token' };
     }
   } catch (error) {
-    writeServerLog('warn', '[synthetic-passage-token] denied: store error', {
+    writeServerLog('warn', 'synthetic-passage-token: denied: store error', {
       ...base,
       error,
     });
@@ -171,7 +167,7 @@ export async function resolveSyntheticPassageTokenDetailed(
     return { grant: null, denyCause: 'store_error' };
   }
 
-  writeServerLog('info', '[synthetic-passage-token] granted', base);
+  writeServerLog('info', 'synthetic-passage-token: granted', base);
 
   return { grant: { actorId: 'prodcert', claims }, denyCause: null };
 }

@@ -136,7 +136,7 @@ export async function POST(request: Request) {
       spotifyArtistId,
       scanId: scan.id,
     }).catch(error => {
-      writeServerLog('error', '[catalog-scan] Background scan failed', error);
+      writeServerLog('error', 'catalog-scan: Background scan failed', error);
     })
   );
 

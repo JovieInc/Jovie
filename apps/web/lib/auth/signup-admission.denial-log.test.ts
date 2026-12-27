@@ -17,7 +17,7 @@ import { assertNewAccountAdmission } from './signup-admission';
 function denialLines(warn: { mock: { calls: unknown[][] } }): string[] {
   return warn.mock.calls
     .map((call: unknown[]) => String(call[0]))
-    .filter((line: string) => line.includes('[auth] new account denied'));
+    .filter((line: string) => line.includes('auth: new account denied'));
 }
 
 describe('new-account admission denial logging', () => {

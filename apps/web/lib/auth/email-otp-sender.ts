@@ -10,7 +10,7 @@ import { isDeterministicTestOtpEmail } from './rate-limit-rules';
 /**
  * Better Auth `emailOTP.sendVerificationOTP` hook body.
  *
- * Every attempt writes one `[auth] email OTP send` line with an outcome
+ * Every attempt writes one `auth: email OTP send` line with an outcome
  * (`sent`, `skipped_test_email`, `failed`) so production logs can answer
  * "did the server receive and send it?" without guessing.
  *
@@ -31,7 +31,7 @@ function logOutcome(
   outcome: EmailOtpSendOutcome,
   input: EmailOtpSendInput
 ): void {
-  writeServerLog('info', '[auth] email OTP send', {
+  writeServerLog('info', 'auth: email OTP send', {
     outcome,
     type: input.type,
   });

@@ -7,22 +7,26 @@ type Level = 'info' | 'warn' | 'error';
 // cannot distinguish ordinary provider text or a SQL parameter from a label.
 const labels = new Set<string>([
   ...messages,
-  '[test-account-cleanup] run',
-  '[test-account-cleanup] failed',
-  '[test-account-cleanup] repair unfiled',
-  '[test-account-lease] created',
-  '[test-account-lease] released',
-  '[canary-reset] completed',
-  '[synthetic-passage-token] denied',
-  '[synthetic-passage-token] denied: disabled',
-  '[synthetic-passage-token] denied: rate limit',
-  '[synthetic-passage-token] denied: no redis',
-  '[synthetic-passage-token] denied: replay',
-  '[synthetic-passage-token] denied: store error',
-  '[synthetic-passage-token] granted',
-  '[auth] new account denied',
-  '[auth] dogfood account admitted',
-  '[auth] email OTP send',
+  'trial_activation_failed',
+  'trial_activation_user_missing',
+  'trial_fields_unavailable',
+
+  'test-account-cleanup: run',
+  'test-account-cleanup: failed',
+  'test-account-cleanup: repair unfiled',
+  'test-account-lease: created',
+  'test-account-lease: released',
+  'canary-reset: completed',
+  'synthetic-passage-token: denied',
+  'synthetic-passage-token: denied: disabled',
+  'synthetic-passage-token: denied: rate limit',
+  'synthetic-passage-token: denied: no redis',
+  'synthetic-passage-token: denied: replay',
+  'synthetic-passage-token: denied: store error',
+  'synthetic-passage-token: granted',
+  'auth: new account denied',
+  'auth: dogfood account admitted',
+  'auth: email OTP send',
   'ai-receipt',
   'ai-failover',
   'crm_network_metric',
@@ -31,14 +35,20 @@ const labels = new Set<string>([
   'summer_turn_error',
   'summer_turn_repair_filed',
   'summer_turn_repair_unfiled',
-  '[catalog-scan] Background scan failed',
-  '[catalog-scan] Auto-scan after match confirm failed',
+  'catalog-scan: Background scan failed',
+  'catalog-scan: Auto-scan after match confirm failed',
   'Sentry unavailable',
   'Sentry delivery failed',
   'Analytics delivery failed',
   'Fallback executed',
 ]);
 const scopes = new Set([
+  'test-account-cleanup',
+  'test-account-lease',
+  'catalog-scan',
+  'auth',
+  'canary-reset',
+  'synthetic-passage-token',
   'UTM',
   'profile-service',
   'approve',
@@ -258,14 +268,26 @@ export function writeServerLog(
   if (typeof window !== 'undefined' || typeof process === 'undefined') return;
   try {
     if (!write && !process.stderr?.write) return;
-    const label =
-      typeof message === 'string' && labels.has(message)
-        ? redactSensitiveString(message)
-        : 'Server event';
+    // Legacy calls prefix their static label with a bracketed scope.
+    // Match the entire normalized label before using any part of it.
+    const tag =
+      typeof message === 'string' && message.length <= 256
+        ? message.match(/^\[(.+?)\] (.*)$/u)
+        : null;
+    const candidate = tag
+      ? `${tag[1]?.replace(/\[(proposalId|runId)\]/gu, ':$1')}: ${tag[2]}`
+      : message;
+    const known = typeof candidate === 'string' && labels.has(candidate);
+    const label = known
+      ? redactSensitiveString(tag ? String(message) : candidate)
+      : 'Server event';
+    const prefix = tag?.[1] ?? label.split(': ', 1)[0];
     const area =
       scope && scopes.has(scope)
         ? scope
-        : (label.match(/^\[([^\]]+)\]/)?.[1] ?? 'server');
+        : known && prefix && (tag || scopes.has(prefix))
+          ? prefix
+          : 'server';
     const data = metadata(payload);
     if (!admit(JSON.stringify([level, area, label, data.reason, data.outcome])))
       return;

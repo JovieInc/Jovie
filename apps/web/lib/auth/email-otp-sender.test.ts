@@ -43,7 +43,7 @@ type InfoSpy = MockInstance<typeof process.stderr.write>;
 function loggedOutcomes(spy: InfoSpy): unknown[] {
   return spy.mock.calls
     .map(([line]) => JSON.parse(String(line)))
-    .filter(row => row.message === '[auth] email OTP send');
+    .filter(row => row.message === 'auth: email OTP send');
 }
 
 describe('sendEmailOtp', () => {

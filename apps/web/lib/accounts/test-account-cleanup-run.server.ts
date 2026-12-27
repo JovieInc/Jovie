@@ -29,8 +29,8 @@ import {
  *     read only. Accounts made before leases existed are deleted only after
  *     Tim has seen that list (2026-11-28), through a lease, never by hand.
  *
- * Every run prints one `[test-account-cleanup] run` line (counts, redacted
- * ids). A failed run prints `[test-account-cleanup] failed`, opens or
+ * Every run prints one `test-account-cleanup: run` line (counts, redacted
+ * ids). A failed run prints `test-account-cleanup: failed`, opens or
  * refreshes one Linear repair issue, and rethrows so the cron reports it.
  */
 
@@ -113,7 +113,7 @@ export async function runScheduledTestAccountCleanup(
       };
     }
     const result = { leased, grants, legacy };
-    writeServerLog('info', '[test-account-cleanup] run', {
+    writeServerLog('info', 'test-account-cleanup: run', {
       removed: leased.removed,
       matched: leased.matched,
       leasesClosed: leased.leasesClosed ?? 0,
@@ -127,7 +127,7 @@ export async function runScheduledTestAccountCleanup(
     return result;
   } catch (error) {
     const cause = error instanceof Error ? error.message : String(error);
-    writeServerLog('error', '[test-account-cleanup] failed', error);
+    writeServerLog('error', 'test-account-cleanup: failed', error);
     await fileTestAccountCleanupRepair(deps.graphql, {
       at: now,
       cause,
@@ -194,7 +194,7 @@ export async function fileTestAccountCleanupRepair(
     }
     return 'filed';
   } catch (error) {
-    writeServerLog('error', '[test-account-cleanup] repair unfiled', error);
+    writeServerLog('error', 'test-account-cleanup: repair unfiled', error);
     return 'failed';
   }
 }

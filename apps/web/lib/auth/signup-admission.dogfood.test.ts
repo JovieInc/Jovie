@@ -48,7 +48,7 @@ describe('assertNewAccountAdmission: founder dogfood accounts', () => {
     expect(dbCalls.selects).toBe(0);
     expect(info).toHaveBeenCalledTimes(1);
     const line = String(info.mock.calls[0]?.[0]);
-    expect(line).toContain('[auth] dogfood account admitted');
+    expect(line).toContain('auth: dogfood account admitted');
     expect(line).toContain(`"lifetime":"${lifetime}"`);
     expect(line).not.toContain(FOUNDER_EMAIL_DOMAIN);
     expect(line).toContain('"reason":"founder_dogfood_mailbox"');

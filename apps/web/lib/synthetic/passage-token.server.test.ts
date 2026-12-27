@@ -98,7 +98,7 @@ describe('resolveSyntheticPassageToken', () => {
     const denial = vi
       .mocked(hoisted.warn)
       .mock.calls.find(
-        ([message]) => message === '[synthetic-passage-token] denied'
+        ([message]) => message === 'synthetic-passage-token: denied'
       );
     expect(denial?.[1]).toMatchObject({
       reason: 'bad_signature',
@@ -122,7 +122,7 @@ describe('resolveSyntheticPassageToken', () => {
       })
     ).resolves.toMatchObject({ actorId: 'prodcert' });
     expect(vi.mocked(hoisted.info)).toHaveBeenCalledWith(
-      '[synthetic-passage-token] granted',
+      'synthetic-passage-token: granted',
       expect.objectContaining({ internal: true })
     );
     expect(JSON.stringify(vi.mocked(hoisted.info).mock.calls)).not.toContain(
@@ -144,7 +144,7 @@ describe('resolveSyntheticPassageToken', () => {
       expect.objectContaining({ nx: true })
     );
     expect(hoisted.info).toHaveBeenCalledWith(
-      '[synthetic-passage-token] granted',
+      'synthetic-passage-token: granted',
       expect.objectContaining({
         internal: true,
       })
@@ -172,7 +172,7 @@ describe('resolveSyntheticPassageToken', () => {
       })
     ).resolves.toBeNull();
     expect(hoisted.warn).toHaveBeenCalledWith(
-      '[synthetic-passage-token] denied: replay',
+      'synthetic-passage-token: denied: replay',
       expect.anything()
     );
   });
@@ -259,7 +259,7 @@ describe('resolveSyntheticPassageToken', () => {
       })
     ).resolves.toBeNull();
     expect(hoisted.warn).toHaveBeenCalledWith(
-      '[synthetic-passage-token] denied',
+      'synthetic-passage-token: denied',
       expect.objectContaining({ reason: 'wrong_scope' })
     );
     expect(hoisted.limit).not.toHaveBeenCalled();
@@ -281,7 +281,7 @@ describe('resolveSyntheticPassageToken', () => {
       )
     ).resolves.toBeNull();
     expect(hoisted.warn).toHaveBeenCalledWith(
-      '[synthetic-passage-token] denied: rate limit',
+      'synthetic-passage-token: denied: rate limit',
       expect.anything()
     );
   });

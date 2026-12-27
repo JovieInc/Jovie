@@ -47,7 +47,7 @@ export const POST = defineRoute(
         }
       );
     }
-    writeServerLog('info', '[test-account-lease] created');
+    writeServerLog('info', 'test-account-lease: created');
     return NextResponse.json(
       { contract: 'test-account-lease/v1', ...result },
       { status: 201, headers: responseHeaders }

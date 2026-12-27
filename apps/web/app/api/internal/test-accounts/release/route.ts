@@ -38,7 +38,7 @@ export const POST = defineRoute(
         { status: 404, headers: responseHeaders }
       );
     }
-    writeServerLog('info', '[test-account-lease] released');
+    writeServerLog('info', 'test-account-lease: released');
     return NextResponse.json(
       { contract: 'test-account-lease/v1', ...result },
       { status: 200, headers: responseHeaders }

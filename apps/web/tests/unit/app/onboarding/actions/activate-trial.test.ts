@@ -243,7 +243,7 @@ describe('activateTrial', () => {
     await expect(activateTrial('app-user-uuid')).resolves.toBe(false);
 
     expect(mockLoggerWarn).toHaveBeenCalledWith(
-      'Trial activation: user not found',
+      'trial_activation_user_missing',
       { appUserId: 'app-user-uuid' }
     );
   });
@@ -256,7 +256,7 @@ describe('activateTrial', () => {
 
     await expect(activateTrial('app-user-uuid')).resolves.toBe(false);
 
-    expect(mockLoggerError).toHaveBeenCalledWith('Trial activation failed', {
+    expect(mockLoggerError).toHaveBeenCalledWith('trial_activation_failed', {
       appUserId: 'app-user-uuid',
       error: boom,
     });

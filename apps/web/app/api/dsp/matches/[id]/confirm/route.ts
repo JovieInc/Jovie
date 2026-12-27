@@ -224,7 +224,7 @@ export async function POST(
             }).catch(scanErr => {
               writeServerLog(
                 'error',
-                '[catalog-scan] Auto-scan after match confirm failed',
+                'catalog-scan: Auto-scan after match confirm failed',
                 scanErr
               );
             })

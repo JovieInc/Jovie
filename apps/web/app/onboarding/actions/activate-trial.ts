@@ -72,7 +72,7 @@ export async function activateTrial(appUserId: string): Promise<boolean> {
         .limit(1);
 
       if (!existing) {
-        logger.warn('Trial activation: user not found', { appUserId });
+        logger.warn('trial_activation_user_missing', { appUserId });
       } else {
         logger.info('Trial activation skipped: not eligible', { appUserId });
       }
@@ -86,7 +86,7 @@ export async function activateTrial(appUserId: string): Promise<boolean> {
 
     return true;
   } catch (error) {
-    logger.error('Trial activation failed', { appUserId, error });
+    logger.error('trial_activation_failed', { appUserId, error });
     return false;
   }
 }
