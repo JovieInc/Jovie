@@ -441,6 +441,21 @@ describe('Ovie Inbox', () => {
       'founder.brain_dump'
     );
   });
+  it('says why when this browser cannot show the passkey a decision needs', async () => {
+    const fetcher = mount(
+      response([item]),
+      Response.json({ code: 'PASSKEY_STEP_UP_REQUIRED' }, { status: 403 }),
+      response([item])
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(await screen.findByTestId('decision-card-error')).toHaveTextContent(
+      'Not recorded. This browser cannot show the passkey prompt.'
+    );
+    expect(screen.queryByTestId('ovie-inbox-receipt')).not.toBeInTheDocument();
+    expect(
+      fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')
+    ).toHaveLength(1);
+  });
   it('shows the current inbox after a conflict instead of a false receipt', async () => {
     mount(
       response([item]),

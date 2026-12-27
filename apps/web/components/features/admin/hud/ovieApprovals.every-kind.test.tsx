@@ -8,10 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  fixtureInventory,
-  fixtureRow,
-} from '@/lib/ovie/certifications/fixtures';
+import { fixtureRow } from '@/lib/ovie/certifications/fixtures';
 import type { InboxDecisionTarget, OvieInboxCase } from '@/lib/ovie/inbox';
 import { OvieComposerDock } from './OvieComposerDock';
 import { OvieInbox } from './OvieInbox';
@@ -82,7 +79,7 @@ const buyer = made(
   }
 );
 const design = made({ kind: 'design', id: 'made-up', dayBucket: '2026-10-02' });
-const row = fixtureInventory([fixtureRow()]).rows[0]!;
+const row = fixtureRow('made-up-flow');
 const certification = made(
   { kind: 'certification', id: 'made-up', evidenceDigest: 'digest' },
   { certification: { row, card: null } }

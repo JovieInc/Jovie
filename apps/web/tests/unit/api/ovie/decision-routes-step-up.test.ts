@@ -14,7 +14,6 @@ const m = vi.hoisted(() => ({
   entitlements: vi.fn(),
   card: vi.fn(),
 }));
-vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', () => ({ db: {} }));
 vi.mock('@/lib/auth/cached', () => ({ getFreshAuth: m.auth }));
 vi.mock('@/lib/admin/roles', () => ({ isAdmin: m.role }));
@@ -26,7 +25,6 @@ vi.mock('@/lib/ovie/privacy-lock/server', async importOriginal => ({
   ...(await importOriginal<object>()),
   assertOviePrivacyUnlocked: vi.fn(),
 }));
-vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 vi.mock('@/lib/ovie/summer-cards.server', () => ({
   getSummerCard: m.card,
   decideSummerCard: vi.fn(),
