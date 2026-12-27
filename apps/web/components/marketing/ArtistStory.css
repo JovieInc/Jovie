@@ -210,8 +210,10 @@
 .story-ask .story-wide:has(#ask-review) .story-panel {
   padding: 0;
   max-width: 410px;
-  --linear-accent: var(--color-accent-pink);
   --color-accent: var(--color-accent-pink);
+}
+.story-ask .story-panel .border-accent\/20 .font-caption {
+  color: var(--color-accent);
 }
 .story-ask .story-row {
   display: flex;
