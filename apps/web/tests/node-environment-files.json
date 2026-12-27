@@ -337,6 +337,7 @@
   "lib/claim/claim-payment-card.server.test.ts",
   "lib/claim/claim-proof-reminder.server.test.ts",
   "lib/claim/claim-verification-card-close.server.test.ts",
+  "lib/claim/claim-review-sms.server.test.ts",
   "lib/claim/claim-verification-review.server.test.ts",
   "lib/claim/claim-verification.server.test.ts",
   "lib/claim/claim-verification.test.ts",

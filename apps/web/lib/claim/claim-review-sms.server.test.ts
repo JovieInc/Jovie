@@ -4,6 +4,7 @@ import { buildClaimVerificationRequest } from './claim-verification';
 import { fileClaimVerificationCard } from './claim-verification-review.server';
 
 const mocks = vi.hoisted(() => ({
+  env: { CLAIM_REVIEW_SMS_TO: 'operator' },
   submitCard: vi
     .fn()
     .mockResolvedValue({ outcome: 'created', card: { id: 'review' } }),
@@ -25,7 +26,7 @@ vi.mock('@/lib/utils/logger', () => ({
   logger: { info: vi.fn(), error: mocks.logError },
 }));
 vi.mock('@/lib/env-server', () => ({
-  env: { CLAIM_REVIEW_SMS_TO: 'operator' },
+  env: mocks.env,
 }));
 vi.mock('@/lib/notifications/providers/sms/outbound-sms', () => ({
   sendOutboundSms: mocks.sms,
@@ -47,6 +48,23 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 describe('claim verification review', () => {
+  it('reports a missing destination without contacting the provider', async () => {
+    mocks.env.CLAIM_REVIEW_SMS_TO = '';
+    try {
+      await fileClaimVerificationCard({
+        profileId: 'profile',
+        handle: 'artist',
+        record: pending,
+      });
+      expect(mocks.sms).not.toHaveBeenCalled();
+      expect(mocks.logError).toHaveBeenCalledWith('Claim review SMS failed', {
+        cardId: 'review',
+        reason: 'missing_destination',
+      });
+    } finally {
+      mocks.env.CLAIM_REVIEW_SMS_TO = 'operator';
+    }
+  });
   it('texts only on creation, including a new round, without claimant details', async () => {
     const input = {
       profileId: 'profile',
