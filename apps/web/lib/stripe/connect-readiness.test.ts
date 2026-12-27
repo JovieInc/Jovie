@@ -134,6 +134,24 @@ describe('getStripeConnectReadiness', () => {
     expect(hoisted.dbUpdate).toHaveBeenCalledTimes(1);
   });
 
+  it('applies the request limit when an expired ready row is read again', async () => {
+    hoisted.dbSelect.mockResolvedValue([STALE_ROW]);
+    hoisted.stripeAccountsRetrieve.mockRejectedValue(new Error('timeout'));
+    const request = { timeout: 8000, maxNetworkRetries: 1 };
+
+    const result = await getStripeConnectReadiness('acct_1', {
+      forceRefresh: false,
+      request,
+    });
+
+    expect(result?.source).toBe('cache-stale-stripe-failed');
+    expect(hoisted.stripeAccountsRetrieve).toHaveBeenCalledWith(
+      'acct_1',
+      {},
+      request
+    );
+  });
+
   it('forceRefresh=true bypasses freshness check and refetches from Stripe', async () => {
     hoisted.dbSelect.mockResolvedValue([FRESH_ROW]);
     hoisted.stripeAccountsRetrieve.mockResolvedValue({

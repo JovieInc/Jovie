@@ -112,7 +112,10 @@ describe('GET /api/stripe-connect/status', () => {
       email: 'payouts@example.com',
       onboardingAvailable: true,
     });
-    expect(hoisted.getStripeConnectReadiness).toHaveBeenCalledWith('acct_abc');
+    expect(hoisted.getStripeConnectReadiness).toHaveBeenCalledWith('acct_abc', {
+      forceRefresh: false,
+      request: { timeout: 8000, maxNetworkRetries: 1 },
+    });
   });
 
   it('falls back to DB-cached flags when readiness lookup returns null (no creator linked)', async () => {

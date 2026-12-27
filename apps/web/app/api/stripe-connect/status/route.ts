@@ -95,22 +95,19 @@ export async function GET() {
       );
     }
 
-    // Read readiness from cache; helper falls back to Stripe + writes through
-    // when the cache is stale or empty. captureWarning is emitted internally
-    // if Stripe fails on a stale cache, and the helper still returns the
-    // stale flags so the dashboard never blocks on a Stripe outage.
-    // An account that is not ready yet is read live: it can change at any
-    // moment, and an artist returning from Stripe must see where it stands now.
-    const cachedReady =
+    // An account saved as ready is read from the cache until it expires. Any
+    // other account is read live: it can change at any moment, and an artist
+    // returning from Stripe must see where it stands now. Both reads share one
+    // time limit. If Stripe fails, the helper captures a warning and the page
+    // says the status is unconfirmed instead of showing the saved one.
+    const savedAsReady =
       profile.stripeOnboardingComplete &&
       profile.stripePayoutsEnabled &&
       profile.stripeChargesEnabled !== false;
-    const readiness = cachedReady
-      ? await getStripeConnectReadiness(profile.stripeAccountId)
-      : await getStripeConnectReadiness(profile.stripeAccountId, {
-          forceRefresh: true,
-          request: LIVE_STATUS_REQUEST,
-        });
+    const readiness = await getStripeConnectReadiness(profile.stripeAccountId, {
+      forceRefresh: !savedAsReady,
+      request: LIVE_STATUS_REQUEST,
+    });
 
     return NextResponse.json(
       {
