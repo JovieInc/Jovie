@@ -2,9 +2,12 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { isDesktopEnvironment } from '@/lib/desktop/electron-bridge';
 import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
 import { inboxDecisionRequest } from '@/lib/ovie/inbox-decision-request';
+import { postInboxDecision } from '@/lib/ovie/post-inbox-decision';
 import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
+import type { PasskeyStepUpError } from '@/lib/workspace-lock/unlock-with-passkey';
 
 export const OVIE_INBOX_QUERY_KEY = ['ovie', 'inbox'] as const;
 export const OVIE_OPERATOR_INBOX_QUERY_KEY = [
@@ -63,6 +66,18 @@ export interface OvieInboxReceipt {
 
 export interface OvieInboxFailure extends OvieInboxReceipt {
   readonly message: string;
+  /** What was sent, so Retry repeats the same answer. */
+  readonly notes: string;
+  /**
+   * The Mac app cannot use passkeys kept in 1Password or iCloud Keychain, so a
+   * failed passkey check there also offers the browser, where they work.
+   */
+  readonly offerBrowser: boolean;
+}
+
+/** By name, so the passkey module stays out of the inbox bundle. */
+function isPasskeyStepUpError(error: unknown): error is PasskeyStepUpError {
+  return error instanceof Error && error.name === 'PasskeyStepUpError';
 }
 
 /**
@@ -162,11 +177,7 @@ export function useOvieInboxDecisions({
         notes,
         crypto.randomUUID()
       );
-      const response = await fetch(request.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request.body),
-      });
+      const response = await postInboxDecision(request);
       if (!response.ok) {
         if (response.status === 409) await query.refetch();
         throw new Error(
@@ -235,11 +246,7 @@ export function useOvieInboxDecisions({
         notes,
         crypto.randomUUID()
       );
-      const response = await fetch(request.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request.body),
-      });
+      const response = await postInboxDecision(request);
       if (response.status === 409) {
         // Already decided elsewhere: the refreshed inbox is the truth.
         setReceipt(null);
@@ -248,10 +255,19 @@ export function useOvieInboxDecisions({
       }
       if (!response.ok) throw new Error('Not recorded.');
       recorded = response;
-    } catch {
+    } catch (caught) {
+      const passkey = isPasskeyStepUpError(caught);
       setReceipt(null);
       restoreCase(target);
-      setFailure({ item: target, decision, message: 'Not recorded. Retry.' });
+      setFailure({
+        item: target,
+        decision,
+        notes,
+        message: passkey
+          ? `Not recorded. ${caught.message}`
+          : 'Not recorded. Retry.',
+        offerBrowser: passkey && isDesktopEnvironment(),
+      });
     } finally {
       submittingRef.current = false;
       setSubmitting(false);

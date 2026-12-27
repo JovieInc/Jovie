@@ -22,7 +22,7 @@ import { selectScriptContracts } from '../script-contract-affected.mjs';
 
 /** @typedef {{ name?: string, id?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, with?: { path?: string, name?: string, pattern?: string, [input: string]: string | undefined } }} WorkflowStep */
 /** @typedef {{ if?: string, needs?: string[], env?: Record<string, string>, strategy?: { 'fail-fast'?: boolean, matrix?: Record<string, unknown> }, steps: WorkflowStep[] }} WorkflowJob */
-/** @typedef {{ event: string, ref: string, resolveResult?: string, shouldCertify?: string }} CrawlEvent */
+/** @typedef {{ event: string, ref: string, resolveResult?: string, creatorCapture?: boolean, shouldCertify?: string }} CrawlEvent */
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 
@@ -64,6 +64,10 @@ function admitted(expression, event) {
           return true;
         case "github.event_name == 'workflow_dispatch'":
           return event.event === 'workflow_dispatch';
+        case '!inputs.creator_capture':
+          return !event.creatorCapture;
+        case 'inputs.creator_capture':
+          return event.creatorCapture === true;
         case "github.ref == 'refs/heads/main'":
           return event.ref === 'refs/heads/main';
         case "needs.resolve-target.result == 'success'":
@@ -138,9 +142,31 @@ it('retains manual-main admission and the original landed-target prerequisites',
   );
 });
 
+it('isolates synthetic creator captures from production and automatic runs', () => {
+  const job = standalone.jobs['creator-capture'];
+  const manual = { event: 'workflow_dispatch', ref: 'refs/heads/main' };
+  expect(admitted(job.if, manual)).toBe(false);
+  const capture = { ...manual, creatorCapture: true };
+  expect(admitted(standalone.jobs.crawl.if, capture)).toBe(false);
+  expect(admitted(job.if, { ...capture, ref: 'refs/heads/feature' })).toBe(
+    true
+  );
+  for (const event of ['pull_request', 'schedule', 'merge_group']) {
+    expect(admitted(job.if, { ...capture, event })).toBe(false);
+  }
+  expect(
+    job.steps.find(step => step.id === 'neon-branch')?.with?.schema_only
+  ).toBe('true');
+  expect(
+    job.steps.some(step =>
+      step.run?.includes('prepare-synthetic-capture-db.ts')
+    )
+  ).toBe(true);
+});
+
 it('reuses existing source-CI fixture qualification without publishing production evidence', () => {
   expect(Object.keys(standalone.on)).toEqual(['workflow_dispatch']);
-  expect(Object.keys(standalone.jobs)).toEqual(['crawl']);
+  expect(Object.keys(standalone.jobs)).toEqual(['crawl', 'creator-capture']);
   const fixtures = [
     'scripts/product-crawl/closed-in-production.test.mjs',
     'scripts/product-crawl/ready-gate.test.mjs',

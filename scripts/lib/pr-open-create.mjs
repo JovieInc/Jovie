@@ -1,4 +1,7 @@
-import { postCreateRecheck } from './pr-wip-gate.mjs';
+import { writeFileSync } from 'node:fs';
+import { PR_URL_PLACEHOLDER } from '../pr-body-lint.mjs';
+import { pullNumberFromCreatedLink } from './pr-publication.mjs';
+import { postCreateRecheck, withSessionMarker } from './pr-wip-gate.mjs';
 
 const REPOSITORY = 'JovieInc/Jovie';
 
@@ -39,4 +42,24 @@ export function createAndRecheck(a, pr, deps) {
     deps
   );
   return { made, recheck };
+}
+
+export function fillCreatedLink({ a, made, body, bodyFile, url, wip, github }) {
+  if (made.status === 0 && !a.stackOn && body.includes(PR_URL_PLACEHOLDER)) {
+    writeFileSync(
+      bodyFile,
+      withSessionMarker(wip.publishBody).replaceAll(PR_URL_PLACEHOLDER, url)
+    );
+    const edited = github(a.repo, [
+      'pr',
+      'edit',
+      pullNumberFromCreatedLink(url),
+      '--repo',
+      REPOSITORY,
+      '--body-file',
+      bodyFile,
+    ]);
+    if (edited.status !== 0) return edited.status ?? 1;
+  }
+  return 0;
 }
