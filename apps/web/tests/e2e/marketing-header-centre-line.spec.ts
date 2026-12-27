@@ -6,9 +6,9 @@ test.use({ storageState: { cookies: [], origins: [] } });
 // Ledger: header-single-centre-line. Every direct header item (mark, wordmark,
 // nav, actions) shares one vertical centre within 0.5px.
 const SELECTORS = [
-  '.marketing-glass-header a[href="/"]',
+  '.marketing-glass-header a[href="/"]:visible',
   '.marketing-glass-header__nav-link:visible',
-  '.marketing-glass-header__text-link:visible',
+  '.marketing-login:visible, .marketing-glass-header__text-link:visible',
   '.marketing-glass-header__cta:visible',
 ].join(', ');
 

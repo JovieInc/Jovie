@@ -49,14 +49,18 @@ const BUTTON_VARIANT_CLASSES: Record<ButtonVariant, string> = {
 const ICON_HIT_TARGET_44 =
   'before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
 
-// Every text size name is a compatibility alias for the founder-selected
+// Each legacy text size name is a compatibility alias for the founder-selected
 // 32px minimum face, with one typography/padding contract and a 44px minimum
 // hit target. Auto height preserves native text growth; the target grows with it.
-const TEXT_BUTTON_CLASSES = `h-auto ${ACTION_BUTTON_MIN_HEIGHT_CLASSNAME} px-2.5 text-xs before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]`;
+const TEXT_HIT_TARGET = `before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]`;
+
+const TEXT_BUTTON_CLASSES = `h-auto ${ACTION_BUTTON_MIN_HEIGHT_CLASSNAME} px-2.5 text-xs ${TEXT_HIT_TARGET}`;
+const MARKETING_TEXT = `text-[0.8125rem] leading-tight ${TEXT_HIT_TARGET}`;
 
 const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: TEXT_BUTTON_CLASSES,
   marketing: TEXT_BUTTON_CLASSES,
+  'marketing-header': `h-auto min-h-7 px-3 ${MARKETING_TEXT}`,
   md: TEXT_BUTTON_CLASSES,
   lg: TEXT_BUTTON_CLASSES,
   icon: `h-9 w-9 px-0 ${ICON_HIT_TARGET_44}`,

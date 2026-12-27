@@ -164,29 +164,26 @@ body:has(> [data-auth-modal-shell]) .header-nav--docked {
   background: rgba(255, 255, 255, 0.1);
 }
 
+@media (width < 380px) {
+  .marketing-glass-header__shell > div {
+    gap: var(--space-1);
+  }
+}
+
+.marketing-login {
+  color: var(--marketing-glass-muted);
+}
+
+.marketing-login:is(:hover, :focus-visible, :active) {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
 .marketing-glass-header__cta {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  padding-inline: 0.94rem;
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  border-radius: 999px;
+  border-color: rgba(255, 255, 255, 0.92);
   background: #ffffff;
   color: #050506;
-  font-family: var(--marketing-font-body);
-  font-size: 0.79rem;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0;
-  text-decoration: none;
-  white-space: nowrap;
-  box-shadow:
-    var(--tw-ring-offset-shadow, 0 0 transparent),
-    var(--tw-ring-shadow, 0 0 transparent),
-    0 8px 24px rgba(255, 255, 255, 0.1);
-  transition:
-    background-color var(--duration-subtle) var(--ease-subtle),
-    border-color var(--duration-subtle) var(--ease-subtle);
+  box-shadow: none;
 }
 
 .marketing-glass-header__cta:hover,

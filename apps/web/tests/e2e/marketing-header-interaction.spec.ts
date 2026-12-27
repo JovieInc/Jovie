@@ -6,7 +6,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const headerSelector = '.marketing-glass-header';
 const actionSelector =
-  '.marketing-glass-header__nav-link:visible, .marketing-glass-header__text-link:visible, .marketing-glass-header__cta:visible';
+  '.marketing-glass-header__nav-link:visible, .marketing-login:visible, .marketing-glass-header__text-link:visible, .marketing-glass-header__cta:visible';
 
 async function openHeader(
   page: Page,

@@ -174,12 +174,14 @@ function PublicAuthActions({
 function HeaderPrimaryAuthLink({
   href,
   label,
+  close,
   size = 'marketing',
   className,
 }: Readonly<{
   href: string;
   label: string;
-  size?: 'md' | 'marketing';
+  close?: () => void;
+  size?: 'md' | 'marketing' | 'marketing-header';
   className?: string;
 }>) {
   return (
@@ -189,7 +191,11 @@ function HeaderPrimaryAuthLink({
       variant='primary'
       className={cn('focus-ring-themed shrink-0 whitespace-nowrap', className)}
     >
-      <Link href={href} prefetch={resolveMarketingAuthPrefetch(href)}>
+      <Link
+        href={href}
+        onClick={close}
+        prefetch={resolveMarketingAuthPrefetch(href)}
+      >
         {label}
       </Link>
     </Button>
@@ -199,14 +205,16 @@ function HeaderPrimaryAuthLink({
 function GlassAuthActions({
   publicCta = DEFAULT_PUBLIC_CTA,
   showContactLink = true,
+  close,
   hidePublicCta = false,
 }: Readonly<{
+  close?: () => void;
   publicCta?: HeaderNavCta;
   showContactLink?: boolean;
   hidePublicCta?: boolean;
 }>) {
   return (
-    <div className='flex items-center gap-4'>
+    <div className='inline-flex min-h-8 items-center justify-center gap-2'>
       {showContactLink ? (
         <Link
           href={APP_ROUTES.SUPPORT}
@@ -215,17 +223,22 @@ function GlassAuthActions({
           Contact
         </Link>
       ) : null}
-      <Link
-        href={APP_ROUTES.SIGNIN}
-        prefetch={false}
-        className='marketing-glass-header__text-link focus-ring-themed'
+      <Button
+        asChild
+        size='marketing-header'
+        variant='ghost'
+        className='marketing-login focus-ring-themed whitespace-nowrap'
       >
-        Log in
-      </Link>
+        <Link href={APP_ROUTES.SIGNIN} prefetch={false} onClick={close}>
+          Log in
+        </Link>
+      </Button>
       {hidePublicCta ? null : (
         <HeaderPrimaryAuthLink
           href={publicCta.href}
           label={publicCta.label}
+          size='marketing-header'
+          close={close}
           className='marketing-glass-header__cta'
         />
       )}
@@ -652,7 +665,20 @@ export function HeaderNav({
                     logoSize={logoSize}
                     logoMarkSize={logoMarkSize}
                     variant={logoVariant}
-                    className='rounded-md'
+                    className={cn(
+                      'rounded-md',
+                      isMarketingGlass &&
+                        hasMobileNavLinks &&
+                        'max-[380px]:hidden'
+                    )}
+                  />
+                )}
+                {isMarketingGlass && hasMobileNavLinks && !logo && (
+                  <LogoLink
+                    variant='icon'
+                    logoSize='sm'
+                    className='min-[380px]:hidden rounded-md'
+                    data-testid='compact-logo'
                   />
                 )}
               </div>
@@ -660,7 +686,10 @@ export function HeaderNav({
               {isHomepagePresentation ? navLinksMarkup : null}
 
               {/* Spacer pushes nav + auth to the right */}
-              <div className='flex-1' aria-hidden='true' />
+              <div
+                className={cn('flex-1', isMarketingGlass && 'max-lg:hidden')}
+                aria-hidden='true'
+              />
 
               {/* Nav links - desktop only, right-aligned */}
               {isHomepagePresentation ? null : navLinksMarkup}
@@ -678,9 +707,12 @@ export function HeaderNav({
               {/* Auth actions */}
               <div
                 className={cn(
-                  isMarketingGlass && hasMobileNavLinks
+                  isMarketingGlass &&
+                    hasMobileNavLinks &&
+                    authMode !== 'public-static'
                     ? 'hidden items-center gap-1 lg:flex'
                     : 'flex items-center gap-1',
+                  isMarketingGlass && 'max-lg:ml-auto',
                   isHomepagePresentation && 'homepage-header-auth'
                 )}
               >
@@ -711,6 +743,20 @@ export function HeaderNav({
                     }
                     navLinks={mobileLinks}
                     groups={isCanonicalMarketing ? flyoutMenus : undefined}
+                    publicActions={
+                      isMarketingGlass &&
+                      authMode === 'public-static' &&
+                      includePublicLoginInMobileNav
+                        ? close => (
+                            <GlassAuthActions
+                              close={close}
+                              publicCta={publicCta}
+                              hidePublicCta={hidePublicCta}
+                              showContactLink={false}
+                            />
+                          )
+                        : undefined
+                    }
                     includePublicLogin={includePublicLoginInMobileNav}
                     publicCtaHref={publicCta?.href}
                     publicCtaLabel={publicCta?.label}
