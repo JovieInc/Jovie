@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { assertChangelogFonts } from '../../../scripts/lib/customer-changelog-editorial.mjs';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 
 // Use a new name when changing a published crop. The CDN caches image paths for a year.
 const origin = 'http://127.0.0.1:6006';
@@ -110,12 +111,14 @@ if (import.meta.main) {
   const pictures = new Map();
   try {
     for (const { name, story, readyText, clip } of shots) {
-      const page = await browser.newPage({
-        viewport: { width: 1180, height: 850 },
-        deviceScaleFactor: 2,
-        colorScheme: 'dark',
-        reducedMotion: 'reduce',
-      });
+      const page = await browser.newPage(
+        syntheticBrowser({
+          viewport: { width: 1180, height: 850 },
+          deviceScaleFactor: 2,
+          colorScheme: 'dark',
+          reducedMotion: 'reduce',
+        })
+      );
       const { image, fonts } = await captureStory(page, {
         story,
         readyText,

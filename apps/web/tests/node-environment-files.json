@@ -1455,6 +1455,7 @@
   "tests/unit/ci/summer-eve-pin-workflow.test.ts",
   "tests/unit/ci/supply-chain-provenance.test.ts",
   "tests/unit/ci/surface-standing.test.ts",
+  "tests/unit/ci/synthetic-browser.test.ts",
   "tests/unit/ci/synthetic-capture-db.test.ts",
   "tests/unit/ci/synthetic-monitoring-workflow.test.ts",
   "tests/unit/ci/synthetic-traffic-header.test.ts",
