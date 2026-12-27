@@ -7,11 +7,7 @@ import {
   upsertLinearIssueByTitleFingerprint,
 } from '../../../scripts/lib/linear-issue-intake.mjs';
 import { approvedFlow } from './flow-storyboard.mts';
-import {
-  publish,
-  UPLOAD_BATCH,
-  UPLOAD_WINDOW_MS,
-} from './publish-flow-storyboard.mjs';
+import { pairFrames, publish } from './publish-flow-storyboard.mjs';
 
 vi.mock('../../../scripts/lib/linear-issue-intake.mjs', () => ({
   JOVIE_TEAM_ID: 'fixture-team',
@@ -30,9 +26,14 @@ let publicImage: boolean;
 let content: string;
 let limited: boolean;
 let uploads: number;
+let widths: Set<number>;
 
 async function transport(_url: string, init: RequestInit) {
-  if (init.method === 'PUT') return new Response();
+  if (init.method === 'PUT') {
+    const png = Buffer.from(await new Response(init.body).arrayBuffer());
+    widths.add(png.readUInt32BE(16));
+    return new Response();
+  }
   if (init.method === 'GET')
     return new Response(null, { status: publicImage ? 200 : 403 });
   const { query, variables } = JSON.parse(String(init.body));
@@ -69,10 +70,7 @@ async function transport(_url: string, init: RequestInit) {
   return Response.json({ data: { documentUpdate: { success: true } } });
 }
 
-function run(
-  expected = sha,
-  wait: (ms: number) => Promise<void> = async () => {}
-) {
+function run(expected = sha) {
   return publish(
     {
       RUNNER_TEMP: root,
@@ -82,8 +80,7 @@ function run(
       LINEAR_COOLDOWN_STATE_DIR: root,
       LINEAR_COOLDOWN_FALLBACK_DIR: root,
     },
-    transport,
-    wait
+    transport
   );
 }
 
@@ -98,6 +95,7 @@ beforeEach(() => {
   publicImage = false;
   limited = false;
   uploads = 0;
+  widths = new Set();
   content = '';
 });
 
@@ -133,25 +131,26 @@ it('refuses the wrong deployment, shared issue or anonymously readable upload', 
 it('names the frame and the reason when an upload is refused', async () => {
   limited = true;
   await expect(run()).rejects.toThrow(
-    'Private storyboard upload failed: shots_upload_sign_429 on frame 1 of 1'
+    'Private storyboard upload failed: shots_upload_sign_429 on picture 1 of 1'
   );
   expect(content).toBe('');
 });
 
-it('pauses between batches so a full storyboard stays under the upload limit', async () => {
+it('puts each screen on one picture, well under the upload limit', async () => {
   const dir = join(root, 'signup-storyboard');
-  const frames = [...approvedFlow, ...approvedFlow].slice(0, UPLOAD_BATCH + 1);
-  writeFileSync(join(dir, 'report.json'), JSON.stringify({ sha, frames }));
-  for (const index of frames.keys())
+  writeFileSync(
+    join(dir, 'report.json'),
+    JSON.stringify({ sha, frames: approvedFlow })
+  );
+  for (const index of approvedFlow.keys())
     writeFileSync(join(dir, `${index}.png`), PNG);
-  const pauses: number[] = [];
-  await run(sha, async (ms = 0) => {
-    expect(uploads).toBe(UPLOAD_BATCH);
-    pauses.push(ms);
-  });
-  expect(pauses).toHaveLength(1);
-  expect(pauses[0]).toBeGreaterThan(0);
-  expect(pauses[0]).toBeLessThanOrEqual(UPLOAD_WINDOW_MS);
-  expect(uploads).toBe(frames.length);
-  expect(content).toContain(`## ${frames.length}. `);
+  await run();
+  expect(uploads).toBe(approvedFlow.length / 2);
+  expect(widths).toEqual(new Set([1 + 24 + 1]));
+  expect(content).toContain('![first-paid](https://fixture.invalid/image)');
+});
+
+it('keeps a screen whose other size is missing or out of order', () => {
+  const ids = ['landing', 'signup', 'signup-mobile', 'signup-mobile'];
+  expect(pairFrames(ids.map(id => ({ id })))).toEqual([[0], [1, 2], [3]]);
 });

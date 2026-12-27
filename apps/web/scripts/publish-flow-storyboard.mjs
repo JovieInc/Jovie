@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+import sharp from 'sharp';
 import {
   assertNotPubliclyReadable,
   uploadPng,
@@ -19,10 +19,44 @@ const documentId = '6c77bfa7-e1a5-4ed7-90d9-d619ea4dd6fe';
 const documentUrl =
   'https://linear.app/jovie/document/signup-to-first-paid-plan-golden-path-storyboard-3a8da136e71d';
 
-// Linear refused the 31st upload in a run that sent them back to back. A
-// short pause between batches stays under that and inside the job's 90 s.
-export const UPLOAD_BATCH = 25;
-export const UPLOAD_WINDOW_MS = 61_000;
+/**
+ * One picture per screen, computer beside phone. Linear refuses about the 31st
+ * upload however they are paced, and one refusal loses the whole document.
+ * @param {readonly { id: string }[]} frames
+ * @returns {number[][]} frame positions that share a picture
+ */
+export function pairFrames(frames) {
+  /** @type {number[][]} */
+  const pairs = [];
+  for (const [index, { id }] of frames.entries()) {
+    const last = pairs.at(-1);
+    if (last?.length === 1 && id === `${frames[last[0]].id}-mobile`)
+      last.push(index);
+    else pairs.push([index]);
+  }
+  return pairs;
+}
+
+/** @param {readonly Buffer[]} images */
+async function sideBySide(images) {
+  if (images.length === 1) return images[0];
+  const gap = 24;
+  let left = 0;
+  let height = 1;
+  const layers = [];
+  for (const input of images) {
+    const size = await sharp(input).metadata();
+    layers.push({ input, left, top: 0 });
+    left += size.width + gap;
+    height = Math.max(height, size.height);
+  }
+  return sharp({
+    create: { width: left - gap, height, channels: 4, background: '#808080' },
+  })
+    .composite(layers)
+    .png()
+    .toBuffer();
+}
 
 /** Its message holds fixed words only, so the run log may show it. */
 export class StoryboardError extends Error {}
@@ -30,9 +64,8 @@ export class StoryboardError extends Error {}
 /**
  * @param {Record<string, string | undefined>} env
  * @param {(url: string, init: RequestInit) => Promise<Response>} fetchImpl
- * @param {(ms: number) => Promise<unknown>} [wait]
  */
-export async function publish(env, fetchImpl, wait = ms => sleep(ms)) {
+export async function publish(env, fetchImpl) {
   const dir = join(env.RUNNER_TEMP, 'signup-storyboard');
   const { sha, frames } = JSON.parse(
     readFileSync(join(dir, 'report.json'), 'utf8')
@@ -75,26 +108,25 @@ export async function publish(env, fetchImpl, wait = ms => sleep(ms)) {
     `Preview \`${sha.slice(0, 12)}\` · ${frames.length} frames · advisory`,
     ...findings.map(f => `- ${f.id}: ${f.kind}${f.known ? ' (baseline)' : ''}`),
   ];
-  let batchStart = performance.now();
-  for (const [index, { id }] of frames.entries()) {
-    if (index > 0 && index % UPLOAD_BATCH === 0) {
-      const spent = performance.now() - batchStart;
-      if (spent < UPLOAD_WINDOW_MS) await wait(UPLOAD_WINDOW_MS - spent);
-      batchStart = performance.now();
-    }
-    const bytes = readFileSync(join(dir, `${index}.png`));
-    if (!validPlaywrightPng(bytes))
+  const pairs = pairFrames(frames);
+  for (const [position, pair] of pairs.entries()) {
+    const images = pair.map(index => readFileSync(join(dir, `${index}.png`)));
+    if (!images.every(validPlaywrightPng))
       throw new StoryboardError('Invalid storyboard image');
-    const shot = await uploadPng(ctx, { name: `${id}.png`, bytes });
+    const { id } = frames[pair[0]];
+    const shot = await uploadPng(ctx, {
+      name: `${id}.png`,
+      bytes: await sideBySide(images),
+    });
     const check = shot.ok
       ? await assertNotPubliclyReadable(shot.assetUrl, fetchImpl)
       : shot;
     if (!check.ok) {
       throw new StoryboardError(
-        `Private storyboard upload failed: ${check.reason} on frame ${index + 1} of ${frames.length}`
+        `Private storyboard upload failed: ${check.reason} on picture ${position + 1} of ${pairs.length}`
       );
     }
-    lines.push(`## ${index + 1}. ${id}`, `![${id}](${shot.assetUrl})`);
+    lines.push(`## ${position + 1}. ${id}`, `![${id}](${shot.assetUrl})`);
   }
   const result = await linearRequest({
     key: ctx.apiKey,
