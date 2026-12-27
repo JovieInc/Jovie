@@ -8,6 +8,7 @@ import {
   MARKETING_ROUTE_MANIFEST,
   type MarketingRouteHealthTarget,
 } from '@/data/marketing';
+import { expectedMarketingDocumentPath } from '../helpers/marketing-document-path';
 import { expect, test } from './setup';
 import { registerPayClaimGeometryTest } from './utils/marketing-pay-claim';
 import { installPublicRouteMocks } from './utils/public-surface-helpers';
@@ -411,7 +412,10 @@ async function checkTarget(page: Page, target: MarketingRouteHealthTarget) {
   await page.waitForTimeout(750);
   await assertPageHealth(
     page,
-    target,
+    {
+      ...target,
+      path: await expectedMarketingDocumentPath(target.path, response),
+    },
     consoleErrors,
     pageErrors,
     failedResponses,

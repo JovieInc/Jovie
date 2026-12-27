@@ -20,6 +20,7 @@ import {
 } from '../e2e/utils/route-dom-detector';
 import { inspectShellMaterial } from '../e2e/utils/shell-material-detector';
 import { waitForHydration } from '../e2e/utils/smoke-test-utils';
+import { expectedMarketingDocumentPath } from '../helpers/marketing-document-path';
 import {
   isExternalBaseUrl,
   primeOriginBoundVercelBypass,
@@ -679,7 +680,7 @@ test('certifies every marketing route and public-profile open state', async ({
               new URL(baseUrl).origin
             );
             expect(new URL(page.url()).pathname, target.url).toBe(
-              target.expectedPath
+              await expectedMarketingDocumentPath(target.expectedPath, response)
             );
             phase = 'runtime selector';
             await expect(

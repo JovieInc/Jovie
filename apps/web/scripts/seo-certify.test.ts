@@ -1,9 +1,9 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SeoSweepTarget } from '@/lib/seo/seo-certify-sweep';
-import { buildOutputStem, readBuildPage } from './seo-certify';
+import { buildOutputStem, fetchPage, readBuildPage } from './seo-certify';
 
 const target = (pathname: string): SeoSweepTarget => ({
   pathname,
@@ -14,6 +14,30 @@ const target = (pathname: string): SeoSweepTarget => ({
 });
 
 describe('seo:certify build-output source', () => {
+  it('preserves redirect evidence from build metadata and manual HTTP reads', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'seo-certify-'));
+    const engineering = target('/engineering');
+    const redirect = { status: 307, headers: { location: '/changelog' } };
+    writeFileSync(join(dir, 'engineering.html'), '');
+    writeFileSync(join(dir, 'engineering.meta'), JSON.stringify(redirect));
+    const expected = { status: 307, location: '/changelog' };
+    expect(readBuildPage(dir, engineering)).toMatchObject(expected);
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, redirect));
+    try {
+      expect(await fetchPage('https://jov.ie', engineering)).toMatchObject(
+        expected
+      );
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://jov.ie/engineering',
+        expect.objectContaining({ redirect: 'manual' })
+      );
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
   it('maps pathnames to .next/server/app file stems', () => {
     expect(buildOutputStem('/')).toBe('index');
     expect(buildOutputStem('/compare/linktree')).toBe('compare/linktree');

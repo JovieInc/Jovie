@@ -5,6 +5,7 @@
  * scripts/seo-certify.ts rejects new failures and stale entries in seo-certify-baseline.json.
  */
 import { createHash } from 'node:crypto';
+import { APP_ROUTES } from '@/constants/routes';
 import { findForbiddenTerms } from '@/data/marketing/factory/pageRecord';
 import {
   getPageRecordContracts,
@@ -173,6 +174,7 @@ export interface SeoSweepPage {
   /** Rendered HTML, or null when the source had no page for the route. */
   readonly html: string | null;
   readonly status: number;
+  readonly location?: string | null;
   /** Where the HTML came from (build output path or URL), for receipt refs. */
   readonly source: string;
 }
@@ -263,12 +265,10 @@ function finalizeResult(
   certification: SeoPageCertification,
   artifact: Record<string, unknown>,
   input: SeoSweepInput,
-  /** Site-file pseudo-routes are not shaped like pages; skip the page schema. */
-  pageArtifact = true
+  kind: 'page' | 'redirect' | 'site-file' = 'page'
 ): SeoSweepRouteResult {
-  const parsedArtifact = pageArtifact
-    ? FactorySeoAgentSchema.safeParse(artifact)
-    : null;
+  const parsedArtifact =
+    kind === 'page' ? FactorySeoAgentSchema.safeParse(artifact) : null;
   const schemaIssues =
     parsedArtifact === null || parsedArtifact.success
       ? []
@@ -322,7 +322,7 @@ function finalizeResult(
     contract: JOVIE_CERTIFICATION_CONTRACT,
     subject: {
       id: `marketing-route:${target.pathname}`,
-      kind: pageArtifact ? 'marketing-route' : 'site-file',
+      kind: kind === 'site-file' ? 'site-file' : 'marketing-route',
       title: target.pathname,
     },
     source: input.sourceSha
@@ -402,6 +402,40 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
     if (page.html === null) {
       certification = missingSource(page, siteOrigin);
     } else {
+      const emptyIndex =
+        target.pathname === APP_ROUTES.ENGINEERING && target.requiresNoindex;
+      if (emptyIndex && page.status === 307) {
+        const passed =
+          page.location === APP_ROUTES.CHANGELOG ||
+          page.location ===
+            new URL(
+              APP_ROUTES.CHANGELOG,
+              URL.canParse(page.source) ? page.source : siteOrigin
+            ).href;
+        const redirect = { status: page.status, location: page.location };
+        return finalizeResult(
+          target,
+          page.source,
+          JSON.stringify(redirect),
+          {
+            url,
+            pathname: target.pathname,
+            surface: 'marketing',
+            passed,
+            checks: [
+              {
+                dimension: 'technical',
+                id: 'temporary-redirect',
+                status: passed ? 'passed' : 'failed',
+                summary: `Expected 307 to ${APP_ROUTES.CHANGELOG}, got 307 to ${page.location ?? '(missing)'}`,
+              },
+            ],
+          },
+          { pageId: target.pathname, ...redirect },
+          input,
+          'redirect'
+        );
+      }
       const base = certifyPage(
         { url, status: page.status, html: page.html },
         {
@@ -428,7 +462,7 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
             ]
           : [];
       const cohortCheck = cohortFindings.get(target.pathname);
-      const checks = [
+      const checks: SeoCheck[] = [
         ...base.checks,
         ...geoChecks,
         ...(cohortCheck ? [cohortCheck] : []),
@@ -436,6 +470,14 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
           ? [auditRecordCopyScope(target.recordContract, head)]
           : []),
       ];
+      if (emptyIndex) {
+        checks.push({
+          dimension: 'technical',
+          id: 'temporary-redirect',
+          status: 'failed',
+          summary: `Expected 307 to ${APP_ROUTES.CHANGELOG}, got ${page.status}`,
+        });
+      }
       certification = {
         ...base,
         checks,
@@ -483,7 +525,7 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
         },
         { pageId: target.pathname, scope: 'site' },
         input,
-        false
+        'site-file'
       )
     );
   }
@@ -504,7 +546,7 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
         },
         { pageId: target.pathname, scope: 'site' },
         input,
-        false
+        'site-file'
       )
     );
   }
