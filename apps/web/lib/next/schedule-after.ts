@@ -53,8 +53,26 @@ export function scheduleAfter(
     }
 
     queueMicrotask(() => {
-      void task();
+      const work = task();
+      if (work instanceof Promise) trackDetached(work);
     });
     return false;
   }
+}
+
+/**
+ * Work the microtask fallback started and nobody awaits. It hangs off
+ * globalThis so a caller that outlives this module, like the shared test
+ * worker between files (tests/settle-detached-work.ts), can wait for it.
+ */
+const DETACHED_WORK = Symbol.for('jovie.scheduleAfter.detachedWork');
+
+function trackDetached(work: Promise<unknown>) {
+  const holder = globalThis as {
+    [DETACHED_WORK]?: Set<Promise<unknown>>;
+  };
+  const pending = (holder[DETACHED_WORK] ??= new Set());
+  // `finally` keeps a rejection unhandled, so it is still reported.
+  const tracked: Promise<unknown> = work.finally(() => pending.delete(tracked));
+  pending.add(tracked);
 }

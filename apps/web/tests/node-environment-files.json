@@ -1458,6 +1458,7 @@
   "tests/unit/ci/screenshots-workflow-provenance.test.ts",
   "tests/unit/ci/sentry-ci-reporter.test.ts",
   "tests/unit/ci/sentry-sdk-version.test.ts",
+  "tests/unit/ci/settle-detached-work.test.ts",
   "tests/unit/ci/setup-doppler-action.test.ts",
   "tests/unit/ci/skip-promote-false-green.test.ts",
   "tests/unit/ci/staging-privacy-headers.test.ts",
