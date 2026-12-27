@@ -1376,6 +1376,7 @@
   "tests/unit/chat/chat-title-sync.test.ts",
   "tests/unit/chat/chat-transient-surface-guard.test.ts",
   "tests/unit/chat/command-registry.test.ts",
+  "tests/unit/chat/company-brain-boundary.test.ts",
   "tests/unit/chat/composer-draft-store.test.ts",
   "tests/unit/chat/composer-header-radius-padding-source-guard.test.ts",
   "tests/unit/chat/confirm-edit-route.test.ts",
