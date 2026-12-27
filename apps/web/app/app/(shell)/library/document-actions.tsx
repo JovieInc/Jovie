@@ -33,6 +33,18 @@ type Operations = {
   requestDelete: () => void;
 };
 
+function documentCopyItems(doc: Doc) {
+  const items: ContextMenuItemType[] = [];
+  if (doc.plainText)
+    items.push({
+      id: 'copy-text',
+      label: 'Copy Text',
+      icon: <Copy />,
+      onClick: () => defaultCopyText(doc.plainText, 'text'),
+    });
+  return items;
+}
+
 export function buildDocumentActions(
   doc: Doc,
   ops: Operations,
@@ -58,13 +70,7 @@ export function buildDocumentActions(
       onClick: ops.attach,
     },
   ];
-  if (doc.plainText)
-    items.push({
-      id: 'copy-text',
-      label: 'Copy Text',
-      icon: <Copy />,
-      onClick: () => defaultCopyText(doc.plainText, 'text'),
-    });
+  items.push(...documentCopyItems(doc));
   items.push({
     id: 'change-type',
     label: 'Change Type',
@@ -102,7 +108,8 @@ export function useDocumentActions(
   const [busy, setBusy] = useState(false);
   const getItems = useCallback(
     (doc: Doc, surface: WorkSurface) => {
-      if (!profileId) return [];
+      if (!profileId)
+        return trackWorkMenu(documentCopyItems(doc), doc.kind, surface);
       return buildDocumentActions(
         doc,
         {

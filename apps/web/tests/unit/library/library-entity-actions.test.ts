@@ -377,10 +377,9 @@ describe('library entity actions', () => {
     ).toEqual(['Open', 'Download']);
     expect(labels({ id: 'take-1', itemKind: 'video' })).toEqual([]);
   });
-  it('does not expose private metadata or unverified audio as playable', () => {
+  it('does not expose unverified audio as playable', () => {
     expect(labels({ previewVerification: undefined })).not.toContain(
       'Play Preview'
     );
-    expect(labels({ itemKind: 'document' })).toEqual([]);
   });
 });

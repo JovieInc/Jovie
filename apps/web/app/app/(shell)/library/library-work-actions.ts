@@ -112,22 +112,24 @@ export function action(
   };
 }
 
+function writingPrompt(kind: 'pitch' | 'caption') {
+  const subject = kind === 'pitch' ? 'a Pitch' : 'a Caption';
+  return [kind, `Write ${subject}`] as const;
+}
+
 const prompts = {
   released: [
-    ['pitch', 'Write a Pitch'],
+    writingPrompt('pitch'),
     ['promotion', 'Plan Promotion'],
     ['posts', 'Draft Posts'],
     ['anything', 'Ask Anything'],
   ],
   upcoming: [
     ['week', RELEASE_CTAS.plan.text],
-    ['pitch', 'Write a Pitch'],
+    writingPrompt('pitch'),
     ['announcement', 'Draft Announcement'],
   ],
-  video: [
-    ['caption', 'Write a Caption'],
-    ['titles', 'Title Ideas'],
-  ],
+  video: [writingPrompt('caption'), ['titles', 'Title Ideas']],
 } as const;
 
 export function draftActions(

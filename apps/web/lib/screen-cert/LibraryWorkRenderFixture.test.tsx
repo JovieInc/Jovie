@@ -58,13 +58,12 @@ describe('Work render fixture for PR visual capture', () => {
     fireEvent.contextMenu(
       screen.getByRole('button', { name: 'View Night Ferry script' })
     );
-    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeVisible();
     expect(
-      screen.queryByRole('menuitem', { name: 'Archive' })
-    ).not.toBeInTheDocument();
+      await screen.findByRole('menuitem', { name: 'Copy Text' })
+    ).toBeVisible();
     expect(
-      screen.queryByRole('menuitem', { name: 'Visibility' })
-    ).not.toBeInTheDocument();
+      screen.getAllByRole('menuitem').map(item => item.textContent)
+    ).toEqual(['Copy Text']);
   });
 
   it('opens a private script in Work without replacing the mixed catalog', () => {
