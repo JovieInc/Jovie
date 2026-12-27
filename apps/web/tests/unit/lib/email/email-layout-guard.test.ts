@@ -16,6 +16,10 @@ import {
   getAuthOtpSubject,
   getAuthOtpText,
 } from '@/lib/email/templates/auth-otp';
+import {
+  type Notice,
+  renderNotice,
+} from '@/lib/email/templates/billing-identity';
 import { getChangelogVerifyEmail } from '@/lib/email/templates/changelog-verify';
 import { getClaimInviteEmail } from '@/lib/email/templates/claim-invite';
 import { getFollowUpEmail } from '@/lib/email/templates/claim-invite-followup';
@@ -25,17 +29,6 @@ import {
   getFanSubscriptionVerifyEmail,
 } from '@/lib/email/templates/fan-subscription';
 import { getFounderWelcomeEmail } from '@/lib/email/templates/founder-welcome';
-import {
-  getPaymentFailedHtml,
-  getPaymentFailedSubject,
-  getPaymentFailedText,
-  type PaymentFailedTemplateData,
-} from '@/lib/email/templates/payment-failed';
-import {
-  getPaymentRecoveredHtml,
-  getPaymentRecoveredSubject,
-  getPaymentRecoveredText,
-} from '@/lib/email/templates/payment-recovered';
 import {
   getPromoDownloadOtpHtml,
   getPromoDownloadOtpSubject,
@@ -81,15 +74,6 @@ const artistName = artist.displayName;
 const profileUrl = asset(`/${artist.handle}`);
 const fanEmail = 'fan@example.com';
 
-const paymentFailed: PaymentFailedTemplateData = {
-  userName: artistName,
-  amountDue: 3900,
-  currency: 'usd',
-  attemptCount: 3,
-  planName: 'Pro',
-  invoiceId: 'in_demo',
-};
-
 const fromMessage = (result: {
   message: { subject: string; text?: string; html?: string };
 }): BuiltEmail => ({
@@ -98,7 +82,34 @@ const fromMessage = (result: {
   html: result.message.html ?? '',
 });
 
+const sampleDate = new Date('2031-01-26T12:00:00Z');
+const previews: Notice[] = [
+  { purpose: 'failed', amount: '$12.34', publicPage: true },
+  { purpose: 'ended', amount: '$12.34' },
+  { purpose: 'cancelled', end: sampleDate },
+  {
+    purpose: 'subscription_refund',
+    amount: '$12.34',
+    date: sampleDate,
+    charged: sampleDate,
+    receipt: 'NV-0001',
+    card: 'Visa ending 4242',
+    ended: true,
+  },
+  { purpose: 'yearly', amount: '$12', interval: 'month', renewal: sampleDate },
+  { purpose: 'public-unchecked', url: profileUrl, cover: asset('/demo.jpg') },
+  { purpose: 'public', url: profileUrl, cover: asset('/demo.jpg') },
+  { purpose: 'more', url: asset('/claim/status'), code: 'AB7K42' },
+  { purpose: 'turned-down', artist: artistName, refunded: '$12.34' },
+];
+
 const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
+  ...previews.map(data => ({
+    id: data.purpose,
+    file: 'lib/email/templates/billing-identity.ts',
+    fromArtist: false,
+    build: () => renderNotice(data, artistName),
+  })),
   {
     id: 'auth-otp',
     file: 'lib/email/templates/auth-otp.ts',
@@ -172,34 +183,6 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
         amount: 1000,
         currency: 'usd',
       }),
-  },
-  {
-    id: 'payment-failed',
-    file: 'lib/email/templates/payment-failed.ts',
-    fromArtist: false,
-    build: () => ({
-      subject: getPaymentFailedSubject(paymentFailed),
-      text: getPaymentFailedText(paymentFailed),
-      html: getPaymentFailedHtml(paymentFailed),
-    }),
-  },
-  {
-    id: 'payment-recovered',
-    file: 'lib/email/templates/payment-recovered.ts',
-    fromArtist: false,
-    build: () => {
-      const data = {
-        userName: artistName,
-        amountPaid: 3900,
-        currency: 'usd',
-        planName: 'Pro',
-      };
-      return {
-        subject: getPaymentRecoveredSubject(),
-        text: getPaymentRecoveredText(data),
-        html: getPaymentRecoveredHtml(data),
-      };
-    },
   },
   {
     id: 'promo-download-otp',
@@ -408,7 +391,7 @@ describe('email layout guard (JOV-17955)', () => {
     const covered = new Set(EMAIL_BUILDER_CASES.map(c => c.file));
     const missing = builderFiles().filter(file => !covered.has(file));
     expect(missing).toEqual([]);
-    expect(EMAIL_BUILDER_CASES).toHaveLength(19);
+    expect(EMAIL_BUILDER_CASES).toHaveLength(26);
   });
 
   it('takes every colour from the canonical design tokens', () => {
@@ -480,16 +463,18 @@ describe('email layout guard (JOV-17955)', () => {
 it.each(EMAIL_BUILDER_CASES)('$id links resolve to app routes', entry =>
   assertTemplateLinks(entry.build())
 );
-it('failed payment describes the immediate pause and working billing destination', () => {
-  for (const attemptCount of [1, 2, 3]) {
-    const data = { ...paymentFailed, attemptCount };
-    for (const body of [
-      getPaymentFailedText(data),
-      getPaymentFailedHtml(data),
-    ]) {
-      expect(body).toContain('Pro is paused until your payment goes through.');
-      expect(body).toContain('Your page stays online.');
-      expect(body).not.toMatch(/days|expires soon/i);
+it('points failed renewals to billing and only promises visibility for public pages', () => {
+  for (const publicPage of [true, false]) {
+    const email = renderNotice({
+      purpose: 'failed',
+      amount: '$12.34',
+      publicPage,
+    });
+    for (const body of [email.text, email.html]) {
+      expect(body).toContain('Pro is off until it goes through.');
+      expect(body.includes('Your page stays online either way.')).toBe(
+        publicPage
+      );
       expect(body).toContain('/app/settings/billing');
     }
   }

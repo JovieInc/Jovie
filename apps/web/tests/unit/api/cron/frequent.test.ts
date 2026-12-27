@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/cron/frequent/route';
 
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  auditSubscriptionReceipts: async () => ({ reported: 0 }),
+}));
+
 const {
   mockDetectSpotifyReleases,
   mockDbExecute,
@@ -160,10 +164,6 @@ vi.mock('@/lib/leads/outreach-batch', () => ({
 vi.mock('@/lib/leads/discovery', () => ({
   resetBudgetIfNeeded: mockResetBudgetIfNeeded,
   runDiscovery: vi.fn(),
-}));
-
-vi.mock('@/lib/leads/pipeline-logger', () => ({
-  pipelineWarn: vi.fn(),
 }));
 
 vi.mock('@/lib/leads/process-batch', () => ({
@@ -415,6 +415,7 @@ describe('GET /api/cron/frequent', () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
+    expect(data.results.subscriptionReceipts.data).toEqual({ reported: 0 });
     expect(mockProcessOutreachBatch).toHaveBeenCalledWith(10);
     expect(mockGetAcquisitionEligibility).not.toHaveBeenCalled();
     expect(mockScheduleReleaseNotifications).toHaveBeenCalledTimes(1);

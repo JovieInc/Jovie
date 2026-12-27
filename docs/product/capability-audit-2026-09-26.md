@@ -35,7 +35,7 @@ Status: **present** (shipped in source), **partial** (exists but incomplete or n
 | BILL-1 receipts | present | Stripe portal (`app/api/stripe/portal/route.ts`), "Payment & Invoices" in `BillingActionsSection.tsx`. | |
 | BILL-2 cancel | present | Cancel dialog in `BillingActionsSection.tsx`. Scheduled-cancel banner still open. | JOV-2272 |
 | BILL-3 change plan | present | `app/api/stripe/plan-change/route.ts` + `preview/`. | |
-| BILL-4 failed payment | present | `lib/stripe/dunning.ts`, `lib/email/templates/payment-failed.ts`. | |
+| BILL-4 failed payment | present | `lib/stripe/dunning.ts`, `lib/email/templates/billing-identity.ts`. | |
 | BILL-5 tax | present | `automatic_tax` in `lib/stripe/client.ts`. | |
 | NOTIF-1 preferences | present | `app/api/notifications/preferences/route.ts`, `SettingsNotificationsSection`. | |
 | NOTIF-2 unsubscribe | present | `lib/email/one-click-unsubscribe-token.ts`. | |

@@ -1,24 +1,10 @@
-/**
- * Subscription Lifecycle Handler
- *
- * Handles Stripe subscription webhook events for the full lifecycle:
- * - customer.subscription.created: New subscription activated
- * - customer.subscription.updated: Subscription plan/status changed
- * - customer.subscription.deleted: Subscription cancelled/ended
- *
- * Processing flow for each event:
- * 1. Extract user ID from subscription metadata (clerk_user_id)
- * 2. If metadata missing, fallback to customer ID lookup
- * 3. Process subscription to update user billing status
- * 4. Invalidate billing cache
- */
-
+/** Process subscription creation, updates and deletion after resolving the owner. */
 import { eq } from 'drizzle-orm';
 import type Stripe from 'stripe';
-
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { newlyCancelled, onNotice } from '@/lib/email/notice-events';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { captureCriticalError, logFallback } from '@/lib/error-tracking';
 import {
@@ -28,6 +14,7 @@ import {
 import { expireReferralOnChurn } from '@/lib/referrals/service';
 import { trackServerEvent } from '@/lib/server-analytics';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
+import { confirmedCancellationDate } from '@/lib/stripe/subscription-cancel';
 import { logger } from '@/lib/utils/logger';
 
 import { BaseSubscriptionHandler } from '../base-handler';
@@ -294,6 +281,22 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
       checkTestSubscriptionOwner: event.livemode === false,
     });
 
+    const appUserId = result.appUserId;
+    if (
+      appUserId &&
+      canCompleteIdempotentPostEffects(result) &&
+      newlyCancelled(event, subscription)
+    ) {
+      await onNotice('cancelled', stripeEventTimestamp, mail => {
+        const end = new Date(confirmedCancellationDate(subscription));
+        return mail.deliverNotice(
+          { userId: appUserId },
+          subscription.id + ':' + end.getTime(),
+          stripeEventTimestamp,
+          { purpose: 'cancelled', end }
+        );
+      });
+    }
     // Notify founders when an update downgrades the user off a paid plan
     // (fire-and-forget — the alert must not fail the webhook).
     if (result.success && !result.skipped && result.isActive === false) {
@@ -385,6 +388,16 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
     }
 
     if (canCompleteIdempotentPostEffects(result)) {
+      const appUserId = result.appUserId;
+      if (
+        appUserId &&
+        subscription.livemode &&
+        subscription.cancellation_details?.reason === 'payment_failed'
+      ) {
+        await onNotice('ended', stripeEventTimestamp, mail =>
+          mail.endedNotice(appUserId, subscription, stripeEventTimestamp)
+        );
+      }
       const churnDelivery = await trackServerEvent(
         'subscription_churned',
         { stripeEventId },

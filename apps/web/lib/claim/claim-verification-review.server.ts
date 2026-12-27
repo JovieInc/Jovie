@@ -1,3 +1,4 @@
+import { claimDecisionNotice } from '@/lib/email/notice-events';
 import { profilePublication } from '@/lib/profile/publication';
 import 'server-only';
 
@@ -556,5 +557,6 @@ export async function decideClaimVerification(input: {
     );
   }
 
+  await claimDecisionNotice(input.profileId, row, next, now);
   return { outcome: 'decided', record: next };
 }

@@ -1,8 +1,8 @@
 /** Stripe invoice.payment_succeeded / invoice.payment_failed webhook handler. */
 
 import type Stripe from 'stripe';
+import { onNotice } from '@/lib/email/notice-events';
 import { sendSubscriptionReceipt } from '@/lib/email/subscription-receipt';
-
 import {
   captureCriticalError,
   captureWarning,
@@ -11,10 +11,8 @@ import {
 import { trackServerEvent } from '@/lib/server-analytics';
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
-import {
-  sendPaymentFailedEmail,
-  shouldSendDunningEmail,
-} from '@/lib/stripe/dunning';
+import { firstRenewalFailure } from '@/lib/stripe/dunning';
+import { formatAmount } from '@/lib/utils/format-number';
 import { logger } from '@/lib/utils/logger';
 
 import { BaseSubscriptionHandler } from '../base-handler';
@@ -355,22 +353,22 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
     await invalidateBillingCache(result.appUserId);
 
-    if (!result.skipped && shouldSendDunningEmail(invoice.attempt_count ?? 1)) {
-      const priceId = subscription.items.data[0]?.price?.id;
-      sendPaymentFailedEmail({
-        userId: result.appUserId,
-        amountDue: invoice.amount_due,
-        currency: invoice.currency,
-        attemptCount: invoice.attempt_count ?? 1,
-        invoiceId: invoice.id,
-        priceId,
-        customerId: customerId ?? undefined,
-      }).catch(error => {
-        logger.warn('Failed to send dunning email', {
-          userId,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-      });
+    const appUserId = result.appUserId;
+    if (
+      canCompleteIdempotentPostEffects(result) &&
+      firstRenewalFailure(invoice)
+    ) {
+      await onNotice('failed', stripeEventTimestamp, mail =>
+        mail.deliverNotice(
+          { userId: appUserId },
+          invoice.id,
+          stripeEventTimestamp,
+          {
+            purpose: 'failed',
+            amount: formatAmount(invoice.amount_due, invoice.currency),
+          }
+        )
+      );
     }
 
     return {

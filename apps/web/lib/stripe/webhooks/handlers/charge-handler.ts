@@ -1,10 +1,4 @@
 /**
- * Charge Refund / Dispute Handler
- *
- * Subscription webhooks previously ignored refunds and chargebacks, so a
- * customer could reverse the payment and keep Pro. This handler revokes
- * entitlement when a subscription charge is fully refunded or disputed.
- *
  * - charge.refunded: revoke when the latest subscription invoice is fully refunded
  * - charge.dispute.created: revoke any subscription-linked dispute immediately
  *
@@ -17,8 +11,8 @@
  */
 
 import type Stripe from 'stripe';
-
 import { markClaimPaymentsReversed } from '@/lib/claim/claim-verification.server';
+import { onNotice } from '@/lib/email/notice-events';
 import { captureCriticalError, logFallback } from '@/lib/error-tracking';
 import { sendSlackMessage } from '@/lib/notifications/providers/slack';
 import {
@@ -238,10 +232,21 @@ export class ChargeHandler implements WebhookHandler {
 
     const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
+    const notifyRefund = async (ended: boolean) => {
+      if (
+        eventType === 'charge_refunded' &&
+        stripeWritesAllowed &&
+        charge.livemode
+      )
+        await onNotice('subscription_refund', stripeEventTimestamp, mail =>
+          mail.refundNotice(charge, invoice, ended, stripeEventTimestamp)
+        );
+    };
     if (
       requireLatestInvoice &&
       !isLatestSubscriptionInvoice(invoice, subscription)
     ) {
+      await notifyRefund(false);
       return {
         success: true,
         skipped: true,
@@ -326,6 +331,7 @@ export class ChargeHandler implements WebhookHandler {
       // to another subscription, and a retained grant comes from another
       // live one. The reversal itself still stands.
       await this.cancelLiveSubscription(subscription);
+      await notifyRefund(false);
       await markClaimPaymentsReversed(reversal);
       if (result.skipReason === 'retained_by_live_subscription') {
         await invalidateBillingCache(result.appUserId);
@@ -334,6 +340,7 @@ export class ChargeHandler implements WebhookHandler {
     }
 
     await this.cancelLiveSubscription(subscription);
+    await notifyRefund(CANCELABLE_STATUSES.has(subscription.status));
     await markClaimPaymentsReversed(reversal);
 
     try {

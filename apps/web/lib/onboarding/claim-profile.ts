@@ -1,3 +1,4 @@
+import { firstPublication } from '@/lib/email/first-publication';
 import { resolveSignupArtist } from '@/lib/onboarding/signup-artist.server';
 import { profilePublication } from '@/lib/profile/publication';
 import 'server-only';
@@ -559,6 +560,8 @@ async function materializeProfile({
     waitlistEntryId,
   });
 
+  if (status === 'created' && isPublic && profileId)
+    firstPublication(profileId, verifiedUserId);
   const importArtist =
     startPrivateImport || resumeVerifiedImport ? match.artist : state.artist;
   if (importArtist && profileId) {
