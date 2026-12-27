@@ -225,8 +225,6 @@ export async function services(
           body: response.body,
         });
       }
-      case '/api/stripe/checkout/prepare':
-        return json({});
       case '/api/stripe/checkout': {
         const { returnTo, humanConfirmed, source, priceId } =
           req.postDataJSON();

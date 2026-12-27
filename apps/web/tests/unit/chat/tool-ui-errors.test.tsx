@@ -25,7 +25,14 @@ describe('ToolPartsRenderer tool failure presentation', () => {
       />
     );
 
-    const row = screen.getByRole('alert');
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: /Hide steps/ })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    const row = screen.getByTestId('tool-status-row');
     expect(row.getAttribute('data-tool-state')).toBe('failed');
     expect(row).toHaveAttribute('data-operation-status', 'failed');
     expect(row).toHaveTextContent(

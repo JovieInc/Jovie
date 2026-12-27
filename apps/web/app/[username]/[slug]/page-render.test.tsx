@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getEntitlements } from '@/lib/entitlements/registry';
 
 const mocks = vi.hoisted(() => ({
   creator: vi.fn(),
@@ -88,7 +89,12 @@ beforeEach(() => {
   mocks.content.mockResolvedValue(content);
   mocks.promo.mockResolvedValue('/testartist/album/download');
   mocks.entitlements.mockResolvedValue({
-    entitlements: { booleans: { canAccessFutureReleases: false } },
+    entitlements: {
+      booleans: {
+        canAccessFutureReleases:
+          getEntitlements('free').booleans.canAccessFutureReleases,
+      },
+    },
   });
 });
 
@@ -98,7 +104,12 @@ describe('release rendering by publication phase', () => {
     const props = { params: Promise.resolve({ username, slug: 'album' }) };
     mocks.creator.mockResolvedValue(null);
     mocks.entitlements.mockResolvedValue({
-      entitlements: { booleans: { canAccessFutureReleases: true } },
+      entitlements: {
+        booleans: {
+          canAccessFutureReleases:
+            getEntitlements('pro').booleans.canAccessFutureReleases,
+        },
+      },
     });
     mocks.countdown.mockResolvedValue({
       creator: { ...creator, username, usernameNormalized: username },
@@ -200,7 +211,12 @@ describe('release rendering by publication phase', () => {
       releaseDate: new Date('2099-01-01'),
     });
     mocks.entitlements.mockResolvedValue({
-      entitlements: { booleans: { canAccessFutureReleases: true } },
+      entitlements: {
+        booleans: {
+          canAccessFutureReleases:
+            getEntitlements('pro').booleans.canAccessFutureReleases,
+        },
+      },
     });
     await renderPage();
     expect(mocks.unreleased).toHaveBeenCalledWith(

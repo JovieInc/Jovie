@@ -46,6 +46,7 @@ function renderMessage(props: Partial<ChatMessageProps>) {
 const reply = (text: string): MessagePart[] => [{ type: 'text', text }];
 
 async function settledMarkdown() {
+  await vi.dynamicImportSettled();
   await waitFor(() => {
     expect(
       document.querySelector('[data-source-markdown="ready"]')
@@ -80,7 +81,7 @@ describe('ChatMessage', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('announces a typing bubble while the stream has no content yet', async () => {
+  it('announces a working line while the stream has no content yet', async () => {
     const { container } = renderMessage({ isStreaming: true });
 
     expect(
@@ -180,7 +181,7 @@ describe('ChatMessage', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('plays a sent video in the media canvas instead of linking out', async () => {
+  it('plays a saved video inside the thread', async () => {
     renderMessage({
       role: 'user',
       parts: [
@@ -194,7 +195,7 @@ describe('ChatMessage', () => {
     });
     expect(screen.queryByRole('link', { name: /File attachment/ })).toBeNull();
     expect(
-      screen.getByRole('button', { name: 'Play video: Studio take.mov' })
+      screen.getByRole('button', { name: 'Play Studio take.mov' })
     ).toBeInTheDocument();
   });
 

@@ -19,10 +19,17 @@ struct CalendarSurfaceView: View {
     }
     .accessibilityIdentifier("calendar-surface")
     .safeAreaInset(edge: .bottom, spacing: 0) {
-      primaryAction
+      if !isEmpty && !showsRetry {
+        Button("Ask Jovie") {
+          if let response { onAskJovie(response.chatPrompt) }
+        }
+        .buttonStyle(JoviePillButtonStyle(filled: false))
+        .accessibilityIdentifier("calendar-ask-jovie")
+        .disabled(response == nil)
         .padding(.horizontal, JovieSpacing.large)
         .padding(.vertical, JovieSpacing.small)
         .background(JovieColor.backgroundBase)
+      }
     }
     .background(JovieColor.backgroundBase.ignoresSafeArea())
   }
@@ -61,31 +68,17 @@ struct CalendarSurfaceView: View {
 
   private var showsRetry: Bool { response == nil && !isLoading }
 
-  private var actionTitle: String {
-    if showsRetry { return "Retry" }
-    return isEmpty ? "Plan With Jovie" : "Ask Jovie"
-  }
-
-  private var primaryAction: some View {
-    Button {
-      if let response {
-        onAskJovie(response.chatPrompt)
-      } else if showsRetry {
-        Task { await onRetry() }
-      }
-    } label: {
-      Text(actionTitle)
-    }
-    .buttonStyle(JoviePillButtonStyle(filled: showsRetry || isEmpty))
-    .accessibilityIdentifier(showsRetry ? "calendar-retry" : "calendar-ask-jovie")
-    .disabled(response == nil && isLoading)
-  }
-
   @ViewBuilder
   private var content: some View {
     if let response {
       if isEmpty {
-        message("Nothing on the calendar yet.", color: JovieColor.textSecondary)
+        JovieEmptyState(
+          artwork: .date(dimmed: false), title: "Nothing coming up",
+          detail: "Shows and releases land here.",
+          action: .init(label: "Add something", id: "calendar-ask-jovie") {
+            onAskJovie(response.chatPrompt)
+          }
+        )
       } else {
         if !response.upcomingEvents.isEmpty {
           section(title: "Upcoming Events") {
@@ -112,17 +105,14 @@ struct CalendarSurfaceView: View {
     } else if isLoading {
       skeleton
     } else {
-      message("Could not load calendar.", color: JovieColor.textPrimary)
+      JovieEmptyState(
+        artwork: .date(dimmed: true), title: "Calendar didn’t load",
+        detail: "Your dates are safe. Check your connection.",
+        action: .init(label: "Try again", id: "calendar-retry") {
+          Task { await onRetry() }
+        }
+      )
     }
-  }
-
-  private func message(_ title: String, color: Color) -> some View {
-    Text(title)
-      .font(JovieFont.body(size: 16, weight: .medium))
-      .foregroundStyle(color)
-      .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity)
-      .padding(.vertical, JovieSpacing.xxLarge)
   }
 
   private var skeleton: some View {

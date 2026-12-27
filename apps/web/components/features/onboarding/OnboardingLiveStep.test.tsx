@@ -66,6 +66,7 @@ describe('OnboardingLiveStep', () => {
     expect(screen.getByTestId('onboarding-live-page')).toHaveTextContent(
       displayName
     );
+    expect(screen.getByTitle(displayName)).toBeInTheDocument();
     await expectNoA11yViolations(container);
 
     await userEvent.click(screen.getByRole('button', { name: 'Share It' }));

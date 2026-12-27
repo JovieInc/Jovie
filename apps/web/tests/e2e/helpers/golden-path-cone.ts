@@ -2,7 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { z } from 'zod';
 import { APP_ROUTES, buildLibraryViewRoute } from '@/constants/routes';
-import { requireClaim } from '@/lib/billing/offer/claims';
+import { FREE_AFTER_PRO } from '@/lib/billing/offer/paywall';
 import { DEFAULT_ONBOARDING_RETURN_TO } from '@/lib/onboarding/return-to';
 import {
   certStep,
@@ -12,6 +12,7 @@ import {
 import { getBillingStatus } from './billing-status';
 import { captureBranch } from './flow-storyboard';
 import type { GoldenPathBillingContext } from './golden-path-billing';
+import { expectedOfferReceipts } from './golden-path-offer-receipts';
 
 export const CLAIM_CONE_CHECKS = [
   'cone-claim-intent-survives-auth',
@@ -40,6 +41,8 @@ interface ConeContext extends GoldenPathBillingContext {
   readonly previewText: string;
   readonly importedReleaseTitle: string;
   readonly onboardingCookies: Awaited<ReturnType<BrowserContext['cookies']>>;
+  /** This artist already bought through the page's own pay button. */
+  readonly purchased: boolean;
 }
 
 export async function visitGoldenPathDashboard(page: Page) {
@@ -299,13 +302,12 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       AND event_name IN ('onboarding_upgrade_offer_seen','onboarding_upgrade_offer_dismissed','onboarding_upgrade_offer_accepted')
     ORDER BY created_at
   `;
+  const { firstLook, afterNotNow } = expectedOfferReceipts(context.purchased);
   await certStep('checkout', 'cone-offer-context-skippable', async () => {
     // The claim handoff opens the organic offer. Its first render records
     // the impression, so exercise that screen before leaving it.
     await page.waitForURL(offerUrl, { timeout: 60_000 });
-    await expect
-      .poll(readOffer, { timeout: 15_000 })
-      .toEqual([{ name: 'onboarding_upgrade_offer_seen' }]);
+    await expect.poll(readOffer, { timeout: 15_000 }).toEqual(firstLook);
     await expect(page.getByTestId('onboarding-checkout-skip')).toBeVisible();
     await captureBranch(page, 'first-offer');
     await page.reload();
@@ -318,11 +320,11 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       importedReleaseTitle
     );
     await expect(page.getByTestId('onboarding-checkout-skip')).toHaveText(
-      'Not Now'
+      'Not now'
     );
     await certStep('onboarding', 'cone-free-ownership-understood', async () => {
       await expect(
-        page.getByText(requireClaim('price.free'), {
+        page.getByText(FREE_AFTER_PRO, {
           exact: true,
         })
       ).toBeVisible();
@@ -431,21 +433,13 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     }
   );
   await certStep('checkout', 'cone-offer-one-time-state-correct', async () => {
-    await expect
-      .poll(readOffer, { timeout: 15_000 })
-      .toEqual([
-        { name: 'onboarding_upgrade_offer_seen' },
-        { name: 'onboarding_upgrade_offer_dismissed' },
-      ]);
+    await expect.poll(readOffer, { timeout: 15_000 }).toEqual(afterNotNow);
     await page.goto(offerUrl);
     await expect(page).toHaveURL(`${origin}${DEFAULT_ONBOARDING_RETURN_TO}`);
     expect(await readOwnership()).toMatchObject(owned);
     await expect(page.getByTestId('onboarding-checkout-skip')).toHaveCount(0);
     await page.reload();
-    expect(await readOffer()).toEqual([
-      { name: 'onboarding_upgrade_offer_seen' },
-      { name: 'onboarding_upgrade_offer_dismissed' },
-    ]);
+    expect(await readOffer()).toEqual(afterNotNow);
     // The once-only suppression must not stop an artist's explicit upgrade.
     await page.goto(`${origin}/onboarding/checkout?plan=pro&source=intent`);
     await expect(page.getByTestId('onboarding-checkout-skip')).toBeVisible();

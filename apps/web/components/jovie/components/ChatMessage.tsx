@@ -8,23 +8,25 @@ import { motion, useReducedMotion } from 'motion/react';
 import { memo, useEffect, useRef, useState } from 'react';
 import { useClipboard } from '@/hooks/useClipboard';
 import { copyMarkdownToClipboard } from '@/lib/chat/copy-markdown';
+import { fileDisplayName } from '@/lib/chat/file-display-name';
 import { stripMachineContext } from '@/lib/chat/machine-context';
 import { parseTokens } from '@/lib/chat/tokens';
 import { isWelcomePageMessage } from '@/lib/onboarding/presence-build/welcome-message';
 import type { EnrichedFact } from '@/lib/profile-facts/enrichment';
 import { cn } from '@/lib/utils';
+import { isFilm, readPreview } from '../chat-films';
 import { SourceEvidenceProvider } from '../source-evidence-context';
 import { getRenderableToolEvents, ToolPartsRenderer } from '../tool-ui';
 import type { MessagePart } from '../types';
 import { getMessageText } from '../utils';
 import { AssistantMessageText } from './AssistantMessageText';
 import { ChatFeedbackControl } from './ChatFeedbackControl';
+import { ChatFilm } from './ChatFilm';
 import { ChatStepLimitAffordance } from './ChatStepLimitAffordance';
 import { ChatWelcomePage } from './ChatWelcomePage';
 import { FileAttachmentChip } from './FileAttachmentChip';
 import { ImageAttachmentChip } from './ImageAttachmentChip';
 import { TokenizedText } from './TokenizedText';
-import { VideoAttachmentChip } from './VideoAttachmentChip';
 
 /** Length as read on screen: entity tokens count as their chip label. */
 function visibleTokenLength(text: string): number {
@@ -47,8 +49,10 @@ interface ChatMessageProps {
   readonly sourceFacts?: readonly EnrichedFact[];
   /** Whether this message is actively being streamed from the AI. */
   readonly isStreaming?: boolean;
-  /** Whether this is a synthetic pending placeholder (compact live typing bubble). */
+  /** Whether this is a synthetic pending placeholder (live working line). */
   readonly isThinking?: boolean;
+  readonly retryPrompt?: string;
+  readonly onRetryTurn?: (prompt: string) => void;
   /** Avatar URL for user messages. */
   readonly avatarUrl?: string | null;
   /** Profile ID for interactive tool cards (avatar upload, link confirmation). */
@@ -89,6 +93,8 @@ function areChatMessagePropsEqual(
     previous.sourceFacts === next.sourceFacts &&
     previous.isStreaming === next.isStreaming &&
     previous.isThinking === next.isThinking &&
+    previous.retryPrompt === next.retryPrompt &&
+    previous.onRetryTurn === next.onRetryTurn &&
     previous.avatarUrl === next.avatarUrl &&
     previous.profileId === next.profileId &&
     previous.skipEntrance === next.skipEntrance &&
@@ -109,6 +115,8 @@ export const ChatMessage = memo(function ChatMessage({
   sourceFacts = [],
   isStreaming,
   isThinking,
+  onRetryTurn,
+  retryPrompt,
   profileId,
   skipEntrance,
   renderTools = true,
@@ -174,7 +182,7 @@ export const ChatMessage = memo(function ChatMessage({
       name?: string;
     } => p.type === 'file' && typeof p.url === 'string'
   );
-  const attachmentChips = (() => {
+  const attachments = (() => {
     const seenFileKeys = new Map<string, number>();
     return fileParts.map(file => {
       const seenCount = seenFileKeys.get(file.url) ?? 0;
@@ -190,13 +198,14 @@ export const ChatMessage = memo(function ChatMessage({
         name: file.filename ?? file.name,
         mediaType,
         isImage: mediaType.startsWith('image/'),
-        isVideo: mediaType.startsWith('video/'),
       };
     });
   })();
+  const films = isUser ? attachments.filter(isFilm) : [];
+  const attachmentChips = attachments.filter(chip => !isFilm(chip));
   const hasAssistantContent =
     Boolean(messageText) || toolEvents.length > 0 || toolStepCapExhausted;
-  // Keep a compact live bubble up while the stream is open but no renderable
+  // Keep a working line up while the stream is open but no renderable
   // content has arrived yet. Without this, the pending→streaming transition
   // collapses the reply row to blank until the first token lands (GH-11921).
   const showThinkingIndicator =
@@ -210,13 +219,6 @@ export const ChatMessage = memo(function ChatMessage({
   const userAttachmentContent = attachmentChips.map(chip =>
     chip.isImage ? (
       <ImageAttachmentChip
-        key={chip.dedupeKey}
-        url={chip.url}
-        name={chip.name}
-        tone='onLight'
-      />
-    ) : chip.isVideo ? (
-      <VideoAttachmentChip
         key={chip.dedupeKey}
         url={chip.url}
         name={chip.name}
@@ -254,14 +256,28 @@ export const ChatMessage = memo(function ChatMessage({
       data-role={role}
       className={cn(
         'system-b-chat-message-row group/message',
-        isUser ? 'justify-end' : 'justify-start'
+        films.length
+          ? 'flex-col items-end'
+          : isUser
+            ? 'justify-end'
+            : 'justify-start'
       )}
       initial={skipEntrance || shouldReduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
     >
+      {films.map(chip => (
+        <ChatFilm
+          key={chip.dedupeKey}
+          src={chip.url}
+          title={fileDisplayName(chip.url, chip.name)}
+          {...readPreview(chip.url)}
+        />
+      ))}
       {isUser ? (
-        attachmentChips.length > 0 && !messageText ? (
+        films.length &&
+        !attachmentChips.length &&
+        !messageText ? null : attachmentChips.length > 0 && !messageText ? (
           <div
             className='system-b-chat-user-attachments'
             data-testid='chat-user-attachment-frame'
@@ -292,34 +308,18 @@ export const ChatMessage = memo(function ChatMessage({
         )
       ) : (
         <div className='system-b-chat-assistant-frame'>
-          {showThinkingIndicator ? (
-            <div
-              data-testid='chat-loading-indicator'
-              className='system-b-chat-loading-indicator'
-              role='status'
-              aria-live='polite'
-              aria-label='Jovie Is Responding'
-            >
-              <div
-                className='system-b-chat-typing-bubble'
-                data-testid='chat-typing-bubble'
-                aria-hidden='true'
-              >
-                <span className='system-b-chat-typing-dot' />
-                <span className='system-b-chat-typing-dot' />
-                <span className='system-b-chat-typing-dot' />
-              </div>
-            </div>
-          ) : null}
-
-          {!showThinkingIndicator && hasAssistantContent ? (
+          {showThinkingIndicator || hasAssistantContent ? (
             <div className='system-b-chat-assistant-stack'>
-              {isWelcome ? <ChatWelcomePage fallback={reply} /> : reply}
-
-              {renderTools ? (
+              {renderTools || showThinkingIndicator ? (
                 <ToolPartsRenderer
                   isStreaming={isStreaming}
-                  parts={parts}
+                  isThinking={showThinkingIndicator}
+                  onRetry={
+                    onRetryTurn && retryPrompt
+                      ? () => onRetryTurn(retryPrompt)
+                      : undefined
+                  }
+                  parts={renderTools ? parts : []}
                   profileId={profileId}
                   variant={toolVariant}
                   hasMessageText={Boolean(messageText)}
@@ -330,6 +330,8 @@ export const ChatMessage = memo(function ChatMessage({
                   }
                 />
               ) : null}
+
+              {isWelcome ? <ChatWelcomePage fallback={reply} /> : reply}
 
               {toolStepCapExhausted ? <ChatStepLimitAffordance /> : null}
             </div>

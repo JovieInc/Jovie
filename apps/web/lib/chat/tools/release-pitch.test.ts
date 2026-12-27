@@ -195,4 +195,17 @@ describe('generateReleasePitch', () => {
     expect(mocks.updateOwnedReleaseGeneratedPitches).not.toHaveBeenCalled();
     expect(mocks.captureException).toHaveBeenCalled();
   });
+  it('says which writing rule a held draft broke, so a retry can fix it', async () => {
+    mocks.resolveChatRelease.mockResolvedValue(release());
+    mocks.generateObject.mockResolvedValue({
+      object: { subjectLine: null, body: 'Guaranteed streams on every list.' },
+      usage: { inputTokens: 1, outputTokens: 1 },
+    });
+    const result = await pitch([release()])({
+      releaseTitle: 'Glass Weather',
+      target: 'playlist',
+    });
+    expect(result.error).toContain('guaranteed-results');
+    expect(mocks.updateOwnedReleaseGeneratedPitches).not.toHaveBeenCalled();
+  });
 });

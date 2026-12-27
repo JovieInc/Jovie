@@ -211,7 +211,7 @@ export function makeAudiencePerson(index: number): AudienceMember {
 function dailyJoins(recent: number) {
   const weights = Array.from(
     { length: 90 },
-    (_, i) => 1 + i / 30 + (i > 70 ? 2 : 0) + ((i * 7) % 5) / 4
+    (_, i) => 1 + (i / 89) ** 2 * 2 + ((i * 7) % 5) / 8
   );
   const sum = weights.reduce((a, b) => a + b, 0);
   const days: { day: string; count: number }[] = [];

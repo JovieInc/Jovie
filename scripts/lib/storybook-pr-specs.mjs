@@ -69,7 +69,7 @@ export function storySlug(title) {
 /**
  * Kebab-case runs a spec names that could be a story id prefix: the part
  * before `--` in `'ui-atoms-badge--tones'`, `id=organisms-x--${story}`, or a
- * `STORY_PREFIX = 'features-onboarding-onboardingprofilerail'` constant.
+ * `STORY_PREFIX = 'guardrails-overlay-collisions'` constant.
  * Only runs equal to a story title slug select anything.
  */
 export function storyIdPrefixes(specSource) {

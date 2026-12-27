@@ -1,11 +1,10 @@
 import { expect, type Page } from '@playwright/test';
-import { checkoutStartLabel } from '@/app/onboarding/checkout/checkout-copy';
 import { APP_ROUTES } from '@/constants/routes';
 import { cadencePhrase } from '@/lib/billing/offer/claims';
-import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
+import { paywall } from '@/lib/billing/offer/paywall';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
-import { formatAmountNoCents } from '@/lib/utils/format-number';
 import { assertExactNavigationUrl } from '../../helpers/vercel-preview';
+import { proAmountForSignupDay, readPriceDay } from '../helpers/signup-price';
 import { SMOKE_TIMEOUTS, waitForHydration } from './smoke-test-utils';
 
 /**
@@ -16,14 +15,19 @@ import { SMOKE_TIMEOUTS, waitForHydration } from './smoke-test-utils';
  * Uses `source=intent&plan=pro&interval=month` so organic-offer once-per-artist
  * and live-profile gates do not redirect away, asserts landing on the exact
  * registered `/onboarding/checkout` screen, verifies the registry-derived plan
- * name, the monthly price with its monthly wording, and an enabled
- * start button carrying that price, all from the values the page renders with
+ * name, the monthly price with its monthly wording, and an enabled start
+ * button with checkout's own label, all from the values the page renders with
  * (OnboardingCheckoutClient's unit test checks the same), without error copy,
  * and stops before creating a Stripe Checkout session.
+ *
+ * Artists keep the price of the day they signed up, so the expected amount
+ * comes from `accountEmail`'s own record: the returning creator joined before
+ * Pro cost $20, a fresh user pays today's price.
  */
 export async function assertProdCertCheckoutEntry(
   page: Page,
-  expectedOrigin: string
+  expectedOrigin: string,
+  accountEmail: string
 ): Promise<void> {
   await page.goto(
     `${expectedOrigin}/onboarding/checkout?source=intent&plan=pro&interval=month`,
@@ -44,23 +48,15 @@ export async function assertProdCertCheckoutEntry(
   await waitForHydration(page);
 
   const planDisplayName = getPlanDisplayName('pro');
-  const amount = formatAmountNoCents(
-    toCents(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd)
-  );
-  // Main probes the previous build during promotion. Check both complete
-  // layouts, including the plan, amount, cadence and enabled checkout CTA.
-  const plan = page.getByTestId('onboarding-checkout-plan');
-  const heading = page.getByRole('heading', { level: 1 });
-  await expect(heading).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
-  if (await plan.count()) {
-    await expect(plan).toBeVisible();
-    await expect(plan).toHaveText(planDisplayName);
-    await expect(heading).toHaveAccessibleName(
-      `${amount} ${cadencePhrase('month')}`
-    );
-  } else {
-    await expect(heading).toHaveAccessibleName(planDisplayName);
-  }
+  const priceDay = await readPriceDay(accountEmail.trim().toLowerCase());
+  const amount = proAmountForSignupDay(priceDay);
+  console.log(`[signup-price] keeps the price of ${priceDay}, ${amount}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({
+    timeout: SMOKE_TIMEOUTS.VISIBILITY,
+  });
+  await expect(
+    page.getByRole('heading', { level: 2, name: planDisplayName, exact: true })
+  ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
 
   const price = page.getByTestId('onboarding-checkout-price');
   await expect(price).toHaveText(amount);
@@ -76,9 +72,7 @@ export async function assertProdCertCheckoutEntry(
     timeout: SMOKE_TIMEOUTS.VISIBILITY,
   });
   await expect(startButton).toBeEnabled();
-  await expect(startButton).toHaveAccessibleName(
-    checkoutStartLabel((await price.textContent()) ?? '')
-  );
+  await expect(startButton).toHaveAccessibleName(paywall.button);
 
   const checkoutText = (
     await page.locator('main').first().innerText()

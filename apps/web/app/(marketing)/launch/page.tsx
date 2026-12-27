@@ -1,3 +1,4 @@
+import './launch.css';
 import type { LucideIcon } from 'lucide-react';
 import {
   BarChart3,
@@ -12,16 +13,17 @@ import {
   X,
 } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { HomepageTrackedLink } from '@/components/homepage/HomepageTrackedLink';
 import { MarketingContainer, MarketingPageShell } from '@/components/marketing';
 import { MarketingPhoneImage } from '@/components/marketing/MarketingPhoneImage';
 import { MarketingScreenshot } from '@/components/marketing/MarketingScreenshot';
 import { NoOrphanText } from '@/components/marketing/NoOrphanText';
 import { APP_NAME, BASE_URL, LEGAL_ENTITY_NAME } from '@/constants/app';
-import { APP_ROUTES, PUBLIC_ENTRY_HREF } from '@/constants/routes';
+import { APP_ROUTES } from '@/constants/routes';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
 import { LAUNCH_PAGE_COPY } from '@/data/marketing/launchPageCopy';
 import { buildSiteIndexingMetadata } from '@/data/marketing/marketingMetadata';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { AuthRedirectHandler } from '@/features/home/AuthRedirectHandler';
 import {
   buildOrganizationSchema,
@@ -311,6 +313,7 @@ function launchStamp(
 }
 
 export default function LaunchPage() {
+  const claim = getClaimProfileIntent();
   return (
     <MarketingPageShell className='system-b-launch-page'>
       <AuthRedirectHandler />
@@ -338,17 +341,16 @@ export default function LaunchPage() {
                 <p className='system-b-launch-hero-lead'>
                   {LAUNCH_PAGE_COPY.heroLead}
                 </p>
-                <p className='system-b-launch-hero-note'>
-                  Private launch access. No credit card.
-                </p>
+                <p className='system-b-launch-hero-note'>{claim.support}</p>
                 <div className='system-b-launch-hero-actions'>
-                  <Link
-                    href={PUBLIC_ENTRY_HREF}
-                    prefetch={resolveMarketingAuthPrefetch(PUBLIC_ENTRY_HREF)}
+                  <HomepageTrackedLink
+                    eventName={claim.eventName}
+                    href={claim.href}
+                    prefetch={resolveMarketingAuthPrefetch(claim.href)}
                     className='system-b-launch-primary-link'
                   >
-                    Request access
-                  </Link>
+                    {claim.label}
+                  </HomepageTrackedLink>
                   <a
                     href='#how-it-works'
                     className='system-b-launch-secondary-link'
@@ -597,12 +599,13 @@ export default function LaunchPage() {
               Your music deserves better than a stack of links.
             </h2>
             <div>
-              <Link
-                href={PUBLIC_ENTRY_HREF}
-                prefetch={resolveMarketingAuthPrefetch(PUBLIC_ENTRY_HREF)}
+              <HomepageTrackedLink
+                eventName={claim.eventName}
+                href={claim.href}
+                prefetch={resolveMarketingAuthPrefetch(claim.href)}
               >
-                Request access
-              </Link>
+                {claim.label}
+              </HomepageTrackedLink>
               <a href='mailto:hello@jov.ie'>Contact us</a>
             </div>
           </MarketingContainer>

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/components/feedback';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
 import { useAuthSafe, useUserSafe } from '@/hooks/useClerkSafe';
+import { resolveStatusPlan } from '@/lib/entitlements/effective-plan';
 import { env } from '@/lib/env-client';
 import { useBillingStatusQuery } from '@/lib/queries';
 import { upgradeOAuthAvatarUrl } from '@/lib/utils/avatar-url';
@@ -103,6 +104,11 @@ export function useUserButton({
   const { data, isLoading, error } = useBillingStatusQuery({
     enabled: hasLoadedUser && !isPassiveRuntime && !isDemoRoute,
   });
+  // Only the plan: usePlanGate brings the whole entitlement registry into the
+  // first load of every app page.
+  const status = resolveStatusPlan(data ?? {});
+  const { isPro } = status;
+  const plan = data?.plan ? status.plan : null;
   const shouldSurfaceBillingStatusError = isBillingOwnedSurface(pathname);
 
   // Normalize error to string without nested ternary
@@ -115,15 +121,15 @@ export function useUserButton({
   // Normalize TanStack Query result to legacy shape for consumers
   const billingStatus: BillingStatus = useMemo(
     () => ({
-      isPro: isPassiveRuntime ? false : (data?.isPro ?? false),
-      plan: isPassiveRuntime || isDemoRoute ? null : (data?.plan ?? null),
+      isPro: isPassiveRuntime ? false : isPro,
+      plan: isPassiveRuntime || isDemoRoute ? null : plan,
       hasStripeCustomer: isPassiveRuntime
         ? false
         : (data?.hasStripeCustomer ?? false),
       loading: isPassiveRuntime || isDemoRoute ? false : isLoading,
       error: isPassiveRuntime || isDemoRoute ? null : errorMessage,
     }),
-    [data, errorMessage, isDemoRoute, isLoading, isPassiveRuntime]
+    [data, isPro, plan, errorMessage, isDemoRoute, isLoading, isPassiveRuntime]
   );
 
   const redirectToUrl = (url: string) => {

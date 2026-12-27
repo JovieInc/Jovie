@@ -167,7 +167,7 @@ import { createAuthenticatedCorsHeaders } from '@/lib/http/headers';
 import {
   classifyIntent,
   isDeterministicIntent,
-  routeIntent,
+  routeTextIntent,
 } from '@/lib/intent-detection';
 import { formatMerchMoney } from '@/lib/merch/pricing';
 import {
@@ -1281,7 +1281,7 @@ async function tryRouteViaIntent(
   if (!isDeterministicIntent(intent)) return null;
 
   const resolvedProfileId = toNullableString(profileId);
-  const result = await routeIntent(intent, {
+  const result = await routeTextIntent(intent, {
     clerkUserId: userId,
     profileId: resolvedProfileId,
   });

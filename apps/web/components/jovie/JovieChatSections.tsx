@@ -3,21 +3,21 @@
 import { Button } from '@jovie/ui';
 import type { VirtualItem } from '@tanstack/react-virtual';
 import { memo, type ReactNode, type RefCallback } from 'react';
+import { ApprovalSlot } from '@/components/jovie/approval/ApprovalSlot';
+import {
+  CardFailureBar,
+  useCardFailure,
+} from '@/components/organisms/CardFailureProvider';
 import { PageComposerHost } from '@/components/organisms/o-presence/PageComposerHost';
 import { useDesktopChatWorkState } from '@/lib/desktop/chat-work-state';
 import { composerPlaceholderForChatMode } from './chat-composer-copy';
+import { filmColumnStyle } from './chat-films';
 import {
-  CHAT_COMPOSER_DOCK_CLASSNAME,
-  CHAT_COMPOSER_SCROLL_FADE_CLASSNAME,
-  CHAT_COMPOSER_THREAD_SCROLL_PADDING_CLASSNAME,
   CHAT_CONTENT_SHELL_CLASSNAME,
-  CHAT_EMPTY_TOP_SPACING_OWNER,
-  CHAT_EMPTY_VIEWPORT_CLASSNAME,
   CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME,
 } from './chat-layout';
 import {
   ChatConversationComposerSkeleton,
-  ChatEmptyStateComposerRegion,
   ChatInput,
   ChatMessage,
   ChatMessageSkeleton,
@@ -33,12 +33,12 @@ import {
 import type { ChatInputProps } from './components/ChatInput';
 import { ChatUploadManifest } from './components/ChatUploadManifest';
 import { ChatUsageAlert } from './components/ChatUsageAlert';
-import type { PendingAudio } from './hooks/useChatAudioAttachments';
 import type { PendingFile } from './hooks/useChatFileAttachments';
 import { type ComposerDraft, useComposerDraft } from './hooks/useComposerDraft';
+import { toPendingAudio } from './pending-audio';
 import { useSourceFactsByMessage } from './source-evidence-context';
 import type { ChatError, MessagePart } from './types';
-import { isWeeklyPlanLimitError } from './utils';
+import { isWeeklyPlanLimitError, promptForTurn } from './utils';
 
 interface ChatComposerSurfaceProps {
   readonly chatInputProps: ChatInputProps;
@@ -127,6 +127,7 @@ export function ChatComposerSurface({
   onCollapseManifest,
   onExpandManifest,
 }: ChatComposerSurfaceProps) {
+  const cardFailed = useCardFailure();
   const showManifest =
     showManifestOverride ??
     (pendingFiles.length > 0 &&
@@ -141,8 +142,6 @@ export function ChatComposerSurface({
 
   return (
     <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
-      {suppressUsageAlert ? null : <ChatUsageAlert />}
-
       {isRateLimited ? (
         <p className='mb-1.5 text-xs text-tertiary-token' aria-live='polite'>
           Sending too fast. Please wait a second before your next message.
@@ -185,11 +184,30 @@ export function ChatComposerSurface({
       <PageComposerHost
         replyPending={chatInputProps.isLoading || chatInputProps.isSubmitting}
       >
-        <ChatInput
-          {...chatInputProps}
-          placeholder={composerPlaceholderForChatMode(chatMode, isWelcome)}
-          variant={showThreadView ? 'compact' : 'hero'}
-        />
+        {/* One bar at a time: an approval, then a failed card, then the limit. */}
+        <ApprovalSlot
+          disabled={chatMode === 'ov'}
+          busy={
+            !!chatInputProps.value.trim() ||
+            chatInputProps.isLoading ||
+            chatInputProps.isSubmitting
+          }
+        >
+          {cardFailed ? (
+            <CardFailureBar />
+          ) : (
+            <ChatUsageAlert suppressWarning={suppressUsageAlert}>
+              <ChatInput
+                {...chatInputProps}
+                placeholder={composerPlaceholderForChatMode(
+                  chatMode,
+                  isWelcome
+                )}
+                variant={showThreadView ? 'compact' : 'hero'}
+              />
+            </ChatUsageAlert>
+          )}
+        </ApprovalSlot>
       </PageComposerHost>
     </div>
   );
@@ -296,15 +314,14 @@ export function ChatThreadMessages({
   const virtualItems = shouldVirtualizeMessages
     ? virtualizer.getVirtualItems()
     : [];
-  // TanStack Virtual reports nothing while outerSize is 0. A zero-size
-  // scrollport must stay on that path (jsdom, hidden surface). Once the
-  // scrollport has height and the virtualizer is still empty, mount the
-  // transcript so the latest reply is reachable.
+  // Only fall back to the full transcript when a visible scrollport
+  // outpaces the virtualizer. Hidden surfaces and jsdom report zero height.
   const virtualizerStuck =
     shouldVirtualizeMessages &&
     virtualItems.length === 0 &&
     messages.length > 0 &&
     virtualizedMinHeight > 0;
+  const filmColumn = filmColumnStyle(messages);
   const renderVirtualWindow = shouldVirtualizeMessages && !virtualizerStuck;
   const sourceFacts = useSourceFactsByMessage(messages);
   const followUps = useProfileChatFollowUps(
@@ -314,9 +331,6 @@ export function ChatThreadMessages({
     onFollowUp
   );
   const renderMessage = (message: ChatThreadMessage, index: number) => {
-    const isThinking =
-      message.role === 'assistant' && message.status === 'pending';
-
     return (
       <div key={message.id} className='pb-4'>
         {message.modelRotationNotice ? (
@@ -328,7 +342,11 @@ export function ChatThreadMessages({
           parts={message.parts}
           sourceFacts={sourceFacts.get(message.id)}
           isStreaming={isStreaming && index === lastAssistantIndex}
-          isThinking={isThinking}
+          isThinking={
+            message.role === 'assistant' && message.status === 'pending'
+          }
+          retryPrompt={promptForTurn(messages, index)}
+          onRetryTurn={onFollowUp}
           avatarUrl={message.role === 'user' ? avatarUrl : undefined}
           profileId={profileId}
           skipEntrance={knownMessageIds.has(message.id)}
@@ -377,37 +395,35 @@ export function ChatThreadMessages({
           ref={totalSizeRef}
           className={`${CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME} flex min-h-full flex-col`}
           style={{
+            ...filmColumn,
             position: 'relative',
             height: virtualizedMessageViewportHeight,
             minHeight: virtualizedMinHeight || undefined,
           }}
         >
-          {virtualItems.map(virtualItem => {
-            const message = messages[virtualItem.index];
-            const index = virtualItem.index;
-            return (
-              <div
-                key={message.id}
-                data-index={virtualItem.index}
-                ref={virtualizer.measureElement}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  transform: `translateY(${virtualItem.start}px)`,
-                }}
-              >
-                {renderMessage(message, index)}
-              </div>
-            );
-          })}
+          {virtualItems.map(({ index, start }) => (
+            <div
+              key={messages[index].id}
+              data-index={index}
+              ref={virtualizer.measureElement}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                transform: `translateY(${start}px)`,
+              }}
+            >
+              {renderMessage(messages[index], index)}
+            </div>
+          ))}
         </div>
       ) : (
         <div
           ref={totalSizeRef}
           className={`${CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME} flex min-h-full flex-col`}
           style={{
+            ...filmColumn,
             paddingBottom: messageViewportPaddingBottom,
           }}
         >
@@ -427,34 +443,6 @@ export function ChatThreadMessages({
       <ScrollToBottom visible={!isStuckToBottom} onClick={onScrollToBottom} />
     </div>
   );
-}
-
-function toPendingAudio(file: PendingFile): PendingAudio {
-  const status: PendingAudio['status'] =
-    file.status === 'queued'
-      ? 'uploading'
-      : file.status === 'duplicate' || file.status === 'locked'
-        ? 'failed'
-        : file.status;
-
-  return {
-    id: file.id,
-    name: file.name,
-    mediaType: file.mediaType,
-    status,
-    error:
-      file.error ??
-      (file.status === 'duplicate'
-        ? 'Duplicate file skipped'
-        : file.status === 'locked'
-          ? 'Upload limit reached'
-          : undefined),
-    previewUrl: file.previewUrl,
-    inference: file.inference,
-    releaseId: file.releaseId,
-    releaseTitle: file.releaseTitle,
-    prompt: file.prompt,
-  };
 }
 
 function ChatModelRotationMetadata({ notice }: { readonly notice: string }) {
@@ -495,5 +483,5 @@ export {
   CHAT_COMPOSER_THREAD_SCROLL_PADDING_CLASSNAME,
   CHAT_EMPTY_TOP_SPACING_OWNER,
   CHAT_EMPTY_VIEWPORT_CLASSNAME,
-  ChatEmptyStateComposerRegion,
-};
+} from './chat-layout';
+export { ChatEmptyStateComposerRegion } from './components';

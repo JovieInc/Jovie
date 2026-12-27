@@ -40,7 +40,9 @@ import { shouldOverlapTypecheckLanes } from './lib/ci-typecheck-overlap.mjs';
 import {
   annotateRunnerKillFailures,
   captureTypecheck,
+  compilerTimer,
   detectRunnerKillsInLanes,
+  timeSlowPackagesAlone,
   typecheckWorkLane,
   withWorkCount,
 } from './lib/ci-typecheck-telemetry.mjs';
@@ -2147,8 +2149,7 @@ function typecheckReceiptSkip() {
   return null;
 }
 
-const gnuTime = existsSync('/usr/bin/time') ? '/usr/bin/time' : 'time';
-const timedCompiler = `${gnuTime} -f "ci-peak-kb=%M" /bin/sh -c 'exec "$@"' sh`;
+const timedCompiler = compilerTimer('ci-peak-kb=%M');
 
 function runTypecheck() {
   // --force is mandatory (JOV-3499). Gate guard scans this file + ci.yml.
@@ -3464,6 +3465,11 @@ async function main() {
       });
     }
     await countTypecheckWork(results);
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      await timeSlowPackagesAlone(results, command =>
+        shellAsync(command, typecheckEnvironment())
+      );
+    }
   } catch (error) {
     setupError =
       error instanceof Error ? error.stack || error.message : String(error);

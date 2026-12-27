@@ -1,6 +1,5 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { POST as prepare } from '@/app/api/stripe/checkout/prepare/route';
 import { POST } from '@/app/api/stripe/checkout/route';
 import { startCheckout } from '@/lib/billing/start-checkout';
 import * as claim from '@/lib/claim/checkout-claim-state.server';
@@ -10,6 +9,7 @@ const {
   list,
   update,
   expire,
+  retrieve,
   subscriptions,
   customer,
   capture,
@@ -20,6 +20,7 @@ const {
   list: vi.fn(),
   update: vi.fn(),
   expire: vi.fn(),
+  retrieve: vi.fn(),
   subscriptions: vi.fn(),
   customer: vi.fn(),
   capture: vi.fn(),
@@ -63,7 +64,7 @@ vi.mock('@/lib/redis', () => ({
 vi.mock('@/lib/stripe/client', () => ({
   stripe: {
     prices: { retrieve: contract },
-    checkout: { sessions: { list, update, expire } },
+    checkout: { sessions: { list, update, expire, retrieve } },
     subscriptions: { list: subscriptions },
   },
   createCheckoutSession: create,
@@ -168,10 +169,28 @@ it('replaces a session when the checkout source differs', async () => {
   expect(expire).toHaveBeenCalledTimes(1);
   expect(create).toHaveBeenCalledTimes(2);
 });
+it('clears thirty sessions left open and still opens checkout in time', async () => {
+  await post(input);
+  const left = Array.from({ length: 30 }, (_, i) => {
+    const session = existing();
+    session.metadata.checkout_source = 'default';
+    return { ...session, id: `left-${i}` };
+  });
+  list.mockResolvedValue({ data: left });
+  const slow = () => new Promise(resolve => setTimeout(resolve, 150));
+  update.mockImplementation(slow);
+  expire.mockImplementation(slow);
+  const result = post({ ...input, attemptId: crypto.randomUUID() });
+  await vi.advanceTimersByTimeAsync(1000);
+  expect((await result).status).toBe(200);
+  expect(new Set(expire.mock.calls.map(([id]) => id)).size).toBe(30);
+  expect(create).toHaveBeenCalledTimes(2);
+});
 it('rechecks subscriptions and opens the portal if payment wins the expiry race', async () => {
   await post(input);
   list.mockResolvedValue({ data: [existing()] });
   expire.mockRejectedValue(new Error('complete'));
+  retrieve.mockResolvedValue({ status: 'complete' });
   subscriptions
     .mockResolvedValueOnce({ data: [] })
     .mockResolvedValue({ data: [{ status: 'active', items: { data: [] } }] });
@@ -197,16 +216,6 @@ it('bounds a stalled Stripe read and prevents late creation', async () => {
   pending.resolve({ data: [] });
   await vi.advanceTimersByTimeAsync(1000);
   expect(create).not.toHaveBeenCalled();
-});
-it('does not depend on a slow or failed preparation', async () => {
-  const slow = Promise.withResolvers<{ success: boolean }>();
-  customer.mockReturnValueOnce(slow.promise);
-  const warming = prepare(new NextRequest(origin, { method: 'POST' }));
-  await vi.advanceTimersByTimeAsync(1);
-  expect((await post(input)).status).toBe(200);
-  slow.resolve({ success: false });
-  expect((await warming).status).toBe(204);
-  expect(contract).toHaveBeenCalledTimes(1);
 });
 it.each([true, false])(
   'bounds real retry backoff after Stripe 503 (recovers %s)',

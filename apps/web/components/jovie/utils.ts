@@ -413,3 +413,21 @@ export function quoteDocumentSelection(
     .join('\n');
   return `From “${title}”:\n${quote}\n\n${draft}`;
 }
+
+/** A retry belongs to the user prompt preceding this reply, even in history. */
+export function promptForTurn(
+  messages: readonly {
+    readonly role: string;
+    readonly parts: readonly MessagePart[];
+  }[],
+  index: number
+) {
+  if (messages[index]?.role !== 'assistant') return undefined;
+  for (let i = index - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message?.role !== 'user') continue;
+    const prompt = getMessageText(message.parts);
+    return prompt.trim() ? prompt : undefined;
+  }
+  return undefined;
+}

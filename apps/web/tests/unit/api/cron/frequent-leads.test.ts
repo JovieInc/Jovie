@@ -1,3 +1,4 @@
+import './frequent-mail.fixture';
 import './frequent-receipt-fake';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as runFrequentCron } from '@/app/api/cron/frequent/route';
@@ -104,10 +105,6 @@ vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
 vi.mock('@/lib/claim/claim-proof-reminder.server', () => ({
   remindClaimProofReviews: vi.fn(async () => ({ reminded: 0 })),
 }));
-vi.mock('@/lib/founder-welcome/server', () => ({
-  founderWelcomeJob: vi.fn(async () => ({ filed: 0 })),
-}));
-
 vi.mock(
   '@/lib/connectors/workflows/reconcile-orphaned-approved-actions',
   () => ({
@@ -130,6 +127,10 @@ vi.mock('@/lib/db', () => ({
   },
   applyRlsTransactionUser: async () => {},
   withRetry: vi.fn((operation: () => Promise<unknown>) => operation()),
+}));
+
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  auditSubscriptionReceipts: async () => ({}),
 }));
 
 vi.mock('@/lib/email/campaigns/processor', () => ({

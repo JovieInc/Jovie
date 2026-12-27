@@ -66,7 +66,7 @@ describe('usePlanGate', () => {
     expect(result.current.canAccessAdPixels).toBe(false);
     expect(result.current.canFilterSelfFromAnalytics).toBe(true);
     expect(result.current.canAccessAdvancedAnalytics).toBe(false);
-    expect(result.current.canExportContacts).toBe(false);
+    expect(result.current.canExportContacts).toBe(true);
     expect(result.current.canAccessTasksWorkspace).toBe(false);
     expect(result.current.canGenerateReleasePlans).toBe(false);
     expect(result.current.analyticsRetentionDays).toBe(30);

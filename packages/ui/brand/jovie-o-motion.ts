@@ -98,9 +98,9 @@ export const JOVIE_O_CSS = `
 [data-jo-state=loading] .jo-turn{animation:jo-turn ${cssMs('--duration-o-turn')} linear infinite}
 [data-jo-state=loading] .jo-tail{animation:jo-wind ${cssMs('--duration-o-wind')} ${cssEase('--ease-in-out')} infinite}
 [data-jo-state=thinking] .jo-turn{animation:jo-orbit ${cssMs('--duration-o-orbit')} infinite}
-@keyframes jo-turn{to{transform:rotate(360deg)}}
+@keyframes jo-turn{to{transform:rotate(-360deg)}}
 @keyframes jo-wind{0%,100%{stroke-dasharray:${T.tailMin} 200}50%{stroke-dasharray:${T.tailMax} 200}}
-@keyframes jo-orbit{0%{transform:rotate(0);animation-timing-function:${cssEase('--ease-in-out')}}72%,100%{transform:rotate(360deg)}}
+@keyframes jo-orbit{0%{transform:rotate(0);animation-timing-function:${cssEase('--ease-in-out')}}72%,100%{transform:rotate(-360deg)}}
 @media (prefers-reduced-motion:reduce){
 [data-jo-state] .jo-turn,[data-jo-state] .jo-tail{animation:none!important;transform:none}
 [data-jo-state] .jo-tail{stroke-dasharray:none}
@@ -117,6 +117,11 @@ export function skipOneShotMotion(): boolean {
     return true;
   if (!window.matchMedia) return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// Keep at least a quarter turn of travel before landing on the upright mark.
+export function landingRotation(rotation: number): number {
+  return Math.floor((rotation - 90) / 360) * 360;
 }
 
 /** Current rotation of an element in degrees, 0..360. */
@@ -154,8 +159,7 @@ export function playOutcome(
   from: { rotation: number; tail: number }
 ): Promise<void> {
   if (skipOneShotMotion()) return Promise.resolve();
-  let to = Math.ceil(from.rotation / 360) * 360;
-  if (to - from.rotation < 90) to += 360;
+  const to = landingRotation(from.rotation);
   const landing =
     from.tail >= 100 && from.rotation % 360 === 0
       ? []
