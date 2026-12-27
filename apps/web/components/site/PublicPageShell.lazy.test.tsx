@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { LazyPublicPageShell } from './LazyPublicPageShell';
+import { LazyPublicPageShell } from './PublicPageShell.lazy';
 
 describe('LazyPublicPageShell', () => {
   // Load the split chunk first, so a slow transform can't outlast findByText.

@@ -1,8 +1,8 @@
 import '../components/marketing/MarketingSnapRail.css';
 import '../components/marketing/artist-profile/ShellCtaButton.css';
 import { MarketingContainer } from '@/components/marketing/MarketingContainer';
-import { LazyPublicPageShell } from '@/components/site/LazyPublicPageShell';
 import { NotFoundPageContent } from '@/components/site/NotFoundPageContent';
+import { LazyPublicPageShell } from '@/components/site/PublicPageShell.lazy';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 
 export const metadata = NOT_FOUND_METADATA;

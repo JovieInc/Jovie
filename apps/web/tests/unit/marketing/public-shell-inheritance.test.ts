@@ -40,13 +40,13 @@ describe('public marketing shell inheritance', () => {
       'utf8'
     );
     const lazyShell = readFileSync(
-      resolve(process.cwd(), 'components/site/LazyPublicPageShell.tsx'),
+      resolve(process.cwd(), 'components/site/PublicPageShell.lazy.ts'),
       'utf8'
     );
 
     // Next ships the root 404 with every route, so it can't import the shell
     // directly (JOV-7815).
-    expect(page).toContain("from '@/components/site/LazyPublicPageShell'");
+    expect(page).toContain("from '@/components/site/PublicPageShell.lazy'");
     expect(page).toContain('<LazyPublicPageShell');
     expect(page).toContain('canonicalMarketingHeader');
     expect(lazyShell).toContain("import('./PublicPageShell')");

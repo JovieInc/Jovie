@@ -1,4 +1,4 @@
-// @coverage-via apps/web/components/site/LazyPublicPageShell.test.tsx
+// @coverage-via apps/web/components/site/PublicPageShell.lazy.test.tsx
 'use client';
 
 import dynamic from 'next/dynamic';
