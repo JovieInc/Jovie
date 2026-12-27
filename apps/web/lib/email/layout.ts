@@ -96,11 +96,17 @@ function senderHtml(sender: EmailSender): string {
   return `<img src="${escapeHtml(emailAssetUrl(LOGO_PATH))}" alt="${escapeHtml(APP_NAME)}" width="28" height="28" style="display: block; width: 28px; height: 28px; border-radius: 7px; border: 0;" />`;
 }
 
-/** Wraps builder content in the one shared Jovie email layout. */
-const outlookOnly = '<!--[if mso]>';
-const otherClients = '<!--[if !mso]><!-->';
+// Email clients use conditional comments to select Outlook's VML fallback.
+function clientCondition(condition: 'mso' | '!mso') {
+  const directive = `if ${condition}`;
+  return `<!--[${directive}]>${condition === '!mso' ? '<!-->' : ''}`;
+}
+const outlookOnly = clientCondition('mso');
+const otherClients = clientCondition('!mso');
 const endConditional = '<![endif]-->';
+const vmlButton = 'v:roundrect';
 
+/** Wraps builder content in the one shared Jovie email layout. */
 export function renderEmailLayout(input: EmailLayoutInput): string {
   const sender = input.sender ?? { kind: 'jovie' };
   const heading = input.heading ? emailHeading(input.heading) : '';
@@ -189,7 +195,7 @@ export function emailButton(href: string, label: string, wide = false): string {
   // Outlook's VML pill cannot size to its label, so estimate from its length.
   const outlookWidth = Math.min(CONTENT_WIDTH - 48, label.length * 10 + 48);
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="${wide ? 'width:100%;text-align:center;' : 'margin: 8px 0 24px;'}"><tr><td>
-${outlookOnly}<v:roundrect href="${safeHref}" style="height:44px;v-text-anchor:middle;width:${outlookWidth}px;" arcsize="50%" stroke="f" fillcolor="${light.buttonBackground}"><center style="color:${light.buttonText};font-family:Arial,sans-serif;font-size:15px;font-weight:600;">${safeLabel}</center></v:roundrect>${endConditional}
+${outlookOnly}<${vmlButton} href="${safeHref}" style="height:44px;v-text-anchor:middle;width:${outlookWidth}px;" arcsize="50%" stroke="f" fillcolor="${light.buttonBackground}"><center style="color:${light.buttonText};font-family:Arial,sans-serif;font-size:15px;font-weight:600;">${safeLabel}</center></${vmlButton}>${endConditional}
 ${otherClients}<a class="jv-button" href="${safeHref}" style="display: ${wide ? 'block' : 'inline-block'}; padding: 12px 24px; border-radius: 9999px; background-color: ${light.buttonBackground}; color: ${light.buttonText}; font-family: ${FONT_STACK}; font-size: 15px; line-height: 20px; font-weight: 600; text-decoration: none;">${safeLabel}</a><!--${endConditional}
 </td></tr></table>`;
 }
