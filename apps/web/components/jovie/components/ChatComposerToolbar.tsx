@@ -163,13 +163,15 @@ export function ComposerAttachButton({
         {isProcessing ? (
           <Loader2 className='h-4 w-4 animate-spin' strokeWidth={2.25} />
         ) : (
-          <ComposerOAnchor>
-            <Plus
-              aria-hidden
-              className='composer-plus h-4 w-4'
-              strokeWidth={2.25}
-            />
-          </ComposerOAnchor>
+          <ComposerOAnchor
+            icon={
+              <Plus
+                aria-hidden
+                className='composer-plus h-4 w-4'
+                strokeWidth={2.25}
+              />
+            }
+          />
         )}
       </Button>
     </SimpleTooltip>

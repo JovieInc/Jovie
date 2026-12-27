@@ -60,16 +60,16 @@ function useBreath(pending: boolean, owned: boolean) {
   return [breathing, () => setBreathing(false)] as const;
 }
 
-type AnchorProps = { readonly children?: ReactNode };
-export function ComposerOAnchor({ children }: AnchorProps) {
+type AnchorProps = { readonly icon?: React.ReactElement };
+export function ComposerOAnchor({ icon }: AnchorProps) {
   const replyPending = usePageComposerReplyPending();
   const hostId = usePageComposerId();
   const { state, pageComposerId } = useOPresence();
   const owned =
     hostId !== null && state.id === 'S3' && pageComposerId === hostId;
   const [breathing, endBreath] = useBreath(replyPending, owned);
-  if (hostId === null) return children ?? null;
-  const visible = Boolean(children) || owned;
+  if (hostId === null) return icon ?? null;
+  const visible = Boolean(icon) || owned;
   const logo = (
     <BrandLogo size={28} tone='muted' variant='jovie' rounded aria-hidden />
   );
@@ -82,10 +82,10 @@ export function ComposerOAnchor({ children }: AnchorProps) {
       }}
       className='chat-input-o-glyph'
     >
-      {children ?? logo}
+      {icon ?? logo}
     </span>
   ) : null;
-  if (children)
+  if (icon)
     return (
       <span aria-hidden data-o-anchor='composer' data-o-host={hostId}>
         {glyph}
