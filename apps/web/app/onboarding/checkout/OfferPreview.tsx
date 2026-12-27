@@ -33,7 +33,7 @@ export function OfferPreview({
             {...artwork}
             alt=''
             src={artist.avatarUrl}
-            className='aspect-square w-[35%] shrink-0 rounded-full object-cover'
+            className='aspect-square shrink-0 rounded-full object-cover'
           />
         )}
         <div className='min-w-0'>
@@ -58,7 +58,7 @@ export function OfferPreview({
               {...artwork}
               alt=''
               src={release.artworkUrl}
-              className='aspect-square w-[35%] shrink-0 rounded-xl object-cover'
+              className='aspect-square shrink-0 rounded-xl object-cover'
             />
           )}
           <div className='min-w-0'>

@@ -34,7 +34,6 @@
     mask-image: linear-gradient(var(--color-accent-blue) 86%, transparent);
   }
 }
-
 .price {
   font-size: 2.125rem;
   line-height: 1;
@@ -47,7 +46,6 @@
     font-size: 2.75rem;
   }
 }
-
 .phone,
 .card {
   position: relative;
@@ -70,4 +68,7 @@
 }
 .offer {
   max-width: 25rem;
+}
+.phone img {
+  width: 35%;
 }
