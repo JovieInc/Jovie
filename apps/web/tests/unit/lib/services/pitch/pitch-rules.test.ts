@@ -27,75 +27,46 @@ const checklist = (
 const draftBody = (body: string, over: Partial<PitchChecklistInput> = {}) =>
   gateReleasePitch({ checklist: checklist(over), proposedDraft: { body } });
 
-describe('gateReleasePitch: unresolved checklist', () => {
-  it('holds the draft and asks for the first missing field', () => {
-    const gated = gateReleasePitch({
-      checklist: checklist({
-        targetPlaylists: null,
-        whyText: null,
-        instructions: null,
-      }),
-      proposedDraft: {
-        subject: 'Pitch',
-        body: `Listen ${INVENTED} @curator_inbox`,
-      },
-    });
-    expect(gated).toEqual({
-      disposition: 'ask',
-      drafted: false,
-      draftable: false,
-      firstMissing: expect.objectContaining({
-        id: 'whyTwoSentences',
-        status: 'unknown',
-      }),
-      subject: null,
-      body: null,
-      omittedInvented: [],
-      reason:
-        'Do not draft until the curator checklist is resolved. Ask for: 1-2 sentences on why this release exists.',
-    });
+describe('gateReleasePitch: missing facts', () => {
+  const bare = { targetPlaylists: null, whyText: null, instructions: null };
+
+  it('still writes the pitch and takes out every line about a gap', () => {
+    const gated = draftBody(
+      'Neon Reef is out now. UNKNOWN: 1-2 sentences on why.\n\nUNKNOWN: listen link.\n\nWould you give it a listen?\n\nLuna',
+      bare
+    );
+    expect(gated.body).toBe(
+      'Neon Reef is out now.\n\nWould you give it a listen?\n\nLuna'
+    );
+    expect(gated.missing.map(item => item.id)).toEqual([
+      'whyTwoSentences',
+      'listenLink',
+      'whyThisPlaylist',
+    ]);
   });
 
-  it('asks for the listen link when none is supplied or marked unknown', () => {
-    const gated = gateReleasePitch({
-      checklist: checklist({ instructions: 'belongs on Pollen' }),
-    });
-    expect(gated.disposition).toBe('ask');
-    expect(gated.firstMissing?.id).toBe('listenLink');
-    expect(gated.reason).toBe(
-      'Do not draft until the curator checklist is resolved. Ask for: Spotify or private listen link.'
-    );
+  it('keeps a song whose own title is UNKNOWN', () => {
+    expect(
+      draftBody('UNKNOWN is out now.', { ...bare, title: 'UNKNOWN' }).body
+    ).toBe('UNKNOWN is out now.');
   });
 });
 
-describe('gateReleasePitch: resolved checklist', () => {
-  it('drafts with no proposal and nothing omitted', () => {
+describe('gateReleasePitch: what goes out', () => {
+  it('returns nothing to send when nothing was proposed', () => {
     expect(gateReleasePitch({ checklist: checklist() })).toEqual({
-      disposition: 'draft',
-      drafted: true,
-      draftable: true,
-      firstMissing: null,
       subject: null,
       body: null,
+      missing: [],
       omittedInvented: [],
-      reason: 'Curator checklist is resolved; draft may proceed',
     });
   });
 
-  it('drafts when a missing field is explicitly marked UNKNOWN', () => {
-    const gated = gateReleasePitch({
-      checklist: checklist({
-        instructions: 'UNKNOWN: listenLink. FFO Beach House.',
-      }),
-      proposedDraft: { body: `Listen ${INVENTED} now` },
-    });
-    expect(gated).toMatchObject({
-      disposition: 'draft',
-      draftable: true,
-      firstMissing: expect.objectContaining({ id: 'listenLink' }),
-      body: 'Listen now',
-      omittedInvented: ['listenUrl'],
-    });
+  it('keeps the catalog link and the paragraphs around it', () => {
+    const body = `Neon Reef is out now.\n\n${LISTEN}\n\nWould you add it?`;
+    const gated = draftBody(body, { instructions: null, listenLink: LISTEN });
+    expect(gated.body).toBe(body);
+    expect(gated.omittedInvented).toEqual([]);
   });
 
   it('keeps the supplied listen link and strips invented contacts', () => {
@@ -104,9 +75,6 @@ describe('gateReleasePitch: resolved checklist', () => {
     );
     expect(gated.body).toBe(`Listen ${LISTEN} and DM or`);
     expect(gated.omittedInvented).toEqual(['listenUrl', 'handle', 'email']);
-    expect(gated.reason).toBe(
-      'Draft allowed; invented listen URL, @handle, or private email omitted'
-    );
   });
 
   it('matches supplied contacts case-insensitively', () => {
@@ -136,7 +104,7 @@ describe('gateReleasePitch: resolved checklist', () => {
     const gated = draftBody(
       `${INVENTED} https://evil.example/a @one @two x@a.example y@b.example`
     );
-    expect(gated.body).toBe('');
+    expect(gated.body).toBeNull();
     expect(gated.omittedInvented).toEqual(['listenUrl', 'handle', 'email']);
   });
 
@@ -172,23 +140,23 @@ describe('gateReleasePitch: resolved checklist', () => {
 });
 
 describe('release pitch rule cases', () => {
-  it('states the no-draft / no-invent rules', () => {
+  it('states the no-gap / no-invent rules', () => {
     expect(RELEASE_PITCH_RULES).toBe(
-      'Do not draft until the curator checklist is resolved, or the artist explicitly marks a field UNKNOWN. Never invent a listen URL, @handle, or private email. Include the listen link only when supplied.'
+      'Leave out any fact that was not supplied, and never write UNKNOWN or a placeholder. Never invent a listen URL, @handle, or private email. Include the listen link only when supplied.'
     );
   });
 
   it('passes every registered rule case with its success reason', () => {
     expect(RELEASE_PITCH_RULE_CASE_IDS).toEqual([
-      'unresolved-checklist-holds-draft',
+      'missing-facts-are-left-out',
       'invented-contact-refused',
     ]);
     expect(evaluateAllReleasePitchRuleCases()).toEqual([
       {
-        id: 'unresolved-checklist-holds-draft',
+        id: 'missing-facts-are-left-out',
         passed: true,
         reason:
-          'Unresolved checklist holds the draft and does not invent contact fields',
+          'A pitch with missing facts is still written, and says nothing about the gaps',
       },
       {
         id: 'invented-contact-refused',

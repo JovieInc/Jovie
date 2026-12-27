@@ -374,12 +374,13 @@ describe('buildSystemPrompt', () => {
     expect(prompt).not.toContain('This artist is on the Free plan');
   });
 
-  it('grills missing curator pitch fields before generateReleasePitch', () => {
+  it('writes the pitch before asking anything about it', () => {
     const prompt = buildSystemPrompt(baseContext, []);
 
     expect(prompt).toContain('generateReleasePitch');
-    expect(prompt).toContain('ONE missing field');
-    expect(prompt).toContain('Spotify or private listen link');
+    expect(prompt).toContain('Write the pitch in this turn');
+    expect(prompt).toContain('never ask for a missing field before drafting');
+    expect(prompt).not.toContain('ONE missing field');
     expect(prompt).toContain('Dear Curator');
   });
 

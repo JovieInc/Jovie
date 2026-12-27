@@ -2,110 +2,78 @@ import { describe, expect, it } from 'vitest';
 import {
   formatPitchChecklistForPrompt,
   getPitchChecklistStatus,
-  PITCH_GRILL_PROCEDURE,
+  PITCH_PROCEDURE,
 } from '@/lib/services/pitch/curator-checklist';
 
+const BASE = {
+  artistName: 'Luna Waves',
+  title: 'Neon Reef',
+  genres: ['dream pop'],
+  releaseDate: new Date('2026-06-19'),
+  targetPlaylists: null,
+  whyText: null,
+  instructions: null,
+};
+const missingIds = (input: Parameters<typeof getPitchChecklistStatus>[0]) =>
+  getPitchChecklistStatus(input).missing.map(item => item.id);
+
 describe('getPitchChecklistStatus', () => {
-  it('refuses to treat missing listen link and why-this-playlist as known', () => {
-    const status = getPitchChecklistStatus({
-      artistName: 'Luna Waves',
-      title: 'Neon Reef',
-      genres: ['dream pop'],
-      releaseDate: new Date('2026-06-19'),
-      targetPlaylists: null,
-      whyText: null,
-      instructions: null,
-    });
+  it('names what the catalog does not hold, and never invents it', () => {
+    const status = getPitchChecklistStatus(BASE);
+    expect(status.missing.map(item => item.id)).toEqual([
+      'whyTwoSentences',
+      'listenLink',
+      'whyThisPlaylist',
+    ]);
+    expect(status.missing.every(item => item.value === null)).toBe(true);
+  });
 
-    expect(status.allResolved).toBe(false);
-    expect(status.draftable).toBe(false);
-    expect(status.firstMissing?.id).toBe('whyTwoSentences');
-    expect(formatPitchChecklistForPrompt(status)).toContain(
-      'Do not draft until the curator checklist is resolved'
+  it('uses the listen link from the catalog, and the artist’s own first', () => {
+    const catalog = 'https://open.spotify.com/album/catalog';
+    const link = (instructions: string | null) =>
+      getPitchChecklistStatus({
+        ...BASE,
+        listenLink: catalog,
+        instructions,
+      }).items.find(item => item.id === 'listenLink')?.value;
+    expect(link(null)).toBe(catalog);
+    expect(link('Use https://soundcloud.com/luna/private')).toBe(
+      'https://soundcloud.com/luna/private'
     );
-    expect(status.items.find(item => item.id === 'listenLink')?.status).toBe(
-      'unknown'
+    expect(link('{"body":"https://a.example/x\\nThanks"}')).toBe(
+      'https://a.example/x'
     );
+  });
+
+  it('resolves the story and the playlist fit from instructions', () => {
     expect(
-      status.items.find(item => item.id === 'whyThisPlaylist')?.status
-    ).toBe('unknown');
-  });
-
-  it('resolves a listen link and playlist fit from instructions', () => {
-    const status = getPitchChecklistStatus({
-      artistName: 'Luna Waves',
-      title: 'Neon Reef',
-      genres: ['dream pop'],
-      releaseDate: '2026-06-19',
-      targetPlaylists: ['Pollen'],
-      whyText: 'I wrote it after a night swim in Miami.',
-      instructions:
-        'Private link https://open.spotify.com/track/demo belongs on Pollen.',
-    });
-
-    expect(status.allResolved).toBe(true);
-    expect(status.draftable).toBe(true);
-    expect(status.items.find(item => item.id === 'listenLink')?.value).toBe(
-      'https://open.spotify.com/track/demo'
-    );
-  });
-
-  it('honors explicit UNKNOWN markers so drafting can proceed without inventing', () => {
-    const status = getPitchChecklistStatus({
-      artistName: 'Luna Waves',
-      title: 'Neon Reef',
-      genres: ['dream pop'],
-      releaseDate: new Date('2026-06-19'),
-      targetPlaylists: ['Pollen'],
-      whyText: 'Night-swim song.',
-      instructions: 'UNKNOWN: listenLink',
-    });
-
-    expect(status.items.find(item => item.id === 'listenLink')?.status).toBe(
-      'unknown'
-    );
-    expect(status.draftable).toBe(true);
-    expect(formatPitchChecklistForPrompt(status)).toContain(
-      'Spotify or private listen link: UNKNOWN'
-    );
-    expect(formatPitchChecklistForPrompt(status)).not.toContain(
-      'Do not draft until the curator checklist is resolved'
-    );
-  });
-
-  it('accepts spaced UNKNOWN markers and ignores a longer field token', () => {
-    const base = {
-      artistName: 'Luna Waves',
-      title: 'Neon Reef',
-      genres: ['dream pop'],
-      releaseDate: new Date('2026-06-19'),
-      targetPlaylists: ['Pollen'],
-      whyText: 'Night-swim song.',
-    };
-    const spaced = getPitchChecklistStatus({
-      ...base,
-      instructions: 'unknown:   listenLink',
-    });
-    const longer = getPitchChecklistStatus({
-      ...base,
-      instructions: 'UNKNOWN: listenLinkExtra',
-    });
-
-    expect(spaced.items.find(item => item.id === 'listenLink')?.status).toBe(
-      'unknown'
-    );
-    expect(spaced.draftable).toBe(true);
-    expect(longer.draftable).toBe(false);
-    expect(longer.items.find(item => item.id === 'listenLink')?.value).toBe(
-      null
-    );
+      missingIds({
+        ...BASE,
+        listenLink: 'https://open.spotify.com/album/catalog',
+        instructions: 'I wrote it after a night swim. It belongs on Pollen.',
+      })
+    ).toEqual([]);
   });
 });
 
-describe('PITCH_GRILL_PROCEDURE', () => {
-  it('asks one missing field at a time before drafting', () => {
-    expect(PITCH_GRILL_PROCEDURE).toContain('ONE missing field');
-    expect(PITCH_GRILL_PROCEDURE).toContain('Dear Curator');
-    expect(PITCH_GRILL_PROCEDURE).toContain('never invent a listen URL');
+describe('formatPitchChecklistForPrompt', () => {
+  it('tells the writer to go around a gap, with nothing to copy for it', () => {
+    const prompt = formatPitchChecklistForPrompt(getPitchChecklistStatus(BASE));
+    expect(prompt).toContain('- Release date: 2026-06-19');
+    expect(prompt).toContain('Write around these and do not mention them');
+    expect(prompt).toContain('- Spotify or private listen link');
+    expect(prompt).not.toContain('UNKNOWN');
+    expect(prompt).not.toContain('Do not draft');
+  });
+});
+
+describe('PITCH_PROCEDURE', () => {
+  it('drafts first, asks at most one thing after, and shows the pitch once', () => {
+    expect(PITCH_PROCEDURE).toContain('Write the pitch in this turn');
+    expect(PITCH_PROCEDURE).toContain('never ask for a missing field before');
+    expect(PITCH_PROCEDURE).toContain('never repeat its text');
+    expect(PITCH_PROCEDURE).toContain('one question');
+    expect(PITCH_PROCEDURE).toContain('Dear Curator');
+    expect(PITCH_PROCEDURE).toContain('never invent a listen URL');
   });
 });

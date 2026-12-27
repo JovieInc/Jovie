@@ -1,7 +1,8 @@
 /**
- * Curator-first pitch checklist (IndieBandGuru 2026-07-24 + r/musicmarketing).
- * Blast emails die when these fields are missing. Grill one gap at a time
- * before generateReleasePitch drafts. Do not invent values.
+ * What a curator needs to see in a pitch (IndieBandGuru 2026-07-24 +
+ * r/musicmarketing), and which of it Jovie already knows. A fact Jovie does
+ * not have is left out of the pitch. It never blocks the draft, and the artist
+ * is never sent to look up something Jovie holds.
  */
 
 export const PITCH_CHECKLIST_FIELD_IDS = [
@@ -19,47 +20,36 @@ export type PitchChecklistFieldId = (typeof PITCH_CHECKLIST_FIELD_IDS)[number];
 export interface PitchChecklistField {
   readonly id: PitchChecklistFieldId;
   readonly label: string;
-  readonly recommendHint: string;
 }
 
 export const PITCH_CHECKLIST_FIELDS: readonly PitchChecklistField[] = [
   {
     id: 'artist',
     label: 'Artist name',
-    recommendHint: 'Use the connected profile display name.',
   },
   {
     id: 'title',
     label: 'Release title',
-    recommendHint: 'Use the selected release title.',
   },
   {
     id: 'genre',
     label: 'Genre',
-    recommendHint: 'Use the release genre, then the artist genre list.',
   },
   {
     id: 'whyTwoSentences',
     label: '1-2 sentences on why this release exists',
-    recommendHint:
-      'Recommend a one-sentence human reason from the release story, not the bio.',
   },
   {
     id: 'listenLink',
     label: 'Spotify or private listen link',
-    recommendHint:
-      'Ask for the Spotify URL or private/unlisted stream. Never invent a URL.',
   },
   {
     id: 'releaseDate',
     label: 'Release date',
-    recommendHint: 'Use the discography release date when present.',
   },
   {
     id: 'whyThisPlaylist',
     label: 'Why this playlist / destination',
-    recommendHint:
-      'Prefer target-playlist fit over follower count. Name the lane, not the vanity metric.',
   },
 ] as const;
 
@@ -68,18 +58,14 @@ export interface PitchChecklistItem {
   readonly label: string;
   readonly status: 'known' | 'unknown';
   readonly value: string | null;
-  readonly recommendHint: string;
 }
 
 export interface PitchChecklistStatus {
   readonly items: readonly PitchChecklistItem[];
-  readonly firstMissing: PitchChecklistItem | null;
-  readonly allResolved: boolean;
-  /** Known values or explicit `UNKNOWN: field` markers — drafting may proceed. */
-  readonly draftable: boolean;
+  readonly missing: readonly PitchChecklistItem[];
 }
 
-const LISTEN_LINK_PATTERN = /https?:\/\/\S+/i;
+const LISTEN_LINK_PATTERN = /https?:\/\/[^\s<>"'`\\]+/i;
 const WHY_PATTERN =
   /\b(why this (playlist|song|release)|for fans of|ffo|sounds like|belongs on)\b/i;
 
@@ -89,6 +75,8 @@ export interface PitchChecklistInput {
   readonly genres: readonly string[] | null | undefined;
   readonly releaseDate: Date | string | null | undefined;
   readonly targetPlaylists: readonly string[] | null | undefined;
+  /** The release's own link, from the catalog. */
+  readonly listenLink?: string | null;
   readonly whyText: string | null | undefined;
   readonly instructions: string | null | undefined;
 }
@@ -116,21 +104,14 @@ function formatReleaseDate(
   return trimmed.length > 0 ? trimmed : null;
 }
 
-/**
- * Resolve known vs unknown curator fields. A field may be marked unknown
- * in instructions (`UNKNOWN: listenLink`) so drafting can proceed without
- * inventing the value.
- */
+/** Sort the curator's facts into the ones Jovie has and the ones it lacks. */
 export function getPitchChecklistStatus(
   input: PitchChecklistInput
 ): PitchChecklistStatus {
   const instructions = input.instructions?.trim() ?? '';
-  const explicitUnknown = new Set(
-    PITCH_CHECKLIST_FIELD_IDS.filter(id =>
-      new RegExp(String.raw`unknown:\s*${id}\b`, 'i').test(instructions)
-    )
-  );
-  const listenLink = LISTEN_LINK_PATTERN.exec(instructions)?.[0] ?? null;
+  const listenLink =
+    LISTEN_LINK_PATTERN.exec(instructions)?.[0] ??
+    firstNonEmpty(input.listenLink);
   const whyTwoSentences = firstNonEmpty(input.whyText)
     ? firstNonEmpty(input.whyText)
     : /\b(i wrote|it'?s about|why this (song|release)|the song is)\b/i.test(
@@ -154,54 +135,38 @@ export function getPitchChecklistStatus(
     whyThisPlaylist,
   };
 
-  const items = PITCH_CHECKLIST_FIELDS.map(field => {
-    const known = values[field.id] !== null && !explicitUnknown.has(field.id);
-    return {
-      id: field.id,
-      label: field.label,
-      status: known ? ('known' as const) : ('unknown' as const),
-      value: known ? values[field.id] : null,
-      recommendHint: field.recommendHint,
-    };
-  });
-
-  const firstMissing = items.find(item => item.status === 'unknown') ?? null;
-  const draftable = items.every(
-    item => item.status === 'known' || explicitUnknown.has(item.id)
-  );
-  return {
-    items,
-    firstMissing,
-    allResolved: firstMissing === null,
-    draftable,
-  };
+  const items = PITCH_CHECKLIST_FIELDS.map(field => ({
+    id: field.id,
+    label: field.label,
+    status: values[field.id] ? ('known' as const) : ('unknown' as const),
+    value: values[field.id],
+  }));
+  return { items, missing: items.filter(item => item.status === 'unknown') };
 }
 
 export function formatPitchChecklistForPrompt(
   status: PitchChecklistStatus
 ): string {
-  const lines = status.items.map(item =>
-    item.status === 'known'
-      ? `- ${item.label}: ${item.value}`
-      : `- ${item.label}: UNKNOWN`
-  );
-  if (status.firstMissing) {
-    const next = `Next missing field: ${status.firstMissing.label}. ${status.firstMissing.recommendHint}`;
-    lines.push(
-      '',
-      status.draftable
-        ? next
-        : `Do not draft until the curator checklist is resolved. ${next}`
-    );
-  }
-  return ['## Curator Checklist', ...lines].join('\n');
+  const known = status.items
+    .filter(item => item.status === 'known')
+    .map(item => `- ${item.label}: ${item.value}`);
+  const missing = status.missing.map(item => `- ${item.label}`);
+  return [
+    '## Curator Checklist',
+    ...known,
+    ...(missing.length > 0
+      ? [
+          '',
+          'Not supplied. Write around these and do not mention them:',
+          ...missing,
+        ]
+      : []),
+  ].join('\n');
 }
 
-/** Chat / tool procedure. Grill one field, recommend an answer, then draft. */
-export const PITCH_GRILL_PROCEDURE = `Do not call generateReleasePitch until the curator checklist is resolved or the artist explicitly marks a field unknown.
+/** Chat / tool procedure: the draft comes first, a question at most after it. */
+export const PITCH_PROCEDURE = `Write the pitch in this turn. Call generateReleasePitch with what the artist said; it already reads the artist, title, genre, release date, Spotify link and target playlists from their catalog. Never ask for any of those, never ask for a missing field before drafting, and never write UNKNOWN. If the destination is unclear, use playlist.
 
-Required fields: artist, title, genre, 1-2 sentences on why the release exists, Spotify or private listen link, release date, why-this-playlist.
+The card shows the whole pitch, so never repeat its text in your reply. After the card, reply with one short line on who to send it to. If the tool says the story is missing, end with one question: what the song is about.
 
-Grill: ask ONE missing field at a time. Recommend a concrete answer from known context. Wait for confirm or an explicit UNKNOWN before asking the next field.
-
-Draft rules once resolved: readable in under 1 minute; start outreach 2-4 weeks pre-release when the date is known; target playlist fit over follower count; include FFO when a real comparison exists; no attachments; never open with "Dear Curator"; one ask only; never invent a listen URL, @handle, or private email.`;
+A finished pitch: readable in under 1 minute; playlist fit over follower count; for fans of only when a real comparison was given; no attachments; never opens with "Dear Curator"; ends on one ask; never invent a listen URL, @handle, or private email.`;
