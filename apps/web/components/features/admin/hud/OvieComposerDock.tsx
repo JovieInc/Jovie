@@ -232,7 +232,7 @@ export function OvieComposerDock() {
                   {openInBrowser}
                   <Button
                     type='button'
-                    variant='primary'
+                    variant='secondary'
                     size='sm'
                     onClick={() =>
                       void decideNow(item, failed.decision, failed.notes)
