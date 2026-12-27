@@ -13,6 +13,8 @@ final class PRVisualUITests: XCTestCase {
     XCTAssertTrue(
       app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
     XCTAssertTrue(app.otherElements["audience-chart"].exists, app.debugDescription)
+    XCTAssertTrue(app.buttons["audience-highlights-ask-jovie"].isHittable, app.debugDescription)
+    XCTAssertTrue(app.buttons["Talk"].firstMatch.isHittable, app.debugDescription)
     capture("pr-visual-audience", app: app)
   }
 
@@ -20,6 +22,7 @@ final class PRVisualUITests: XCTestCase {
     let app = launch("-ui-testing-audience", extraArguments: ["-loading-audience"])
     XCTAssertTrue(app.otherElements["audience-loading"].waitForExistence(timeout: 8))
     XCTAssertFalse(app.staticTexts["audience-highlights-hero-value"].exists)
+    XCTAssertFalse(app.buttons["audience-highlights-ask-jovie"].exists)
     capture("pr-visual-audience-loading", app: app)
   }
 
@@ -32,6 +35,7 @@ final class PRVisualUITests: XCTestCase {
     let app = launch("-ui-testing-audience", extraArguments: size)
     XCTAssertTrue(
       app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
+    XCTAssertTrue(app.buttons["audience-highlights-ask-jovie"].isHittable, app.debugDescription)
     capture("pr-visual-audience-large-text", app: app)
   }
 
