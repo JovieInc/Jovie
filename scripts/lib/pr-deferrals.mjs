@@ -63,7 +63,7 @@ export function validIntent(r) {
 
 export function receipt(r) {
   if (!validIntent(r)) throw new Error('invalid publication intent');
-  return `${prefix}: ${r.key} (${r.lane})\n\nBranch: \`${r.branch}\` at \`${r.sha}\`. Deferred ${new Date(r.time).toISOString()}. Attempts: ${r.tries}/${maxAttempts}. Delete this comment to cancel.\n\n\`${Buffer.from(JSON.stringify(r)).toString('base64url')}\``;
+  return `${prefix}: \`${r.key}\` (${r.lane})\n\nBranch: \`${r.branch}\` at \`${r.sha}\`. Deferred ${new Date(r.time).toISOString()}. Attempts: ${r.tries}/${maxAttempts}. Delete this comment to cancel.\n\n\`${Buffer.from(JSON.stringify(r)).toString('base64url')}\``;
 }
 
 export async function linear(query, variables) {
@@ -121,6 +121,7 @@ export async function deferPublication(
   { branch, sha, key, subject, record, log },
   write = save
 ) {
+  const session = agentSession();
   const r = {
     branch,
     sha,
@@ -128,9 +129,11 @@ export async function deferPublication(
     lane: classifyPrLane(subject.files).lane,
     time: Date.now(),
     tries: 0,
-    session: agentSession(),
+    session,
     title: subject.title,
-    body: subject.body,
+    body: subject.body
+      .replace(`<!-- linear-claim-key: ${key} -->`, '')
+      .replace(`<!-- agent-session: ${session} -->`, ''),
     labels: subject.labels,
   };
   record({

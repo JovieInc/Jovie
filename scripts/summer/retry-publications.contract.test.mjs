@@ -67,7 +67,7 @@ test('Growth stays deferred at 9/1, then one unarmed draft opens across two merg
   assert.deepEqual(opened, []);
   await Promise.all([retryOne(queue, deps), retryOne(queue, deps)]);
   assert.deepEqual(opened, [growth]);
-  const args = retryArgs(opened[0], '/tmp/body.md');
+  const args = retryArgs(opened[0], 'body.md');
   for (const value of ['--no-push', '--hosted-draft', growth.sha, growth.key])
     assert.ok(args.includes(value));
   for (const value of [

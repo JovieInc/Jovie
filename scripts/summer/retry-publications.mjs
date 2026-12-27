@@ -158,12 +158,16 @@ export async function retryOne(
   const statuses = inspect(candidates.map(c => c.r));
   const available = room ?? capacity();
   for (const [i, { r, id }] of candidates.entries()) {
+    if (statuses[i]) {
+      log(`${r.key} skip: ${statuses[i]}`);
+      continue;
+    }
     if (seen.has(r.branch)) {
       log('skip: duplicate branch');
       continue;
     }
     seen.add(r.branch);
-    const reason = statuses[i] || available(r);
+    const reason = available(r);
     if (reason) {
       log(`${r.key} skip: ${reason}`);
       continue;
