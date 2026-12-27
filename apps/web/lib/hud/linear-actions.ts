@@ -5,7 +5,7 @@ import { LinearGraphQLError } from '@jovie/api-client';
 
 import { createWebLinearClient } from '@/lib/api-client/server';
 import { env } from '@/lib/env-server';
-import { LINEAR_ASK_BODY_MAX_LENGTH } from '@/lib/ovie/linear-ask';
+import { LINEAR_ASK_BODY_MAX_LENGTH } from '@/lib/hud/linear-issue-body';
 import { logger } from '@/lib/utils/logger';
 
 // Label ID for tim-action-required (created 2026-05-08)

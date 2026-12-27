@@ -1,3 +1,5 @@
+import { LINEAR_ASK_BODY_MAX_LENGTH } from '@/lib/hud/linear-issue-body';
+
 /**
  * Asks filed as Linear issues labelled `tim-action-required` can offer
  * one-click answers with an `Options: A | B` line in the description.
@@ -14,8 +16,6 @@ export interface LinearAsk {
 const OPTIONS_LINE = /^[ \t]*options[ \t]*:[ \t]*(.+)$/im;
 const MAX_OPTIONS = 4;
 const MAX_OPTION_LENGTH = 40;
-/** The Inbox reader shows the whole document; this only bounds the payload. */
-export const LINEAR_ASK_BODY_MAX_LENGTH = 20_000;
 const SUMMARY_LENGTH = 600;
 
 function truncate(body: string, limit: number): string {

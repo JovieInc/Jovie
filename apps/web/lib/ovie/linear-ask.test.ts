@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { LINEAR_ASK_BODY_MAX_LENGTH } from '@/lib/hud/linear-issue-body';
 import {
-  LINEAR_ASK_BODY_MAX_LENGTH,
   linearAnswerComment,
   parseLinearAsk,
   summarizeLinearAskBody,
