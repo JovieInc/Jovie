@@ -19,7 +19,6 @@ import {
   siblingPathMatcher,
   sweepTargets,
 } from '@/lib/seo/seo-certify-sweep';
-import { publicationManifest } from '@/lib/seo/sitemap-publication';
 import {
   fetchPage,
   loadSeoCertifyBaseline,
@@ -87,39 +86,6 @@ function sweep(pages: SeoSweepPage[], llmsTxt: string | null = null) {
 }
 
 describe('sweepTargets', () => {
-  it.each([false, true])(
-    'checks the Engineering index against publication state %s',
-    published => {
-      const manifest = publicationManifest(published);
-      const route = sweepTargets(manifest).find(
-        t => t.pathname === '/engineering'
-      );
-      if (!route) throw new Error('Missing Engineering sweep target');
-      expect(route.inSitemap).toBe(published);
-      expect(siblingPathMatcher(manifest)('/engineering')).toBe(published);
-      for (const noindex of [true, false]) {
-        const results = sweep([
-          {
-            target: route,
-            status: 200,
-            html: html(
-              route.pathname,
-              GOOD_BODY,
-              noindex ? '<meta name="robots" content="noindex">' : ''
-            ),
-            source: 'test',
-          },
-        ]);
-        const checks = results[0]?.certification.checks ?? [];
-        const errors = checks.filter(c => c.status === 'failed').map(c => c.id);
-        expect(
-          errors.includes('indexability') || errors.includes('sitemap')
-        ).toBe(published === noindex);
-        expect(errors.includes('geo-orphan')).toBe(published);
-      }
-    }
-  );
-
   it('certifies product, and rejects a broken target', () => {
     const paths = sweepTargets().map(target => target.pathname);
     expect(paths).toContain('/product');

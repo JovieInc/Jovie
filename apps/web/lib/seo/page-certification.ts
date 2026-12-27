@@ -402,9 +402,7 @@ export function copyRegisterFor(surface: SeoPageSurface): CopyRegister {
     : 'jovie-marketing';
 }
 
-// ---------------------------------------------------------------------------
-// Checks
-// ---------------------------------------------------------------------------
+// Page checks
 
 export interface SeoPageSnapshot {
   readonly url: string;

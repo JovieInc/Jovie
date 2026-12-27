@@ -1,17 +1,8 @@
 /**
- * `seo:certify` sweep (JOV-7249): every public route in MARKETING_ROUTE_MANIFEST
- * runs the page-certification audits (technical, agentic, copy) plus the GEO
- * checks against its rendered HTML, and emits:
- *
- * - `jovie.certification/v1` review packets (seo.* receipts on the
- *   invariant_evaluation tier, digest-bound to the checks they report), and
- * - `jovie.factory-receipt/v1` stage receipts for the `seo-agent` stage, with
- *   `passed` set only through applyStagePassedBit.
- *
- * Failures ratchet against lib/seo/seo-certify-baseline.json (loaded by
- * scripts/seo-certify.ts): existing debt never fails
- * the sweep, a new (route, check) failure does, and fixed debt must be removed
- * from the baseline so it cannot silently come back.
+ * Audit rendered marketing routes for technical SEO, agent readiness, copy and GEO (JOV-7249).
+ * Emit digest-bound jovie.certification/v1 review packets and jovie.factory-receipt/v1
+ * seo-agent stage receipts. Only applyStagePassedBit sets the stage result.
+ * scripts/seo-certify.ts rejects new failures and stale entries in seo-certify-baseline.json.
  */
 import { createHash } from 'node:crypto';
 import { findForbiddenTerms } from '@/data/marketing/factory/pageRecord';
