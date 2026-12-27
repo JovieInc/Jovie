@@ -32,7 +32,6 @@ import {
   type PriceVersion,
   resolveLockedPrice,
 } from '@/lib/billing/price-versions';
-import { formatVerifiedUpgradeLabel } from '@/lib/billing/verified-upgrade';
 
 const WEB_ROOT = join(__dirname, '../../..');
 const ROOTS = [
@@ -316,11 +315,9 @@ describe('price lock guard: every person-facing path answers the locked price', 
     ).toMatchObject({ amountCents: 1200, locked: true });
   });
 
-  it('in-app paywall and user menu label', () => {
-    const options = applyPriceLockToOptions(listOptions, view);
-    expect(formatVerifiedUpgradeLabel(options[0])).toBe(
-      'Get Verified — $12/mo'
-    );
+  it('in-app paywall', () => {
+    const [monthly] = applyPriceLockToOptions(listOptions, view);
+    expect(monthly.amount).toBe(1200);
   });
 
   it('checkout and plan change', () => {

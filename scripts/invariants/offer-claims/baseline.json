@@ -189,9 +189,6 @@
   "apps/web/lib/billing/sync-remediation-policy.ts": {
     "refund_guarantee_claim": 2
   },
-  "apps/web/lib/billing/verified-upgrade.ts": {
-    "billing_claim": 1
-  },
   "apps/web/lib/canaries/m2-revenue-path.ts": {
     "billing_claim": 2
   },
