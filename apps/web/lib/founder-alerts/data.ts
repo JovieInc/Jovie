@@ -82,6 +82,16 @@ export async function accountFor(ref: Account) {
   };
 }
 
+/** Where backup alerts go: the account email of the one configured founder. */
+export async function founderEmail(id: string) {
+  const [user] = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .limit(1);
+  return user?.email ?? null;
+}
+
 export async function pending(held: boolean) {
   const rows = await db
     .select({ value: kv.value })

@@ -25,6 +25,7 @@ const NON_FAN_MAIL = new Set([
   'transactional:content-universe-today',
   'transactional:customer-voice-reply',
   'transactional:dsp-bio-update',
+  'transactional:founder-alert',
   'transactional:dunning-payment-failed',
   'transactional:dunning-payment-recovered',
   'transactional:failed',
