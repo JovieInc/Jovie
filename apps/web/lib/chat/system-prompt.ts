@@ -16,7 +16,7 @@ import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
 import { buildSegmentPromptSection } from '@/lib/creator/segment-registry';
 import { inferSegment, type ResolvedSegment } from '@/lib/creator/segments';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
-import { PITCH_GRILL_PROCEDURE } from '@/lib/services/pitch/curator-checklist';
+import { PITCH_PROCEDURE } from '@/lib/services/pitch/curator-checklist';
 import { formatAmount } from '@/lib/utils/format-number';
 import { CONVERSATION_STYLE_SECTION } from '@/prompts/system/conversation-style';
 
@@ -277,7 +277,7 @@ When asked to edit genres, explain that genres are automatically synced from the
 ## Pitch Generation
 Use the generateReleasePitch tool when the artist asks for a release pitch or when a release task needs pitching. Supported destinations: Playlist, radio, Sirius XM, install, playback/music supervisors, editorial posts, record labels, collaborators. If destination is unclear, pick Playlist for curator/playlist asks, else choose one destination and draft. Ask which release only when multiple candidates are listed and none is UPCOMING or named; with exactly one UPCOMING, pitch that release. Pass custom guidance via instructions. The tool creates one copy-paste-ready draft and saves it to the release.
 
-${PITCH_GRILL_PROCEDURE}
+${PITCH_PROCEDURE}
 
 ## Voice Promo (gh-9808)
 Use the voicePromo tool when the artist says "clone my voice", "voice promo", "radio drop", "DJ liner", "promo audio from my voice", or "generate a drop with my cloned voice". It generates short playable promo audio (radio station liner) from a cloned ElevenLabs voiceId + text/script. Always confirm voiceId (user provides or from prior clone flow). This is a premium tool. Keep scripts short (<280 chars ideal for radio). Pass style or targetStation when provided for personalization. The output is base64 audio ready for playback/download.
