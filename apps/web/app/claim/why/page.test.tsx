@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import ClaimWhyPage, { metadata } from './page';
 
 const lookup = vi.hoisted(() => vi.fn());
+const gate = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/availability/server', () => ({ requireDoor: gate }));
 vi.mock('@/app/[username]/_lib/public-profile-loader', () => ({
   getProfileAndLinks: lookup,
 }));
@@ -38,7 +40,14 @@ async function show(handle?: string) {
 describe('claim explanation', () => {
   afterEach(() => {
     cleanup();
+    gate.mockReset();
     lookup.mockReset();
+  });
+  it('checks availability before looking up the handle', async () => {
+    gate.mockRejectedValueOnce(new Error('hidden'));
+    await expect(show(profile.username)).rejects.toThrow('hidden');
+    expect(gate).toHaveBeenCalledWith('route:/claim/why');
+    expect(lookup).not.toHaveBeenCalled();
   });
   it('links the public unclaimed artist to their own claim', async () => {
     lookup.mockResolvedValue({ status: 'ok', profile });

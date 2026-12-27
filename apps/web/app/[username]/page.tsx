@@ -6,6 +6,8 @@ import {
   isScreenCertSmartLinkProfileRequest,
   SCREEN_CERT_SMARTLINK_ARTIST_NAME,
 } from '@/app/[username]/[slug]/_lib/screen-cert-fixture';
+import { routeDoor } from '@/lib/availability/doors';
+import { getDoorAvailability } from '@/lib/availability/server';
 
 // One-hour ISR. Publication is not decided by this cached render: the proxy
 // asks /api/profile-publication on every request and refuses to serve this
@@ -331,7 +333,11 @@ async function ArtistPageContent({
 
   const artist = toPublicArtist(profile);
   const isClaimed = Boolean(profile.is_claimed);
-  const whyHref = `/claim/why?profile=${encodeURIComponent(artist.handle)}`;
+  const whyHref =
+    !isClaimed &&
+    (await getDoorAvailability(routeDoor('/claim/why'))).state === 'available'
+      ? `/claim/why?profile=${encodeURIComponent(artist.handle)}`
+      : null;
   const isProofProfile = isProofProfileHandle(artist.handle);
   const proofClaim = resolveProofClaimCta();
   const requiresVerifiedOwnership =
@@ -525,7 +531,7 @@ async function ArtistPageContent({
               isClaimed={isClaimed}
               visitorState={visitorState}
             />
-            {!isClaimed && visitorState !== 'owner' && (
+            {whyHref && visitorState !== 'owner' && (
               <Link
                 href={whyHref}
                 prefetch={false}
@@ -552,11 +558,17 @@ async function ArtistPageContent({
         visitTrackingToken={visitTrackingToken}
         showSubscriptionConfirmedBanner={!isPublicNoAuthSmoke}
         showShopButton={isShopEnabled(profileSettings)}
-        showClaimFooter={!isClaimed || isProofProfile}
-        claimFooterHref={isProofProfile ? proofClaim.href : whyHref}
-        claimFooterLabel={
-          isProofProfile ? proofClaim.label : 'Is this your page?'
+        showClaimFooter={
+          (!isClaimed && (directClaimSupported || Boolean(whyHref))) ||
+          isProofProfile
         }
+        claimFooterHref={
+          isProofProfile
+            ? proofClaim.href
+            : (whyHref ??
+              `/${encodeURIComponent(artist.handle)}/claim?next=auth`)
+        }
+        claimFooterLabel={isProofProfile ? proofClaim.label : undefined}
         proofClaim={isProofProfile}
         profileSettings={{
           showOldReleases: profileSettings.showOldReleases === true,

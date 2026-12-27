@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { HomepageQueryProvider } from '@/app/(home)/HomepageQueryProvider';
 import { MarketingWords } from '@/components/marketing/MarketingFeatureLayouts';
 import { MarketingHeader } from '@/components/site/MarketingHeader';
-import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
+import { routeDoor } from '@/lib/availability/doors';
+import { requireDoor } from '@/lib/availability/server';
+import { getPublicPriceClaim, HOMEPAGE_OFFER } from '@/lib/billing/offer-truth';
 import { buildFaqSchema } from '@/lib/constants/schemas';
 import { ClaimArtistSearch } from '../ClaimArtistSearch';
 import { demo, resolveArtist } from './artist';
@@ -69,6 +71,7 @@ const questions = [
 export default async function ClaimWhyPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<{ profile?: string | string[] }> }>) {
+  await requireDoor(routeDoor('/claim/why'));
   const artist = await resolveArtist((await searchParams).profile);
   const cta = { href: artist.href, label: claimAction };
   const action = (
@@ -99,8 +102,9 @@ export default async function ClaimWhyPage({
           ) : (
             action
           )}
-          <p className='mt-4 px-3 text-xs text-secondary-token sm:text-sm'>
-            {free.displayName}. No card, and never your Spotify password.
+          <p className='mt-4 px-3 text-pretty text-xs text-secondary-token sm:text-sm'>
+            {HOMEPAGE_OFFER.note.replace(/\.$/u, '')}, and never your Spotify
+            password.
           </p>
           <ClaimPhone artist={artist} />
         </section>
