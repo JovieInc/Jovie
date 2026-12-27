@@ -234,7 +234,6 @@
   "apps/web/components/features/waitlist/WaitlistSpotifySearch.tsx": 516,
   "apps/web/components/jovie/JovieChat.draft-ownership.test.tsx": 531,
   "apps/web/components/jovie/JovieChat.tsx": 1119,
-  "apps/web/components/jovie/JovieChatSections.test.tsx": 535,
   "apps/web/components/jovie/components/ChatInput.tsx": 1464,
   "apps/web/components/jovie/components/SlashCommandMenu.tsx": 608,
   "apps/web/components/jovie/components/SuggestedProfilesCarousel.tsx": 644,
