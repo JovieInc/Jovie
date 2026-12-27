@@ -322,6 +322,7 @@
   "lib/chat/prompts/onboarding.waitlist-receipt.test.ts",
   "lib/chat/release-listen-links.test.ts",
   "lib/chat/run.attachments.test.ts",
+  "lib/chat/speed-report.test.ts",
   "lib/chat/summer-summon.test.ts",
   "lib/chat/system-prompt.conversation-style.test.ts",
   "lib/chat/task-persistence.test.ts",
