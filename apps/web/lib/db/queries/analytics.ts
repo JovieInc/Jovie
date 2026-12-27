@@ -63,7 +63,6 @@ import {
   type AggregateValue,
   type DashboardAggregateRow,
   type JsonArray,
-  mapDashboardTopLists,
   mapWeeklyReleaseClicks,
   parseJsonArray,
   type WeeklyReleaseClickRow,
@@ -379,7 +378,38 @@ export async function getDashboardAnalyticsForProfile(
       unique_users: Number(aggregates?.unique_users ?? 0),
       subscribers,
       evidence,
-      ...mapDashboardTopLists(aggregates),
+      top_cities: parseJsonArray<{ city: string | null; count: number }>(
+        aggregates?.top_cities ?? []
+      )
+        .filter(row => Boolean(row.city))
+        .map(row => ({ city: row.city as string, count: Number(row.count) })),
+      top_countries: parseJsonArray<{ country: string | null; count: number }>(
+        aggregates?.top_countries ?? []
+      )
+        .filter(row => Boolean(row.country))
+        .map(row => ({
+          country: row.country as string,
+          count: Number(row.count),
+        })),
+      top_referrers: parseJsonArray<{
+        referrer: string | null;
+        count: number;
+      }>(aggregates?.top_referrers ?? []).map(row => ({
+        referrer: row.referrer ?? '',
+        count: Number(row.count),
+      })),
+      top_operating_systems: parseJsonArray<{ os: string; count: number }>(
+        aggregates?.top_operating_systems ?? []
+      ).map(row => ({ os: row.os, count: Number(row.count) })),
+      top_links: parseJsonArray<{
+        id: string | null;
+        url: string | null;
+        clicks: number;
+      }>(aggregates?.top_links ?? []).map(row => ({
+        id: row.id ?? 'unknown',
+        url: row.url ?? '',
+        clicks: Number(row.clicks),
+      })),
       tip_link_visits: Number(aggregates?.tip_link_visits ?? 0),
     };
 
@@ -803,41 +833,24 @@ export async function getFirstWeekActivity(
   published: number | undefined,
   now: Date
 ) {
-  const start = new Date(published ?? 0);
-  const end = new Date(Math.min(+now, +start + 7 * 86400000));
+  const start = sqlTimestamp(new Date(published ?? 0));
+  const end = sqlTimestamp(
+    new Date(Math.min(+now, (published ?? 0) + 7 * 86400000))
+  );
   const fans = notificationSubscriptions;
-  const [row] = await db
-    .select({
-      first: drizzleSql<Date | null>`min(${fans.confirmedAt})`.mapWith(
-        fans.confirmedAt
-      ),
-      total: drizzleSql<number>`count(*) filter (where ${fans.confirmedAt} >= ${sqlTimestamp(start)} and ${fans.confirmedAt} < ${sqlTimestamp(end)})::int`,
-    })
-    .from(fans)
-    .where(
-      and(
-        eq(fans.creatorProfileId, profileId),
-        lte(fans.confirmedAt, now),
-        drizzleSql`coalesce(${fans.source},'') not in ('import','imported','csv','manual')`
-      )
-    );
-  const [clicks] = published
-    ? await db
-        .select({ total: drizzleSql<number>`count(*)::int` })
-        .from(clickEvents)
-        .where(
-          and(
-            eq(clickEvents.creatorProfileId, profileId),
-            eq(clickEvents.linkType, 'listen'),
-            eq(clickEvents.isBot, false),
-            gte(clickEvents.createdAt, start),
-            drizzleSql`${clickEvents.createdAt} < ${sqlTimestamp(end)}`
-          )
-        )
-    : [];
-  return {
-    firstFan: row?.first?.getTime(),
-    fans: row?.total ?? 0,
-    taps: clicks?.total ?? 0,
-  };
+  const clicks = clickEvents;
+  type Activity = { first: string | null; fans: number; taps: number };
+  const result = await db.execute<Activity>(drizzleSql`
+    select extract(epoch from min(${fans.confirmedAt})) * 1000 as first,
+      count(*) filter (where ${fans.confirmedAt} >= ${start} and ${fans.confirmedAt} < ${end})::int as fans,
+      (select count(*)::int from ${clicks}
+        where ${clicks.creatorProfileId} = ${profileId} and ${clicks.linkType} = 'listen'
+          and ${clicks.isBot} = false and ${clicks.createdAt} >= ${start} and ${clicks.createdAt} < ${end}) as taps
+    from ${fans}
+    where ${fans.creatorProfileId} = ${profileId} and ${fans.confirmedAt} <= ${sqlTimestamp(now)}
+      and coalesce(${fans.source}, '') not in ('import','imported','csv','manual')
+  `);
+  const { first, fans: total, taps } = result.rows[0];
+  const firstFan = first === null ? undefined : Number(first);
+  return { firstFan, fans: total, taps };
 }

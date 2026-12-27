@@ -47,8 +47,15 @@ const f: Facts = {
 const live = { ...f, live: true, published: now - 3 * day };
 const news = { ...live, published: now - 7 * day, visits: 1, firstFan: now };
 function fake(next: Facts): Dependencies {
+  const backend = memoryRecordBackend();
+  const ledger = createFounderWelcomeLedger(backend);
   return {
-    store: memoryRecordBackend(),
+    store: {
+      get: key => backend.get(key),
+      setIfAbsent: (key, value) => backend.setIfAbsent(key, value, 86400),
+      compareAndSet: (key, expected, value) =>
+        backend.compareAndSet(key, expected, value, 86400),
+    },
     load: async () => next,
     unsubscribe: () => 'https://example.org/stop',
     now: () => new Date(now),
@@ -59,7 +66,7 @@ function fake(next: Facts): Dependencies {
       messageId: 'id',
     })),
     mark: vi.fn(),
-    review: async () => 'Tim',
+    founder: vi.fn(async () => ({ ledger, review: async () => 'Tim' })),
   };
 }
 
@@ -194,6 +201,19 @@ describe('lifecycle stops', () => {
       'week',
     ]);
   });
+  it.each([
+    ['America/New_York', '2026-03-08T14:00:00Z'],
+    [null, '2026-03-08T17:00:00Z'],
+  ] as const)(
+    'waits until 10 local on day three for share in %s',
+    (zone, boundary) => {
+      const ten = Date.parse(boundary);
+      expect(choose({ ...live, zone }, { share: 1 }, ten - 1, {})).toEqual([]);
+      expect(choose({ ...live, zone }, { share: 1 }, ten, {})).toEqual([
+        'share',
+      ]);
+    }
+  );
   it('requires zero visits on day three and real visits on day seven', () => {
     expect(choose(live, { share: 1 }, now, {})).toEqual(['share']);
     expect(choose({ ...live, visits: 1 }, { share: 1 }, now, {})).toEqual([]);
@@ -220,10 +240,7 @@ describe('lifecycle stops', () => {
   });
   it('honours both welcome markers', async () => {
     const deps = fake(page);
-    await createFounderWelcomeLedger(deps.store).markSent(
-      'entry',
-      new Date(now)
-    );
+    await (await deps.founder()).ledger.markSent('entry', new Date(now));
     expect(await deliver(deps, active, page, 'founder-live')).toBe(false);
     expect(choose({ ...page, welcomed: true }, active, now, {})).toEqual([]);
     expect(deps.send).not.toHaveBeenCalled();
@@ -233,6 +250,7 @@ describe('lifecycle stops', () => {
     await Promise.all([1, 2, 3].map(() => deliver(deps, active, news, 'fan')));
     await deliver(deps, active, news, 'fan');
     expect(deps.send).toHaveBeenCalledTimes(1);
+    expect(deps.founder).not.toHaveBeenCalled();
   });
   it('rechecks payment, proof, support, visits and suppression', async () => {
     for (const [id, data, change] of [

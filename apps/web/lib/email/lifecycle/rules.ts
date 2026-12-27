@@ -1,7 +1,11 @@
-import type { RecordBackend } from '@/lib/ovie/mcp/store';
+import type { operatingRows } from '@/lib/db/ovie-operating-rows';
 import { isNote, notes } from './purposes';
 import type { Content, Purpose } from './templates';
 
+export type PersonStore = Pick<
+  typeof operatingRows,
+  'get' | 'setIfAbsent' | 'compareAndSet'
+>;
 const day = 86400000;
 export const order = [...notes, 'checkout', 'share'] as const;
 export type Activation = Partial<Record<Purpose, number>>;
@@ -138,6 +142,7 @@ export function choose(
   if (
     published &&
     age(published) === 3 &&
+    today.minutes >= 600 &&
     !f.visits &&
     eligible('share', published)
   )
@@ -147,7 +152,7 @@ export function choose(
 // A single CAS covers both the purpose and the cross-purpose daily cap.
 // Keep an ambiguous delivery claimed even after provider idempotency expires.
 export async function claim(
-  store: RecordBackend,
+  store: PersonStore,
   f: Facts,
   id: Purpose,
   active: Activation,
@@ -162,16 +167,15 @@ export async function claim(
   )
     return null;
   const next = { ...previous, [id]: now };
-  const ttl = 10 * 365 * 86400;
   const ok = previous
-    ? await store.compareAndSet(key, previous, next, ttl)
-    : await store.setIfAbsent(key, next, ttl);
+    ? await store.compareAndSet(key, previous, next)
+    : await store.setIfAbsent(key, next);
   if (!ok) return null;
   return async () => {
     const current = (await store.get(key)) as History;
     if (current?.[id] !== now) return;
     const restored = { ...current };
     delete restored[id];
-    await store.compareAndSet(key, current, restored, ttl);
+    await store.compareAndSet(key, current, restored);
   };
 }

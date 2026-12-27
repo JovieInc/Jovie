@@ -1,16 +1,20 @@
 import { type Note, needsLine } from '@/lib/email/lifecycle/purposes';
 import type { Facts } from '@/lib/email/lifecycle/rules';
 import { founderNote } from '@/lib/email/lifecycle/templates';
-import type { SummerCard, SummerCardInput } from '@/lib/ovie/summer-cards';
-import { founderWelcomeCardKey } from './runner';
+import {
+  type FiledCard,
+  type FounderWelcomeDeps,
+  founderWelcomeCardKey,
+} from './runner';
 
-type Review = Pick<
-  SummerCard,
-  'status' | 'recipient' | 'body' | 'comment' | 'resolution' | 'kind'
->;
+type Review = FiledCard & {
+  kind: string;
+  comment?: string | null;
+  resolution?: string | null;
+};
 export interface ReviewPath {
   read: (key: string) => Promise<Review | null>;
-  file: (input: SummerCardInput) => Promise<void>;
+  file: (input: Parameters<FounderWelcomeDeps['fileCard']>[0]) => Promise<void>;
 }
 
 // Only a founder decision can supply edits. An unrelated comment, expired

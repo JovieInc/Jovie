@@ -1,5 +1,4 @@
-import { createFounderWelcomeLedger } from '@/lib/founder-welcome/ledger';
-import type { RecordBackend } from '@/lib/ovie/mcp/store';
+import type { FounderWelcomeLedger } from '@/lib/founder-welcome/runner';
 import type { sendStreamEmail } from '../gateway';
 import { gates } from './activation';
 import { message } from './message';
@@ -10,16 +9,21 @@ import {
   claim,
   type Facts,
   type History,
+  type PersonStore,
 } from './rules';
 import type { Purpose } from './templates';
 
+export interface FounderNoteDeps {
+  ledger: FounderWelcomeLedger;
+  review: (id: Note, f: Facts) => Promise<string | null>;
+}
 export interface Dependencies {
-  store: RecordBackend;
+  store: PersonStore;
   load: () => Promise<Facts | null>;
   now: () => Date;
   send: typeof sendStreamEmail;
   unsubscribe: (email: string) => string | null;
-  review: (id: Note, f: Facts) => Promise<string | null>;
+  founder: () => Promise<FounderNoteDeps>;
   mark: (f: Facts, now: Date) => Promise<void>;
 }
 export async function deliver(
@@ -29,16 +33,16 @@ export async function deliver(
   id: Purpose
 ) {
   const now = deps.now();
-  const ledger = createFounderWelcomeLedger(deps.store);
+  const founder = isNote(id) ? await deps.founder() : null;
   const entry = initial.entryId ?? initial.userId;
   const release = await claim(deps.store, initial, id, active, +now);
   if (!release) return false;
-  if (isNote(id) && !(await ledger.reserve(entry, now))) {
+  if (founder && !(await founder.ledger.reserve(entry, now))) {
     await release();
     return false;
   }
   const cancel = async () => {
-    if (isNote(id)) await ledger.release(entry, now);
+    if (founder) await founder.ledger.release(entry, now);
     await release();
     return false;
   };
@@ -62,7 +66,8 @@ export async function deliver(
     (id !== 'fan' && id !== 'week' && allowed[0] !== id)
   )
     return cancel();
-  const text = isNote(id) ? await deps.review(id, fresh) : undefined;
+  const text =
+    founder && isNote(id) ? await founder.review(id, fresh) : undefined;
   if (
     text === null ||
     (isNote(id) && (!text?.trim() || /\[LINE\]/iu.test(text)))
@@ -78,8 +83,8 @@ export async function deliver(
     return cancel();
   if (result.status !== 'sent')
     throw new Error('Unknown lifecycle delivery outcome');
-  if (isNote(id)) {
-    await ledger.markSent(entry, time);
+  if (founder) {
+    await founder.ledger.markSent(entry, time);
     await deps.mark(fresh, time);
   }
   return true;

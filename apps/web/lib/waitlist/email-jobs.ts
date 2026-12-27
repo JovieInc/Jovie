@@ -1,4 +1,3 @@
-import { notesOn } from '@/lib/email/lifecycle/activation';
 import 'server-only';
 
 import { sql as drizzleSql, eq, or } from 'drizzle-orm';
@@ -8,6 +7,7 @@ import { users } from '@/lib/db/schema/auth';
 import { ingestionJobs } from '@/lib/db/schema/ingestion';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
+import { notesOn } from '@/lib/email/lifecycle/activation';
 import { sendNotification } from '@/lib/notifications/service';
 import { getEmailSendBlockReason } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';

@@ -1,15 +1,10 @@
-import { reviewedNote } from '@/lib/founder-welcome/note';
-import { summerCardId } from '@/lib/ovie/summer-card-digest';
-import {
-  fileSummerCard,
-  getSummerCard,
-} from '@/lib/ovie/summer-card-filing.server';
 import 'server-only';
+
+import { operatingRows } from '@/lib/db/ovie-operating-rows';
 import { markFounderWelcomeSent } from '@/lib/founder-welcome/marker.server';
-import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
 import { buildUnsubscribeUrl } from '@/lib/recovery/email';
 import { sendStreamEmail } from '../gateway';
-import { activation, founderMode } from './activation';
+import { activation } from './activation';
 import {
   beforeTwentyPayments,
   candidates,
@@ -29,7 +24,7 @@ export async function checkoutOpened(
     active.checkout ?? Infinity,
     active['founder-checkout'] ?? Infinity
   );
-  if (since === undefined || !(at >= since)) return;
+  if (!(at >= since)) return;
   const price =
     offer?.interval === 'month'
       ? new Intl.NumberFormat('en-US', {
@@ -38,18 +33,14 @@ export async function checkoutOpened(
           minimumFractionDigits: 0,
         }).format(offer.amount / 100)
       : undefined;
-  await postgresRecordBackend().setIfAbsent(
-    checkoutPrefix + userId,
-    { at, price },
-    86400 * 3
-  );
+  await operatingRows.setIfAbsent(checkoutPrefix + userId, { at, price });
 }
 
 async function mark(f: Facts, now: Date) {
   return markFounderWelcomeSent(f.entryId ?? { userId: f.userId }, now);
 }
 
-async function processOwner(
+export async function processOwner(
   target: { userId: string } | { profileId: string }
 ) {
   const active = activation();
@@ -62,7 +53,7 @@ async function processOwner(
     );
   const initial = await load();
   if (!initial) return 0;
-  const store = postgresRecordBackend();
+  const store = operatingRows;
   const previous = (await store.get(
     'lifecycle:person:' + initial.userId
   )) as History | null;
@@ -84,13 +75,12 @@ async function processOwner(
           send: sendStreamEmail,
           unsubscribe: buildUnsubscribeUrl,
           mark,
-          review: (id, f) =>
-            reviewedNote(id, f, founderMode, {
-              read: key => getSummerCard(summerCardId(key)),
-              file: async input => {
-                await fileSummerCard(input, new Date());
-              },
-            }),
+          founder: async () => {
+            const { founderNoteDeps } = await import(
+              '@/lib/founder-welcome/server'
+            );
+            return founderNoteDeps();
+          },
         },
         active,
         initial,
@@ -100,10 +90,6 @@ async function processOwner(
       sent++;
   }
   return sent;
-}
-
-export async function confirmedFan(profileId: string) {
-  return processOwner({ profileId });
 }
 
 export async function lifecycleJob() {

@@ -26,8 +26,8 @@ export async function runLifecycle() {
 export async function fanConfirmed(profileId: string) {
   if (activation().fan === undefined) return;
   try {
-    const { confirmedFan } = await import('./server');
-    await confirmedFan(profileId);
+    const { processOwner } = await import('./server');
+    await processOwner({ profileId });
   } catch (error) {
     const { captureError } = await import('@/lib/error-tracking');
     await captureError('First fan notification failed', error);
