@@ -147,10 +147,6 @@ vi.mock('@/components/features/onboarding/OnboardingToolArtifacts', () => ({
   OnboardingSpotifyArtistPickerCard: () => null,
 }));
 
-vi.mock('@/components/features/onboarding/OnboardingProfileRail', () => ({
-  OnboardingProfileRail: () => null,
-}));
-
 function OnboardingAddressProviders({
   children,
 }: {

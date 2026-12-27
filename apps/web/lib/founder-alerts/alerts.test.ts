@@ -148,6 +148,17 @@ it.each([
   '2026-11-01T08:59Z',
   '2026-11-01T09:01Z',
 ])('holds across %s', date => expect(quiet(new Date(date))).toBe(true));
+it('keeps the first "Alerts are on" for the morning after a night release', async () => {
+  h.records.clear();
+  vi.setSystemTime(new Date('2026-06-02T10:00Z'));
+  await founderAlertsJob();
+  await tick();
+  expect(h.fetch).not.toHaveBeenCalled();
+  vi.setSystemTime(new Date('2026-06-02T15:00Z'));
+  await founderAlertsJob();
+  await tick();
+  expect(bodies().map(b => b.kind)).toEqual(['test']);
+});
 it.each([1, 7])('releases %i held events once at eight', async count => {
   vi.setSystemTime(new Date('2026-06-02T05:00Z'));
   for (let i = 0; i < count; i++)

@@ -100,7 +100,6 @@ describe('combined-head Storybook certification deduplication', () => {
       'tests/e2e/storybook-profile-claim-name.spec.ts',
       'tests/e2e/storybook-spotify-connect.spec.ts',
       'tests/e2e/storybook-ovie-privacy-boundary.spec.ts',
-      'tests/e2e/storybook-onboarding-dsp-strip-clearance.spec.ts',
       'tests/e2e/storybook-onboarding-recovery.spec.ts',
       'tests/e2e/storybook-task-row-geometry.spec.ts',
       'tests/e2e/storybook-desktop-update-modal.spec.ts',

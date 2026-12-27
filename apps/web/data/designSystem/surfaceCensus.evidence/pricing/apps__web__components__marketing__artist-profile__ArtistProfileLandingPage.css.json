@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "3fc42706d032eedf62be6cf246e8497b48d6683821438ea9570457e634a8c6ff",
-  "at": "2026-12-24T21:11:43.690Z",
-  "ref": "JOV-18035: /pricing full page at 390 and 1440 is pixel-identical before and after the /launch grid rule in ArtistProfileLandingPage.css"
+  "sha256": "cdf41a31ec07fc5be3ba66804176a2b97e87c0068d3ad468f97477c515e5a05d",
+  "at": "2026-12-27T08:37:24.211Z",
+  "ref": "JOV-12567 follow-up: removed page-level min-height on .marketing-glass-header__cta in ArtistProfileLandingPage.css; verified in dark-mode Chromium at 1440x900 on local next dev: /launch CTA 32px->28px, top 19.5->21.5 matching Log in (28px, 21.5); /pricing unchanged 28/28"
 }

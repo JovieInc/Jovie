@@ -77,11 +77,7 @@ describe('SmartLinkGateBanner certificate', () => {
   });
 
   it.each<[NudgeState, string, string]>([
-    [
-      'trial_late',
-      '1 upcoming release after your trial',
-      `Lock in ${PRO_NAME}`,
-    ],
+    ['trial_late', '1 upcoming release', `Lock in ${PRO_NAME}`],
     ['recently_lapsed', '1 upcoming release', `Reclaim ${PRO_NAME}`],
     ['stale_lapsed', '1 upcoming release', `Get ${PRO_NAME}`],
   ])('adapts the copy for %s', async (state, headline, cta) => {
@@ -90,6 +86,7 @@ describe('SmartLinkGateBanner certificate', () => {
       <SmartLinkGateBanner mode='unreleased' unreleasedCount={1} />
     );
 
+    expect(container).not.toHaveTextContent(/countdown|pre-release pages/i);
     expect(screen.getByText(headline)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: cta })).toBeInTheDocument();
     await expectNoA11yViolations(container);
