@@ -35,7 +35,7 @@ describe('ArtistProfileHero', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: ARTIST_PROFILE_COPY.hero.headline,
+        name: ARTIST_PROFILE_COPY.hero.headline.replace('\n', ' '),
       })
     ).toBeInTheDocument();
     expect(

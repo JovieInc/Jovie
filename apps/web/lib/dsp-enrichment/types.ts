@@ -111,9 +111,7 @@ export interface AppleMusicArtist {
   };
 }
 
-/**
- * Apple Music album from MusicKit API
- */
+/** Apple Music album from MusicKit API */
 export interface AppleMusicAlbum {
   id: string;
   type: 'albums';
@@ -122,6 +120,7 @@ export interface AppleMusicAlbum {
     artistName: string;
     upc?: string;
     releaseDate?: string;
+    isCompilation?: boolean;
     trackCount: number;
     artwork?: {
       url: string;

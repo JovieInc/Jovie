@@ -46,9 +46,8 @@ vi.mock('@/lib/stripe/config', () => ({
   getPlanFromPriceId: vi.fn(),
 }));
 
-vi.mock('@/lib/email/paid-welcome', () => ({
-  enqueuePaidWelcomeAfterEntitlement: vi.fn(),
-  maybeSendPaidWelcomeAfterEntitlement: vi.fn(),
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  sendSubscriptionReceipt: vi.fn(),
 }));
 
 vi.mock('@/lib/referrals/service', () => ({
