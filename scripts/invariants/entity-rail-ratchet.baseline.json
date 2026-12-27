@@ -53,5 +53,7 @@
   "optional:ReleaseInput:base": 2,
   "shell:apps/web/components/molecules/inspector/InspectorRail.tsx": 1,
   "shell:apps/web/components/organisms/AuthShell.tsx": 1,
-  "shell:apps/web/components/organisms/release-sidebar/TrackSidebar.tsx": 1
+  "shell:apps/web/components/organisms/release-sidebar/TrackSidebar.tsx": 1,
+  "shell:apps/web/components/features/dashboard/organisms/audience-member-sidebar/AudienceMemberSidebar.tsx": 1,
+  "shell:apps/web/components/organisms/release-sidebar/ReleaseSidebar.tsx": 1
 }
