@@ -1,22 +1,4 @@
-/**
- * Consolidated Frequent Cron Handler
- *
- * Runs every 30 minutes. Orchestrates sub-jobs that need sub-hourly frequency.
- * One cold start + one DB connection serves all jobs.
- *
- * Representative sub-jobs (docs/CRON_REGISTRY.md is the complete registry):
- * - DB warm ping (keeps Neon awake) and campaigns: every invocation
- * - Pixel forwarding retry: every other invocation (hourly)
- * - Schedule + send release notifications: every invocation
- * - Redis write/read operability canary: hourly
- * - Daily acquisition-canary receipt freshness alarm: hourly
- * - Summer company-state reconciliation: every invocation
- * - Proof stats (public counts) refresh + freshness withdrawal: hourly
- * - Agent test-account cleanup (expired leases only): 01, 07, 13, 19 UTC
- *
- * Each sub-job has its own try-catch, so one failure never blocks the rest.
- */
-
+/** Frequent jobs share a cold start and isolate failures. See docs/CRON_REGISTRY.md. */
 import { asc, sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { testAccountCleanupCronJob } from '@/lib/accounts/test-account-cleanup-run.server';
@@ -49,7 +31,9 @@ import {
 } from '@/lib/db/schema/leads';
 import { detectSpotifyReleases } from '@/lib/discography/spotify-release-detection';
 import { processCampaigns } from '@/lib/email/campaigns/processor';
+import { runYearlyReminders } from '@/lib/email/yearly-reminder';
 import { env } from '@/lib/env-server';
+import { founderAlertsJob } from '@/lib/founder-alerts/server';
 import { founderWelcomeJob } from '@/lib/founder-welcome/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
@@ -230,13 +214,24 @@ export async function GET(request: Request) {
     'summerCardDefaults',
     async () => ({ ...(await settleSummerCards(new Date())) })
   );
+  results.yearlyReminders = await runSubJob('yearlyReminders', () =>
+    runYearlyReminders()
+  );
   results.claimProofReminder = await runSubJob('claimProofReminder', () =>
     remindClaimProofReviews()
   );
   results.supportMailReminder = await runSubJob('supportMailReminder', () =>
     remindUnansweredSupportMail()
   );
+  results.subscriptionReceipts = await runSubJob(
+    'subscriptionReceipts',
+    async () =>
+      (
+        await import('@/lib/email/subscription-receipt')
+      ).auditSubscriptionReceipts()
+  );
   // Welcome cards per admitted visitor; sends only the ones Tim approved.
+  results.founderAlerts = await runSubJob('founderAlerts', founderAlertsJob);
   results.founderWelcome = await runSubJob('founderWelcome', founderWelcomeJob);
 
   // 2. Process campaigns — every invocation (15 min)

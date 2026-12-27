@@ -55,7 +55,7 @@ describe('re-enrich bounded sweep', () => {
     vi.useRealTimers();
   });
 
-  it('limits profile and release queries during cron sweep', async () => {
+  it('limits profile and release queries during a bounded admin sweep', async () => {
     mockDbExecute.mockResolvedValueOnce({
       rows: [
         {
@@ -97,11 +97,14 @@ describe('re-enrich bounded sweep', () => {
       .mockReturnValueOnce(releaseSelect)
       .mockReturnValueOnce(linkSelect);
 
-    const { sweepUnderEnrichedProfilesForCron } = await import(
+    const { sweepUnderEnrichedProfiles } = await import(
       '@/lib/discography/re-enrich'
     );
 
-    const resultPromise = sweepUnderEnrichedProfilesForCron();
+    const resultPromise = sweepUnderEnrichedProfiles({
+      profileLimit: 1,
+      releaseLimit: 4,
+    });
     await vi.runAllTimersAsync();
     const result = await resultPromise;
 

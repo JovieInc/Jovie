@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { operatorForbiddenBody } from '@/lib/auth/passkey-step-up-denial';
 import { getOvieOperatorEntitlements } from '@/lib/ovie/privacy-lock/access';
 import type { AccessPolicy, RouteHandlerInput } from './route-pipeline';
 
@@ -34,7 +35,11 @@ export function operatorAccess(
         return { ok: false, status: 401, body: { error: 'Unauthorized' } };
       }
       if (!entitlements.isAdmin) {
-        return { ok: false, status: 403, body: { error: 'Forbidden' } };
+        return {
+          ok: false,
+          status: 403,
+          body: { ...operatorForbiddenBody(entitlements) },
+        };
       }
       return { ok: true, auth: entitlements };
     },
