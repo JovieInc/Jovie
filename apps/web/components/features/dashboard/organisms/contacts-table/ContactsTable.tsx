@@ -128,7 +128,8 @@ export const ContactsTable = memo(function ContactsTable({
     if (!selectedContact) return;
     const savedId = await onSave(selectedContact);
     // Update selection if the contact ID changed (temp → persisted)
-    if (savedId && savedId !== selectedContact.id) {
+    if (!savedId) throw new Error('Contact save failed');
+    if (savedId !== selectedContact.id) {
       setSelectedContactId(savedId);
     }
   }, [selectedContact, onSave]);
@@ -141,6 +142,7 @@ export const ContactsTable = memo(function ContactsTable({
   const sidebarPanel = useMemo(
     () => (
       <ContactDetailSidebar
+        key={selectedContact?.id}
         contact={selectedContact}
         isOpen={isSidebarOpen}
         onClose={handleClose}

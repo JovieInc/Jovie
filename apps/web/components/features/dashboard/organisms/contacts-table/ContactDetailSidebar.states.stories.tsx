@@ -1,28 +1,9 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
-import type { EditableContact } from '@/features/dashboard/hooks/useContactsManager';
+import { peopleRailFixture } from '@/tests/fixtures/people-rail-fixtures';
 import { ContactDetailSidebar } from './ContactDetailSidebar';
 
-const contact: EditableContact = {
-  id: 'contact-1',
-  creatorProfileId: 'profile-1',
-  role: 'management',
-  customLabel: null,
-  personName: 'Alex Rivera',
-  companyName: 'North Star',
-  territories: ['North America'],
-  email: 'alex@example.com',
-  phone: '+1 555-0101',
-  preferredChannel: 'email',
-  isActive: true,
-  sortOrder: 0,
-  isSaving: false,
-  isDeleting: false,
-  error: null,
-  isExpanded: true,
-  customTerritory: '',
-  isNew: false,
-};
+const { contact } = peopleRailFixture('full');
 
 const withRtl: Decorator = function WithRtl(Story) {
   return (

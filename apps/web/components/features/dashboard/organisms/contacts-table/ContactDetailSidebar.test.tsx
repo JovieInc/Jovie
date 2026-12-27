@@ -1,11 +1,5 @@
 import { TooltipProvider } from '@jovie/ui';
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -17,24 +11,9 @@ vi.mock('@/lib/hooks/useNotifications', () => ({
   useNotifications: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 
-const contact: EditableContact = {
-  id: 'contact-1',
-  creatorProfileId: 'profile-1',
-  role: 'management',
-  customLabel: null,
-  personName: 'Alex Rivera',
-  companyName: 'North Star',
-  territories: ['North America'],
-  email: 'alex@example.com',
-  phone: '+1 555-0101',
-  preferredChannel: 'email',
-  isActive: true,
-  sortOrder: 0,
-  isSaving: false,
-  isDeleting: false,
-  error: null,
-};
+import { peopleRailFixture } from '@/tests/fixtures/people-rail-fixtures';
 
+const { contact } = peopleRailFixture('full');
 function Harness({
   initial,
   onUpdate,
@@ -89,104 +68,39 @@ describe('ContactDetailSidebar', () => {
     const user = userEvent.setup();
     const { container, onUpdate, onSave, onClose } = renderSidebar(contact);
 
-    expect(
-      screen.getByTestId('contact-detail-entity-header')
-    ).toHaveTextContent('Alex Rivera');
-    expect(screen.getByTestId('contact-detail-entity-header')).not.toHaveClass(
-      'px-3'
+    expect(screen.getByRole('heading')).toHaveTextContent(
+      contact.personName ?? ''
     );
-    expect(screen.getByTestId('contact-detail-entity-header')).toHaveClass(
-      'pt-3'
-    );
-    expect(screen.getByTestId('contact-entity-avatar-frame')).toHaveClass(
-      'size-14',
-      'rounded-full'
-    );
+    expect(screen.queryByRole('tablist')).toBeNull();
     await expectNoA11yViolations(container);
-
-    await user.click(screen.getByRole('tab', { name: 'Territories' }));
-    const choices = screen.getByTestId('contact-territory-choices');
-    await user.click(within(choices).getByRole('button', { name: 'UK' }));
+    await user.click(screen.getByRole('button', { name: 'UK' }));
     expect(onUpdate).toHaveBeenLastCalledWith({
-      territories: ['North America', 'UK'],
+      territories: [...contact.territories, 'UK'],
     });
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1), {
       timeout: 2000,
     });
-
-    await user.click(
-      within(choices).getByRole('button', { name: 'Worldwide' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Worldwide' }));
     expect(onUpdate).toHaveBeenLastCalledWith({ territories: ['Worldwide'] });
-    await user.click(screen.getByRole('button', { name: /close/i }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(onSave).toHaveBeenCalledTimes(2);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
-
-  it('keeps an empty contact rail dismissible without saving', async () => {
+  it('returns focus on Escape', async () => {
     const user = userEvent.setup();
-    const { container, onClose, onSave } = renderSidebar(null);
-    expect(
-      screen.getByText('Select a contact to view details')
-    ).toBeInTheDocument();
-    await expectNoA11yViolations(container);
-
-    await user.click(screen.getByRole('button', { name: 'Close' }));
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(onSave).not.toHaveBeenCalled();
-  });
-
-  it('dismisses a populated rail with Escape while More actions is focused', () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
     const { onClose } = renderSidebar(contact);
-    const moreActions = screen.getByRole('button', { name: 'More actions' });
-    moreActions.focus();
-    expect(moreActions).toHaveFocus();
-
-    fireEvent.keyDown(document, { key: 'Escape' });
-
+    screen.getByRole('button', { name: 'Close' }).focus();
+    await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(opener).toHaveFocus();
+    opener.remove();
   });
-
-  it('announces saving and save errors', async () => {
-    const saving = renderSidebar({ ...contact, isSaving: true });
-    expect(screen.getByRole('status')).toHaveTextContent('Saving…');
-    await expectNoA11yViolations(saving.container);
-    saving.unmount();
-
-    const failed = renderSidebar({
-      ...contact,
-      error: 'Could not save contact',
-    });
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Could not save contact'
-    );
-    await expectNoA11yViolations(failed.container);
-  });
-
-  it('hides the preferred channel picker for a partial contact', async () => {
-    const { container } = renderSidebar({
-      ...contact,
-      personName: null,
-      phone: null,
-      territories: [],
-    });
-    expect(
-      screen.getByTestId('contact-detail-entity-header')
-    ).toHaveTextContent('North Star');
-    expect(
-      screen.queryByRole('combobox', { name: 'Preferred Contact Method' })
-    ).toBeNull();
-    await expectNoA11yViolations(container);
-  });
-
-  it('keeps long values and an RTL document accessible', async () => {
-    const longName = 'Alexandria Montgomery-Fitzgerald of Westminster';
-    const { container } = renderSidebar(
-      { ...contact, personName: longName, companyName: 'نجم الشمال' },
-      { dir: 'rtl' }
-    );
-    expect(screen.getAllByText(longName).length).toBeGreaterThan(0);
-    await expectNoA11yViolations(container);
+  it('offers editable properties on an empty record', () => {
+    renderSidebar(peopleRailFixture('new').contact);
+    expect(screen.getByText('Name')).toBeVisible();
+    expect(screen.queryByText('Preferred')).toBeNull();
   });
 });

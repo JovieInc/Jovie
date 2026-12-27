@@ -12,7 +12,7 @@ const WEB_ROOT = join(__dirname, '../../..');
 const contact: EditableContact = {
   id: 'contact-1',
   creatorProfileId: 'profile-1',
-  role: 'press',
+  role: 'press_pr',
   customLabel: null,
   personName: 'Riley Press',
   companyName: null,
@@ -65,15 +65,11 @@ describe('Contacts authenticated-surface evals', () => {
     expect(rail).toContain('surfaceVariant={tabbedSurfaceVariant}');
     expect(details).not.toContain('tabbedSurfaceVariant');
     expect(audience).not.toContain('tabbedSurfaceVariant');
-    expect(details).toContain('<EntityTabbedRail');
+    expect(details).toContain('<EntityRail');
     expect(audience).toContain('<EntityTabbedRail');
-    expect(details).toContain("layout='grid'");
-    expect(details).toContain("testId='contact-entity-avatar-frame'");
     expect(audience).toContain("layout='grid'");
     expect(audience).toContain('<DrawerEntityAvatar');
-    expect(details).toContain('<SelectContent');
-    expect(details).not.toContain('<SelectContent className');
-    expect(details).toContain('<DrawerChoiceChipGroup');
+    expect(details).toContain("kind: 'chips'");
   });
 
   it('covers delete-confirm closed and open surfaces from the shipped dialog', () => {

@@ -29,7 +29,6 @@
   "panel:apps/web/components/features/dashboard/organisms/PreviewDataHydrator.tsx": 1,
   "panel:apps/web/components/features/dashboard/organisms/SettingsContactsSection.tsx": 1,
   "custom:apps/web/components/features/dashboard/organisms/audience-member-sidebar/AudienceMemberSidebar.tsx": 1,
-  "shell:apps/web/components/features/dashboard/organisms/contacts-table/ContactDetailSidebar.tsx": 1,
   "panel:apps/web/components/features/dashboard/organisms/contacts-table/ContactsTable.tsx": 1,
   "panel:apps/web/components/features/dashboard/organisms/dashboard-audience-table/DashboardAudienceTableUnified.tsx": 1,
   "shell:apps/web/components/features/dashboard/organisms/dsp-presence/DspPresenceSidebar.tsx": 1,

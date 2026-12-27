@@ -133,7 +133,8 @@ function ContactsListInner({
   const handleSaveSelected = useCallback(async () => {
     if (!selectedContact) return;
     const savedId = await handleSave(selectedContact);
-    if (savedId && savedId !== selectedContact.id) {
+    if (!savedId) throw new Error('Contact save failed');
+    if (savedId !== selectedContact.id) {
       setSelectedContactId(savedId);
     }
   }, [selectedContact, handleSave]);
@@ -163,6 +164,7 @@ function ContactsListInner({
   const sidebarPanel = useMemo(
     () => (
       <ContactDetailSidebar
+        key={selectedContact?.id}
         contact={selectedContact}
         isOpen={isSidebarOpen}
         onClose={handleClose}
