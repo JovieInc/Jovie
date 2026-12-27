@@ -26,6 +26,8 @@ If the badge is already on, or the account can't ask for one, skip that version 
 
 Card: "Jovie Pro", price a month, button "Get Jovie Pro", then "{price} monthly until you cancel. No partial refunds." {price} is what this buyer will be charged.
 
+Sales tax goes on top of the price (Tim, 2026-12-26). When the tax mode is `added`, that sentence is "{price} monthly plus any sales tax, until you cancel. No partial refunds." When it is off, no tax words show anywhere. Use the helper on branch `codex/jov-9709-sales-tax`; if it isn't on main yet, leave one clearly named place for it and don't wait. {price} stays the pre-tax price. The paid screen shows the total Stripe charged.
+
 Lines:
 - Your fans' emails, to keep / Fans who shared and didn't opt out
 - Which music app people tap / First week of each release
