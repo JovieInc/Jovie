@@ -40,15 +40,13 @@ it.each(UPGRADE_OFFER_LINES)('proves $id on Pro and Free', line => {
   }
 });
 it.each([
-  [10, true, true, 'emails'],
-  [9, true, true, 'taps'],
-  [null, false, true, 'badge'],
-  [0, false, false, 'taps'],
-  [32, false, false, 'emails'],
+  [true, true, 'taps'],
+  [false, true, 'badge'],
+  [false, false, 'taps'],
 ] as const)(
-  'orders only available benefits for %s emails, release %s, badge %s',
-  (emailCount, releaseInWindow, canRequestBadge, version) => {
-    const offer = paywallFor({ emailCount, releaseInWindow, canRequestBadge });
+  'orders only available benefits for release %s, badge %s',
+  (releaseInWindow, canRequestBadge, version) => {
+    const offer = paywallFor({ releaseInWindow, canRequestBadge });
     expect(offer.version).toBe(version);
     const ids = UPGRADE_OFFER_LINES.filter(
       line => canRequestBadge || line.id !== 'badge'
@@ -57,10 +55,6 @@ it.each([
       version,
       ...ids.filter(id => id !== version),
     ]);
-    if (version === 'emails') {
-      expect(offer.title).toContain(String(emailCount));
-      expect(offer.subtitle).toContain(String(emailCount));
-    }
   }
 );
 it('selects taps before launch and through day seven', () => {

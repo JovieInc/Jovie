@@ -23,7 +23,6 @@ import { claimStateHref } from '@/lib/claim/artist-offer-claim';
 import { readCheckoutClaimState } from '@/lib/claim/checkout-claim-state.server';
 import { PRICING } from '@/lib/config/pricing';
 import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
-import { getExportableEmailCount } from '@/lib/notifications/subscriber-export.server';
 import { loadOnboardingPreview } from '@/lib/onboarding/load-onboarding-preview.server';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import {
@@ -301,12 +300,7 @@ export default async function OnboardingCheckoutPage({
 
   // JOV-17982: below the price, the artist's own page with its real releases
   // (JOV-9758: the stored catalog preview stands in until the import lands).
-  const [preview, emailCount] = await Promise.all([
-    loadOnboardingPreview(profileData).catch(() => null),
-    profileData.id && authResult.dbUserId
-      ? getExportableEmailCount(authResult.dbUserId, profileData.id)
-      : null,
-  ]);
+  const preview = await loadOnboardingPreview(profileData).catch(() => null);
 
   return (
     <OnboardingCheckoutClient
@@ -320,7 +314,6 @@ export default async function OnboardingCheckoutPage({
       isDefaultUpsell={isDefaultUpsell}
       profileLive={profileLive}
       proofPending={proofPending}
-      emailCount={emailCount}
       canRequestBadge={canRequestBadge}
       initialNow={Date.now()}
       trialDaysRemaining={trialDaysRemaining}

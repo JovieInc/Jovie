@@ -71,7 +71,7 @@ describe('getCurrentUserEntitlements', () => {
       isTrialing: false,
       trialEndsAt: null,
       trialDaysRemaining: null,
-      canExportContacts: false,
+      canExportContacts: true,
       canAccessAdvancedAnalytics: false,
       canFilterSelfFromAnalytics: true,
       canAccessAdPixels: false,
@@ -234,7 +234,7 @@ describe('getCurrentUserEntitlements', () => {
       hasStripeSubscription: false,
       isPro: false,
       hasAdvancedFeatures: false,
-      canExportContacts: false,
+      canExportContacts: true,
       canAccessAdvancedAnalytics: false,
       canFilterSelfFromAnalytics: true,
       canAccessAdPixels: false,
@@ -689,7 +689,7 @@ describe('getCurrentUserEntitlements', () => {
     // isPro is the gate — plan string alone does not grant features
     expect(entitlements.plan).toBe('free');
     expect(entitlements.isPro).toBe(false);
-    expect(entitlements.canExportContacts).toBe(false);
+    expect(entitlements.canExportContacts).toBe(true);
     expect(entitlements.contactsLimit).toBe(100);
     expect(entitlements.analyticsRetentionDays).toBe(30);
   });

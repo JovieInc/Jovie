@@ -63,7 +63,7 @@ describe('BillingActionsSection certificate', () => {
     const dialog = screen.getByRole('alertdialog', {
       name: 'Cancel your subscription?',
     });
-    expect(within(dialog).getByText('Contact export')).toBeInTheDocument();
+    expect(within(dialog).getByText('New saved contacts')).toBeInTheDocument();
     await user.click(
       within(dialog).getByRole('button', { name: 'Cancel Subscription' })
     );
