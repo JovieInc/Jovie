@@ -17,10 +17,7 @@ import {
   readCurrentCachedBillingStatus,
   writeGenerationTaggedBillingStatus,
 } from '@/lib/entitlements/billing-status-cache-generation';
-import {
-  getEffectivePlan,
-  resolveStatusPlan,
-} from '@/lib/entitlements/effective-plan';
+import { resolveStatusPlan } from '@/lib/entitlements/effective-plan';
 import { captureError } from '@/lib/error-tracking';
 import { RETRY_AFTER_SERVICE } from '@/lib/http/headers';
 import { isLegacyFanSendPrice } from '@/lib/stripe/config';
@@ -95,14 +92,14 @@ function buildBillingStatusPayload(params: {
   trialEndsAt: string | null;
   trialNotificationsSent: number;
 }): BillingStatusPayload {
+  const paidCapabilities = {
+    canAutoCreateLinks: canAutomaticallyCreateLinks(params),
+    canSendNotifications:
+      params.isPro && isLegacyFanSendPrice(params.stripePriceId),
+  };
   return {
-    isPro: params.isPro && params.plan !== 'trial',
-    plan: getEffectivePlan(params.plan, params.isPro, params.trialEndsAt),
-    paidCapabilities: {
-      canAutoCreateLinks: canAutomaticallyCreateLinks(params),
-      canSendNotifications:
-        params.isPro && isLegacyFanSendPrice(params.stripePriceId),
-    },
+    ...resolveStatusPlan({ ...params, paidCapabilities }),
+    paidCapabilities,
     stripeCustomerId: params.stripeCustomerId,
     stripeSubscriptionId: params.stripeSubscriptionId,
     trialStartedAt: params.trialStartedAt,
