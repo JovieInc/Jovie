@@ -59,10 +59,9 @@ describe('OnboardingChat entry bundle', () => {
   });
 
   it('keeps every profile preview out of the chat entry bundle (perf)', () => {
-    // JOV-17962: step 2 shows the covers, so no preview renderer is needed.
-    expect(staticImportOf('./OnboardingProfileRail')).toBeUndefined();
-    expect(staticImportOf('./OnboardingProfileRailLazy')).toBeUndefined();
-    expect(staticImportOf('./OnboardingProfilePeekStrip')).toBeUndefined();
+    expect(
+      staticImportOf('@/features/profile/ProfileSurfacePreview')
+    ).toBeUndefined();
   });
 
   it('loads conversation renderers on demand and warms them on user intent', () => {

@@ -7,6 +7,8 @@ import {
   MarketingFeatureClosing,
   MarketingFeatureOverTime,
   MarketingFeatureWide,
+  MarketingRouteLink,
+  MarketingRoutePlaces,
 } from './MarketingFeatureSections';
 
 vi.mock('next/link', () => ({
@@ -107,6 +109,63 @@ describe('MarketingFeatureSections', () => {
     );
     expect(joins).toHaveLength(2);
     expect(joins[0]).toHaveClass('marketing-feature-line--accent');
+  });
+
+  it('joins two Over time states with one line and leaves out a missing support line', () => {
+    render(
+      <MarketingFeatureOverTime
+        headingId='over-time-two'
+        owner={owner}
+        title='One link, all the way to release day'
+        states={[
+          { id: 'cover', label: 'Cover shown', product: <p>Cover</p> },
+          { id: 'out', label: 'Out', product: <p>Out state</p> },
+        ]}
+      />
+    );
+    const section = screen.getByTestId('marketing-section-feature-layout');
+    const states = section.querySelector(
+      '.marketing-feature-over-time__states'
+    );
+    expect(states).toHaveAttribute('data-count', '2');
+    const joins = section.querySelectorAll(
+      '.marketing-feature-over-time__join'
+    );
+    expect(joins).toHaveLength(1);
+    expect(joins[0]).toHaveClass('marketing-feature-line--accent');
+    expect(section.querySelector('.marketing-feature-lede')).toBeNull();
+  });
+
+  it('draws the route link and its places, the shown place on the accent line', () => {
+    render(
+      <div className='marketing-feature-layout'>
+        <MarketingRouteLink address='jov.ie/slow-weather' testId='link' />
+        <MarketingRoutePlaces
+          label='Apps on this link'
+          testId='places'
+          places={[
+            { id: 'spotify', label: 'Spotify', active: true },
+            { id: 'apple_music', label: 'Apple Music' },
+          ]}
+        />
+      </div>
+    );
+    expect(screen.getByTestId('link')).toHaveTextContent('jov.ie/slow-weather');
+    const places = screen.getByRole('list', { name: 'Apps on this link' });
+    const items = within(places).getAllByRole('listitem');
+    expect(items.map(item => item.textContent)).toEqual([
+      'Spotify',
+      'Apple Music',
+    ]);
+    expect(items[0]).toHaveAttribute('data-active', 'true');
+    expect(items[1]).not.toHaveAttribute('data-active');
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureLayout.css'),
+      'utf8'
+    );
+    expect(css).toMatch(
+      /\.marketing-route-places__place\[data-active="true"\]::before \{\n {2}background: var\(--mfl-line-accent\);/
+    );
   });
 
   it('centres Wide words over one product', () => {

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import Link from 'next/link';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { MobileNav } from './MobileNav';
@@ -297,4 +298,20 @@ describe('prerendered homepage pathname', () => {
     expect(source).toContain('usePublicPathname');
     expect(source).not.toMatch(/\busePathname\b/);
   });
+});
+
+it('lets the shared public actions close the sheet without duplicating login', async () => {
+  const user = userEvent.setup();
+  render(
+    <MobileNav
+      publicActions={close => (
+        <Link href='/signin' onClick={close}>
+          Log in
+        </Link>
+      )}
+    />
+  );
+  await user.click(screen.getByRole('button', { name: 'Open menu' }));
+  await user.click(screen.getByRole('link', { name: 'Log in' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
