@@ -1,18 +1,5 @@
 'use client';
 
-/**
- * CmdKPalette — modal cmd+k surface backed by SharedCommandPalette primitives.
- *
- * Owns its own input + selection state, fetches the same release/artist
- * sources the chat slash picker uses, and routes commits:
- *   - nav → router.push(href)
- *   - skill → router.push(/app/chat?skill=<id>) — chat picks up the chip
- *   - entity (release) → its detail surface (currently `/.../tasks`)
- *   - entities without a destination are excluded (chat slash can reference them)
- *   - additional-section item (e.g. recent chat) → caller-handled via
- *     `onAdditionalSelect`
- */
-
 import { Button, Dialog, DialogContent } from '@jovie/ui';
 import {
   keepRowInScrollPadding,
@@ -109,6 +96,7 @@ export function CmdKPalette({
     sections: registrySections,
     isSearching,
     hasSearchError,
+    isOffline,
     retrySearch,
   } = useCmdkData(
     profileId,
@@ -118,7 +106,7 @@ export function CmdKPalette({
   );
   const pendingMessage =
     query.trim().length > 0 ? 'Searching…' : 'Loading results…';
-  const statusMessage = hasSearchError || isSearching;
+  const statusMessage = isOffline || hasSearchError || isSearching;
   const filteredAdditional = useMemo(
     () => filterAdditionalSections(query, additionalSectionsAfter),
     [query, additionalSectionsAfter]
@@ -157,10 +145,7 @@ export function CmdKPalette({
     return ids;
   }, [filteredAdditional]);
 
-  // Warm only the route the user is currently about to choose. This keeps the
-  // palette responsive without eagerly loading every destination, and makes
-  // keyboard search (for example, `Presence` + Enter) benefit from the same
-  // warm route cache as pointer navigation.
+  // Prefetch only the keyboard or pointer selection.
   const activeHref = useMemo(() => {
     if (activeIndex === null) return null;
     const item = flatItems[activeIndex];
@@ -412,36 +397,6 @@ export function CmdKPalette({
         Type to search all matching items.
       </p>
       <div
-        role='status'
-        aria-live='polite'
-        data-idle={statusMessage ? undefined : 'true'}
-        className={cn(
-          'flex shrink-0 items-center gap-2 px-4 text-sm text-secondary-token',
-          // Stay mounted so search state is announced, but never reserve an
-          // empty band between the search divider and the first group.
-          statusMessage ? 'h-10' : 'h-0'
-        )}
-      >
-        {hasSearchError ? (
-          <>
-            <span>Some results could not load.</span>
-            <Button
-              variant='ghost'
-              size='sm'
-              disabled={isSearching}
-              onClick={() => {
-                focusSearchInput();
-                retrySearch();
-              }}
-            >
-              Retry Search
-            </Button>
-          </>
-        ) : isSearching ? (
-          pendingMessage
-        ) : null}
-      </div>
-      <div
         ref={resultsRef}
         onScroll={measureScrollEdges}
         data-fade-top={resultsFadeTop}
@@ -458,14 +413,45 @@ export function CmdKPalette({
           selectedIndex={activeIndex ?? -1}
           setSelectedIndex={setSelectedIndex}
           commitIndex={commitIndex}
-          emptyHint={isSearching || hasSearchError ? null : 'No matches.'}
+          emptyHint={statusMessage ? null : 'No matches.'}
           variant='cmdk'
           showIndexedShortcuts
           listId={generatedListId}
         />
       </div>
+      <div
+        role='status'
+        aria-live='polite'
+        data-idle={statusMessage ? undefined : 'true'}
+        className={cn(
+          'flex shrink-0 items-center gap-2 px-4 text-sm text-secondary-token',
+          statusMessage ? 'h-10' : 'h-0'
+        )}
+      >
+        {isOffline ? (
+          "You're offline"
+        ) : hasSearchError ? (
+          <>
+            <span>Search didn&apos;t load</span>
+            <Button
+              variant='link'
+              size='sm'
+              disabled={isSearching}
+              onClick={() => {
+                focusSearchInput();
+                retrySearch();
+              }}
+            >
+              Try Again
+            </Button>
+          </>
+        ) : isSearching ? (
+          pendingMessage
+        ) : null}
+      </div>
       <p
-        className={`shrink-0 border-t border-(--app-shell-frame-seam) px-3.5 py-2 text-2xs text-tertiary-token ${hasHiddenDefaults ? '' : 'invisible'}`}
+        hidden={isOffline || hasSearchError}
+        className={`shrink-0 px-3.5 py-2 text-2xs text-tertiary-token ${hasHiddenDefaults ? '' : 'invisible'}`}
       >
         Showing top five per group. Type to search all results.
       </p>
@@ -502,7 +488,7 @@ export function CmdKPalette({
           data-testid='shared-command-palette'
           data-surface='cmdk'
         >
-          <div className='flex shrink-0 items-center border-b border-(--app-shell-frame-seam) px-1 py-1.5'>
+          <div className='flex shrink-0 items-center px-1 py-1.5'>
             {dialogInput}
           </div>
           {results}

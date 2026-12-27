@@ -56,7 +56,7 @@ describe('CmdKPalette layout contract', () => {
 
   it('reserves no idle band above the first group', () => {
     const results = renderPalette();
-    const status = results.previousElementSibling as HTMLElement;
+    const status = results.nextElementSibling as HTMLElement;
 
     expect(status).toHaveAttribute('role', 'status');
     // Mounted for announcements, collapsed so the first heading sits on the
@@ -80,7 +80,7 @@ describe('CmdKPalette layout contract', () => {
   it('keeps the band only while a search state needs announcing', () => {
     mocks.releases.isLoading = true;
     const results = renderPalette();
-    const status = results.previousElementSibling as HTMLElement;
+    const status = results.nextElementSibling as HTMLElement;
 
     expect(status).not.toHaveAttribute('data-idle');
     expect(status).toHaveClass('h-10');

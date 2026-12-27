@@ -510,7 +510,7 @@ describe('CommandPalette', () => {
       const ov = render(withDashboard(<CommandPalette />, true));
       fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
       await screen.findByTestId('shared-command-palette');
-      expect(screen.queryByText(/could not load/i)).not.toBeInTheDocument();
+      expect(screen.queryByText("Search didn't load")).not.toBeInTheDocument();
       ov.unmount();
 
       // The same failure still surfaces for customers.
@@ -518,7 +518,7 @@ describe('CommandPalette', () => {
       render(withDashboard(<CommandPalette />, true));
       fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
       await screen.findByTestId('shared-command-palette');
-      expect(screen.getByText(/could not load/i)).toBeInTheDocument();
+      expect(screen.getByText("Search didn't load")).toBeInTheDocument();
     } finally {
       releasesState.isError = false;
     }

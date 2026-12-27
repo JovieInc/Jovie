@@ -315,7 +315,7 @@ test('Electron shell keeps one control contract across chat, calendar, tasks, li
       const mainPlaneBox = mainPlane.getBoundingClientRect();
       const contentColumnBox = contentColumn.getBoundingClientRect();
       const header = contentColumn.querySelector<HTMLElement>(
-        '[data-top-spacing-owner="shell-header"]'
+        '[data-top-spacing-owner="shell-header"]:has(h1)'
       );
       const title = header?.querySelector<HTMLElement>('h1');
       // JOV-7207 (#25590) moved the window-controls reservation padding onto
@@ -519,7 +519,7 @@ test('settings shell keeps compact, 200% zoom, keyboard, and collapsed-sidebar c
     );
     if (!mainPlane || !column || !titlebar) return null;
     const header = mainPlane.querySelector<HTMLElement>(
-      '[data-top-spacing-owner="shell-header"]'
+      '[data-top-spacing-owner="shell-header"]:has(h1)'
     );
     const title = header?.querySelector<HTMLElement>('h1');
     if (!header || !title) return null;
