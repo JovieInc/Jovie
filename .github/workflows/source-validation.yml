@@ -31,7 +31,8 @@ env:
   # Runs one git read of github.com: bash -c "$GIT_READ" git fetch ...
   # Anonymous fetches sometimes got HTTP 403 (cause unproven). Sends the job's
   # read-only GIT_READ_TOKEN for that command only, never in argv or git config,
-  # and ignores repository hooks. Only HTTP 403, 429 and 5xx get 2 more tries.
+  # and ignores repository hooks. Only HTTP 403, 429 and 5xx and a download that
+  # broke on the way get 2 more tries.
   # Never set GIT_READ_TOKEN on a step that runs PR code.
   GIT_READ: |
     set -uo pipefail
@@ -50,8 +51,8 @@ env:
         git "$@" 2> "$log" || status=$?
       cat "$log" >&2
       (( status != 0 && delay > 0 )) || exit "$status"
-      grep -Eq 'returned error: (403|429|5[0-9][0-9])' "$log" || exit "$status"
-      echo "::warning title=GitHub refused a git read::git $1 exited $status; trying again in ${delay}s." >&2
+      grep -Eqi 'returned error: (403|429|5[0-9][0-9])|bad pack header|early EOF|RPC failed|unexpected disconnect|hung up unexpectedly|connection (reset|timed out)|could not resolve host' "$log" || exit "$status"
+      echo "::warning title=A git read from GitHub failed::git $1 exited $status; trying again in ${delay}s." >&2
       sleep "$delay"
     done
 jobs:
@@ -484,8 +485,15 @@ jobs:
           echo "base=$base" >> "$GITHUB_OUTPUT"
           changed="$(git diff --no-renames --name-only "$base" HEAD)"
           if grep -qE '^(apps/web|packages|scripts)/.*([Ss]ign-?[Uu]p|[Ss]ign-?[Ii]n|[Oo]nboarding|[Hh]omepage|[Aa]uth([^a-z]|entication|orization|$)|[Bb]illing|[Cc]heckout|[Ss]tripe|[Pp]ayment|[Cc]laim|[Ww]aitlist|golden-path|spotify-profile-identity|/start/)' <<< "$changed"; then
-            echo 'walk=true' >> "$GITHUB_OUTPUT"
-            node apps/web/tests/e2e/signup/ratchet.mjs "$base"
+            # A branch older than this walk has no files to run. The merge
+            # queue tests it with main. Deleting the walk still fails.
+            ratchet=apps/web/tests/e2e/signup/ratchet.mjs
+            if [ ! -e "$ratchet" ] && ! git cat-file -e "$base:$ratchet" 2>/dev/null; then
+              echo "::notice::This branch is older than $ratchet; nothing to check here."
+            else
+              echo 'walk=true' >> "$GITHUB_OUTPUT"
+              node apps/web/tests/e2e/signup/ratchet.mjs "$base"
+            fi
           fi
       - name: Setup Playwright (Chromium)
         if: matrix.lane == 'components'
@@ -1712,6 +1720,15 @@ jobs:
             echo "::error title=merge conflict with $BASE_REF::This PR conflicts with $BASE_REF in: ${conflicts:-unknown files}. Resolve the conflict (lane-fix-conflict); the merge queue tests the merged tree."
             exit 1
           fi
+      # At cleanup the runner reads each local action's file again. #29973 added
+      # a step to setup-playwright, and with the merged file in place every
+      # older branch failed there after its tests passed ("Index was out of
+      # range"). Set up, and clean up, with the branch's own actions.
+      - name: Set up with the branch's own actions
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git restore --source="$HEAD_SHA" --staged --worktree -- .github/actions
       - name: Setup Node.js and pnpm on the merged tree
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
         uses: ./.github/actions/setup-node-pnpm
@@ -1730,6 +1747,9 @@ jobs:
       - name: Install pytest (structural regression tests)
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
         run: python -m pip install --quiet --require-hashes -r .github/requirements/pytest.txt
+      - name: Judge the merged tree's actions
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        run: git restore --source=HEAD --staged --worktree -- .github/actions
       - name: Run structural ci-fast lane on the merged tree
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
         shell: bash
@@ -1763,6 +1783,11 @@ jobs:
           selected="$(sed -n 's/^selected_lanes=//p' "$lane_dir/lanes.env")"
           CI_PRODUCT_LANES="${selected:-none}" TURBO_SCM_BASE="$BASE_SHA" \
             node scripts/ci-fast-lanes.mjs
+      - name: Put the branch's own actions back before cleanup
+        if: steps.reuse.outputs.reuse != 'true' && always() && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git restore --source="$HEAD_SHA" --staged --worktree -- .github/actions
       # The parity group overlaps three web tsc programs (~5.6 GB each cold)
       # on one 16 GB hosted runner. Started cold, runners were stopped
       # mid-typecheck ("The runner has received a shutdown signal", exit 143),
@@ -1850,7 +1875,15 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && matrix.shard == '1/8'
         env:
           BASE_SHA: ${{ steps.scope.outputs.base }}
-        run: bash scripts/ci/check-vercel-build-inputs.sh
+        # A branch older than this check has no script to run. The merge queue
+        # tests it with main. Deleting the script still fails.
+        run: |
+          script=scripts/ci/check-vercel-build-inputs.sh
+          if [ ! -e "$script" ] && ! git cat-file -e "$BASE_SHA:$script" 2>/dev/null; then
+            echo "::notice::This branch is older than $script; nothing to check here."
+            exit 0
+          fi
+          bash "$script"
       - name: Run web unit tests related to the exact PR diff
         if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
         env:

@@ -52,9 +52,10 @@ export function buildSucceededToolEvent(
 }
 
 export function buildFailedToolEvent(
-  stepId: PresenceBuildStepId,
-  errorMessage: string
+  stepId: PresenceBuildStepId
 ): PersistedToolEvent {
+  // Saved with the conversation, so it never carries the error's own words.
+  const errorMessage = "Jovie couldn't finish this yet.";
   return {
     schemaVersion: 2,
     toolCallId: toolCallId(stepId),

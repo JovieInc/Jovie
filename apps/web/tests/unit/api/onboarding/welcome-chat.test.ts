@@ -206,14 +206,9 @@ describe('POST /api/onboarding/welcome-chat', () => {
       [],
       [{ value: 8 }],
       [{ value: 2 }],
-      [{ value: 1 }],
-      [{ value: 3 }],
       [
         {
-          careerHighlights: 'Highlights',
           displayName: 'Artist',
-          spotifyId: null,
-          spotifyUrl: null,
           username: 'artist',
         },
       ],
@@ -242,9 +237,6 @@ describe('POST /api/onboarding/welcome-chat', () => {
         displayName: 'Artist',
         releaseCount: 2,
         trackCount: 8,
-        dspCount: 1,
-        socialCount: 3,
-        careerHighlights: 'Highlights',
       })
     );
     expect(tx.insert).toHaveBeenCalledTimes(3);
@@ -264,14 +256,9 @@ describe('POST /api/onboarding/welcome-chat', () => {
       [],
       [{ value: 0 }],
       [{ value: 0 }],
-      [{ value: 0 }],
-      [{ value: 0 }],
       [
         {
-          careerHighlights: null,
           displayName: 'Artist',
-          spotifyId: null,
-          spotifyUrl: null,
           username: 'artist',
         },
       ],
@@ -301,8 +288,6 @@ describe('POST /api/onboarding/welcome-chat', () => {
     const tx = createTransaction([
       [],
       [{ id: 'conv_claimed' }],
-      [{ value: 0 }],
-      [{ value: 0 }],
       [{ value: 0 }],
       [{ value: 0 }],
       [],
