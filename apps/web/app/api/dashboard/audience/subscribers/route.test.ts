@@ -111,7 +111,7 @@ describe('server-authorized subscriber export', () => {
         ...candidate,
         id: otherId,
         email: 'optout@example.com',
-        artistEmailOptOutAt: new Date(),
+        artistEmailOptOutAt: new Date('2020-01-03'),
       },
     ];
     queue = [[ownership()], input, [], []];
