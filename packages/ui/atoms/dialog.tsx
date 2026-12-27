@@ -14,6 +14,7 @@ import {
 } from '../lib/overlay-styles';
 import { cn } from '../lib/utils';
 import { CloseButtonIcon, closeButtonClassName } from './close-button';
+import { PlainButton } from './plain-button';
 
 const Dialog = DialogPrimitive.Root;
 
@@ -231,3 +232,70 @@ export {
   DialogTitle,
   DialogTrigger,
 };
+
+/** Native modal that stays inside the visible area when a mobile keyboard pans or resizes it. */
+export function ViewportDialog({
+  labelledBy,
+  describedBy,
+  onDismiss,
+  children,
+}: Readonly<{
+  labelledBy: string;
+  describedBy: string;
+  onDismiss: () => void;
+  children: React.ReactNode;
+}>) {
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  React.useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    const viewport = window.visualViewport;
+    function fit() {
+      if (!node || !viewport) return;
+      node.style.height = viewport.height + 'px';
+      node.style.top = viewport.offsetTop + 'px';
+      if (node.querySelector('input:focus'))
+        node.querySelector('form')?.scrollIntoView?.({ block: 'nearest' });
+    }
+    let frame: number | undefined;
+    function scheduleFit() {
+      if (frame !== undefined) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        fit();
+      });
+    }
+    if (node.showModal) node.showModal();
+    else node.open = true;
+    fit();
+    viewport?.addEventListener('resize', scheduleFit);
+    viewport?.addEventListener('scroll', scheduleFit, { passive: true });
+    return () => {
+      viewport?.removeEventListener('resize', scheduleFit);
+      viewport?.removeEventListener('scroll', scheduleFit);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      node.close?.();
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      onCancel={e => {
+        e.preventDefault();
+        onDismiss();
+      }}
+      className='dark fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-surface-page/65 open:flex open:items-end open:justify-center md:open:items-center'
+    >
+      <PlainButton
+        tabIndex={-1}
+        aria-label='Dismiss'
+        className='absolute inset-0 -z-10'
+        onClick={onDismiss}
+      />
+      {children}
+    </dialog>
+  );
+}

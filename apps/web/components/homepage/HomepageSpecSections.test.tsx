@@ -44,6 +44,10 @@ describe('HomepageSpecSections', () => {
       })
     ).toBeTruthy();
     expect(screen.getByText('Spec subhead.')).toBeTruthy();
+    expect(screen.getByText('Your list, to keep')).toBeTruthy();
+    expect(
+      screen.getByText('Download the emails people share with you')
+    ).toBeTruthy();
     expect(screen.getByText('Spec profile headline.')).toBeTruthy();
     expect(screen.getByText('Spec gallery headline.')).toBeTruthy();
     // The claim actions come from the shared CTA intent, not the record.

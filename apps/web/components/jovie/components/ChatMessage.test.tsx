@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import type { MessagePart } from '../types';
 import { getMessageText } from '../utils';
 import { ChatMessage } from './ChatMessage';
@@ -45,6 +46,7 @@ function renderMessage(props: Partial<ChatMessageProps>) {
 const reply = (text: string): MessagePart[] => [{ type: 'text', text }];
 
 async function settledMarkdown() {
+  await vi.dynamicImportSettled();
   await waitFor(() => {
     expect(
       document.querySelector('[data-source-markdown="ready"]')
@@ -79,7 +81,7 @@ describe('ChatMessage', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('announces a typing bubble while the stream has no content yet', async () => {
+  it('announces a working line while the stream has no content yet', async () => {
     const { container } = renderMessage({ isStreaming: true });
 
     expect(
@@ -383,5 +385,32 @@ describe('text boundaries in rendered and copied replies', () => {
       ])
     ).toBe('    Indented code stays indented.');
     expect(getMessageText([{ type: 'step-start' }])).toBe('');
+  });
+});
+
+describe('ChatMessage first message after setup', () => {
+  it('falls back to the saved words, without the setup steps', () => {
+    renderWithQueryClient(
+      <ChatMessage
+        {...messageProps({
+          parts: [
+            { type: 'text', text: 'Welcome to Jovie, Ivo Lindqvist.' },
+            {
+              type: 'dynamic-tool',
+              toolName: 'surfaceLibraryOpportunities',
+              toolCallId: 'presence-build:surface_library_opportunities',
+              state: 'output-available',
+              input: {},
+              output: {
+                action: 'presence_build_artifact',
+                facts: [{ label: 'Repair queue', value: '0 open' }],
+              },
+            },
+          ],
+        })}
+      />
+    );
+    expect(screen.getByText('Welcome to Jovie, Ivo Lindqvist.')).toBeVisible();
+    expect(screen.queryByText(/Repair queue|0 open/)).toBeNull();
   });
 });

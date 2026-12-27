@@ -2,11 +2,8 @@ import { Button } from '@jovie/ui';
 import { Check, Minus } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import {
-  FaqSection,
-  MarketingContainer,
-  MarketingHero,
-} from '@/components/marketing';
+import { FaqSection, MarketingHero } from '@/components/marketing';
+import { MarketingDocColumn } from '@/components/marketing/MarketingDocHeading';
 import { APP_NAME } from '@/constants/app';
 import type { ComparisonData } from '@/content/comparisons';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
@@ -49,7 +46,7 @@ export function ComparisonPageContent({
         </p>
       </MarketingHero>
 
-      <MarketingContainer width='prose' className='pb-16'>
+      <MarketingDocColumn width='prose' className='pb-16'>
         <section
           data-testid='marketing-section-comparison'
           data-marketing-variant='feature-matrix'
@@ -135,9 +132,9 @@ export function ComparisonPageContent({
             </table>
           </section>
         </section>
-      </MarketingContainer>
+      </MarketingDocColumn>
 
-      <MarketingContainer width='prose' className='pb-16'>
+      <MarketingDocColumn width='prose' className='pb-16'>
         <section
           data-testid='marketing-section-cta'
           data-marketing-variant='final-single-claim'
@@ -157,13 +154,16 @@ export function ComparisonPageContent({
             </Button>
           </div>
         </section>
-      </MarketingContainer>
+      </MarketingDocColumn>
 
-      <FaqSection
-        items={data.faq}
-        sectionVariant='objection-handler'
-        headingClassName='text-2xl font-semibold tracking-tight text-primary-token'
-      />
+      <MarketingDocColumn width='prose'>
+        <FaqSection
+          className='pb-24'
+          items={data.faq}
+          sectionVariant='objection-handler'
+          headingClassName='text-2xl font-semibold tracking-tight text-primary-token'
+        />
+      </MarketingDocColumn>
     </>
   );
 }

@@ -10,7 +10,8 @@ export interface MarketingFeatureBesideProps {
   readonly headingId: string;
   readonly owner: string;
   readonly title: string;
-  readonly support: string;
+  /** One sentence under the title; leave out when the title says it all. */
+  readonly support?: string;
   readonly children: ReactNode;
   /** Product in columns 1 to 7, words in 8 to 12. */
   readonly flip?: boolean;
@@ -46,9 +47,11 @@ export function MarketingFeatureBeside({
           >
             {title}
           </h2>
-          <p className='marketing-feature-lede mt-5 text-secondary-token'>
-            {support}
-          </p>
+          {support ? (
+            <p className='marketing-feature-lede mt-5 text-secondary-token'>
+              {support}
+            </p>
+          ) : null}
         </div>
         <div className='marketing-feature-beside__product'>{children}</div>
       </div>
@@ -66,17 +69,21 @@ export interface MarketingFeatureOverTimeProps {
   readonly headingId: string;
   readonly owner: string;
   readonly title: string;
-  readonly support: string;
-  readonly states: readonly [
-    MarketingFeatureOverTimeState,
-    MarketingFeatureOverTimeState,
-    MarketingFeatureOverTimeState,
-  ];
+  /** One sentence under the title; leave out when the title says it all. */
+  readonly support?: string;
+  /** Two states, or three. */
+  readonly states:
+    | readonly [MarketingFeatureOverTimeState, MarketingFeatureOverTimeState]
+    | readonly [
+        MarketingFeatureOverTimeState,
+        MarketingFeatureOverTimeState,
+        MarketingFeatureOverTimeState,
+      ];
   /** Index of the state whose joining line uses the page accent. */
-  readonly accentIndex?: 0 | 1 | 2;
+  readonly accentIndex?: 1 | 2;
 }
 
-/** Over time: one link, three states, joined by thin lines. */
+/** Over time: one link in two or three states, joined by thin lines. */
 export function MarketingFeatureOverTime({
   headingId,
   owner,
@@ -102,11 +109,16 @@ export function MarketingFeatureOverTime({
           >
             {title}
           </h2>
-          <p className='marketing-feature-lede mt-5 text-secondary-token'>
-            {support}
-          </p>
+          {support ? (
+            <p className='marketing-feature-lede mt-5 text-secondary-token'>
+              {support}
+            </p>
+          ) : null}
         </div>
-        <div className='marketing-feature-over-time__states'>
+        <div
+          className='marketing-feature-over-time__states'
+          data-count={states.length}
+        >
           {states.map((state, index) => (
             <div key={state.id} className='contents'>
               {index > 0 ? (
@@ -137,7 +149,8 @@ export interface MarketingFeatureWideProps {
   readonly headingId: string;
   readonly owner: string;
   readonly title: string;
-  readonly support: string;
+  /** One sentence under the title; leave out when the title says it all. */
+  readonly support?: string;
   readonly children: ReactNode;
 }
 
@@ -166,9 +179,11 @@ export function MarketingFeatureWide({
           >
             {title}
           </h2>
-          <p className='marketing-feature-lede mt-5 text-secondary-token'>
-            {support}
-          </p>
+          {support ? (
+            <p className='marketing-feature-lede mt-5 text-secondary-token'>
+              {support}
+            </p>
+          ) : null}
         </div>
         <div className='marketing-feature-wide__product'>{children}</div>
       </div>
@@ -230,5 +245,69 @@ export function MarketingFeatureClosing({
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * Route opening: the link a visit starts from, as a quiet address chip with
+ * a thin line running on toward the phone.
+ */
+export function MarketingRouteLink({
+  address,
+  testId,
+}: Readonly<{
+  /** Shown as written, such as "jov.ie/slow-weather". */
+  address: string;
+  testId?: string;
+}>) {
+  return (
+    <div className='marketing-route-link' data-testid={testId}>
+      <span className='marketing-route-link__chip text-secondary-token'>
+        <span className='truncate'>{address}</span>
+      </span>
+    </div>
+  );
+}
+
+export interface MarketingRoutePlace {
+  readonly id: string;
+  readonly label: string;
+  readonly icon?: ReactNode;
+  /** The place being shown takes the page accent on its line. */
+  readonly active?: boolean;
+}
+
+/** Route opening: where the link goes, each place on a thin line. */
+export function MarketingRoutePlaces({
+  places,
+  label,
+  testId,
+}: Readonly<{
+  places: readonly MarketingRoutePlace[];
+  /** Accessible name for the list. */
+  label: string;
+  testId?: string;
+}>) {
+  return (
+    <ul
+      className='marketing-route-places'
+      aria-label={label}
+      data-testid={testId}
+    >
+      {places.map(place => (
+        <li
+          key={place.id}
+          className='marketing-route-places__place'
+          data-active={place.active ? 'true' : undefined}
+        >
+          {place.icon ? (
+            <span aria-hidden='true' className='marketing-route-places__icon'>
+              {place.icon}
+            </span>
+          ) : null}
+          {place.label}
+        </li>
+      ))}
+    </ul>
   );
 }
