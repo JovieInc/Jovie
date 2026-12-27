@@ -34,12 +34,12 @@ export interface Content {
   fans: number;
   source?: string | null;
 }
-export function founderNote(id: Note, data: Content, line = '[LINE]') {
+export function founderNote(id: Note, data: Content, line = '') {
   const hi = `Hey ${greetingName(data.name) ?? 'there'},`;
   const intro = "It's Tim White, founder of Jovie.";
   const note = (subject: string, ...lines: string[]) => ({
     subject,
-    text: [hi, ...lines, 'Tim'].join('\n\n'),
+    text: [hi, ...lines, 'Tim'].filter(Boolean).join('\n\n'),
   });
   switch (id) {
     case 'founder-live':

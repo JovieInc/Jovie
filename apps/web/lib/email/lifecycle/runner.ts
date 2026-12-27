@@ -63,7 +63,11 @@ export async function deliver(
   )
     return cancel();
   const text = isNote(id) ? await deps.review(id, fresh) : undefined;
-  if (text === null || text?.includes('[LINE]')) return cancel();
+  if (
+    text === null ||
+    (isNote(id) && (!text?.trim() || /\[LINE\]/iu.test(text)))
+  )
+    return cancel();
   const url = deps.unsubscribe(fresh.email);
   if (!url) return cancel();
   const result = await deps.send({

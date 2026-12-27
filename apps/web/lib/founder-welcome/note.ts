@@ -65,7 +65,7 @@ export async function reviewedNote(
   const edit = card.comment?.trim();
   if (needsLine(id)) {
     const line = edit?.match(/^Line:\s*([^\r\n]+)$/u)?.[1].trim();
-    if (!line || line.includes('[LINE]')) return null;
+    if (!line || /\[LINE\]/iu.test(line)) return null;
     return founderNote(id, f, line).text;
   }
   if (!edit) return draft.text;

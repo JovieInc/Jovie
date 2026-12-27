@@ -188,7 +188,7 @@ export function prepareStreamEmail(
     if (
       gates[id].stream !== stream ||
       (stream === 'founder' &&
-        (request.html !== undefined || request.text.includes('[LINE]'))) ||
+        (request.html !== undefined || /\[LINE\]/iu.test(request.text))) ||
       activation()[id] === undefined ||
       request.cc?.length ||
       (stream === 'lifecycle' && request.approval?.cardId !== gates[id].cardId)

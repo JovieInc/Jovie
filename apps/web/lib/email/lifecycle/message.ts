@@ -31,6 +31,7 @@ export function message(
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     },
   };
+  if (isNote(id) && !noteText?.trim()) throw new Error('Missing founder note');
   if (isNote(id))
     return {
       ...common,
