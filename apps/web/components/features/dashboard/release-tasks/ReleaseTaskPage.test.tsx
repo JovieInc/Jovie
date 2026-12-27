@@ -212,7 +212,9 @@ describe('ReleaseTaskPage certificate', () => {
     ).toBeInTheDocument();
     expect(description).toHaveValue('Left foreground');
 
-    await user.click(panel.getByRole('button', { name: 'Save Review' }));
+    // The message shows before the form unlocks: the button reads "Saving…"
+    // until the save's transition ends.
+    await user.click(await panel.findByRole('button', { name: 'Save Review' }));
     expect(
       await panel.findByText(
         'Artwork review saved. Unresolved faces block Canvas.'
