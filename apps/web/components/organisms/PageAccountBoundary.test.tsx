@@ -1,0 +1,136 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  PAGE_ACCOUNT_HEADER,
+  PAGE_ARTIST_HEADER,
+} from '@/lib/auth/page-account-contract';
+
+const mocks = vi.hoisted(() => ({
+  getSession: vi.fn(),
+  user: null as { id: string } | null,
+  send: vi.fn(),
+}));
+vi.mock('@/lib/auth/client', () => ({
+  authClient: { getSession: mocks.getSession },
+}));
+vi.mock('@/hooks/useJovieAuth', () => ({
+  useUserSafe: () => ({ user: mocks.user }),
+}));
+
+async function openTab(artistId: string | null = 'artist-1') {
+  vi.resetModules();
+  window.fetch = mocks.send;
+  const { PageAccountBoundary, PageArtist } = await import(
+    './PageAccountBoundary'
+  );
+  const tab = (artist: string | null) => (
+    <PageAccountBoundary accountId='account-a' sessionUserId='user-a'>
+      <PageArtist artistId={artist} />
+      <p>Private to A</p>
+      <input aria-label='Task' />
+    </PageAccountBoundary>
+  );
+  const view = render(tab(artistId));
+  return { setArtist: (artist: string | null) => view.rerender(tab(artist)) };
+}
+
+const sendAction = () =>
+  window.fetch('/app/tasks', {
+    method: 'POST',
+    headers: { 'next-action': 'action-id' },
+  });
+
+const refusal = (reason: string) =>
+  new Response(`1:E{"digest":"JOVIE_PAGE_ACCOUNT;${reason}"}`, { status: 500 });
+
+describe('PageAccountBoundary', () => {
+  beforeEach(() => {
+    mocks.user = null;
+    mocks.getSession.mockReset();
+    mocks.send.mockReset().mockImplementation(async () => new Response('ok'));
+  });
+
+  it('says which account and artist each write came from', async () => {
+    const tab = await openTab(null);
+    await sendAction();
+    let sent = new Headers(mocks.send.mock.calls[0][1].headers);
+    expect(sent.get(PAGE_ACCOUNT_HEADER)).toBe('account-a');
+    expect(sent.has(PAGE_ARTIST_HEADER)).toBe(false);
+    expect(sent.get('next-action')).toBe('action-id');
+
+    tab.setArtist('first-artist');
+    await sendAction();
+    sent = new Headers(mocks.send.mock.calls[1][1].headers);
+    expect(sent.get(PAGE_ARTIST_HEADER)).toBe('first-artist');
+  });
+
+  it('never sends the account to another site or on a read', async () => {
+    await openTab();
+    await window.fetch('https://example.com/upload', { method: 'POST' });
+    await window.fetch('/api/releases');
+    for (const [, init] of mocks.send.mock.calls) {
+      expect(new Headers(init?.headers).has(PAGE_ACCOUNT_HEADER)).toBe(false);
+    }
+  });
+
+  it('clears the page on focus when someone else has signed in', async () => {
+    await openTab();
+    fireEvent.input(screen.getByLabelText('Task'), {
+      target: { value: 'Unsaved words' },
+    });
+    mocks.getSession.mockResolvedValue({ data: { user: { id: 'user-b' } } });
+    fireEvent.focus(window);
+
+    expect(
+      await screen.findByText("You're signed in to a different account")
+    ).toBeVisible();
+    expect(screen.queryByText('Private to A')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Copy Unsaved Text' })
+    ).toBeVisible();
+  });
+
+  it.each([
+    ['the same person signs in again', { data: { user: { id: 'user-a' } } }],
+    ['the session cannot be read', { data: null }],
+  ])('keeps the page when %s', async (_, session) => {
+    await openTab();
+    mocks.getSession.mockResolvedValue(session);
+    fireEvent.focus(window);
+    await waitFor(() => expect(mocks.getSession).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.getByText('Private to A')).toBeVisible();
+  });
+
+  it.each([
+    ['account-changed', "You're signed in to a different account"],
+    ['artist-changed', 'You switched artists'],
+    ['page-account-missing', 'This page is out of date'],
+  ])('explains a write refused with %s', async (reason, title) => {
+    await openTab();
+    mocks.send.mockResolvedValueOnce(refusal(reason));
+    await act(async () => {
+      await sendAction();
+    });
+    expect(screen.getByRole('heading', { name: title })).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent("wasn't saved");
+    expect(screen.queryByText('Private to A')).toBeNull();
+  });
+
+  it('leaves an unrelated failed write alone', async () => {
+    await openTab();
+    mocks.send.mockResolvedValueOnce(
+      new Response('1:E{"digest":"42"}', { status: 500 })
+    );
+    await act(async () => {
+      await sendAction();
+    });
+    expect(screen.getByText('Private to A')).toBeVisible();
+  });
+});
