@@ -141,8 +141,6 @@ export function ChatComposerSurface({
 
   return (
     <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
-      {cardFailed || suppressUsageAlert ? null : <ChatUsageAlert />}
-
       {isRateLimited ? (
         <p className='mb-1.5 text-xs text-tertiary-token' aria-live='polite'>
           Sending too fast. Please wait a second before your next message.
@@ -188,11 +186,13 @@ export function ChatComposerSurface({
         {cardFailed ? (
           <CardFailureBar />
         ) : (
-          <ChatInput
-            {...chatInputProps}
-            placeholder={composerPlaceholderForChatMode(chatMode, isWelcome)}
-            variant={showThreadView ? 'compact' : 'hero'}
-          />
+          <ChatUsageAlert suppressWarning={suppressUsageAlert}>
+            <ChatInput
+              {...chatInputProps}
+              placeholder={composerPlaceholderForChatMode(chatMode, isWelcome)}
+              variant={showThreadView ? 'compact' : 'hero'}
+            />
+          </ChatUsageAlert>
         )}
       </PageComposerHost>
     </div>

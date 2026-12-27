@@ -35,7 +35,18 @@ vi.mock('@/components/jovie/components', async importOriginal => ({
 }));
 
 vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => <div data-testid='usage-alert-probe'>usage-alert</div>,
+  ChatUsageAlert: ({
+    children,
+    suppressWarning,
+  }: {
+    children: ReactNode;
+    suppressWarning?: boolean;
+  }) => (
+    <>
+      {!suppressWarning && <div data-testid='usage-alert-probe' />}
+      {children}
+    </>
+  ),
 }));
 
 vi.mock('motion/react', () => ({

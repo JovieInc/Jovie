@@ -1648,6 +1648,7 @@
   "tests/unit/e2e/public-surface-ready-selectors.test.ts",
   "tests/unit/e2e/screenshots-playwright-config-discovery.test.ts",
   "tests/unit/e2e/seed-test-data.test.ts",
+  "tests/unit/e2e/signup-price.test.ts",
   "tests/unit/e2e/storybook-attachment-names.test.ts",
   "tests/unit/e2e/stripe-helpers-detach.test.ts",
   "tests/unit/enrichment-status-state-machine.test.ts",

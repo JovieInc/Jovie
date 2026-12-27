@@ -205,10 +205,10 @@ describe('InfoBox semantic color ownership', () => {
     );
   });
 
-  it('prevents InfoBox callers from overriding warning/error semantic surfaces', () => {
+  it('uses StateNotice for weekly usage', () => {
     const chatUsageAlertSource = readSource(chatUsageAlertSourcePath);
 
-    expect(chatUsageAlertSource).toContain('InfoBox');
+    expect(chatUsageAlertSource).toContain('StateNotice');
     expect(chatUsageAlertSource).not.toContain(
       'bg-(--app-shell-content-surface)'
     );
