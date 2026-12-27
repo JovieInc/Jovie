@@ -26,17 +26,9 @@ const {
   mockGetBatchCreatorEntitlements: vi.fn(),
   mockLoggerInfo: vi.fn(),
   mockLoggerWarn: vi.fn(),
-  // Simplified passthrough mocks so assertions can inspect exact args instead
-  // of walking drizzle-orm's internal SQL queryChunks structure. `and`/`eq`/
-  // `asc`/`sql`/`gt` stay real (via importActual below) — they just need to
-  // not throw when combining these plain objects, which they don't.
   mockGte: vi.fn((col: unknown, val: unknown) => ({ op: 'gte', col, val })),
   mockLte: vi.fn((col: unknown, val: unknown) => ({ op: 'lte', col, val })),
-  mockInArray: vi.fn((col: unknown, vals: unknown) => ({
-    op: 'inArray',
-    col,
-    vals,
-  })),
+  mockInArray: vi.fn((col, vals) => ({ op: 'inArray', col, vals })),
 }));
 
 vi.mock('drizzle-orm', async () => {

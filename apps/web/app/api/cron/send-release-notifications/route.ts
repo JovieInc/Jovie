@@ -215,9 +215,7 @@ async function batchFetchReleases(releaseIds: string[]) {
       releaseType: discogReleases.releaseType,
       slug: discogReleases.slug,
       artworkUrl: discogReleases.artworkUrl,
-      releaseDate: releaseInstantSql().mapWith(
-        (value: string) => new Date(value)
-      ),
+      releaseDate: releaseInstantSql(),
       sourceType: discogReleases.sourceType,
     })
     .from(discogReleases)

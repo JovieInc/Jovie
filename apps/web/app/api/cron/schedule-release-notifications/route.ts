@@ -258,6 +258,7 @@ export async function scheduleReleaseNotifications(): Promise<{
     ? ({ policyBlocked: policy, canaryOnly: true } as const)
     : {};
   const now = new Date();
+  const launch = releaseInstantSql();
   const windowStart = new Date(now.getTime() - SCHEDULING_LOOKBACK_MS);
   const windowEnd = new Date(now.getTime() + SCHEDULING_LOOKAHEAD_MS);
 
@@ -266,26 +267,21 @@ export async function scheduleReleaseNotifications(): Promise<{
       id: discogReleases.id,
       creatorProfileId: discogReleases.creatorProfileId,
       title: discogReleases.title,
-      releaseDate: releaseInstantSql().mapWith(
-        (value: string) => new Date(value)
-      ),
+      releaseDate: launch,
       sourceType: discogReleases.sourceType,
     })
     .from(discogReleases)
     .where(
       and(
         or(
-          and(
-            gte(releaseInstantSql(), windowStart),
-            lte(releaseInstantSql(), windowEnd)
-          ),
+          and(gte(launch, windowStart), lte(launch, windowEnd)),
           and(
             gte(discogReleases.createdAt, windowStart),
             gte(
-              releaseInstantSql(),
+              launch,
               new Date(now.getTime() - NEWLY_DISCOVERED_MAX_RELEASE_AGE_MS)
             ),
-            lte(releaseInstantSql(), windowEnd)
+            lte(launch, windowEnd)
           )
         ),
         canaryScope
