@@ -131,6 +131,7 @@
   "apps/web/components/features/pitch/InvestorBrief.tsx|em-dash": 1,
   "apps/web/components/features/pitch/InvestorBrief.tsx|shouting": 1,
   "apps/web/components/features/profile/ProfileHeroCard.tsx|em-dash": 3,
+  "apps/web/components/features/profile/ProfilePreviewBento.tsx|premature-ownership": 1,
   "apps/web/components/features/profile/ProfilePrimaryCTA.tsx|em-dash": 1,
   "apps/web/components/features/profile/StaticListenInterface.tsx|shouting": 1,
   "apps/web/components/features/profile/TourModePanel.tsx|em-dash": 2,
