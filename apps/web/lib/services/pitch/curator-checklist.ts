@@ -150,15 +150,13 @@ export function formatPitchChecklistForPrompt(
   const known = status.items
     .filter(item => item.status === 'known')
     .map(item => `- ${item.label}: ${item.value}`);
-  const missing = status.missing.map(item => `- ${item.label}`);
+  const missing = status.missing.map(item => item.label).join('; ');
   return [
     '## Curator Checklist',
     ...known,
-    ...(missing.length > 0
+    ...(missing
       ? [
-          '',
-          'Not supplied. Write around these and do not mention them:',
-          ...missing,
+          `\nNot supplied. Write around these and do not mention them: ${missing}.`,
         ]
       : []),
   ].join('\n');

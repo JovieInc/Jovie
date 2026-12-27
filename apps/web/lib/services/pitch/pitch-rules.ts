@@ -10,7 +10,7 @@ import {
   type PitchChecklistItem,
 } from './curator-checklist';
 
-export const RELEASE_PITCH_RULES = `Leave out any fact that was not supplied, and never write UNKNOWN or a placeholder. Never invent a listen URL, @handle, or private email. Include the listen link only when supplied.`;
+export const RELEASE_PITCH_RULES = `Leave out any fact that was not supplied, and never write UNKNOWN or a blank to fill in. Never invent a listen URL, @handle, or private email. Include the listen link only when supplied.`;
 
 export const RELEASE_PITCH_RULE_CASE_IDS = [
   'missing-facts-are-left-out',

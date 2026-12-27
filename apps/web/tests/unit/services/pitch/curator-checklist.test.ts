@@ -60,8 +60,8 @@ describe('formatPitchChecklistForPrompt', () => {
   it('tells the writer to go around a gap, with nothing to copy for it', () => {
     const prompt = formatPitchChecklistForPrompt(getPitchChecklistStatus(BASE));
     expect(prompt).toContain('- Release date: 2026-06-19');
-    expect(prompt).toContain('Write around these and do not mention them');
-    expect(prompt).toContain('- Spotify or private listen link');
+    expect(prompt).toContain('Spotify or private listen link');
+    expect(prompt).toContain('do not mention them: ');
     expect(prompt).not.toContain('UNKNOWN');
     expect(prompt).not.toContain('Do not draft');
   });

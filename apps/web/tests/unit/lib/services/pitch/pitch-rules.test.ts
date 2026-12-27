@@ -142,7 +142,7 @@ describe('gateReleasePitch: what goes out', () => {
 describe('release pitch rule cases', () => {
   it('states the no-gap / no-invent rules', () => {
     expect(RELEASE_PITCH_RULES).toBe(
-      'Leave out any fact that was not supplied, and never write UNKNOWN or a placeholder. Never invent a listen URL, @handle, or private email. Include the listen link only when supplied.'
+      'Leave out any fact that was not supplied, and never write UNKNOWN or a blank to fill in. Never invent a listen URL, @handle, or private email. Include the listen link only when supplied.'
     );
   });
 
