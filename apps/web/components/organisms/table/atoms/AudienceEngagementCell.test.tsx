@@ -38,7 +38,7 @@ describe('AudienceEngagementCell', () => {
 
   it('keeps action intent without a zero or visit tooltip', async () => {
     const { container } = renderCell({ visits: 0, intentLevel: 'high' });
-    expect(screen.getByText('High')).toBeInTheDocument();
+    expect(screen.getByText('High Intent')).toBeInTheDocument();
     expect(screen.queryByText('0')).toBeNull();
     await expectNoA11yViolations(container);
   });

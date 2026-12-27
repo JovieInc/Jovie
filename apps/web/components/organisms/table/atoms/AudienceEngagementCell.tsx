@@ -2,7 +2,6 @@
 
 import { SimpleTooltip } from '@jovie/ui';
 import { Flame, Minus, TrendingUp } from 'lucide-react';
-import { AudienceIntentBadge } from '@/features/dashboard/atoms/AudienceIntentBadge';
 // @coverage-via apps/web/tests/unit/dashboard/audience-table/AudienceEngagementCell.test.tsx
 import { readProfileVisits } from '@/lib/audience/profile-visits';
 import { cn } from '@/lib/utils';
@@ -33,13 +32,16 @@ export function AudienceEngagementCell({
   className,
 }: AudienceEngagementCellProps) {
   const { icon: IconComponent, color, label } = INTENT_ICONS[intentLevel];
+  // A member we never saw arrive has no visit count, only an intent.
+  const measured = readProfileVisits(visits).state === 'measured';
 
-  const reading = readProfileVisits(visits);
-  if (reading.state !== 'measured')
-    return <AudienceIntentBadge intentLevel={intentLevel} />;
   return (
     <SimpleTooltip
-      content={`${visits} ${visits === 1 ? 'visit' : 'visits'} · ${label}`}
+      content={
+        measured
+          ? `${visits} ${visits === 1 ? 'visit' : 'visits'} · ${label}`
+          : label
+      }
       side='top'
     >
       <div
@@ -48,11 +50,14 @@ export function AudienceEngagementCell({
           className
         )}
       >
-        <span className='tabular-nums font-book'>{visits}</span>
+        {measured ? (
+          <span className='tabular-nums font-book'>{visits}</span>
+        ) : null}
         <IconComponent
           className={cn('h-4 w-4 shrink-0', color)}
           aria-hidden='true'
         />
+        {measured ? null : <span className='font-book'>{label}</span>}
       </div>
     </SimpleTooltip>
   );
