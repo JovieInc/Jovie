@@ -35,6 +35,15 @@ describe('CliLandingPage certificate', () => {
       screen.getByRole('region', { name: 'Make A Smart Link Command' })
     ).toBeInTheDocument();
     const reference = screen.getByRole('region', { name: 'CLI reference' });
+    expect(
+      within(reference).getByText(/In Claude, open Settings/)
+    ).toHaveTextContent(/Connectors.*Add custom connector.*No sign-in/);
+    expect(
+      within(reference).getByText(/Search returns ranked/)
+    ).toHaveTextContent(/Fetch returns.*Resolve returns/);
+    expect(
+      within(reference).getByText(/Find Daft Punk on Spotify/)
+    ).toHaveTextContent(/Where can I listen to Get Lucky/);
     for (const { command } of CLI_DOCUMENTED_COMMANDS) {
       expect(within(reference).getAllByText(command)).toHaveLength(1);
     }
