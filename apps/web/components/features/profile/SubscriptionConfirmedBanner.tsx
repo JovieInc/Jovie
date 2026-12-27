@@ -1,11 +1,12 @@
 'use client';
 
-import { PlainButton, ViewportDialog } from '@jovie/ui';
+import { IconButton, ViewportDialog } from '@jovie/ui';
 import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { Banner, type BannerProps } from '@/components/feedback/Banner';
 import { useProfileNotifications } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
+import { SmartLinkProviderButton } from '@/features/release/SmartLinkProviderButton';
 import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
 import { cn } from '@/lib/utils';
 import { useConsentCardYield } from './artist-notifications-cta/consent-card-yield';
@@ -96,6 +97,7 @@ export function SubscriptionConfirmedBanner({
 
   if (!visible) return null;
   if (view === 'confirm' || view === 'retry' || view === 'saving') {
+    const turnOnLabel = view === 'saving' ? 'Turning on…' : 'Turn On Alerts';
     return (
       <AlertsDialog
         title={'Turn on ' + artistName + ' alerts'}
@@ -107,14 +109,13 @@ export function SubscriptionConfirmedBanner({
             We couldn’t turn on alerts. Try again.
           </p>
         )}
-        <PlainButton
-          type='button'
+        <SmartLinkProviderButton
+          primary
+          label={turnOnLabel}
+          ariaLabel={turnOnLabel}
           disabled={view === 'saving'}
           onClick={confirm}
-          className={primaryAlertAction}
-        >
-          {view === 'saving' ? 'Turning on…' : 'Turn On Alerts'}
-        </PlainButton>
+        />
       </AlertsDialog>
     );
   }
@@ -151,11 +152,6 @@ export function SubscriptionConfirmedBanner({
     </div>
   );
 }
-
-const alertActionShape =
-  'flex min-h-11 w-full items-center justify-center rounded-full px-4 text-base font-semibold hover:opacity-90 disabled:opacity-60';
-export const alertAction = `${alertActionShape} bg-surface-3 text-primary-token`;
-export const primaryAlertAction = `${alertActionShape} bg-btn-primary text-btn-primary-foreground`;
 
 type AlertsDialogProps = Readonly<{
   title: string;
@@ -195,14 +191,15 @@ export function AlertsDialog({
         >
           {title}
         </h2>
-        <PlainButton
-          type='button'
-          aria-label='Close'
+        <IconButton
+          variant='ghost'
+          size='xl'
+          ariaLabel='Close'
           onClick={onClose}
-          className='-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-secondary-token'
+          className='-mr-2 shrink-0'
         >
           <X aria-hidden size={20} />
-        </PlainButton>
+        </IconButton>
       </div>
       <p
         id={detail}
@@ -221,13 +218,6 @@ export function AlertsDialog({
       describedBy={detail}
       onDismiss={onClose}
     >
-      <PlainButton
-        type='button'
-        tabIndex={-1}
-        aria-label='Dismiss'
-        className='absolute inset-0 -z-10'
-        onClick={onClose}
-      />
       {panel}
     </ViewportDialog>,
     portalContainer ?? document.body

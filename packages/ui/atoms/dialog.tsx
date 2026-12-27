@@ -14,6 +14,7 @@ import {
 } from '../lib/overlay-styles';
 import { cn } from '../lib/utils';
 import { CloseButtonIcon, closeButtonClassName } from './close-button';
+import { PlainButton } from './plain-button';
 
 const Dialog = DialogPrimitive.Root;
 
@@ -288,6 +289,12 @@ export function ViewportDialog({
       }}
       className='dark fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-surface-page/65 open:flex open:items-end open:justify-center md:open:items-center'
     >
+      <PlainButton
+        tabIndex={-1}
+        aria-label='Dismiss'
+        className='absolute inset-0 -z-10'
+        onClick={onDismiss}
+      />
       {children}
     </dialog>
   );
