@@ -67,9 +67,17 @@ export const M2_SIGNED_OUT_MARKERS = [
   'data-testid="hero-claim-handle"',
 ] as const;
 
-export const M2_CLAIM_FIRST_COPY = 'Claim my free profile';
-/** Pro CTA label from offer truth (self-serve since EVENT: Tim, 2026-10-20). */
-export const M2_CLAIM_PRO_ACCESS_COPY = getPublicPriceClaim('pro').ctaLabel;
+/** The href as React writes it into HTML. */
+function linkMarker(href: string): string {
+  return `href="${href.replaceAll('&', '&amp;')}"`;
+}
+
+/**
+ * The two ways off /pricing, by where they lead and never by their words. A red
+ * claim step holds every new sign-up, and a wording change on Dec 27 did that.
+ */
+export const M2_CLAIM_FREE_LINK = linkMarker(APP_ROUTES.START);
+export const M2_CLAIM_PRO_LINK = linkMarker(getPublicPriceClaim('pro').ctaHref);
 export const M2_CLAIM_PRICE_DISPLAY = `$${M2_PRO_MONTHLY_USD}`;
 /** Self-serve claim entry: artist search plus the Pro offer line. */
 export const M2_CLAIM_ENTRY_MARKER = 'claim-artist-search';
@@ -300,24 +308,24 @@ export function evaluateClaimSurface(input: {
       evidence,
     };
   }
-  if (!input.pricingBody.includes(M2_CLAIM_FIRST_COPY)) {
+  if (!input.pricingBody.includes(M2_CLAIM_FREE_LINK)) {
     return {
       ok: false,
       statusCode: input.pricingStatus,
-      detail: 'Pricing page is missing the claim-first handoff',
+      detail: 'Pricing page is missing the free start link',
       evidence,
     };
   }
-  evidence.push(M2_CLAIM_FIRST_COPY);
-  if (!input.pricingBody.includes(M2_CLAIM_PRO_ACCESS_COPY)) {
+  evidence.push(M2_CLAIM_FREE_LINK);
+  if (!input.pricingBody.includes(M2_CLAIM_PRO_LINK)) {
     return {
       ok: false,
       statusCode: input.pricingStatus,
-      detail: 'Pricing page is missing the Pro request-access handoff',
+      detail: 'Pricing page is missing the Pro start link',
       evidence,
     };
   }
-  evidence.push(M2_CLAIM_PRO_ACCESS_COPY);
+  evidence.push(M2_CLAIM_PRO_LINK);
   if (!input.pricingBody.includes(M2_CLAIM_PRICE_DISPLAY)) {
     return {
       ok: false,

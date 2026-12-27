@@ -17,9 +17,9 @@ import {
   formatM2RevenuePathSummary,
   isGatedActivationRedirect,
   M2_ACTIVATION_MARKERS,
-  M2_CLAIM_FIRST_COPY,
+  M2_CLAIM_FREE_LINK,
   M2_CLAIM_PRICE_DISPLAY,
-  M2_CLAIM_PRO_ACCESS_COPY,
+  M2_CLAIM_PRO_LINK,
   M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE,
   M2_PRO_MONTHLY_AMOUNT_CENTS,
   M2_PRO_MONTHLY_USD,
@@ -35,7 +35,7 @@ import {
 const PRICING_HTML = `
   <html><body>
     ${'x'.repeat(500)}
-    <p>${M2_CLAIM_FIRST_COPY}. ${M2_CLAIM_PRO_ACCESS_COPY} when you want the release system turned on.</p>
+    <a ${M2_CLAIM_FREE_LINK}>Free</a><a ${M2_CLAIM_PRO_LINK}>Pro</a>
     <span>${M2_CLAIM_PRICE_DISPLAY}</span>
   </body></html>
 `;
@@ -171,8 +171,8 @@ describe('evaluateClaimSurface', () => {
     ).toMatchObject({
       ok: true,
       evidence: expect.arrayContaining([
-        M2_CLAIM_FIRST_COPY,
-        M2_CLAIM_PRO_ACCESS_COPY,
+        M2_CLAIM_FREE_LINK,
+        M2_CLAIM_PRO_LINK,
         M2_CLAIM_PRICE_DISPLAY,
         M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE,
       ]),
@@ -222,8 +222,8 @@ describe('evaluateClaimSurface', () => {
     ).toMatchObject({
       ok: true,
       evidence: expect.arrayContaining([
-        M2_CLAIM_FIRST_COPY,
-        M2_CLAIM_PRO_ACCESS_COPY,
+        M2_CLAIM_FREE_LINK,
+        M2_CLAIM_PRO_LINK,
         M2_CLAIM_PRICE_DISPLAY,
         'signup?plan=pro',
       ]),
