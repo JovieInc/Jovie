@@ -44,13 +44,10 @@ import {
   MERCH_PERSON_CONTENT_PUBLISH_BLOCKER,
 } from './content-contract';
 import { MERCH_DEFAULT_PRINTFUL_PRODUCT } from './default-catalog';
+import { readOptionMockupStatus } from './generation-contract';
 import { resolveArchivedMerchRestoreStatus } from './merch-lifecycle-policy';
 import { scheduleMerchMockupEnrichment } from './mockup-enrichment';
-import {
-  isCompositedMerchMockupUrl,
-  isPrintfulMockupUrl,
-  selectPreferredMockupUrl,
-} from './mockup-urls';
+import { isPrintfulMockupUrl, selectPreferredMockupUrl } from './mockup-urls';
 import {
   buildMerchPresetPriceQuotes,
   buildMerchPricingSnapshot,
@@ -65,6 +62,7 @@ import {
 import {
   readMerchRightsForOption,
   readSelectedOptionPublishContext,
+  resolveOptionPublishReview,
   validateMerchCardForPublishing,
 } from './publish-gate';
 import {
@@ -1048,9 +1046,13 @@ export async function selectMerchDesign(params: {
   const existingCard = await getCardForSelectedDesignOption(rawSelected.id);
   assertSelectedProductMatchesCard(existingCard, params.catalogProductId);
 
-  const selected = params.catalogProductId
+  const option = params.catalogProductId
     ? await applyCatalogProductToOption(rawSelected, params.catalogProductId)
     : await hydrateOptionPrintfulEconomics(rawSelected);
+  const selected = {
+    ...option,
+    qualityReview: resolveOptionPublishReview(option) ?? {},
+  };
   const profile = await getCreatorProfileForMerch(selected.creatorProfileId);
   const rights = await readMerchRightsForOption(
     selected,
@@ -1189,12 +1191,11 @@ export async function selectMerchDesign(params: {
     selected.qualityReview,
     rights.cleared
   );
+  const mockupStatus = readOptionMockupStatus(selected.qualityReview);
   const displayMockupUrl =
-    card.mockupUrls.find(isPrintfulMockupUrl) ??
-    selected.mockupUrls.find(isPrintfulMockupUrl) ??
-    card.mockupUrls.find(isCompositedMerchMockupUrl) ??
-    selected.mockupUrls.find(isCompositedMerchMockupUrl) ??
-    null;
+    mockupStatus === 'pending_mockup' || mockupStatus === 'mockup_failed'
+      ? null
+      : (selected.mockupUrls.find(isPrintfulMockupUrl) ?? null);
 
   return {
     success: true,
@@ -1222,7 +1223,12 @@ export async function selectMerchDesign(params: {
       colorway: selected.colorway,
       artworkUrl: selected.printFileUrls[0] ?? null,
       mockupUrl: displayMockupUrl,
-      mockupStatus: displayMockupUrl ? 'ready' : 'pending',
+      mockupStatus:
+        mockupStatus === 'mockup_failed'
+          ? 'failed'
+          : displayMockupUrl
+            ? 'ready'
+            : 'pending',
       retailPrice: formatMerchMoney(card.retailPriceCents),
       artistProfit: formatMerchMoney(card.artistPayoutPerUnitEstimateCents),
       publishEligible: publishBlockers.length === 0,

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { MerchSelectionResult } from '@/lib/merch/types';
 import { createMutationFn } from './fetch';
 import { queryKeys } from './keys';
 import { handleMutationError } from './mutation-utils';
@@ -74,17 +75,7 @@ export interface ConfirmChatMerchSelectResponse
     readonly releaseTitle: string | null;
     readonly attestation: string | null;
   };
-  readonly product: {
-    readonly productType: string;
-    readonly productName: string;
-    readonly colorway: string;
-    readonly artworkUrl: string | null;
-    readonly mockupUrl: string | null;
-    readonly mockupStatus: 'ready' | 'pending';
-    readonly retailPrice: string;
-    readonly artistProfit: string;
-    readonly publishEligible: boolean;
-  };
+  readonly product: NonNullable<MerchSelectionResult['product']>;
 }
 
 export interface ConfirmChatMerchProductsResponse {

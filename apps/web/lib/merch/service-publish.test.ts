@@ -33,8 +33,11 @@ describe('merch mockup publish eligibility', () => {
    * set-status-live update (consuming the second echo); post-fix the card
    * stays a draft and the extra echo is left unconsumed.
    */
-  function queuePendingSelectFlow(qualityReview: Record<string, unknown>) {
-    const pendingOption = makeOption({ qualityReview });
+  function queuePendingSelectFlow(
+    qualityReview: Record<string, unknown>,
+    mockupUrls = makeOption().mockupUrls
+  ) {
+    const pendingOption = makeOption({ qualityReview, mockupUrls });
     dbHarness.queue([pendingOption]); // option lookup
     dbHarness.queue([generation]); // generation batch
     dbHarness.queue([]); // existing card check
@@ -72,10 +75,46 @@ describe('merch mockup publish eligibility', () => {
           ? contract.MERCH_MOCKUP_PENDING_PUBLISH_BLOCKER
           : MERCH_MOCKUP_FAILURE_PUBLISH_BLOCKER;
       expect(result.product?.publishEligible).toBe(false);
+      expect(result.product).toMatchObject({
+        mockupStatus: mockupStatus === 'mockup_failed' ? 'failed' : 'pending',
+        mockupUrl: null,
+      });
       expect(result.publishBlockedReasons).toContain(expectedBlocker);
       expect(result.status).toBe('draft');
     }
   );
+
+  it('does not substitute a card image or local composite for the selected provider preview', async () => {
+    queuePendingSelectFlow({ mockupStatus: 'mockup_ready' }, [
+      'https://files.example.com/merch/generated/tee-mockup.jpg',
+    ]);
+    const result = await selectMerchDesign({
+      generationId: GENERATION_ID,
+      clerkUserId: CLERK_USER_ID,
+      optionId: OPTION_ID,
+      publish: true,
+    });
+    expect(result.product).toMatchObject({
+      mockupStatus: 'failed',
+      mockupUrl: null,
+      publishEligible: false,
+    });
+    expect(dbHarness.methodArgs('values')).toMatchObject([{ status: 'draft' }]);
+  });
+
+  it('reports a completed provider preview independently of draft status', async () => {
+    queuePendingSelectFlow({ mockupStatus: 'mockup_ready' });
+    const result = await selectMerchDesign({
+      generationId: GENERATION_ID,
+      clerkUserId: CLERK_USER_ID,
+      optionId: OPTION_ID,
+    });
+    expect(result.product).toMatchObject({
+      mockupStatus: 'ready',
+      mockupUrl: makeOption().mockupUrls[0],
+    });
+    expect(result.status).toBe('draft');
+  });
 
   it('selects a pending_mockup option as a draft when publish is not requested', async () => {
     queuePendingSelectFlow({ mockupStatus: 'pending_mockup' });
@@ -109,6 +148,21 @@ describe('merch mockup publish eligibility', () => {
       expect(dbHarness.methodArgs('set')).toEqual([]);
     }
   );
+
+  it('rejects a ready stamp without provider evidence on a later publish', async () => {
+    dbHarness.queue([makeCard()]);
+    dbHarness.queue([
+      { qualityReview: { mockupStatus: 'mockup_ready' }, mockupUrls: [] },
+    ]);
+    await expect(
+      publishMerchCard({
+        cardId: CARD_ID,
+        profileId: PROFILE_ID,
+        clerkUserId: CLERK_USER_ID,
+      })
+    ).rejects.toThrow(MERCH_MOCKUP_FAILURE_PUBLISH_BLOCKER);
+    expect(dbHarness.methodArgs('set')).toEqual([]);
+  });
 
   it('publishes a legacy card whose option carries no mockup lifecycle stamp', async () => {
     dbHarness.queue([makeCard()]); // card lookup

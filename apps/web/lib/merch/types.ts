@@ -102,7 +102,7 @@ export interface MerchSelectionResult {
     readonly colorway: string;
     readonly artworkUrl: string | null;
     readonly mockupUrl: string | null;
-    readonly mockupStatus: 'ready' | 'pending';
+    readonly mockupStatus: 'ready' | 'pending' | 'failed';
     readonly retailPrice: string;
     readonly artistProfit: string;
     readonly publishEligible: boolean;

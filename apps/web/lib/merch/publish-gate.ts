@@ -8,6 +8,8 @@ import {
   merchDesignOptions,
 } from '@/lib/db/schema/merch';
 import { merchNeedsRightsCheck } from './concept-contract';
+import { readOptionMockupStatus } from './generation-contract';
+import { isPrintfulMockupUrl } from './mockup-urls';
 import {
   confirmMerchRightsForCard,
   type MerchRightsCheckState,
@@ -59,6 +61,19 @@ export async function readMerchRightsForOption(
   });
 }
 
+export function resolveOptionPublishReview(option: {
+  readonly qualityReview: Record<string, unknown> | null;
+  readonly mockupUrls: readonly string[];
+}) {
+  if (
+    readOptionMockupStatus(option.qualityReview) === 'mockup_ready' &&
+    !option.mockupUrls.some(isPrintfulMockupUrl)
+  ) {
+    return { ...option.qualityReview, mockupStatus: 'mockup_failed' };
+  }
+  return option.qualityReview;
+}
+
 export async function readSelectedOptionPublishContext(
   card: Pick<MerchCard, 'selectedDesignOptionId' | 'creatorProfileId'>
 ): Promise<MerchPublishContext> {
@@ -66,11 +81,14 @@ export async function readSelectedOptionPublishContext(
     return { qualityReview: null, rightsCheckCleared: false };
   }
   const [option] = await db
-    .select({ qualityReview: merchDesignOptions.qualityReview })
+    .select({
+      qualityReview: merchDesignOptions.qualityReview,
+      mockupUrls: merchDesignOptions.mockupUrls,
+    })
     .from(merchDesignOptions)
     .where(eq(merchDesignOptions.id, card.selectedDesignOptionId))
     .limit(1);
-  const qualityReview = option?.qualityReview ?? null;
+  const qualityReview = option ? resolveOptionPublishReview(option) : null;
   return {
     qualityReview,
     rightsCheckCleared: merchNeedsRightsCheck(qualityReview)
