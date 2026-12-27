@@ -8,14 +8,8 @@ import {
   it,
   vi,
 } from 'vitest';
-import {
-  detectAlbumArtGenerationIntent,
-  resolveAlbumArtCapability,
-} from '@/lib/chat/album-art-capability';
-import {
-  detectRetouchIntent,
-  resolveRetouchCapability,
-} from '@/lib/chat/retouch-capability';
+import * as albumArt from '@/lib/chat/album-art-capability';
+import * as retouch from '@/lib/chat/retouch-capability';
 import { MemoryOperatingStore } from '@/lib/ovie/mcp/store';
 import { ovieSummerTurnId } from '@/lib/ovie/summer-conversation';
 import {
@@ -28,6 +22,7 @@ import {
   ARTIST_CONTEXT,
   chatRequest,
   PROFILE_ID,
+  RESERVED_TURN,
   userMessages,
   validBody,
 } from './chat-request.fixture';
@@ -504,11 +499,14 @@ describe('POST /api/chat guard wiring', () => {
   });
 
   it.each([
-    ['cover art', resolveAlbumArtCapability, detectAlbumArtGenerationIntent],
-    ['a photo edit', resolveRetouchCapability, detectRetouchIntent],
+    [
+      albumArt.resolveAlbumArtCapability,
+      albumArt.detectAlbumArtGenerationIntent,
+    ],
+    [retouch.resolveRetouchCapability, retouch.detectRetouchIntent],
   ] as const)(
-    'lets Jovie write the brief when asked for %s that no plan can make',
-    async (_ask, resolveCapability, detectIntent) => {
+    'lets Jovie write the brief when asked for a picture that no plan can make',
+    async (resolveCapability, detectIntent) => {
       vi.mocked(resolveCapability).mockReturnValueOnce({
         availability: 'unavailable',
         reason: 'Off for everyone.',
@@ -523,12 +521,7 @@ describe('POST /api/chat guard wiring', () => {
         profile: { id: PROFILE_ID },
       });
       hoisted.fetchArtistContextMock.mockResolvedValueOnce(ARTIST_CONTEXT);
-      hoisted.reserveChatTurnMock.mockResolvedValueOnce({
-        outcome: 'reserved',
-        conversationId: 'c',
-        turn: { id: 't' },
-        earlierTurns: [],
-      });
+      hoisted.reserveChatTurnMock.mockResolvedValueOnce(RESERVED_TURN);
       const response = await POST(
         chatRequest(
           validBody({ conversationId: 'c', clientTurnId: 'turn-0003' })

@@ -42,3 +42,10 @@ export function validBody(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+export const RESERVED_TURN = {
+  outcome: 'reserved',
+  conversationId: 'c',
+  turn: { id: 't' },
+  earlierTurns: [],
+};
