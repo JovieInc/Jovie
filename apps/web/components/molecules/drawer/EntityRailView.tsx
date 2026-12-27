@@ -70,7 +70,7 @@ function Section({ section }: { section: RailSection }) {
             role='alert'
             className='flex justify-between text-secondary-token'
           >
-            They didn&apos;t load
+            They didn’t load
             <PlainButton type='button' onClick={section.retry}>
               Try Again
             </PlainButton>
@@ -106,14 +106,14 @@ function RailStatus({ state }: { state: EntityRailProps['state'] }) {
   if (typeof state === 'object')
     return (
       <div role='alert'>
-        Couldn&apos;t load details.{' '}
+        Unable to load details.{' '}
         <PlainButton type='button' onClick={state.retry}>
           Try Again
         </PlainButton>
       </div>
     );
   return (
-    <p role='status'>
+    <p role='status' className='tabular-nums'>
       {state === 'locked'
         ? 'Locked on your plan'
         : state === 'unshared'
@@ -401,7 +401,7 @@ export function EntityRail({
                       .map((section, index) => (
                         <section key={section.label ?? section.kind + index}>
                           {section.label && (
-                            <h3 className='mb-2 font-medium'>
+                            <h3 className='mb-2 font-medium text-balance'>
                               {section.label}
                             </h3>
                           )}
