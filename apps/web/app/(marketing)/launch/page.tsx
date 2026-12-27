@@ -171,7 +171,7 @@ const PROFILE_FEATURES = [
  * tests/unit/marketing/truthful-product-visuals.test.ts.
  */
 const LAUNCH_CAPTURES = {
-  profile: 'demo-artist-profile-upcoming-mobile',
+  profile: 'demo-artist-profile-release-mobile',
   smartLinks: 'dashboard-release-sidebar-platforms-desktop',
   audience: 'dashboard-audience-desktop',
 } as const;

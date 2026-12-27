@@ -137,7 +137,7 @@ describe('launch page System B source contract', () => {
       );
     }
     for (const scenarioId of [
-      'demo-artist-profile-upcoming-mobile',
+      'demo-artist-profile-release-mobile',
       'dashboard-release-sidebar-platforms-desktop',
       'dashboard-audience-desktop',
     ]) {

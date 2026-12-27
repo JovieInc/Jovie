@@ -65,11 +65,9 @@ describe('LaunchPage', () => {
     );
 
     expect(srcOf(image)).toContain(
-      captureFile('demo-artist-profile-upcoming-mobile')
+      captureFile('demo-artist-profile-release-mobile')
     );
-    expect(image).toHaveAccessibleName(
-      /Ivo Lindqvist's Jovie profile.*Paper Satellites/
-    );
+    expect(image).toHaveAccessibleName(/Ivo Lindqvist's Jovie profile/);
     expect(
       screen.queryByRole('figure', {
         name: 'Profile Preview Showing Adaptive CTA Behavior',
