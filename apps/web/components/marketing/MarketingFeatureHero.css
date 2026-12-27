@@ -98,7 +98,7 @@
    26.875rem phone), so its baked disc stays 0.295 x the phone width at
    every size. Masks only fade it to the page black (the mask stops use the
    opaque accent token, as only their alpha counts); no tint, filter or
-   blend. Below 1024px it fills the product's own column, edge to edge, and
+   blend. Below 1024px it fills the product's own column, edge to edge,
    fades in over the gap above the phone, so it never reaches the words
    however short the screen. It also fades out over the last 22% at the
    bottom, the same as from 1024px, so the sky never stops in a hard line. */
@@ -168,6 +168,40 @@
   .marketing-feature-hero[data-hero-kind="phone"]
     .marketing-feature-hero__phone {
     height: auto;
+  }
+}
+
+/* When the screen is too narrow or too short for the copy and a useful
+   phone window above the cookie card, the first screen holds the copy only
+   and the phone starts just below it, at its full show height, instead of
+   sitting behind the card (JOV-17951, 18:26 UTC). Below 700px of height
+   a phone has no room for the copy, a note and a phone window above the
+   card, so the rule keys on the screen, not on each page. */
+@media (max-width: 359.98px), (max-width: 767.98px) and (max-height: 700px) {
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__section {
+    height: auto;
+    padding-bottom: 0;
+  }
+
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__copy {
+    min-height: calc(
+      100svh -
+      var(--marketing-dock-offset, 0px) -
+      var(--space-8) -
+      var(--feature-hero-gap)
+    );
+  }
+
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__media {
+    flex: none;
+  }
+
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__phone {
+    height: var(--feature-hero-phone-show);
   }
 }
 
