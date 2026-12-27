@@ -181,7 +181,7 @@ describe('Presence photo sync short path', () => {
     );
     await renderRegisteredRail();
     expect(screen.getByTestId('presence-photo-sync-rail')).toBeInTheDocument();
-    expect(screen.getByTestId('presence-photo-sync-apply')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
     expect(screen.getByTestId('presence-photo-sync-rail')).toHaveAttribute(
       'data-write-capability',
       'unsupported'

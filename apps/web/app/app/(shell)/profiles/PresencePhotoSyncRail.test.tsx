@@ -12,8 +12,8 @@ const row: ProfileWorkspaceSurfaceRow = {
   kind: 'social',
   platform: 'youtube',
   label: 'YouTube',
-  handle: '@unmarkedpavement',
-  url: 'https://youtube.com/@unmarkedpavement',
+  handle: '@vellumkite',
+  url: 'https://youtube.com/@vellumkite',
   trackedUrl: null,
   qualificationStatus: 'qualified',
   isOfficial: true,
@@ -34,9 +34,9 @@ const row: ProfileWorkspaceSurfaceRow = {
 const data: ProfilesWorkspaceData = {
   profileId: 'profile-one',
   artist: {
-    name: 'Unmarked Pavement',
-    username: 'unmarkedpavement',
-    avatarUrl: 'https://cdn.jov.ie/tim.jpg',
+    name: 'Vellum Kite',
+    username: 'vellumkite',
+    avatarUrl: 'https://images.example.test/kite.jpg',
     isPublic: true,
   },
   rows: [row],
@@ -84,18 +84,18 @@ describe('PresencePhotoSyncRail', () => {
       'data-write-capability',
       'unsupported'
     );
-    await user.click(screen.getByTestId('presence-photo-sync-apply'));
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
     expect(
-      await screen.findByTestId('presence-photo-sync-undo')
+      await screen.findByRole('button', { name: 'Undo' })
     ).toBeInTheDocument();
     expect(screen.getByTestId('presence-photo-sync-summary')).toHaveTextContent(
       /Destination write is unsupported/
     );
     expect(screen.getByText('Recorded · not written')).toBeInTheDocument();
-    await user.click(screen.getByTestId('presence-photo-sync-undo'));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
     // The footer shows a disabled Apply button while Undo is in flight.
     await waitFor(() => {
-      expect(screen.getByTestId('presence-photo-sync-apply')).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
     });
   });
 
@@ -104,8 +104,8 @@ describe('PresencePhotoSyncRail', () => {
       profileId: data.profileId,
       surfaceId: row.id,
       platform: row.platform,
-      destinationLabel: 'YouTube · @unmarkedpavement',
-      proposedPhotoUrl: 'https://cdn.jov.ie/tim.jpg',
+      destinationLabel: 'YouTube · @vellumkite',
+      proposedPhotoUrl: 'https://images.example.test/kite.jpg',
       previousPhotoUrl: 'https://cdn.example.com/platform.jpg',
       delayMs: 0,
     });
@@ -114,7 +114,7 @@ describe('PresencePhotoSyncRail', () => {
       'data-phase',
       'recorded'
     );
-    expect(screen.getByTestId('presence-photo-sync-undo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
   });
 
   it('resolves stale in place with Refresh before Apply', async () => {
@@ -130,10 +130,10 @@ describe('PresencePhotoSyncRail', () => {
       },
       onRefreshObservation,
     });
-    expect(screen.getByTestId('presence-photo-sync-apply')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
     await user.click(screen.getByTestId('presence-photo-sync-refresh'));
     expect(onRefreshObservation).toHaveBeenCalledOnce();
-    expect(screen.getByTestId('presence-photo-sync-apply')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
   });
 
   it('asks for a photo in place when the canonical source is missing', () => {
@@ -146,7 +146,7 @@ describe('PresencePhotoSyncRail', () => {
     expect(
       screen.getByTestId('presence-photo-sync-add-photo')
     ).toBeInTheDocument();
-    expect(screen.getByTestId('presence-photo-sync-apply')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
   });
 
   it('shows Retry after a failed Apply', async () => {
@@ -159,9 +159,9 @@ describe('PresencePhotoSyncRail', () => {
       }
     );
     renderRail();
-    await user.click(screen.getByTestId('presence-photo-sync-apply'));
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
     expect(
-      await screen.findByTestId('presence-photo-sync-retry')
+      await screen.findByRole('button', { name: 'Retry' })
     ).toBeInTheDocument();
     expect(screen.getByTestId('presence-photo-sync-summary')).toHaveTextContent(
       /Retry in place/

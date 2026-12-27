@@ -5,13 +5,10 @@ import { ImagePlus, RefreshCw } from 'lucide-react';
 import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
 import { PRESENCE_BUTTON_DESKTOP_DENSITY } from '@/components/features/presence/PresenceStatusParts';
 import {
-  DrawerPropertyRow,
-  DrawerSection,
-  EntityHeader,
+  defineEntityRail,
   EntityHeaderThumbnail,
-  EntitySidebarShell,
+  EntityRail,
 } from '@/components/molecules/drawer';
-import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
 import type { PresenceIdentityPhoto } from '@/lib/profile-surfaces/presence-identity';
 import {
   applyPresencePhotoSync,
@@ -22,6 +19,7 @@ import {
   undoPresencePhotoSync,
 } from '@/lib/profile-surfaces/presence-photo-sync';
 import { cn } from '@/lib/utils';
+import { buildConnectionFlowActions } from './connection-actions';
 import type { ProfilesWorkspaceData, ProfileWorkspaceSurfaceRow } from './data';
 
 function PhotoCompareSlot({
@@ -54,6 +52,23 @@ function PhotoCompareSlot({
   );
 }
 
+const photoRail = defineEntityRail<{
+  destination: string;
+  picture: React.ReactNode;
+  content: React.ReactNode;
+  actions: ReturnType<typeof buildConnectionFlowActions>;
+}>()(({ destination, picture, content, actions }) => ({
+  identity: { title: 'Fix Photo', who: destination, picture },
+  actions,
+  nextStep: 'continue',
+  tabs: [
+    {
+      id: 'details',
+      label: 'Details',
+      sections: [{ kind: 'custom', content }],
+    },
+  ],
+}));
 export function PresencePhotoSyncRail({
   data,
   row,
@@ -220,179 +235,114 @@ export function PresencePhotoSyncRail({
   };
 
   const isBusy = phase === 'applying';
-  const footer =
-    phase === 'recorded' ? (
-      <Button
-        type='button'
-        size='sm'
-        variant='secondary'
-        className={cn(PRESENCE_BUTTON_DESKTOP_DENSITY, 'w-full')}
-        disabled={isBusy}
-        onClick={() => {
-          void handleUndo();
-        }}
-        data-testid='presence-photo-sync-undo'
-      >
-        Undo
-      </Button>
-    ) : phase === 'failed' ? (
-      <Button
-        type='button'
-        size='sm'
-        className={cn(PRESENCE_BUTTON_DESKTOP_DENSITY, 'w-full')}
-        onClick={handleRetry}
-        data-testid='presence-photo-sync-retry'
-      >
-        Retry
-      </Button>
-    ) : (
-      <Button
-        type='button'
-        size='sm'
-        className={cn(PRESENCE_BUTTON_DESKTOP_DENSITY, 'w-full')}
-        disabled={!preview.canApply || isBusy}
-        onClick={() => {
-          void handleApply();
-        }}
-        data-testid='presence-photo-sync-apply'
-      >
-        {isBusy ? 'Saving…' : 'Apply'}
-      </Button>
-    );
-
-  return (
-    <EntitySidebarShell
-      isOpen
-      ariaLabel='Fix Photo'
-      onClose={onClose}
-      scrollStrategy='shell'
-      workspaceSurface='flat'
-      entityHeaderSurface='flat'
-      headerMode='minimal'
-      hideMinimalHeaderBar
-      footer={footer}
-      footerSurface='flat'
-      entityHeader={
-        <EntityHeader
-          className='pt-3'
-          layout='grid'
-          thumbnail={
-            <EntityHeaderThumbnail
-              variant='person'
-              src={displayProposedUrl ?? displayCurrentUrl ?? undefined}
-              name={data.artist.name}
-              alt={`Fix Photo for ${preview.destinationLabel}`}
-            />
+  const actions = buildConnectionFlowActions(
+    phase === 'recorded'
+      ? { label: 'Undo', onClick: handleUndo }
+      : phase === 'failed'
+        ? { label: 'Retry', onClick: handleRetry }
+        : {
+            label: isBusy ? 'Saving…' : 'Apply',
+            onClick: handleApply,
+            disabled: !preview.canApply || isBusy,
           }
-          title='Fix Photo'
-          subtitle={preview.destinationLabel}
-          stableLayout
-          titleLineClamp={1}
-          subtitleLineClamp={1}
-          reserveSubtitleSlot
-          actions={
-            <DrawerHeaderActions
-              primaryActions={[]}
-              overflowActions={[]}
-              onClose={onClose}
-            />
-          }
-          data-testid='presence-photo-sync-header'
-        />
-      }
+  );
+  const picture = (
+    <EntityHeaderThumbnail
+      variant='person'
+      src={displayProposedUrl ?? displayCurrentUrl ?? undefined}
+      name={data.artist.name}
+      alt={preview.destinationLabel}
+    />
+  );
+  const content = (
+    <div
+      className='space-y-3 py-3'
+      data-testid='presence-photo-sync-rail'
+      data-exception={preview.exception ?? 'none'}
+      data-phase={phase}
+      data-write-capability={preview.writeCapability}
+      data-destination-write='not_attempted'
     >
-      <div
-        className='space-y-3 py-3'
-        data-testid='presence-photo-sync-rail'
-        data-exception={preview.exception ?? 'none'}
-        data-phase={phase}
-        data-write-capability={preview.writeCapability}
-        data-destination-write='not_attempted'
+      <div className='flex items-start justify-center gap-6 py-2'>
+        <PhotoCompareSlot
+          label='Current'
+          url={displayCurrentUrl}
+          name={data.artist.name}
+          testId='presence-photo-sync-current'
+        />
+        <PhotoCompareSlot
+          label={proposedLabel}
+          url={displayProposedUrl}
+          name={data.artist.name}
+          testId='presence-photo-sync-proposed'
+        />
+      </div>
+
+      <p
+        className='text-sm text-secondary-token'
+        data-testid='presence-photo-sync-summary'
       >
-        <div className='flex items-start justify-center gap-6 py-2'>
-          <PhotoCompareSlot
-            label='Current'
-            url={displayCurrentUrl}
-            name={data.artist.name}
-            testId='presence-photo-sync-current'
-          />
-          <PhotoCompareSlot
-            label={proposedLabel}
-            url={displayProposedUrl}
-            name={data.artist.name}
-            testId='presence-photo-sync-proposed'
-          />
-        </div>
+        {summary}
+      </p>
 
-        <p
-          className='text-sm text-secondary-token'
-          data-testid='presence-photo-sync-summary'
+      <p className={statusTone}>{statusLabel}</p>
+      <p>Network write · {preview.writeCapabilityLabel}</p>
+      {preview.needsRefresh ? (
+        <Button
+          type='button'
+          size='sm'
+          variant='secondary'
+          className={cn(PRESENCE_BUTTON_DESKTOP_DENSITY, 'w-full')}
+          disabled={refreshingObservation || phase === 'applying'}
+          onClick={() => {
+            void handleRefresh();
+          }}
+          data-testid='presence-photo-sync-refresh'
         >
-          {summary}
-        </p>
+          <RefreshCw className='mr-1.5 h-3.5 w-3.5' aria-hidden />
+          {refreshingObservation ? 'Refreshing…' : 'Refresh'}
+        </Button>
+      ) : null}
 
-        <DrawerSection sectionKind='details' surface='plain' className='p-0'>
-          <DrawerPropertyRow
-            label='Destination'
-            value={preview.destinationLabel}
+      {preview.needsAddPhoto ? (
+        <>
+          <input
+            ref={fileInputRef}
+            id={fileInputId}
+            type='file'
+            accept='image/*'
+            hidden
+            onChange={handleAddPhoto}
+            data-testid='presence-photo-sync-file-input'
           />
-          <DrawerPropertyRow
-            label={phase === 'recorded' ? 'Status' : 'Exception'}
-            value={<span className={statusTone}>{statusLabel}</span>}
-          />
-          <DrawerPropertyRow
-            label='Network Write'
-            value={
-              <span className='text-secondary-token'>
-                {preview.writeCapabilityLabel}
-              </span>
-            }
-          />
-        </DrawerSection>
-
-        {preview.needsRefresh ? (
           <Button
             type='button'
             size='sm'
             variant='secondary'
             className={cn(PRESENCE_BUTTON_DESKTOP_DENSITY, 'w-full')}
-            disabled={refreshingObservation || phase === 'applying'}
-            onClick={() => {
-              void handleRefresh();
-            }}
-            data-testid='presence-photo-sync-refresh'
+            disabled={phase === 'applying'}
+            onClick={() => fileInputRef.current?.click()}
+            data-testid='presence-photo-sync-add-photo'
           >
-            <RefreshCw className='mr-1.5 h-3.5 w-3.5' aria-hidden />
-            {refreshingObservation ? 'Refreshing…' : 'Refresh'}
+            <ImagePlus className='mr-1.5 h-3.5 w-3.5' aria-hidden />
+            Add Photo
           </Button>
-        ) : null}
-
-        {preview.needsAddPhoto ? (
-          <>
-            <input
-              ref={fileInputRef}
-              id={fileInputId}
-              type='file'
-              accept='image/*'
-              hidden
-              onChange={handleAddPhoto}
-              data-testid='presence-photo-sync-file-input'
-            />
-            <Button
-              type='button'
-              size='sm'
-              variant='secondary'
-              className={cn(PRESENCE_BUTTON_DESKTOP_DENSITY, 'w-full')}
-              disabled={phase === 'applying'}
-              onClick={() => fileInputRef.current?.click()}
-              data-testid='presence-photo-sync-add-photo'
-            >
-              <ImagePlus className='mr-1.5 h-3.5 w-3.5' aria-hidden />
-              Add Photo
-            </Button>
-          </>
-        ) : null}
-      </div>
-    </EntitySidebarShell>
+        </>
+      ) : null}
+    </div>
+  );
+  return (
+    <EntityRail
+      isOpen
+      entityType='artist-profile'
+      onClose={onClose}
+      itemId={row.id}
+      data={photoRail({
+        destination: preview.destinationLabel,
+        picture,
+        content,
+        actions,
+      })}
+    />
   );
 }

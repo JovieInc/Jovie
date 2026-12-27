@@ -1,36 +1,34 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { TooltipProvider } from '@jovie/ui';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import { peopleRailFixture } from '@/tests/fixtures/people-rail-fixtures';
+import { AddConnectionRail } from './AddConnectionRail';
 
-const source = readFileSync(
-  resolve(__dirname, './AddConnectionRail.tsx'),
-  'utf8'
-);
-
-describe('AddConnectionRail inset (JOV-12568)', () => {
-  it('inherits the shell inset for the header', () => {
-    expect(source).toContain("<EntityHeader\n          className='pt-3'");
-  });
-
-  it('puts choice rows on the plate rule: plate at 4, content at 12', () => {
-    expect(source).toContain(
-      `<DrawerSection
-          sectionKind='details'
-          surface='plain'
-          className='-mx-2 py-1'
-        >`
-    );
-    expect(source).toContain(
-      "'group flex w-full items-start gap-3 rounded-lg px-2 py-3 text-left"
-    );
-    expect(source).not.toContain('rounded-lg px-3 py-3 text-left');
-  });
-
-  it('gives the public profile title and body one 12px inset', () => {
-    expect(source).toContain("className='flex h-full min-h-0 flex-col'");
-    expect(source).toContain("'flex min-h-72 flex-1 flex-col gap-3 pb-2'");
-    expect(source).not.toContain(
-      "'flex min-h-72 flex-1 flex-col gap-3 px-3 pb-2'"
-    );
-  });
+it('keeps the review step disabled until detection and lets the artist go back', async () => {
+  const user = userEvent.setup();
+  const review = vi.fn();
+  render(
+    <TooltipProvider>
+      <AddConnectionRail
+        data={peopleRailFixture('full').workspace}
+        onCandidatePreview={vi.fn()}
+        onClose={vi.fn()}
+        onReviewCandidate={review}
+        onReviewSuggestions={vi.fn()}
+        suggestedCount={2}
+        suggestionsLoading={false}
+      />
+    </TooltipProvider>
+  );
+  await user.click(screen.getByRole('button', { name: 'Add Public Profile' }));
+  expect(screen.getByRole('button', { name: 'Review Profile' })).toBeDisabled();
+  await user.type(screen.getByRole('textbox'), 'https://example.test/kite');
+  await user.click(screen.getByRole('button', { name: 'Review Profile' }));
+  expect(review).toHaveBeenCalledOnce();
+  await user.click(screen.getByRole('button', { name: 'More Actions' }));
+  await user.click(await screen.findByText('Back'));
+  expect(
+    screen.getByRole('button', { name: 'Add Public Profile' })
+  ).toBeVisible();
 });
