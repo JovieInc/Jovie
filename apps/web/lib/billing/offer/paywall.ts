@@ -119,8 +119,12 @@ export const paywall = {
   interval: 'Billing interval',
   monthly: 'Monthly',
   yearly: (percent: number) => `Yearly, save ${percent}%`,
-  terms: (price: string, interval: 'year' | 'month') =>
-    `${price} ${interval === 'year' ? 'yearly' : 'monthly'} until you cancel. No partial refunds.`,
+  terms: (
+    price: string,
+    interval: 'year' | 'month',
+    salesTaxMode: 'off' | 'added' | 'included' = 'off'
+  ) =>
+    `${price} ${interval === 'year' ? 'yearly' : 'monthly'}${salesTaxMode === 'added' ? ' plus any tax,' : ''} until you cancel. No partial refunds.`,
   privateTerms:
     "Your page goes public once a person confirms it's you. Paying doesn't skip that. If we can't, we cancel and refund your first month.",
   explanation: 'How it works',
@@ -162,9 +166,9 @@ export function getAnnualSavingsPercent(
   return computeRatePercent(yearlyAtMonthly - annualAmount, yearlyAtMonthly, 0);
 }
 
+const day = 86_400_000;
 export function releaseWhen(releaseDate: string, now: number) {
   // The release page renders the calendar date in UTC, regardless of viewer locale.
-  const day = 86_400_000;
   const days =
     Math.floor(Date.parse(releaseDate) / day) - Math.floor(now / day);
   if (days === 0) return 'today';
@@ -176,7 +180,6 @@ export function hasFirstWeekOrUpcoming(
   releases: readonly { releaseDate?: string | null }[],
   now: number
 ) {
-  const day = 86400000;
   return releases.some(
     ({ releaseDate }) =>
       releaseDate &&
