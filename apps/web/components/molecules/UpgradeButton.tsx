@@ -23,12 +23,14 @@ import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { useCheckoutMutation, usePricingOptionsQuery } from '@/lib/queries';
 import { StateNotice } from './StateNotice';
 
+type UpgradeNotice = {
+  readonly shape: 'row' | 'bar';
+  readonly title: string;
+  readonly detail?: string | ((monthly: string | null) => string);
+};
+
 interface UpgradeButtonProps {
-  readonly notice?: {
-    readonly shape: 'row' | 'bar';
-    readonly title: string;
-    readonly detail?: string | ((monthly: string | null) => string);
-  };
+  readonly notice?: UpgradeNotice;
   readonly className?: string;
   /** Compose an existing button (including tooltip triggers), retaining its label and style. */
   readonly asChild?: boolean;

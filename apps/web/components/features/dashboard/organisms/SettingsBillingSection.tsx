@@ -8,7 +8,7 @@ import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { APP_ROUTES } from '@/constants/routes';
 import { useSessionSafe } from '@/hooks/useJovieAuth';
-import { trialStatusLine } from '@/lib/billing/offer';
+import { trialEndedLine, trialStatusLine } from '@/lib/billing/offer';
 import {
   getEffectivePlan,
   getPlanDisplayName,
@@ -145,7 +145,7 @@ export function SettingsBillingSection() {
       {ended ? (
         <UpgradeButton
           className='min-h-24 sm:min-h-14'
-          notice={{ shape: 'row', title: `Your trial ended ${ended}` }}
+          notice={{ shape: 'row', title: trialEndedLine(ended) }}
         />
       ) : (
         <StateNotice

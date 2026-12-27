@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect } from 'react';
 import { StateNotice } from '@/components/molecules/StateNotice';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
+import { cadencePhrase } from '@/lib/billing/offer';
 import { getChatUsageCopy } from '@/lib/chat-usage/copy';
 import { getEntitlements } from '@/lib/entitlements/registry';
 import { useChatUsageQuery } from '@/lib/queries';
@@ -48,7 +49,7 @@ export function ChatUsageAlert({
           title,
           detail: monthly =>
             monthly
-              ? `Pro gives you ${limit} a week, for ${monthly} a month`
+              ? `Pro gives you ${limit} a week, for ${monthly} ${cadencePhrase('month')}`
               : `Pro gives you ${limit} a week`,
         }}
       />

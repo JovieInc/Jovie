@@ -28,7 +28,7 @@ function BillingStoryShell({ children }: { readonly children: ReactNode }) {
   queryClient.setQueryData(queryKeys.billing.status(), freeBilling);
   return (
     <QueryClientProvider client={queryClient}>
-      <LocalCheckoutApi>
+      <LocalCheckoutApi reply='pending'>
         <div className='max-w-md'>{children}</div>
       </LocalCheckoutApi>
     </QueryClientProvider>
