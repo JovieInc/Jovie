@@ -2229,7 +2229,7 @@ jobs:
       # contents are read through GIT_READ, so a refused read retries and
       # then fails instead of passing as "not on main".
       - name: Read the base Storybook spec selector
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
+        if: steps.reuse.outputs.reuse != 'true'
         env:
           GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}

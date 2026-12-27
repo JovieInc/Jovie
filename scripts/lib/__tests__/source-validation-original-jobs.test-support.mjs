@@ -53,11 +53,11 @@ import {
   PRESERVE_SOURCE_GENERATION,
   RESTORE_SOURCE_GENERATION,
 } from './source-validation-source-generation.test-support.mjs';
-import { storybookSetupJobs } from './source-validation-storybook-setup.test-support.mjs';
 import {
   assertUnitLaneSteps,
   storybookSelectorRetained,
 } from './source-validation-step-checks.test-support.mjs';
+import { storybookSetupJobs } from './source-validation-storybook-setup.test-support.mjs';
 import {
   isPlaywrightWarmMovedToContracts,
   normalizeDiskReadStep,

@@ -156,7 +156,7 @@
         {
           "id": "receipt-email",
           "promise": "An email confirms the payment",
-          "gap": "the payment email is switched off, and no test reads whether it was sent",
+          "gap": "one is sent for each paid invoice, and the buying walk does not read that it was",
           "issue": "JOV-18202"
         }
       ]
@@ -852,9 +852,6 @@
     },
     "OVIE_MCP_DYNAMIC_CLIENT_REGISTRATION": {
       "promisedNothing": "staff tool"
-    },
-    "PAID_WELCOME_EMAIL": {
-      "withholds": "claim-checkout/receipt-email"
     },
     "PROFILE_SEARCH_MONITORING": {
       "promisedNothing": "internal only; the page after paying leaves it out on purpose"

@@ -205,13 +205,28 @@ function selectFromGit() {
       .split('\n')
       .filter(Boolean);
   const changed = paths();
-  const atBase = path => git('show', `${base}:${path}`);
+  // The checkout may lack the base's file contents. A read that fails must not
+  // fail someone's pull request: say so, and the merge queue still runs them all.
+  const atBase = path => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return git('show', `${base}:${path}`);
+      } catch (error) {
+        if (attempt < 3) continue;
+        console.error(
+          `::warning title=Storybook spec selection::${path} at the merge base could not be read, so specs it adds or removes run in the merge queue only. ${error.message.split('\n')[0]}`
+        );
+        return undefined;
+      }
+    }
+  };
   const ci = '.github/workflows/ci.yml';
   return selectStorybookSpecs(changed, {
     baseCiYaml: changed.includes(ci) ? atBase(ci) : undefined,
     deletedStories: paths('--diff-filter=D')
       .filter(path => /\.stories\.[jt]sx?$/.test(path))
-      .map(atBase),
+      .map(atBase)
+      .filter(source => source !== undefined),
   });
 }
 
