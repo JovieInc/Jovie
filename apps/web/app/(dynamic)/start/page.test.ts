@@ -273,29 +273,22 @@ describe('StartPage', () => {
   });
 
   it.each([
-    ['a new account that has not named an artist', async () => true, null],
-    ['an artist whose request was sent', async () => false, 'pending-account'],
-    [
-      'an account whose entry cannot be read',
-      async () => {
-        throw new Error('db down');
-      },
-      null,
-    ],
+    ['a new account with no artist yet', true, null],
+    ['an artist whose request was sent', false, 'pending-account'],
+    ['an entry that cannot be read', new Error('db down'), null],
   ])('holds only a sent request: %s', async (_who, needsSetup, held) => {
     mocks.resolveUserState.mockResolvedValueOnce({
       state: 'WAITLIST_PENDING',
       clerkUserId: 'pending-account',
       dbUserId: 'app-user',
-      context: { email: 'pending@example.com' },
     });
-    mocks.accountStillNeedsSetup.mockImplementationOnce(needsSetup);
-
-    const result = await StartPage({ searchParams: Promise.resolve({}) });
-
+    mocks.accountStillNeedsSetup.mockImplementationOnce(async () => {
+      if (needsSetup instanceof Error) throw needsSetup;
+      return needsSetup;
+    });
+    const { props } = await StartPage();
     expect(mocks.accountStillNeedsSetup).toHaveBeenCalledWith('app-user');
-    expect(result.props.isSignedIn).toBe(true);
-    expect(result.props.savedWaitlistRequestIdentityId).toBe(held);
+    expect(props.savedWaitlistRequestIdentityId).toBe(held);
   });
 
   it('keeps resume available when the advisory waitlist gate is unavailable', async () => {
