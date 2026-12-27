@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
-import { StandaloneProductPage } from '@/components/organisms/StandaloneProductPage';
+import { UpgradeProfilePreview } from '@/components/organisms/billing/UpgradeProfilePreview';
+import { STORY_PREVIEW } from '@/components/organisms/billing/upgrade-story-fixtures';
 import {
   artistProofStage,
   withMoreProofRequested,
@@ -14,6 +15,8 @@ import {
 } from '@/lib/claim/claim-verification';
 import { USERNAME_MAX_LENGTH } from '@/lib/validation/username-core';
 import { ClaimStatusScreen } from './ClaimStatusScreen';
+import { claimView } from './claim-status';
+import { ReceiptContext } from './PaidReceipt';
 
 const NOW = new Date('2026-12-24T08:00:00.000Z');
 const TWO_DAYS_LATER = new Date('2026-12-26T08:00:00.000Z');
@@ -37,24 +40,21 @@ const sent = must(
   withProofSent(withCode, { code: CODE, place: 'instagram_bio', now: NOW })
 );
 
-const proofOf = (record: ClaimVerificationRecord) => ({
-  profileId: 'story-profile',
-  handle: 'neonharbor',
-  record,
-  stage: must(artistProofStage(record)),
-});
+const proofOf = (record: ClaimVerificationRecord) =>
+  claimView(
+    {
+      profileId: 'story-profile',
+      handle: 'neonharbor',
+      record,
+      stage: must(artistProofStage(record)),
+    },
+    NOW
+  );
 
 const meta = {
   title: 'Claim/ClaimStatusScreen',
   component: ClaimStatusScreen,
   parameters: { layout: 'fullscreen' },
-  decorators: [
-    Story => (
-      <StandaloneProductPage width='sm' className='h-svh sm:pt-24'>
-        <Story />
-      </StandaloneProductPage>
-    ),
-  ],
   args: {
     proof: proofOf(withCode),
     now: NOW,
@@ -116,7 +116,22 @@ export const RtlCodeIssued: Story = {
 };
 
 /** Proof is in and a person is checking it. */
-export const ProofSent: Story = { args: { proof: proofOf(sent) } };
+export const Paid: Story = {
+  args: { paidCheckout: true },
+  decorators: [
+    Story => (
+      <ReceiptContext.Provider value='Paid $20.00. Renews January 26.'>
+        <Story />
+      </ReceiptContext.Provider>
+    ),
+  ],
+};
+export const ProofSent: Story = {
+  args: {
+    proof: proofOf({ ...sent, paidAt: NOW.toISOString() }),
+    preview: <UpgradeProfilePreview preview={STORY_PREVIEW} />,
+  },
+};
 
 /** The 24 hours we promised have passed. */
 export const ReviewLate: Story = {
@@ -153,5 +168,10 @@ export const RefundPending: Story = {
 
 /** We confirmed the artist. */
 export const Approved: Story = {
-  args: { proof: proofOf({ ...sent, status: 'verified' }) },
+  args: {
+    proof: proofOf({ ...sent, paidAt: NOW.toISOString(), status: 'verified' }),
+    isPublic: true,
+    canRequestBadge: true,
+    preview: <UpgradeProfilePreview preview={STORY_PREVIEW} />,
+  },
 };

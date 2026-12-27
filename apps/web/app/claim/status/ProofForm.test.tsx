@@ -20,9 +20,11 @@ it('sends the shown code with the place the artist picked', async () => {
   expect(screen.getByTestId('proof-text')).toHaveTextContent('code-1');
   expect(container).toHaveTextContent('This code works until January 7.');
 
+  expect(screen.queryByText(/Outside Spotify/)).toBeNull();
   await userEvent.click(screen.getByRole('radio', { name: /Instagram/ }));
+  expect(screen.getByText(/Outside Spotify/)).toBeVisible();
   await userEvent.click(
-    screen.getByRole('button', { name: 'I Added The Text' })
+    screen.getByRole('button', { name: 'It’s In My Instagram Bio' })
   );
   await waitFor(() => expect(sendProofAction).toHaveBeenCalledTimes(1));
   const [code, formData] = sendProofAction.mock.calls[0]!;

@@ -676,6 +676,7 @@ const nextConfig = {
 
     return {
       beforeFiles: [
+        { source: '/claim/status', destination: '/claim?state=status' },
         {
           source: '/hud/wiki',
           destination: '/app/ov/wiki',

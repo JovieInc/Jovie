@@ -218,12 +218,17 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
 
   it('settles in place on verified paid success: no confetti, a status pill and the billing link', async () => {
     showConfirmedPlan('pro');
+    mockValidatedSessionPlan('pro', true, {
+      total: 1725,
+      currency: 'usd',
+      renewsAt: 4070908800,
+    });
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
     expect(screen.queryByTestId('confetti-overlay')).not.toBeInTheDocument();
     expect(
       await screen.findByTestId('checkout-success-status')
-    ).toHaveTextContent('Payment confirmed');
+    ).toHaveTextContent('Paid $17.25. Renews');
     expect(screen.getByRole('link', { name: 'Billing' })).toHaveAttribute(
       'href',
       '/billing'

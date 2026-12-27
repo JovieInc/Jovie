@@ -2,6 +2,7 @@ import { Button, Spinner } from '@jovie/ui';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
+import { Wordmark } from '@/lib/brand/primitives';
 import { UpgradeScreen } from './UpgradeScreen';
 
 export interface UpgradeConfirmationAction {
@@ -29,9 +30,30 @@ export interface UpgradeConfirmationProps {
     readonly disabled: boolean;
     readonly onRequest: () => void;
   } | null;
+  readonly badge?: ReactNode;
   readonly feedback?: string | null;
   /** The buyer's own page. Not drawn while recovering. */
   readonly preview?: ReactNode;
+}
+
+export function confirmationFrame(showExit: boolean) {
+  return {
+    className:
+      'h-svh overflow-y-auto bg-[radial-gradient(ellipse_55%_42%_at_50%_25%,color-mix(in_oklab,var(--color-accent-blue)_13%,transparent),transparent)] px-4 pt-0 sm:pt-0 [&>header]:h-14 [&>header]:shrink-0 [&>header]:max-w-none [&>header>span]:hidden [&>header>div]:w-full [&>header>div]:justify-between [&>div:first-of-type]:mt-3.5 sm:[&>div:first-of-type]:mt-11 [&>div:first-of-type]:max-w-[520px]',
+    back: (
+      <>
+        <Wordmark height={24} color='currentColor' title='Jovie' />
+        {showExit && (
+          <Link
+            href={APP_ROUTES.DASHBOARD}
+            className='inline-flex min-h-11 items-center text-[13px] text-secondary-token'
+          >
+            Open Jovie
+          </Link>
+        )}
+      </>
+    ),
+  };
 }
 
 const TEST_IDS = {
@@ -58,16 +80,24 @@ export function UpgradeConfirmation({
   openCheckoutUrl = null,
   onCheckAgain = null,
   verification = null,
+  badge,
   feedback = null,
   preview = null,
 }: UpgradeConfirmationProps) {
   return (
-    <UpgradeScreen preview={kind === 'recovery' ? null : preview}>
+    <UpgradeScreen
+      {...confirmationFrame(
+        kind === 'success' &&
+          primary?.href !== APP_ROUTES.DASHBOARD &&
+          secondary?.href !== APP_ROUTES.DASHBOARD
+      )}
+      preview={kind === 'recovery' ? null : preview}
+    >
       <div
         className='flex w-full flex-col items-center'
         data-testid={TEST_IDS[kind]}
       >
-        <h1 className='text-balance text-2xl font-medium tracking-tight text-primary-token sm:text-3xl'>
+        <h1 className='text-balance text-[29px] leading-[33px] font-medium tracking-tight text-primary-token sm:text-[46px] sm:leading-[52px]'>
           {title}
         </h1>
         <p
@@ -130,6 +160,7 @@ export function UpgradeConfirmation({
             {primary ? (
               <div className='mt-6 flex flex-wrap items-center justify-center gap-3'>
                 <PrimaryAction href={primary.href} label={primary.label} />
+                {badge}
                 {secondary ? (
                   <Link
                     href={secondary.href}
@@ -197,7 +228,7 @@ function PrimaryAction({ label, href, onClick, testId }: PrimaryActionProps) {
       asChild={href !== undefined}
       type={href === undefined ? 'button' : undefined}
       variant='primary'
-      size='lg'
+      size='sm'
       onClick={href === undefined ? onClick : undefined}
       data-testid={href === undefined ? testId : undefined}
     >

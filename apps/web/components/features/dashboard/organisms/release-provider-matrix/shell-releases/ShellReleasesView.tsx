@@ -398,7 +398,9 @@ export function ShellReleasesView({
   const [spotifySearchOpen, setSpotifySearchOpen] = useState(
     shouldOpenSpotifyConnect
   );
-  const [addReleaseOpen, setAddReleaseOpen] = useState(false);
+  const [addReleaseOpen, setAddReleaseOpen] = useState(
+    () => experienceMode === 'live' && searchParams?.get('create') === '1'
+  );
   const [isAmConnected, setIsAmConnected] = useState(appleMusicConnected);
   const [amPaletteOpen, setAmPaletteOpen] = useState(false);
   const [editingTrack, setEditingTrack] = useState<TrackSidebarData | null>(

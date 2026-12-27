@@ -40,6 +40,7 @@ import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCom
 import { useProfileData } from '@/hooks/useProfileData';
 import { usesElectronPenTitlebarHeader } from '@/lib/app-shell/electron-pen-titlebar';
 import type { BrandVariant } from '@/lib/brand/tokens';
+import { readClaimVerification } from '@/lib/claim/claim-verification';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { cn } from '@/lib/utils';
 import type { AppShellSection } from '@/types/app-shell';
@@ -327,11 +328,6 @@ export function UnifiedSidebar({
               )}
             </SidebarGroupContent>
           </SidebarGroup>
-          {showCreatorCards && claimStage && claimStage !== 'approved' ? (
-            <div className='group-data-[collapsible=icon]:hidden px-(--app-shell-sidebar-inset)'>
-              <ClaimStatusLink stage={claimStage} />
-            </div>
-          ) : null}
           {/* JOV-8137: the completion widget persists on every page's sidebar
         until the profile hits 100% — it hides itself once complete. */}
           {showProfileCompletionWidget ? (
@@ -350,6 +346,18 @@ export function UnifiedSidebar({
             penRail ? 'py-0' : 'border-t border-subtle py-(--space-1)'
           )}
         >
+          {showCreatorCards &&
+          !isSidebarCollapsed &&
+          claimStage &&
+          (claimStage !== 'approved' || dockProfile?.isPublic) ? (
+            <ClaimStatusLink
+              stage={claimStage}
+              profileId={dockProfile?.id}
+              handle={dockProfile?.usernameNormalized}
+              avatar={dockProfile?.avatarUrl}
+              sentAt={readClaimVerification(dockProfile?.settings)?.proofSentAt}
+            />
+          ) : null}
           <SidebarDockBridge
             userId={user?.id ?? ''}
             penRail={penRail}

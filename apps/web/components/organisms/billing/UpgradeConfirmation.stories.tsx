@@ -21,16 +21,16 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     kind: 'success',
-    title: `You're on ${PRO_NAME}`,
-    subtitle: 'Countdown pages and full numbers are on.',
+    title: `You’re on ${PRO_NAME}.`,
+    subtitle: 'Paper Satellites’s countdown is ready to share.',
     primary: {
       label: 'Open Countdown Page',
       href: '/artist/paper-satellites',
     },
-    secondary: { label: 'Open Page', href: '/artist' },
-    status: 'Payment confirmed.',
+    secondary: null,
+    status: 'Paid $20.00. Renews January 26.',
     verification: {
-      label: 'Request Verified Badge',
+      label: 'Request Badge',
       disabled: false,
       onRequest: fn(),
     },
@@ -45,8 +45,11 @@ export const PaidWithReleaseComing: Story = {};
 
 export const PaidNothingComing: Story = {
   args: {
-    primary: { label: 'Open Page', href: '/artist' },
-    secondary: { label: 'Open Jovie', href: '/app' },
+    subtitle: 'Add your next release to get its countdown page.',
+    primary: {
+      label: 'Add Release',
+      href: '/app/library?view=releases&create=1',
+    },
   },
 };
 

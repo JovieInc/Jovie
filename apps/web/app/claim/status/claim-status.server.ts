@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { getOptionalAuth } from '@/lib/auth/cached';
 import { readArtistProof } from '@/lib/claim/artist-proof.server';
@@ -8,7 +8,11 @@ import { readClaimVerification } from '@/lib/claim/claim-verification';
 import { isReachHold } from '@/lib/claim/reach-hold';
 import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
-import { claimStatusSignInHref, parseClaimStatusError } from './claim-status';
+import {
+  claimStatusSignInHref,
+  claimView,
+  parseClaimStatusError,
+} from './claim-status';
 
 /** For `/claim?state=status`. Whose claim it is comes from the session only. */
 export async function readClaimStatus(error: string | string[] | undefined) {
@@ -25,10 +29,46 @@ export async function readClaimStatus(error: string | string[] | undefined) {
         .from(creatorProfiles)
         .where(eq(creatorProfiles.userId, userId))
     ).some(row => isReachHold(readClaimVerification(row.settings)));
+  const [profile] =
+    proof && (proof.stage === 'approved' || proof.stage === 'being_checked')
+      ? await db
+          .select({
+            id: creatorProfiles.id,
+            username: creatorProfiles.usernameNormalized,
+            displayName: creatorProfiles.displayName,
+            avatarUrl: creatorProfiles.avatarUrl,
+            isPublic: creatorProfiles.isPublic,
+            isVerified: creatorProfiles.isVerified,
+          })
+          .from(creatorProfiles)
+          .where(
+            and(
+              eq(creatorProfiles.id, proof.profileId),
+              eq(creatorProfiles.userId, userId)
+            )
+          )
+      : [];
+  const preview = profile
+    ? await (
+        await import('@/lib/billing/upgrade-preview.server')
+      ).loadUpgradePreview(profile)
+    : null;
+  const canRequestBadge =
+    profile?.isPublic && !profile.isVerified && proof?.stage === 'approved'
+      ? (
+          await (
+            await import('@/lib/entitlements/server')
+          ).getCurrentUserEntitlements()
+        ).canBeVerified
+      : false;
+  const now = new Date();
   return {
-    proof,
+    proof: proof ? claimView(proof, now) : null,
+    preview,
+    canRequestBadge,
+    isPublic: profile?.isPublic === true,
     waitingForSpotify,
-    now: new Date(),
+    now,
     error: parseClaimStatusError(error),
   };
 }

@@ -119,7 +119,7 @@ it('takes where the claim stands from the claim, never the URL', async () => {
   h.read.mockResolvedValue(claimOf(sent));
   await open({ state: 'status', stage: 'approved', status: 'verified' });
   expect(
-    screen.getByRole('heading', { name: 'We’re checking your proof' })
+    screen.getByRole('heading', { name: 'We’re checking it’s you.' })
   ).toBeVisible();
 });
 

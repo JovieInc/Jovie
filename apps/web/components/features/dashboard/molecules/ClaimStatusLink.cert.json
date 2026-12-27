@@ -9,6 +9,6 @@
     "forced-caps"
   ],
   "waivers": {
-    "empty": "stage is required and every stage has a label, so the link never draws without content; UnifiedSidebar leaves it out when there is no open claim."
+    "empty": "stage is required and every stage has a label, so the link never draws without content; UnifiedSidebar leaves it out when there is no claim or the public confirmation was dismissed."
   }
 }
