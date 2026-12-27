@@ -61,7 +61,7 @@ beforeAll(async () => {
     CREATE TABLE notification_subscriptions(creator_profile_id text, confirmed_at timestamp, source text);
     CREATE TABLE click_events(creator_profile_id text, created_at timestamp, link_type text, is_bot boolean);
   `);
-});
+}, 60_000);
 afterAll(async () => client?.close());
 afterEach(() => vi.useRealTimers());
 
