@@ -38,6 +38,7 @@ import {
   createFingerprint,
   deriveIntentLevel,
   getActionWeight,
+  inferDeviceType,
   mergeAudienceTags,
   resolveAudienceIntent,
   trafficTags,
@@ -89,18 +90,6 @@ function externalReferrer(request: NextRequest): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-function inferAudienceDeviceType(
-  userAgent: string | null
-): 'mobile' | 'desktop' | 'tablet' | 'unknown' {
-  if (!userAgent) return 'unknown';
-  const ua = userAgent.toLowerCase();
-  if (ua.includes('ipad') || ua.includes('tablet')) return 'tablet';
-  if (ua.includes('mobi') || ua.includes('iphone') || ua.includes('android')) {
-    return 'mobile';
-  }
-  return 'desktop';
 }
 
 // ---------------------------------------------------------------------------
@@ -167,7 +156,6 @@ async function upsertAudienceMember(
           displayName: 'Visitor',
           firstSeenAt: new Date(),
           lastSeenAt: new Date(),
-          visits: 0,
           engagementScore: 0,
           intentLevel: 'low',
           deviceType: opts.audienceDeviceType,
@@ -226,7 +214,7 @@ async function upsertAudienceMember(
     : (resolvedMember.engagementScore ?? 0) + weight;
   const intentLevel = isBotMember
     ? 'low'
-    : deriveIntentLevel(resolvedMember.visits ?? 0, actionCount);
+    : deriveIntentLevel(resolvedMember.visits, actionCount);
 
   await tx
     .update(audienceMembers)
@@ -399,7 +387,7 @@ export async function POST(request: NextRequest) {
       request.headers.get('x-vercel-ip-country') ??
       request.headers.get('cf-ipcountry') ??
       undefined;
-    const audienceDeviceType = inferAudienceDeviceType(userAgent);
+    const audienceDeviceType = inferDeviceType(userAgent);
     const hasMarketingConsent = permitsAudienceTracking(request);
 
     // Without marketing consent: anonymize IP and use generic fingerprint.

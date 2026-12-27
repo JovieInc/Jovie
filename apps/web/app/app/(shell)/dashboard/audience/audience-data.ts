@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
 import { z } from 'zod';
+import { minimumVisits } from '@/lib/audience/profile-visits';
 import { applyShareGate } from '@/lib/audience/share-gate';
 import { loadSharedContactKeys } from '@/lib/audience/share-gate.server';
 import { appUserIdFilter } from '@/lib/auth/app-user-id';
@@ -254,6 +255,12 @@ function normalizeLatestActions(value: unknown): AudienceAction[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isAudienceAction).map(action => ({
     label: action.label,
+    objectType:
+      typeof action.objectType === 'string' ? action.objectType : undefined,
+    properties:
+      typeof action.properties?.contentType === 'string'
+        ? { contentType: action.properties.contentType }
+        : undefined,
     eventType:
       typeof action.eventType === 'string' ? action.eventType : undefined,
     objectLabel:
@@ -356,9 +363,9 @@ function segmentToCondition(
     case 'highIntent':
       return eq(audienceIntent(), 'high');
     case 'returning':
-      return gt(audienceMembers.visits, 1);
+      return gte(audienceMembers.visits, minimumVisits.returning);
     case 'frequent':
-      return gte(audienceMembers.visits, 3);
+      return gte(audienceMembers.visits, minimumVisits.frequent);
     case 'recent24h':
       return gt(
         audienceMembers.lastSeenAt,

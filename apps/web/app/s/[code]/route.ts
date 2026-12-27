@@ -119,7 +119,7 @@ async function resolveAudienceMemberId(
           displayName: 'Visitor',
           firstSeenAt: now,
           lastSeenAt: now,
-          visits: input.isBot ? 0 : 1,
+          // A redirect is a scan. Only the destination profile can report an arrival.
           engagementScore: input.isBot ? 0 : 1,
           intentLevel: 'low',
           geoCity: input.geoCity,
@@ -140,7 +140,6 @@ async function resolveAudienceMemberId(
         .returning({
           id: audienceMembers.id,
           tags: audienceMembers.tags,
-          visits: audienceMembers.visits,
           engagementScore: audienceMembers.engagementScore,
         });
 
@@ -150,7 +149,6 @@ async function resolveAudienceMemberId(
     .select({
       id: audienceMembers.id,
       tags: audienceMembers.tags,
-      visits: audienceMembers.visits,
       engagementScore: audienceMembers.engagementScore,
     })
     .from(audienceMembers)
@@ -172,7 +170,6 @@ async function resolveAudienceMemberId(
     .set({
       lastSeenAt: now,
       updatedAt: now,
-      visits: isBotMember ? existing.visits : existing.visits + 1,
       engagementScore: isBotMember
         ? existing.engagementScore
         : existing.engagementScore + 1,

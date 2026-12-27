@@ -13,6 +13,7 @@ import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { signedOutResponse } from '@/app/api/dashboard/signed-out-response';
+import { minimumVisits } from '@/lib/audience/profile-visits';
 import { applyShareGate } from '@/lib/audience/share-gate';
 import { loadSharedContactKeys } from '@/lib/audience/share-gate.server';
 import { withDbSessionTx } from '@/lib/auth/session';
@@ -53,9 +54,9 @@ const segmentToCondition = (segment: AudienceSegment) => {
     case 'highIntent':
       return eq(audienceIntent(), 'high');
     case 'returning':
-      return gt(audienceMembers.visits, 1);
+      return gte(audienceMembers.visits, minimumVisits.returning);
     case 'frequent':
-      return gte(audienceMembers.visits, 3);
+      return gte(audienceMembers.visits, minimumVisits.frequent);
     case 'recent24h':
       return gt(
         audienceMembers.lastSeenAt,

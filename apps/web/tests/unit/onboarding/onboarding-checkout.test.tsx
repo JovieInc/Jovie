@@ -315,27 +315,28 @@ describe('OnboardingCheckoutClient', () => {
       ok: true,
       json: async () => ({ url: 'https://checkout.stripe.com/session_123' }),
     });
-
     render(<OnboardingCheckoutClient {...withAnnual} profileLive={false} />);
-
     await user.click(screen.getByRole('radio', { name: /yearly/i }));
     await user.click(screen.getByRole('button', { name: 'Start for $96' }));
-
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/stripe/checkout',
         expect.objectContaining({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            priceId: 'price_annual',
-            humanConfirmed: true,
-            returnTo: RETURN_TO,
-            source: 'onboarding',
-            showBillingReceipt: true,
-          }),
         })
       );
+    });
+    const start = fetchMock.mock.calls.find(
+      ([path]) => path === '/api/stripe/checkout'
+    );
+    expect(JSON.parse(start?.[1].body)).toEqual({
+      priceId: 'price_annual',
+      humanConfirmed: true,
+      returnTo: RETURN_TO,
+      source: 'onboarding',
+      showBillingReceipt: true,
+      attemptId: expect.any(String),
     });
     expect(trackMock).toHaveBeenCalledWith(
       'onboarding_checkout_initiated',
@@ -360,7 +361,9 @@ describe('OnboardingCheckoutClient', () => {
     await user.click(screen.getByRole('button', { name: 'Start for $12' }));
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Your card was declined.');
+    expect(alert).toHaveTextContent(
+      "Checkout didn't open. You haven't been charged. Try again."
+    );
     const cta = screen.getByRole('button', { name: 'Start for $12' });
     expect(cta).toBeEnabled();
     expect(
