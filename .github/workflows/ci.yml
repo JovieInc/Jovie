@@ -1517,7 +1517,7 @@ jobs:
           # Serve where the build's NEXT_PUBLIC_APP_URL/BETTER_AUTH_URL point.
           PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/homepage-visual-server.log" 2>&1 &
           SERVER_PID=$!
-          PORT=3232 node "$RUNNER_TEMP/picture-before/apps/web/server.js" > "$RUNNER_TEMP/picture-before-server.log" 2>&1 &
+          PORT=3232 node .next/picture-before/apps/web/server.js > "$RUNNER_TEMP/picture-before-server.log" 2>&1 &
           BEFORE_PID=$!
           SERVER_READY=false
           for _attempt in $(seq 1 30); do
