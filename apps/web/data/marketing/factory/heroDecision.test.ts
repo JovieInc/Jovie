@@ -241,7 +241,6 @@ describe('route hero audit', () => {
         "/product/pre-save": "ok: f-layout-desktop-screenshot",
         "/product/release-scheduling": "ok: f-layout-desktop-screenshot",
         "/product/utm-links": "ok: f-layout-desktop-screenshot",
-        "/smart-links": "ok: f-layout-desktop-screenshot",
         "/solutions/*": "ok: f-layout-desktop-screenshot",
         "/support": "ok: left-content",
       }

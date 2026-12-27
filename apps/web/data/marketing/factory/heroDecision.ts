@@ -298,11 +298,6 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
     why: 'planned Card announcement uses text until an approved Wallet capture exists',
   },
   {
-    url: '/smart-links',
-    input: { useCase: 'aha-capture', captureId: 'smart-links-demo' },
-    why: 'hero mounts the live smart-link dial as the aha capture',
-  },
-  {
     url: '/launch',
     input: { useCase: 'aha-capture', captureId: 'launch-profile-stage' },
     why: 'hero mounts the profile mock as the aha capture',

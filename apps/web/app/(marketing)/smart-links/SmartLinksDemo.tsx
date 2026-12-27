@@ -1,38 +1,27 @@
 'use client';
 
 import Image from 'next/image';
-import { useMemo, useState } from 'react';
-import { DSP_LOGO_CONFIG, DspServiceIcon } from '@/components/atoms/DspLogo';
+import { useMemo } from 'react';
+import { DspServiceIconUse } from '@/components/atoms/DspServiceIcon';
 import { SMART_LINKS_PAGE_COPY } from '@/data/marketing/smartLinksPageCopy';
 import {
   ActionDial,
   type ActionDialOption,
 } from '@/features/release/ActionDial';
-import { useSmartLinksRelease } from './SmartLinksRelease';
-
-const SERVICES = [
-  { id: 'spotify', label: 'Spotify' },
-  { id: 'apple_music', label: 'Apple Music' },
-  { id: 'deezer', label: 'Deezer' },
-] as const;
+import { SMART_LINKS_RELEASE, useSmartLinksDial } from './SmartLinksRelease';
+import { SMART_LINKS_SERVICES } from './smartLinksServices';
 
 export function SmartLinksDemo() {
-  const { index: releaseIndex, release, toggle } = useSmartLinksRelease();
-  const [selectedId, setSelectedId] = useState('spotify');
-  const [preferredId, setPreferredId] = useState<string | null>(null);
+  const release = SMART_LINKS_RELEASE;
+  const { selectedId, preferredId, choose } = useSmartLinksDial();
   const options = useMemo<ActionDialOption[]>(
     () =>
-      SERVICES.map(service => {
-        const logo = DSP_LOGO_CONFIG[service.id];
-        return {
-          id: service.id,
-          label: service.label,
-          href: release.href,
-          icon: logo?.iconPath ? (
-            <DspServiceIcon provider={service.id} />
-          ) : undefined,
-        };
-      }),
+      SMART_LINKS_SERVICES.map(service => ({
+        id: service.id,
+        label: service.label,
+        href: release.href,
+        icon: <DspServiceIconUse provider={service.id} />,
+      })),
     [release.href]
   );
 
@@ -63,25 +52,11 @@ export function SmartLinksDemo() {
           options={options}
           selectedId={selectedId}
           preferredId={preferredId}
-          onSelect={id => {
-            setSelectedId(id);
-            setPreferredId(id);
-          }}
+          onSelect={choose}
           actionLabel='Open live Smart Link'
           groupLabel='Try the streaming service dial'
           hint='Pick a service. Your choice carries to the next release.'
         />
-      </div>
-      <div className='mt-2 flex items-center justify-center border-t border-white/10 pt-4'>
-        <button
-          type='button'
-          onClick={toggle}
-          className='text-sm font-medium text-primary-token underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
-        >
-          {releaseIndex === 0
-            ? 'See the next release →'
-            : 'Back to first release'}
-        </button>
       </div>
     </div>
   );

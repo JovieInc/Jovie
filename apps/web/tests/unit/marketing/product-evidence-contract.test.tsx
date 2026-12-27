@@ -352,16 +352,28 @@ describe('product-evidence contract (JOV-6917)', () => {
     const sections = [...root.querySelectorAll('section')].filter(
       section => !section.parentElement?.closest('section')
     );
-    const [hero, howItWorks, close] = sections;
-    expect(sections).toHaveLength(3);
+    const [hero, releaseDay, remembers, everyRelease, close] = sections;
+    expect(sections).toHaveLength(5);
     expect(
       within(hero!).getByRole('heading', { level: 1 })
     ).toBeInTheDocument();
     expect(
       within(hero!).getByTestId(entry.productEvidence!.testId)
     ).toBeInTheDocument();
-    expect(howItWorks).toHaveAttribute('id', 'how-it-works');
-    expect(within(howItWorks!).getAllByRole('article')).toHaveLength(3);
+    expect(releaseDay).toHaveAttribute('data-marketing-variant', 'over-time');
+    expect(releaseDay!.querySelectorAll('figure')).toHaveLength(2);
+    expect(remembers).toHaveAttribute('data-marketing-variant', 'wide-under');
+    expect(
+      within(remembers!).getByTestId('smart-links-remembers')
+    ).toBeInTheDocument();
+    expect(everyRelease).toHaveAttribute(
+      'data-marketing-variant',
+      'wide-under'
+    );
+    expect(
+      within(everyRelease!).getByTestId('smart-links-every-release')
+    ).toBeInTheDocument();
+    expect(close).toHaveAttribute('data-marketing-variant', 'closing-cover');
     expect(within(close!).getByRole('link')).toHaveAttribute(
       'href',
       getSmartLinkCreateIntent().href
@@ -372,7 +384,13 @@ describe('product-evidence contract (JOV-6917)', () => {
           ? binding.sectionId
           : binding.proposalId
       )
-    ).toEqual(['hero', 'how-it-works', 'cta']);
+    ).toEqual([
+      'feature-layout',
+      'feature-layout',
+      'feature-layout',
+      'feature-layout',
+      'feature-layout',
+    ]);
     // Mounted section stamps are declared. Native save proof remains separate.
     expect(entry.bindingEvidence.status).toBe('verified');
   });

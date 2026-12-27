@@ -1,45 +1,73 @@
-import { Button } from '@jovie/ui';
-import Link from 'next/link';
 import {
-  MarketingContainer,
+  MarketingFeatureClosing,
   MarketingFeatureHero,
   MarketingPageShell,
+  MarketingRouteLink,
 } from '@/components/marketing';
-import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
+import { DspServiceIconSprite } from '@/components/marketing/DspServiceIconSprite';
 import {
+  getSmartLinksPageWords,
   LIVE_EXAMPLE_HREF,
   SMART_LINKS_PAGE_COPY,
+  SMART_LINKS_SHOW_DRAFTS,
 } from '@/data/marketing/smartLinksPageCopy';
 import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 import { getSmartLinksHeroCopy } from '@/data/smartLinksHeroCopy';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
 import { SmartLinksDemo } from './SmartLinksDemo';
+import { SmartLinksReleaseProvider } from './SmartLinksRelease';
+import { SmartLinksRoutePlaces } from './SmartLinksRoute';
+import { SmartLinksSections } from './SmartLinksSections';
 import {
-  SmartLinksBackdrop,
-  SmartLinksReleaseProvider,
-} from './SmartLinksRelease';
+  SMART_LINKS_CLOSING_COVER,
+  SMART_LINKS_LEAD_ADDRESS,
+  SMART_LINKS_SERVICES,
+} from './smartLinksDemoReleases';
 
-const STEP_BODIES = [
-  'Artwork and artist come first. Every available music app lives in one dial.',
-  'Pick a service once. Stream Now follows that choice.',
-  'Your choice follows the next release. You can always switch.',
-] as const;
+const OWNER = 'apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx';
+/** Every glyph the page draws, each written once (DspServiceIconUse). */
+const SMART_LINKS_SPRITE_PROVIDERS = SMART_LINKS_SERVICES.map(
+  service => service.id
+);
 
-export function SmartLinksLanding() {
+/**
+ * /smart-links on the shared feature layouts (JOV-17951, 22:01 UTC
+ * drawings, shared in JovieInc/Jovie PR 29806): the route opening (the link, the live dial in one
+ * phone, the apps), then release day, the remembered app, every release,
+ * and the closing cover. No questions section. Only the dial and its places
+ * run in the browser.
+ */
+export function SmartLinksLanding({
+  drafts = SMART_LINKS_SHOW_DRAFTS,
+}: Readonly<{
+  /** Draft words for review (Storybook, screenshots); never live yet. */
+  drafts?: boolean;
+}>) {
   const hero = getSmartLinksHeroCopy(
     isCodeFlagEnabled('MARKETING_GENERIC_CREATOR_NAV')
+  );
+  const words = getSmartLinksPageWords(
+    {
+      heroTitle: hero.title,
+      heroSupport: hero.intro,
+      closingTitle: hero.ctaTitle,
+      closingSupport: hero.ctaBody,
+    },
+    SMART_LINKS_SERVICES.map(service => service.label),
+    drafts
   );
   const createSmartLink = getSmartLinkCreateIntent();
 
   return (
     <MarketingPageShell className='bg-base text-primary-token'>
+      <DspServiceIconSprite providers={SMART_LINKS_SPRITE_PROVIDERS} />
       <SmartLinksReleaseProvider>
         <MarketingFeatureHero
-          kind='phone'
+          kind='route'
           headingId='smart-links-title'
-          owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
-          title={hero.title}
-          support={hero.intro}
+          owner={OWNER}
+          title={words.hero.title}
+          support={words.hero.support}
           primaryCta={createSmartLink}
           quietLink={{
             href: LIVE_EXAMPLE_HREF,
@@ -47,70 +75,27 @@ export function SmartLinksLanding() {
             prefetch: false,
           }}
           mediaTestId='smart-links-stage'
-          backdrop={<SmartLinksBackdrop />}
+          routeLink={
+            <MarketingRouteLink
+              address={SMART_LINKS_LEAD_ADDRESS}
+              testId='smart-links-route-source'
+            />
+          }
+          routePlaces={<SmartLinksRoutePlaces />}
         >
           <SmartLinksDemo />
         </MarketingFeatureHero>
       </SmartLinksReleaseProvider>
 
-      <section
-        id='how-it-works'
-        aria-labelledby='smart-links-how'
-        data-accent='ion'
-        className='py-16 sm:py-22'
-        data-testid='marketing-section-how-it-works'
-        data-marketing-variant='3-step-strip'
-        data-marketing-owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
-      >
-        <MarketingContainer width='page'>
-          <h2
-            id='smart-links-how'
-            className='text-balance line-clamp-2 text-3xl font-semibold tracking-tight sm:text-4xl'
-          >
-            {hero.howTitle}
-          </h2>
-          <div className='mt-10 grid gap-6 md:grid-cols-3'>
-            {hero.stepTitles.map((title, index) => (
-              <article key={title}>
-                <h3 className='text-balance text-lg font-semibold'>{title}</h3>
-                <p className='mt-3 text-sm leading-6 text-secondary-token'>
-                  {STEP_BODIES[index]}
-                </p>
-              </article>
-            ))}
-          </div>
-        </MarketingContainer>
-      </section>
+      <SmartLinksSections words={words} />
 
-      <section
-        aria-labelledby='smart-links-cta'
-        className='py-16 sm:py-22'
-        data-testid='marketing-section-cta'
-        data-marketing-variant='included-single'
-        data-marketing-owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
-      >
-        <MarketingContainer width='page'>
-          <h2
-            id='smart-links-cta'
-            className='text-balance line-clamp-2 text-3xl font-semibold tracking-tight sm:text-4xl'
-          >
-            {hero.ctaTitle}
-          </h2>
-          <p className='mt-4 max-w-xl text-base leading-7 text-secondary-token'>
-            {hero.ctaBody}
-          </p>
-          <div className='mt-8'>
-            <Button asChild variant='secondary' size='md'>
-              <Link
-                href={createSmartLink.href}
-                prefetch={resolveMarketingAuthPrefetch(createSmartLink.href)}
-              >
-                {createSmartLink.label}
-              </Link>
-            </Button>
-          </div>
-        </MarketingContainer>
-      </section>
+      <MarketingFeatureClosing
+        headingId='smart-links-cta'
+        owner={OWNER}
+        title={words.closing.title}
+        primaryCta={createSmartLink}
+        coverSrc={SMART_LINKS_CLOSING_COVER}
+      />
     </MarketingPageShell>
   );
 }

@@ -11,8 +11,6 @@ export const SMART_LINKS_HERO_COPY = {
   current: {
     title: 'One Link. Their Music App.',
     intro: SMART_LINKS_RELEASE_LINE,
-    howTitle: 'Choose Your Sound. Once.',
-    stepTitles: ['Land on the release', 'Choose once', 'Come back already set'],
     ctaTitle: 'Make Every Link Sing.',
     ctaBody:
       'Give every release a home that takes visitors to their chosen music app.',
@@ -20,12 +18,6 @@ export const SMART_LINKS_HERO_COPY = {
   generic: {
     title: 'Share your work with one link.',
     intro: SMART_LINKS_RELEASE_LINE,
-    howTitle: 'One link, three beats.',
-    stepTitles: [
-      'Land on the work',
-      'Choose an app once',
-      'Come back already set',
-    ],
     ctaTitle: 'Create a smart link.',
     ctaBody:
       'Give everything you share a home that opens where your audience already is.',
@@ -35,8 +27,6 @@ export const SMART_LINKS_HERO_COPY = {
 export function getSmartLinksHeroCopy(genericCreatorNav: boolean): {
   readonly title: string;
   readonly intro: string;
-  readonly howTitle: string;
-  readonly stepTitles: readonly [string, string, string];
   readonly ctaTitle: string;
   readonly ctaBody: string;
 } {

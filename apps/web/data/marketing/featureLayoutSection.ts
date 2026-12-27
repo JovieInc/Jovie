@@ -1,6 +1,9 @@
 import type { MarketingSection } from './sections';
 
-/** JOV-17951 layouts. Live recipes do not select this section. */
+/**
+ * JOV-17951 layouts. Live recipes do not select this section; a page binds
+ * a variant explicitly. /smart-links is the first (Tim, 2026-12-27).
+ */
 export const FEATURE_LAYOUT_SECTION = {
   id: 'feature-layout',
   label: 'Feature Layout',
@@ -15,7 +18,8 @@ export const FEATURE_LAYOUT_SECTION = {
       alignment: 'centered',
       chooseWhen:
         'explicit JOV-17951 route opening: words centred, then the link, the phone, and the places; no automatic selection; live pages keep phone, panel, or wide',
-      status: 'unproven',
+      exemplar: { route: '/smart-links', section: 'hero' },
+      status: 'active',
     },
     {
       id: 'beside-right',
@@ -45,7 +49,8 @@ export const FEATURE_LAYOUT_SECTION = {
       alignment: 'centered',
       chooseWhen:
         'explicit JOV-17951 Wide: words centred, one product under them; no automatic selection',
-      status: 'unproven',
+      exemplar: { route: '/smart-links', section: 'remembers' },
+      status: 'active',
     },
     {
       id: 'over-time',
@@ -56,7 +61,8 @@ export const FEATURE_LAYOUT_SECTION = {
       alignment: 'centered',
       chooseWhen:
         'explicit JOV-17951 Over time: one link, three states, joined by thin lines; no automatic selection',
-      status: 'unproven',
+      exemplar: { route: '/smart-links', section: 'release-day' },
+      status: 'active',
     },
     {
       id: 'closing-cover',
@@ -65,7 +71,8 @@ export const FEATURE_LAYOUT_SECTION = {
       alignment: 'centered',
       chooseWhen:
         'explicit JOV-17951 Closing: the release cover far out of focus, words, one button; no automatic selection',
-      status: 'unproven',
+      exemplar: { route: '/smart-links', section: 'cta' },
+      status: 'active',
     },
   ],
   defaultVariant: 'beside-right',

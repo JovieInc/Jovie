@@ -50,7 +50,7 @@ describe('SmartLinksLanding generic hero', () => {
     expect(
       screen.getByRole('heading', {
         level: 2,
-        name: 'One link, three beats.',
+        name: 'Jovie remembers their app.',
       })
     ).toBeInTheDocument();
     expect(

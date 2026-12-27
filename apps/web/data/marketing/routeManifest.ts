@@ -988,26 +988,38 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     renderedSections: [
       approvedVariantBinding(
         'apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx',
-        'hero',
-        'split-screenshot-right'
+        'feature-layout',
+        'centered-route'
       ),
       approvedVariantBinding(
         'apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx',
-        'how-it-works',
-        '3-step-strip'
+        'feature-layout',
+        'over-time'
       ),
       approvedVariantBinding(
         'apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx',
-        'cta',
-        'included-single'
+        'feature-layout',
+        'wide-under',
+        'remembers'
+      ),
+      approvedVariantBinding(
+        'apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx',
+        'feature-layout',
+        'wide-under',
+        'every-release'
+      ),
+      approvedVariantBinding(
+        'apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx',
+        'feature-layout',
+        'closing-cover'
       ),
     ],
     bindingEvidence: {
       status: 'verified',
       source:
-        'JOV-8188 source reconciliation 2026-10-11; JOV-6560 interactive dial owner',
+        'JOV-17951 shared feature layouts (#29806), 22:01 UTC drawings; six-section page approved by Tim 2026-12-27; JOV-6560 interactive dial owner',
       notes:
-        'Hero is the shared feature hero, phone kind (JOV-17951): copy left, the interactive two-release dial in one phone on the right. The three-step handoff is one how-it-works section, followed by the closing CTA. Mounted stamps are split-screenshot-right, 3-step-strip, and included-single. Native save proof remains separate.',
+        'Hero is the route opening of the shared feature hero: centred words, then the release address, the interactive dial in one phone, and the dial services. Then release day (over-time, Cover shown to Out), the remembered app and every release (two wide-under occurrences, each one product shot), and the closing cover. Mounted stamps are centered-route, over-time, wide-under x2 and closing-cover. No questions section.',
     },
     status: 'active',
     specVersion: '1.5.0',

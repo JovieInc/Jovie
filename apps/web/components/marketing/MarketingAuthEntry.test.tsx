@@ -67,21 +67,21 @@ describe('marketing auth entry waits for intent', () => {
     ).toHaveAttribute('data-test-prefetch', 'undefined');
   });
 
-  it('defers both smart-link auth actions and preserves their attribution and the public example', () => {
+  it('defers the smart-link auth action and preserves its attribution and the public example', () => {
     render(<SmartLinksLanding />);
     const createHref = getSmartLinkCreateIntent().href;
+    // The route opening carries no buttons (JOV-17951); the closing does.
     const links = screen.getAllByRole('link', { name: 'Create a Smart Link' });
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(1);
     for (const link of links) {
       expectIntentOnly(link, createHref);
       fireEvent.focus(link);
       fireEvent.click(link);
       expectIntentOnly(link, createHref);
     }
-    expectIntentOnly(
-      screen.getByRole('link', { name: 'Open the live example' }),
-      '/tim/never-say-a-word?noredirect=1'
-    );
+    expect(
+      screen.getByRole('link', { name: 'Open live Smart Link with Spotify' })
+    ).toHaveAttribute('href', '/tim/never-say-a-word?noredirect=1');
   });
 
   it('defers both launch access actions without changing keyboard or click destinations', () => {

@@ -6,12 +6,6 @@ describe('smart links hero copy', () => {
     expect(getSmartLinksHeroCopy(false)).toEqual({
       title: 'One Link. Their Music App.',
       intro: 'One link for your release, wherever listeners stream.',
-      howTitle: 'Choose Your Sound. Once.',
-      stepTitles: [
-        'Land on the release',
-        'Choose once',
-        'Come back already set',
-      ],
       ctaTitle: 'Make Every Link Sing.',
       ctaBody:
         'Give every release a home that takes visitors to their chosen music app.',
@@ -23,12 +17,6 @@ describe('smart links hero copy', () => {
     expect(hero).toEqual({
       title: 'Share your work with one link.',
       intro: 'One link for your release, wherever listeners stream.',
-      howTitle: 'One link, three beats.',
-      stepTitles: [
-        'Land on the work',
-        'Choose an app once',
-        'Come back already set',
-      ],
       ctaTitle: 'Create a smart link.',
       ctaBody:
         'Give everything you share a home that opens where your audience already is.',

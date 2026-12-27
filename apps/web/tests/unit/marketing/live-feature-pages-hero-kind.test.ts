@@ -10,13 +10,11 @@ function read(rel: string) {
 }
 
 describe("live marketing pages keep today's feature hero kinds", () => {
-  it('leaves /smart-links on the phone hero and /product/dsp-links on the panel hero', () => {
+  it('opts /smart-links into the route opening and leaves /product/dsp-links on the panel hero', () => {
+    // /smart-links is the first page on the JOV-17951 layouts (Tim, 2026-12-27).
     expect(read('app/(marketing)/smart-links/SmartLinksLanding.tsx')).toContain(
-      "kind='phone'"
+      "kind='route'"
     );
-    expect(
-      read('app/(marketing)/smart-links/SmartLinksLanding.tsx')
-    ).not.toContain("kind='route'");
     expect(
       read('app/(marketing)/product/dsp-links/DspLinksLanding.tsx')
     ).toContain("kind='panel'");
@@ -25,9 +23,8 @@ describe("live marketing pages keep today's feature hero kinds", () => {
     ).not.toContain("kind='route'");
   });
 
-  it('does not mount the new Beside, Over time, Wide or Closing sections on those pages', () => {
+  it('does not mount the new Beside, Over time, Wide or Closing sections on the other feature pages', () => {
     for (const rel of [
-      'app/(marketing)/smart-links/SmartLinksLanding.tsx',
       'app/(marketing)/product/dsp-links/DspLinksLanding.tsx',
       'app/(marketing)/product/ProductFeatureLanding.tsx',
     ]) {
