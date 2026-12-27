@@ -214,7 +214,7 @@ describe('dunning', () => {
       expect(db.select).toHaveBeenCalledWith({ email: 'email', name: 'name' });
       expect(mocks.createBillingPortalSession).toHaveBeenCalledExactlyOnceWith({
         customerId: 'cus_failed',
-        returnUrl: 'https://app.example.test/app/billing',
+        returnUrl: expect.stringMatching(/\/app\/settings\/billing$/),
       });
       expect(mocks.getPriceMappingDetails).toHaveBeenCalledExactlyOnceWith(
         'price_pro'
@@ -227,7 +227,6 @@ describe('dunning', () => {
         planName: 'Pro Monthly',
         invoiceId: 'in_failed',
         portalUrl: 'https://billing.stripe.com/portal',
-        daysRemaining: 5,
       };
       expect(getPaymentFailedSubject).toHaveBeenCalledExactlyOnceWith(
         templateData
