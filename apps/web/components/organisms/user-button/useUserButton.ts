@@ -5,9 +5,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/components/feedback';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
 import { useAuthSafe, useUserSafe } from '@/hooks/useClerkSafe';
+import { resolveStatusPlan } from '@/lib/entitlements/effective-plan';
 import { env } from '@/lib/env-client';
 import { useBillingStatusQuery } from '@/lib/queries';
-import { derivePlanGate } from '@/lib/queries/usePlanGate';
 import { upgradeOAuthAvatarUrl } from '@/lib/utils/avatar-url';
 import type { Artist } from '@/types/db';
 import { useUserMenuActions } from '../useUserMenuActions';
@@ -104,7 +104,11 @@ export function useUserButton({
   const { data, isLoading, error } = useBillingStatusQuery({
     enabled: hasLoadedUser && !isPassiveRuntime && !isDemoRoute,
   });
-  const { isPro, plan } = derivePlanGate(data);
+  // Only the plan: usePlanGate brings the whole entitlement registry into the
+  // first load of every app page.
+  const status = resolveStatusPlan(data ?? {});
+  const { isPro } = status;
+  const plan = data?.plan ? status.plan : null;
   const shouldSurfaceBillingStatusError = isBillingOwnedSurface(pathname);
 
   // Normalize error to string without nested ternary
