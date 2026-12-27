@@ -180,7 +180,7 @@ export function createGenerateAlbumArtTool(params: {
         Sentry.captureMessage(
           globalLimit.unavailable
             ? 'Cover art refused: daily limit unavailable'
-            : 'Cover art refused: daily limit for all artists reached',
+            : 'Cover art refused: shared daily limit reached',
           { level: 'warning', tags: { feature: 'album-art-generation' } }
         );
         return {
