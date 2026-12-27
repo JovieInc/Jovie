@@ -377,7 +377,7 @@ describe('MarketingHeader', () => {
     );
   });
 
-  it('hides inline glass auth on mobile when a mobile nav is present', () => {
+  it('keeps glass actions in the desktop bar and the open phone menu', () => {
     render(
       <HeaderNav
         authMode='public-static'
@@ -395,6 +395,13 @@ describe('MarketingHeader', () => {
     ).toHaveClass('hidden', 'lg:flex');
 
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    for (const variant of ['ghost', 'primary']) {
+      expect(
+        document.querySelectorAll(
+          `[data-size="marketing-header"][data-variant="${variant}"]`
+        )
+      ).toHaveLength(2);
+    }
     expect(
       screen.getByRole('dialog', { name: 'Mobile Navigation' })
     ).toHaveStyle({
