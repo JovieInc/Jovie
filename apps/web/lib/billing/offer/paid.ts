@@ -56,7 +56,7 @@ export function sidebarCard(
         : 'See what you can do';
   const approved = badge ? 'Your badge is on.' : paidScreen.approved;
   const confirm = paidScreen.progress[1];
-  const publicStep = paidScreen.progress[2];
+  const publicStep = 'Your page goes public';
   const more = 'We need a new line';
   return {
     proof_needed: ['One step left', confirm, publicStep, 50],
