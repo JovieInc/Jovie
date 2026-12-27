@@ -77,8 +77,9 @@ export function ClaimStatusLink({
           className='relative grid size-14 shrink-0 place-items-center'
         >
           <span
-            className='absolute inset-0 rounded-full [mask:radial-gradient(closest-side,transparent_92%,black_94%)]'
+            className='absolute inset-0 rounded-full'
             style={{
+              mask: 'radial-gradient(closest-side, transparent 92%, currentColor 94%)',
               background: `conic-gradient(${done ? 'currentColor' : 'var(--color-accent-blue)'} ${progress}%, transparent 0)`,
             }}
           />
@@ -99,9 +100,7 @@ export function ClaimStatusLink({
         </span>
         <span className='flex min-w-0 flex-1 flex-col leading-5'>
           <span className='text-secondary-token'>{caption}</span>
-          <strong className='text-(length:--linear-caption-size) font-semibold'>
-            {title}
-          </strong>
+          <strong className='text-xs font-semibold'>{title}</strong>
           <span className='truncate text-secondary-token'>{detail}</span>
         </span>
         {done ? (

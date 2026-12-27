@@ -111,7 +111,7 @@ export function ClaimStatusScreen({
       preview={
         showPreview ? (
           <>
-            <p className='mb-3 text-center text-(length:--linear-caption-size) text-secondary-token'>
+            <p className='mb-3 text-center text-xs text-secondary-token'>
               {confirmed ? 'Anyone can open it' : 'Private for now'}
             </p>
             {preview}
@@ -200,7 +200,7 @@ export function ClaimStatusScreen({
             ) : (
               <GetCodeForm getCodeAction={getCodeAction} />
             )}
-            <p className='mt-4 px-1 text-start text-(length:--linear-caption-size) leading-5 text-secondary-token'>
+            <p className='mt-4 px-1 text-start text-xs leading-5 text-secondary-token'>
               A person checks within 24 hours. Leave the line up until then.
               {paid ? CLAIM_PENDING_REFUND_LINE : ''}
             </p>

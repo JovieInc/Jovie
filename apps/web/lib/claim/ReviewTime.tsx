@@ -81,7 +81,7 @@ export function ClaimHeading({
   return (
     <>
       <UpgradeHeading>{title}</UpgradeHeading>
-      <p className='mt-2 text-balance text-(length:--linear-body-size) leading-5 text-secondary-token sm:mt-3 sm:text-(length:--linear-body-lg-size-lg) sm:leading-6'>
+      <p className='mt-2 text-balance text-base leading-5 text-secondary-token sm:mt-3 sm:leading-6'>
         {body}
       </p>
     </>

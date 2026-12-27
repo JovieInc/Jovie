@@ -67,14 +67,14 @@ export function ProofForm({
                   value={place}
                   className='peer sr-only'
                 />
-                <span className='flex h-8 items-center rounded-full bg-on-media/10 px-3 text-(length:--linear-caption-size) font-medium peer-aria-checked:bg-on-media/20 peer-aria-checked:ring-2 peer-aria-checked:ring-inset peer-aria-checked:ring-current peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'>
+                <span className='flex h-8 items-center rounded-full bg-on-media/10 px-3 text-xs font-medium peer-aria-checked:bg-on-media/20 peer-aria-checked:ring-2 peer-aria-checked:ring-inset peer-aria-checked:ring-current peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'>
                   {PROOF_PLACE_LABELS[place].replace(/ bio$/, '')}
                 </span>
               </label>
             ))}
           </RadioGroup>
           {selected !== 'spotify_bio' && (
-            <p className='mt-1 text-(length:--linear-caption-size) leading-5 text-secondary-token'>
+            <p className='mt-1 text-xs leading-5 text-secondary-token'>
               Outside Spotify, your Spotify page has to link to that account.
             </p>
           )}

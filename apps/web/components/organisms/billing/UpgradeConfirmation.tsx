@@ -44,7 +44,7 @@ export function confirmationFrame(showExit: boolean) {
     back: showExit ? (
       <Link
         href={APP_ROUTES.DASHBOARD}
-        className='inline-flex min-h-11 items-center text-(length:--linear-caption-size)'
+        className='inline-flex min-h-11 items-center text-xs'
       >
         Open Jovie
       </Link>
@@ -247,7 +247,7 @@ export function PaidReceipt() {
   const text = useContext(ReceiptContext);
   return text ? (
     <p
-      className='mt-3 flex items-center justify-between gap-3 text-start text-(length:--linear-caption-size) text-secondary-token'
+      className='mt-3 flex items-center justify-between gap-3 text-start text-xs text-secondary-token'
       data-testid='checkout-success-status'
     >
       {text}
