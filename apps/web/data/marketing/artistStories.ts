@@ -20,7 +20,7 @@ export const ABOUT_STORY = {
 export const ASK_STORY = {
   title: 'Just ask.',
   plan: getPlanDisplayName('pro'),
-  prompt: 'Write a short pitch for Night Ferry.',
+  prompt: 'A short pitch for Night Ferry, please.',
   draft:
     'On Night Ferry, Ivo Lindqvist pairs a steady pulse with synths that drift in and out like lights across the water.',
   followUp: 'Shorter.',

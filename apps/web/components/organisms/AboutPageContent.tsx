@@ -81,12 +81,12 @@ export function AboutPageContent() {
       >
         {ABOUT_COPY.sections.map(({ id, label, text }) => (
           <div key={id}>
-            <h2>{label}</h2>
+            <h2 className='text-balance'>{label}</h2>
             <p>{text}</p>
           </div>
         ))}
         <div>
-          <h2>{ABOUT_COPY.contact.label}</h2>
+          <h2 className='text-balance'>{ABOUT_COPY.contact.label}</h2>
           <p>
             <a href={`mailto:${ABOUT_COPY.contact.email}`}>
               {ABOUT_COPY.contact.email}
@@ -97,7 +97,7 @@ export function AboutPageContent() {
           </Link>
         </div>
         <div>
-          <h2>{ABOUT_COPY.related.label}</h2>
+          <h2 className='text-balance'>{ABOUT_COPY.related.label}</h2>
           <ul className='mt-4 flex flex-wrap justify-center gap-5'>
             {ABOUT_COPY.related.links.map(link => (
               <li key={link.href}>
@@ -113,7 +113,7 @@ export function AboutPageContent() {
         data-marketing-owner={owner}
         data-marketing-variant='objection-handler'
       >
-        <h2>{ABOUT_COPY.questionsLabel}</h2>
+        <h2 className='text-balance'>{ABOUT_COPY.questionsLabel}</h2>
         <dl>
           {ABOUT_FAQ_ITEMS.map(item => (
             <div key={item.question}>

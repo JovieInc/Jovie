@@ -1,6 +1,4 @@
 .feature-story {
-  --light: var(--color-accent-blue);
-  --haze: color-mix(in srgb, var(--light) 13%, transparent);
   --panel: color-mix(
     in srgb,
     var(--color-bg-base) 86%,
@@ -31,10 +29,29 @@
 .feature-story .story-phone:after {
   border: none;
 }
-.feature-story .story-wide:has(.story-phone) {
+.feature-story :is(.story-hero, .story-wide, .story-city, .story-horizon) {
+  position: relative;
+  isolation: isolate;
+}
+.feature-story
+  :is(
+    .story-hero,
+    .story-wide,
+    .story-city,
+    .story-horizon,
+    .story-end
+  )::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.13;
+  pointer-events: none;
+}
+.feature-story .story-wide:has(.story-phone)::before {
   background: radial-gradient(
     ellipse 56% 48% at 44% 46%,
-    var(--haze),
+    var(--color-accent-blue),
     transparent
   );
 }
@@ -77,22 +94,19 @@
 .story-about :is(.story-sky, .story-end) > img {
   z-index: -1;
   object-position: center 61%;
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    var(--color-text-primary-token) 44%,
-    var(--color-text-primary-token) 68%,
-    transparent
-  );
+  mask-image:
+    linear-gradient(to bottom, transparent, var(--color-accent-blue) 44%),
+    linear-gradient(to bottom, var(--color-accent-blue) 68%, transparent);
+  mask-composite: intersect;
 }
 .story-about .story-sky > img {
-  mask-image: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--color-text-primary-token) 48%, transparent),
-    var(--color-text-primary-token) 52%,
-    var(--color-text-primary-token) 72%,
-    transparent
-  );
+  mask-image:
+    linear-gradient(to bottom, transparent, var(--color-accent-blue) 66%),
+    linear-gradient(to bottom, var(--color-accent-blue) 72%, transparent);
+  mask-size:
+    100% 150%,
+    100% 100%;
+  mask-position: bottom;
 }
 .story-about .story-wide:has(.story-phone) {
   padding-top: 72px;
@@ -100,19 +114,30 @@
 .story-about .story-horizon,
 .story-wallet .story-end {
   padding: 180px 0 250px;
+}
+.story-about .story-horizon::before,
+.story-wallet .story-end::before {
   background:
-    radial-gradient(ellipse 65% 14% at 36% 62%, var(--haze), transparent),
-    radial-gradient(ellipse 105% 45% at 30% 62%, var(--haze), transparent);
+    radial-gradient(
+      ellipse 65% 14% at 36% 62%,
+      var(--color-accent-blue),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 105% 45% at 30% 62%,
+      var(--color-accent-blue),
+      transparent
+    );
 }
 .story-about .story-city {
   padding: 160px 0 300px;
-  background:
-    radial-gradient(
-      ellipse 9% 9% at 64% 64%,
-      var(--color-text-secondary-token),
-      transparent
-    ),
-    radial-gradient(ellipse 80% 22% at 64% 64%, var(--panel), transparent);
+}
+.story-about .story-city::before {
+  background: radial-gradient(
+    ellipse 80% 22% at 64% 64%,
+    var(--color-accent-blue),
+    transparent
+  );
 }
 .story-about .story-details {
   max-width: 620px;
@@ -138,13 +163,6 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.story-search .story-hero,
-.story-ask .story-hero {
-  background:
-    radial-gradient(ellipse 12% 10% at 21% 48%, var(--haze), transparent),
-    radial-gradient(ellipse 105% 49% at 21% 48%, var(--haze), transparent),
-    linear-gradient(175deg, transparent 42%, var(--haze) 49%, transparent 59%);
-}
 .story-wallet .story-pass {
   margin: 72px auto 0;
   width: min(100%, 368px);
@@ -156,9 +174,11 @@
   justify-content: space-between;
   background: linear-gradient(
     160deg,
-    color-mix(in srgb, var(--light) 32%, var(--color-bg-base)),
-    var(--panel)
+    var(--color-accent-blue),
+    var(--color-bg-base)
   );
+  background-color: var(--color-bg-base);
+  background-blend-mode: soft-light;
   border-radius: var(--radius-xl);
 }
 .story-pass strong {
@@ -189,14 +209,6 @@
   flex-direction: column;
   gap: 32px;
 }
-.story-ask .story-wide,
-.story-search .story-wide {
-  background: radial-gradient(
-    ellipse 64% 48% at 42% 56%,
-    var(--haze),
-    transparent
-  );
-}
 .story-ask .story-row {
   display: flex;
   align-items: center;
@@ -214,30 +226,9 @@
 .story-search .story-panel [data-surface] > div:first-child {
   border: 0;
 }
-
 :is(.story-search, .story-ask) .story-end::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse 80% 40% at 31% 88%, var(--haze), transparent),
-    radial-gradient(circle at 17% 89%, var(--light), transparent 5%),
-    radial-gradient(circle at 25% 82%, var(--haze), transparent 7%),
-    radial-gradient(
-      circle at 36% 86%,
-      var(--color-text-secondary-token),
-      transparent 4%
-    ),
-    radial-gradient(circle at 43% 83%, var(--light), transparent 6%),
-    radial-gradient(circle at 57% 92%, var(--haze), transparent 8%),
-    radial-gradient(
-      circle at 79% 84%,
-      var(--color-text-secondary-token),
-      transparent 5%
-    ),
-    radial-gradient(circle at 90% 89%, var(--light), transparent 6%);
   filter: blur(14px);
+  opacity: 0.28;
 }
 @media (max-width: 700px) {
   .feature-story .story-hero {
@@ -279,12 +270,6 @@
     padding: 0;
   }
 }
-.story-ask {
-  --light: var(--color-accent-pink);
-}
-.story-search {
-  --light: var(--color-accent-purple);
-}
 .feature-story .story-sky .story-words p {
   color: var(--color-text-primary-token);
 }
@@ -297,7 +282,6 @@
 .story-ask .story-row img {
   filter: grayscale(1);
 }
-
 .story-search [role="option"] .truncate {
   white-space: normal;
   overflow: visible;
@@ -313,11 +297,12 @@
 .story-search .story-wide:has(#search-find) [data-surface] {
   height: 148px;
 }
-.story-wallet .story-hero {
-  background:
-    radial-gradient(ellipse 60% 18% at 18% 40%, var(--haze), transparent),
-    linear-gradient(172deg, transparent 18%, var(--haze) 42%, transparent 43%),
-    linear-gradient(transparent 42%, var(--haze) 48%, transparent 85%);
+.story-wallet .story-hero::before {
+  background: radial-gradient(
+    ellipse 80% 26% at 18% 40%,
+    var(--color-accent-blue),
+    transparent
+  );
 }
 @media (max-width: 639px) {
   .story-search .story-wide:has(#search-ask) [data-surface] {
@@ -344,4 +329,80 @@
   .story-search .story-hero [data-surface] {
     min-height: 756px;
   }
+}
+
+.story-ask .story-hero::before {
+  background:
+    radial-gradient(
+      ellipse 12% 10% at 21% 48%,
+      var(--color-accent-pink),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 105% 49% at 21% 48%,
+      var(--color-accent-pink),
+      transparent
+    );
+}
+.story-ask .story-wide::before {
+  background: radial-gradient(
+    ellipse 64% 48% at 42% 56%,
+    var(--color-accent-pink),
+    transparent
+  );
+}
+.story-ask .story-end::before {
+  background:
+    radial-gradient(
+      ellipse 80% 40% at 31% 88%,
+      var(--color-accent-pink),
+      transparent
+    ),
+    radial-gradient(circle at 17% 89%, var(--color-accent-pink), transparent 5%),
+    radial-gradient(circle at 43% 83%, var(--color-accent-pink), transparent 6%),
+    radial-gradient(circle at 90% 89%, var(--color-accent-pink), transparent 6%);
+}
+
+.story-search .story-hero::before {
+  background:
+    radial-gradient(
+      ellipse 12% 10% at 21% 48%,
+      var(--color-accent-purple),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 105% 49% at 21% 48%,
+      var(--color-accent-purple),
+      transparent
+    );
+}
+.story-search .story-wide::before {
+  background: radial-gradient(
+    ellipse 64% 48% at 42% 56%,
+    var(--color-accent-purple),
+    transparent
+  );
+}
+.story-search .story-end::before {
+  background:
+    radial-gradient(
+      ellipse 80% 40% at 31% 88%,
+      var(--color-accent-purple),
+      transparent
+    ),
+    radial-gradient(
+      circle at 17% 89%,
+      var(--color-accent-purple),
+      transparent 5%
+    ),
+    radial-gradient(
+      circle at 43% 83%,
+      var(--color-accent-purple),
+      transparent 6%
+    ),
+    radial-gradient(
+      circle at 90% 89%,
+      var(--color-accent-purple),
+      transparent 6%
+    );
 }
