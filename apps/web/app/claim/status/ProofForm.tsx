@@ -62,12 +62,12 @@ export function ProofForm({
               <label
                 key={place}
                 htmlFor={place}
-                className='me-1.5 relative flex min-h-11 cursor-pointer items-center'
+                className='relative flex min-h-11 cursor-pointer items-center'
               >
                 <RadioGroupItem
                   id={place}
                   value={place}
-                  className='peer sr-only'
+                  className='peer absolute sr-only'
                 />
                 <span className='flex h-8 items-center rounded-full bg-on-media/10 px-3 text-xs font-medium peer-aria-checked:bg-on-media/20 peer-aria-checked:ring-2 peer-aria-checked:ring-inset peer-aria-checked:ring-current peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'>
                   {PROOF_PLACE_LABELS[place].replace(/ bio$/, '')}
