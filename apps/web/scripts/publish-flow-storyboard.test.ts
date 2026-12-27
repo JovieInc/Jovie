@@ -65,6 +65,9 @@ function run(expected = sha) {
       RUNNER_TEMP: root,
       EXPECTED_COMMIT_SHA: expected,
       LINEAR_API_KEY: 'fixture',
+      // A refused call leaves a cooldown on disk; keep it in this test.
+      LINEAR_COOLDOWN_STATE_DIR: root,
+      LINEAR_COOLDOWN_FALLBACK_DIR: root,
     },
     transport
   );
