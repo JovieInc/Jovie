@@ -27,7 +27,7 @@ permissions:
 
 # Both tracks reuse fixed TEST fixtures, so only one build runs at a time.
 # GitHub keeps the newest waiting run and drops older ones. A controller run
-# that failed deployed nothing to certify, so it must not displace a real one.
+# that failed left no build production can take, so it must not displace one.
 concurrency:
   group: staging-checkout-certification${{ github.event.workflow_run.conclusion != 'success' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: false

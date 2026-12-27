@@ -5,6 +5,7 @@ import { Bell, Check } from 'lucide-react';
 import Link from 'next/link';
 import {
   type MouseEvent,
+  useContext,
   useEffect,
   useRef,
   useSyncExternalStore,
@@ -12,7 +13,7 @@ import {
 } from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
-import { HOSTNAME } from '@/constants/domains';
+import { HOSTNAME, PUBLIC_DISPLAY_HOST } from '@/constants/domains';
 import {
   artistAvatarTransitionName,
   artistTitleTransitionName,
@@ -24,6 +25,7 @@ import {
   sanitizePublicHref,
 } from '@/lib/utils/public-url';
 import type { LegacySocialLink } from '@/types/db';
+import { ProfileExampleLink, ProfileIllustration } from './ProfileIllustration';
 
 // The profile WKWebView sets this layout hint once before the document loads.
 // It grants no privileges. Keep the server snapshot identical for hydration.
@@ -202,6 +204,9 @@ export function ProfileIdentityHeader({
   publicPhone = false,
   className,
 }: Readonly<ProfileIdentityHeaderProps>) {
+  const displayHost = useContext(ProfileIllustration)
+    ? PUBLIC_DISPLAY_HOST
+    : HOSTNAME;
   const renderedSocialLinks = socialLinks.flatMap(link => {
     if (!link.platform) return [];
     const href = sanitizePublicHref(link.url);
@@ -266,7 +271,7 @@ export function ProfileIdentityHeader({
           className='mt-1.5 min-w-0 max-w-full'
           data-testid={headingTestId}
         >
-          <Link
+          <ProfileExampleLink
             href={profileHref}
             prefetch={false}
             className='flex min-h-11 min-w-0 items-center justify-center rounded-md text-2xl font-normal leading-8 tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
@@ -275,14 +280,14 @@ export function ProfileIdentityHeader({
             <span className='min-w-0 truncate' title={name}>
               {name}
             </span>
-          </Link>
+          </ProfileExampleLink>
         </Heading>
       </ViewTransition>
       <p
         className='max-w-full truncate text-sm leading-5 text-tertiary-token'
         data-testid='profile-identity-handle'
       >
-        {`${HOSTNAME}/${handle}`}
+        {`${displayHost}/${handle}`}
       </p>
 
       <div

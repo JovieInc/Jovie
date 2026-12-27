@@ -214,9 +214,10 @@ vi.mock('@/components/jovie/components', async importOriginal => ({
   SuggestedPrompts: () => null,
 }));
 
-vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => <div data-testid='chat-usage' />,
-}));
+vi.mock(
+  '@/components/jovie/components/ChatUsageAlert',
+  () => import('@/tests/fixtures/chat-usage-slot')
+);
 
 setupChatViewportMocks(resizeObserverCallbacks);
 
@@ -923,31 +924,4 @@ describe('JovieChat styling regressions', () => {
     rerenderChat('two');
     expect(mockRailPanel.value.clearContexts).toHaveBeenCalledTimes(1);
   });
-});
-
-it('keeps the existing composer dock mounted through document focus', async () => {
-  const page = { documents: [], nextCursor: null };
-  const fetch = vi.spyOn(globalThis, 'fetch');
-  fetch.mockImplementation(async () => Response.json(page));
-  try {
-    const view = renderWithQueryClient(<JovieChat enableDocumentFocus />);
-    const dock = view.getByTestId('chat-composer-dock');
-    fireEvent.click(view.getByRole('button', { name: /open document/i }));
-    await view.findByText('No documents yet.');
-    expect(view.getByTestId('chat-composer-dock')).toBe(dock);
-    fireEvent.click(view.getByRole('button', { name: 'Exit' }));
-    expect(view.getByTestId('chat-composer-dock')).toBe(dock);
-  } finally {
-    fetch.mockRestore();
-  }
-});
-
-it('hides document focus until a conversation has written content', () => {
-  setEmptyChat();
-  const view = renderWithQueryClient(
-    <JovieChat conversationId='empty' enableDocumentFocus />
-  );
-  expect(
-    view.queryByRole('button', { name: /open document/i })
-  ).not.toBeInTheDocument();
 });

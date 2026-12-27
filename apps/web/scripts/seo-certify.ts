@@ -24,6 +24,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { hasPublishedEngineeringStories } from '@/lib/engineering-publication';
 import {
   certifySweep,
   compareToBaseline,
@@ -33,8 +34,10 @@ import {
   type SeoSweepPage,
   type SeoSweepTarget,
   shrinkBaseline,
+  siblingPathMatcher,
   sweepTargets,
 } from '@/lib/seo/seo-certify-sweep';
+import { publicationManifest } from '@/lib/seo/sitemap-publication';
 import { postCertificationPacket } from './marketing-certification-producer';
 
 const WEB_ROOT = join(dirname(new URL(import.meta.url).pathname), '..');
@@ -150,13 +153,15 @@ async function main() {
       `No build output at ${appDir}. Run \`pnpm --filter web build\` or pass --base-url.`
     );
   }
-  const targets = sweepTargets();
+  const manifest = publicationManifest(await hasPublishedEngineeringStories());
+  const targets = sweepTargets(manifest);
   const pages = await Promise.all(
     targets.map(target =>
       baseUrl ? fetchPage(baseUrl, target) : readBuildPage(appDir, target)
     )
   );
   const results = certifySweep({
+    isSiblingPath: siblingPathMatcher(manifest),
     pages,
     sourceSha: sha,
     runRef: values['run-ref'] ?? 'local',

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { buildVerifiedProfileClaimHref } from '@/data/marketingCtaIntents';
 import { ClaimBanner } from '@/features/profile/ClaimBanner';
 import { useLocationSearch } from '@/hooks/useLocationSearch';
@@ -8,6 +9,7 @@ import type { ProfileVisitorState } from '@/lib/claim/types';
 import { resolveClaimBannerState } from '../_lib/claim-banner-state';
 
 interface PublicClaimBannerProps {
+  readonly whyHref?: string | null;
   readonly profileHandle: string;
   readonly displayName: string;
   readonly directClaimSupported: boolean;
@@ -18,6 +20,7 @@ interface PublicClaimBannerProps {
 }
 
 export function PublicClaimBanner({
+  whyHref,
   profileHandle,
   displayName,
   directClaimSupported,
@@ -51,21 +54,32 @@ export function PublicClaimBanner({
   }
 
   return (
-    <ClaimBanner
-      profileHandle={profileHandle}
-      displayName={displayName}
-      prefetch={prefetch}
-      variant={claimBannerVariant ?? undefined}
-      reserveVariant={alternateVariant ?? undefined}
-      trackExposure={locationKnown}
-      ctaHref={
-        claimBannerVariant === 'unsupported'
-          ? undefined
-          : claimHrefWithAttribution(
-              buildVerifiedProfileClaimHref(profileHandle),
-              new URLSearchParams(locationSearch ?? '')
-            )
-      }
-    />
+    <>
+      <ClaimBanner
+        profileHandle={profileHandle}
+        displayName={displayName}
+        prefetch={prefetch}
+        variant={claimBannerVariant ?? undefined}
+        reserveVariant={alternateVariant ?? undefined}
+        trackExposure={locationKnown}
+        ctaHref={
+          claimBannerVariant === 'unsupported'
+            ? undefined
+            : claimHrefWithAttribution(
+                buildVerifiedProfileClaimHref(profileHandle),
+                new URLSearchParams(locationSearch ?? '')
+              )
+        }
+      />
+      {whyHref && (
+        <Link
+          href={whyHref}
+          prefetch={false}
+          className='block bg-base py-2 text-center text-xs text-secondary-token underline underline-offset-4 focus-ring-themed'
+        >
+          Why does this page exist?
+        </Link>
+      )}
+    </>
   );
 }

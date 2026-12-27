@@ -14,14 +14,10 @@ import { EntityChipPopover } from './EntityChipPopover';
 import { EntityResolutionProvider } from './EntityResolutionProvider';
 import { TokenizedText } from './TokenizedText';
 
-vi.mock('./ChatMarkdown', () => ({
-  ChatMarkdown: ({ content }: { content: string }) => <span>{content}</span>,
-}));
-
 let AssistantMessageText: typeof import('./AssistantMessageText').AssistantMessageText;
 
 beforeAll(async () => {
-  // Run the module's idle warm-up while Vitest can still resolve its mock.
+  // Run the module's idle warm-up before the first render.
   vi.stubGlobal('requestIdleCallback', (callback: () => void) => {
     callback();
     return 1;
@@ -64,11 +60,22 @@ function surface(client: QueryClient, profileId = 'creator-a') {
   );
 }
 
+/** The reply's markdown loads after first paint; wait for its final tree. */
+async function renderSettled(client: QueryClient) {
+  const view = render(surface(client));
+  await waitFor(() =>
+    expect(
+      document.querySelector('[data-source-markdown="ready"]')
+    ).toBeTruthy()
+  );
+  return view;
+}
+
 describe('entity reference contract (JOV-8019 deliberate-red fixtures)', () => {
   it('uses the live identity on both transcript adapters and never the stored title', async () => {
     const client = new QueryClient();
     client.setQueryData(key, [release('Current title')]);
-    render(surface(client));
+    await renderSettled(client);
     expect(screen.queryByText('Private old title')).toBeNull();
     expect(screen.getByTestId('entity-chip')).toHaveTextContent(
       'Current title'
@@ -92,7 +99,7 @@ describe('entity reference contract (JOV-8019 deliberate-red fixtures)', () => {
     async failure => {
       const client = new QueryClient();
       client.setQueryData(key, [release('Current private title')]);
-      render(surface(client));
+      await renderSettled(client);
       expect(screen.getByTestId('entity-chip')).toHaveTextContent(
         'Current private title'
       );
@@ -139,7 +146,7 @@ describe('entity reference contract (JOV-8019 deliberate-red fixtures)', () => {
   it('drops the old account immediately and recovers only from the new scoped read', async () => {
     const client = new QueryClient();
     client.setQueryData(key, [release('Account A secret')]);
-    const view = render(surface(client));
+    const view = await renderSettled(client);
     view.rerender(surface(client, 'creator-b'));
     expect(screen.queryByText('Account A secret')).toBeNull();
     await act(async () => {
@@ -180,7 +187,7 @@ describe('entity reference contract (JOV-8019 deliberate-red fixtures)', () => {
   it('opening and closing a preview preserves draft, attachments, scroll and trigger focus without a write', async () => {
     const client = new QueryClient();
     client.setQueryData(key, [release('Current title')]);
-    render(surface(client));
+    await renderSettled(client);
     const draft = screen.getByLabelText('Draft') as HTMLTextAreaElement;
     draft.setSelectionRange(3, 8);
     const files = screen.getByLabelText('Attachments') as HTMLInputElement;

@@ -8,6 +8,7 @@ import {
   CompactArtistIdentity,
   ProfileIdentityHeader,
 } from './ProfileIdentityHeader';
+import { ProfileIllustration } from './ProfileIllustration';
 
 function social(platform: string, url: string): LegacySocialLink {
   return {
@@ -59,6 +60,20 @@ describe('ProfileIdentityHeader', () => {
     }
   );
 
+  it('shows an illustrated artist name without a profile link', () => {
+    render(
+      <ProfileIllustration value>
+        <ProfileIdentityHeader
+          name='Example'
+          handle='artist'
+          imageUrl={null}
+          profileHref='/artist'
+          listenHref='/artist/listen'
+        />
+      </ProfileIllustration>
+    );
+    expect(screen.getByText('Example').closest('a')).toBeNull();
+  });
   it('names the return to top control even when the compact name is hidden', () => {
     render(<CompactArtistIdentity name='Ivo Lindqvist' imageUrl={null} />);
     const compact = screen.getByTestId('profile-compact-artist');

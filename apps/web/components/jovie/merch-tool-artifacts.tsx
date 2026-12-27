@@ -164,12 +164,6 @@ export function renderMerchGenerationArtifact(
   if (isChatMerchGenerationResult(output)) {
     return <ChatMerchOptionsCard result={output} />;
   }
-  if (isMerchPreviewSummary(event)) {
-    return (
-      <output className='text-2xs text-secondary-token'>
-        {MERCH_PREVIEWS_UNAVAILABLE_TITLE}
-      </output>
-    );
-  }
+  // The working line already names missing previews via merchOutcomeStatusTitle.
   return null;
 }

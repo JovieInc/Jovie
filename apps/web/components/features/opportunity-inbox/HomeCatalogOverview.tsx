@@ -7,6 +7,10 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { ContentMetricRow } from '@/components/molecules/ContentMetricRow';
+import {
+  CardFailureBar,
+  useAskBoxCardFailure,
+} from '@/components/organisms/CardFailureProvider';
 import { APP_ROUTES } from '@/constants/routes';
 import { formatReleaseDate } from '@/lib/discography/formatting';
 import styles from './HomeCatalogOverview.module.css';
@@ -89,6 +93,7 @@ function HomeLast30Days({ stats }: { readonly stats: readonly HomeStat[] }) {
 /** The box to ask Jovie: every Home case ends with it, and it starts a chat. */
 export function HomeAskJovie() {
   const router = useRouter();
+  const cardFailed = useAskBoxCardFailure();
   const [message, setMessage] = useState('');
   const trimmed = message.trim();
 
@@ -97,6 +102,13 @@ export function HomeAskJovie() {
     if (!trimmed) return;
     router.push(chatHref(trimmed));
   };
+
+  if (cardFailed)
+    return (
+      <div className='sticky bottom-4 mt-auto pt-10'>
+        <CardFailureBar />
+      </div>
+    );
 
   return (
     <form

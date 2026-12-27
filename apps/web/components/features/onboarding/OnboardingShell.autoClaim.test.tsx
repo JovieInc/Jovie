@@ -24,9 +24,6 @@ vi.mock('@/components/organisms/AppShellFrame', () => ({
 vi.mock('@/components/organisms/sidebar', () => ({
   SidebarProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
-vi.mock('./OnboardingProfileRailLazy', () => ({
-  OnboardingProfileRail: () => null,
-}));
 vi.mock('./OnboardingTurnstile', () => ({
   OnboardingTurnstile: () => null,
   isOnboardingTurnstilePanelVisible: () => false,
