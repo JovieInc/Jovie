@@ -368,6 +368,7 @@ export interface ContentData {
   slug: string;
   artworkUrl: string | null;
   releaseDate: Date | null;
+  releaseTimeZone?: string;
   revealDate?: Date | null;
   providerLinks: ContentProviderLink[];
   artworkSizes?: Record<string, string> | null;
@@ -413,6 +414,7 @@ export interface CachedContentData {
   slug: string;
   artworkUrl: string | null;
   releaseDate: string | null;
+  releaseTimeZone?: string;
   revealDate?: string | null;
   providerLinks: ContentProviderLink[];
   artworkSizes?: Record<string, string> | null;
@@ -625,6 +627,7 @@ export const fetchContentBySlug = async (
         slug: discogReleases.slug,
         artworkUrl: discogReleases.artworkUrl,
         releaseDate: discogReleases.releaseDate,
+        releaseTimeZone: drizzleSql<string>`${discogReleases.metadata}->>'releaseTimeZone'`,
         revealDate: discogReleases.revealDate,
         releaseType: discogReleases.releaseType,
         totalTracks: discogReleases.totalTracks,
@@ -689,6 +692,7 @@ export const fetchContentBySlug = async (
         slug: release.slug,
         artworkUrl: release.artworkUrl,
         releaseDate: toISOStringOrNull(release.releaseDate),
+        releaseTimeZone: release.releaseTimeZone,
         revealDate: toISOStringOrNull(release.revealDate),
         providerLinks: links,
         artworkSizes,
@@ -759,6 +763,7 @@ export const fetchContentBySlug = async (
               .select({
                 artworkUrl: discogReleases.artworkUrl,
                 releaseDate: discogReleases.releaseDate,
+                releaseTimeZone: drizzleSql<string>`${discogReleases.metadata}->>'releaseTimeZone'`,
                 revealDate: discogReleases.revealDate,
                 slug: discogReleases.slug,
                 title: discogReleases.title,
@@ -793,6 +798,7 @@ export const fetchContentBySlug = async (
         slug: recording.slug,
         artworkUrl: releaseData?.artworkUrl ?? null,
         releaseDate: toISOStringOrNull(releaseData?.releaseDate),
+        releaseTimeZone: releaseData?.releaseTimeZone,
         revealDate: toISOStringOrNull(releaseData?.revealDate),
         providerLinks: links,
         previewUrl: recording.previewUrl,
@@ -838,6 +844,7 @@ export const fetchContentBySlug = async (
           .select({
             artworkUrl: discogReleases.artworkUrl,
             releaseDate: discogReleases.releaseDate,
+            releaseTimeZone: drizzleSql<string>`${discogReleases.metadata}->>'releaseTimeZone'`,
             revealDate: discogReleases.revealDate,
             slug: discogReleases.slug,
             title: discogReleases.title,
@@ -873,6 +880,7 @@ export const fetchContentBySlug = async (
         slug: track.slug,
         artworkUrl: releaseData?.artworkUrl ?? null,
         releaseDate: toISOStringOrNull(releaseData?.releaseDate),
+        releaseTimeZone: releaseData?.releaseTimeZone,
         revealDate: toISOStringOrNull(releaseData?.revealDate),
         providerLinks: links,
         previewUrl: track.previewUrl,
@@ -1071,6 +1079,7 @@ export const getTrackBySlugInRelease = cache(
               .select({
                 artworkUrl: discogReleases.artworkUrl,
                 releaseDate: discogReleases.releaseDate,
+                releaseTimeZone: drizzleSql<string>`${discogReleases.metadata}->>'releaseTimeZone'`,
                 revealDate: discogReleases.revealDate,
                 slug: discogReleases.slug,
                 title: discogReleases.title,
@@ -1140,6 +1149,7 @@ export const getTrackBySlugInRelease = cache(
             slug: releaseTrack.slug ?? trackSlug,
             artworkUrl: releaseData?.artworkUrl ?? null,
             releaseDate: releaseData?.releaseDate ?? null,
+            releaseTimeZone: releaseData?.releaseTimeZone,
             revealDate: releaseData?.revealDate ?? null,
             providerLinks: links,
             previewUrl: recording?.previewUrl ?? null,
@@ -1185,6 +1195,7 @@ export const getTrackBySlugInRelease = cache(
               .select({
                 artworkUrl: discogReleases.artworkUrl,
                 releaseDate: discogReleases.releaseDate,
+                releaseTimeZone: drizzleSql<string>`${discogReleases.metadata}->>'releaseTimeZone'`,
                 revealDate: discogReleases.revealDate,
                 slug: discogReleases.slug,
                 title: discogReleases.title,
@@ -1219,6 +1230,7 @@ export const getTrackBySlugInRelease = cache(
             slug: legacyTrack.slug,
             artworkUrl: releaseData?.artworkUrl ?? null,
             releaseDate: releaseData?.releaseDate ?? null,
+            releaseTimeZone: releaseData?.releaseTimeZone,
             revealDate: releaseData?.revealDate ?? null,
             providerLinks: links,
             previewUrl: legacyTrack.previewUrl,

@@ -4,6 +4,7 @@ import { verifyCronRequest } from '@/lib/cron/auth';
 import { db } from '@/lib/db';
 import { discogReleases, providerLinks } from '@/lib/db/schema/content';
 import { preSaveTokens } from '@/lib/db/schema/pre-save';
+import { releaseInstantSql } from '@/lib/discography/release-time-sql';
 import { captureError } from '@/lib/error-tracking';
 import {
   refreshSpotifyAccessToken,
@@ -124,7 +125,7 @@ export async function GET(request: Request) {
       and(
         eq(preSaveTokens.provider, 'spotify'),
         isNull(preSaveTokens.executedAt),
-        lte(discogReleases.releaseDate, new Date())
+        lte(releaseInstantSql(), new Date())
       )
     )
     .limit(500);

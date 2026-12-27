@@ -141,6 +141,7 @@ export function ReleaseCatalogPageClient({
         isPublicReleaseEligible(
           {
             releaseDate: release.releaseDate,
+            releaseTimeZone: release.releaseTimeZone,
             revealDate: release.revealDate,
             artworkUrl: release.artworkUrl,
             status: release.status,

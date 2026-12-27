@@ -88,6 +88,7 @@ export interface LibraryReleaseAsset {
   readonly videoUrl: string | null;
   readonly waveformSeed: number;
   readonly smartLinkPath: string;
+  readonly releaseTimeZone?: string;
   readonly revealDate?: string | null;
   readonly releaseDate: string | null;
   readonly releaseType: ReleaseViewModel['releaseType'];
@@ -256,6 +257,7 @@ export function buildLibraryReleaseAssets(
       videoUrl,
       waveformSeed: hashLibraryWaveformSeed(release.id),
       smartLinkPath: release.smartLinkPath,
+      releaseTimeZone: release.releaseTimeZone,
       revealDate: release.revealDate ?? null,
       releaseDate: release.releaseDate ?? null,
       releaseType: release.releaseType,

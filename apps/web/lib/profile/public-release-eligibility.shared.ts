@@ -20,6 +20,7 @@ type ReleaseDateInput = Date | string | null | undefined;
 
 export interface PublicReleaseEligibilityInput {
   readonly releaseDate: ReleaseDateInput;
+  readonly releaseTimeZone?: string;
   readonly revealDate?: ReleaseDateInput;
   readonly artworkUrl: string | null | undefined;
   readonly status?: string | null;
@@ -72,8 +73,12 @@ export function publicReleaseBlocker(
   if (options.requireProviderLinks && release.hasProviderLinks !== true)
     return 'Add a streaming link';
   if (
-    determineReleasePhase(release.releaseDate, release.revealDate, now) !==
-    'mystery'
+    determineReleasePhase(
+      release.releaseDate,
+      release.revealDate,
+      now,
+      release.releaseTimeZone
+    ) !== 'mystery'
   )
     return null;
   const date = release.releaseDate ? new Date(release.releaseDate) : null;

@@ -23,6 +23,7 @@ const single = {
   type: 'release',
   title: 'Album',
   slug: 'album',
+  releaseTimeZone: 'UTC',
   releaseDate: new Date('2031-02-01'),
 };
 beforeEach(() => {
@@ -36,6 +37,14 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+});
+
+it('keeps the page until the artist reaches midnight', async () => {
+  read.mockResolvedValue({ ...single, releaseTimeZone: 'America/Los_Angeles' });
+  vi.setSystemTime(new Date('2031-02-01T07:59Z'));
+  expect(await getSignupWalkCountdown(handle, 'album')).not.toBeNull();
+  vi.setSystemTime(new Date('2031-02-01T08:00Z'));
+  expect(await getSignupWalkCountdown(handle, 'album')).toBeNull();
 });
 
 it('requires an active public signup walk again after a successful read', async () => {
