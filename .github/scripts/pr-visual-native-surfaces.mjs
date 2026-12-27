@@ -210,6 +210,36 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testLibraryWithoutCatalog',
     attachment: 'pr-visual-library-no-catalog',
   },
+  ...Object.fromEntries(
+    ['ask', 'small', 'approval', 'undo', 'listening', 'question'].flatMap(
+      state =>
+        ['375', '402', 'largest']
+          .filter(size => state !== 'approval' || size !== '402')
+          .map(size => [
+            `ios-shared-bar-${state}-${size}`,
+            {
+              files: ['DesignSystem/JovieBar.swift'],
+              test: 'SharedBarUITests/testSharedBarStates',
+              attachment: `shared-bar-${state}-${size}`,
+            },
+          ])
+    )
+  ),
+  'ios-shared-bar': {
+    files: [
+      'App/LaunchFixtures.swift',
+      'Chat/ChatComposerBar.swift',
+      'Chat/MobileChatMessageViews.swift',
+      'Chat/MobileChatView.swift',
+      'DesignSystem/JovieBar.swift',
+      'DesignSystem/JovieTheme.swift',
+      'apps/ios/JovieTests/AppShellChatFirstTests.swift',
+      'apps/ios/JovieUITests/JovieUITests.swift',
+      'apps/ios/JovieUITests/SharedBarUITests.swift',
+    ],
+    test: 'SharedBarUITests/testSharedBarStates',
+    attachment: 'shared-bar-approval-402',
+  },
   'ios-chat-video': {
     files: [
       'Chat/MobileChatView.swift',
@@ -276,6 +306,7 @@ export function nativeVisualSurfacesForFile(file) {
     const surface = nativeVisualSurfaces[screen];
     if (file === '.github/scripts/pr-visual-native-capture.mjs')
       return screen === 'ios-shell' || surface.platform === 'macos';
+    if (surface.files.includes(file)) return true;
     if (surface.platform === 'macos' || file.startsWith('apps/ios/Packages/'))
       return surface.files.includes(file);
     return (

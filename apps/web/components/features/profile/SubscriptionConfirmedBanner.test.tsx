@@ -8,7 +8,15 @@ import {
   screen,
 } from '@testing-library/react';
 import { StrictMode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { rememberSignup } from '@/lib/notifications/fan-confirmation-client';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SubscriptionConfirmedBanner } from './SubscriptionConfirmedBanner';
@@ -16,6 +24,11 @@ import { SubscriptionConfirmedBanner } from './SubscriptionConfirmedBanner';
 const sourcePath = resolve(__dirname, './SubscriptionConfirmedBanner.tsx');
 
 describe('SubscriptionConfirmedBanner', () => {
+  // The sharing question loads on demand; have it ready before timers are faked.
+  beforeAll(async () => {
+    await import('./artist-notifications-cta/ProfileInlineNotificationsCTA');
+  });
+
   beforeEach(() => {
     window.history.replaceState({}, '', '/ivo');
     vi.useFakeTimers();
@@ -204,6 +217,74 @@ describe('SubscriptionConfirmedBanner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
   });
 
+  it.each(['Yes, Share It', 'No, Keep It Private', 'Close'])(
+    'keeps sharing independent of activation for %s',
+    async answer => {
+      const post = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({
+            state: 'confirmed',
+            email: 'nora@example.com',
+            canShare: true,
+            receipt: 'read-only',
+          })
+        )
+        .mockResolvedValueOnce(Response.json({ success: true, updated: 1 }));
+      vi.stubGlobal('fetch', post);
+      window.history.replaceState({}, '', '/ivo#confirm-updates=proof');
+      render(
+        <SubscriptionConfirmedBanner
+          artistId={answer}
+          artistName='Ivo Lindqvist'
+        />
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByText('Turn On Alerts'));
+      });
+      expect(screen.getByText('Alerts are on')).toBeVisible();
+      await act(() => vi.dynamicImportSettled());
+      expect(
+        screen.getByText('Let Ivo Lindqvist have your email too?')
+      ).toBeVisible();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: answer }));
+      });
+      expect(post).toHaveBeenCalledTimes(answer === 'Yes, Share It' ? 2 : 1);
+      if (answer === 'Yes, Share It')
+        expect(post).toHaveBeenLastCalledWith(
+          '/api/notifications/preferences',
+          expect.objectContaining({
+            method: 'PATCH',
+            body: JSON.stringify({
+              artist_id: answer,
+              email: 'nora@example.com',
+              artist_email_opt_in: true,
+            }),
+          })
+        );
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }
+  );
+  it('skips the question when the artist is not ready', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          state: 'confirmed',
+          canShare: false,
+          email: 'nora@example.com',
+        })
+      )
+    );
+    window.history.replaceState({}, '', '/ivo#confirm-updates=new');
+    render(<SubscriptionConfirmedBanner artistId='private' />);
+    await act(async () => {
+      fireEvent.click(screen.getByText('Turn On Alerts'));
+    });
+    expect(screen.getByText('Alerts are on')).toBeVisible();
+    expect(screen.queryByText('Yes, Share It')).toBeNull();
+  });
   it('does not trust a query parameter as proof for an artist', () => {
     window.history.replaceState({}, '', '/lunarfern?subscribed=confirmed');
     render(<SubscriptionConfirmedBanner artistId='no-receipt' />);
@@ -270,6 +351,7 @@ describe('SubscriptionConfirmedBanner', () => {
     const failure = screen.getByRole('status');
     expect(failure).not.toHaveTextContent('You’re on the list');
     expect(failure).toHaveTextContent('We couldn’t send the email');
+    expect(screen.getByRole('button', { name: 'Send Again' })).toBeEnabled();
     expect(failure).not.toHaveAttribute('data-variant', 'success');
   });
 

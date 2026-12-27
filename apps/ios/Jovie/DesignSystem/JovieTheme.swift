@@ -10,6 +10,12 @@ import CoreText
 /// Regenerate/check with apps/ios/scripts/native-design-system.mjs; never hand-tune hexes or pressScale.
 enum JovieColor {
   // BEGIN GENERATED NATIVE COLORS
+  /// Source: nativeDock.surface
+  static let dock = Color(hex: 0x121317)
+  /// Source: nativeDock.reject
+  static let dockReject = Color(hex: 0x2B2C33)
+  /// Source: nativeDock.voice
+  static let dockVoice = Color(hex: 0x4AA8DC)
   /// Source: elevations.dark.canvas
   static let backgroundBase = Color(hex: 0x030406)
   /// Source: elevations.dark.shell
