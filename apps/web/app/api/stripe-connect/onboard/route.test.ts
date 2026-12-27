@@ -92,13 +92,40 @@ vi.mock('@/lib/db', () => ({
 }));
 
 const connectErrors = await import('@/lib/stripe/connect-errors');
-const { POST } = await import('./route');
+const route = await import('./route');
+const { POST } = route;
 
 const PROFILE = {
   id: 'profile_123',
   stripeAccountId: null,
   displayName: 'Test Artist',
 };
+
+describe('GET /api/stripe-connect/onboard', () => {
+  it.each([
+    ['signed in', { userId: 'clerk_user_123' }],
+    ['signed out', { error: new Response(null, { status: 401 }) }],
+  ])(
+    'sends an expired link to payment settings and changes nothing when %s',
+    async (_visitor, auth) => {
+      vi.clearAllMocks();
+      hoisted.requireAuth.mockResolvedValue(auth);
+
+      expect(route).toHaveProperty('GET');
+      const response = await route.GET();
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get('location')).toBe(
+        'https://jov.ie/app/settings/payments'
+      );
+      expect(response.headers.get('cache-control')).toContain('no-store');
+      expect(hoisted.stripeAccountsCreate).not.toHaveBeenCalled();
+      expect(hoisted.stripeAccountLinksCreate).not.toHaveBeenCalled();
+      expect(hoisted.dbSelect).not.toHaveBeenCalled();
+      expect(hoisted.dbUpdate).not.toHaveBeenCalled();
+    }
+  );
+});
 
 describe('POST /api/stripe-connect/onboard', () => {
   beforeEach(() => {

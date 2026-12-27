@@ -1,12 +1,16 @@
 /**
- * Stripe Connect Onboarding - POST
+ * Stripe Connect Onboarding - GET, POST
  *
- * Creates a Stripe Connect Express account (if the artist doesn't have one)
+ * POST creates a Stripe Connect Express account (if the artist doesn't have one)
  * and returns an Account Link URL for the onboarding flow.
+ *
+ * GET is where Stripe sends an artist whose link expired or was already used.
+ * It only redirects to payment settings, where a click starts a fresh link.
  */
 
 import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
+import { APP_ROUTES } from '@/constants/routes';
 import { requireAuth } from '@/lib/auth/require-auth';
 import { db } from '@/lib/db';
 import { getUserByClerkId } from '@/lib/db/queries/shared';
@@ -27,6 +31,13 @@ import {
 } from '@/lib/stripe/connect-errors';
 
 export const runtime = 'nodejs';
+
+export function GET() {
+  return NextResponse.redirect(
+    `${publicEnv.NEXT_PUBLIC_APP_URL}${APP_ROUTES.SETTINGS_PAYMENTS}`,
+    { headers: NO_STORE_HEADERS }
+  );
+}
 
 export async function POST() {
   const { userId: clerkUserId, error } = await requireAuth();
