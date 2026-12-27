@@ -1,4 +1,5 @@
 'use client';
+import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 
 /**
  * ReleaseSidebar Component
@@ -611,7 +612,7 @@ export function ReleaseSidebar({
         release={release}
         isOpen={isOpen}
         onClose={() => onClose?.()}
-        artist={artistName ?? release.artistNames?.join(', ') ?? ''}
+        artist={formatReleaseArtistLine(release.artistNames, artistName) ?? ''}
         tracks={release.totalTracks}
         actions={contextMenuItems}
         showCredits={showCredits}

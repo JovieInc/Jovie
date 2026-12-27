@@ -7,6 +7,7 @@ import {
   ENTITY_RAIL_ENTITY_TABLE,
   type RailSection,
 } from '@/components/molecules/drawer/entityRailConfig';
+import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 import { resolveItemLink } from '@/lib/library/item-link';
 import { fetchReleaseAnalytics } from './ReleaseSmartLinkAnalytics';
 import { fetchReleaseCreditsAction } from './release-credits-action';
@@ -149,7 +150,9 @@ export function ReleaseRail({
           .filter(group => group.role !== 'main_artist' && group.entries.length)
           .map(group => ({
             label: group.label,
-            value: group.entries.map(entry => entry.name).join(', '),
+            value: formatReleaseArtistLine(
+              group.entries.map(entry => entry.name)
+            ),
           })),
         { label: 'Approval', value: release.approvalStatus },
       ],
