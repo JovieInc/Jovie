@@ -47,12 +47,15 @@ export type {
   MarketingFeatureOverTimeProps,
   MarketingFeatureOverTimeState,
   MarketingFeatureWideProps,
+  MarketingRoutePlace,
 } from './MarketingFeatureSections';
 export {
   MarketingFeatureBeside,
   MarketingFeatureClosing,
   MarketingFeatureOverTime,
   MarketingFeatureWide,
+  MarketingRouteLink,
+  MarketingRoutePlaces,
 } from './MarketingFeatureSections';
 export type {
   MarketingHeroContentProps,
