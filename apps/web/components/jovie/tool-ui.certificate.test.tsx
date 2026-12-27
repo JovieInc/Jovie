@@ -74,6 +74,18 @@ describe('ToolPartsRenderer states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('shows one failure and one Try Again after a failed retry', () => {
+    const [failed] = TOOL_STATE_PARTS.error;
+    render(
+      <ToolPartsRenderer
+        variant='chat'
+        parts={[failed, { ...failed, toolCallId: 'press-source:again' }]}
+      />
+    );
+    expect(screen.getAllByTestId('tool-status-row')).toHaveLength(1);
+    expect(screen.queryByText('2 steps')).toBeNull();
+  });
+
   it('excludes long model summaries from both status text and tooltips', async () => {
     const { container } = render(
       <ToolPartsRenderer variant='chat' parts={TOOL_STATE_PARTS.longContent} />

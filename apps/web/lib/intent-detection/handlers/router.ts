@@ -22,3 +22,16 @@ export async function routeIntent(
 
   return handler.handle(intent, context);
 }
+
+/**
+ * Route for a surface that replies in text only (web chat's shortcut path).
+ * Returns null when the step needs a confirmation card, so the turn goes on to
+ * the model, whose tools render it. Text alone would promise what nothing does.
+ */
+export async function routeTextIntent(
+  intent: DetectedIntent,
+  context: HandlerContext
+): Promise<CRUDResult | null> {
+  const result = await routeIntent(intent, context);
+  return result?.clientAction?.startsWith('propose_') ? null : result;
+}

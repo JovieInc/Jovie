@@ -147,7 +147,7 @@
       "creatorProfiles": 4
     },
     "apps/web/app/app/(shell)/dashboard/tour-dates/events-actions.ts": {
-      "tourDates": 2
+      "tourDates": 1
     },
     "apps/web/app/onboarding/actions/activate-trial.ts": {
       "users": 1

@@ -138,3 +138,8 @@ it('keeps offline changes available for retry', async () => {
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   expect(body()).toHaveValue('Still here');
 });
+it('says the pitch is being written and holds three lines for it', () => {
+  const { container } = render(<ChatPitchCard state='loading' />);
+  expect(screen.getByRole('status')).toHaveTextContent('Generating Pitch');
+  expect(container.querySelectorAll('.skeleton')).toHaveLength(3);
+});

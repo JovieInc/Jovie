@@ -9,18 +9,6 @@
  * - Checks SDK initialization state before capturing errors
  * - Includes SDK mode (lite/full) in error tags for dashboard filtering
  * - Provides graceful fallbacks when SDK is not initialized
- *
- * Usage:
- *   import { captureError, captureCriticalError } from '@/lib/error-tracking'
- *
- *   try {
- *     // revenue-critical code
- *   } catch (error) {
- *     captureCriticalError('Stripe webhook failed', error, {
- *       subscriptionId: subscription.id,
- *       userId: userId
- *     })
- *   }
  */
 
 import * as Sentry from '@sentry/nextjs';
@@ -282,6 +270,15 @@ export async function captureError(
   severity: ErrorSeverity = 'error'
 ): Promise<void> {
   const resolvedError = unwrapCapturedError(error);
+  // Counted at the decision, even if the caller handles the rejection.
+  if (
+    resolvedError instanceof Error &&
+    'code' in resolvedError &&
+    (resolvedError.code === 'TASKS_WORKSPACE_LOCKED' ||
+      resolvedError.code === 'RELEASE_PLAN_LOCKED' ||
+      resolvedError.code === 'MUSICFETCH_DISABLED')
+  )
+    return;
   const resolvedContext = unwrapCapturedContext(error, context);
   const errorData = formatError(resolvedError ?? message);
   const sentryMode = getSentryMode();

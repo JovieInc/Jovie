@@ -263,10 +263,7 @@ describe('onboarding upgrade offer', () => {
     expect(pro.aiWeeklyMessageLimit).toBeGreaterThan(
       free.aiWeeklyMessageLimit!
     );
-    const { lines } = paywallFor({
-      releaseInWindow: true,
-      canRequestBadge: true,
-    });
+    const { lines } = paywallFor({ canRequestBadge: true });
     expect(lines).toContainEqual({
       id: 'messages',
       title: `${pro.aiWeeklyMessageLimit} AI chat messages a week`,

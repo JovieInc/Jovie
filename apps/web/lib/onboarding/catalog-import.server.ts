@@ -159,16 +159,7 @@ export function scheduleOnboardingCatalogImport(
     try {
       await runOnboardingCatalogImport(input);
     } catch (error) {
-      if (input.privateMatch) {
-        const { enqueueSpotifyImportRetry } = await import(
-          './spotify-import-retry'
-        );
-        await enqueueSpotifyImportRetry({
-          creatorProfileId: input.profileId,
-          spotifyArtistId: input.spotifyArtistId,
-          privateUserId: input.userId,
-        }).catch(cause => captureError('Private catalog retry failed', cause));
-      }
+      if (input.privateMatch) await queuePrivateRetry(input);
       await captureError('Onboarding catalog import failed', error, {
         action: 'scheduleOnboardingCatalogImport',
         creatorProfileId: input.profileId,
@@ -318,8 +309,11 @@ async function runPrivateImport(input: OnboardingCatalogImportInput) {
     tx => lockedMatch(tx, profileId, userId, id),
     session
   );
-  if (privateCatalog(initial?.settings)?.status !== 'pending')
+  const status = privateCatalog(initial?.settings)?.status;
+  if (status !== 'pending') {
+    if (status === 'complete') await clearPrivateCaches(input);
     return { imported: 0, total: 0 };
+  }
   const artist = initial?.avatarUrl
     ? null
     : await import('@/lib/spotify').then(m => m.getSpotifyArtist(id));
@@ -363,8 +357,27 @@ async function runPrivateImport(input: OnboardingCatalogImportInput) {
   });
   if (!result.success)
     throw new Error('Private Spotify catalog import incomplete');
-  invalidateReleaseCaches(userId, profileId);
+  await clearPrivateCaches(input);
   return { imported: result.imported, total: result.total };
+}
+
+async function queuePrivateRetry(input: OnboardingCatalogImportInput) {
+  const { enqueueSpotifyImportRetry } = await import('./spotify-import-retry');
+  await enqueueSpotifyImportRetry({
+    creatorProfileId: input.profileId,
+    spotifyArtistId: input.spotifyArtistId,
+    privateUserId: input.userId,
+  }).catch(cause => captureError('Private catalog retry failed', cause));
+}
+
+// Next.js refuses to clear caches in work started by a page visit. The songs
+// are saved by then, so the queued job clears them instead (JOV-18179).
+async function clearPrivateCaches(input: OnboardingCatalogImportInput) {
+  try {
+    invalidateReleaseCaches(input.userId, input.profileId);
+  } catch {
+    await queuePrivateRetry(input);
+  }
 }
 
 // Re-selecting an artist on an admitted account uses the same account-local

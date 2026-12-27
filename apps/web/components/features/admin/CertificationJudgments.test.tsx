@@ -58,6 +58,11 @@ describe('CertificationJudgments', () => {
     mocks.mutateAsync.mockResolvedValue({ row: null });
   });
 
+  it('reserves rows during the initial read', () => {
+    mockQuery({ isLoading: true });
+    render(<CertificationJudgments />);
+    expect(document.querySelector('.skeleton')).toBeInTheDocument();
+  });
   it('renders nothing extra when coverage exists and no judgment is pending', () => {
     const inventory = fixtureInventory();
     mockQuery({

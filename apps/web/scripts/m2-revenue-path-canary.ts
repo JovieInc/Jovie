@@ -7,6 +7,7 @@ import {
   normalizeCanaryBaseUrl,
   runM2RevenuePathCanary,
 } from '@/lib/canaries/m2-revenue-path';
+import { stagedDeploymentFetch } from './staged-deployment-fetch';
 
 interface CliOptions {
   readonly baseUrl: string;
@@ -60,6 +61,10 @@ async function main(): Promise<void> {
   const options = parseCliArgs(process.argv.slice(2));
   const receipt = await runM2RevenuePathCanary({
     baseUrl: options.baseUrl,
+    fetchImpl: stagedDeploymentFetch(
+      options.baseUrl,
+      process.env.PLAYWRIGHT_VERCEL_BYPASS_SECRET
+    ),
   });
   if (options.receiptPath) {
     persistReceipt(options.receiptPath, receipt);

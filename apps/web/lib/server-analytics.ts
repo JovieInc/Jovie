@@ -289,6 +289,16 @@ export const SERVER_ANALYTICS_EVENTS = {
     category: 'billing',
     properties: ['stripeEventId'],
   },
+  chat_speed: {
+    category: 'funnel',
+    properties: [
+      'chat_surface',
+      'first_word_ms',
+      'finished_ms',
+      'layout_shift',
+      'longest_frame_ms',
+    ],
+  },
   first_dashboard_ready: {
     category: 'funnel',
     properties: [

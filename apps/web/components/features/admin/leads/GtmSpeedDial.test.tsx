@@ -59,6 +59,12 @@ describe('GtmSpeedDial', () => {
     });
   });
 
+  it('reserves two lines while settings load', async () => {
+    const { GtmSpeedDial } = await import('./GtmSpeedDial');
+    mockSettingsQuery.mockReturnValue({ isLoading: true });
+    renderWithProviders(<GtmSpeedDial />);
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(2);
+  });
   it('shows admin verification state when the settings request is forbidden', async () => {
     const { FetchError } = await import('@/lib/queries/fetch');
     const { GtmSpeedDial } = await import('./GtmSpeedDial');

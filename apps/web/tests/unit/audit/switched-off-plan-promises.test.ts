@@ -5,6 +5,7 @@ import { ARTIST_VISIBILITY_ACTIVATION_COPY } from '@/app/billing/success/checkou
 import { GET as getLlmsTxt } from '@/app/llms.txt/route';
 import { GET as getLlmsFullTxt } from '@/app/llms-full.txt/route';
 import { linkfireComparison } from '@/content/comparisons/linkfire';
+import { linktreeComparison } from '@/content/comparisons/linktree';
 import { VERIFIED_PROFILE_CLAIM_SUPPORT } from '@/data/marketingCtaIntents';
 import { MARKETING_PRICING_PLANS } from '@/data/marketingPricingPlans';
 import { PRE_SAVE_COPY } from '@/data/preSaveCopy';
@@ -21,6 +22,7 @@ import {
   ENTITLEMENT_REGISTRY,
   PRICING_COMPARISON,
 } from '@/lib/entitlements/registry';
+import { detectPlatform } from '@/lib/utils/platform-detection';
 
 /**
  * A plan may not sell a feature that is switched off. The $12 plan listed
@@ -194,5 +196,26 @@ describe('sign-up pages promise no message while sends are off', () => {
     if (isSwitchedOff('canSendNotifications')) {
       expect(source(path)).not.toMatch(DELIVERY_PROMISE);
     }
+  });
+});
+
+/**
+ * Both comparison pages ticked fan notifications while every send was denied,
+ * and the Linktree page said to add any public link when a profile takes only
+ * social and music ones. Opening the switch fails this until the rows go back.
+ */
+describe('comparison pages credit Jovie only with what it does today', () => {
+  it.each([
+    [linkfireComparison, 'Audience notifications'],
+    [linktreeComparison, 'Subscriber update notifications'],
+  ])('$slug ticks notifications only once sends are on', (page, name) => {
+    const row = page.features.find(feature => feature.name === name);
+    expect(row?.jovie).toBe(!isSwitchedOff('canSendNotifications'));
+  });
+
+  it('the Linktree page never says to add any link', () => {
+    const copy = JSON.stringify(linktreeComparison);
+    expect(copy).not.toMatch(/\badd your public links\b/iu);
+    expect(detectPlatform('https://noravale.com').isValid).toBe(false);
   });
 });

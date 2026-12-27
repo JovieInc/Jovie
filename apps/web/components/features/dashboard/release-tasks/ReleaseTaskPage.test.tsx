@@ -284,6 +284,7 @@ describe('ReleaseTaskPage certificate', () => {
 
   it('announces the skeleton as busy', async () => {
     const { container } = render(<ReleaseTaskPageSkeleton />);
+    expect(document.querySelector('.skeleton')).toBeInTheDocument();
 
     expect(
       container.querySelector('[aria-label="Loading release tasks"]')

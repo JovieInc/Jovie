@@ -9,6 +9,7 @@ import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { APP_ROUTES } from '@/constants/routes';
 import { useSessionSafe } from '@/hooks/useJovieAuth';
 import { trialEndedLine, trialStatusLine } from '@/lib/billing/offer';
+import { upgradeOfferHref } from '@/lib/billing/upgrade-offer-href';
 import {
   getEffectivePlan,
   getPlanDisplayName,
@@ -39,13 +40,16 @@ export function SettingsBillingSection() {
   const { isLoaded: isSessionLoaded, isSignedIn } = useSessionSafe();
   const {
     data: billingData,
-    isLoading: billingLoading,
+    isLoading: queryLoading,
     isError: billingError,
     isFetching: billingFetching,
     refetch: refetchBilling,
   } = useBillingStatusQuery({
     enabled: isSessionLoaded && isSignedIn,
   });
+  // The query waits for the session, and a waiting query reports no loading, so
+  // the first paint would call billing unavailable.
+  const billingLoading = !isSessionLoaded || queryLoading;
   const portalMutation = usePortalMutation();
   const [retrying, setRetrying] = useState(false);
 
@@ -66,6 +70,12 @@ export function SettingsBillingSection() {
     ? getPlanDisplayName('trial')
     : resolvePlanLabel(billingData?.plan, isPro);
   const canOpenPortal = hasStripeCustomer;
+  // Opening checkout once already makes a Stripe customer, so only a
+  // subscription (or a plan we can't read right now) is managed there. Everyone else
+  // gets a way to buy.
+  const managesInStripe =
+    canOpenPortal &&
+    (isPro || isStale || Boolean(billingData?.stripeSubscriptionId));
   const failed =
     !billingUnavailable &&
     !billingLoading &&
@@ -106,9 +116,16 @@ export function SettingsBillingSection() {
               : undefined;
   const primaryActionLabel = billingUnavailable
     ? 'Retry billing'
-    : canOpenPortal
+    : managesInStripe
       ? 'Manage in Stripe'
-      : 'Compare plans';
+      : 'Get Pro';
+
+  const openBillingPortal = () =>
+    portalMutation.mutate(undefined, {
+      onSuccess: data => {
+        globalThis.location.href = data.url;
+      },
+    });
 
   const handleBilling = async () => {
     if (billingLoading || retryPending) {
@@ -125,19 +142,15 @@ export function SettingsBillingSection() {
       return;
     }
 
-    if (canOpenPortal) {
-      portalMutation.mutate(undefined, {
-        onSuccess: data => {
-          globalThis.location.href = data.url;
-        },
-      });
+    if (managesInStripe) {
+      openBillingPortal();
     } else {
-      router.push(APP_ROUTES.BILLING);
+      router.push(upgradeOfferHref(APP_ROUTES.SETTINGS_BILLING));
     }
   };
 
   const openPortal = {
-    onClick: handleBilling,
+    onClick: openBillingPortal,
     pending: portalMutation.isPending,
   };
   return (
@@ -160,7 +173,7 @@ export function SettingsBillingSection() {
             failed
               ? undefined
               : {
-                  ...openPortal,
+                  onClick: handleBilling,
                   label: primaryActionLabel,
                   pending:
                     portalMutation.isPending || billingLoading || retryPending,

@@ -40,7 +40,7 @@ export const PITCH_CHECKLIST_FIELDS: readonly PitchChecklistField[] = [
   },
   {
     id: 'whyTwoSentences',
-    label: '1–2 sentences on why this release exists',
+    label: '1-2 sentences on why this release exists',
     recommendHint:
       'Recommend a one-sentence human reason from the release story, not the bio.',
   },

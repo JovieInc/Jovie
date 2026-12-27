@@ -257,8 +257,8 @@ export function claims(ids: readonly ClaimId[], offer: Offer = OFFER): string {
  */
 export function trialStatusLine(endsLabel: string | null): string {
   return endsLabel
-    ? `Your trial ends ${endsLabel}. Compare plans to keep it after that.`
-    : 'Your trial is active. Compare plans to keep it after it ends.';
+    ? `Your trial ends ${endsLabel}. Get Pro to keep it after that.`
+    : 'Your trial is active. Get Pro to keep it after it ends.';
 }
 
 export function trialEndedLine(endedLabel: string): string {

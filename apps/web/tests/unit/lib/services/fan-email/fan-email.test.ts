@@ -66,6 +66,21 @@ describe('fan email no-invent + human-send gate', () => {
     expect(gated.copy.copyFloorViolations).toContain('artificial-engagement');
   });
 
+  it('corrects a dash and keeps the words the artist wrote', () => {
+    const gated = gateFanEmailSend({
+      retrieved: { listSize: 120, observedAt: '2026-08-21T00:00:00.000Z' },
+      smartLink: { url: 'https://jov.ie/tim/never-say-a-word', live: true },
+      sendIntent: 'queue_for_approval',
+      draft: {
+        subject: 'Neon Sky — out Friday',
+        body: 'I made this one at home — it is yours now.',
+      },
+    });
+    expect(gated.copy.subject).toBe('Neon Sky, out Friday');
+    expect(gated.copy.body).toContain('I made this one at home, it is yours');
+    expect(gated.copy.copyFloorViolations).toEqual([]);
+  });
+
   it('keeps clean draft copy untouched', () => {
     const gated = gateFanEmailSend({
       retrieved: { listSize: 120, observedAt: '2026-08-21T00:00:00.000Z' },

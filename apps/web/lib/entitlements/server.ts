@@ -212,6 +212,7 @@ function resolveBillingEntitlements(
 ): UserEntitlements {
   if (!billing.success) {
     captureRevenueSpineFailure({
+      reportingOwner: 'entitlement-read',
       stage: 'entitlement_readback',
       failureCode: isMissingBillingRecord(billing.error)
         ? 'record_missing'
@@ -250,6 +251,7 @@ function resolveBillingEntitlements(
 
   if (!billing.data) {
     captureRevenueSpineFailure({
+      reportingOwner: 'entitlement-read',
       stage: 'entitlement_readback',
       failureCode: 'record_missing',
       severity: 'unknown',
@@ -282,6 +284,7 @@ function resolveBillingEntitlements(
 
   if (normalized.mismatch) {
     captureRevenueSpineFailure({
+      reportingOwner: 'entitlement-read',
       stage: 'entitlement_readback',
       failureCode: 'plan_mismatch',
       severity: 'degraded',
