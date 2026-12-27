@@ -1,4 +1,8 @@
 import { Button } from '@jovie/ui';
+import {
+  JOVIE_ICON_PATH,
+  JOVIE_ICON_VIEW_BOX,
+} from '@/components/atoms/jovie-icon-path';
 import { RealCapture } from '@/components/homepage/v3/RealCapture';
 import { ArtistStoryLights } from '@/components/marketing/ArtistStoryClaim';
 import { ImageryStage } from '@/components/marketing/ImageryStage';
@@ -7,7 +11,6 @@ import {
   MarketingPhoneFrame,
   MarketingWords,
 } from '@/components/marketing/MarketingFeatureLayouts';
-import { JovieMarkElectric } from '@/components/molecules/JovieMarkSpark';
 import { QRCode } from '@/components/molecules/QRCode';
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
@@ -62,7 +65,14 @@ export function JovieCardLanding() {
             unoptimized
             alt=''
           />
-          <JovieMarkElectric size={24} spark={false} />
+          <svg
+            aria-hidden='true'
+            width='24'
+            height='24'
+            viewBox={JOVIE_ICON_VIEW_BOX}
+          >
+            <path fill='currentColor' d={JOVIE_ICON_PATH} />
+          </svg>
           <figcaption>
             <strong>{story.artist}</strong>
             <small>{story.address}</small>
