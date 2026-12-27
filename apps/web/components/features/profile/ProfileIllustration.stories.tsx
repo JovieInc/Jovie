@@ -15,3 +15,13 @@ const meta = {
 } satisfies Meta<typeof ProfileExampleLink>;
 export default meta;
 export const DisplayOnly: StoryObj<typeof meta> = {};
+export const LongContent: StoryObj<typeof meta> = {
+  args: {
+    children: 'Ivo Lindqvist & the Midnight Orchestra live in Stockholm',
+  },
+};
+export const RtlOverflow: StoryObj<typeof meta> = {
+  args: {
+    children: <span dir='rtl'>تسجيل مباشر من الحفل الموسيقي في ستوكهولم</span>,
+  },
+};
