@@ -1,6 +1,6 @@
+import type { ProductShotFrame, ProductShotSpec } from './product-shot-spec';
 import productShotManifest from './product-shots.manifest.json';
 import { DESKTOP_PROFILE_READY_SELECTOR } from './profile-ready';
-import type { ScreenshotTheme, ScreenshotViewport } from './types';
 
 /**
  * Product shots: composed marketing imagery rendered from real components.
@@ -25,66 +25,11 @@ import type { ScreenshotTheme, ScreenshotViewport } from './types';
  * - Dark first; a light variant is a separate shot id when a page needs it.
  */
 
-export type ProductShotFrame = 'bare' | 'window' | 'phone';
-
-export interface ProductShotSpec {
-  readonly id: string;
-  readonly title: string;
-  /** Visible description for assistive tech. Describe the moment, not the image. */
-  readonly alt: string;
-  readonly route: string;
-  readonly viewport: ScreenshotViewport;
-  readonly theme: ScreenshotTheme;
-  readonly waitFor: string;
-  /**
-   * Elements that make up the moment. The crop is the union of their
-   * bounding boxes plus `padding`, so a shot can frame a heading and its
-   * control without wrapping product markup in a capture-only element.
-   */
-  readonly crop: readonly string[];
-  /**
-   * CSS px of surrounding UI kept around the element (default 0). Per-side
-   * values let a crop compensate for a heading's line-box leading so the
-   * visible margins balance optically.
-   */
-  readonly padding?:
-    | number
-    | {
-        readonly top: number;
-        readonly right: number;
-        readonly bottom: number;
-        readonly left: number;
-      };
-  /** Clip the crop height in CSS px (keeps tall lists to one moment). */
-  readonly maxHeight?: number;
-  readonly frame: ProductShotFrame;
-  /** Largest CSS width the shot renders at on a marketing page. */
-  readonly displayWidth: number;
-  /**
-   * Capture device scale factor. Default 2 (the minimum); `home-hero-*`
-   * shots default to 3. The image is published at exactly crop x dpr.
-   */
-  readonly dpr?: number;
-  /** Repo-relative files whose change makes this shot stale. */
-  readonly sources: readonly string[];
-  /** Marketing routes that show this shot. */
-  readonly placements: readonly string[];
-  readonly fixedNow?: string;
-  /**
-   * Narrow-screen art direction: the same moment captured from the real
-   * component at the mobile viewport, served below 48rem by `<ProductShot>`.
-   * Use it when the desktop crop would shrink type below legibility on a
-   * phone (manifest id `<id>--mobile`).
-   */
-  readonly mobile?: ProductShotVariantSpec;
-}
-
-export interface ProductShotVariantSpec {
-  readonly route?: string;
-  readonly crop: readonly string[];
-  readonly padding?: ProductShotSpec['padding'];
-  readonly displayWidth: number;
-}
+export type {
+  ProductShotFrame,
+  ProductShotSpec,
+  ProductShotVariantSpec,
+} from './product-shot-spec';
 
 export const PRODUCT_SHOT_MOBILE_SUFFIX = '--mobile';
 
@@ -103,6 +48,7 @@ const DEMO_RELEASES = 'apps/web/lib/demo-artist-releases.ts';
 const RELEASE_LANDING = 'apps/web/app/r/[slug]/ReleaseLandingPage.tsx';
 const PAY_QR = 'img.rounded-lg';
 const AUDIENCE_CHART = '[data-testid="audience-overview-growth"]';
+const SMART_LINKS = 'apps/web/app/(marketing)/smart-links';
 const STAGE = '[data-testid="onboarding-stage-framed"]';
 
 const PROFILE_PHONE_CROP = [
@@ -116,6 +62,38 @@ const PROFILE_PHONE_CROP = [
  * card's rounded bottom corners.
  */
 const PROFILE_PHONE_PADDING = { top: 12, right: 32, bottom: 160, left: 32 };
+
+/** A /smart-links section proof (SmartLinksProofs), desktop and phone. */
+function smartLinksProofShot<const Id extends string>(shot: {
+  id: Id;
+  title: string;
+  alt: string;
+  displayWidth: number;
+  /** The wide proofs only; a phone already fits a phone. */
+  mobile?: { displayWidth: number };
+}) {
+  const crop = [`[data-testid="${shot.id}"]`];
+  const { mobile, ...rest } = shot;
+  return {
+    ...rest,
+    route: '/demo/showcase/smart-links-proofs',
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: `${crop[0]} img`,
+    crop,
+    padding: 24,
+    frame: 'bare',
+    ...(mobile ? { mobile: { crop, padding: 16, ...mobile } } : {}),
+    sources: [
+      `${SMART_LINKS}/SmartLinksProofs.tsx`,
+      `${SMART_LINKS}/SmartLinksReleaseScreen.tsx`,
+      `${SMART_LINKS}/smartLinksDemoReleases.ts`,
+      DEMO_RELEASES,
+      'apps/web/data/marketing/smartLinksPageCopy.ts',
+    ],
+    placements: ['/smart-links'],
+  } as const satisfies ProductShotSpec;
+}
 
 export const PRODUCT_SHOTS = [
   {
@@ -394,6 +372,32 @@ export const PRODUCT_SHOTS = [
     ],
     placements: ['/pay'],
   },
+  smartLinksProofShot({
+    id: 'smart-links-cover-shown',
+    title: 'Release day: cover shown',
+    alt: 'The Paper Satellites release page before it is out: the cover, and a countdown of days, hours and minutes under it.',
+    displayWidth: 328,
+  }),
+  smartLinksProofShot({
+    id: 'smart-links-out',
+    title: 'Release day: out',
+    alt: 'The same release page once it is out: Listen in Spotify, with Apple Music under it.',
+    displayWidth: 328,
+  }),
+  smartLinksProofShot({
+    id: 'smart-links-remembers',
+    title: 'The link remembers their app',
+    alt: 'The first link opens a release page and then Apple Music; a later link goes straight to Apple Music.',
+    displayWidth: 1346,
+    mobile: { displayWidth: 390 },
+  }),
+  smartLinksProofShot({
+    id: 'smart-links-every-release',
+    title: 'Every release gets its own link',
+    alt: 'Releases found from a connected Spotify account, each with Spotify, Apple Music and Deezer and its own jov.ie link.',
+    displayWidth: 1346,
+    mobile: { displayWidth: 390 },
+  }),
 ] as const satisfies readonly ProductShotSpec[];
 
 export type ProductShotId = (typeof PRODUCT_SHOTS)[number]['id'];
