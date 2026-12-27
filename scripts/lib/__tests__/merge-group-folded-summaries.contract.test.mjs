@@ -72,6 +72,18 @@ function waitsAfter(leaf, id = READY) {
   return Math.max(direct, ...chains.map(chain => chain + 1));
 }
 
+/** PR Ready names artifacts by the attempt that uploaded them, not its own. */
+const fromThisAttempt = value =>
+  value && {
+    ...value,
+    ...(value.name && {
+      name: value.name.replace(
+        /needs\.[\w-]+\.outputs\.(?:receipt_attempt|attempt_[a-d])/,
+        'github.run_attempt'
+      ),
+    }),
+  };
+
 describe('merge-group summaries share one runner (JOV-18258)', () => {
   it.each(FAST_LEAVES)('waits for one runner after %s', leaf => {
     expect(runsInMergeGroup(leaf)).toBe(true);
@@ -102,9 +114,72 @@ describe('merge-group summaries share one runner (JOV-18258)', () => {
         const folded = jobs[READY].steps.find(item => item.name === step.name);
         expect(folded?.run, step.name).toBe(step.run);
         expect(folded?.uses, step.name).toBe(step.uses);
-        expect(folded?.with, step.name).toEqual(step.with);
+        expect(fromThisAttempt(folded?.with), step.name).toEqual(
+          fromThisAttempt(step.with)
+        );
         expect(folded?.['continue-on-error'], step.name).toBeUndefined();
       }
+  });
+});
+
+describe('a rerun of PR Ready alone', () => {
+  /** Resolves an expression the way GitHub does for one job of one attempt. */
+  const resolveFor = (text, scope) =>
+    String(text).replace(/\$\{\{(.+?)\}\}/g, (_match, expression) =>
+      String(
+        runInNewContext(
+          expression.replace(/\b(needs)\.([\w-]+)/g, '$1["$2"]'),
+          scope
+        )
+      )
+    );
+  const github = attempt => ({ sha: 'head', run_id: 9, run_attempt: attempt });
+  const uploads = id =>
+    jobs[id].steps.filter(step => step.uses?.includes('upload-artifact@'));
+
+  it('downloads what attempt 1 uploaded, and uploads its own receipt', () => {
+    const shards = 'ci-fast-structural-lanes-shards';
+    const intake = 'ci-path-changes';
+    const groups = jobs[shards].strategy.matrix.group;
+    const uploaded = [
+      ...uploads(intake).map(step =>
+        resolveFor(step.with.name, { github: github(1) })
+      ),
+      ...groups.flatMap(group =>
+        uploads(shards).map(step =>
+          resolveFor(step.with.name, { github: github(1), matrix: { group } })
+        )
+      ),
+    ];
+    const outputs = Object.fromEntries(
+      groups.flatMap(group =>
+        Object.entries(jobs[shards].outputs)
+          .map(([key, value]) => [
+            key,
+            resolveFor(value, { github: github(1), matrix: { group } }),
+          ])
+          .filter(([, value]) => value)
+      )
+    );
+    const needs = {
+      [shards]: { outputs },
+      [intake]: {
+        outputs: {
+          receipt_attempt: resolveFor(jobs[intake].outputs.receipt_attempt, {
+            github: github(1),
+          }),
+        },
+      },
+    };
+    const downloads = jobs[READY].steps
+      .filter(step => step.uses?.includes('download-artifact@'))
+      .map(step => resolveFor(step.with.name, { github: github(2), needs }));
+    expect(downloads).toHaveLength(groups.length + 1);
+    expect(uploaded).toEqual(expect.arrayContaining(downloads));
+    const final = jobs[READY].steps.find(step => step.id === 'lane-final');
+    expect(resolveFor(final.with.name, { github: github(2) })).toBe(
+      'product-lane-final-head-2'
+    );
   });
 });
 

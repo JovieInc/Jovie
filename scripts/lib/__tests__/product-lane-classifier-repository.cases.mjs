@@ -66,9 +66,12 @@ function defineProductLaneProvenanceTests() {
       ['merge_group', { runId: '48395265898' }, 'success', 'runId'],
       ['push', { runAttempt: '1' }, 'success', 'runAttempt'],
       ['push', { runAttempt: undefined }, 'success', 'invalid'],
+      ['merge_group', { runAttempt: '1' }, 'success', null, '1'],
+      ['merge_group', { runAttempt: '1' }, 'success', 'runAttempt', '2'],
+      ['merge_group', { runAttempt: '3' }, 'success', 'newer', '3'],
     ])(
       'joins %s artifacts with provenance override %j',
-      (event, override, web, rejection) => {
+      (event, override, web, rejection, intakeAttempt = '') => {
         const root = mkdtempSync(
           join(tmpdir(), 'jovie-product-lane-provenance-')
         );
@@ -123,6 +126,7 @@ function defineProductLaneProvenanceTests() {
                 CROSS: 'skipped',
                 FAST: 'success',
                 RISK_RULES: '',
+                INTAKE_RUN_ATTEMPT: intakeAttempt,
               },
             }
           );
@@ -130,9 +134,10 @@ function defineProductLaneProvenanceTests() {
           if (rejection) {
             expect(joined.status, joined.stderr).toBe(1);
             expect(joined.stderr).toContain(
-              rejection === 'invalid'
-                ? 'Invalid product-lane intake provenance: runAttempt'
-                : `Product-lane provenance mismatch: ${rejection}`
+              {
+                invalid: 'Invalid product-lane intake provenance: runAttempt',
+                newer: 'Product-lane intake is newer than this run attempt',
+              }[rejection] ?? `Product-lane provenance mismatch: ${rejection}`
             );
             expect(existsSync(finalPath)).toBe(false);
             expect(existsSync(summary)).toBe(false);

@@ -99,6 +99,8 @@ in a row after the last test job (JOV-18258). Pull requests and pushes to
 splits `PR Ready` back into one record per summary for the hold, re-arm,
 breaker and ejection-ledger readers; it finds them by step name, so rename a
 summary step there too.
+Rerunning only a failed `PR Ready` works: it downloads each lane artifact by the
+attempt that uploaded it, and uploads its own `product-lane-final`.
 `scripts/lib/__tests__/merge-group-folded-summaries.contract.test.mjs` fails if
 a summary goes back to its own chained job.
 
