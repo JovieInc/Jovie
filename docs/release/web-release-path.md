@@ -78,6 +78,9 @@ clears a receipt on unknown evidence. The report-only state is retained as a
    `staging-completion-<attempt>` receipt identifying the original CI attempt.
    Inspect these receipts when staging blocks production; do not substitute a
    green CI badge or an unrelated preview.
+   When the Golden Path walk did not pass, its job and the whole run finish red
+   with "Staging walk did not pass": staging still serves the build, and no
+   production release starts from it.
 
 ## Production authorization and promotion
 

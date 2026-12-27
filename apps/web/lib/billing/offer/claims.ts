@@ -261,6 +261,10 @@ export function trialStatusLine(endsLabel: string | null): string {
     : 'Your trial is active. Compare plans to keep it after it ends.';
 }
 
+export function trialEndedLine(endedLabel: string): string {
+  return `Your trial ended ${endedLabel}`;
+}
+
 export type CloserPath = 'checkout_now' | 'free_profile';
 
 /**
@@ -363,6 +367,12 @@ export function forbiddenShapeViolations(
 /** How often a price recurs, as it reads after the amount ("a month"). */
 export function cadencePhrase(interval: 'month' | 'year'): string {
   return interval === 'year' ? 'a year' : 'a month';
+}
+
+export function claimCostAnswer(offer: Offer = OFFER): string {
+  requireClaim('price.free', offer);
+  const pro = offer.plans.pro;
+  return `Nothing. ${pro.displayName} is ${money(pro.amountCents)} ${cadencePhrase(pro.interval)}, and you can say no to it.`;
 }
 
 /** The renewal and cancellation line that sits by a checkout button. */

@@ -42,6 +42,10 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
+vi.mock('@/lib/analytics', () => ({
+  useFeatureFlag: () => false,
+  track: vi.fn(),
+}));
 vi.mock('@/lib/queries', () => ({
   useBillingStatusQuery: () => ({ ...billingQueryState, refetch: refetchMock }),
   usePortalMutation: () => ({
@@ -105,7 +109,7 @@ describe('SettingsBillingSection', () => {
     expect(screen.getByText(/Your trial ends Nov 3/)).toBeInTheDocument();
   });
 
-  it('shows Free once the trial has ended', () => {
+  it('offers Pro once the trial has ended', () => {
     billingQueryState.data = {
       isPro: false,
       plan: 'free',
@@ -118,7 +122,8 @@ describe('SettingsBillingSection', () => {
 
     render(<SettingsBillingSection />);
 
-    expect(screen.getByText('Free plan')).toBeInTheDocument();
+    expect(screen.getByText('Your trial ended Oct 1')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Get Pro' })).toBeEnabled();
   });
 
   it('does not present a failed plan lookup as a free subscription', async () => {
