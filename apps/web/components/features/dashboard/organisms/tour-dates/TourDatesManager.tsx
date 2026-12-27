@@ -15,11 +15,14 @@ import {
   useDisconnectBandsintownMutation,
   useSyncFromBandsintownMutation,
 } from '@/lib/queries';
+import { useTourDateReviewMutations } from '@/lib/queries/useTourDateReviewMutations';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { cn } from '@/lib/utils';
+import { TicketLinkDialog } from './TicketLinkDialog';
 import { TourDateSidebar } from './TourDateSidebar';
 import { TourDatesEmptyState } from './TourDatesEmptyState';
 import { TourDatesTable } from './TourDatesTable';
+import type { ReviewShow } from './tour-date-actions';
 
 interface TourDatesManagerProps {
   readonly profileId: string;
@@ -37,6 +40,7 @@ export function TourDatesManager({
   connectionStatus,
   onSyncError,
 }: Readonly<TourDatesManagerProps>) {
+  const [ticketId, setTicketId] = useState<string | null>(null);
   const [tourDates, setTourDates] =
     useState<TourDateViewModel[]>(initialTourDates);
   const [isConnected, setIsConnected] = useState(connectionStatus.connected);
@@ -128,14 +132,14 @@ export function TourDatesManager({
 
     try {
       await deleteMutation.mutateAsync(id);
-      toast.success('Tour date deleted');
+      toast.success('Show removed');
     } catch {
       // Rollback on error
       setTourDates(previousTourDates);
       if (selectedTourDate) {
         handleSelectTourDate(selectedTourDate);
       }
-      toast.error('Failed to delete tour date');
+      toast.error('Failed to remove show');
     }
   }, [
     closeEntityPanel,
@@ -155,16 +159,42 @@ export function TourDatesManager({
     setHasApiKey(true);
   }, []);
 
+  const {
+    confirmMutation: { mutate: confirm },
+    rejectMutation: { mutate: reject },
+    undoRejectMutation: { mutate: undoReject },
+  } = useTourDateReviewMutations();
+  const review = useCallback<ReviewShow>(
+    (id, status) => {
+      const mutation =
+        status === 'confirmed'
+          ? confirm
+          : status === 'rejected'
+            ? reject
+            : undoReject;
+      mutation(id, {
+        onSuccess: () =>
+          setTourDates(previous =>
+            previous.map(date =>
+              date.id === id ? { ...date, confirmationStatus: status } : date
+            )
+          ),
+      });
+    },
+    [confirm, reject, undoReject]
+  );
   const rightPanel = useMemo(() => {
     if (!selectedTourDate) return null;
     return (
       <TourDateSidebar
+        onAddTicket={setTicketId}
+        onReview={review}
         tourDate={selectedTourDate}
         profileId={profileId}
         onClose={closeEntityPanel}
       />
     );
-  }, [closeEntityPanel, profileId, selectedTourDate]);
+  }, [closeEntityPanel, profileId, selectedTourDate, review]);
 
   useRegisterRightPanel(rightPanel);
 
@@ -239,6 +269,8 @@ export function TourDatesManager({
       <div className='min-h-0 flex-1 overflow-auto'>
         {tourDates.length > 0 ? (
           <TourDatesTable
+            onAddTicket={setTicketId}
+            onReview={review}
             tourDates={tourDates}
             onEdit={handleSelectTourDate}
             onDelete={handleDeleteClick}
@@ -273,6 +305,18 @@ export function TourDatesManager({
         )}
       </div>
 
+      {ticketId && (
+        <TicketLinkDialog
+          id={ticketId}
+          profileId={profileId}
+          onClose={() => setTicketId(null)}
+          onSaved={saved =>
+            setTourDates(previous =>
+              previous.map(row => (row.id === saved.id ? saved : row))
+            )
+          }
+        />
+      )}
       {/* Confirm Dialogs */}
       <ConfirmDialog
         open={disconnectDialogOpen}
@@ -291,9 +335,9 @@ export function TourDatesManager({
           setDeleteDialogOpen(open);
           if (!open) setTourDateToDelete(null);
         }}
-        title='Delete tour date?'
+        title='Remove show?'
         description='This action cannot be undone. The tour date will be permanently removed.'
-        confirmLabel='Delete'
+        confirmLabel='Remove'
         variant='destructive'
         onConfirm={handleDeleteConfirm}
         isLoading={deleteMutation.isPending}

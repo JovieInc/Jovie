@@ -1041,16 +1041,10 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(screen.queryByText('Limit Reached')).not.toBeInTheDocument();
   });
 
-  it('uses the row action registry to open connection-specific details', async () => {
+  it('opens connection-specific details from the profile row', async () => {
     const user = userEvent.setup();
     renderWorkspace(data);
-
-    const action = screen.getByRole('button', {
-      name: 'Actions for Spotify',
-    });
-
-    await user.click(action);
-    await user.click(screen.getByRole('menuitem', { name: /View Details/i }));
+    await user.click(screen.getByRole('row', { name: /Spotify/ }));
     renderRegisteredRail();
     expect(
       screen.getByRole('complementary', { name: 'Presence details' })
@@ -1107,10 +1101,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     renderWorkspace(data);
 
-    await user.click(
-      screen.getByRole('button', { name: 'Actions for Spotify' })
-    );
-    await user.click(screen.getByRole('menuitem', { name: /View Details/i }));
+    await user.click(screen.getByRole('row', { name: /Spotify/ }));
     renderRegisteredRail();
 
     const content = screen.getByTestId('profiles-rail-content');
@@ -1139,10 +1130,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       within(instagramRow as HTMLElement).getByText('@tim')
     ).toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Actions for Instagram' })
-    );
-    await user.click(screen.getByRole('menuitem', { name: /View Details/i }));
+    await user.click(screen.getByRole('row', { name: /Instagram/ }));
     renderRegisteredRail();
     expect(
       screen.getByTestId('profiles-rail-shareable-link')
@@ -1165,7 +1153,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     await user.click(action);
 
     expect(
-      screen.getByRole('menuitem', { name: /View Details/i })
+      screen.getByRole('menuitem', { name: /Open Profile/i })
     ).toBeInTheDocument();
     expect(useRegisterRightPanel).not.toHaveBeenCalled();
 
@@ -1175,7 +1163,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     await user.keyboard('{Enter}');
 
     expect(
-      screen.getByRole('menuitem', { name: /View Details/i })
+      screen.getByRole('menuitem', { name: /Open Profile/i })
     ).toBeInTheDocument();
     expect(useRegisterRightPanel).not.toHaveBeenCalled();
   });
@@ -1202,10 +1190,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     renderWorkspace(data);
 
-    await user.click(
-      screen.getByRole('button', { name: 'Actions for Spotify' })
-    );
-    await user.click(screen.getByRole('menuitem', { name: /View Details/i }));
+    await user.click(screen.getByRole('row', { name: /Spotify/ }));
     expect(
       vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0]
     ).not.toBeNull();

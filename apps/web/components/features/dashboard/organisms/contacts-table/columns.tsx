@@ -57,6 +57,7 @@ function handleCopyClick(e: React.MouseEvent<HTMLButtonElement>) {
 }
 
 export interface ContactColumnCallbacks {
+  readonly onEdit?: (contact: EditableContact) => void;
   readonly phone?: boolean;
   readonly onDelete: (contact: EditableContact) => void;
 }
@@ -155,6 +156,7 @@ export function createContactColumns(
         const contact = row.original;
         const items: TableActionMenuItem[] = convertContextMenuItems(
           buildContactActions(contact, {
+            onEdit: callbacks.onEdit,
             onDelete: callbacks.onDelete,
           })
         );

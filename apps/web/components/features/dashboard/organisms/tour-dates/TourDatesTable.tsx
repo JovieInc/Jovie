@@ -1,4 +1,5 @@
 'use client';
+import { useRouter } from 'next/navigation';
 // @coverage-via apps/web/tests/unit/app/surface-elevation-guardrails.test.ts
 
 import { Badge, type BadgeProps, Button } from '@jovie/ui';
@@ -19,7 +20,7 @@ import {
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { cn } from '@/lib/utils';
 import { formatShortDate } from '@/lib/utils/date-formatting';
-import { buildTourDateActions } from './tour-date-actions';
+import { buildTourDateActions, type ReviewShow } from './tour-date-actions';
 
 /**
  * Whether a show has happened, against a clock read after mount. Before the
@@ -40,6 +41,8 @@ function useMountedNowMs(): number | null {
 }
 
 interface TourDatesTableProps {
+  readonly onAddTicket?: (id: string) => void;
+  readonly onReview?: ReviewShow;
   readonly tourDates: TourDateViewModel[];
   readonly onEdit: (tourDate: TourDateViewModel) => void;
   readonly onDelete: (id: string) => void;
@@ -334,6 +337,8 @@ function buildTourDateColumns(deps: {
 
 export function TourDatesTable({
   tourDates,
+  onAddTicket,
+  onReview,
   onEdit,
   onDelete,
   onSync,
@@ -343,11 +348,21 @@ export function TourDatesTable({
     { id: 'startDate', desc: false },
   ]);
 
+  const router = useRouter();
   const getContextMenuItems = useCallback(
     (tourDate: TourDateViewModel): ContextMenuItemType[] => {
-      return buildTourDateActions(tourDate, { onEdit, onDelete });
+      return buildTourDateActions(
+        { ...tourDate, title: tourDate.title || tourDate.venueName },
+        {
+          router,
+          onAddTicket,
+          onReview,
+          onEdit: () => onEdit(tourDate),
+          onDelete: () => onDelete(tourDate.id),
+        }
+      );
     },
-    [onEdit, onDelete]
+    [router, onAddTicket, onReview, onEdit, onDelete]
   );
 
   const nowMs = useMountedNowMs();

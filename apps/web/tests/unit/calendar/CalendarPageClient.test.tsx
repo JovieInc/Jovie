@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   useDashboardData: vi.fn(),
   useEventsQuery: vi.fn(),
   useReleasesQuery: vi.fn(),
+  remove: vi.fn(),
   confirmEvent: vi.fn(),
   confirmEvents: vi.fn(),
   rejectEvent: vi.fn(),
@@ -18,6 +19,12 @@ const mocks = vi.hoisted(() => ({
   navigationReady: vi.fn(),
 }));
 
+vi.mock('@/hooks/useRegisterRightPanel', () => ({
+  useRegisterRightPanel: vi.fn(),
+}));
+vi.mock('@/lib/queries/useTourDateMutations', () => ({
+  useDeleteTourDateMutation: () => ({ mutateAsync: mocks.remove }),
+}));
 vi.mock('@/components/features/dashboard/NavigationDestinationReady', () => ({
   NavigationDestinationReady: (props: unknown) => {
     mocks.navigationReady(props);
@@ -202,6 +209,27 @@ describe('CalendarPageClient', () => {
       'system-b-calendar-filter-pill'
     );
     expect(screen.getByRole('button', { name: 'Today' })).toBeInTheDocument();
+  });
+
+  it('cancels removal without changing the show', () => {
+    mocks.useEventsQuery.mockReturnValue({
+      data: [pendingEvent, confirmedEvent, rejectedEvent],
+      isLoading: false,
+    });
+    renderCalendar();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /18 Movement Festival Warehouse Set Old Listing/,
+      })
+    );
+    const row = screen.getAllByText('Warehouse Set').at(-1)?.closest('li');
+    if (!row) throw new Error('Missing confirmed show');
+    fireEvent.contextMenu(row);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove…' }));
+    expect(screen.getByRole('alertdialog')).toBeVisible();
+    expect(mocks.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(mocks.remove).not.toHaveBeenCalled();
   });
 
   it('uses the shared event action source for overflow and context actions', () => {

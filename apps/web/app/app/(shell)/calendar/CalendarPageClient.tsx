@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, ConfirmDialog } from '@jovie/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
@@ -25,24 +25,26 @@ import {
   undoRejectEvent,
 } from '@/app/app/(shell)/dashboard/tour-dates/events-actions';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
-import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
+import { TicketLinkDialog } from '@/components/features/dashboard/organisms/tour-dates/TicketLinkDialog';
+import { TourDateSidebar } from '@/components/features/dashboard/organisms/tour-dates/TourDateSidebar';
 import { PageContent } from '@/components/organisms/PageShell';
 import {
   PageToolbar,
   PageToolbarTabButton,
-  TableContextMenu,
 } from '@/components/organisms/table';
-import { convertContextMenuItems } from '@/components/organisms/table/molecules/TableContextMenu';
 import { WorkspacePage } from '@/components/organisms/WorkspacePage';
 import { buildReleaseTasksRoute } from '@/constants/routes';
+import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { getEventLocalDateKey } from '@/lib/events/date';
 import { queryKeys } from '@/lib/queries';
 import { type EventRecord, useEventsQuery } from '@/lib/queries/useEventsQuery';
 import { useReleasesQuery } from '@/lib/queries/useReleasesQuery';
+import { useDeleteTourDateMutation } from '@/lib/queries/useTourDateMutations';
 import { cn } from '@/lib/utils';
 import { useDashboardData } from '../dashboard/DashboardDataContext';
-import { buildCalendarEventActions } from './calendar-event-actions';
+import { EVENT_TYPE_LABEL, EventRow } from './CalendarEventRow';
+
 import { useClientTodayMs } from './use-client-today';
 
 type FilterChip = 'all' | 'releases' | 'events' | 'needs_review';
@@ -78,14 +80,6 @@ const MONTH_NAMES = [
 ];
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-const EVENT_TYPE_LABEL: Record<EventRecord['eventType'], string> = {
-  tour: 'Tour',
-  livestream: 'Livestream',
-  listening_party: 'Listening party',
-  ama: 'AMA',
-  signing: 'Signing',
-};
 
 function startOfMonth(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -166,17 +160,6 @@ function eventDotClasses(event: EventRecord): string {
     return cn(base, 'system-b-calendar-event-dot-rejected');
   }
   return cn(base, 'system-b-calendar-event-dot-confirmed');
-}
-
-function formatReviewedAt(iso: string | null): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 }
 
 function actionFailureMessage(
@@ -315,6 +298,26 @@ export function CalendarPageClient() {
     });
   }, [profileId, queryClient]);
 
+  const [ticketId, setTicketId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const remove = useDeleteTourDateMutation(profileId);
+  const editor = useMemo(() => {
+    const date = events?.find(e => e.id === editing)?.tourDate;
+    return date ? (
+      <TourDateSidebar
+        onAddTicket={setTicketId}
+        key={date.id}
+        tourDate={date}
+        profileId={profileId}
+        onClose={() => {
+          setEditing(null);
+          invalidateEvents();
+        }}
+      />
+    ) : null;
+  }, [editing, events, invalidateEvents, profileId]);
+  useRegisterRightPanel(editor);
   const runEventAction = useCallback(
     (action: () => Promise<EventActionResult>) => {
       setActionError(null);
@@ -465,6 +468,33 @@ export function CalendarPageClient() {
         />
       }
     >
+      {ticketId && events?.some(event => event.id === ticketId) && (
+        <TicketLinkDialog
+          id={ticketId}
+          profileId={profileId}
+          onClose={() => setTicketId(null)}
+          onSaved={invalidateEvents}
+        />
+      )}
+      <ConfirmDialog
+        open={Boolean(removing && events?.some(e => e.id === removing))}
+        onOpenChange={open => {
+          if (!open) setRemoving(null);
+        }}
+        title='Remove show?'
+        description='This removes the show from your calendar and profile.'
+        confirmLabel='Remove'
+        variant='destructive'
+        onConfirm={async () => {
+          if (!removing) return;
+          try {
+            await remove.mutateAsync(removing);
+            invalidateEvents();
+          } catch {
+            setActionError('Could not remove show');
+          }
+        }}
+      />
       <NavigationDestinationReady
         destination='calendar'
         ready={!isLoading && !releasesError && !eventsError}
@@ -683,10 +713,14 @@ export function CalendarPageClient() {
                     <ul className='mt-2 flex flex-col gap-2'>
                       {confirmedSelectedEvents.map(e => (
                         <EventRow
+                          onAddTicket={setTicketId}
                           key={e.id}
                           event={e}
                           variant='confirmed'
-                          onReject={() => handleReject(e.id)}
+                          onEdit={
+                            e.tourDate ? () => setEditing(e.id) : undefined
+                          }
+                          onRemove={() => setRemoving(e.id)}
                           disabled={isActionPending}
                         />
                       ))}
@@ -705,6 +739,7 @@ export function CalendarPageClient() {
                     <ul className='mt-2 flex flex-col gap-2'>
                       {pendingSelectedEvents.map(e => (
                         <EventRow
+                          onAddTicket={setTicketId}
                           key={e.id}
                           event={e}
                           variant='pending'
@@ -782,6 +817,7 @@ export function CalendarPageClient() {
                       >
                         {rejectedSelectedEvents.map(e => (
                           <EventRow
+                            onAddTicket={setTicketId}
                             key={e.id}
                             event={e}
                             variant='rejected'
@@ -879,105 +915,5 @@ function MonthNavigation({ cursor, onPrevious, onNext }: MonthNavigationProps) {
         <ChevronRight className='h-4 w-4' strokeWidth={2.25} />
       </Button>
     </div>
-  );
-}
-
-interface EventRowProps {
-  readonly event: EventRecord;
-  readonly variant: 'confirmed' | 'pending' | 'rejected';
-  readonly selected?: boolean;
-  readonly onToggleSelect?: () => void;
-  readonly onConfirm?: () => void;
-  readonly onReject?: () => void;
-  readonly onUndoReject?: () => void;
-  readonly disabled?: boolean;
-}
-
-function EventRow(props: EventRowProps) {
-  const { event } = props;
-  const reviewedLabel = formatReviewedAt(event.reviewedAt);
-  const actionItems = buildCalendarEventActions(event, {
-    variant: props.variant,
-    onConfirm: props.onConfirm,
-    onReject: props.onReject,
-    onUndoReject: props.onUndoReject,
-    disabled: props.disabled,
-  });
-  const menuItems = convertContextMenuItems(actionItems);
-
-  return (
-    <TableContextMenu items={actionItems}>
-      <li className='system-b-calendar-event-row group flex items-start gap-3 rounded-lg border p-3'>
-        {props.variant === 'pending' && props.onToggleSelect && (
-          <input
-            type='checkbox'
-            checked={!!props.selected}
-            onChange={props.onToggleSelect}
-            disabled={props.disabled}
-            aria-label={`Select ${event.title}`}
-            className='system-b-calendar-pending-checkbox mt-1 h-3.5 w-3.5 cursor-pointer'
-          />
-        )}
-        <div className='min-w-0 flex-1'>
-          <div className='flex flex-wrap items-center gap-2'>
-            <span className='system-b-calendar-row-title truncate font-caption'>
-              {event.title}
-            </span>
-            <ProviderChip provider={event.provider ?? 'Manual'} />
-            <TypeChip type={event.eventType} />
-            {event.status && (
-              <span className='system-b-calendar-status-text'>
-                {event.status}
-              </span>
-            )}
-          </div>
-          <div className='system-b-calendar-row-description mt-1'>
-            {event.subtitle}
-          </div>
-          {props.variant === 'pending' && event.lastSyncedAt && (
-            <div className='system-b-calendar-row-secondary mt-1'>
-              Last synced {formatReviewedAt(event.lastSyncedAt)}
-            </div>
-          )}
-          {props.variant === 'confirmed' && reviewedLabel && (
-            <div className='system-b-calendar-row-secondary mt-1'>
-              Reviewed {reviewedLabel}
-            </div>
-          )}
-        </div>
-        <div className='flex h-7 w-7 shrink-0 items-center justify-center'>
-          <div
-            data-selected={props.selected || undefined}
-            className='opacity-0 transition-opacity duration-subtle ease-subtle group-hover:opacity-100 group-focus-within:opacity-100 data-[selected=true]:opacity-100'
-          >
-            <TableActionMenu items={menuItems} align='end' />
-          </div>
-        </div>
-      </li>
-    </TableContextMenu>
-  );
-}
-
-type ProviderChipProps = Readonly<{
-  provider: string;
-}>;
-
-function ProviderChip({ provider }: ProviderChipProps) {
-  return (
-    <span className='system-b-calendar-provider-chip rounded px-1.5 py-0.5'>
-      {provider}
-    </span>
-  );
-}
-
-type TypeChipProps = Readonly<{
-  type: EventRecord['eventType'];
-}>;
-
-function TypeChip({ type }: TypeChipProps) {
-  return (
-    <span className='system-b-calendar-type-chip rounded px-1.5 py-0.5'>
-      {EVENT_TYPE_LABEL[type]}
-    </span>
   );
 }

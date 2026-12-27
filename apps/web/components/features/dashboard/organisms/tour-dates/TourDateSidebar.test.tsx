@@ -75,6 +75,14 @@ describe('TourDateSidebar', () => {
     });
   });
 
+  it('does not remove a show when the artist cancels', async () => {
+    const user = userEvent.setup();
+    render(ui(tourDate));
+    await user.click(screen.getByRole('button', { name: 'Remove Show' }));
+    expect(await screen.findByRole('alertdialog')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(deleteAsync).not.toHaveBeenCalled();
+  });
   it('shows the empty message when no tour date is selected', async () => {
     const { container } = render(ui(null));
     await expectNoA11yViolations(container);

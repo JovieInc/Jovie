@@ -18,6 +18,7 @@ import type {
  * non-tour event types can land without changing call sites.
  */
 export interface EventRecord {
+  readonly tourDate?: TourDateViewModel;
   readonly id: string;
   /** Display title. Prefers custom title, then venue name, then city. */
   readonly title: string;
@@ -74,6 +75,7 @@ export function tourDateToEventRecord(td: TourDateViewModel): EventRecord {
   const providerLabel = formatProvider(td.provider);
   const subtitle = `${location} · ${providerLabel}`;
   return {
+    tourDate: td,
     id: td.id,
     title: td.title || td.venueName || td.city,
     subtitle,

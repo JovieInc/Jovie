@@ -179,7 +179,7 @@ describe('Identity actions', () => {
     fireEvent.contextMenu(screen.getByRole('row', { name: /SoundCloud/ }));
     await userEvent.setup().click(
       await screen.findByRole('menuitem', {
-        name: 'Remove From Jovie Profile',
+        name: 'Remove From Profile…',
       })
     );
     expect(screen.getByRole('alertdialog')).toHaveTextContent(external.url);
@@ -391,9 +391,11 @@ describe('Identity actions', () => {
     founderDoor.chatMode = 'ov';
     renderIdentity();
     fireEvent.contextMenu(screen.getByRole('row', { name: /SoundCloud/ }));
-    await userEvent
-      .setup()
-      .click(await screen.findByRole('menuitem', { name: 'Ask Jovie' }));
+    await userEvent.setup().click(
+      await screen.findByRole('menuitem', {
+        name: 'Ask Jovie To Review Profile',
+      })
+    );
     expect(navigation.push).not.toHaveBeenCalled();
     expect(consumePendingChatDraft(data.profileId)).toBeNull();
     expect(feedback.error).toHaveBeenCalledWith(
@@ -407,7 +409,9 @@ describe('Identity actions', () => {
     fireEvent.contextMenu(screen.getByRole('row', { name: /SoundCloud/ }));
     applyCacheScope({ profileId: 'profile-two' });
     await user.click(
-      await screen.findByRole('menuitem', { name: 'Ask Jovie' })
+      await screen.findByRole('menuitem', {
+        name: 'Ask Jovie To Review Profile',
+      })
     );
     expect(navigation.push).not.toHaveBeenCalled();
     expect(consumePendingChatPrompt()).toBeNull();
@@ -432,7 +436,9 @@ describe('Identity actions', () => {
         await user.keyboard('{Enter}');
       }
       await user.click(
-        await screen.findByRole('menuitem', { name: 'Ask Jovie' })
+        await screen.findByRole('menuitem', {
+          name: 'Ask Jovie To Review Profile',
+        })
       );
       expect(navigation.push).toHaveBeenCalledWith('/app/chat');
       expect(consumePendingChatPrompt()).toBeNull();

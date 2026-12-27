@@ -91,25 +91,27 @@ export const ContactsTable = memo(function ContactsTable({
   }, [selectedContactId, contacts.length, isSidebarOpen]);
 
   const phone = useBreakpointDown('sm');
-  const columns = useMemo(
-    () =>
-      createContactColumns({
-        onDelete,
-        phone,
-      }),
-    [onDelete, phone]
-  );
-
   const handleRowClick = useCallback((contact: EditableContact) => {
     setSelectedContactId(contact.id);
   }, []);
 
+  const columns = useMemo(
+    () =>
+      createContactColumns({
+        phone,
+        onEdit: handleRowClick,
+        onDelete,
+      }),
+    [phone, handleRowClick, onDelete]
+  );
+
   const getContextMenuItems = useCallback(
     (contact: EditableContact) =>
       buildContactActions(contact, {
+        onEdit: handleRowClick,
         onDelete,
       }),
-    [onDelete]
+    [handleRowClick, onDelete]
   );
 
   const handleClose = useCallback(() => {

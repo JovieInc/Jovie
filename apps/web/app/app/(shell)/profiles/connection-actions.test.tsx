@@ -8,9 +8,9 @@ const spotify: ProfileWorkspaceRow = {
   kind: 'dsp',
   platform: 'spotify',
   label: 'Spotify',
-  handle: 'Tim White',
-  url: 'https://open.spotify.com/artist/tim',
-  trackedUrl: 'https://jov.ie/tim/s/spotify',
+  handle: 'Nova Vale',
+  url: 'https://open.spotify.com/artist/novavale',
+  trackedUrl: 'https://jov.ie/novavale/s/spotify',
   qualificationStatus: 'qualified',
   isOfficial: true,
   monitoringState: 'locked',
@@ -20,12 +20,11 @@ const spotify: ProfileWorkspaceRow = {
 };
 
 describe('buildConnectionActions', () => {
-  it('offers contextual Ask Jovie on every entity and Edit only on the Jovie profile', () => {
+  it('omits generic chat and edits only the Jovie profile', () => {
     const callbacks = {
-      onViewDetails: vi.fn(),
       onOpen: vi.fn(),
       onPrimaryAction: vi.fn(),
-      onAskJovie: vi.fn(),
+
       onEditProfile: vi.fn(),
     };
     const jovie: ProfileWorkspaceRow = {
@@ -39,9 +38,7 @@ describe('buildConnectionActions', () => {
       const ask = actions.find(
         action => 'id' in action && action.id === 'ask-jovie'
       );
-      if (!ask || !('onClick' in ask)) throw new Error('Missing Ask Jovie');
-      ask.onClick();
-      expect(callbacks.onAskJovie).toHaveBeenLastCalledWith(row);
+      expect(ask).toBeUndefined();
       const edit = actions.find(
         action => 'id' in action && action.id === 'edit-profile'
       );
@@ -55,19 +52,18 @@ describe('buildConnectionActions', () => {
   });
   it('builds one action contract for row, ellipsis, and right rail menus', () => {
     const callbacks = {
-      onViewDetails: vi.fn(),
       onOpen: vi.fn(),
       onPrimaryAction: vi.fn(),
     };
 
-    const actions = buildConnectionActions(spotify, 'upgrade', callbacks);
+    const actions = buildConnectionActions(spotify, 'reconnect', callbacks);
 
     expect(
       actions.flatMap(action => ('label' in action ? [action.label] : []))
-    ).toEqual(['View Details', 'Open Profile', 'Upgrade Monitoring']);
+    ).toEqual(['Open Profile', 'Copy Link', 'Reconnect']);
 
     const upgrade = actions.find(
-      action => 'id' in action && action.id === 'connection-upgrade'
+      action => 'id' in action && action.id === 'connection-reconnect'
     );
     if (!upgrade || !('onClick' in upgrade)) {
       throw new Error('Expected the upgrade action');
@@ -78,7 +74,6 @@ describe('buildConnectionActions', () => {
 
   it('does not duplicate the primary action when opening is already primary', () => {
     const actions = buildConnectionActions(spotify, 'open', {
-      onViewDetails: vi.fn(),
       onOpen: vi.fn(),
       onPrimaryAction: vi.fn(),
     });
@@ -90,7 +85,6 @@ describe('buildConnectionActions', () => {
   it('adds Fix With Jovie only when a fix callback is supplied', () => {
     const onFix = vi.fn();
     const base = {
-      onViewDetails: vi.fn(),
       onOpen: vi.fn(),
       onPrimaryAction: vi.fn(),
     };
@@ -110,7 +104,6 @@ describe('buildConnectionActions', () => {
   it('adds Fix Photo only for confirmed external surfaces', () => {
     const onFixPhoto = vi.fn();
     const base = {
-      onViewDetails: vi.fn(),
       onOpen: vi.fn(),
       onPrimaryAction: vi.fn(),
       onFixPhoto,
@@ -156,7 +149,6 @@ describe('buildConnectionActions', () => {
 
 describe('saved link removal actions', () => {
   const callbacks = {
-    onViewDetails: vi.fn(),
     onOpen: vi.fn(),
     onPrimaryAction: vi.fn(),
     onRemoveLink: vi.fn(),
@@ -171,7 +163,7 @@ describe('saved link removal actions', () => {
       item => 'id' in item && item.id === 'remove-profile-link'
     );
     expect(action).toMatchObject({
-      label: 'Remove From Jovie Profile',
+      label: 'Remove From Profile…',
       destructive: true,
     });
     if (!action || !('onClick' in action)) throw new Error('Missing removal');

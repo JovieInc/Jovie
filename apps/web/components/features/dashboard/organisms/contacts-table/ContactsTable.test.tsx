@@ -1,5 +1,5 @@
 import { TooltipProvider } from '@jovie/ui';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
@@ -98,6 +98,14 @@ function renderTable(
 }
 
 describe('ContactsTable certificate', () => {
+  it('opens the contact menu without offering an absent phone', async () => {
+    const { onDelete } = renderTable([kelly]);
+    fireEvent.contextMenu(screen.getByText(kelly.personName!));
+    expect(
+      (await screen.findAllByRole('menuitem')).map(item => item.textContent)
+    ).toEqual(['Edit', 'Email', 'Copy Email', 'Delete…']);
+    expect(onDelete).not.toHaveBeenCalled();
+  });
   it('opens a contact row in the detail panel and saves and deletes it', async () => {
     const user = userEvent.setup();
     const { container, onSave, onDelete } = renderTable([kelly]);

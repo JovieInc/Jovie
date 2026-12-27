@@ -1,11 +1,12 @@
 'use client';
 
-import { Trash2 } from 'lucide-react';
+import { Mail, Pencil, Phone, Trash2 } from 'lucide-react';
 import type { ContextMenuItemType } from '@/components/organisms/table';
 import type { EditableContact } from '@/features/dashboard/hooks/useContactsManager';
 import { buildCopyMenuItems } from '@/features/ui/CopyableField';
 
 export interface BuildContactActionsCallbacks {
+  readonly onEdit?: (contact: EditableContact) => void;
   readonly onDelete: (contact: EditableContact) => void;
 }
 
@@ -31,20 +32,52 @@ export function buildContactActions(
       : null,
   ]);
 
-  const items: ContextMenuItemType[] = [...copyItems];
+  const items: ContextMenuItemType[] = [];
+  const { onEdit } = callbacks;
+  if (onEdit)
+    items.push({
+      id: 'edit',
+      label: 'Edit',
+      icon: <Pencil />,
+      onClick: () => onEdit(contact),
+    });
+  if (contact.email)
+    items.push({
+      id: 'email',
+      label: 'Email',
+      icon: <Mail />,
+      onClick: () =>
+        globalThis.location.assign(
+          'mailto:' +
+            encodeURIComponent(contact.email ?? '').replace('%40', '@')
+        ),
+    });
+  if (contact.phone)
+    items.push({
+      id: 'call',
+      label: 'Call',
+      icon: <Phone />,
+      onClick: () =>
+        globalThis.location.assign(
+          'tel:' + contact.phone?.replace(/[^+0-9*#,;]/g, '')
+        ),
+    });
+  items.push(...copyItems);
 
   // ── Destructive group ──
-  if (copyItems.length > 0) {
+  if (items.length > 0) {
     items.push({ type: 'separator' });
   }
 
   items.push({
     id: 'delete',
-    label: 'Delete contact',
+    label: 'Delete…',
     icon: <Trash2 className='h-3.5 w-3.5' />,
     destructive: true,
     onClick: () => callbacks.onDelete(contact),
   });
 
-  return items;
+  return items.map(item =>
+    'onClick' in item ? { ...item, kind: 'contact' } : item
+  );
 }

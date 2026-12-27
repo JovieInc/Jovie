@@ -1,9 +1,7 @@
 'use client';
 
 import {
-  CircleDollarSign,
   ExternalLink,
-  Eye,
   ImageIcon,
   Link2,
   MessageCircle,
@@ -18,27 +16,17 @@ import type { ConnectionPrimaryAction } from '@/lib/profile-surfaces/workspace';
 import type { ProfileWorkspaceRow } from './data';
 
 export interface BuildConnectionActionsCallbacks {
-  readonly onViewDetails: (row: ProfileWorkspaceRow) => void;
+  readonly onAskJovie?: (row: ProfileWorkspaceRow) => void;
   readonly onOpen: (row: ProfileWorkspaceRow) => void;
   readonly onPrimaryAction: (row: ProfileWorkspaceRow) => void;
   readonly onRemoveLink?: (row: ProfileWorkspaceRow) => void;
-  readonly onAskJovie?: (row: ProfileWorkspaceRow) => void;
+
   readonly onEditProfile?: (row: ProfileWorkspaceRow) => void;
   /** Present only when the row has a fixable issue (never a dead end). */
   readonly onFix?: (row: ProfileWorkspaceRow) => void;
   /** Confirmed rows only: opens the Fix photo rail ready to Apply. */
   readonly onFixPhoto?: (row: ProfileWorkspaceRow) => void;
 }
-
-const PRIMARY_ACTION_COPY: Record<
-  Exclude<ConnectionPrimaryAction, 'open'>,
-  { readonly label: string; readonly icon: typeof Link2 }
-> = {
-  connect: { label: 'Connect', icon: Link2 },
-  reconnect: { label: 'Reconnect', icon: RefreshCw },
-  review: { label: 'Review Connection', icon: Eye },
-  upgrade: { label: 'Upgrade Monitoring', icon: CircleDollarSign },
-};
 
 /**
  * Canonical action registry for a Presence workspace entity.
@@ -51,39 +39,34 @@ export function buildConnectionActions(
   primaryAction: ConnectionPrimaryAction,
   callbacks: BuildConnectionActionsCallbacks
 ): ContextMenuItemType[] {
-  const entityLabel = row.rowType === 'connector' ? 'Connection' : 'Profile';
-  const items: ContextMenuItemType[] = [
-    {
-      id: 'view-details',
-      label: 'View Details',
-      icon: <Eye className='h-3.5 w-3.5' aria-hidden />,
-      onClick: () => callbacks.onViewDetails(row),
-    },
-    {
-      id: 'open-connection',
-      label: `Open ${entityLabel}`,
-      icon: <ExternalLink className='h-3.5 w-3.5' aria-hidden />,
-      onClick: () => callbacks.onOpen(row),
-    },
-  ];
-
-  if (callbacks.onAskJovie) {
-    const { onAskJovie } = callbacks;
-    items.unshift({
-      id: 'ask-jovie',
-      label: 'Ask Jovie',
-      icon: <MessageCircle className='h-3.5 w-3.5' aria-hidden />,
-      onClick: () => onAskJovie(row),
-    });
+  const items: ContextMenuItemType[] = [];
+  if (row.url) {
+    items.push(
+      {
+        id: 'open-connection',
+        label: 'Open Profile',
+        icon: <ExternalLink />,
+        onClick: () => callbacks.onOpen(row),
+      },
+      {
+        id: 'copy-link',
+        label: 'Copy Link',
+        icon: <Link2 />,
+        onClick: () => {
+          void navigator.clipboard.writeText(
+            new URL(row.url, globalThis.location.origin).href
+          );
+        },
+      }
+    );
   }
-
   if (
     row.rowType === 'surface' &&
     row.kind === 'jovie' &&
     callbacks.onEditProfile
   ) {
     const { onEditProfile } = callbacks;
-    items.unshift({
+    items.push({
       id: 'edit-profile',
       label: 'Edit Profile',
       icon: <Pencil className='h-3.5 w-3.5' aria-hidden />,
@@ -91,25 +74,14 @@ export function buildConnectionActions(
     });
   }
 
-  if (primaryAction !== 'open') {
-    const action = PRIMARY_ACTION_COPY[primaryAction];
-    const Icon = action.icon;
-    const actionLabel =
-      primaryAction === 'review' && row.rowType === 'surface'
-        ? 'Review Profile'
-        : action.label;
-    items.push(
-      { type: 'separator' },
-      {
-        id: `connection-${primaryAction}`,
-        label: actionLabel,
-        icon: <Icon className='h-3.5 w-3.5' aria-hidden />,
-        onClick: () => callbacks.onPrimaryAction(row),
-      }
-    );
-  }
-
-  if (callbacks.onFix) {
+  if (primaryAction === 'reconnect') {
+    items.push({
+      id: 'connection-reconnect',
+      label: 'Reconnect',
+      icon: <RefreshCw />,
+      onClick: () => callbacks.onPrimaryAction(row),
+    });
+  } else if (callbacks.onFix) {
     const { onFix } = callbacks;
     items.push({
       id: 'connection-fix',
@@ -129,6 +101,14 @@ export function buildConnectionActions(
     });
   }
 
+  const { onAskJovie } = callbacks;
+  if (onAskJovie && row.rowType === 'surface')
+    items.push({
+      id: 'ask-jovie',
+      label: 'Ask Jovie To Review Profile',
+      icon: <MessageCircle />,
+      onClick: () => onAskJovie(row),
+    });
   if (
     row.rowType === 'surface' &&
     row.kind !== 'jovie' &&
@@ -141,14 +121,16 @@ export function buildConnectionActions(
       { type: 'separator' },
       {
         id: 'remove-profile-link',
-        label: 'Remove From Jovie Profile',
+        label: 'Remove From Profile…',
         icon: <Trash2 className='h-3.5 w-3.5' aria-hidden />,
         destructive: true,
         onClick: () => onRemoveLink(row),
       }
     );
   }
-  return items;
+  return items.map(item =>
+    'onClick' in item ? { ...item, kind: 'profile' } : item
+  );
 }
 
 export function kindLabel(row: ProfileWorkspaceRow): string {

@@ -1429,16 +1429,16 @@ function ProfilesWorkspaceContent({
           if (
             !data ||
             getCacheScope().profileId !== data.profileId ||
-            !openChatWithDraft(connectionChatDraft(connection, data), router)
+            !openChatWithDraft(
+              connectionChatDraft(connection, data) +
+                ' Review this profile and suggest improvements.',
+              router
+            )
           ) {
             toast.error(
               'Chat is unavailable. Reopen the selected profile and try again.'
             );
           }
-        },
-        onViewDetails: connection => {
-          setPhotoSyncRowId(null);
-          setSelected(connection);
         },
         onOpen: connection => {
           if (connection.url.startsWith('http')) {
@@ -1448,7 +1448,9 @@ function ProfilesWorkspaceContent({
           router.push(connection.url);
         },
         onFix:
-          row.rowType === 'surface' && row.kind !== 'jovie'
+          row.rowType === 'surface' &&
+          row.kind !== 'jovie' &&
+          fixForRow(row, 'personal')
             ? fixExternalProfile
             : undefined,
         onFixPhoto: openFixPhoto,
@@ -1471,12 +1473,12 @@ function ProfilesWorkspaceContent({
     },
     [
       data,
+      founderChatMode,
       editJovieProfile,
       fixExternalProfile,
       openFixPhoto,
       router,
       setSelected,
-      founderChatMode,
       requestRemoval,
     ]
   );
