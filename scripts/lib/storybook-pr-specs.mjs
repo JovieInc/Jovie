@@ -15,6 +15,9 @@
  *     names (`'marketing-sections-marketingposterhero--overlong-headline'`);
  *   - a module that story file imports (relative, `@/` or `@jovie/ui`),
  *     one level deep;
+ *   - a module the spec itself imports, one level deep;
+ *   - the queue list, by adding the spec to it. A spec that joins the queue
+ *     has to have run once before the queue meets it.
  *
  * Usage: node scripts/lib/storybook-pr-specs.mjs [changed paths...]
  * Without paths it reads `git diff --name-only $BASE_SHA...HEAD`.
@@ -129,7 +132,7 @@ function resolveImport(fromFile, specifier, root) {
   return null;
 }
 
-/** Repository paths whose change selects this story file's specs. */
+/** A story or spec file and the modules it imports, one level deep. */
 export function storyKeys(storyFile, root = ROOT) {
   const source = readFileSync(join(root, storyFile), 'utf8');
   const keys = new Set([storyFile]);
@@ -146,19 +149,28 @@ export function storyKeys(storyFile, root = ROOT) {
 /**
  * Selected specs (relative to apps/web) for a list of changed repo paths.
  * @param {string[]} changed
- * @param {{ root?: string, ciYaml?: string }} [options]
+ * @param {{ root?: string, ciYaml?: string, baseCiYaml?: string }} [options]
  */
-export function selectStorybookSpecs(changed, { root = ROOT, ciYaml } = {}) {
+export function selectStorybookSpecs(
+  changed,
+  { root = ROOT, ciYaml, baseCiYaml } = {}
+) {
   const specs = queueStorybookSpecs(
     ciYaml ?? readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')
   );
   const changedSet = new Set(changed);
+  const queuedBefore = baseCiYaml
+    ? new Set(queueStorybookSpecs(baseCiYaml))
+    : null;
   const bySlug = storyFilesBySlug(root);
   return specs.filter(spec => {
     const specPath = join(WEB, spec);
     if (changedSet.has(specPath)) return true;
     const absolute = join(root, specPath);
     if (!existsSync(absolute)) return false;
+    if (queuedBefore && !queuedBefore.has(spec)) return true;
+    for (const key of storyKeys(specPath, root))
+      if (changedSet.has(key)) return true;
     for (const prefix of storyIdPrefixes(readFileSync(absolute, 'utf8')))
       for (const storyFile of bySlug.get(prefix) ?? [])
         for (const key of storyKeys(storyFile, root))
@@ -167,19 +179,32 @@ export function selectStorybookSpecs(changed, { root = ROOT, ciYaml } = {}) {
   });
 }
 
-function changedFromGit() {
-  const base = process.env.BASE_SHA;
-  if (!base) throw new Error('BASE_SHA is required without changed paths');
-  const result = spawnSync('git', ['diff', '--name-only', `${base}...HEAD`], {
+function git(...args) {
+  const result = spawnSync('git', args, {
     cwd: ROOT,
     encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
   });
-  if (result.status !== 0) throw new Error(`git diff failed: ${result.stderr}`);
-  return result.stdout.split('\n').filter(Boolean);
+  if (result.status !== 0)
+    throw new Error(`git ${args[0]} failed: ${result.stderr}`);
+  return result.stdout;
+}
+
+function selectFromGit() {
+  const base = process.env.BASE_SHA;
+  if (!base) throw new Error('BASE_SHA is required without changed paths');
+  const changed = git('diff', '--name-only', `${base}...HEAD`)
+    .split('\n')
+    .filter(Boolean);
+  const ci = '.github/workflows/ci.yml';
+  return selectStorybookSpecs(
+    changed,
+    changed.includes(ci) ? { baseCiYaml: git('show', `${base}:${ci}`) } : {}
+  );
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  const selected = selectStorybookSpecs(args.length ? args : changedFromGit());
+  const selected = args.length ? selectStorybookSpecs(args) : selectFromGit();
   if (selected.length) process.stdout.write(`${selected.join('\n')}\n`);
 }

@@ -175,6 +175,36 @@ describe('storybook PR spec selection (JOV-18056)', () => {
     );
   });
 
+  it('runs a spec when the rules it imports change', () => {
+    for (const path of [
+      'scripts/lib/rendered-rules.mjs',
+      'scripts/lib/rendered-rules.replay.mjs',
+    ])
+      assert.ok(
+        selectStorybookSpecs([path]).includes(
+          'tests/e2e/storybook-rendered-rules.spec.ts'
+        ),
+        path
+      );
+  });
+
+  it('runs a spec on the pull request that adds it to the queue', () => {
+    const line = '            tests/e2e/storybook-rendered-rules.spec.ts \\\n';
+    assert.ok(ciYaml.includes(line));
+    assert.deepEqual(
+      selectStorybookSpecs(['.github/workflows/ci.yml'], {
+        baseCiYaml: ciYaml.replace(line, ''),
+      }),
+      ['tests/e2e/storybook-rendered-rules.spec.ts']
+    );
+    assert.deepEqual(
+      selectStorybookSpecs(['.github/workflows/ci.yml'], {
+        baseCiYaml: ciYaml,
+      }),
+      []
+    );
+  });
+
   it('runs every Storybook browser test that is written', () => {
     const workflows = join(repoRoot, '.github/workflows');
     const elsewhere = readdirSync(workflows)

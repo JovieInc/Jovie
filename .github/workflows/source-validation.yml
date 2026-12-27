@@ -2187,7 +2187,9 @@ jobs:
             packages/ui \
             scripts/component-rendered-evaluator.mjs \
             .github/workflows/source-validation.yml \
-            docs/ACCESSIBILITY.md; then
+            docs/ACCESSIBILITY.md &&
+            storybook_specs="$(BASE_SHA="$base_sha" node scripts/lib/storybook-pr-specs.mjs)" &&
+            [ -z "$storybook_specs" ]; then
             echo 'No UI paths changed; non-applicable receipt recorded.'
             echo 'ui=false' >> "$GITHUB_OUTPUT"
           else
@@ -2207,7 +2209,8 @@ jobs:
       # JOV-18056: the Storybook Surface Matrix runs only in the merge queue
       # and on main, so a PR that broke its own Storybook spec merged
       # (#29670) and then failed main's release gate. Run the queue specs
-      # this PR touches (the spec, its story, or a module the story imports)
+      # this PR touches (the spec, its story, a module either imports, or a
+      # spec it adds to the queue list)
       # with the queue's own command. The list comes from ci.yml.
       - name: Select queue Storybook specs this PR touches
         id: storybook
