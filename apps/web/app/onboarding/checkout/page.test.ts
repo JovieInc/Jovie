@@ -66,7 +66,17 @@ function stubCheckoutClaimState(
 beforeEach(() => {
   stubCheckoutClaimState();
   vi.spyOn(subscriberExport, 'getExportableEmailCount').mockResolvedValue(null);
-  mocks.quote.mockReset().mockResolvedValue({ decision: { kind: 'list' } });
+  mocks.quote.mockReset().mockResolvedValue({
+    decision: {
+      kind: 'locked',
+      priceId: 'price_visibility',
+      expectation: {
+        interval: 'month',
+        currency: 'usd',
+        amountCents: PRICING.pro.monthly.amount,
+      },
+    },
+  });
   mocks.interval = undefined;
   mocks.profile.mockReset().mockResolvedValue({ selectedProfile: null });
   mocks.hasOfferState.mockReset().mockResolvedValue(false);

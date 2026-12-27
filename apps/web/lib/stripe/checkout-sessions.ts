@@ -76,8 +76,7 @@ export async function reconcileCheckouts(
       s.line_items?.data.length === 1 &&
       s.line_items.data[0].price?.id === target.priceId
   );
-  // A buyer can leave many open sessions behind. Close them together: one at a
-  // time, thirty of them took longer than the whole checkout budget.
+  // Close leftovers together: thirty, one at a time, outlast the budget.
   const stale = sessions.filter(session => session !== reusable);
   for (let at = 0; at < stale.length; at += 10)
     await Promise.all(

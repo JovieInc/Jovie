@@ -278,17 +278,11 @@ export default async function OnboardingCheckoutPage({
         pricing.monthlyPriceId
       ).catch(() => null)
     : null;
-  if (
-    quote?.decision.kind === 'locked' &&
-    quote.decision.expectation.interval === 'month' &&
-    quote.decision.expectation.currency.toLowerCase() === 'usd'
-  ) {
-    pricing.monthlyPriceId = quote.decision.priceId;
-    pricing.monthlyAmount = quote.decision.expectation.amountCents;
-  } else if (!quote || quote.decision.kind === 'locked') {
-    pricing.monthlyPriceId = '';
-    pricing.monthlyAmount = 0;
-  }
+  const quoted = quote?.decision.expectation;
+  const payable =
+    quoted?.interval === 'month' && quoted.currency.toLowerCase() === 'usd';
+  pricing.monthlyPriceId = (payable && quote?.decision.priceId) || '';
+  pricing.monthlyAmount = payable ? quoted.amountCents : 0;
 
   // Durable server-side "offer seen" receipt, recorded only when the offer
   // will actually render. This impression is independent of dismissal.
