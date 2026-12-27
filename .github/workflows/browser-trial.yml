@@ -14,6 +14,8 @@ jobs:
   storybook:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      JOVIE_STORYBOOK_MANUAL_AXE: '1' # read when Storybook builds, as in our merge queue
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -22,25 +24,27 @@ jobs:
       - uses: ./.github/actions/lfs-pull
         with:
           include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: 'sb-clean', path: '${{ runner.temp }}/sb-clean', run-id: '52150458207', github-token: '${{ github.token }}' }
+      - working-directory: apps/web
+        run: pnpm exec storybook build -o "$RUNNER_TEMP/sb-clean" --quiet --disable-telemetry
       - name: Plant faults in the components the tests open
         run: node trial/plant.mjs "$RUNNER_TEMP/sb-clean/index.json"
       - working-directory: apps/web
-        run: pnpm exec storybook build -o "$RUNNER_TEMP/sb" --quiet --disable-telemetry
+        run: pnpm exec storybook build -o "$RUNNER_TEMP/sb-faults" --quiet --disable-telemetry
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: 'sb-faults2', path: '${{ runner.temp }}/sb', retention-days: 1 }
+        with: { name: 'sb-clean', path: '${{ runner.temp }}/sb-clean', retention-days: 1 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'sb-faults', path: '${{ runner.temp }}/sb-faults', retention-days: 1 }
 
   suite:
     needs: storybook
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       max-parallel: 8
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
-        round: [1, 2, 3, faults]
+        round: ['1', '2', '3', faults]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -48,21 +52,19 @@ jobs:
         with: { package_cache_read_only: 'true' }
       - uses: ./.github/actions/setup-playwright
         with: { cache: restore }
-      - if: matrix.round != 'faults'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: 'sb-clean', path: '${{ runner.temp }}/sb', run-id: '52150458207', github-token: '${{ github.token }}' }
-      - if: matrix.round == 'faults'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: 'sb-faults2', path: '${{ runner.temp }}/sb' }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: "sb-${{ matrix.round == 'faults' && 'faults' || 'clean' }}", path: '${{ runner.temp }}/sb' }
       - name: Fetch Flashwright
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fw" && cd "$RUNNER_TEMP/fw" && npm init -y >/dev/null
           npm install --ignore-scripts '@playwright/test@npm:flashwright-test@1.64.1-flashwright.19'
           FLASHWRIGHT_SESSION=0 npx playwright install chromium
+          mkdir -p "$RUNNER_TEMP/bb" && cd "$RUNNER_TEMP/bb" && npm init -y >/dev/null
+          npm install --ignore-scripts @context-dot-dev/blood-browser@0.1.10
       - name: Time the same specs
         env:
           CI: 'true'
           STORYBOOK_BASE_URL: http://127.0.0.1:6006
           JOVIE_STORYBOOK_MANUAL_AXE: '1'
-        run: bash trial/suite.sh ${{ matrix.shard }} ${{ matrix.round == 'faults' && 1 || matrix.round }}
+        run: bash trial/suite.sh ${{ matrix.shard }} ${{ matrix.round }}
