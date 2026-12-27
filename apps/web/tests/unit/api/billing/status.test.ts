@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryRedis } from './memory-redis';
 
 const checkCard = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/billing/card-failed', () => ({ hasFailedCard: checkCard }));
@@ -46,26 +47,6 @@ vi.mock('@sentry/nextjs', async importOriginal => {
 });
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-
-/** In-memory Redis with the commands the route and the webhook use. */
-function memoryRedis() {
-  const store = new Map<string, unknown>();
-  return {
-    store,
-    get: vi.fn(async (key: string) => store.get(key) ?? null),
-    set: vi.fn(async (key: string, value: unknown) => {
-      store.set(key, value);
-      return 'OK';
-    }),
-    del: vi.fn(async (key: string) => (store.delete(key) ? 1 : 0)),
-    incr: vi.fn(async (key: string) => {
-      const next = Number(store.get(key) ?? 0) + 1;
-      store.set(key, next);
-      return next;
-    }),
-    expire: vi.fn(async () => 1),
-  };
-}
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -223,15 +204,16 @@ describe('GET /api/billing/status', () => {
 
       const { GET } = await loadRouteModule();
       const response = await GET();
-      const data = await response.json();
 
       expect(response.status).toBe(200);
-      expect(data._stale).toBe(true);
-      expect(data._staleReason).toBe('Payment service temporarily unavailable');
-      expect(data.isPro).toBe(isPro);
-      expect(data.plan).toBe(expected);
-      expect(data.stripeCustomerId).toBe('cus_cached');
-      expect(data.stripeSubscriptionId).toBe('sub_cached');
+      await expect(response.json()).resolves.toMatchObject({
+        _stale: true,
+        _staleReason: 'Payment service temporarily unavailable',
+        isPro,
+        plan: expected,
+        stripeCustomerId: 'cus_cached',
+        stripeSubscriptionId: 'sub_cached',
+      });
     }
   );
 
