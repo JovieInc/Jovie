@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useMemo,
-  useState,
-} from 'react';
+import { useSyncExternalStore } from 'react';
 import {
   MarketingFeatureHeroBackdrop,
   type MarketingFeatureHeroBackdropPicture,
@@ -41,36 +35,33 @@ export const SMART_LINKS_RELEASES = [
   demoRelease(SECOND),
 ] as const;
 
-type SmartLinksReleaseState = Readonly<{
-  index: number;
-  toggle: () => void;
-}>;
+// The backdrop and the dial sit in different parts of the server-rendered hero.
+// A store lets them agree without a provider, whose client reference would add
+// about 300 bytes to a page that sits at its HTML size limit.
+let index: 0 | 1 = 0;
+const listeners = new Set<() => void>();
 
-const SmartLinksReleaseContext = createContext<SmartLinksReleaseState>({
-  index: 0,
-  toggle: () => {},
-});
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    // Leaving the page starts the next visit on the first release again.
+    if (listeners.size === 0) index = 0;
+  };
+}
 
-export function SmartLinksReleaseProvider({
-  children,
-}: Readonly<{ children: ReactNode }>) {
-  const [index, setIndex] = useState(0);
-  const value = useMemo(
-    () => ({ index, toggle: () => setIndex(i => (i === 0 ? 1 : 0)) }),
-    [index]
-  );
-  return (
-    <SmartLinksReleaseContext.Provider value={value}>
-      {children}
-    </SmartLinksReleaseContext.Provider>
-  );
+function toggle() {
+  index = index === 0 ? 1 : 0;
+  for (const listener of listeners) listener();
 }
 
 export function useSmartLinksRelease() {
-  const { index, toggle } = useContext(SmartLinksReleaseContext);
-  const release =
-    index === 0 ? SMART_LINKS_RELEASES[0] : SMART_LINKS_RELEASES[1];
-  return { index, release, toggle };
+  const current = useSyncExternalStore(
+    subscribe,
+    () => index,
+    () => 0 as const
+  );
+  return { index: current, release: SMART_LINKS_RELEASES[current], toggle };
 }
 
 /** The hero backdrop for whichever release the phone shows. */
