@@ -32,6 +32,8 @@ const PUBLIC_STEPS = new Set([
   'who are you step',
   'signed in and onboarding claimed',
   'stripe test checkout',
+  'checkout offer',
+  'stripe test navigation',
   'artist catalog preview',
   'handle confirmed',
   'signup otp step',
@@ -56,10 +58,12 @@ export function publicReport(steps, exitCode) {
     return {
       result: passed ? 'checkout' : 'failed',
       passed,
-      lines: list.map(
-        step =>
-          `step: ${PUBLIC_STEPS.has(step?.title) ? step.title : 'other step'}`
-      ),
+      lines: list.map(step => {
+        if (step?.title === 'claim response') {
+          return `claim ready=${step.ready === true} pending=${step.pending === true} linked=${step.linked === true}`;
+        }
+        return `step: ${PUBLIC_STEPS.has(step?.title) ? step.title : 'other step'}`;
+      }),
     };
   }
   const recorded = list
@@ -188,6 +192,16 @@ async function walkOnce(dir, env) {
       });
     });
     const steps = JSON.parse(readFileSync(join(out, 'steps.json'), 'utf8'));
+    if (staging && exitCode !== 0) {
+      const { failure } = JSON.parse(
+        readFileSync(join(out, 'meta.json'), 'utf8')
+      );
+      const line = /flow-new-user\.mjs:(\d{1,4}):/u.exec(failure)?.[1];
+      if (line)
+        process.stdout.write(
+          `Walk stopped at flow-new-user.mjs line ${line}\n`
+        );
+    }
     return { steps, exitCode };
   } finally {
     closeSync(log);

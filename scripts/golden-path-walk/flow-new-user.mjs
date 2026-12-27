@@ -182,10 +182,18 @@ export default async function flow({
     await snap('signed in and onboarding claimed');
 
     if (origin === 'https://staging.jov.ie') {
+      await snap('claim response', {
+        ready: result.readyForCheckout === true,
+        pending: result.proofPending === true,
+        linked: Boolean(result.conversationId),
+      });
       assert.equal(result.readyForCheckout, true);
       assert.equal(result.proofPending, true);
       assert.ok(result.conversationId);
       await page.waitForURL(origin + '/onboarding/checkout', { timeout });
+      const start = page.getByTestId('onboarding-checkout-start');
+      await start.waitFor({ timeout });
+      await snap('checkout offer');
       // A live session must never be followed. No payment details are entered.
       await page.route('https://checkout.stripe.com/**', route => {
         const request = route.request();
@@ -194,19 +202,31 @@ export default async function flow({
           ? route.abort()
           : route.continue();
       });
-      await Promise.all([
-        page.waitForURL(isTestCheckout, {
-          timeout,
-          waitUntil: 'domcontentloaded',
-        }),
-        page.getByTestId('onboarding-checkout-start').click({ timeout }),
+      const arrived = page.waitForURL(isTestCheckout, {
+        timeout,
+        waitUntil: 'commit',
+      });
+      // Observe navigation before clicking, then await it after checking the POST.
+      arrived.catch(() => {});
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          r =>
+            r.url() === origin + '/api/stripe/checkout' &&
+            r.request().method() === 'POST',
+          { timeout }
+        ),
+        start.click({ timeout }),
       ]);
+      assert.ok(response.ok());
+      await arrived;
+      await snap('stripe test navigation');
       await page
         .getByText(/Jovie Pro/i)
         .filter({ visible: true })
         .first()
         .waitFor({ timeout });
       assert.ok(!waitlist.visited());
+      assert.ok(isTestCheckout(new URL(page.url())));
       await snap('stripe test checkout');
       return;
     }
