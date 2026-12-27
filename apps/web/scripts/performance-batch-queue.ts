@@ -6,11 +6,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import type { DevTestAuthPersona } from '@/lib/auth/dev-test-auth-types';
-import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import {
   spawnOwned as spawn,
   stopOwned as stopStandaloneServer,
 } from '../../../scripts/lib/owned-process.mjs';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import {
   getPerfBatchById,
   getPerfBatchManifest,

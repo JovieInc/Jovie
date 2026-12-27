@@ -158,6 +158,8 @@ it('marks every standalone browser context, including workflow scripts', () => {
     'apps/web/tests/unit/fixtures/product-crawl-network.mjs', // loopback
     'scripts/component-live-storybook-browser.mjs', // component-story-workers
     'scripts/invariants/pen-still-diff.mjs', // clef-screenshot-capture
+    'scripts/lib/owned-process.mjs', // opens the caller's browser; each caller's context is checked here
+    'scripts/owned-process-guard.mjs', // a search pattern, opens nothing
   ]);
 });
 it('reads only supported platform signals for visitor classification', () => {
