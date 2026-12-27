@@ -155,6 +155,7 @@ body:has(> [data-auth-modal-shell]) .header-nav--docked {
   padding-inline: 0.64rem;
 }
 
+.marketing-login:is(:hover, :focus-visible, :active),
 .marketing-glass-header__nav-link:hover,
 .marketing-glass-header__nav-link:focus-visible,
 .marketing-glass-header__nav-link--active,
@@ -166,11 +167,6 @@ body:has(> [data-auth-modal-shell]) .header-nav--docked {
 
 .marketing-login {
   color: var(--marketing-glass-muted);
-}
-
-.marketing-login:is(:hover, :focus-visible, :active) {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
 }
 
 .marketing-glass-header__cta {
