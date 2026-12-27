@@ -66,6 +66,7 @@
         "transactional",
         "lifecycle",
         "founder",
+        "fan-alerts",
         "broadcast",
         "inbox"
       ],
@@ -99,7 +100,7 @@
   "streams": {
     "transactional": {
       "status": "open",
-      "description": "Mail a person needs because of something they did: sign-in codes, receipts, dunning, verification, subscription confirmations, release emails to fans who opted in, partner submissions an artist requested.",
+      "description": "Mail a person needs because of something they did: sign-in codes, receipts, dunning, verification, subscription confirmations, partner submissions an artist requested.",
       "provider": "resend",
       "fromDomain": "send.jov.ie",
       "fromDomainEnv": "EMAIL_STREAM_TRANSACTIONAL_DOMAIN",
@@ -113,7 +114,8 @@
         "auth-request",
         "account-transaction",
         "opt-in",
-        "artist-request"
+        "artist-request",
+        "inbound-reply"
       ],
       "requiredHeaders": [],
       "requirePostalAddress": false,
@@ -183,6 +185,35 @@
       "pausable": true,
       "thresholds": {
         "bounceRate": 0.03,
+        "bounceRatePause": 0.04,
+        "complaintRate": 0.0008,
+        "complaintRatePause": 0.001
+      }
+    },
+    "fan-alerts": {
+      "status": "open",
+      "description": "Fixed new music alerts for confirmed music subscribers only.",
+      "provider": "resend",
+      "fromDomain": "send.jov.ie",
+      "fromDomainEnv": "EMAIL_STREAM_FAN_ALERTS_DOMAIN",
+      "targetFromDomain": "notify.jov.ie",
+      "fromLocalPart": "alerts",
+      "fromLocalPartOverride": false,
+      "defaultFromName": "Jovie Alerts",
+      "fromNameOverride": false,
+      "replyTo": null,
+      "replyToOverride": false,
+      "consentBases": ["opt-in"],
+      "requiredHeaders": ["List-Unsubscribe", "List-Unsubscribe-Post"],
+      "requirePostalAddress": true,
+      "suppression": "all",
+      "rateLimit": {
+        "perHour": 2000
+      },
+      "approval": "none",
+      "pausable": true,
+      "thresholds": {
+        "bounceRate": 0.02,
         "bounceRatePause": 0.04,
         "complaintRate": 0.0008,
         "complaintRatePause": 0.001

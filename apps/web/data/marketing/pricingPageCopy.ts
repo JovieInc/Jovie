@@ -9,12 +9,9 @@ export const PRICING_PAGE_COPY = {
     'Jovie pricing for your profile, smart links, and audience.',
 } as const;
 
-// Paid benefits only. Artists keep and download their list on every plan.
+// Paid benefits only. Every plan keeps and downloads its list, and every plan
+// has the countdown page with sign-up (ScheduledReleasePage).
 const benefits = [
-  [
-    'A countdown page before each release.',
-    'People join your list while they wait.',
-  ],
   ['The first week of every release.', `${HOMEPAGE_EDITORIAL_COPY.musicApps}.`],
   ['A verified badge.', 'Once we’ve checked it’s you.'],
 ];

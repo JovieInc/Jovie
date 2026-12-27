@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, expect, vi } from 'vitest';
 import { releaseIdleAuthClient } from './auth-client-test-hooks';
+import { settleDetachedWork } from './settle-detached-work';
 
 const appRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -102,8 +103,14 @@ if (isolationOff && typeof window === 'undefined') {
   // process.env, so restoring its keys alone leaves later stubs disconnected.
   const originalEnv = process.env;
   const env = { ...originalEnv };
-  afterAll(() => {
+  afterAll(async () => {
+    vi.useRealTimers();
+    // Before the mocks go, so the work ends in the file that started it.
+    const [settled] = await Promise.allSettled([settleDetachedWork()]);
     runUnwindSteps([
+      () => {
+        if (settled.status === 'rejected') throw settled.reason;
+      },
       () => vi.restoreAllMocks(),
       () => vi.unstubAllEnvs(),
       () => vi.unstubAllGlobals(),

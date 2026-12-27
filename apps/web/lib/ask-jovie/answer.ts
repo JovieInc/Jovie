@@ -453,9 +453,9 @@ function alertsCard(ctx: AskJovieProfileContext): EntityCardModel {
     imageUrl: null,
     imageAlt: `Alerts for ${ctx.displayName}`,
     eyebrow: ctx.displayName,
-    title: 'Release and Show Alerts',
-    meta: 'Choose only the updates you want.',
-    cta: { label: 'Get Updates', href },
+    title: 'Jovie Alerts',
+    meta: 'A short email when new music is out.',
+    cta: { label: 'Get Alerts', href },
   };
 }
 
@@ -713,11 +713,11 @@ function answerBusiness(ctx: AskJovieProfileContext): AskJovieAnswer {
 function answerNotifications(ctx: AskJovieProfileContext): AskJovieAnswer {
   return structuredAnswer(ctx, {
     intent: 'notifications',
-    text: `Choose the ${ctx.displayName} updates you want and Jovie will only send those.`,
+    text: `Get Jovie Alerts for ${ctx.displayName}. Enter your email, open the link, then tap Turn On Alerts.`,
     card: alertsCard(ctx),
     followUp: {
       intent: 'new_release_alerts',
-      label: 'Get release alerts',
+      label: 'Get Alerts',
     },
   });
 }

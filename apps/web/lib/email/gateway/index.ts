@@ -53,13 +53,19 @@ function limiterFor(stream: EmailStream, perHour: number): RateLimiter {
   return limiter;
 }
 
-function productionDeps(): GatewayDeps {
+import { verifyReleaseRecipient } from './release-recipient';
+
+function productionDeps(stream: EmailStream): GatewayDeps {
   return {
     env: process.env,
     mailingAddress: process.env.LEGAL_MAILING_ADDRESS?.trim() || null,
     entityName: LEGAL_ENTITY_NAME,
     // Resend alone until the Cloudflare settings exist; then it is the backup.
-    transport: withBackup(cloudflareTransport, resendTransport),
+    checkReleaseRecipient: verifyReleaseRecipient,
+    transport:
+      stream === 'fan-alerts'
+        ? resendTransport
+        : withBackup(cloudflareTransport, resendTransport),
     checkFanConsent: hasConfirmedFanEmail,
     testRecipientBlock: getEmailSendBlockReason,
     async readPause(stream) {
@@ -109,7 +115,7 @@ function productionDeps(): GatewayDeps {
 /** Send one email on a declared stream. Never throws; read `status`. */
 export async function sendStreamEmail(
   request: StreamEmailRequest,
-  deps: GatewayDeps = productionDeps()
+  deps: GatewayDeps = productionDeps(request.stream)
 ): Promise<StreamSendResult> {
   try {
     return await runGateway(request, deps);

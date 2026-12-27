@@ -360,6 +360,19 @@ test('takeNativeCaptures keeps native PNGs and renames the manifest', () => {
   ]);
 });
 
+test('takeNativeCaptures keeps the manifest however many screens there are', () => {
+  const from = mkdtempSync(join(tmpdir(), 'rendered-ui-native-many-'));
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  writeFileSync(join(from, 'manifest.json'), '{}');
+  // Every native name sorts before manifest.json, so a full folder dropped it.
+  for (let i = 0; i < 160; i += 1) {
+    writeFileSync(join(from, `ios-screen-${i}.png`), png);
+  }
+  const kept = takeNativeCaptures({ from, dir: join(from, 'kept') });
+  assert.equal(kept.filter(name => name === 'native-manifest.json').length, 1);
+  assert.equal(kept.length, 121);
+});
+
 test('takeCaptures keeps only flat manifest and real capture PNGs', () => {
   const from = mkdtempSync(join(tmpdir(), 'rendered-ui-from-'));
   const dir = join(mkdtempSync(join(tmpdir(), 'rendered-ui-kept-')), 'kept');

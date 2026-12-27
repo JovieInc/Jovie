@@ -278,7 +278,12 @@ test('the transcript and video proposal require the in-chat video capture', () =
     const result = routeChangedFiles([
       `apps/ios/Jovie/Features/${source}.swift`,
     ]);
-    assert.deepEqual(result.nativeScreens, ['ios-chat-video']);
+    assert.deepEqual(
+      result.nativeScreens,
+      source === 'Chat/MobileChatView'
+        ? ['ios-approval-flow', 'ios-chat-video', 'ios-shared-bar']
+        : ['ios-chat-video']
+    );
     assert.equal(result.missingCoverage, undefined);
   }
 });
@@ -300,6 +305,10 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
+    'ios-audience',
+    'ios-audience-large-text',
+    'ios-audience-loading',
+    'ios-audience-loading-large-text',
     'ios-empty-work',
     'ios-library',
     'ios-library-item',
@@ -318,6 +327,11 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
   ]);
   assert.deepEqual(result.nativeScreens, [
+    'ios-approval-flow',
+    'ios-audience',
+    'ios-audience-large-text',
+    'ios-audience-loading',
+    'ios-audience-loading-large-text',
     'ios-empty-audience',
     'ios-empty-calendar',
     'ios-empty-inbox',
@@ -333,6 +347,7 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'ios-public-profile-large-text',
     'ios-public-profile-scrolled',
     'ios-search-miss',
+    'ios-shared-bar',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });
@@ -409,6 +424,8 @@ test('capture surfaces name real iOS source files', () => {
     for (const file of surface.files) {
       assert.ok(
         (file.startsWith('apps/ios/Packages/') && existsSync(file)) ||
+          (/^apps\/ios\/Jovie(?:UI)?Tests\/[^/]+\.swift$/.test(file) &&
+            existsSync(file)) ||
           existsSync(`apps/ios/Jovie/Features/${file}`) ||
           existsSync(`apps/ios/Jovie/${file}`),
         `${screen} names ${file}, which is not an iOS source file`
