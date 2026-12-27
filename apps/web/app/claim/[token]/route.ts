@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
+import { claimUnavailable } from '@/app/claim/claim-unavailable';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { claimHrefWithAttribution } from '@/lib/claim/attribution';
 import {
@@ -52,7 +53,8 @@ export async function GET(
   const clientIp = getClientIP(request);
   const rateLimit = await claimTokenAccessLimiter.limit(clientIp);
   if (!rateLimit.success) {
-    return new NextResponse(
+    return claimUnavailable(
+      request,
       rateLimitDenialMessage(
         rateLimit,
         'Too many requests',

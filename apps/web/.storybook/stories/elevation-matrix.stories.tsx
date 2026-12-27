@@ -10,16 +10,18 @@ import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
  *
  * Renders every nesting combination from `.claude/rules/ui.md`
  * "Surface Elevation Rules" — allowed patterns and banned patterns — so
- * Playwright (`tests/e2e/storybook-elevation.spec.ts`) can snapshot each one
- * in light and dark mode. Banned stories are intentional regressions: their
- * baselines are the "this should look BROKEN" sanity check. If a banned story
- * suddenly looks acceptable (or an allowed one goes invisible), the visual
- * diff is the alarm.
+ * Playwright (`tests/e2e/storybook-elevation.spec.ts`) can measure each one in
+ * light and dark mode. Banned stories are intentional regressions that should
+ * look BROKEN. If a banned story suddenly looks acceptable, or an allowed
+ * surface can no longer be seen, that spec fails.
  */
 
 function ShellCanvas({ children }: { readonly children: ReactNode }) {
   return (
-    <div className='min-h-[360px] w-full bg-(--app-shell-content-surface) p-8'>
+    <div
+      className='min-h-[360px] w-full bg-(--app-shell-content-surface) p-8'
+      data-testid='elevation-canvas'
+    >
       {children}
     </div>
   );
@@ -182,7 +184,10 @@ export const ContentContainerOnShell: Story = {
 export const EntitySidebarShellDefault: Story = {
   name: 'Allowed: EntitySidebarShell drawer surface',
   render: () => (
-    <div className='relative min-h-[480px] w-full bg-(--app-shell-content-surface)'>
+    <div
+      className='relative min-h-[480px] w-full bg-(--app-shell-content-surface)'
+      data-testid='elevation-canvas'
+    >
       <EntitySidebarShell
         isOpen
         ariaLabel='Elevation matrix sidebar'
@@ -196,8 +201,8 @@ export const EntitySidebarShellDefault: Story = {
 };
 
 // ---------------------------------------------------------------------------
-// Banned patterns — these SHOULD look broken. Their baselines are the sanity
-// check: if one starts looking acceptable, the diff review must confirm why.
+// Banned patterns — these SHOULD look broken. The spec fails if one starts
+// looking acceptable.
 // ---------------------------------------------------------------------------
 
 export const BannedCardInsideCard: Story = {

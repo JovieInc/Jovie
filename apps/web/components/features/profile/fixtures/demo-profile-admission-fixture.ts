@@ -66,7 +66,7 @@ function artworkForCase(
 }
 
 export function getDemoProfileAdmissionReleases(options: {
-  readonly releases?: 'one' | 'none';
+  readonly releases?: 'one' | 'none' | 'forty';
   readonly longTitles?: boolean;
   readonly cover?: DemoProfileCoverCase;
   readonly artworkNone?: boolean;
@@ -76,7 +76,24 @@ export function getDemoProfileAdmissionReleases(options: {
     options.releases === 'one'
       ? DEMO_ARTIST_PUBLIC_RELEASES.slice(0, 1)
       : DEMO_ARTIST_PUBLIC_RELEASES;
-  return source.map((release, index) => ({
+  const catalog =
+    options.releases === 'forty'
+      ? Array.from({ length: 41 }, (_, index) => {
+          const release =
+            source[index % source.length] ?? DEMO_ARTIST_PUBLIC_RELEASES[0];
+          if (!release) throw new Error('Missing demo catalog');
+          return {
+            ...release,
+            ...(index >= source.length && {
+              title: `Harbour session ${index - source.length + 1}`,
+              releaseDate: `${2024 - Math.floor(index / 10)}-01-01`,
+            }),
+            id: `${release.id}-${index}`,
+            slug: `${release.slug}-${index}`,
+          };
+        })
+      : source;
+  return catalog.map((release, index) => ({
     id: release.id,
     title:
       options.longTitles &&

@@ -67,7 +67,7 @@ describe('onboarding source render fixtures', () => {
     );
     expect(
       screen.getByRole('heading', {
-        name: 'Your handle is reserved. You’re on the waitlist.',
+        name: 'Your address is saved',
       })
     ).toBeVisible();
     expect(screen.getByText('jov.ie/alexrivers')).toBeVisible();

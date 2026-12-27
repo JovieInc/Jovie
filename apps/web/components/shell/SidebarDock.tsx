@@ -299,6 +299,7 @@ export function SidebarDock({
           <div data-dock-slot='whats-new'>
             <DockWhatsNewCard
               title={release.title}
+              url={release.url}
               deck={sidebarWhatsNewDeck(release)}
               picture={
                 release.hero?.src.startsWith('/images/changelog/')
