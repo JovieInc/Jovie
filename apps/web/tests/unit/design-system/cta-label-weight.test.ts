@@ -62,6 +62,7 @@ describe('CTA label weight lock (JOV-5317)', () => {
     expect(primary).toContain('min-height: 42px');
     expect(primary).toContain('border-radius: 999px');
     expect(primary).toContain('letter-spacing: 0');
+    expect(headerCta).not.toContain('min-height: 2rem');
     expect(headerCta).not.toMatch(/font[-:]|letter-spacing:|padding|height:/);
     const button = readRepo('packages/ui/atoms/button.tsx');
     expect(button).toContain('[font-weight:var(--font-weight-medium)]');
