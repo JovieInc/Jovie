@@ -168,10 +168,6 @@ vi.mock('@/lib/leads/discovery', () => ({
   runDiscovery: vi.fn(),
 }));
 
-vi.mock('@/lib/leads/pipeline-logger', () => ({
-  pipelineWarn: vi.fn(),
-}));
-
 vi.mock('@/lib/leads/process-batch', () => ({
   processLeadBatch: vi.fn(async () => ({ total: 0, error: 0 })),
 }));
