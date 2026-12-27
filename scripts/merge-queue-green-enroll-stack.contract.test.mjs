@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { after, before, mock, test } from 'node:test';
 import {
   candidate,
   current,
@@ -10,6 +10,11 @@ import {
 
 // Keep the API client's request ledger off this machine's disk.
 process.env.JOVIE_API_STATE = 'memory';
+
+// The clock stands still, so commit ages never depend on when this runs.
+const NOW = Date.parse('2026-12-26T12:00:00Z');
+before(() => mock.timers.enable({ apis: ['Date'], now: NOW }));
+after(() => mock.timers.reset());
 
 const enqueue = { id: 'PR_1', oid: sha };
 
@@ -169,7 +174,9 @@ const layerPr = (head, extra = {}) => ({
   baseRefName: 'feat/below',
   isDraft: true,
   mergeStateStatus: 'DRAFT',
-  commits: { nodes: [{ commit: { committedDate: new Date().toISOString() } }] },
+  commits: {
+    nodes: [{ commit: { committedDate: new Date(NOW).toISOString() } }],
+  },
   ...extra,
 });
 const evidence =
@@ -292,7 +299,7 @@ test('JOV-17568: running checks hold the stack together for an hour at most', as
     waiting.receipts.some(row => row.reason.startsWith('stack-waiting:#2'))
   );
 
-  const old = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+  const old = new Date(NOW - 2 * 60 * 60 * 1000).toISOString();
   const stuck = await linked({
     readSourceEvidence: running,
     overrides: {
