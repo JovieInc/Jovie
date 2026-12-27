@@ -2,7 +2,7 @@ import { TooltipProvider } from '@jovie/ui';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import {
   SidebarContext,
   type SidebarContextValue,
@@ -130,4 +130,29 @@ export function getRowMenuItems(task: TaskView) {
       destructive: button.dataset.destructive === 'true',
       onClick: () => fireEvent.click(button),
     }));
+}
+
+export async function checkWorkDraft(
+  mount: () => void,
+  create: ReturnType<typeof vi.fn>
+) {
+  vi.useRealTimers();
+  const drafts = await import('@/lib/tasks/work-draft');
+  const draft = { title: created.title, releaseId: 'release-1' };
+  const consume = vi
+    .spyOn(drafts, 'consumeWorkTask')
+    .mockReturnValueOnce(draft);
+  try {
+    mount();
+    expect(await screen.findByLabelText('New Task Name')).toHaveValue(
+      draft.title
+    );
+    expect(create).not.toHaveBeenCalled();
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Create' }));
+    expect(create).toHaveBeenCalledExactlyOnceWith(draft);
+  } finally {
+    consume.mockRestore();
+  }
 }

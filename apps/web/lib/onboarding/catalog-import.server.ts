@@ -20,7 +20,6 @@ import {
   isValueBeforePaywallEnabled,
   savePrivateCatalog,
 } from './catalog-preview.server';
-import { enrichClaimMusicLinks } from './claim-music-links';
 import {
   pendingPrivateArtist,
   privateCatalog,
@@ -142,8 +141,6 @@ export async function runOnboardingCatalogImport(
       creatorProfileId: input.profileId,
     });
   }
-
-  await enrichClaimMusicLinks(input);
 
   return { imported: result.imported, total: result.total };
 }

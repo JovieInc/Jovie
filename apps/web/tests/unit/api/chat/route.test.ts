@@ -29,6 +29,7 @@ const hoisted = vi.hoisted(() => ({
   checkAiChatRateLimitForPlanMock: vi.fn(),
   executeChatTurnMock: vi.fn(),
   reserveChatTurnMock: vi.fn(),
+  fetchArtistContextMock: vi.fn(),
   markChatTurnTerminalMock: vi.fn(),
   persistTerminalAssistantMessageMock: vi.fn(),
   isAdminMock: vi.fn(),
@@ -126,18 +127,17 @@ vi.mock('@/lib/chat/turns', () => ({
   markChatTurnStreaming: vi.fn(),
   markChatTurnTerminal: hoisted.markChatTurnTerminalMock,
   persistTerminalAssistantMessage: hoisted.persistTerminalAssistantMessageMock,
-  recordChatTurnModel: vi.fn(),
+  recordChatTurnModel: vi.fn(async () => undefined),
   TURN_IN_PROGRESS_ERROR_CODE: 'TURN_IN_PROGRESS',
 }));
 
 vi.mock('@/lib/db', () => ({
   db: {},
 }));
-// The canary-exemption tests proceed past rate limiting; the profile access
-// check is denied shallowly so the turn never reaches the model or a deep
-// database mock.
-vi.mock('@/lib/auth/profile-access', () => ({
-  getExactProfileAccess: vi.fn(async () => ({ ok: false, reason: 'denied' })),
+// The canary-exemption tests proceed past rate limiting; a missing artist
+// context is the shallow stop, so the turn never reaches the model.
+vi.mock('@/lib/chat/artist-context.server', () => ({
+  fetchArtistContext: hoisted.fetchArtistContextMock,
 }));
 
 vi.mock('@/lib/utils/logger', () => ({
@@ -185,6 +185,7 @@ vi.mock('@/lib/merch/service', () => ({
 }));
 
 vi.mock('@/lib/services/pitch', () => ({
+  PITCH_GRILL_PROCEDURE: '',
   buildPitchInput: vi.fn(),
   generatePitchDraft: vi.fn(),
   PITCH_PLATFORMS: [],
@@ -511,6 +512,26 @@ describe('POST /api/chat guard wiring', () => {
       refund.mockRestore();
     }
   );
+
+  it('answers a bare "yes" with the saved question in front of it', async () => {
+    const session = { user: { id: 'u' }, profile: { id: PROFILE_ID } };
+    hoisted.getSessionContextMock.mockResolvedValueOnce(session);
+    hoisted.fetchArtistContextMock.mockResolvedValueOnce(ARTIST_CONTEXT);
+    hoisted.reserveChatTurnMock.mockResolvedValueOnce({
+      outcome: 'reserved',
+      conversationId: 'c',
+      turn: { id: 't' },
+      earlierTurns: [{ ...userMessages('Plan it?')[0], role: 'assistant' }],
+    });
+    hoisted.executeChatTurnMock.mockResolvedValueOnce({
+      streamResult: { toUIMessageStreamResponse: () => new Response() },
+    });
+    const sent = { clientTurnId: 'turn-0002', messages: userMessages('yes') };
+    await POST(chatRequest(validBody({ conversationId: 'c', ...sent })));
+    expect(hoisted.executeChatTurnMock.mock.calls[0]?.[0]).toMatchObject({
+      uiMessages: [{ role: 'assistant' }, { role: 'user' }],
+    });
+  });
 
   it('returns 429 with Retry-After and rate-limit headers when the plan-aware limiter is exhausted, without dispatching the LLM', async () => {
     const reset = new Date(Date.now() + 60_000);

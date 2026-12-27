@@ -4,3 +4,17 @@
   document.documentElement.classList.add('dark');
   document.documentElement.style.colorScheme = 'dark';
 </script>
+<!-- Storybook bypasses app/layout.tsx. Load the same local variable face in
+     the iframe document so both the canvas and body portals inherit it. -->
+<link rel="preload" href="/fonts/Inter-Latin.woff2" as="font" type="font/woff2" crossorigin />
+<style>
+  @font-face {
+    font-family: "Inter Variable";
+    src: url("/fonts/Inter-Latin.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --font-inter: "Inter Variable";
+  }
+</style>

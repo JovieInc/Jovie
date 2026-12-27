@@ -7,6 +7,26 @@ import {
 } from './OnboardingStepFrame';
 
 describe('OnboardingStepFrame', () => {
+  it('keeps a composed heading and the skip-link destination on checkout', () => {
+    render(
+      <OnboardingStepFrame mainId='main-content'>
+        <OnboardingStepHeading
+          title={
+            <>
+              <span>One</span> <span>title</span>
+            </>
+          }
+          detail='Detail'
+        />
+      </OnboardingStepFrame>
+    );
+    const main = screen.getByRole('main');
+    expect(main).toHaveAttribute('id', 'main-content');
+    expect(main).toContainElement(
+      screen.getByRole('heading', { level: 1, name: 'One title' })
+    );
+  });
+
   it('shows the faded 20px mark when no account menu replaces it', () => {
     const { container, rerender } = render(
       <OnboardingStepFrame>step</OnboardingStepFrame>

@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CircuitOpenError } from '@/lib/spotify/circuit-breaker';
-
 const mocks = vi.hoisted(() => ({
   sync: vi.fn(),
   save: vi.fn(),
@@ -102,7 +100,7 @@ describe('runOnboardingCatalogImport', () => {
         spotifyArtistId: input.spotifyArtistId,
       })
     );
-    expect(mocks.musicfetch).toHaveBeenCalled();
+    expect(mocks.musicfetch).not.toHaveBeenCalled();
     expect(mocks.track).toHaveBeenCalledWith(
       'releases_synced',
       expect.objectContaining({ profileId: 'profile_1', imported: 22 })
@@ -185,50 +183,17 @@ describe('runOnboardingCatalogImport', () => {
     expect(mocks.capture).toHaveBeenCalledTimes(1);
   });
 
-  it('queues one enrichment per artist and warns once for a breaker opening', async () => {
+  it('never requests paid enrichment or its breaker retry even with the vendor gate open', async () => {
     mocks.sync.mockResolvedValue({
       success: true,
       imported: 1,
       total: 1,
       releases: [{}],
     });
-    mocks.enqueue.mockResolvedValue('pending-job');
-    const error = new CircuitOpenError(
-      'MusicFetch circuit breaker open; retry enrichment',
-      {
-        state: 'OPEN',
-        failures: 5,
-        successes: 0,
-        lastFailureTime: 42,
-        lastStateChange: 42,
-        totalFailures: 5,
-        totalSuccesses: 0,
-        requestsInWindow: 10,
-      }
-    );
-    mocks.musicfetch.mockRejectedValueOnce(error).mockRejectedValueOnce(error);
-    for (const profileId of ['profile_1', 'profile_2']) {
-      await expect(
-        runOnboardingCatalogImport({ ...input, profileId })
-      ).resolves.toEqual({ imported: 1, total: 1 });
-      expect(mocks.enqueue).toHaveBeenCalledWith({
-        jobType: 'musicfetch_enrichment',
-        subjectId: profileId,
-        payload: {
-          creatorProfileId: profileId,
-          spotifyArtistId: input.spotifyArtistId,
-          spotifyUrl: input.spotifyArtistUrl,
-        },
-      });
-    }
-    expect(mocks.enqueue).toHaveBeenCalledTimes(2);
-    expect(mocks.warn).toHaveBeenCalledTimes(1);
-    expect(mocks.warn).toHaveBeenCalledWith(
-      expect.stringContaining('MusicFetch'),
-      undefined,
-      expect.objectContaining({ failureCount: 5 })
-    );
-    expect(mocks.capture).not.toHaveBeenCalled();
+    await runOnboardingCatalogImport(input);
+    expect(mocks.musicfetch).not.toHaveBeenCalled();
+    expect(mocks.enqueue).not.toHaveBeenCalled();
+    expect(mocks.warn).not.toHaveBeenCalled();
   });
 
   it('keeps importing releases when DSP discovery throws', async () => {
@@ -246,7 +211,7 @@ describe('runOnboardingCatalogImport', () => {
       imported: 1,
       total: 1,
     });
-    expect(mocks.musicfetch).toHaveBeenCalled();
+    expect(mocks.musicfetch).not.toHaveBeenCalled();
   });
 });
 

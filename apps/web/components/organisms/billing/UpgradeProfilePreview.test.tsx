@@ -1,5 +1,5 @@
-import { render as renderBare, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render as renderBare, screen } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
 import { UpgradeProfilePreview } from './UpgradeProfilePreview';
@@ -9,6 +9,10 @@ import {
 } from './upgrade-story-fixtures';
 
 describe('UpgradeProfilePreview', () => {
+  beforeAll(async () => {
+    await import('@/features/profile/ProfileSurfacePreview');
+  }, 30_000);
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -25,7 +29,12 @@ describe('UpgradeProfilePreview', () => {
     });
     render(<UpgradeProfilePreview preview={STORY_PREVIEW} />);
     await screen.findByTestId('upgrade-profile-preview');
-    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(0));
+    // The embedded surface renders releases from props without a fan lookup.
+    expect(screen.getByTestId('onboarding-live-page')).toHaveTextContent(
+      'Ivo Lindqvist'
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(beacon).not.toHaveBeenCalled();
     const urls = [...fetchMock.mock.calls, ...beacon.mock.calls].map(call =>
       String(call[0])
     );
@@ -38,7 +47,7 @@ describe('UpgradeProfilePreview', () => {
     const { container } = render(
       <UpgradeProfilePreview preview={STORY_PREVIEW} />
     );
-    const figure = screen.getByTestId('upgrade-profile-preview');
+    const figure = await screen.findByTestId('upgrade-profile-preview');
     expect(figure.tagName).toBe('FIGURE');
     expect(
       screen.getByText(
@@ -61,9 +70,9 @@ describe('UpgradeProfilePreview', () => {
     ).toHaveTextContent('Ivo Lindqvist');
   });
 
-  it('keeps a very long name inside the frame', () => {
+  it('keeps a very long name inside the frame', async () => {
     render(<UpgradeProfilePreview preview={STORY_PREVIEW_LONG_NAME} />);
-    const figure = screen.getByTestId('upgrade-profile-preview');
+    const figure = await screen.findByTestId('upgrade-profile-preview');
     expect(figure).toHaveClass('overflow-hidden');
     expect(figure).toHaveTextContent(
       'Ivo Lindqvist and the Midnight Harbour Lights Orchestra'
