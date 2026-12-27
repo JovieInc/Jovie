@@ -144,15 +144,12 @@ for (const width of [320, 390, 1440]) {
   });
 }
 
-for (const { name, use } of [
-  { name: 'mouse', use: { viewport: { width: 1440, height: 900 } } },
-  {
-    name: 'touch',
-    use: { viewport: { width: 1366, height: 1024 }, hasTouch: true },
-  },
+for (const { name, size, touch } of [
+  { name: 'mouse', size: { width: 1440, height: 900 }, touch: false },
+  { name: 'touch', size: { width: 1366, height: 1024 }, touch: true },
 ]) {
   test.describe(`suggested matches on a wide ${name} screen`, () => {
-    test.use(use);
+    test.use({ viewport: size, hasTouch: touch });
 
     test('shows both decisions at rest and the name beside its icon', async ({
       page,
