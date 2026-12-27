@@ -84,7 +84,7 @@ type SmartLinkShellBaseProps = {
    */
   readonly artworkShape?: 'square' | 'book';
   /**
-   * Under 760px of height (in-app browsers), use a 208px cover and a tighter
+   * Under 760px of height (in-app browsers), use a 192px cover and a tighter
    * title so the actions below stay in view. Taller screens are unchanged.
    */
   readonly compactWhenShort?: boolean;
@@ -218,7 +218,7 @@ export function SmartLinkShell({
       size='hero'
       className={cn(
         'mx-auto aspect-square w-full max-w-72 md:max-w-80',
-        compactWhenShort && '[@media(max-height:759px)]:max-w-52'
+        compactWhenShort && '[@media(max-height:759px)]:max-w-48'
       )}
       data-testid='smart-link-artwork'
     >
@@ -269,8 +269,7 @@ export function SmartLinkShell({
           <div
             className={cn(
               'relative px-5 pt-4',
-              isBook && 'flex justify-center',
-              compactWhenShort && '[@media(max-height:759px)]:pt-2'
+              isBook && 'flex justify-center'
             )}
           >
             {artworkViewTransitionName ? (
