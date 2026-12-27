@@ -34,6 +34,11 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+// Drawing is faked below; the live Gateway draws nothing yet (JOV-16549).
+vi.mock('@/lib/constants/ai-models', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/constants/ai-models')>()),
+  ARTIST_IMAGE_GENERATION_OPEN: true,
+}));
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
   revalidateTag: vi.fn(),
