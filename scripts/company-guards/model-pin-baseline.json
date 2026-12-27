@@ -47,7 +47,6 @@
     "apps/web/lib/ovie/generated/performance-invariants-v1.json": 1,
     "apps/web/lib/ovie/summer-task-admissions.ts": 1,
     "apps/web/lib/playbooks/compile.ts": 1,
-    "apps/web/lib/playlists/pipeline.ts": 2,
     "apps/web/lib/services/retouching/provider-gemini.ts": 1,
     "apps/web/promptfooconfig.judge.yaml": 1,
     "apps/web/scripts/marketing-factory/budget.ts": 6,
