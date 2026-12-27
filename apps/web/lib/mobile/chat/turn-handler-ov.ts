@@ -398,6 +398,7 @@ export async function handleMobileOvChatTurn(input: {
       if (resumed === 'resumed') {
         reservation = {
           outcome: 'reserved',
+          earlierTurns: [],
           conversationId: reservation.conversationId,
           turn: {
             ...reservation.turn,
@@ -435,6 +436,7 @@ export async function handleMobileOvChatTurn(input: {
       if (resumed === 'resumed') {
         reservation = {
           outcome: 'reserved',
+          earlierTurns: [],
           conversationId: reservation.conversationId,
           turn: {
             ...reservation.turn,

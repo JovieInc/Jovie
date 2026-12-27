@@ -99,6 +99,10 @@ import type { CanvasStatus } from '@/lib/services/canvas/types';
 export type { CanvasStatus } from '@/lib/services/canvas/types';
 
 export interface ReleaseViewModel {
+  libraryState?: {
+    approvalStatus: import('@/lib/library/approval-status').LibraryApprovalStatus;
+    profileVisibility: import('@/lib/library/profile-visibility').LibraryProfileVisibility;
+  };
   /** Only public addresses can be shared with tracking parameters. */
   isPublicLink?: boolean;
   profileId: string;
