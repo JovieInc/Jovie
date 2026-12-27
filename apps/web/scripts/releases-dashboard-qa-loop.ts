@@ -4,6 +4,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnOwned, stopOwned } from '../../../scripts/lib/owned-process.mjs';
 import { APP_ROUTES } from '../constants/routes';
 
 type EvalCategory =
@@ -330,7 +331,7 @@ function delay(ms: number) {
 }
 
 async function ensureManagedServer() {
-  const serverEnv = {
+  const serverEnv: NodeJS.ProcessEnv = {
     ...process.env,
     ...sharedEnv,
     HOSTNAME: '127.0.0.1',
@@ -370,7 +371,7 @@ async function ensureManagedServer() {
     );
   }
 
-  const server = spawn(
+  const server = spawnOwned(
     'doppler',
     [
       'run',
@@ -544,9 +545,7 @@ async function main() {
   }
 
   const teardown = () => {
-    if (server && !server.killed) {
-      server.kill('SIGTERM');
-    }
+    void stopOwned(server);
   };
   process.on('exit', teardown);
   process.on('SIGINT', () => {

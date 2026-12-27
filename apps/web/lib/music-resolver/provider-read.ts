@@ -1,6 +1,7 @@
 import 'server-only';
 
 import {
+  classifyDeezerError,
   isCacheable,
   outcomeFromError,
   outcomeFromHttp,
@@ -15,6 +16,9 @@ import {
  */
 
 export const DEFAULT_PROVIDER_TIMEOUT_MS = 8_000;
+
+/** Same identity MusicBrainz requires. Deezer's edge scores a nameless client. */
+const PROVIDER_USER_AGENT = 'Jovie/1.0.0 (https://jov.ie)';
 
 const POSITIVE_TTL_MS = 10 * 60_000;
 const NEGATIVE_TTL_MS = 60_000;
@@ -181,6 +185,24 @@ async function acquireEgress(
   };
 }
 
+/**
+ * Deezer reports quota (code 4) inside the body, sometimes on a non-200.
+ * Only that envelope is a rate limit; an HTML 403 stays an upstream error.
+ */
+async function deezerQuotaBody(response: {
+  json: () => Promise<unknown>;
+}): Promise<ProviderOutcome<never> | null> {
+  try {
+    const classified = classifyDeezerError(await response.json());
+    return classified?.status === 'rate_limited' ||
+      classified?.status === 'upstream_error'
+      ? classified
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A stub transport may omit the header bag; a real response never does. */
 function retryAfterHeader(response: unknown): string | null {
   const headers = (
@@ -215,9 +237,16 @@ async function attempt(
   try {
     const response = await (options.fetcher ?? fetch)(options.url, {
       signal,
-      headers: { accept: 'application/json' },
+      headers: {
+        accept: 'application/json',
+        'user-agent': PROVIDER_USER_AGENT,
+      },
       ...(options.redirect ? { redirect: options.redirect } : {}),
     });
+    if (!response.ok && options.provider === 'deezer') {
+      const quota = await deezerQuotaBody(response);
+      if (quota) return quota;
+    }
     const classified = outcomeFromHttp(
       response,
       retryAfterHeader(response),
@@ -284,10 +313,14 @@ export function createProviderReader(options: {
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
 }) {
-  return (url: string) =>
-    readGuardedProviderJson({
-      provider: providerForUrl(url),
-      url,
+  return (url: string) => {
+    const provider = providerForUrl(url);
+    return readGuardedProviderJson({
       ...options,
+      provider,
+      url,
+      // Search used to treat a 200 quota body as an empty catalog.
+      ...(provider === 'deezer' ? { classify: classifyDeezerError } : {}),
     });
+  };
 }

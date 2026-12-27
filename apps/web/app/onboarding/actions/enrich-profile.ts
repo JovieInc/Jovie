@@ -1,8 +1,7 @@
 /**
  * Profile enrichment from DSP data during onboarding.
  *
- * Fetches artist data (name, image, bio, social links) from Spotify API
- * and MusicFetch API synchronously, then applies it to the creator profile.
+ * Apply Spotify data without the dormant vendor (JOV-7323).
  */
 
 'use server';
@@ -10,31 +9,18 @@
 import { and, eq } from 'drizzle-orm';
 import { cookies } from 'next/headers';
 import { getCachedAuth } from '@/lib/auth/cached';
-import { withDbSessionTx } from '@/lib/auth/session';
 import { getClaimVerificationReach } from '@/lib/claim/claim-verification.server';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { setAllEnrichmentStatuses } from '@/lib/dsp-enrichment/enrichment-status';
 import {
-  extractMusicFetchLinks,
-  type MusicFetchProfileFieldState,
-  mapMusicFetchProfileFields,
-} from '@/lib/dsp-enrichment/musicfetch-mapping';
-import {
-  fetchArtistBySpotifyUrl,
-  isMusicFetchAvailable,
-  type MusicFetchArtistResult,
-} from '@/lib/dsp-enrichment/providers/musicfetch';
-import {
   getBestSpotifyImageUrl,
   getSpotifyArtistProfile,
 } from '@/lib/dsp-enrichment/providers/spotify';
 import { captureError } from '@/lib/error-tracking';
-import { normalizeAndMergeExtraction } from '@/lib/ingestion/merge';
 import { refreshFeaturedPlaylistFallbackCandidate } from '@/lib/profile/featured-playlist-fallback';
 import { buildThemeWithProfileAccent } from '@/lib/profile/profile-theme.server';
-import { userPaidEnrichmentLimiter } from '@/lib/rate-limit/user-cost-limiters';
 import { logger } from '@/lib/utils/logger';
 import { uploadRemoteAvatar } from './avatar';
 
@@ -49,7 +35,7 @@ export interface EnrichedProfileData {
 async function uploadProfileImage(
   profileId: string,
   imageUrl: string,
-  imageSource: 'musicfetch' | 'spotify',
+  imageSource: 'spotify',
   spotifyArtistId: string,
   result: EnrichedProfileData,
   profileUpdates: Partial<typeof creatorProfiles.$inferInsert>
@@ -79,90 +65,9 @@ async function uploadProfileImage(
   }
 }
 
-async function processMusicFetchSocialLinks(
-  profile: {
-    id: string;
-    usernameNormalized: string;
-    avatarUrl: string | null;
-    displayName: string | null;
-    avatarLockedByUser: boolean | null;
-    displayNameLocked: boolean | null;
-  },
-  musicFetch: MusicFetchArtistResult,
-  spotifyUrl: string,
-  result: EnrichedProfileData
-): Promise<void> {
-  const socialLinks = extractMusicFetchLinks(
-    musicFetch,
-    spotifyUrl,
-    'onboarding_enrichment'
-  );
-  if (socialLinks.length === 0) return;
-  try {
-    await withDbSessionTx(async tx => {
-      await normalizeAndMergeExtraction(
-        tx,
-        {
-          id: profile.id,
-          usernameNormalized: profile.usernameNormalized,
-          avatarUrl: result.imageUrl ?? profile.avatarUrl,
-          displayName: result.name ?? profile.displayName,
-          avatarLockedByUser: profile.avatarLockedByUser,
-          displayNameLocked: profile.displayNameLocked,
-        },
-        {
-          links: socialLinks,
-          sourcePlatform: 'musicfetch',
-          sourceUrl: spotifyUrl,
-        }
-      );
-    });
-  } catch (error) {
-    await captureError(
-      'Failed to merge social links during onboarding enrichment',
-      error,
-      { profileId: profile.id }
-    );
-  }
-}
-
-async function loadMusicFetchData(
-  spotifyUrl: string
-): Promise<MusicFetchArtistResult | null> {
-  if (!isMusicFetchAvailable()) return null;
-
-  const [result] = await Promise.allSettled([
-    fetchArtistBySpotifyUrl(spotifyUrl),
-  ]);
-
-  if (result.status === 'rejected') {
-    await captureError(
-      'MusicFetch failed during onboarding enrichment',
-      result.reason,
-      { spotifyUrl }
-    );
-    return null;
-  }
-
-  return result.value;
-}
-
 async function loadSpotifyArtistIfNeeded(
-  spotifyArtistId: string,
-  _profile: {
-    displayNameLocked: boolean | null;
-    displayName: string | null;
-    avatarLockedByUser: boolean | null;
-    avatarUrl: string | null;
-    genres: string[] | null;
-    spotifyFollowers: number | null;
-    spotifyPopularity: number | null;
-  },
-  _musicFetch: MusicFetchArtistResult | null
+  spotifyArtistId: string
 ): Promise<Awaited<ReturnType<typeof getSpotifyArtistProfile>> | null> {
-  // Always fetch Spotify artist metadata during onboarding so we can persist
-  // genres/followers/popularity even when MusicFetch already provided
-  // display name or image fields.
   if (!spotifyArtistId) return null;
 
   const [result] = await Promise.allSettled([
@@ -182,45 +87,25 @@ async function loadSpotifyArtistIfNeeded(
 }
 
 function buildEnrichmentUpdates(
-  profile: MusicFetchProfileFieldState & {
+  profile: {
     displayNameLocked: boolean | null;
     displayName: string | null;
     usernameNormalized: string;
     username: string;
   },
-  musicFetch: MusicFetchArtistResult | null,
   artist: Awaited<ReturnType<typeof getSpotifyArtistProfile>> | null,
   spotifyUrl: string,
   spotifyArtistId: string,
   result: EnrichedProfileData,
   profileUpdates: Partial<typeof creatorProfiles.$inferInsert>
 ): void {
-  if (musicFetch) {
-    Object.assign(
-      profileUpdates,
-      mapMusicFetchProfileFields(
-        musicFetch,
-        profile,
-        spotifyUrl,
-        spotifyArtistId
-      )
-    );
-  }
-
-  // Display name from MusicFetch first, then Spotify fallback.
   // During onboarding, always overwrite unless user explicitly locked it.
   // The displayName at this point is either the handle or a Clerk-derived
   // name — neither is the artist's real name.
-  const enrichedName = musicFetch?.name ?? artist?.name;
+  const enrichedName = artist?.name;
   if (enrichedName && !profile.displayNameLocked) {
     profileUpdates.displayName = enrichedName;
     result.name = enrichedName;
-  }
-
-  // Bio from MusicFetch (if not already set)
-  if (musicFetch?.bio && !profile.bio) {
-    profileUpdates.bio = musicFetch.bio;
-    result.bio = musicFetch.bio;
   }
 
   // Genres, followers, popularity from Spotify
@@ -248,17 +133,15 @@ async function applyImageEnrichmentIfNeeded(
     avatarLockedByUser: boolean | null;
     avatarUrl: string | null;
   },
-  musicFetch: MusicFetchArtistResult | null,
   artist: Awaited<ReturnType<typeof getSpotifyArtistProfile>> | null,
   spotifyArtistId: string,
   result: EnrichedProfileData,
   profileUpdates: Partial<typeof creatorProfiles.$inferInsert>
 ): Promise<void> {
   if (profile.avatarLockedByUser || profile.avatarUrl) return;
-  const imageUrl =
-    musicFetch?.image?.url ?? getBestSpotifyImageUrl(artist?.images ?? []);
+  const imageUrl = getBestSpotifyImageUrl(artist?.images ?? []);
   if (!imageUrl) return;
-  const imageSource = musicFetch?.image?.url ? 'musicfetch' : 'spotify';
+  const imageSource = 'spotify';
   await uploadProfileImage(
     profile.id,
     imageUrl,
@@ -270,15 +153,13 @@ async function applyImageEnrichmentIfNeeded(
 }
 
 /**
- * Enrich a creator profile from Spotify API + MusicFetch API.
+ * Enrich a creator profile from Spotify.
  *
  * Called synchronously during onboarding after a user connects their
  * Spotify artist profile. Fetches and saves:
  * - Display name (from Spotify)
  * - Profile photo (from Spotify, uploaded to blob storage)
- * - Bio (from MusicFetch)
  * - Genres, followers, popularity (from Spotify)
- * - Social links (from MusicFetch)
  *
  * Returns the enriched data for display in the profile review step.
  */
@@ -364,21 +245,11 @@ export async function enrichProfileFromDsp(
     followers: null,
   };
 
-  // Per-account paid MusicFetch budget (JOV-17313): over budget degrades to
-  // Spotify-only enrichment instead of failing onboarding.
-  const musicFetchAllowed = (await userPaidEnrichmentLimiter.limit(userId))
-    .success;
-  // Fetch MusicFetch and Spotify data in parallel for speed
-  const [musicFetch, artist] = await Promise.all([
-    musicFetchAllowed ? loadMusicFetchData(spotifyUrl) : null,
-    loadSpotifyArtistIfNeeded(spotifyArtistId, profile, null),
-  ]);
-
+  const artist = await loadSpotifyArtistIfNeeded(spotifyArtistId);
   // Build profile updates
   const profileUpdates: Partial<typeof creatorProfiles.$inferInsert> = {};
   buildEnrichmentUpdates(
     profile,
-    musicFetch,
     artist,
     spotifyUrl,
     spotifyArtistId,
@@ -390,10 +261,8 @@ export async function enrichProfileFromDsp(
   // separately via applyImageEnrichmentIfNeeded (upload to blob storage).
   delete profileUpdates.avatarUrl;
 
-  // Upload profile image from MusicFetch first, then Spotify fallback.
   await applyImageEnrichmentIfNeeded(
     profile,
-    musicFetch,
     artist,
     spotifyArtistId,
     result,
@@ -415,16 +284,6 @@ export async function enrichProfileFromDsp(
         .update(creatorProfiles)
         .set(profileUpdates)
         .where(eq(creatorProfiles.id, profile.id));
-    }
-
-    // Process social links from MusicFetch
-    if (musicFetch) {
-      await processMusicFetchSocialLinks(
-        profile,
-        musicFetch,
-        spotifyUrl,
-        result
-      );
     }
   } catch (error) {
     await captureError(

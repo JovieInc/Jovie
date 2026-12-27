@@ -242,7 +242,9 @@ export function ReleaseEntityHeader({
         {releaseTypeLabel}
       </>
     ) : null;
-  const hasMetaStrip = Boolean(releaseDate || trackLabel || dspItems.length);
+  const hasMetaStrip = Boolean(
+    releaseDate || trackLabel || dspItems.length || release.discoveryPending
+  );
 
   return (
     <div data-testid='release-header-card'>
@@ -342,6 +344,9 @@ export function ReleaseEntityHeader({
             ) : null}
             {trackLabel ? <MetaPill>{trackLabel}</MetaPill> : null}
             <DspStatusBadgeStack entries={dspItems} />
+            {release.discoveryPending && (
+              <span role='status'>Finding music services…</span>
+            )}
           </div>
         ) : null}
       </div>
