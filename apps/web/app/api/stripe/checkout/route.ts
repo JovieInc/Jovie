@@ -100,6 +100,7 @@ async function validatePriceId(
 
   if (activePriceIds.length === 0) {
     captureRevenueSpineFailure({
+      reportingOwner: 'checkout-route',
       stage: 'checkout',
       failureCode: 'configuration_missing',
       severity: 'blocked',

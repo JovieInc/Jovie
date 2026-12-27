@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const count = vi.hoisted(() => vi.fn());
+
 const {
   mockPrivacy,
   mockGetCachedAuth,
@@ -50,6 +52,7 @@ vi.mock('@/lib/error-tracking', () => ({
 
 vi.mock('@sentry/nextjs', () => ({
   addBreadcrumb: mockAddBreadcrumb,
+  metrics: { count },
 }));
 
 vi.mock('@/lib/auth/mask-user-id', () => ({
@@ -120,6 +123,8 @@ describe('requireAdmin (Better Auth)', () => {
     mockHasRecentAdminMfa.mockResolvedValue(false);
     const { requireAdmin } = await import('@/lib/admin/middleware');
     const response = await requireAdmin();
+    expect(mockCaptureWarning).not.toHaveBeenCalled();
+    expect(count).toHaveBeenCalledExactlyOnceWith('admin.step_up_required', 1);
     expect(mockHasRecentAdminMfa).toHaveBeenCalledWith(auth);
     expect(response?.status).toBe(403);
     await expect(response?.json()).resolves.toEqual({
