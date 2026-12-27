@@ -37,6 +37,23 @@ describe('WaitlistOutcomeView states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('keeps the saved address and offers only support for a restricted account', async () => {
+    const { container } = render(
+      <WaitlistOutcomeView
+        outcome='pending'
+        reservedHandle='miravale'
+        recheckAdmission={false}
+      />
+    );
+    expect(screen.getByText('jov.ie/miravale')).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Contact Support' })
+    ).toHaveAttribute('href', APP_ROUTES.SUPPORT);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container.textContent).not.toMatch(/paused|straight in/i);
+    await expectNoA11yViolations(container);
+  });
+
   it('sends an accepted request to setup', async () => {
     const { container } = render(<WaitlistOutcomeView outcome='accepted' />);
 
@@ -104,9 +121,12 @@ describe('WaitlistOutcomeView states', () => {
         <WaitlistOutcomeView
           outcome='pending'
           email='artist@example.com'
+          recheckAdmission={false}
           placesOpenAt={new Date(2026, 11, 24, 16, 0).toISOString()}
         />
       );
+      expect(screen.getByRole('button', { name: 'Check Again' })).toBeVisible();
+      expect(screen.queryByRole('link')).toBeNull();
       expect(screen.getByText(/^Today’s spots are taken\./)).toBeVisible();
       expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(
         /More open today at 4:00.PM/

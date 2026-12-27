@@ -353,8 +353,7 @@ async function persistClaimedProfileWithHandleRetry({
               profileOwnerUserId: existingProfile.userId,
             });
           }
-          // A replacement interview may suggest a different address. Keep
-          // the reservation locked above through both refresh and approval.
+          // A new interview cannot rename the locked waitlist reservation.
           if (existingProfile?.waitlistEntryId && !existingProfile.isClaimed) {
             handle = existingProfile.username;
           }
