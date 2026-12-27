@@ -13,6 +13,7 @@ import React, {
 } from 'react';
 import { useClipboard } from '@/hooks/useClipboard';
 import { cn } from '@/lib/utils';
+import { railSaveFeedback } from './railSaveFeedback';
 
 export interface DrawerEditableTextFieldAction {
   readonly id: string;
@@ -310,10 +311,10 @@ export const DrawerEditableTextField = React.memo(
                 <>
                   <p role='alert'>
                     {hasConflict
-                      ? 'Changed on another device'
+                      ? railSaveFeedback.conflict.message
                       : saveError?.endsWith('is required')
                         ? saveError
-                        : "Didn't save. It's still here."}
+                        : railSaveFeedback.failure.message}
                   </p>
                   <PlainButton
                     type='button'
@@ -326,7 +327,9 @@ export const DrawerEditableTextField = React.memo(
                       void commit(hasConflict);
                     }}
                   >
-                    {hasConflict ? 'Keep Mine' : 'Save Again'}
+                    {hasConflict
+                      ? railSaveFeedback.conflict.retry
+                      : railSaveFeedback.failure.retry}
                   </PlainButton>
                 </>
               )}

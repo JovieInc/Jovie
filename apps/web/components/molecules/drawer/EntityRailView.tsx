@@ -13,6 +13,7 @@ import type {
   EntityRailTab,
   RailSection,
 } from './entityRailDefinition';
+import { RAIL_WIDTH } from './entityRailDefinition';
 import { commonDropdownItemsToTableActionMenuItems } from './menu-items';
 import { ListRow, Primary } from './RailLinks';
 import { RailProperty } from './RailProperty';
@@ -99,7 +100,7 @@ function RailStatus({ state }: { state: EntityRailProps['state'] }) {
         className='space-y-4 motion-safe:animate-pulse'
       >
         <div className='h-9 rounded-full bg-surface-2' />
-        <div className='h-8.5 rounded-lg bg-surface-2' />
+        <div className='entity-rail-row rounded-lg bg-surface-2' />
       </div>
     );
   if (typeof state === 'object')
@@ -227,6 +228,7 @@ export function EntityRail({
   if (model?.opensAs === 'page') return null;
   return (
     <RightDrawer
+      width={RAIL_WIDTH}
       isOpen={isOpen}
       ariaLabel={identity?.title ?? 'Details'}
       onKeyDown={event => {
@@ -244,13 +246,13 @@ export function EntityRail({
         ref={rail}
         className='group/rail flex h-full min-h-0 flex-col overflow-hidden p-5 entity-rail-inset text-xs text-primary-token'
       >
-        <header className='mb-5.5 flex h-14 shrink-0 items-start gap-3'>
+        <header className='entity-rail-identity flex h-14 shrink-0 items-start gap-3'>
           {loading && (
             <div className='h-full w-3/4 rounded-lg bg-surface-2 motion-safe:animate-pulse' />
           )}
           {identity?.picture && (
             <div
-              className={`grid size-14 shrink-0 place-items-center overflow-hidden [&>*]:size-full ${entityType === 'fan' || entityType === 'visitor' || entityType === 'contact' ? 'rounded-full' : 'rounded-xl'}`}
+              className={`grid size-14 shrink-0 place-items-center overflow-hidden [&>*]:size-full ${entityType === 'fan' || entityType === 'visitor' || entityType === 'contact' ? 'rounded-full' : 'entity-rail-picture'}`}
             >
               {identity.picture}
             </div>
@@ -268,13 +270,13 @@ export function EntityRail({
                 {identity.who && (
                   <p
                     data-testid='entity-header-details-row'
-                    className='truncate leading-4.5 text-secondary-token'
+                    className='truncate entity-rail-caption text-secondary-token'
                   >
                     {identity.who}
                   </p>
                 )}
                 {identity.facts && (
-                  <p className='truncate leading-4.5 text-tertiary-token'>
+                  <p className='truncate entity-rail-caption text-tertiary-token'>
                     {identity.facts}
                   </p>
                 )}
@@ -333,13 +335,13 @@ export function EntityRail({
                       key={k.label}
                       className='flex min-w-0 flex-col-reverse gap-1 text-center'
                     >
-                      <dt className='truncate entity-rail-label leading-4.5 text-tertiary-token'>
+                      <dt className='truncate entity-rail-label entity-rail-caption text-tertiary-token'>
                         {k.label}
                       </dt>
                       <dd
                         data-testid='key-value'
                         title={String(k.value)}
-                        className='truncate entity-rail-number font-semibold leading-6.5 tabular-nums'
+                        className='truncate entity-rail-number font-semibold  tabular-nums'
                       >
                         {typeof k.value === 'number'
                           ? k.value.toLocaleString('en-US', {

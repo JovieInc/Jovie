@@ -4893,3 +4893,18 @@ html:not(.dark) .smart-link-powered-by {
 .entity-rail-title {
   font-size: 0.9375rem;
 }
+.entity-rail-row {
+  min-height: 2.125rem;
+}
+.entity-rail-number {
+  line-height: 1.625rem;
+}
+.entity-rail-caption {
+  line-height: 1.125rem;
+}
+.entity-rail-identity {
+  margin-bottom: 1.375rem;
+}
+.entity-rail-picture {
+  border-radius: 0.625rem;
+}

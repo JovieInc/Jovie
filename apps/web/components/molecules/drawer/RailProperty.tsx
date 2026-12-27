@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { DrawerChoiceChipGroup } from './DrawerChoiceChipGroup';
 import { DrawerEditableTextField } from './DrawerEditableTextField';
 import type { EntityRailProperty } from './entityRailDefinition';
+import { railSaveFeedback } from './railSaveFeedback';
 
 export function RailProperty({ property }: { property: EntityRailProperty }) {
   const { editor, label, value } = property;
@@ -101,7 +102,7 @@ export function RailProperty({ property }: { property: EntityRailProperty }) {
   return (
     <div
       data-testid='entity-rail-property-row'
-      className='flex min-h-8.5 items-center justify-between gap-3'
+      className='flex entity-rail-row items-center justify-between gap-3'
     >
       <span className='shrink-0 text-tertiary-token'>{label}</span>
       <div className='min-w-0 text-right wrap-anywhere'>
@@ -112,10 +113,12 @@ export function RailProperty({ property }: { property: EntityRailProperty }) {
           ) : (
             <div role='alert'>
               {conflict
-                ? 'Changed on another device'
-                : "Didn't save. It's still here."}{' '}
+                ? railSaveFeedback.conflict.message
+                : railSaveFeedback.failure.message}{' '}
               <PlainButton type='button' onClick={() => void save(selected)}>
-                {conflict ? 'Keep Mine' : 'Save Again'}
+                {conflict
+                  ? railSaveFeedback.conflict.retry
+                  : railSaveFeedback.failure.retry}
               </PlainButton>
             </div>
           ))}
