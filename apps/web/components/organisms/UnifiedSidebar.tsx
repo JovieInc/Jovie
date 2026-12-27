@@ -35,7 +35,6 @@ import {
   useShellSidebarOverride,
 } from '@/contexts/ShellSidebarOverrideContext';
 import { DashboardNav } from '@/features/dashboard/dashboard-nav';
-import { ClaimStatusLink } from '@/features/dashboard/molecules/ClaimStatusLink';
 import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCompletionCard';
 import { useProfileData } from '@/hooks/useProfileData';
 import { usesElectronPenTitlebarHeader } from '@/lib/app-shell/electron-pen-titlebar';
@@ -50,6 +49,16 @@ import './UnifiedSidebar.css';
 // Founder-only (OV) block: split out so creator routes never ship it.
 const OperatorListsNav = dynamic(() =>
   import('./OperatorListsNav').then(module => module.OperatorListsNav)
+);
+
+// Only a creator with a claim downloads the claim card. Its own loading state
+// keeps the rest of the shell on screen while it arrives.
+const ClaimStatusLink = dynamic(
+  () =>
+    import('@/features/dashboard/molecules/ClaimStatusLink').then(
+      module => module.ClaimStatusLink
+    ),
+  { loading: () => null }
 );
 
 // Settings-only search/profile/auth code is not initial operator route JS.

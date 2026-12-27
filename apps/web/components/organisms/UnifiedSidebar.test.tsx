@@ -144,12 +144,14 @@ describe('UnifiedSidebar certificate states', () => {
     ['proof_needed', 'admin', false],
   ] as const)(
     'claim %s in %s shows the claim link: %s',
-    (claimStage, section, shown) => {
+    async (claimStage, section, shown) => {
+      // The card is lazy; load its module first so the wait is only a render.
+      await import('@/features/dashboard/molecules/ClaimStatusLink');
       renderUnifiedSidebar({ section, data: { claimStage } });
       if (shown)
-        expect(screen.getByTestId('claim-status-link')).toHaveTextContent(
-          'Your page goes public'
-        );
+        expect(
+          await screen.findByTestId('claim-status-link')
+        ).toHaveTextContent('Your page goes public');
       expect(screen.queryAllByTestId('claim-status-link')).toHaveLength(
         shown ? 1 : 0
       );
