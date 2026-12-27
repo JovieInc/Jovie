@@ -52,7 +52,7 @@ export function mustNots(source) {
 }
 
 /**
- * @param {{ path: string, before: string | null, after: string | null }[]} files
+ * @param {{ path: string, previousPath?: string | null, before: string | null, after: string | null }[]} files
  * @param {(path: string) => boolean} [exists] whether a source is still there
  */
 export function droppedDesignLines(files, exists = sourceExists) {
