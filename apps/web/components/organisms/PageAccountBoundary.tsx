@@ -13,6 +13,8 @@ import { useUserSafe } from '@/hooks/useJovieAuth';
 import { authClient } from '@/lib/auth/client';
 import {
   getPageAccountChange,
+  keepTypedText,
+  observePageAccount,
   observeSessionUser,
   openPageAccount,
   type PageAccountChange,
@@ -39,8 +41,9 @@ export function PageAccountBoundary({
   // Children can send a request before this component's effects run.
   useState(() => openPageAccount({ accountId, sessionUserId }));
   useIsomorphicLayoutEffect(() => {
-    openPageAccount({ accountId, sessionUserId });
-  }, [accountId, sessionUserId]);
+    observePageAccount(accountId);
+  }, [accountId]);
+  useIsomorphicLayoutEffect(() => keepTypedText, []);
 
   const { user } = useUserSafe();
   const liveUserId = user?.id ?? null;

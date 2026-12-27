@@ -22,22 +22,36 @@ interface PageAccount {
 let pageAccount: PageAccount | null = null;
 let pageArtistId: string | null = null;
 let change: PageAccountChange | null = null;
+let keptText: string | null = null;
 let installed = false;
 const typedFields = new Set<HTMLElement>();
 const listeners = new Set<() => void>();
 
-/**
- * The first signed-in page decides this tab's account until a full page load.
- * A later server render for someone else must not quietly take the tab over.
- */
+/** A newly opened page was rendered for `next`, so the tab now belongs to it. */
 export function openPageAccount(next: PageAccount): void {
   if (typeof window === 'undefined') return;
-  if (!pageAccount) {
-    pageAccount = next;
-    install();
-  } else if (pageAccount.accountId !== next.accountId) {
+  if (pageAccount?.accountId === next.accountId) return;
+  pageAccount = next;
+  pageArtistId = null;
+  change = null;
+  keptText = null;
+  install();
+}
+
+/** A server update for someone else must not quietly take an open page over. */
+export function observePageAccount(accountId: string): void {
+  if (pageAccount && pageAccount.accountId !== accountId) {
     reportPageAccountChange('account-changed', false);
   }
+}
+
+/**
+ * Signing out in any tab removes the page before the next person signs in.
+ * Call while the page is still in the document.
+ */
+export function keepTypedText(): void {
+  keptText = collectTypedText() ?? keptText;
+  typedFields.clear();
 }
 
 /** The artist follows the page: onboarding and approval update it in place. */
@@ -58,11 +72,10 @@ export function subscribePageAccountChange(listener: () => void): () => void {
 
 /** The same person signing in again keeps the same user id, so it is no change. */
 export function observeSessionUser(sessionUserId: string | null): void {
-  if (
-    sessionUserId &&
-    pageAccount?.sessionUserId &&
-    sessionUserId !== pageAccount.sessionUserId
-  ) {
+  if (!sessionUserId || !pageAccount?.sessionUserId) return;
+  if (sessionUserId === pageAccount.sessionUserId) {
+    keptText = null;
+  } else {
     reportPageAccountChange('account-changed', false);
   }
 }
@@ -75,7 +88,7 @@ function reportPageAccountChange(
   change = {
     reason,
     refused,
-    unsavedText: change?.unsavedText ?? collectTypedText(),
+    unsavedText: change?.unsavedText ?? collectTypedText() ?? keptText,
   };
   typedFields.clear();
   for (const listener of listeners) listener();

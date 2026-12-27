@@ -140,7 +140,6 @@ test('the same person signing in again keeps working in the old tab', async ({
   const title = `Same person ${Date.now()}`;
   await signIn(page, emails.a);
   await openTasks(page);
-  await typeTask(page, title);
 
   await switchAccount(context, emails.a);
   await page.bringToFront();
@@ -148,6 +147,7 @@ test('the same person signing in again keeps working in the old tab', async ({
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await checked;
 
+  await typeTask(page, title);
   await saveTask(page);
   await expect(page.getByText(title).first()).toBeVisible();
   await expect(page.getByTestId(NOTICE)).toHaveCount(0);

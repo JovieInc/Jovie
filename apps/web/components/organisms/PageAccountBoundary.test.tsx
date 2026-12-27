@@ -37,7 +37,17 @@ async function openTab(artistId: string | null = 'artist-1') {
     </PageAccountBoundary>
   );
   const view = render(tab(artistId));
-  return { setArtist: (artist: string | null) => view.rerender(tab(artist)) };
+  return {
+    setArtist: (artist: string | null) => view.rerender(tab(artist)),
+    close: () => view.rerender(<p>Signed out</p>),
+    reopen: () => view.rerender(tab(artistId)),
+    openFor: (accountId: string) =>
+      view.rerender(
+        <PageAccountBoundary accountId={accountId} sessionUserId='user-b'>
+          <p>Private to B</p>
+        </PageAccountBoundary>
+      ),
+  };
 }
 
 const sendAction = () =>
@@ -121,6 +131,32 @@ describe('PageAccountBoundary', () => {
     expect(screen.getByRole('heading', { name: title })).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent("wasn't saved");
     expect(screen.queryByText('Private to A')).toBeNull();
+  });
+
+  it('keeps typed text when sign-out removes the page before the switch', async () => {
+    const tab = await openTab();
+    fireEvent.input(screen.getByLabelText('Task'), {
+      target: { value: 'Unsaved words' },
+    });
+    tab.close();
+    mocks.user = { id: 'user-b' };
+    tab.reopen();
+    expect(
+      screen.getByRole('button', { name: 'Copy Unsaved Text' })
+    ).toBeVisible();
+    expect(screen.queryByText('Private to A')).toBeNull();
+  });
+
+  it('opens normally after signing in to another account in this tab', async () => {
+    const tab = await openTab();
+    tab.close();
+    mocks.user = { id: 'user-b' };
+    tab.openFor('account-b');
+    expect(screen.getByText('Private to B')).toBeVisible();
+    await sendAction();
+    const sent = new Headers(mocks.send.mock.calls[0][1].headers);
+    expect(sent.get(PAGE_ACCOUNT_HEADER)).toBe('account-b');
+    expect(sent.has(PAGE_ARTIST_HEADER)).toBe(false);
   });
 
   it('leaves an unrelated failed write alone', async () => {
