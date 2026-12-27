@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildConnectionActions } from './connection-actions';
+import {
+  buildConnectionActions,
+  buildConnectionFlowActions,
+} from './connection-actions';
 import type { ProfileWorkspaceRow } from './data';
 
 const spotify: ProfileWorkspaceRow = {
@@ -8,9 +11,9 @@ const spotify: ProfileWorkspaceRow = {
   kind: 'dsp',
   platform: 'spotify',
   label: 'Spotify',
-  handle: 'Tim White',
-  url: 'https://open.spotify.com/artist/tim',
-  trackedUrl: 'https://jov.ie/tim/s/spotify',
+  handle: 'Vellum Kite',
+  url: 'https://open.spotify.com/artist/vellumkite',
+  trackedUrl: 'https://jov.ie/vellumkite/s/spotify',
   qualificationStatus: 'qualified',
   isOfficial: true,
   monitoringState: 'locked',
@@ -189,4 +192,12 @@ describe('saved link removal actions', () => {
       )
     ).toBe(false);
   });
+});
+it('exposes one next step and preserves Back on nested steps', () => {
+  const step = { label: 'Review Profile', onClick: vi.fn(), disabled: true };
+  expect(buildConnectionFlowActions(step, vi.fn())).toMatchObject([
+    { id: 'continue', disabled: true },
+    { id: 'back' },
+  ]);
+  expect(buildConnectionFlowActions(step)).toHaveLength(1);
 });

@@ -162,3 +162,15 @@ export function kindLabel(row: ProfileWorkspaceRow): string {
   } as const;
   return labels[row.kind];
 }
+
+export function buildConnectionFlowActions(
+  step: { label: string; onClick: () => void; disabled?: boolean },
+  back?: () => void
+): import('@jovie/ui').CommonDropdownItem[] {
+  const actions: import('@jovie/ui').CommonDropdownItem[] = [
+    { type: 'action', id: 'continue', ...step },
+  ];
+  if (back)
+    actions.push({ type: 'action', id: 'back', label: 'Back', onClick: back });
+  return actions;
+}
