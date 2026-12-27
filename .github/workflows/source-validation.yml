@@ -1826,18 +1826,7 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && matrix.shard == '1/8'
         env:
           BASE_SHA: ${{ steps.scope.outputs.base }}
-        run: |
-          set -euo pipefail
-          manifest=scripts/ci/vercel-build-inputs.txt
-          mapfile -t inputs < "$manifest"
-          if git diff --quiet "$BASE_SHA" HEAD -- "$manifest" "${inputs[@]}"; then
-            exit 0
-          else
-            test "$?" = 1
-          fi
-          pnpm --filter @jovie/web exec vitest run --config=vitest.config.fast.mts \
-            --maxWorkers=1 --passWithNoTests=false \
-            scripts/vercel-build-source-closure.test.mjs tests/unit/ci/sync-standalone-assets.test.ts
+        run: bash scripts/ci/check-vercel-build-inputs.sh
       - name: Run web unit tests related to the exact PR diff
         if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
         env:
