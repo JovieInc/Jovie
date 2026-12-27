@@ -57,7 +57,7 @@ test.describe('Jovie Card marketing page', () => {
         caret: 'initial',
       });
       await expect(
-        page.getByRole('img', { name: 'Scan to preview' })
+        page.getByRole('img', { name: 'Scan to open' })
       ).toBeVisible();
       await expect(
         page.locator('#how-it-works [data-real-capture="profile"]')

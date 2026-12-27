@@ -33,28 +33,6 @@
   position: relative;
   isolation: isolate;
 }
-.feature-story
-  :is(
-    .story-hero,
-    .story-wide,
-    .story-city,
-    .story-horizon,
-    .story-end
-  )::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.13;
-  pointer-events: none;
-}
-.feature-story .story-wide:has(.story-phone)::before {
-  background: radial-gradient(
-    ellipse 56% 48% at 44% 46%,
-    var(--color-accent-blue),
-    transparent
-  );
-}
 .feature-story .story-hero {
   padding: 128px 16px 110px;
 }
@@ -91,22 +69,10 @@
   isolation: isolate;
   min-height: clamp(600px, 63vw, 960px);
 }
-.story-about :is(.story-sky, .story-end) > img {
-  z-index: -1;
-  object-position: center 61%;
-  mask-image:
-    linear-gradient(to bottom, transparent, var(--color-accent-blue) 44%),
-    linear-gradient(to bottom, var(--color-accent-blue) 68%, transparent);
-  mask-composite: intersect;
-}
 .story-about .story-sky > img {
-  mask-image:
-    linear-gradient(to bottom, transparent, var(--color-accent-blue) 66%),
-    linear-gradient(to bottom, var(--color-accent-blue) 72%, transparent);
-  mask-size:
-    100% 150%,
-    100% 100%;
-  mask-position: bottom;
+  object-position: center 60%;
+  z-index: -1;
+  border-radius: inherit;
 }
 .story-about .story-wide:has(.story-phone) {
   padding-top: 72px;
@@ -115,29 +81,8 @@
 .story-wallet .story-end {
   padding: 180px 0 250px;
 }
-.story-about .story-horizon::before,
-.story-wallet .story-end::before {
-  background:
-    radial-gradient(
-      ellipse 65% 14% at 36% 62%,
-      var(--color-accent-blue),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 105% 45% at 30% 62%,
-      var(--color-accent-blue),
-      transparent
-    );
-}
 .story-about .story-city {
   padding: 160px 0 300px;
-}
-.story-about .story-city::before {
-  background: radial-gradient(
-    ellipse 80% 22% at 64% 64%,
-    var(--color-accent-blue),
-    transparent
-  );
 }
 .story-about .story-details {
   max-width: 620px;
@@ -159,36 +104,56 @@
 .story-details :is(div, dl) {
   margin-block: 44px;
 }
-.story-details a {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .story-wallet .story-pass {
+  position: relative;
+  isolation: isolate;
   margin: 72px auto 0;
   width: min(100%, 368px);
-  gap: clamp(18px, 5vw, 48px);
-  padding: 24px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  background: color-mix(
-    in srgb,
-    var(--color-accent-blue) 12%,
-    var(--color-bg-base)
-  );
   border-radius: var(--radius-xl);
+  box-shadow: 0 0 0 1px
+    color-mix(in srgb, var(--color-text-primary-token) 16%, transparent);
+}
+.story-pass > img {
+  z-index: -1;
+  border-radius: inherit;
+}
+.story-pass > svg,
+.story-pass figcaption {
+  align-self: flex-start;
+  text-align: left;
+}
+.story-pass figcaption {
+  margin-block: clamp(42px, 7vw, 78px) 44px;
 }
 .story-pass strong {
-  align-self: flex-start;
-  font-weight: 450;
   font-size: 26px;
+  font-weight: 450;
+  letter-spacing: -0.035em;
 }
 .story-pass small {
+  display: block;
+  margin-top: 8px;
   color: var(--color-text-secondary-token);
 }
-.story-pass img {
-  border-radius: var(--radius-md);
+.story-pass .story-code {
+  padding: 10px;
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  margin-bottom: 10px;
+}
+.story-ask .story-wide:has(#ask-work) .story-panel {
+  max-width: 420px;
+  background: color-mix(
+    in srgb,
+    var(--color-accent-pink) 5%,
+    var(--color-bg-base)
+  );
+  box-shadow: 0 0 0 1px
+    color-mix(in srgb, var(--color-text-primary-token) 12%, transparent);
 }
 .story-wallet #join-the-list {
   padding-inline: 16px;
@@ -275,9 +240,6 @@
 .feature-story .story-sky .story-words p {
   color: var(--color-text-primary-token);
 }
-.story-sky .story-words {
-  text-shadow: 0 1px 4px var(--color-bg-base);
-}
 .feature-story + .public-container {
   border-top: none;
 }
@@ -291,64 +253,11 @@
   height: auto;
   min-height: 40px;
 }
-.story-wallet .story-hero::before {
-  background: radial-gradient(
-    ellipse 80% 26% at 18% 40%,
-    var(--color-accent-blue),
-    transparent
-  );
-}
 .story-search [data-surface] {
   height: auto;
 }
 .story-search [role="listbox"] {
   flex-basis: auto;
-}
-.story-ask .story-hero::before {
-  background:
-    radial-gradient(
-      ellipse 12% 10% at 21% 48%,
-      var(--color-accent-pink),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 105% 49% at 21% 48%,
-      var(--color-accent-pink),
-      transparent
-    );
-}
-.story-ask .story-wide::before {
-  background: radial-gradient(
-    ellipse 64% 48% at 42% 56%,
-    var(--color-accent-pink),
-    transparent
-  );
-}
-
-.story-search .story-hero::before {
-  background:
-    radial-gradient(
-      ellipse 12% 10% at 21% 48%,
-      var(--color-accent-purple),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 105% 49% at 21% 48%,
-      var(--color-accent-purple),
-      transparent
-    );
-}
-.story-search .story-wide::before {
-  background: radial-gradient(
-    ellipse 64% 48% at 42% 56%,
-    var(--color-accent-purple),
-    transparent
-  );
-}
-
-.story-about .story-sky > img.imagery-stage__img,
-.story-about .story-end > img.imagery-stage__img {
-  border-radius: inherit;
 }
 .story-about .story-sky.marketing-hero-dock {
   padding-top: calc(
@@ -356,26 +265,42 @@
     clamp(68px, 8vw, 128px)
   );
 }
-.story-about .story-end > img {
-  opacity: 0.32;
-}
 .story-about .story-end .story-words p {
   color: var(--color-text-primary-token);
 }
 .story-wallet .story-hero .story-words #card-title {
   max-width: none;
 }
-.feature-story .story-end .story-lights {
-  position: absolute;
-  width: 100%;
-  height: 72%;
-  bottom: 0;
-  left: 0;
+.feature-story img.story-lights {
   z-index: -1;
   pointer-events: none;
-  mask-image: radial-gradient(
-    ellipse 76% 50% at 50% 50%,
-    var(--color-accent-blue),
-    transparent
-  );
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: center bottom;
+}
+.feature-story .story-hero img.story-lights {
+  object-position: 25% top;
+}
+.story-about .story-city {
+  min-height: clamp(500px, 52vw, 880px);
+}
+.story-about .story-city img.story-lights {
+  object-position: 67% bottom;
+}
+.feature-story .story-end {
+  min-height: clamp(520px, 49vw, 860px);
+}
+@media (max-width: 700px) {
+  .story-wallet .story-hero .story-pass {
+    max-width: 336px;
+  }
+  .story-wallet .story-pass figcaption {
+    margin-block: 70px 42px;
+  }
+  .story-about .story-sky {
+    min-height: clamp(650px, 190vw, 830px);
+  }
+  .story-wallet .story-end img.story-lights {
+    object-position: 25% bottom;
+  }
 }

@@ -13,7 +13,7 @@ export const ABOUT_STORY = {
   },
   location: 'Made in Los Angeles.',
   contact: 'Write to us.',
-  email: 'Send an email',
+  email: 'Send an Email',
   close: { title: 'Claim your name.', support: 'Your profile is free.' },
 } as const;
 
@@ -28,6 +28,12 @@ export const ASK_STORY = {
     'On Night Ferry, Ivo Lindqvist pairs a steady pulse with synths that drift in and out like lights across the water.',
   followUp: 'Shorter.',
   revision: 'Night Ferry pairs a steady pulse with drifting synths.',
+  // The dated, released entries in lib/demo-artist-releases.ts.
+  releases: [
+    { label: 'Slow Weather', subtitle: 'Album, September 12' },
+    { label: 'Night Ferry', subtitle: 'Single, December 12' },
+    { label: 'Glass Coast', subtitle: 'EP, June 19' },
+  ],
   catalog: {
     title: 'It already knows your work.',
     support: '',
@@ -47,9 +53,9 @@ export const ASK_STORY = {
 export const CARD_STORY = {
   title: ['Your page,', 'in your wallet.'],
   availability: 'Planned for Apple Wallet. Not out yet.',
-  preview: 'Jovie Card concept',
+  address: 'jov.ie/artist',
   artist: 'Ivo Lindqvist',
-  scan: 'Scan to preview',
+  scan: 'Scan to open',
   profile: {
     title: 'They scan it.',
     support: 'Your page would open in their browser, with no app.',

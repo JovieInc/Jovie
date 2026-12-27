@@ -1,10 +1,13 @@
 import { Button } from '@jovie/ui';
 import { RealCapture } from '@/components/homepage/v3/RealCapture';
+import { ArtistStoryLights } from '@/components/marketing/ArtistStoryClaim';
+import { ImageryStage } from '@/components/marketing/ImageryStage';
 import {
   MarketingFeatureWide,
   MarketingPhoneFrame,
   MarketingWords,
 } from '@/components/marketing/MarketingFeatureLayouts';
+import { JovieMarkElectric } from '@/components/molecules/JovieMarkSpark';
 import { QRCode } from '@/components/molecules/QRCode';
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
@@ -20,6 +23,7 @@ export function JovieCardLanding() {
   return (
     <div className='feature-story story-wallet'>
       <div className='story-hero'>
+        <ArtistStoryLights picture='card-open' />
         <section
           data-testid='marketing-section-hero'
           data-marketing-owner={evidence.componentPath}
@@ -51,13 +55,25 @@ export function JovieCardLanding() {
           </div>
         </section>
         <figure className='story-pass'>
-          <figcaption>{story.preview}</figcaption>
-          <strong>{story.artist}</strong>
-          <QRCode
-            data={new URL(`${APP_ROUTES.CARD}#how-it-works`, BASE_URL).href}
-            label={story.scan}
-            size={172}
+          <ImageryStage
+            fill
+            sizes='368px'
+            src='/img/artist-story/wallet-sky.webp'
+            unoptimized
+            alt=''
           />
+          <JovieMarkElectric size={24} spark={false} />
+          <figcaption>
+            <strong>{story.artist}</strong>
+            <small>{story.address}</small>
+          </figcaption>
+          <div className='story-code'>
+            <QRCode
+              data={new URL(`${APP_ROUTES.CARD}#how-it-works`, BASE_URL).href}
+              label={story.scan}
+              size={148}
+            />
+          </div>
           <small>{story.scan}</small>
         </figure>
       </div>
@@ -79,6 +95,7 @@ export function JovieCardLanding() {
         data-marketing-owner={evidence.componentPath}
         data-marketing-variant='final-single-claim'
       >
+        <ArtistStoryLights picture='card-close' />
         <MarketingWords headingId='card-close' {...story.close} />
         <div>
           <JovieCardInterestCaptureWithAuth />

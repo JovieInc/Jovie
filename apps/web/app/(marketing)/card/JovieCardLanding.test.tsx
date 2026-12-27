@@ -23,7 +23,9 @@ describe('JovieCardLanding', () => {
     expect(heading).toBeVisible();
     expect(heading.className).not.toMatch(/line-clamp/);
     expect(screen.getByText(CARD_STORY.availability)).toBeVisible();
-    expect(screen.getByText(CARD_STORY.preview)).toBeVisible();
+    expect(screen.getByText(CARD_STORY.address)).toBeVisible();
+    expect(screen.getByText('Scan to open')).toBeVisible();
+    expect(screen.queryByText('Jovie Card concept')).toBeNull();
     // The planned announcement cannot be mistaken for Wallet UI proof.
     const hero = screen.getByTestId('marketing-section-hero');
     expect(

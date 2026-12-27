@@ -1104,11 +1104,6 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       ),
       approvedVariantBinding(
         'apps/web/components/organisms/AboutPageContent.tsx',
-        'content-prose',
-        'article-body'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/organisms/AboutPageContent.tsx',
         'faq',
         'objection-handler'
       ),

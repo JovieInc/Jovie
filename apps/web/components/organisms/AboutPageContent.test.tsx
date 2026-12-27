@@ -46,8 +46,6 @@ describe('AboutPageContent', () => {
       'A place you own.',
       'Made in Los Angeles.',
       'Write to us.',
-      'Why it exists',
-      'Related',
       'Questions',
       'Claim your name.',
     ]);
@@ -70,28 +68,25 @@ describe('AboutPageContent', () => {
     expect(screen.queryByRole('link', { name: /Tim White/ })).toBeNull();
   });
 
-  it('links the support email and support page', () => {
+  it('pairs the visible address with the email action', () => {
     render(<AboutPageContent />);
-    expect(
-      screen.getByRole('link', { name: ABOUT_COPY.contact.email })
-    ).toHaveAttribute('href', `mailto:${ABOUT_COPY.contact.email}`);
-    expect(
-      screen.getByRole('link', { name: ABOUT_COPY.contact.supportLabel })
-    ).toHaveAttribute('href', '/support');
+    expect(screen.getByText(ABOUT_COPY.contact.email)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Send an Email' })).toHaveAttribute(
+      'href',
+      `mailto:${ABOUT_COPY.contact.email}`
+    );
+    expect(screen.getByText(ABOUT_FAQ_ITEMS[3].answer)).toHaveTextContent(
+      ABOUT_COPY.contact.supportLabel
+    );
   });
 
-  it('links three to five related pages from the body for the GEO sibling-link check', () => {
+  it('leaves related navigation to the footer and keeps the FAQ', () => {
     render(<AboutPageContent />);
-    const hrefs = ABOUT_COPY.related.links.map(link => link.href);
-    expect(hrefs).toEqual(['/product', '/pricing', '/changelog']);
-    for (const link of ABOUT_COPY.related.links) {
-      expect(screen.getByRole('link', { name: link.label })).toHaveAttribute(
-        'href',
-        link.href
-      );
-    }
-    expect(hrefs.length + 1).toBeGreaterThanOrEqual(3);
-    expect(hrefs.length + 1).toBeLessThanOrEqual(5);
+    expect(screen.queryByRole('heading', { name: 'Related' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Why it exists' })).toBeNull();
+    expect(screen.getAllByRole('definition')).toHaveLength(
+      ABOUT_FAQ_ITEMS.length
+    );
   });
 
   it('shows every question and answer as visible text for answer engines', () => {

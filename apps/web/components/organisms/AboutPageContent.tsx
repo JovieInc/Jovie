@@ -1,7 +1,10 @@
 import { Button } from '@jovie/ui';
-import Link from 'next/link';
+
 import { RealCapture } from '@/components/homepage/v3/RealCapture';
-import { ArtistStoryClaim } from '@/components/marketing/ArtistStoryClaim';
+import {
+  ArtistStoryClaim,
+  ArtistStoryLights,
+} from '@/components/marketing/ArtistStoryClaim';
 import { ImageryStage } from '@/components/marketing/ImageryStage';
 import {
   MarketingFeatureWide,
@@ -32,7 +35,7 @@ export function AboutPageContent() {
           priority
           sizes='100vw'
           alt=''
-          src='/img/demo-artists/ivo-lindqvist/white-building.webp'
+          src='/img/artist-story/building-blue.webp'
         />
         <MarketingWords
           hero
@@ -54,6 +57,7 @@ export function AboutPageContent() {
         <MarketingWords headingId='about-ownership' {...story.ownership} />
       </div>
       <div className='story-city'>
+        <ArtistStoryLights picture='about-made-in-la' />
         <MarketingWords
           headingId='about-location'
           title={story.location}
@@ -64,42 +68,14 @@ export function AboutPageContent() {
         <MarketingWords
           headingId='about-contact'
           title={story.contact}
-          support=''
+          support={ABOUT_COPY.contact.email}
         />
         <div className='story-action'>
           <Button asChild size='marketing'>
-            <a href={`mailto:${ABOUT_COPY.contact.email}`}>
-              {ABOUT_COPY.contact.email}
-            </a>
+            <a href={`mailto:${ABOUT_COPY.contact.email}`}>{story.email}</a>
           </Button>
         </div>
       </div>
-      <section
-        className='story-details'
-        data-testid='marketing-section-content-prose'
-        data-marketing-owner={owner}
-        data-marketing-variant='article-body'
-      >
-        <div>
-          <h2 className='text-balance'>{ABOUT_COPY.sections[1].label}</h2>
-          <p>{ABOUT_COPY.sections[1].text}</p>
-        </div>
-        <div>
-          <h2 className='text-balance'>{ABOUT_COPY.related.label}</h2>
-          <ul className='mt-4 flex flex-wrap justify-center gap-5'>
-            {ABOUT_COPY.related.links.map(link => (
-              <li key={link.href}>
-                <Link href={link.href}>{link.label}</Link>
-              </li>
-            ))}
-            <li>
-              <Link href={ABOUT_COPY.contact.supportPath}>
-                {ABOUT_COPY.contact.supportLabel}
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </section>
       <section
         className='story-details'
         data-testid='marketing-section-faq'
@@ -122,13 +98,7 @@ export function AboutPageContent() {
         data-marketing-owner={owner}
         data-marketing-variant='final-single-claim'
       >
-        <ImageryStage
-          fill
-          unoptimized
-          sizes='100vw'
-          alt=''
-          src='/img/demo-artists/ivo-lindqvist/backdrops/white-building.webp'
-        />
+        <ArtistStoryLights picture='about-close' />
         <MarketingWords headingId='about-close' {...story.close} />
         <ArtistStoryClaim />
       </section>

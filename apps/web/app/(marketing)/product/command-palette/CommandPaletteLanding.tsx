@@ -1,5 +1,9 @@
-import { ArtistStoryClaim } from '@/components/marketing/ArtistStoryClaim';
-import { ImageryStage } from '@/components/marketing/ImageryStage';
+import {
+  ArtistStoryClaim,
+  ArtistStoryLights,
+  ArtistStoryOpening,
+} from '@/components/marketing/ArtistStoryClaim';
+
 import '@/styles/system-b-app.css';
 
 import { CommandPalettePanel } from '@/components/features/commands/CommandPalettePanel';
@@ -24,13 +28,11 @@ export function CommandPaletteLanding() {
         data-marketing-owner={owner}
         data-marketing-variant='centered-stage'
       >
-        <MarketingWords
-          hero
-          headingId='search-title'
+        <ArtistStoryOpening
+          page='search'
           title={story.title}
           support={story.support}
         />
-        <ArtistStoryClaim />
         <div className='story-panel'>
           <CommandPalettePanel />
         </div>
@@ -55,14 +57,7 @@ export function CommandPaletteLanding() {
         data-marketing-owner={owner}
         data-marketing-variant='final-single-claim'
       >
-        <ImageryStage
-          className='story-lights'
-          unoptimized
-          width={640}
-          height={640}
-          src='/img/artist-story/rainy-window-purple.webp'
-          alt=''
-        />
+        <ArtistStoryLights picture='search-close' />
         <MarketingWords headingId='search-close' {...story.close} />
         <ArtistStoryClaim />
       </section>

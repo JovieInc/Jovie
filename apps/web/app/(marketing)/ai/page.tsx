@@ -1,5 +1,9 @@
 import { ProfileEditPreviewCard } from '@/components/features/dashboard/organisms/ProfileEditPreviewCard';
-import { ArtistStoryClaim } from '@/components/marketing/ArtistStoryClaim';
+import {
+  ArtistStoryClaim,
+  ArtistStoryLights,
+  ArtistStoryOpening,
+} from '@/components/marketing/ArtistStoryClaim';
 
 import '@/styles/system-b-app.css';
 
@@ -34,13 +38,11 @@ export default function AiPage() {
   return (
     <div className='feature-story story-ask system-b-onboarding-chat'>
       <section className='story-hero'>
-        <MarketingWords
-          hero
-          headingId='ask-title'
+        <ArtistStoryOpening
+          page='ask'
           title={story.title}
           support={story.support}
         />
-        <ArtistStoryClaim />
         <p className='story-plan'>{story.plan}</p>
         <MarketingPhoneFrame className='story-chat'>
           {/* Real ThreadView, ChatMessage and ChatInput at 390px @2x. The
@@ -68,7 +70,7 @@ export default function AiPage() {
         {...story.catalog}
       >
         <div className='story-panel'>
-          {['Night Ferry', 'Glass Coast', 'Paper Satellites'].map(label => {
+          {story.releases.map(({ label, subtitle }) => {
             const id = label.toLowerCase().replace(' ', '-');
             const item = {
               kind: 'entity',
@@ -76,8 +78,8 @@ export default function AiPage() {
                 kind: 'release',
                 id,
                 label,
-                thumbnail: `/img/demo-artists/ivo-lindqvist/${id}.webp`,
-                meta: { kind: 'release', subtitle: 'Ivo Lindqvist' },
+                thumbnail: `/img/artist-story/${id}.webp`,
+                meta: { kind: 'release', subtitle },
               },
             } as const;
             return (
@@ -107,14 +109,7 @@ export default function AiPage() {
         </div>
       </MarketingFeatureWide>
       <section className='story-end'>
-        <ImageryStage
-          className='story-lights'
-          unoptimized
-          width={640}
-          height={640}
-          src='/img/artist-story/rainy-window-pink.webp'
-          alt=''
-        />
+        <ArtistStoryLights picture='ask-jovie-close' />
         <MarketingWords headingId='ask-close' {...story.close} />
         <ArtistStoryClaim />
       </section>
