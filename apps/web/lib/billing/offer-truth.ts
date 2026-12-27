@@ -34,6 +34,12 @@ export const FORBIDDEN_PUBLIC_PRICING_PAGE_MARKERS = [
 /** Implemented Pro reverse-trial length. Matches `activateTrial` + published terms. */
 export const PRO_TRIAL_DURATION_DAYS = 14;
 
+// Approved short form for the free-profile path (JOV-17979).
+export const HOMEPAGE_OFFER = {
+  note: claims(['trial.home_note']),
+  support: claims(['trial.home_support']),
+} as const;
+
 export type BillingInterval = 'month' | 'year';
 export type PublicOfferPlan = 'free' | 'pro' | 'max' | 'enterprise';
 export type MaxOfferStatus = 'purchase' | 'early_access' | 'contact_sales';

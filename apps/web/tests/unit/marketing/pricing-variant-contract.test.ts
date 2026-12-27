@@ -91,7 +91,7 @@ describe('section.pricing variant contract', () => {
     expect(homepagePricing).toContain("variant='tier-cards-recommended'");
   });
 
-  it('resolves pricing to recommended and keeps pricing out of the selected identity homepage', () => {
+  it('resolves pricing to recommended and shows the offer before the homepage close', () => {
     const sharedBrief = {
       businessObjective: 'Convert visitors to start',
       targetAudience: 'general' as const,
@@ -114,8 +114,8 @@ describe('section.pricing variant contract', () => {
     ).toBe('tier-cards-recommended');
     expect(homepage.recipeId).toBe('homepage');
     expect(
-      homepage.sections.some(section => section.sectionId === 'pricing')
-    ).toBe(false);
+      homepage.sections.map(section => section.sectionId).slice(-2)
+    ).toEqual(['pricing', 'cta']);
   });
 
   it('keeps the canonical section and pricing-recipe stories on the recommended variant', () => {

@@ -24,50 +24,62 @@ export function CompactArtistIdentity({
   name,
   imageUrl,
 }: Pick<ProfileIdentityHeaderProps, 'name' | 'imageUrl'>) {
-  const identity = useRef<HTMLDivElement>(null);
+  const identity = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const node = identity.current;
     const bar = node?.closest('header');
-    const root = bar?.closest('[data-public-phone]');
+    const root = bar?.closest<HTMLElement>('[data-public-phone]');
     const scroller = root?.querySelector('.profile-content-scroll-region');
     const title = scroller?.querySelector(
       '[data-testid="profile-identity-link"]'
     );
-    if (!bar || !scroller || !title) return;
-    let previous = -1;
-    let start = 0;
-    let height = 1;
-    const update = () => {
-      const progress = (scroller.scrollTop - start) / height;
-      const opacity = Math.min(1, Math.max(0, progress));
-      if (opacity === previous) return;
-      previous = opacity;
-      bar.style.setProperty('--profile-compact-opacity', String(opacity));
-    };
-    // Read geometry only on mount or resize. Scrolling only changes opacity.
-    const measure = () => {
-      const box = title.getBoundingClientRect();
-      start = box.top + scroller.scrollTop - bar.getBoundingClientRect().bottom;
-      height = Math.max(1, box.height);
-      update();
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(bar);
-    observer.observe(scroller);
+    if (
+      !root ||
+      !bar ||
+      !scroller ||
+      !title ||
+      scroller.querySelector('.profile-tab-strip')
+    )
+      return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (
+          !entry.isIntersecting &&
+          entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0)
+        ) {
+          root.dataset.dock = 'single';
+        } else {
+          delete root.dataset.dock;
+        }
+      },
+      { root: scroller, rootMargin: `-${bar.offsetHeight}px 0px 0px` }
+    );
     observer.observe(title);
-    scroller.addEventListener('scroll', update, { passive: true });
     return () => {
       observer.disconnect();
-      scroller.removeEventListener('scroll', update);
-      bar.style.removeProperty('--profile-compact-opacity');
+      delete root.dataset.dock;
     };
   }, []);
   return (
-    <div
+    <PlainButton
+      type='button'
+      aria-label={`Back to top, ${name}`}
+      onClick={event => {
+        event.currentTarget
+          .closest('[data-public-phone]')
+          ?.querySelector('.profile-content-scroll-region')
+          ?.scrollTo({
+            top: 0,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+              .matches
+              ? 'instant'
+              : 'smooth',
+          });
+      }}
       ref={identity}
       className='profile-compact-artist flex h-11 min-w-0 flex-1 items-center gap-3 pl-1 pr-3 text-base text-on-media'
-      aria-hidden='true'
       data-testid='profile-compact-artist'
     >
       <EntityHeaderThumbnail
@@ -80,7 +92,7 @@ export function CompactArtistIdentity({
         className='size-8 shrink-0'
       />
       <span className='truncate'>{name}</span>
-    </div>
+    </PlainButton>
   );
 }
 
@@ -185,15 +197,24 @@ export function ProfileIdentityHeader({
           src={imageUrl}
           size={publicPhone ? 96 : 80}
           priority={imagePriority}
-          sizes={publicPhone ? '96px' : '(min-width: 1024px) 320px, 80px'}
+          sizes={
+            publicPhone
+              ? '(max-width: 767px) 96px, (min-width: 1024px) 320px, 80px'
+              : '(min-width: 1024px) 320px, 80px'
+          }
           verified={isVerified}
-          className={publicPhone ? 'size-24' : 'h-20 w-20'}
+          className={
+            publicPhone ? 'size-24 md:max-h-20 md:max-w-20' : 'h-20 w-20'
+          }
           data-testid='profile-identity-portrait'
         />
       </ViewTransition>
 
       {publicPhone && imageUrl ? (
-        <div className='profile-phone-backdrop' aria-hidden='true'>
+        <div
+          className='profile-phone-backdrop profile-head-shade md:hidden'
+          aria-hidden='true'
+        >
           <EntityHeaderThumbnail
             variant='person'
             src={imageUrl}

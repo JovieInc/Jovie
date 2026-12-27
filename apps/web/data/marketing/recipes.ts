@@ -171,9 +171,15 @@ export const MARKETING_RECIPES: readonly MarketingRecipe[] = [
     status: 'proven',
     referenceRoute: '/', // /new is a retired redirect, not a rendered reference
     audience: 'general',
-    // Hero, the jov.ie/you profile, the releases workspace, then the
-    // invitation form. No prices on the page.
-    sectionOrder: ['hero', 'feature-split', 'product-gallery', 'cta'],
+    // The closing sequence includes the audience proof and live offer.
+    sectionOrder: [
+      'hero',
+      'feature-split',
+      'product-gallery',
+      'capture',
+      'pricing',
+      'cta',
+    ],
     arc: [
       { beat: 'promise', feeling: HOME.hero.headline, section: 'hero' },
       {
@@ -186,7 +192,13 @@ export const MARKETING_RECIPES: readonly MarketingRecipe[] = [
         feeling: HOME.releases.headline,
         section: 'product-gallery',
       },
-      { beat: 'action', feeling: HOME.invite.headline, section: 'cta' },
+      {
+        beat: 'proof',
+        feeling: HOME.audienceFeeling,
+        section: 'capture',
+      },
+      { beat: 'tiers', feeling: HOME.freeTitle, section: 'pricing' },
+      { beat: 'action', feeling: HOME.claim.headline, section: 'cta' },
     ],
     hierarchy: {
       oneBigIdea: HOME.hero.subhead,
