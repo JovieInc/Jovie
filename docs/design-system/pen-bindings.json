@@ -18,7 +18,7 @@
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "hero-390",
             "still": "docs/pen-stills/home/390/hero.png",
-            "sha256": "83aaaa6b957934f20c10fcb525baa6d96addba35e818606348a79bb09f0234cb"
+            "sha256": "5d96f210b3af25fbf250e3b0bcbc9c3b9384ba07205ef9dccf878e4fc6b2e0bf"
           },
           {
             "section": "library",
@@ -32,35 +32,35 @@
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "links-390",
             "still": "docs/pen-stills/home/390/links.png",
-            "sha256": "a39edf817c43ccf204f76fd59d799d1ec3add39ad323891e1a63583519337a03"
+            "sha256": "4d60455a0f5d9f47df369c602b15055037b1624ffdeb8a631a98cc5a480de83e"
           },
           {
             "section": "audience",
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "audience-390",
             "still": "docs/pen-stills/home/390/audience.png",
-            "sha256": "16dc7bb3114fa42e2aaf427e3b9e74d5c9cec139db1d1c49e52b0a8d6fffcb5e"
+            "sha256": "af6e337d4be654dd8b5f62b37db65723fbb10e6ed2e3fcb02f724d68e641a625"
           },
           {
             "section": "pricing",
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "pricing-390",
             "still": "docs/pen-stills/home/390/pricing.png",
-            "sha256": "4b6f26f67d869576492c6b7a6e4c89fc0f704bb8f39ba521f4073985c51cae08"
+            "sha256": "49f539dbe9a78255dbdea8e1d79f780da4c6600d83d3bc33cc067a03090909dd"
           },
           {
             "section": "close",
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "close-390",
             "still": "docs/pen-stills/home/390/close.png",
-            "sha256": "39e1802d4526ee9a72f34a8d07c8346bed552eed00a37f77609482260007bbc3"
+            "sha256": "fc17e0e49bfd1e04e08fc93f23f97cdc837978deaef28786c7cda09e042cfbd6"
           },
           {
             "section": "footer",
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "footer-390",
             "still": "docs/pen-stills/home/390/footer.png",
-            "sha256": "b7bdf18dbb1d19f9b06631a087d59ff6ebe1b158df2494f4ff4d3f1fc02c0f5e"
+            "sha256": "885073a300e26396b5344b24b24d5bf21febfd3015663f9341df92bc4356f32a"
           }
         ],
         "1440": [
@@ -76,42 +76,42 @@
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "library-1440",
             "still": "docs/pen-stills/home/1440/library.png",
-            "sha256": "f227916da5864bc705ca004100824b5619bd019276798f8736e0642231009e34"
+            "sha256": "6c67ecc59d523c63d4696921caf9cd8878c2b7ba6819903b239c5f925d295308"
           },
           {
             "section": "links",
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "links-1440",
             "still": "docs/pen-stills/home/1440/links.png",
-            "sha256": "91b72bf21752aec387fdc087d9626966e5d54288d23281df0b6d2ca8016efede"
+            "sha256": "84e8f076e89287764e257d7fa482fdaa4388740fad022cd6770b3f4113fd1dc7"
           },
           {
             "section": "audience",
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "audience-1440",
             "still": "docs/pen-stills/home/1440/audience.png",
-            "sha256": "71d44b398462ac2f6789f15a8f0fc3bd01480c35f3b3bd6e9aacfec166841cdc"
+            "sha256": "524b0f4c4b1aab23c6ed5afcf50b48bd5a610eac82824c20072638477ab3dd14"
           },
           {
             "section": "pricing",
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "pricing-1440",
             "still": "docs/pen-stills/home/1440/pricing.png",
-            "sha256": "a77767a6ccb3ed85b09374fb4ea7a989b1b39681a566774f0b32bf20e47aa8f9"
+            "sha256": "ced82609024addad63b0c3785cf328732e8406d7b0773083d50debf9650ac5c0"
           },
           {
             "section": "close",
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "close-1440",
             "still": "docs/pen-stills/home/1440/close.png",
-            "sha256": "c88cbe130ef3622e606791802093a5decf0ae33791e1ea2b0d154e650d1c9582"
+            "sha256": "d7fda28f51ff407dc0bba69954dc11e61cd90d0e5d07991f42e9ffaf5c362f83"
           },
           {
             "section": "footer",
             "penFile": "docs/pen-stills/home/index.html",
             "nodeId": "footer-1440",
             "still": "docs/pen-stills/home/1440/footer.png",
-            "sha256": "540b66e60e305671284165647a8b92dc558faf86c96f3f42493ab136ba73038e"
+            "sha256": "2e5c3780d5e2c15f2f28522d03c0a6420e9dc3434f039791c658065349ba45eb"
           }
         ]
       },

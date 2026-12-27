@@ -2,8 +2,10 @@
 
 The [homepage reference](home/index.html) contains the two full-page renders
 of `277513938e` reviewed for [JOV-17979](../design-system/approvals/homepage-visual-approval.json).
-Each artboard records the original PNG's SHA-256. Stack its images in document
-order without scaling to reconstruct the reviewed pixels at 390 or 1440.
+Each artboard records the original PNG's SHA-256. Section crops follow Playwright's
+integer screenshot bounds. Adjacent sections share the pixel row at each
+fractional boundary. The HTML overlaps those rows to reconstruct the
+reviewed pixels at 390 and 1440 without scaling.
 The header provides context. Pen Diff binds the hero, library, links, audience,
 pricing, close and footer individually at each width.
 
