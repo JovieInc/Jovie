@@ -51,7 +51,7 @@ export const LoadingUnknownTotal: Story = {
 export const PermissionDeniedNeedsPro: Story = {
   args: {
     state: 'needs-pro',
-    title: 'Pro opens these before release day',
+    title: 'Which music app people tap',
     icon: <Lock aria-hidden />,
     quiet: { label: 'Get Pro', href: '/billing' },
   },

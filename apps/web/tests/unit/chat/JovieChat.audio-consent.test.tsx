@@ -165,7 +165,7 @@ vi.mock('@/components/jovie/components/EntityResolutionProvider', () => ({
 }));
 
 vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => null,
+  ChatUsageAlert: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 vi.mock('@/components/jovie/components', async () => {

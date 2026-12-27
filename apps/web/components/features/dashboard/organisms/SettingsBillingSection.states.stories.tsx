@@ -5,6 +5,7 @@ import { expect, waitFor, within } from 'storybook/test';
 import { CardFailureBar } from '@/components/organisms/CardFailure';
 import { queryKeys } from '@/lib/queries/keys';
 import type { BillingStatusData } from '@/lib/queries/useBillingStatusQuery';
+import { LocalCheckoutApi } from '@/tests/fixtures/upgrade-checkout-story';
 import { SettingsBillingSection } from './SettingsBillingSection';
 
 const baseBilling: BillingStatusData = {
@@ -72,6 +73,13 @@ function BillingStoryShell({
 
 /** State coverage for the billing settings row; same query seeding as the base stories. */
 const meta = {
+  decorators: [
+    Story => (
+      <LocalCheckoutApi reply='pending'>
+        <Story />
+      </LocalCheckoutApi>
+    ),
+  ],
   title: 'Features/Dashboard/SettingsBillingSection States',
   component: SettingsBillingSection,
   parameters: { layout: 'centered' },
@@ -204,4 +212,23 @@ export const FailedPlanAndBar: Story = {
       </div>
     </BillingStoryShell>
   ),
+};
+
+export const TrialEnded: Story = {
+  decorators: [
+    Story => (
+      <BillingStoryShell
+        billing={{
+          ...baseBilling,
+          isPro: false,
+          plan: 'free',
+          hasStripeCustomer: false,
+          stripeSubscriptionId: null,
+          trialEndsAt: '2026-01-02T12:00:00Z',
+        }}
+      >
+        <Story />
+      </BillingStoryShell>
+    ),
+  ],
 };

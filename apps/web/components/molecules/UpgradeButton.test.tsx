@@ -28,6 +28,13 @@ describe('UpgradeButton', () => {
     });
     await expectNoA11yViolations(container);
   });
+  it('opens the same offer from a quiet in-place plan gate', () => {
+    render(<UpgradeButton notice={{ shape: 'row', title: 'Needs Pro' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Get Pro' }));
+    expect(mocks.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/onboarding\/checkout\?/)
+    );
+  });
   it('preserves disabled child controls', () => {
     render(
       <UpgradeButton asChild>

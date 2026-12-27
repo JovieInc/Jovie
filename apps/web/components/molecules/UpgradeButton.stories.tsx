@@ -165,3 +165,15 @@ export const ComposedButton: Story = {
     ),
   ],
 };
+
+export const PreReleaseNotice: Story = {
+  args: {
+    notice: { shape: 'row', title: 'Which music app people tap' },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole('button', { name: 'Get Pro' })
+    ).toBeEnabled();
+  },
+};
