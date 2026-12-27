@@ -152,8 +152,8 @@ export const DspPresenceTable = memo(function DspPresenceTable({
       isRowSelected={isRowSelected}
       hideHeader
       enableVirtualization={false}
-      // 24px provider face on one line: the 44px list mode.
-      rowMode='dense'
+      // 24px provider face on one line: the 40px compact mode.
+      rowMode='compact'
       minWidth='720px'
       className='text-xs text-primary-token'
       containerClassName='h-full'

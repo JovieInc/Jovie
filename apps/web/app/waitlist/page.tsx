@@ -13,23 +13,23 @@ import {
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { db } from '@/lib/db';
 import { captureError } from '@/lib/error-tracking';
-import { isHeldByUnreadyChecks } from '@/lib/waitlist/held-admission';
+import {
+  readAccountEntryId,
+  readReturnOptions,
+} from '@/lib/waitlist/held-admission';
 import { isPublicSignupClosed } from '@/lib/waitlist/public-signup-gate';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
 import { isWaitlistPendingStatus } from '@/lib/waitlist/state-machine';
-import { ReturningAdmissionCheck } from './ReturningAdmissionCheck';
 
 function WaitlistRouteWithContract({
   children,
-  recheckAdmission = false,
 }: Readonly<{
   children: ReactNode;
-  recheckAdmission?: boolean;
 }>) {
   return (
     <>
       <MarketingPageContractMarkers />
-      {recheckAdmission ? <ReturningAdmissionCheck /> : null}
+
       {children}
     </>
   );
@@ -41,20 +41,24 @@ function renderPublicWaitlistEntry() {
   }
   return (
     <WaitlistRouteWithContract>
-      <WaitlistPublicLanding signupClosed />
+      <main>
+        <WaitlistPublicLanding signupClosed />
+      </main>
     </WaitlistRouteWithContract>
   );
 }
 
-/** The receipt must still render when the hold cannot be read. */
-async function canRecheckAdmission(entryId: string): Promise<boolean> {
+/** The receipt must still render when the hold can't be read. */
+async function readReturnOptionsSafely(
+  entryId: string
+): ReturnType<typeof readReturnOptions> {
   try {
-    return await isHeldByUnreadyChecks(db, entryId);
+    return await readReturnOptions(db, entryId);
   } catch (error) {
     await captureError('Waitlist hold unreadable on return', error, {
       route: '/waitlist',
     });
-    return false;
+    return { hold: null, recheckAdmission: false, placesOpenAt: null };
   }
 }
 
@@ -85,29 +89,17 @@ export default async function WaitlistPage() {
     authResult.state === CanonicalUserState.WAITLIST_PENDING &&
     !waitlistGateEnabled
   ) {
-    return (
-      <WaitlistRouteWithContract>
-        <WaitlistSuccessView email={authResult.context.email} />
-      </WaitlistRouteWithContract>
-    );
+    const entryId = authResult.dbUserId
+      ? await readAccountEntryId(authResult.dbUserId).catch(() => null)
+      : null;
+    return renderHeldStep(authResult.context.email, entryId);
   }
 
   const access = authResult.context.email
     ? await getWaitlistAccess(authResult.context.email)
     : null;
   if (access?.entryId && isWaitlistPendingStatus(access.status)) {
-    const [reservedHandle, recheckAdmission] = await Promise.all([
-      getWaitlistReservedHandle(access.entryId),
-      canRecheckAdmission(access.entryId),
-    ]);
-    return (
-      <WaitlistRouteWithContract recheckAdmission={recheckAdmission}>
-        <WaitlistSuccessView
-          email={authResult.context.email}
-          reservedHandle={reservedHandle}
-        />
-      </WaitlistRouteWithContract>
-    );
+    return renderHeldStep(authResult.context.email, access.entryId);
   }
 
   // A stale pending status must not claim success or bounce a signed-in user
@@ -117,6 +109,26 @@ export default async function WaitlistPage() {
       <WaitlistSuccessView
         outcome='receipt_unavailable'
         email={authResult.context.email}
+      />
+    </WaitlistRouteWithContract>
+  );
+}
+
+async function renderHeldStep(
+  email: string | null | undefined,
+  entryId: string | null
+) {
+  const [reservedHandle, options] = await Promise.all([
+    entryId ? getWaitlistReservedHandle(entryId).catch(() => null) : null,
+    entryId ? readReturnOptionsSafely(entryId) : null,
+  ]);
+  return (
+    <WaitlistRouteWithContract>
+      <WaitlistSuccessView
+        email={email}
+        reservedHandle={reservedHandle}
+        placesOpenAt={options?.placesOpenAt}
+        recheckAdmission={options?.recheckAdmission}
       />
     </WaitlistRouteWithContract>
   );

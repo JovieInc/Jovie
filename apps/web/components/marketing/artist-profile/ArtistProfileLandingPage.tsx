@@ -11,10 +11,12 @@ import { ArtistProfileCaptureSection } from './ArtistProfileCaptureSection';
 import { ArtistProfileFinalCta } from './ArtistProfileFinalCta';
 import { ArtistProfileHeroAdaptiveIntro } from './ArtistProfileHeroAdaptiveIntro';
 import { ArtistProfileHowItWorks } from './ArtistProfileHowItWorks';
+import { ArtistProfileOutcomePay } from './ArtistProfileOutcomePay';
 import { ArtistProfileOutcomesCarousel } from './ArtistProfileOutcomesCarousel';
 import { ArtistProfilePhoneFrame } from './ArtistProfilePhoneFrame';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
+import { LoadPicturesWhenIdle } from './LoadPicturesWhenIdle';
 
 const LIVE_PROFILE = getMarketingExportImage('tim-white-profile-live-mobile');
 
@@ -169,6 +171,33 @@ export function ArtistProfileAnnotatedTruth({
   );
 }
 
+export function ArtistProfileOutcomesSection({
+  copy,
+}: Readonly<{ copy: ArtistProfileLandingCopy }>) {
+  return (
+    <div id='adaptive' data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.outcomes}>
+      <ArtistProfileOutcomesCarousel
+        outcomes={copy.outcomes}
+        phones={{
+          modes: copy.adaptive.modes,
+          paySheet: <ArtistProfileOutcomePay />,
+        }}
+      />
+    </div>
+  );
+}
+
+export function ArtistProfileShowcaseSection() {
+  return (
+    <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.showcase}>
+      <MarketingShippedSitesShowcase
+        testId='artist-profile-shipped-sites-showcase'
+        layout='stage'
+      />
+    </div>
+  );
+}
+
 interface ArtistProfileLandingPageProps {
   readonly copy: ArtistProfileLandingCopy;
   readonly logoPlacement: LogoPlacement;
@@ -183,27 +212,24 @@ export function ArtistProfileLandingPage({
     <>
       <ArtistProfileHeroAdaptiveIntro
         hero={copy.hero}
-        adaptive={copy.adaptive}
         logoPlacement={logoPlacement}
       />
-      <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.outcomes}>
-        <ArtistProfileOutcomesCarousel outcomes={copy.outcomes} />
-      </div>
+      <ArtistProfileOutcomesSection copy={copy} />
       <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.capture}>
         <ArtistProfileCaptureSection
           capture={copy.capture}
           id='capture-every-fan'
+          layout='stage'
         />
       </div>
       <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.howItWorks}>
-        <ArtistProfileHowItWorks howItWorks={copy.howItWorks} />
+        <ArtistProfileHowItWorks howItWorks={copy.howItWorks} layout='stage' />
       </div>
-      <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.showcase}>
-        <MarketingShippedSitesShowcase testId='artist-profile-shipped-sites-showcase' />
-      </div>
+      <ArtistProfileShowcaseSection />
       <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.finalCta}>
         <ArtistProfileFinalCta finalCta={copy.finalCta} />
       </div>
+      <LoadPicturesWhenIdle />
     </>
   );
 }

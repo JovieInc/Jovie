@@ -4,9 +4,13 @@ import {
   ACTION_TOP_PX,
   DIAL_ICON_OPTICAL_CLASS,
   OUTER_STEP_PX,
+  REEL_NEIGHBOR_OPACITY,
+  REEL_STEP_PX,
   ROW_HIT_PX,
   ROW_ORIGIN_TOP_PX,
   ROW_STEP_PX,
+  reelFadeEdge,
+  reelWraps,
   rowIsTappable,
   rowLayout,
   WINDOW_RADIUS,
@@ -19,12 +23,36 @@ describe('rowLayout', () => {
   it('keeps the centered option visible in the separate picker', () => {
     expect(rowLayout(0, false)).toEqual({ y: 0, scale: 1, opacity: 1 });
     expect(rowLayout(1, false)).toEqual(rowLayout(1));
-    expect(rowLayout(1, true, true)).toMatchObject({ y: 56 });
-    expect(rowLayout(-2, true, true)).toEqual({
-      y: -90,
-      scale: 0.86,
-      opacity: 0.48,
-    });
+  });
+});
+
+describe('release reel slot wheel', () => {
+  it('keeps every slot on one stride at full size and fades neighbours only', () => {
+    for (const distance of [-3, -2, -1.5, -1, -0.5, 0, 0.5, 1, 2, 3]) {
+      const layout = rowLayout(distance, true, true);
+      expect(layout.y).toBe(distance * REEL_STEP_PX);
+      expect(layout.scale).toBe(1);
+    }
+    expect(REEL_STEP_PX).toBe(56);
+    expect(rowLayout(0, true, true).opacity).toBe(0);
+    expect(rowLayout(1, true, true).opacity).toBe(REEL_NEIGHBOR_OPACITY);
+    expect(rowLayout(-1, true, true).opacity).toBe(REEL_NEIGHBOR_OPACITY);
+    expect(rowLayout(2, true, true).opacity).toBe(0);
+  });
+  it('is invisible at the seam, so a wrapping row never pops', () => {
+    for (const count of [3, 4, 5, 9]) {
+      const edge = reelFadeEdge(count, reelWraps(count));
+      expect(rowLayout(count / 2, true, true, edge).opacity).toBeLessThan(1e-9);
+      expect(rowLayout(1, true, true, edge).opacity).toBe(
+        REEL_NEIGHBOR_OPACITY
+      );
+    }
+  });
+  it('wraps from three services up', () => {
+    expect(reelWraps(1)).toBe(false);
+    expect(reelWraps(2)).toBe(false);
+    expect(reelWraps(3)).toBe(true);
+    expect(reelWraps(9)).toBe(true);
   });
   it('places adjacent rows one step away at the resting opacity', () => {
     expect(rowLayout(1)).toEqual({ y: ROW_STEP_PX, scale: 1, opacity: 0.78 });

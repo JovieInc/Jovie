@@ -55,6 +55,7 @@ test('creator API changes capture the rendered profile read failure', () => {
 
 test('resolver evidence matching is non-rendering without exempting neighboring UI', () => {
   const files = [
+    'apps/web/lib/music-resolver/catalog-url-isrc.ts',
     'apps/web/lib/music-resolver/in-house-contracts.ts',
     'apps/web/lib/music-resolver/in-house-sources.ts',
     'apps/web/lib/music-resolver/in-house.ts',
@@ -96,14 +97,14 @@ test('route error recovery keeps rendered evidence without opening the gate', ()
     ...recovery,
   ]);
   assert.deepEqual(plan.routes, [
-    '/',
     '/iframe.html?id=features-feedback-errordetails-states--error-with-digest&viewMode=story',
+    '/iframe.html?id=organisms-errorboundary-states--partial-no-digest&viewMode=story',
   ]);
   assert.equal(plan.missingCoverage, undefined);
   assert.equal(plan.review_status, 'advisory');
 });
 
-test('the Work loader and its client are captured only when their page story ships with them', () => {
+test('the Work loader and its client are photographed on the library page', () => {
   const pageFiles = [
     'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
     'apps/web/app/app/(shell)/library/page.tsx',
@@ -115,10 +116,12 @@ test('the Work loader and its client are captured only when their page story shi
   ]);
   assert.equal(plan.missingCoverage, undefined);
 
-  assert.deepEqual(
-    routeChangedFiles(pageFiles).missingCoverage,
-    pageFiles.map(file => ({ file, reason: 'unsupported-surface' }))
-  );
+  assert.deepEqual(routeChangedFiles(pageFiles), {
+    shouldReview: true,
+    routes: ['/app/library'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  });
 
   const unknown = [
     'apps/web/app/app/(shell)/unmapped/page.tsx',
@@ -149,4 +152,39 @@ test('the shell privacy boundary and session identity capture the loaded shell',
       file
     );
   }
+});
+
+test('the shared public stage captures a profile and a smart link', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/organisms/public-surface/PublicSurfaceStage.tsx',
+    ]).routes,
+    [
+      '/demo/showcase/public-profile',
+      '/jovie-screen-fixture/screen-cert-release',
+    ]
+  );
+});
+
+test('the generated performance invariants pack has nothing to capture', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/lib/ovie/generated/performance-invariants-v1.json',
+    ]),
+    {
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+      review_status: 'skipped',
+    }
+  );
+  const sibling = routeChangedFiles([
+    'apps/web/lib/ovie/generated/unlisted-generated-receipt.json',
+  ]);
+  assert.notEqual(sibling.reason, 'no-ui-change');
+  const rendering = routeChangedFiles([
+    'apps/web/lib/ovie/company-history/metric-chart.tsx',
+  ]);
+  assert.equal(rendering.shouldReview, true);
+  assert.equal(rendering.reason, 'ui-change');
 });

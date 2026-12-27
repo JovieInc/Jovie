@@ -25,7 +25,7 @@ function normalizeSpotifyUrl(url: string): string {
 function buildQualificationInputs(data: WaitlistRequestPayload) {
   return {
     primaryGoal: data.primaryGoal ?? null,
-    primarySocialUrl: data.primarySocialUrl,
+    primarySocialUrl: data.primarySocialUrl || null,
     spotifyUrl: data.spotifyUrl ?? null,
     spotifyArtistName: data.spotifyArtistName?.trim() || null,
     heardAbout: data.heardAbout?.trim() || null,
@@ -41,9 +41,9 @@ export function buildEntryValues(params: {
   readonly admissionScore?: AdmissionScore;
 }) {
   const { data, email, fullName, source } = params;
-  const { platform, normalizedUrl } = detectPlatformFromUrl(
-    data.primarySocialUrl
-  );
+  const { platform, normalizedUrl } = data.primarySocialUrl
+    ? detectPlatformFromUrl(data.primarySocialUrl)
+    : { platform: null, normalizedUrl: null };
   const spotifyUrlNormalized = data.spotifyUrl
     ? normalizeSpotifyUrl(data.spotifyUrl)
     : null;
@@ -54,7 +54,7 @@ export function buildEntryValues(params: {
     emailNormalized: email,
     emailHash: hashEmailForWaitlist(email),
     primaryGoal: data.primaryGoal ?? null,
-    primarySocialUrl: data.primarySocialUrl,
+    primarySocialUrl: data.primarySocialUrl || null,
     primarySocialPlatform: platform,
     primarySocialUrlNormalized: normalizedUrl,
     spotifyUrl: data.spotifyUrl ?? null,

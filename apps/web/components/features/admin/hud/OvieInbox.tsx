@@ -22,6 +22,7 @@ import {
   DecisionCard,
   type DecisionCardStatus,
 } from '../decision-card/DecisionCard';
+import { MoreProofRequest } from './MoreProofRequest';
 import { OvieInboxMarkdownImage } from './OvieInboxMarkdownImage';
 import { useNowMinute } from './useNowMinute';
 import {
@@ -199,6 +200,13 @@ export function OvieInbox({
                       : undefined
                   }
                 >
+                  {item.moreProofProfileId ? (
+                    <MoreProofRequest
+                      profileId={item.moreProofProfileId}
+                      disabled={busy}
+                      onAsked={refresh}
+                    />
+                  ) : null}
                   {item.buyerScreenshot || designDecision ? (
                     <label
                       htmlFor={decisionNoteId}

@@ -75,9 +75,10 @@ describe('rendered visual evidence', () => {
     expect(routing.routes).toEqual([
       '/iframe.html?id=features-dashboard-groupedlinks-groupedlinksmanager--default&viewMode=story',
     ]);
-    expect(routeChangedFiles([env]).missingCoverage).toEqual([
-      { file: env, reason: 'unsupported-surface' },
-    ]);
+    expect(routeChangedFiles([env])).toMatchObject({
+      routes: ['/'],
+      review_status: 'advisory',
+    });
   });
 
   it('captures Ovie list query changes through the populated list workspace', () => {

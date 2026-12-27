@@ -11,7 +11,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
-import { localHookChildEnv } from './local-hook-child-env.mjs';
+import {
+  isolatedHookRepo,
+  localHookChildEnv,
+} from './local-hook-child-env.mjs';
 
 const script = resolve(import.meta.dirname, 'warden-local-review.sh');
 const temporaryDirectories = [];
@@ -56,7 +59,11 @@ function run(mode, extra = {}) {
   return {
     marker,
     vercelLog,
-    result: spawnSync('bash', [script, mode], { encoding: 'utf8', env }),
+    result: spawnSync('bash', [script, mode], {
+      cwd: isolatedHookRepo(temporaryDirectories),
+      encoding: 'utf8',
+      env,
+    }),
   };
 }
 

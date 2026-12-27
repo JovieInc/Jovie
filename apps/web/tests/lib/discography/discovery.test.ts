@@ -1,22 +1,9 @@
 /**
- * Tests for the cross-platform link discovery service.
- *
- * Covers:
- * - Happy-path ISRC lookups (Apple Music, Deezer, MusicFetch)
- * - Search URL fallbacks when canonical links cannot be resolved
- * - Error handling and partial failures
- * - MusicFetch unavailability
- * - Existing-provider skip logic
- * - Multiple release batch processing
+ * Link discovery: ISRC lookups, search fallbacks, partial failures, MusicFetch
+ * outages, skips and batches (free sources: discovery-free-sources.test.ts).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-// ---------------------------------------------------------------------------
-// Mocks — must be declared before any module import that depends on them
-// ---------------------------------------------------------------------------
-
-vi.mock('server-only', () => ({}));
 
 // Apple Music provider (MusicKit)
 const mockIsAppleMusicAvailable = vi.fn(() => true);
@@ -25,7 +12,14 @@ const mockGetAlbum = vi.fn();
 
 vi.mock('@/lib/dsp-enrichment/providers/apple-music', () => ({
   isAppleMusicAvailable: () => mockIsAppleMusicAvailable(),
-  lookupByIsrc: (...args: unknown[]) => mockMusicKitLookupByIsrc(...args),
+  MAX_ISRC_BATCH_SIZE: 25,
+  AppleMusicError: class extends Error {},
+  bulkLookupByIsrc: async (ids: string[]) =>
+    new Map(
+      await Promise.all(
+        ids.map(async id => [id, await mockMusicKitLookupByIsrc(id)] as const)
+      )
+    ),
   getAlbum: (...args: unknown[]) => mockGetAlbum(...args),
 }));
 
@@ -36,6 +30,10 @@ const mockMusicfetchLookupByIsrc = vi.fn();
 vi.mock('@/lib/discography/musicfetch', () => ({
   isMusicfetchAvailable: () => mockIsMusicfetchAvailable(),
   lookupByIsrc: (...args: unknown[]) => mockMusicfetchLookupByIsrc(...args),
+}));
+
+vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
+  lookupMusicBrainzRecordingUrlRels: vi.fn(async () => []),
 }));
 
 // Provider links (iTunes fallback, Deezer, buildSearchUrl)
@@ -81,19 +79,20 @@ const mockSetRecordingPreviewResolutionByIsrc = vi
   .mockResolvedValue(false);
 
 vi.mock('@/lib/discography/queries', () => ({
-  getTracksForRelease: (...args: unknown[]) => mockGetTracksForRelease(...args),
   upsertProviderLink: (...args: unknown[]) => mockUpsertProviderLink(...args),
   getReleaseById: (...args: unknown[]) => mockGetReleaseById(...args),
   updateRecordingPreviewByIsrc: (...args: unknown[]) =>
     mockUpdateRecordingPreviewByIsrc(...args),
   setRecordingPreviewResolutionByIsrc: (...args: unknown[]) =>
     mockSetRecordingPreviewResolutionByIsrc(...args),
-  updateTrackLyrics: vi.fn().mockResolvedValue(undefined),
 }));
 
-// ---------------------------------------------------------------------------
+vi.mock('@/lib/discography/discovery-tracks', () => ({
+  getDiscoveryTracksForRelease: mockGetTracksForRelease,
+  saveDiscoveryTrackLyrics: vi.fn().mockResolvedValue(undefined),
+}));
+
 // Helpers
-// ---------------------------------------------------------------------------
 
 function makeTrack(overrides: Record<string, unknown> = {}) {
   return {
@@ -142,9 +141,7 @@ function makeRelease(overrides: Record<string, unknown> = {}) {
   };
 }
 
-// ---------------------------------------------------------------------------
 // Tests
-// ---------------------------------------------------------------------------
 
 describe('discovery', () => {
   beforeEach(() => {
@@ -570,7 +567,7 @@ describe('discovery', () => {
         '@/lib/discography/discovery'
       );
 
-      const result = await discoverLinksForRelease('release-1', []);
+      const result = await discoverLinksForRelease('release-1', ['spotify']);
 
       expect(mockUpdateRecordingPreviewByIsrc).toHaveBeenCalledTimes(1);
       expect(mockUpdateRecordingPreviewByIsrc).toHaveBeenCalledWith(

@@ -13,7 +13,7 @@ const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const repoRoot = resolve(webRoot, '../..');
 
 const CALVIN_FIXTURE_PATHS = [
-  'apps/web/lib/demo-personas.ts',
+  'apps/web/lib/demo-artist.ts',
   'apps/web/components/features/demo/mock-release-data.ts',
   'apps/web/components/features/demo/demo-surface-fixtures.ts',
   'apps/web/components/features/demo/DemoPublicProfileSurface.tsx',
@@ -36,7 +36,7 @@ function extractInternalDjBlock(source: string): string {
 
 describe('Calvin Harris demo identity boundary', () => {
   it('keeps the internal DJ persona free of Blessings, Clementine, and Tim White credits', () => {
-    expect(INTERNAL_DJ_DEMO_PERSONA.profile.displayName).toBe('Calvin Harris');
+    expect(INTERNAL_DJ_DEMO_PERSONA.profile.displayName).toBe('Ivo Lindqvist');
     const serialized = JSON.stringify(INTERNAL_DJ_DEMO_PERSONA);
     for (const rule of FORBIDDEN) {
       expect(serialized.match(rule.pattern), rule.id).toBeNull();
@@ -58,7 +58,7 @@ describe('Calvin Harris demo identity boundary', () => {
 
   it('scans Calvin demo fixture sources for founder-name collisions', () => {
     const personas = readFileSync(
-      resolve(repoRoot, 'apps/web/lib/demo-personas.ts'),
+      resolve(repoRoot, 'apps/web/lib/demo-artist.ts'),
       'utf8'
     );
     const calvinBlock = extractInternalDjBlock(personas);

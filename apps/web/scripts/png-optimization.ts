@@ -96,3 +96,10 @@ export async function optimizePngLosslessly(
     rewritten: true,
   };
 }
+
+/** Null for an LFS pointer, whose pixels this checkout does not hold. */
+export function pngSize(image: Buffer) {
+  if (image.length < 24 || image.toString('latin1', 1, 4) !== 'PNG')
+    return null;
+  return { width: image.readUInt32BE(16), height: image.readUInt32BE(20) };
+}

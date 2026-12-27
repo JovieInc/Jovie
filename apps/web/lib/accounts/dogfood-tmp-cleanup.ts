@@ -7,6 +7,7 @@ import {
   lt,
   lte,
   notExists,
+  or,
   type SQL,
 } from 'drizzle-orm';
 import type { TransactionType } from '@/lib/db/client/types';
@@ -34,6 +35,20 @@ import {
   EPHEMERAL_DOGFOOD_MAX_AGE_DAYS,
   isExpiredEphemeralDogfoodAccount,
 } from './dogfood-account';
+import {
+  forgetHalfCreatedInboxIdentities,
+  forgetInboxWaitlistEntries,
+  inboxLeasePool,
+} from './inbox-lease-pool';
+import {
+  closeLeasedClaimCards,
+  type LeasedClaimCard,
+} from './leased-claim-cards';
+import {
+  expiredLeaseGuard,
+  USERS_EMAIL,
+  unleasedGuard,
+} from './test-account-lease-guards';
 
 /**
  * Removes ephemeral founder dogfood accounts (`+dogfood-tmp-<id>`) older than
@@ -59,6 +74,12 @@ import {
  * that existed before it. Removed accounts close their lease (`removed`);
  * expired leases that never got an account close as `unused`. The older
  * families only sweep accounts that no lease covers.
+ *
+ * A leased account that was admitted leaves a "Verify artist claim" card in
+ * the Ovie inbox, and nobody can decide that card once its profile is gone.
+ * So the card is closed first, outside the delete transaction. An account
+ * whose card could not be closed is skipped, reported and tried again on the
+ * next run.
  */
 
 export interface DogfoodTmpCleanupDb {
@@ -74,6 +95,8 @@ export interface DogfoodTmpCleanupReport {
   readonly skippedNotEphemeral: number;
   readonly skippedBilling: number;
   readonly skippedUploads: number;
+  /** Leased accounts kept because their claim card did not close. */
+  readonly skippedOpenClaimCard?: number;
   readonly removed: number;
   /** Redacted: the tmp id only, never the base local part or domain. */
   readonly sample: readonly string[];
@@ -127,36 +150,15 @@ interface FamilyRules {
   readonly redact: (email: string) => string;
   /** How the family identifies a test account, in plain words, for the inventory. */
   readonly rule: string;
+  /** Also covers the leased canary inbox pool (`inbox-lease-pool.ts`). */
+  readonly coversInboxPool?: true;
   /** Extra SQL guard on `users`, re-asserted in the fencing write. */
   readonly extraGuard?: (now: Date) => SQL;
 }
 
-// Qualified explicitly: inside a subquery on test_account_leases an
-// unqualified `email` / `created_at` would bind to the lease row.
-const USERS_EMAIL = drizzleSql.raw('"users"."email"');
-const USERS_CREATED_AT = drizzleSql.raw('"users"."created_at"');
-// And the other way round: inside a subquery on users, an unqualified
-// `email` would bind to the user row.
+// Qualified: inside a subquery on users, an unqualified `email` would bind
+// to the user row.
 const LEASES_EMAIL = drizzleSql.raw('"test_account_leases"."email"');
-
-/** An open lease covers this exact address. */
-function openLeaseFor() {
-  return drizzleSql`select 1 from ${testAccountLeases}
-    where ${testAccountLeases.email} = lower(${USERS_EMAIL})
-      and ${testAccountLeases.closedAt} is null`;
-}
-
-/** The address has an open, expired lease that predates the account. */
-function expiredLeaseGuard(now: Date): SQL {
-  return drizzleSql`exists (${openLeaseFor()}
-      and ${testAccountLeases.expiresAt} <= ${now}
-      and ${USERS_CREATED_AT} >= ${testAccountLeases.createdAt})`;
-}
-
-/** No open lease: the legacy families never touch a leased account. */
-function unleasedGuard(): SQL {
-  return drizzleSql`not exists (${openLeaseFor()})`;
-}
 
 const prodcertRunRedact = (email: string) =>
   `run-${email.slice(PRODCERT_RUN_PREFIX.length, email.lastIndexOf('@'))}`;
@@ -188,9 +190,81 @@ const FAMILIES: Record<TestAccountCleanupFamily, FamilyRules> = {
     isExpired: email => PRODCERT_NEW_USER_EMAIL_PATTERN.test(email),
     redact: prodcertRunRedact,
     rule: 'address minted by the lease service, lease expired or released, account created after the lease',
+    coversInboxPool: true,
     extraGuard: now => expiredLeaseGuard(now),
   },
 };
+
+/** The family, also accepting exactly the pool's addresses. */
+function withInboxPool(family: FamilyRules, pool: string[]): FamilyRules {
+  return {
+    ...family,
+    isExpired: (email, createdAt, now) =>
+      pool.includes(email) || family.isExpired(email, createdAt, now),
+    redact: email =>
+      pool.includes(email) ? 'leased-inbox' : family.redact(email),
+  };
+}
+
+/** The accounts one sweep would remove, and why the others are left alone. */
+async function matchAccounts(
+  tx: TransactionType,
+  family: FamilyRules,
+  guard: SQL | undefined,
+  now: Date
+) {
+  const rows = await tx
+    .select({
+      id: users.id,
+      email: users.email,
+      createdAt: users.createdAt,
+      betterAuthUserId: users.betterAuthUserId,
+      subscriptionId: users.stripeSubscriptionId,
+    })
+    .from(users)
+    .where(guard);
+
+  // A separate builder query, not a correlated `sql` subquery: Drizzle
+  // drops table qualifiers inside `sql` fields of a single-table select, so
+  // `users.id` there resolved to `feedback_items.id` and nothing was skipped.
+  const uploaders =
+    rows.length === 0
+      ? []
+      : await tx
+          .selectDistinct({ userId: feedbackItems.userId })
+          .from(feedbackItems)
+          .where(
+            and(
+              inArray(
+                feedbackItems.userId,
+                rows.map(row => row.id)
+              ),
+              inArray(feedbackItems.source, [
+                FOUNDER_REVIEW_SOURCE,
+                FOUNDER_REVIEW_UPLOAD_LEASE_SOURCE,
+              ])
+            )
+          );
+  const withUploads = new Set(uploaders.map(row => row.userId));
+
+  let skippedNotEphemeral = 0;
+  let skippedBilling = 0;
+  let skippedUploads = 0;
+  const matched: (typeof rows)[number][] = [];
+  for (const row of rows) {
+    const email = row.email?.trim().toLowerCase() ?? '';
+    if (!family.isExpired(email, row.createdAt, now)) {
+      skippedNotEphemeral++;
+    } else if (row.subscriptionId) {
+      skippedBilling++;
+    } else if (withUploads.has(row.id)) {
+      skippedUploads++;
+    } else {
+      matched.push({ ...row, email });
+    }
+  }
+  return { rows, matched, skippedNotEphemeral, skippedBilling, skippedUploads };
+}
 
 export async function runDogfoodTmpCleanup(
   db: DogfoodTmpCleanupDb,
@@ -199,16 +273,26 @@ export async function runDogfoodTmpCleanup(
     /** Which test-account family to sweep; the founder tmp family by default. */
     family?: TestAccountCleanupFamily;
     now?: Date;
+
     sampleSize?: number;
     /** Return every matched account (redacted) with its rule. Read only. */
     inventory?: boolean;
+    /**
+     * Closes a leased account's claim card before its profile is deleted
+     * (family `leased`, apply only). A rejection, or no closer at all, keeps
+     * the account.
+     */
+    closeClaimCard?: (card: LeasedClaimCard) => Promise<void>;
     /** Runs after commit with the removed profiles' handles (cache busting). */
     afterRemoval?: (handles: readonly string[]) => Promise<void>;
   }
 ): Promise<DogfoodTmpCleanupReport> {
   const now = options.now ?? new Date();
   const familyName = options.family ?? 'dogfood-tmp';
-  const family = FAMILIES[familyName];
+  const inboxPool = FAMILIES[familyName].coversInboxPool
+    ? await db.atomic(tx => inboxLeasePool(tx, now))
+    : [];
+  const family = withInboxPool(FAMILIES[familyName], inboxPool);
   const cutoff = new Date(now.getTime() - family.maxAgeDays * DAY_MS);
   const guard = and(
     isNotNull(users.accountClass),
@@ -216,7 +300,10 @@ export async function runDogfoodTmpCleanup(
     family.maxAgeDays > 0
       ? lt(users.createdAt, cutoff)
       : lte(users.createdAt, cutoff),
-    drizzleSql`lower(${users.email}) like ${family.like}`,
+    or(
+      drizzleSql`lower(${users.email}) like ${family.like}`,
+      inArray(drizzleSql`lower(${users.email})`, inboxPool)
+    ),
     drizzleSql`not exists (
       select 1 from ${testAccountLeases}
       where ${testAccountLeases.email} = lower(${USERS_EMAIL})
@@ -226,59 +313,29 @@ export async function runDogfoodTmpCleanup(
     family.extraGuard?.(now)
   );
 
+  const closesClaimCards = options.apply && familyName === 'leased';
+  const readyToRemove = closesClaimCards
+    ? await closeLeasedClaimCards(
+        db,
+        tx => matchAccounts(tx, family, guard, now),
+        options.closeClaimCard
+      )
+    : null;
+
   const handles: string[] = [];
   const report = await db.atomic(async tx => {
     handles.length = 0;
-    const rows = await tx
-      .select({
-        id: users.id,
-        email: users.email,
-        createdAt: users.createdAt,
-        betterAuthUserId: users.betterAuthUserId,
-        subscriptionId: users.stripeSubscriptionId,
-      })
-      .from(users)
-      .where(guard);
-
-    // A separate builder query, not a correlated `sql` subquery: Drizzle
-    // drops table qualifiers inside `sql` fields of a single-table select, so
-    // `users.id` there resolved to `feedback_items.id` and nothing was skipped.
-    const uploaders =
-      rows.length === 0
-        ? []
-        : await tx
-            .selectDistinct({ userId: feedbackItems.userId })
-            .from(feedbackItems)
-            .where(
-              and(
-                inArray(
-                  feedbackItems.userId,
-                  rows.map(row => row.id)
-                ),
-                inArray(feedbackItems.source, [
-                  FOUNDER_REVIEW_SOURCE,
-                  FOUNDER_REVIEW_UPLOAD_LEASE_SOURCE,
-                ])
-              )
-            );
-    const withUploads = new Set(uploaders.map(row => row.userId));
-
-    let skippedNotEphemeral = 0;
-    let skippedBilling = 0;
-    let skippedUploads = 0;
-    const matched: (typeof rows)[number][] = [];
-    for (const row of rows) {
-      const email = row.email?.trim().toLowerCase() ?? '';
-      if (!family.isExpired(email, row.createdAt, now)) {
-        skippedNotEphemeral++;
-      } else if (row.subscriptionId) {
-        skippedBilling++;
-      } else if (withUploads.has(row.id)) {
-        skippedUploads++;
-      } else {
-        matched.push({ ...row, email });
-      }
-    }
+    const {
+      rows,
+      matched: eligible,
+      skippedNotEphemeral,
+      skippedBilling,
+      skippedUploads,
+    } = await matchAccounts(tx, family, guard, now);
+    const matched = readyToRemove
+      ? eligible.filter(row => readyToRemove.has(row.id))
+      : eligible;
+    const skippedOpenClaimCard = eligible.length - matched.length;
 
     let removed = 0;
     let leasesClosed = 0;
@@ -352,6 +409,8 @@ export async function runDogfoodTmpCleanup(
           const removedEmails = matched.flatMap(row =>
             fencedSet.has(row.id) && row.email ? [row.email] : []
           );
+          // The next run on a pool address must be a stranger again.
+          await forgetInboxWaitlistEntries(tx, inboxPool, removedEmails);
           const closed = await tx
             .update(testAccountLeases)
             .set({ closedAt: now, closedReason: 'removed' })
@@ -368,6 +427,7 @@ export async function runDogfoodTmpCleanup(
     }
 
     if (options.apply && familyName === 'leased') {
+      await forgetHalfCreatedInboxIdentities(tx, inboxPool, now);
       // Expired leases whose address never became an account close as
       // unused. A lease whose account still exists (skipped for billing or
       // uploads) stays open and is reported again on every run.
@@ -404,7 +464,7 @@ export async function runDogfoodTmpCleanup(
       sample: matched
         .slice(0, options.sampleSize ?? 10)
         .map(row => family.redact(row.email ?? '')),
-      ...(familyName === 'leased' && options.apply ? { leasesClosed } : {}),
+      ...(closesClaimCards ? { leasesClosed, skippedOpenClaimCard } : {}),
       ...(options.inventory
         ? {
             inventory: matched.map(row => ({

@@ -48,6 +48,14 @@ function primaryNav() {
 }
 
 describe('HeaderNav states', () => {
+  it('shows one logo drawing, with no mark beside the name', () => {
+    render(<HeaderNav presentation='marketing-glass' />);
+    const logo = screen.getByTestId('site-logo-link');
+    expect(logo.querySelectorAll('svg')).toHaveLength(1);
+    expect(logo.querySelector('[data-wordmark-master]')).not.toBeNull();
+    expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
+  });
+
   it('marks the current marketing destination in the primary nav', () => {
     render(
       <HeaderNav

@@ -6,9 +6,11 @@
 import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { getCachedAuth } from '@/lib/auth/cached';
+import { getCachedDevTestAuthSession } from '@/lib/auth/dev-test-auth.server';
 import type { BillingStatusCachePayload } from '@/lib/billing/status-cache';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
+import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
 import {
   readBillingStatusCacheGeneration,
   readCurrentCachedBillingStatus,
@@ -136,6 +138,27 @@ export async function GET() {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    // Secretless visual capture has no database, so its synthetic actor has no
+    // billing row. Answer as the no-row case below instead of an outage, only
+    // for that exact bypass session.
+    if (
+      isVisualCaptureSyntheticAuthEnabled() &&
+      (await getCachedDevTestAuthSession())?.dbUserId === userId
+    ) {
+      return NextResponse.json(
+        buildBillingStatusPayload({
+          isPro: false,
+          plan: 'free',
+          stripeCustomerId: null,
+          stripeSubscriptionId: null,
+          trialStartedAt: null,
+          trialEndsAt: null,
+          trialNotificationsSent: 0,
+        }),
+        { headers: NO_STORE_HEADERS }
       );
     }
 

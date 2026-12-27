@@ -1,10 +1,12 @@
 export const DEMO_SHOWCASE_SURFACE_IDS = [
   'analytics',
+  'audience',
   'earnings',
   'links',
   'releases',
   'settings',
   'public-profile',
+  'released-catalog',
   'release-landing',
   'release-tracked-links',
   'release-presave',

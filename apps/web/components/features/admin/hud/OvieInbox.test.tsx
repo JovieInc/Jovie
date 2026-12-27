@@ -124,6 +124,13 @@ describe('Ovie Inbox', () => {
     expect(screen.queryByLabelText('Note (optional)')).not.toBeInTheDocument();
   });
 
+  it.each([undefined, 'p1'])('asks for more proof on claim %s', async id => {
+    mount(response([{ ...item, moreProofProfileId: id }]));
+    await screen.findByRole('button', { name: 'Approve' });
+    const asks = screen.queryAllByRole('button', { name: /more proof/i });
+    expect(asks).toHaveLength(id ? 1 : 0);
+  });
+
   it('preserves Refresh when the page supplies the Inbox heading', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([])));
     const client = new QueryClient({

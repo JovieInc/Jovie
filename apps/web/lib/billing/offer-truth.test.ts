@@ -27,21 +27,21 @@ import {
 } from './offer-truth';
 
 describe('Artist Visibility offer contract', () => {
-  it('locks artist-visibility-offer-contract-v1 to self-serve Pro $12 without a public Max price', () => {
+  it('locks artist-visibility-offer-contract-v1 to self-serve Pro $20 without a public Max price', () => {
     expect(ARTIST_VISIBILITY_OFFER_CONTRACT_ID).toBe(
       'artist-visibility-offer-contract-v1'
     );
-    // EVENT: Tim, 2026-10-20 — first paid offer is $12/month, self-serve.
-    expect(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd).toBe(12);
+    // EVENT: Tim, 2026-12-25 — Jovie Pro is $20/month, self-serve.
+    expect(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd).toBe(20);
     expect(getPublicPriceClaims().map(claim => claim.plan)).toEqual([
       'free',
       'pro',
       'enterprise',
     ]);
     expect(getPublicPriceClaim('pro')).toMatchObject({
-      priceUsd: 12,
-      ctaLabel: 'Start Artist Presence, $12/mo',
-      ctaHref: '/claim?plan=pro',
+      priceUsd: 20,
+      ctaLabel: 'Start Jovie Pro, $20/mo',
+      ctaHref: '/start?plan=pro&interval=month',
       selfService: true,
     });
     expect(FORBIDDEN_PUBLIC_PRICING_PAGE_MARKERS).toEqual([
@@ -52,10 +52,10 @@ describe('Artist Visibility offer contract', () => {
     ]);
   });
 
-  it('uses the same $12 monthly price in public claims and Pro entitlements', () => {
-    expect(getPaidPlanPriceUsd('pro', 'month')).toBe(12);
+  it('uses the same $20 monthly price in public claims and Pro entitlements', () => {
+    expect(getPaidPlanPriceUsd('pro', 'month')).toBe(20);
     expect(ENTITLEMENT_REGISTRY.pro.marketing.price).toEqual({
-      monthly: 12,
+      monthly: 20,
       yearly: null,
     });
     expect(getPlanSignupHref('pro', 'month')).toBe(
@@ -99,7 +99,7 @@ describe('Artist Visibility offer contract', () => {
   it('preserves legacy auth helpers while public claims use limited access', () => {
     expect(getPlanSignupHref('free')).toBe('/signup?plan=free');
     expect(getPlanCtaLabel('free')).toBe('Claim your profile');
-    expect(getPlanCtaLabel('pro')).toBe('Start 14-day Artist Presence trial');
+    expect(getPlanCtaLabel('pro')).toBe('Start 14-day Jovie Pro trial');
     expect(getPlanCtaLabel('enterprise')).toBe('Contact sales');
     expect(getPlanOfferNote('free')).toContain('free forever');
     expect(getPlanOfferNote('pro')).toContain('No credit card');
@@ -135,7 +135,7 @@ describe('Artist Visibility offer contract', () => {
       priceLabel: '$0',
       selfService: true,
       ctaLabel: 'Claim my free profile',
-      ctaHref: '/start?starter_prompt=I+want+to+claim+my+profile.',
+      ctaHref: '/start?starter_prompt=I+want+to+claim+my+profile.&plan=free',
     });
     expect(pro).toMatchObject({
       priceUsd: getPaidPlanPriceUsd('pro', 'month'),
@@ -145,8 +145,8 @@ describe('Artist Visibility offer contract', () => {
       selfService: true,
       badge: 'Self-serve',
       note: PRO_SELF_SERVE_TRUTH,
-      ctaLabel: 'Start Artist Presence, $12/mo',
-      ctaHref: '/claim?plan=pro',
+      ctaLabel: 'Start Jovie Pro, $20/mo',
+      ctaHref: '/start?plan=pro&interval=month',
     });
     expect(formatPublicPriceDisplay(pro)).toBe(`${pro.priceLabel}/mo`);
     expect(max).toMatchObject({

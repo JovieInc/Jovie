@@ -145,3 +145,19 @@ export function isNavigationItemHighlighted(
 ): boolean {
   return pendingItemId === undefined ? isActive : pendingItemId === itemId;
 }
+
+/** Keep the destination, accessible name and current-page state on the same route record. */
+export function getNavigationLinkProps(
+  item: Pick<NavItem, 'href' | 'id' | 'name'>,
+  pathname: string,
+  searchParams: NavigationSearchParams
+) {
+  return {
+    href: item.href,
+    'aria-label': item.name,
+    'aria-current': isNavigationItemActive(item, pathname, searchParams)
+      ? ('page' as const)
+      : undefined,
+    'data-navigation-item-id': item.id,
+  };
+}

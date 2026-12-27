@@ -62,7 +62,7 @@ function fixture({
       isVisible: async () => false,
       click: async () => {},
       fill: async value => {
-        if (id === 'Edit Proposed Handle') handle = value;
+        if (id === 'Your Address') handle = value;
         if (id === 'otp-autofill-input' && waitlist) {
           page.emit('request', {
             isNavigationRequest: () => true,

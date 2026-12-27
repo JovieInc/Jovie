@@ -144,6 +144,11 @@ test('a stack child edit receives the number and never the created link', () => 
       ),
       0
     );
+    // JOV-17568: GitHub refuses to enqueue a root that has a stack link.
+    assert.deepEqual(
+      calls.filter(args => args[0] === 'api'),
+      []
+    );
     const edits = calls.filter(args => args[1] === 'edit');
     assert.equal(edits.length, 1);
     assert.equal(edits[0][2], '42');

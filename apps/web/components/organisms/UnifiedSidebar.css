@@ -9,6 +9,32 @@
 /* The desktop customer rail owns the common grid in pinned and peek modes. */
 [data-pen-sidebar] {
   --app-shell-sidebar-icon-gap: 10px;
+  /* Alignment inside the open sidebar, including contextual lists. */
+  --sidebar-contextual-nav-width: calc(var(--space-10) + var(--space-3));
+  --app-shell-sidebar-inset: calc(
+    (var(--sidebar-contextual-nav-width) - var(--app-shell-sidebar-icon-size)) /
+    2
+  );
+  --app-shell-sidebar-label-inset: calc(
+    var(--app-shell-sidebar-inset) +
+    var(--app-shell-sidebar-icon-size) +
+    var(--app-shell-sidebar-icon-gap)
+  );
+  --app-shell-sidebar-seam-inset: calc(var(--sidebar-contextual-nav-width) / 2);
+  --sidebar-contextual-edge: calc(
+    (var(--sidebar-contextual-nav-width) - var(--space-10)) /
+    2
+  );
+  --sidebar-contextual-icon-column: calc(
+    var(--sidebar-contextual-nav-width) -
+    2 *
+    var(--sidebar-contextual-edge)
+  );
+  --sidebar-contextual-text-start: calc(
+    var(--sidebar-contextual-nav-width) +
+    var(--space-2) -
+    var(--sidebar-contextual-edge)
+  );
   --sidebar-action-height: var(--app-shell-header-height);
   --sidebar-search-height: var(--space-9);
   --sidebar-rail-ink: 16 18 21;
@@ -58,24 +84,6 @@
   color: rgb(var(--sidebar-rail-glyph));
 }
 
-[data-pen-sidebar] .sidebar-pen-header-home a.sidebar-pen-header-home-link {
-  display: inline-flex;
-  height: var(--sidebar-action-height);
-  align-items: center;
-  padding-inline: var(--space-2);
-  border-radius: var(--app-shell-control-radius);
-  color: rgb(var(--sidebar-rail-ink));
-  font-size: var(--text-app);
-  font-weight: var(--font-weight-nav);
-  letter-spacing: -0.01em;
-}
-
-[data-pen-sidebar]
-  .sidebar-pen-header-home
-  a.sidebar-pen-header-home-link:hover {
-  background: rgb(var(--sidebar-rail-hover));
-}
-
 [data-pen-sidebar]
   :is(.sidebar-pen-header-toggle button, .sidebar-pen-header-bell a):hover {
   color: rgb(var(--sidebar-rail-ink));
@@ -94,7 +102,7 @@
 }
 
 [data-pen-sidebar]
-  .sidebar-pen-chat:not([aria-current="page"]):is(
+  .sidebar-pen-chat:not([data-nav-highlighted="true"]):is(
     :hover,
     [aria-busy="true"],
     [aria-expanded="true"]
@@ -246,4 +254,88 @@
 
 .group[data-collapsible="icon"] .sidebar-pen-settings-group [aria-expanded] {
   grid-template-columns: 1fr;
+}
+
+/*
+ * Contextual index (JOV-17988 pilot): the global nav keeps the folded rail's
+ * icon column beside a page's list, inside the open sidebar's footprint.
+ */
+[data-pen-sidebar] [data-sidebar-contextual-rail] .sidebar-pen-chat {
+  width: var(--space-10);
+  margin-inline: auto;
+}
+
+[data-pen-sidebar]
+  [data-sidebar-contextual-rail]
+  :is(.sidebar-pen-label, kbd, .sidebar-pen-settings-search) {
+  display: none;
+}
+
+[data-pen-sidebar]
+  [data-sidebar-contextual-rail]
+  :is(.sidebar-pen-nav [data-nav-section="primary"], .sidebar-pen-entry) {
+  padding-inline: 0;
+}
+
+/* The list scrolls, so focus rings draw inside rows instead of being cut. */
+[data-sidebar-contextual-list] :focus-visible {
+  --tw-ring-inset: inset;
+}
+
+[data-sidebar-contextual-list] {
+  --app-shell-content-surface: var(--color-sidebar);
+  scrollbar-width: none;
+}
+
+[data-sidebar-contextual-list]::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * The first sidebar row on every desktop screen is the one search (JOV-16959).
+ * Its text starts where rows start; folded, only the magnifier stays on the
+ * icon column so nothing below it moves.
+ */
+[data-sidebar-search-row] :is(input, .sidebar-search-trigger) {
+  padding-inline-start: calc(
+    var(--app-shell-sidebar-label-inset) -
+    var(--sidebar-contextual-edge) -
+    1px
+  );
+}
+
+[data-sidebar-contextual-index]
+  [data-sidebar-search-row]
+  :is(input, .sidebar-search-trigger) {
+  padding-inline-start: var(--sidebar-contextual-text-start);
+}
+
+[data-sidebar-search-row] .sidebar-search-trigger {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.group[data-collapsible="icon"]
+  [data-sidebar-search-row]
+  .sidebar-search-trigger {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 0;
+}
+
+.group[data-collapsible="icon"]
+  [data-sidebar-search-row]
+  .sidebar-search-trigger:is(:hover, :focus-visible) {
+  background: rgb(var(--sidebar-rail-hover));
+}
+
+.group[data-collapsible="icon"]
+  [data-sidebar-search-row]
+  .sidebar-search-trigger-label {
+  display: none;
+}
+
+/* One search: while the sidebar row exists the header keeps no second one. */
+body:has([data-sidebar-search-row]) [data-testid="header-search-field"] {
+  display: none;
 }

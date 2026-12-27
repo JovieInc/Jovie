@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { idleBillingQueries } from '@/tests/fixtures/idle-billing-queries';
 import {
   CompactReleasePlanUpgradeCard,
@@ -18,11 +19,11 @@ vi.mock('@/lib/analytics', () => ({
 vi.mock('@/lib/queries', () => idleBillingQueries);
 
 describe('TasksUpgradeInterstitial', () => {
-  it('names the canonical Artist Presence plan on the compact upgrade CTA', () => {
+  it('names the canonical paid plan on the compact upgrade CTA', () => {
     render(<CompactReleasePlanUpgradeCard onDismiss={() => {}} />);
 
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Maybe Later' })
@@ -36,7 +37,7 @@ describe('TasksUpgradeInterstitial', () => {
       screen.getByText(/track the tasks for Skyline Dreams/)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeInTheDocument();
   });
 });
@@ -56,13 +57,16 @@ describe('TasksUpgradeInterstitial scale tokens', () => {
 });
 
 describe('TasksUpgradeInterstitial colour tokens', () => {
-  it('colours the lock badge with the warning text token, not the amber palette', () => {
+  it('uses a neutral lock on the borderless sidebar prompt', () => {
     const { container } = render(
       <CompactReleasePlanUpgradeCard onDismiss={() => {}} />
     );
 
-    const badge = container.querySelector('svg')?.parentElement;
-    expect(badge).toHaveClass('text-warning-text');
+    const badge = container.querySelector('svg');
+    expect(
+      screen.getByTestId('compact-release-plan-upgrade-card')
+    ).not.toHaveClass('border');
+    expect(badge).toHaveClass('text-tertiary-token');
     expect(badge).not.toHaveClass('text-amber-700');
   });
 });

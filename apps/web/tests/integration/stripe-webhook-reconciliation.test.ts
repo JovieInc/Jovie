@@ -70,12 +70,13 @@ import { PRICE_MAPPINGS } from '@/lib/stripe/config';
 import { stripeLedgerKey } from '@/lib/stripe/webhooks/event-ledger';
 import {
   openStripeLedgerDatabase,
+  type ParkedRow,
   resolveStripeLedgerTarget,
+  restoreParkedLeases,
 } from './fixtures/stripe-ledger-database';
 
 const target = resolveStripeLedgerTarget(process.env);
 const PARKED_LEASE = new Date('9999-01-01T00:00:00.000Z');
-type ParkedRow = { id: string; processing_started_at: Date | null };
 
 describe.skipIf(!target)(
   'Stripe webhooks never acknowledge and lose a paid event (real Postgres)',
@@ -91,7 +92,9 @@ describe.skipIf(!target)(
       if (!target) throw new Error('Database target missing');
       ({ client, close } = await openStripeLedgerDatabase(target));
       // Park inherited unprocessed rows so replay (oldest ten) reaches ours.
-      parked = await client<ParkedRow[]>`SELECT id, processing_started_at
+      parked = await client<
+        ParkedRow[]
+      >`SELECT id, processing_started_at::text AS processing_started_at
         FROM stripe_webhook_events WHERE processed_at IS NULL`;
       if (parked.length > 0) {
         console.info(`[stripe-recon] parked ${parked.length} inherited rows`);
@@ -102,10 +105,7 @@ describe.skipIf(!target)(
 
     afterAll(async () => {
       if (client) {
-        for (const row of parked) {
-          await client`UPDATE stripe_webhook_events SET processing_started_at = ${row.processing_started_at}
-            WHERE id = ${row.id} AND processing_started_at = ${PARKED_LEASE}`;
-        }
+        await restoreParkedLeases(client, parked, PARKED_LEASE);
         await client`DROP TRIGGER IF EXISTS recon_capture_failure ON stripe_webhook_events`;
         await client`DROP FUNCTION IF EXISTS recon_capture_failure()`;
         if (eventIds.length > 0) {

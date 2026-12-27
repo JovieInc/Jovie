@@ -1,6 +1,6 @@
 export function createContactsCapturePage({
-  rowMode = 'list',
-  heights = [44, 44],
+  rowMode = 'compact',
+  heights = [40, 40],
   mobileCount = 3,
   loaded = true,
   matchingRail = true,

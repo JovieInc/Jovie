@@ -271,6 +271,32 @@ describe('useProfileMobileOverflow', () => {
     expect(result.current).toBe(true);
   });
 
+  it('counts a header that fills the scroll region as overflow (JOV-18075)', () => {
+    // Home runs into the Music list, so the region always scrolls; only an
+    // identity and tab strip taller than the region mean natural flow.
+    const fixture = createSurfaceFixture({ scrollHeight: 568 });
+    const region = document.createElement('div');
+    region.dataset.testid = 'profile-content-scroll';
+    region.getBoundingClientRect = () => createRect(320, 281);
+    Object.defineProperty(region, 'clientHeight', { value: 281 });
+    region.append(fixture.identity);
+    fixture.surface.append(region);
+    const { result } = renderHook(() =>
+      useProfileMobileOverflow({
+        isHomeMode: true,
+        isPreviewEmbedded: false,
+        surface: fixture.surface,
+      })
+    );
+
+    setMobileViewport(true);
+    expect(result.current).toBe(false);
+
+    fixture.dimensions.identityHeight = 372;
+    triggerResizeObserver();
+    expect(result.current).toBe(true);
+  });
+
   it('ignores observer notifications when active geometry is unchanged', () => {
     const fixture = createSurfaceFixture();
     const { result } = renderHook(() =>

@@ -77,6 +77,9 @@ export function MusicServiceDial({
           icon: logo?.iconPath ? (
             <DspServiceIcon provider={provider.key} />
           ) : undefined,
+          rowIcon: logo?.iconPath ? (
+            <DspServiceIcon provider={provider.key} tone='mono' />
+          ) : undefined,
         };
       }),
     [providers, utmParams]
@@ -113,7 +116,7 @@ export function MusicServiceDial({
       preferredId={preferredKey}
       onSelect={handleSelect}
       onActivate={handleStream}
-      actionLabel='Stream Now'
+      actionLabel='Listen'
       groupLabel='Choose a streaming service'
       releaseReel
       className='mt-3 pb-4'

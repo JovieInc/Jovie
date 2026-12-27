@@ -2,7 +2,7 @@
   "$schema": "jovie.smart-link-eval.tracks/v1",
   "issue": "JOV-16519",
   "territory": "US",
-  "note": "Positive cases are real catalog records from free provider APIs (build-corpus.mjs, 2026-12-12); each expectation names its source. Cases no provider could confirm are listed under excluded and are not scored. Negatives are synthetic by design.",
+  "note": "Positive cases are real catalog records from free provider APIs (build-corpus.mjs, 2026-12-24); each expectation names its source. Cases no provider could confirm are listed under excluded and are not scored. Negatives are synthetic by design.",
   "cases": [
     {
       "id": "sp-01",
@@ -1091,7 +1091,9 @@
           "youtube": {
             "status": "present",
             "url": "https://music.youtube.com/watch?v=FWOXAPI5kZg",
-            "source": "live: musicbrainz url-rel (2026-12-12)"
+            "source": "live: musicbrainz url-rel (2026-12-12)",
+            "alternates": ["https://music.youtube.com/watch?v=FXovf5dsRTw"],
+            "alternatesSource": "live: musicbrainz url-rel, same recording (2026-12-23)"
           },
           "tidal": {
             "status": "present",
@@ -2051,7 +2053,12 @@
           "youtube": {
             "status": "present",
             "url": "https://music.youtube.com/watch?v=jg51kFe7CWU",
-            "source": "live: musicbrainz url-rel (2026-12-12)"
+            "source": "live: musicbrainz url-rel (2026-12-12)",
+            "alternates": [
+              "https://www.youtube.com/watch?v=8UVNT4wvIGY",
+              "https://www.youtube.com/watch?v=jg51kFe7CWU"
+            ],
+            "alternatesSource": "live: musicbrainz url-rel, same recording (2026-12-23)"
           },
           "tidal": {
             "status": "present",
@@ -2230,7 +2237,9 @@
           "youtube": {
             "status": "present",
             "url": "https://music.youtube.com/watch?v=4D7u5KF7SP8",
-            "source": "live: musicbrainz url-rel (2026-12-12)"
+            "source": "live: musicbrainz url-rel (2026-12-12)",
+            "alternates": ["https://www.youtube.com/watch?v=5NV6Rdv1a3I"],
+            "alternatesSource": "live: musicbrainz url-rel, same recording (2026-12-23)"
           },
           "tidal": {
             "status": "present",
@@ -2639,7 +2648,9 @@
           "youtube": {
             "status": "present",
             "url": "https://music.youtube.com/watch?v=htg8v0g_4e4",
-            "source": "live: musicbrainz url-rel (2026-12-12)"
+            "source": "live: musicbrainz url-rel (2026-12-12)",
+            "alternates": ["https://www.youtube.com/watch?v=wd9_QCH8Eq4"],
+            "alternatesSource": "live: musicbrainz url-rel, same recording (2026-12-23)"
           },
           "tidal": {
             "status": "present",

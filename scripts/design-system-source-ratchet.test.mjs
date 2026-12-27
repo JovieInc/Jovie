@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import {
   evaluateBaseDesignRatchet,
+  mergedWhenBehind,
   offScaleSteps,
 } from './design-system-base-ratchet.mjs';
 import {
@@ -306,4 +313,99 @@ test('source parity fails closed when Git cannot construct a combined tree', t =
     () => evaluateBaseDesignRatchet({ repoRoot, baseRef, mergeHead: true }),
     /Cannot construct combined design tree/
   );
+});
+
+const judge = repoRoot =>
+  evaluateBaseDesignRatchet({ repoRoot, ...mergedWhenBehind(repoRoot) });
+
+function behindMain(t) {
+  const { repoRoot, git, write, baseRef } = staleColorFixture(t);
+  git('update-ref', 'refs/remotes/origin/main', baseRef);
+  return { repoRoot, git, write, baseRef };
+}
+
+test('a branch cut before main removed a color passes when it touched none of those files', t => {
+  const { repoRoot, baseRef } = behindMain(t);
+  assert.deepEqual(mergedWhenBehind(repoRoot), { baseRef, mergeHead: true });
+  assert.deepEqual(judge(repoRoot).newIdentities, []);
+});
+
+test('the CLI judges the merged tree by default and the raw tree on request', t => {
+  const { repoRoot } = behindMain(t);
+  for (const file of [
+    'scripts/design-system-source-ratchet.mjs',
+    'scripts/design-system-base-ratchet.mjs',
+    'scripts/lib/design-rules/forced-caps.mjs',
+  ]) {
+    mkdirSync(dirname(join(repoRoot, file)), { recursive: true });
+    copyFileSync(join(import.meta.dirname, '..', file), join(repoRoot, file));
+  }
+  const fixtures = join(repoRoot, 'apps/web/tests/unit/design-system');
+  mkdirSync(fixtures, { recursive: true });
+  const schema = 'jovie.design-system-source-identity/v1';
+  const identities = ['apps/web/app/page.tsx\traw-hex-color\t#112233'];
+  writeFileSync(
+    join(fixtures, 'source-identity.baseline.json'),
+    JSON.stringify({ schema, identities })
+  );
+  writeFileSync(
+    join(fixtures, 'source-identity.allowlist.json'),
+    JSON.stringify({ identities: [] })
+  );
+  const { DESIGN_RATCHET_MERGE_BASE: _, ...env } = process.env;
+  const run = extra =>
+    spawnSync(
+      process.execPath,
+      [join(repoRoot, 'scripts/design-system-source-ratchet.mjs')],
+      {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        env: { ...env, GITHUB_BASE_REF: 'main', ...extra },
+      }
+    );
+  const merged = run({});
+  assert.equal(merged.status, 0, merged.stderr);
+  const raw = run({ DESIGN_RATCHET_MERGE_BASE: '' });
+  assert.equal(raw.status, 1);
+  assert.match(raw.stderr, /new design identity: apps\/web\/app\/page\.tsx/);
+});
+
+test('a branch behind main still fails for a color it adds, new or just removed by main', t => {
+  const { repoRoot, git, write } = behindMain(t);
+  write('apps/web/app/layout.tsx', 'export const layout = "#112233 #445566";');
+  commit(git, 'add one removed and one new color');
+  assert.deepEqual(judge(repoRoot).newIdentities, [
+    'apps/web/app/layout.tsx\traw-hex-color\t#112233',
+    'apps/web/app/layout.tsx\traw-hex-color\t#445566',
+  ]);
+});
+
+test('a branch on the main tip cannot restore the color main just removed', t => {
+  const { repoRoot, git, write, baseRef } = behindMain(t);
+  git('checkout', '--quiet', baseRef);
+  write('apps/web/app/page.tsx', 'const color = "#112233";');
+  commit(git, 'restore the removed color');
+  assert.deepEqual(mergedWhenBehind(repoRoot), {});
+  assert.deepEqual(judge(repoRoot).newIdentities, [
+    'apps/web/app/page.tsx\traw-hex-color\t#112233',
+  ]);
+});
+
+test('a branch that conflicts with main fails and names the conflicted file', t => {
+  const { repoRoot, git, write } = behindMain(t);
+  write('apps/web/app/page.tsx', 'const color = "#445566";');
+  commit(git, 'conflict with the color cleanup');
+  assert.throws(
+    () => judge(repoRoot),
+    /conflicts with [0-9a-f]{40} in apps\/web\/app\/page\.tsx\. Resolve the merge conflict/
+  );
+});
+
+test('unrelated visible history keeps the raw comparison', t => {
+  const { repoRoot, git, write } = behindMain(t);
+  git('checkout', '--quiet', '--orphan', 'cut');
+  write('apps/web/app/layout.tsx', 'export const layout = "bg-surface-1";');
+  commit(git, 'no shared history');
+  assert.deepEqual(mergedWhenBehind(repoRoot), {});
+  assert.equal(judge(repoRoot).ok, false);
 });

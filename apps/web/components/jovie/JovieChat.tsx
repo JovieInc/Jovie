@@ -63,6 +63,7 @@ import {
 import type { JovieChatProps } from './types';
 import {
   findLastAssistantIndex,
+  getMessageText,
   isWeeklyPlanLimitError,
   quoteDocumentSelection,
 } from './utils';
@@ -245,6 +246,7 @@ export function JovieChat({
     aggregate,
   } = useChatFileAttachments({
     fileUploadLimit: chatFileUploadLimit,
+    chatError,
     onError: handleUploadError,
     onAudioUploaded: handleAudioUploaded,
     resetKey: String(conversationResetKey),
@@ -563,21 +565,16 @@ export function JovieChat({
     }
   }, [conversationId, deepLinkOpportunityId]);
 
-  // Pin mode uses the thread chrome (docked composer + header) so the card
-  // stays above the transcript, matching inbox → pinned-card behavior.
   const livingCanvas = homeCanvas != null && homeCanvasMode === 'living';
   const [transcriptOpen, setTranscriptOpen] = useState(false);
-  // A turn on a living canvas hands the whole surface to the chat: the board
-  // steps aside for the normal transcript, and Back To Home returns to it
-  // (Tim 2026-11-22: "this chat should take over the dashboard").
+  // A new turn replaces the living canvas until Back To Home restores it.
   const turnRunning = status === 'submitted' || status === 'streaming';
   useEffect(() => {
     if (livingCanvas && turnRunning) setTranscriptOpen(true);
   }, [livingCanvas, turnRunning]);
   const hasThread =
     conversationExists || conversationInProgress || pinnedOpportunity !== null;
-  // A living canvas keeps owning the surface after messages arrive; the
-  // transcript is an explicit disclosure.
+  // Restored messages alone don't take over the living canvas.
   const showThreadView = hasThread && (!livingCanvas || transcriptOpen);
   const showBottomComposer = showThreadView;
   // Shared shell (founder decision 2026-10-20): any persona may supply a
@@ -887,6 +884,26 @@ export function JovieChat({
           />
         </div>
 
+        {/* Keep the document action available without covering scrolling replies. */}
+        {showThreadView &&
+        enableDocumentFocus &&
+        !documentFocus &&
+        messages.some(message => getMessageText(message.parts).trim()) ? (
+          <div className='shrink-0 px-4 pt-5 sm:px-5'>
+            <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
+              <Button
+                ref={documentTriggerRef}
+                type='button'
+                size='sm'
+                variant='ghost'
+                onClick={() => setFocusScope(documentScope)}
+              >
+                Open Document
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         {/* Clip the file drop overlay to the chat workspace. */}
         <div
           ref={dropZoneRef}
@@ -987,25 +1004,6 @@ export function JovieChat({
                       data-testid='chat-back-to-home-canvas'
                     >
                       Back To Home
-                    </Button>
-                  </div>
-                ) : null}
-                {enableDocumentFocus ? (
-                  <div
-                    className={cn(
-                      CHAT_CONTENT_SHELL_CLASSNAME,
-                      'sticky top-0 z-4 mb-3 pointer-events-none'
-                    )}
-                  >
-                    <Button
-                      ref={documentTriggerRef}
-                      className='pointer-events-auto'
-                      type='button'
-                      size='sm'
-                      variant='ghost'
-                      onClick={() => setFocusScope(documentScope)}
-                    >
-                      Open Document
                     </Button>
                   </div>
                 ) : null}

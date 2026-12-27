@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
+import { withoutReleaseKey } from '@/lib/share/without-release-key';
 import { cn } from '@/lib/utils';
 
 // QR codes are generated locally from the existing `qrcode` dependency.
@@ -28,9 +29,10 @@ const MAX_CACHE_SIZE = 100;
  * so it can never hold the page's load event or leak the visitor.
  */
 export async function getQrCodeDataUrl(
-  data: string,
+  rawData: string,
   size: number
 ): Promise<string> {
+  const data = withoutReleaseKey(rawData);
   const key = `${data}-${size}`;
 
   const cached = qrCache.get(key);

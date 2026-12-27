@@ -6,6 +6,15 @@ import { SeekBar } from './SeekBar';
 const slider = () => screen.getByRole('slider', { name: 'Seek Track' });
 
 describe('SeekBar', () => {
+  it('asks HostDrawnInput for the compact track instead of restyling it', () => {
+    render(
+      <SeekBar currentTime={0} duration={30} onSeek={vi.fn()} track='compact' />
+    );
+    const input = slider();
+    expect(input.className).toContain('h-1.5');
+    expect(input).not.toHaveAttribute('track');
+  });
+
   it('shows the current position against the track duration', () => {
     render(<SeekBar currentTime={45} duration={180} onSeek={vi.fn()} />);
 

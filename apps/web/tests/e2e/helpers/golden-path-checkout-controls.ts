@@ -18,13 +18,14 @@ import {
   TEST_CARD_DECLINE,
 } from './stripe-helpers';
 
-recordCertCapabilities({
+export const CONTROL_CHECKS = {
   checkout: [
     'cone-checkout-cancel-truthful',
     'cone-checkout-failure-truthful',
     'checkout-controls-reset-readback',
   ],
-});
+} as const;
+recordCertCapabilities(CONTROL_CHECKS);
 
 export async function completeCertifiedCheckoutControls(
   context: GoldenPathBillingContext
@@ -57,6 +58,7 @@ export async function completeCertifiedCheckoutControls(
         await expect(page.getByTestId('checkout-success-status')).toHaveCount(
           0
         );
+        await expectFreeTasksGate(page, origin);
       });
     } catch (error) {
       errors.push(error);
@@ -85,6 +87,7 @@ export async function completeCertifiedCheckoutControls(
           isPro: false,
           plan: 'free',
         });
+        await expectFreeTasksGate(page, origin);
       });
     } catch (error) {
       errors.push(error);

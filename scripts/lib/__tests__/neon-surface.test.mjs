@@ -40,10 +40,19 @@ function runNeonSelection(changedFiles) {
   const start = script.indexOf('NEON_PATTERN=');
   const end = script.indexOf('# Fork guard');
   const out = path.join(mkdtempSync(path.join(tmpdir(), 'neon-')), 'out');
-  const result = spawnSync('bash', ['-c', `${script.slice(start, end)}`], {
-    env: { ...process.env, CHANGED_FILES: changedFiles, GITHUB_OUTPUT: out },
-    encoding: 'utf8',
-  });
+  const result = spawnSync(
+    'bash',
+    [
+      '-c',
+      `unset CHANGED_FILES; CHANGED_FILES=$1; ${script.slice(start, end)}`,
+      'selector',
+      changedFiles,
+    ],
+    {
+      env: { ...process.env, GITHUB_OUTPUT: out },
+      encoding: 'utf8',
+    }
+  );
   expect(result.status, result.stderr).toBe(0);
   return readFileSync(out, 'utf8').trim();
 }
@@ -96,6 +105,17 @@ describe('Database Certification path selection (JOV-17405)', () => {
     expect(runNeonSelection('apps/web/lib/chat/tools/retouch-image.ts')).toBe(
       'run_neon=true'
     );
+  });
+
+  it.each([
+    'apps/web/lib/release-tasks/launch-task-visibility.ts',
+    'apps/web/lib/release-tasks/new-query.ts',
+    'apps/web/lib/tasks/mutations.server.ts',
+    'apps/web/app/app/(shell)/dashboard/releases/task-actions.ts',
+    'apps/web/lib/content-records/store.server.ts',
+    'apps/web/lib/waitlist/approval.ts',
+  ])('certifies atomic operation queries changed in %s', file => {
+    expect(runNeonSelection(file)).toBe('run_neon=true');
   });
 
   it('still selects it for the existing allowlist paths', () => {

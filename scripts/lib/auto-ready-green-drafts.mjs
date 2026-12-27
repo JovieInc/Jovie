@@ -23,10 +23,7 @@ import {
   hasControlledProofMarker,
   UNDRAFT_HOLD_LABELS,
 } from './auto-ready-provenance.mjs';
-import {
-  classifyQueueCheckBlockers,
-  isAgentBranch,
-} from './pr-check-failures.mjs';
+import { classifyQueueCheckBlockers } from './pr-check-failures.mjs';
 import { WRITER_PROMOTION_HOLD_LABELS } from './writer-owned-pr-promotion.mjs';
 
 export const GREEN_SOURCE_PROTECTED_PRS = Object.freeze([
@@ -276,7 +273,8 @@ function releaseRank(pr) {
 /**
  * A full sweep releases in order, so scarce lane room goes to production
  * blockers, then compounding fixes, then the oldest draft (JOV-17728). It sends
- * each agent draft to the live classifier for a verdict.
+ * every draft on main to the live classifier, which decides by author, holds
+ * and checks. Branch names never decide (JOV-18080).
  * A bounded cohort rotates through plausible candidates. GitHub computes
  * mergeability lazily, so UNKNOWN in discovery still needs a live read.
  */
@@ -295,7 +293,6 @@ export function selectMissedCohort(prs = [], options = {}) {
 
   if (fullSweep) {
     return drafts
-      .filter(pr => isAgentBranch(pr.headRefName))
       .sort(
         (a, b) =>
           releaseRank(a) - releaseRank(b) || prNumberOf(a) - prNumberOf(b)

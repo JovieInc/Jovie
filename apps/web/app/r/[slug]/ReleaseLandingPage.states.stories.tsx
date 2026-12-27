@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
 import { DemoClientProviders } from '@/components/features/demo/DemoClientProviders';
+import { DEMO_PROVIDER_CONFIG } from '@/components/features/demo/mock-release-data';
 import { WEB196_RELEASE_ARGS } from './ReleaseLandingPage.stories';
 
 const meta = {
@@ -34,7 +35,9 @@ export const Empty: Story = {
 export const ErrorClaimBanner: Story = {
   args: {
     ...WEB196_RELEASE_ARGS,
+    claimMenuHref: '/l/abcd2345/claim',
     claimBanner: {
+      linkCode: 'abcd2345',
       profileId: 'profile-claim-1',
       username: WEB196_RELEASE_ARGS.artist.handle ?? 'demo',
     },
@@ -91,4 +94,118 @@ export const Rtl: Story = {
       </DemoClientProviders>
     ),
   ],
+};
+
+const WHEEL_SERVICES = [
+  ['spotify', 'https://open.spotify.com/album/demo'],
+  ['apple_music', 'https://music.apple.com/album/demo'],
+  ['youtube_music', 'https://music.youtube.com/playlist?list=demo'],
+  ['amazon_music', 'https://music.amazon.com/albums/demo'],
+  ['tidal', 'https://tidal.com/album/demo'],
+  ['deezer', 'https://www.deezer.com/album/demo'],
+  ['soundcloud', 'https://soundcloud.com/demo'],
+  ['pandora', 'https://www.pandora.com/demo'],
+  ['bandcamp', 'https://demo.bandcamp.com'],
+] as const;
+
+function wheelProviders(count: number) {
+  return WHEEL_SERVICES.slice(0, count).map(([key, url]) => ({
+    key,
+    label: DEMO_PROVIDER_CONFIG[key]?.label ?? key,
+    accent: DEMO_PROVIDER_CONFIG[key]?.accent ?? '#888888',
+    url,
+  }));
+}
+
+/** Slot wheel, one service: a plain full-width action. */
+export const WheelOneService: Story = {
+  args: { ...WEB196_RELEASE_ARGS, providers: wheelProviders(1) },
+};
+
+/** Slot wheel, two services: the second sits below the first. */
+export const WheelTwoServices: Story = {
+  args: { ...WEB196_RELEASE_ARGS, providers: wheelProviders(2) },
+};
+
+/** Slot wheel, three services: it wraps, so the last sits above the first. */
+export const WheelThreeServices: Story = {
+  args: { ...WEB196_RELEASE_ARGS, providers: wheelProviders(3) },
+};
+
+/** Slot wheel, five services. */
+export const WheelFiveServices: Story = {
+  args: { ...WEB196_RELEASE_ARGS, providers: wheelProviders(5) },
+};
+
+/** Slot wheel, nine services. */
+export const WheelNineServices: Story = {
+  args: { ...WEB196_RELEASE_ARGS, providers: wheelProviders(9) },
+};
+
+/** Slot wheel opening on Pandora, with YouTube Music below and Spotify above. */
+export const WheelPandoraToYouTubeMusic: Story = {
+  args: {
+    ...WEB196_RELEASE_ARGS,
+    providers: (['pandora', 'youtube_music', 'spotify'] as const).map(key => {
+      const [, url] = WHEEL_SERVICES.find(([service]) => service === key) ?? [
+        key,
+        '',
+      ];
+      return {
+        key,
+        label: DEMO_PROVIDER_CONFIG[key]?.label ?? key,
+        accent: DEMO_PROVIDER_CONFIG[key]?.accent ?? '#888888',
+        url,
+      };
+    }),
+  },
+};
+
+/** /l/[code] keeps the service dial active when the artist has no profile. */
+export const LinkWithoutProfile: Story = {
+  args: {
+    ...WEB196_RELEASE_ARGS,
+    artist: {
+      name: WEB196_RELEASE_ARGS.artist.name,
+      handle: null,
+      avatarUrl: null,
+    },
+    tracking: {
+      contentType: 'track',
+      contentId: 'abcd2345',
+      smartLinkSlug: 'abcd2345',
+      smartLinkViewId: 'fcef5e78-9357-4034-b484-5a7a9a16ef44',
+    },
+    claimMenuHref: '/l/abcd2345/claim',
+    claimBanner: null,
+  },
+};
+
+export const FanClaimMenu: Story = {
+  args: {
+    ...WEB196_RELEASE_ARGS,
+    claimMenuHref: '/l/abcd2345/claim',
+    initialMenuOpen: true,
+    claimBanner: null,
+  },
+};
+
+/** The verified destination when a shared recording lives on an album. */
+export const ClaimedTrackOnAlbum: Story = {
+  args: {
+    ...WEB196_RELEASE_ARGS,
+    parentRelease: {
+      title: 'Glass Coast',
+      url: '/jovie-screen-fixture/screen-cert-release',
+    },
+    primaryArtists: [
+      WEB196_RELEASE_ARGS.artist,
+      { name: 'Guest Vocalist', handle: null },
+    ],
+    tracking: {
+      ...WEB196_RELEASE_ARGS.tracking,
+      contentType: 'track',
+    },
+    claimBanner: null,
+  },
 };

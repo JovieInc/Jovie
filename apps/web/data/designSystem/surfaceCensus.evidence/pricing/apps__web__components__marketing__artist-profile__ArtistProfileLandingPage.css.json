@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "e3f1df2e368bca51c78be526f24f908934b7a6ab9aa9054c5809d9ed6b619949",
-  "at": "2026-12-23T04:15:48.866Z",
-  "ref": "JOV-17938: /pricing two cards (paid accented, roster line), no hero CTAs, no hard lines, sentence-case headings; verified local dark render at 390 and 1440 plus PricingRecipeBody/MarketingPricingPlans unit tests"
+  "sha256": "3fc42706d032eedf62be6cf246e8497b48d6683821438ea9570457e634a8c6ff",
+  "at": "2026-12-24T21:11:43.690Z",
+  "ref": "JOV-18035: /pricing full page at 390 and 1440 is pixel-identical before and after the /launch grid rule in ArtistProfileLandingPage.css"
 }

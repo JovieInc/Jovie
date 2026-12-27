@@ -9,6 +9,7 @@ import {
   findRunOwnedStripeCustomerIds,
   getBillingStatus,
   getRequiredStripeTestContext,
+  showPendingArtistTerms,
 } from './stripe-helpers';
 
 /** Both tracks prove that their own claimed identity, back on Free, starts Checkout. */
@@ -37,7 +38,8 @@ export async function prepareCertifiedCheckout(
   const { stripeClient, priceId } = await getRequiredStripeTestContext();
   async function expectOwnedContext() {
     const [owner] = await sql`
-      SELECT u.active_profile_id AS "profileId", cp.spotify_id AS "spotifyId",
+      SELECT u.active_profile_id AS "profileId", cp.spotify_id AS "linkedSpotifyId",
+        cp.settings #>> '{onboarding,selectedSpotifyArtistId}' AS "spotifyId",
         (SELECT count(*)::int FROM user_profile_claims c WHERE c.user_id=u.id
           AND c.creator_profile_id=cp.id AND c.id=${claimId} AND c.role='owner') AS "claimCount"
       FROM users u JOIN creator_profiles cp ON cp.id=${profileId} AND cp.user_id=u.id
@@ -45,6 +47,7 @@ export async function prepareCertifiedCheckout(
     `;
     expect(owner).toMatchObject({
       profileId,
+      linkedSpotifyId: null,
       spotifyId: context.spotifyArtistId,
       claimCount: 1,
     });
@@ -74,7 +77,9 @@ export async function prepareCertifiedCheckout(
   async function create(suffix: 'paid' | 'cancel' | 'decline') {
     expect(new URL(page.url()).origin).toBe(origin);
     attemptedCheckout = true;
+    await showPendingArtistTerms(page);
     const checkout = await createCheckoutSession(page, priceId, {
+      proofTermsShown: true,
       claimId,
       candidateId: profileId,
       runId: `${conversationId}-${suffix}`,

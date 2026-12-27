@@ -42,7 +42,14 @@ export interface ConfirmChatMerchProductsInput {
   readonly action: 'products';
 }
 
+export interface ConfirmChatMerchRightsInput {
+  readonly profileId: string;
+  readonly merchCardId: string;
+  readonly action: 'confirm_rights';
+}
+
 export type ConfirmChatMerchActionInput =
+  | ConfirmChatMerchRightsInput
   | ConfirmChatMerchStatusActionInput
   | ConfirmChatMerchProductsInput
   | ConfirmChatMerchSelectInput
@@ -61,6 +68,12 @@ export interface ConfirmChatMerchSelectResponse
   extends ConfirmChatMerchStatusActionResponse {
   readonly selectedOptionId: string;
   readonly publishBlockedReasons?: readonly string[];
+  /** Present only while the artist's rights check blocks publishing. */
+  readonly rightsCheck?: {
+    readonly required: true;
+    readonly releaseTitle: string | null;
+    readonly attestation: string | null;
+  };
   readonly product: {
     readonly productType: string;
     readonly productName: string;
@@ -84,7 +97,16 @@ export interface ConfirmChatMerchProductsResponse {
   }[];
 }
 
+export interface ConfirmChatMerchRightsResponse {
+  readonly success: true;
+  readonly merchCardId: string;
+  readonly rightsConfirmed: true;
+  readonly publishBlockedReasons: readonly string[];
+  readonly publishEligible: boolean;
+}
+
 export type ConfirmChatMerchActionResponse =
+  | ConfirmChatMerchRightsResponse
   | ConfirmChatMerchStatusActionResponse
   | ConfirmChatMerchProductsResponse
   | ConfirmChatMerchSelectResponse;

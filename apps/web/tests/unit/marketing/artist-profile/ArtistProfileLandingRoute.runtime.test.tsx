@@ -114,7 +114,7 @@ describe('ArtistProfileLandingRoute runtime composition', () => {
       }))
     );
     expect(
-      screen.getByTestId('artist-profile-section-adaptive')
+      screen.getByTestId('artist-profile-hero-product')
     ).toBeInTheDocument();
   });
 

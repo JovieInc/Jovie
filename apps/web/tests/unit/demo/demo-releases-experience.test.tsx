@@ -179,7 +179,7 @@ const { DemoReleasesExperience } = await import(
 // Vitest's cold module transforms as part of the track-number regression.
 await import('@/components/organisms/release-sidebar');
 
-const LEADING_RELEASE_TITLE = "I'm Not Alone Remixes";
+const LEADING_RELEASE_TITLE = 'First Frost';
 
 function renderDemo() {
   return render(
@@ -243,7 +243,7 @@ describe('DemoReleasesExperience', () => {
         document.querySelector('[data-shell-release-row]')
       ).toHaveTextContent('The Deep End')
     );
-    expect(screen.queryByText("I'm Not Alone Remixes")).toBeNull();
+    expect(screen.queryByText('First Frost')).toBeNull();
   });
 
   it('uses the canonical founder catalog when the capturePlayer prop opts in', async () => {
@@ -259,7 +259,7 @@ describe('DemoReleasesExperience', () => {
         document.querySelector('[data-shell-release-row]')
       ).toHaveTextContent('The Deep End')
     );
-    expect(screen.queryByText("I'm Not Alone Remixes")).toBeNull();
+    expect(screen.queryByText('First Frost')).toBeNull();
   });
 
   it(
@@ -303,7 +303,9 @@ describe('DemoReleasesExperience', () => {
     async () => {
       renderDemo();
 
-      await openReleaseDrawer('96 Months', { requireSidebar: true });
+      await openReleaseDrawer('Slow Weather(?! \\()', {
+        requireSidebar: true,
+      });
       const tracksCard = await screen.findByTestId('release-tracks-card');
       fireEvent.click(
         within(tracksCard).getByRole('button', { name: 'Tracks' })
@@ -327,19 +329,15 @@ describe('DemoReleasesExperience', () => {
       expect(
         screen.getByTestId('release-track-control-calvin-96-months-track-13')
       ).toHaveTextContent('6');
+      expect(within(tracklist).getByText('Slow Weather')).toBeInTheDocument();
       expect(
-        within(tracklist).getByText('Free (with Ellie Goulding)')
+        within(tracklist).getByText('Southbound at Dawn')
       ).toBeInTheDocument();
       expect(
-        within(tracklist).getByText('Miracle (with Ellie Goulding)')
+        within(tracklist).getByText('Glass Coast (Album Version)')
       ).toBeInTheDocument();
       expect(
-        within(tracklist).getByText('Desire (with Sam Smith)')
-      ).toBeInTheDocument();
-      expect(
-        within(tracklist).getByText(
-          "Lovers In A Past Life (with Rag'n'Bone Man)"
-        )
+        within(tracklist).getByText('Last Ferry Home')
       ).toBeInTheDocument();
       expect(within(tracklist).queryByText('9')).not.toBeInTheDocument();
       expect(within(tracklist).queryByText('11')).not.toBeInTheDocument();

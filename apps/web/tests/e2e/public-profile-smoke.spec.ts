@@ -90,7 +90,7 @@ test('public profile renders core elements within budget', async ({ page }) => {
     .locator(
       [
         'a[aria-label^="View "]',
-        '[data-testid="profile-pac"] a',
+        '[data-testid="profile-featured-shelf-listen"]',
         'a[href*="spotify"]',
         'a[href*="apple"]',
         'a[href*="music"]',

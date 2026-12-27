@@ -18,12 +18,6 @@ function baseProps(overrides: Partial<HeaderBarProps> = {}): HeaderBarProps {
     mode: 'default',
     draftTitle: '',
     taskCount: 12,
-    subviews: [
-      { id: 'all', label: 'All', count: 12 },
-      { id: 'mine', label: 'Mine', count: 5 },
-    ],
-    activeSubview: 'all',
-    onSubviewChange: vi.fn(),
     onDraftTitleChange: vi.fn(),
     onCancelCreate: vi.fn(),
     onSubmitCreate: vi.fn(event => event.preventDefault()),
@@ -56,7 +50,7 @@ function CreateHarness(props: HeaderBarProps) {
 describe('TaskWorkspaceHeaderBar certificate', () => {
   it('keeps task creation scoped to the toolbar beside the real empty-state action', async () => {
     const user = userEvent.setup();
-    const props = baseProps({ taskCount: 0, subviews: [] });
+    const props = baseProps({ taskCount: 0 });
     const emptyCreate = vi.fn();
     const emptyState = (
       <TableEmptyState
@@ -164,12 +158,13 @@ describe('TaskWorkspaceHeaderBar certificate', () => {
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
   });
 
-  it('shows the task count alone when there are no subviews', async () => {
+  it('shows the open task count without assignee tabs', async () => {
     const { container } = render(
-      <TaskWorkspaceHeaderBar {...baseProps({ subviews: [], taskCount: 1 })} />
+      <TaskWorkspaceHeaderBar {...baseProps({ taskCount: 1 })} />
     );
 
-    expect(screen.getByText('1 Task')).toBeInTheDocument();
+    expect(screen.getByText('1 Open Task')).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 

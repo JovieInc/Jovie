@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "Home has no permission or role gating; the detector matches the word plan in the Plan the Next One action.",
+    "loading": "HomeCatalogOverview only renders loaded data; HomeSetupComplete owns the loading placeholder while the release list loads.",
+    "error": "HomeCatalogOverview takes loaded data only; a failed release read falls back to the Plan Your Next Release state in HomeSetupComplete, and failed task or analytics reads leave their group out.",
+    "offline": "HomeCatalogOverview renders loaded data and sends nothing itself; the ask box only navigates to chat, which owns its offline state."
+  }
+}

@@ -90,7 +90,7 @@ describe('trackByIsrc', () => {
     ]);
   });
 
-  it('drops a Deezer ISRC match that is not playable here', async () => {
+  it('marks a Deezer ISRC match that is not playable here', async () => {
     mocks.lookupDeezerByIsrc.mockResolvedValue(deezerRow({ readable: false }));
 
     const result = await createDefaultInHouseSources().trackByIsrc(
@@ -98,7 +98,10 @@ describe('trackByIsrc', () => {
       'US'
     );
 
-    expect(result.map(track => track.provider)).toEqual(['spotify']);
+    expect(result.map(track => track.provenance)).toEqual([
+      'deezer_unreadable',
+      'spotify_isrc',
+    ]);
   });
 
   it('preserves Deezer version text even when Apple returns a different title for the ISRC', async () => {

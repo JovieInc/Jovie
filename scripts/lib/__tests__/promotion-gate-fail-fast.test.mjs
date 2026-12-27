@@ -72,3 +72,29 @@ describe('fail-fast pre-promotion journey preflight', () => {
     );
   });
 });
+
+it('routes either blocking gate to the single main incident, with no manual override', () => {
+  const yaml = file =>
+    /** @type {any} */ (
+      yamlLoad(readFileSync(resolve(root, '.github/workflows', file), 'utf8'))
+    );
+  const release = yaml('production-release.yml');
+  expect(
+    release.on.workflow_call.inputs.promotion_journey_override
+  ).toBeUndefined();
+  const jobs = release.jobs;
+  for (const id of ['journey-preflight', 'journey-gate']) {
+    const step = jobs['promote-production'].steps.find(s => s.id === id);
+    expect(step.run).toContain('failure_subtype=journey_gate_blocked');
+    expect(step.run).not.toContain('--override');
+  }
+  const reports = jobs['remediation-vercel-deploy'].steps.filter(s => s.run);
+  const main = yaml('golden-path.yml').jobs['ci-golden-path-report'].steps.find(
+    s => s.run?.includes('golden-path-nightly-intake')
+  );
+  expect(reports).toHaveLength(2);
+  expect(reports[0].if).toContain("failure_subtype == 'journey_gate_blocked'");
+  expect(reports[0].run).toBe(main.run);
+  expect(reports[0].env.GOLDEN_PATH_RESULT).toBe('failure');
+  expect(reports[1].if).toContain("failure_subtype != 'journey_gate_blocked'");
+});

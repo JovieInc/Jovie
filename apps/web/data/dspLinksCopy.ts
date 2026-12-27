@@ -1,27 +1,28 @@
 import { APP_ROUTES } from '@/constants/routes';
 
 /**
- * Deterministic rows for the live DSP list on /product/dsp-links.
- * Pandora's find URL is the shipped search template for that service.
+ * Deterministic rows for the live DSP list on /product/dsp-links, on the
+ * shared demo release. Saved URLs are each service's search for it, never a
+ * real track id. Pandora's find URL is the shipped search template.
  */
 export const DSP_LINKS_FIXTURE = {
-  findQuery: 'night bus',
-  findUrl: 'https://www.pandora.com/search/night%20bus/tracks',
+  findQuery: 'slow weather',
+  findUrl: 'https://www.pandora.com/search/slow%20weather/tracks',
   services: [
     {
       key: 'spotify',
       label: 'Spotify',
-      href: 'https://open.spotify.com/track/4iV5W9uYEdYUVa79Axb7Rh',
+      href: 'https://open.spotify.com/search/slow%20weather',
     },
     {
       key: 'tidal',
       label: 'Tidal',
-      href: 'https://tidal.com/browse/track/77611316',
+      href: 'https://tidal.com/search?q=slow%20weather',
     },
     {
       key: 'deezer',
       label: 'Deezer',
-      href: 'https://www.deezer.com/track/3135556',
+      href: 'https://www.deezer.com/search/slow%20weather',
     },
     {
       key: 'pandora',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getChatUsageCopy } from '@/lib/chat-usage/copy';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import type { ChatUsageData } from '@/lib/queries/useChatUsageQuery';
 
 const baseUsage: ChatUsageData = {
@@ -69,7 +70,7 @@ describe('getChatUsageCopy', () => {
 
     expect(copy.state).toBe('exhausted');
     expect(copy.headerLabel).toBe('Weekly chat limit reached');
-    expect(copy.ctaLabel).toBe('Upgrade to Artist Presence');
+    expect(copy.ctaLabel).toBe(`Upgrade to ${PRO_NAME}`);
   });
 
   it('does not treat trial users as Free for upgrade copy', () => {

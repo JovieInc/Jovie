@@ -15,25 +15,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Empty: the hero copy and action with no floating activity cards. */
-export const EmptyCardStage: Story = {
-  args: { hero: { ...HERO, floatingCards: [] } },
-};
-
-/** Long content: a single long headline, a long subhead and long card copy. */
+/** Long content: a headline, sentence and action label that wrap. */
 export const LongContentHeadline: Story = {
   args: {
     hero: {
-      headline:
-        'Reach every listener who ever opened your profile, on autopilot, for every release and every show',
+      ...HERO,
+      headline: 'Turn every visit to your profile into a sign-up you can see',
       subhead:
-        'Jovie notices new music and nearby shows and tells the fans who asked to hear about them, without a campaign to write or a list to export.',
-      primaryCtaLabel: 'Claim your page and turn on notifications',
-      primaryCtaHref: HERO.primaryCtaHref,
-      floatingCards: HERO.floatingCards.map(card => ({
-        ...card,
-        title: `${card.title} This example card carries extra words so it wraps.`,
-      })),
+        'Listeners enter an email address on your Jovie profile and confirm it with a six-digit code, and you see how many people join.',
+      primaryCtaLabel: 'Claim Your Profile and share the link',
     },
   },
 };
@@ -42,14 +32,11 @@ export const LongContentHeadline: Story = {
 export const RtlArabic: Story = {
   args: {
     hero: {
+      ...HERO,
       headline: 'تصل إلى المستمعين. تلقائيًا.',
-      headlineLines: ['تصل إلى المستمعين.', 'تلقائيًا.'],
       subhead: 'إشعارات للموسيقى الجديدة والحفلات القريبة.',
       primaryCtaLabel: 'احجز صفحتك',
-      primaryCtaHref: HERO.primaryCtaHref,
-      floatingCards: [
-        { id: 'capture', kind: 'capture', title: 'اشترك أحد المعجبين.' },
-      ],
+      quietLinkLabel: 'كيف يعمل',
     },
   },
   decorators: [

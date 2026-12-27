@@ -24,7 +24,9 @@ describe('TaskWorkspaceHeaderBar', () => {
       'utf8'
     );
 
-    expect(source).toContain("{mode === 'create' ? 'Create' : 'New Task'}");
+    expect(source).toMatch(
+      /PageToolbarActionButton[\s\S]*?'New Task'|label='New Task'/
+    );
     expect(source).not.toContain("'hidden lg:inline-flex'");
   });
 });
@@ -50,17 +52,13 @@ describe('TaskWorkspaceHeaderBar control heights (JOV-12567)', () => {
       'utf8'
     );
 
-    expect(source).toContain('<AppSegmentControl<TaskSubviewId>');
-    expect(source).toContain("'h-7 px-2.5'");
-    expect(source).toContain("'h-7 w-7 px-0'");
-    expect(source).toContain("'h-7 max-w-lg min-w-0'");
-    expect(source).not.toContain("'h-8 px-2.5'");
-    expect(source).not.toContain("'h-8 w-8 px-0'");
-    expect(source).not.toContain('sm:before:h-8');
+    expect(source).not.toContain('AppSegmentControl');
+    expect(source).toContain('HEADER_CONTROL_SLOT_CLASSNAME');
+    expect(source).toContain('HEADER_BUTTON_CLASSNAME');
   });
 });
 
-describe('TaskWorkspaceHeaderBar tab scrolling (JOV-17886)', () => {
+describe('TaskWorkspaceHeaderBar start slot (JOV-17886, JOV-17988)', () => {
   const tabScroller = (mode: 'default' | 'create') => {
     render(
       <TooltipProvider>
@@ -68,12 +66,6 @@ describe('TaskWorkspaceHeaderBar tab scrolling (JOV-17886)', () => {
           mode={mode}
           draftTitle=''
           taskCount={12}
-          subviews={[
-            { id: 'all', label: 'All', count: 12 },
-            { id: 'jovie', label: 'Assigned To Jovie', count: 7 },
-          ]}
-          activeSubview='all'
-          onSubviewChange={vi.fn()}
           onDraftTitleChange={vi.fn()}
           onCancelCreate={vi.fn()}
           onSubmitCreate={vi.fn()}
@@ -92,11 +84,12 @@ describe('TaskWorkspaceHeaderBar tab scrolling (JOV-17886)', () => {
       ?.firstElementChild;
   };
 
-  it('lets the tabs scroll sideways instead of running under New Task', () => {
+  it('shows the open count instead of assignee tabs', () => {
     const scroller = tabScroller('default');
 
-    expect(scroller).toContainElement(screen.getByRole('tablist'));
-    expect(scroller).toHaveClass('overflow-x-auto', 'overflow-y-hidden');
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(scroller).toContainElement(screen.getByText('12 Open Tasks'));
+    expect(scroller).toHaveClass('overflow-y-hidden');
     expect(scroller).not.toHaveClass('overflow-visible');
   });
 

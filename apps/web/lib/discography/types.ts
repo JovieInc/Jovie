@@ -1,42 +1,8 @@
+import type { DspRegistryKey } from '@/lib/dsp-registry';
 import type { TrackTags } from './track-tags';
-export type ProviderKey =
-  | 'spotify'
-  | 'apple_music'
-  | 'youtube'
-  | 'youtube_music'
-  | 'soundcloud'
-  | 'deezer'
-  | 'tidal'
-  | 'amazon_music'
-  | 'bandcamp'
-  | 'beatport'
-  | 'pandora'
-  | 'napster'
-  | 'audiomack'
-  | 'qobuz'
-  | 'anghami'
-  | 'boomplay'
-  | 'iheartradio'
-  | 'tiktok'
-  | 'amazon'
-  | 'awa'
-  | 'audius'
-  | 'flo'
-  | 'gaana'
-  | 'jio_saavn'
-  | 'joox'
-  | 'kkbox'
-  | 'line_music'
-  | 'netease'
-  | 'qq_music'
-  | 'trebel'
-  | 'yandex'
-  | 'vk_music'
-  | 'traxsource'
-  | 'bugs'
-  | 'fizy'
-  | 'juno_download'
-  | 'emusic';
+
+/** Every registry key. Adding a provider is one DSP_REGISTRY entry, not a second union. */
+export type ProviderKey = DspRegistryKey;
 
 /** Short-form video provider keys for "Use this sound" feature */
 export type VideoProviderKey =
@@ -133,6 +99,8 @@ import type { CanvasStatus } from '@/lib/services/canvas/types';
 export type { CanvasStatus } from '@/lib/services/canvas/types';
 
 export interface ReleaseViewModel {
+  /** Only public addresses can be shared with tracking parameters. */
+  isPublicLink?: boolean;
   profileId: string;
   id: string;
   title: string;

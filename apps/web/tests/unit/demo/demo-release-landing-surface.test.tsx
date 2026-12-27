@@ -70,15 +70,13 @@ describe('DemoReleaseLandingSurface', () => {
     render(<DemoReleaseLandingSurface />);
 
     expect(screen.getByTestId('release-landing-page')).toHaveTextContent(
-      "Calvin Harris - I'm Not Alone Remixes"
+      'Ivo Lindqvist - Night Ferry'
     );
     expect(capturedProps?.artist).toMatchObject({
-      name: 'Calvin Harris',
-      handle: 'calvin-demo',
+      name: 'Ivo Lindqvist',
+      handle: 'artist',
     });
-    expect(capturedProps?.soundsUrl).toBe(
-      '/calvin-demo/im-not-alone-remixes/sounds'
-    );
+    expect(capturedProps?.soundsUrl).toBe('/artist/night-ferry/sounds');
 
     const renderedPayload = JSON.stringify(capturedProps);
     expect(renderedPayload).not.toContain('Tim White');

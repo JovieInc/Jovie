@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "ovie-outbound",
   "sources": ["apps/web/app/app/(shell)/admin/outbound/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

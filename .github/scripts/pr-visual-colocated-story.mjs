@@ -43,6 +43,11 @@ function composedStoryId(storyFile, root) {
  * story. A file with no colocated story, or a story with only placeholder
  * states, stays an `unsupported-surface` gap.
  */
+function storyFileRoute(storyFile, root) {
+  const id = composedStoryId(storyFile, root);
+  return id ? `/iframe.html?id=${id}&viewMode=story` : null;
+}
+
 export function colocatedStoryRoute(file, root = REPO_ROOT) {
   if (!/^(?:apps\/web|packages\/ui)\/.+\.tsx$/.test(file)) return null;
   const base = file.replace(/(?:\.states)?(?:\.stories)?\.tsx$/, '');
@@ -50,10 +55,17 @@ export function colocatedStoryRoute(file, root = REPO_ROOT) {
     `${base}.states.stories.tsx`,
     `${base}.stories.tsx`,
   ]) {
-    const id = composedStoryId(storyFile, root);
-    if (id) return `/iframe.html?id=${id}&viewMode=story`;
+    const route = storyFileRoute(storyFile, root);
+    if (route) return route;
   }
   return null;
+}
+
+/** A composed states story only. A regular `.stories.tsx` does not count. */
+export function statesStoryRoute(file, root = REPO_ROOT) {
+  if (!/^(?:apps\/web|packages\/ui)\/.+\.tsx$/.test(file)) return null;
+  const base = file.replace(/(?:\.states)?(?:\.stories)?\.tsx$/, '');
+  return storyFileRoute(`${base}.states.stories.tsx`, root);
 }
 
 // App, lib and feature files must prove a capture; other files may fall back

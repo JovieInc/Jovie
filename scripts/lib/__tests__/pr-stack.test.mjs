@@ -9,7 +9,6 @@ import {
   assertStackPublicationAllowed,
   gitRebaseUpdateRefs,
   hasNativeStackContract,
-  linkPullRequestToStack,
   renderNativeStackBlock,
   STACK_HEADING,
   STACK_MAX_DEPTH,
@@ -95,28 +94,6 @@ it.each(['CLOSED', 'MERGED', 'moved', 'OPEN'])(
     else expect(confirm).toThrow(/holding child/);
   }
 );
-
-it.each([null, 42])('links a native child with parent stack %s', stack => {
-  const calls = [];
-  const github = (_, args, opts) => {
-    if (args[0] === 'pr')
-      return {
-        status: 0,
-        stderr: '',
-        stdout: JSON.stringify(args[2] === '1' ? root : child),
-      };
-    if (!opts) return { status: 0, stderr: '', stdout: JSON.stringify(stack) };
-    calls.push([args[1], JSON.parse(opts.input).pull_requests]);
-    return { status: 0, stderr: '', stdout: '{"number":42}' };
-  };
-  linkPullRequestToStack(github, '.', 1, 2);
-  expect(calls).toEqual([
-    [
-      `repos/JovieInc/Jovie/stacks${stack ? '/42/add' : ''}`,
-      stack ? [2] : [1, 2],
-    ],
-  ]);
-});
 
 it('restacks with update-refs and an explicit lease', () => {
   const calls = [];

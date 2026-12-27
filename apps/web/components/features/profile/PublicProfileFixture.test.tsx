@@ -37,8 +37,17 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     releaseCredits,
     releases,
     allowFanCapture,
+    profileHeroBanner,
+    socialLinks,
+    latestRelease,
   }: {
-    artist: { name: string };
+    artist: {
+      name: string;
+      image_url?: string | null;
+      spotify_url?: string | null;
+    };
+    socialLinks?: readonly { platform: string }[];
+    latestRelease?: unknown;
     embeddedPreview: boolean;
     profileBanner: ReactNode;
     tourDates: readonly TourDateViewModel[];
@@ -46,6 +55,7 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     releaseCredits?: readonly unknown[];
     releases?: readonly { title: string }[];
     allowFanCapture?: boolean;
+    profileHeroBanner?: { url: string } | null;
   }) => (
     <div
       data-preview={String(embeddedPreview)}
@@ -56,6 +66,11 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
       data-release-credits={String(releaseCredits?.length ?? 0)}
       data-fan-capture={String(Boolean(allowFanCapture))}
       data-release-titles={(releases ?? []).map(r => r.title).join('|')}
+      data-hero-banner={profileHeroBanner?.url ?? ''}
+      data-image={artist.image_url ?? ''}
+      data-spotify={artist.spotify_url ?? ''}
+      data-platforms={(socialLinks ?? []).map(l => l.platform).join('|')}
+      data-latest-release={String(Boolean(latestRelease))}
     >
       <h1>{artist.name}</h1>
       {profileBanner}
@@ -88,6 +103,20 @@ describe('PublicProfileFixture', () => {
       expect(titles ? titles.split('|') : []).toHaveLength(count);
     }
   );
+
+  it('gives the profile a real wide banner only when asked (JOV-17937)', () => {
+    const { unmount } = render(<PublicProfileFixture />);
+    expect(screen.getByTestId('profile-template')).toHaveAttribute(
+      'data-hero-banner',
+      ''
+    );
+    unmount();
+    render(<PublicProfileFixture banner />);
+    expect(screen.getByTestId('profile-template')).toHaveAttribute(
+      'data-hero-banner',
+      '/images/mock-profile/banner-wide.webp'
+    );
+  });
 
   it('renders the single-word clipping regression through the real fixture props', () => {
     render(<PublicProfileFixture displayName='UNMARKED' />);
@@ -128,6 +157,17 @@ describe('PublicProfileFixture', () => {
     expect(screen.getByTestId('profile-template')).toHaveAttribute(
       'data-release-credits',
       '1'
+    );
+  });
+
+  it('loads the shared demo artist for featured-shelf admission cases', () => {
+    render(<PublicProfileFixture demoArtist />);
+    expect(
+      screen.getByRole('heading', { name: 'Ivo Lindqvist' })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('profile-template')).toHaveAttribute(
+      'data-latest-release',
+      'true'
     );
   });
 
@@ -199,6 +239,29 @@ describe('PublicProfileFixture', () => {
     const titles = template().getAttribute('data-release-titles') ?? '';
     expect(titles.split('|').every(t => t.endsWith('Orchestra Remix)'))).toBe(
       true
+    );
+  });
+
+  it('drops every music source when asked, so Music has nothing to open (JOV-17936)', () => {
+    render(<PublicProfileFixture noMusic />);
+    const template = screen.getByTestId('profile-template');
+    expect(template).toHaveAttribute('data-release-titles', '');
+    expect(template).toHaveAttribute('data-latest-release', 'false');
+    expect(template).toHaveAttribute('data-spotify', '');
+    expect(template.getAttribute('data-platforms')).not.toMatch(
+      /spotify|youtube/
+    );
+    expect(template.getAttribute('data-platforms')).toContain('instagram');
+  });
+
+  it('renders an invented artist with no photo for shareable captures', () => {
+    render(<PublicProfileFixture invented />);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Nova Reyes' })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('profile-template')).toHaveAttribute(
+      'data-image',
+      ''
     );
   });
 });

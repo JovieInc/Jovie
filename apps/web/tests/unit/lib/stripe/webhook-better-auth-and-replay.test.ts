@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   retrieveSub: vi.fn(),
   updateBilling: vi.fn(),
   runPostEffects: vi.fn(),
+  recordClaimPayment: vi.fn(),
   trackServerEvent: vi.fn(),
   notifyUpgrade: vi.fn(),
   notifyCancel: vi.fn(),
@@ -51,6 +52,7 @@ vi.mock('@/lib/stripe/webhooks/post-activation', async importOriginal => {
   return {
     ...actual,
     runActiveSubscriptionPostEffects: mocks.runPostEffects,
+    recordClaimPayment: mocks.recordClaimPayment,
   };
 });
 vi.mock('@/lib/referrals/service', () => ({
@@ -125,6 +127,13 @@ describe('Stripe webhooks: Better Auth UUID fallback, expanded customer, skipped
     });
 
     expect(res.skipped).toBe(true);
+    // The payment is still real, so the artist's claim must hear about it.
+    expect(mocks.recordClaimPayment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appUserId: 'ba-user-uuid-1',
+        subscriptionId: 'sub_1',
+      })
+    );
     expect(mocks.runPostEffects).not.toHaveBeenCalled();
     expect(mocks.trackServerEvent).not.toHaveBeenCalled();
   });

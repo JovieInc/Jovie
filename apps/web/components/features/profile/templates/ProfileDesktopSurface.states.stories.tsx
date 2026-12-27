@@ -92,6 +92,18 @@ export const PartialSurface: Story = {
   },
 };
 
+/** A real wide banner fills the hero above the circular portrait (JOV-17937). */
+export const WideBanner: Story = {
+  args: {
+    activeMode: 'profile',
+    banner: {
+      url: '/images/mock-profile/banner-wide.webp',
+      width: 2400,
+      height: 800,
+    },
+  },
+};
+
 /** A long artist name and release title wrap the bounded caption. */
 export const LongContentSurface: Story = {
   args: {

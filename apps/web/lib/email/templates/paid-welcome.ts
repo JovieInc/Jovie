@@ -9,6 +9,13 @@
 import { APP_NAME } from '@/constants/app';
 import { BASE_URL, getAppUrl, SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
+import {
+  emailButton,
+  emailFooterLine,
+  emailLink,
+  emailParagraph,
+  renderEmailLayout,
+} from '../layout';
 import { escapeHtml } from '../utils';
 
 export interface PaidWelcomeTemplateData {
@@ -31,7 +38,7 @@ export function buildPaidWelcomeActivationUrl(): string {
 }
 
 export function buildPaidWelcomeBillingUrl(): string {
-  return getAppUrl('/settings/billing');
+  return `${BASE_URL}${APP_ROUTES.SETTINGS_BILLING}`;
 }
 
 export function buildPaidWelcomeSupportUrl(): string {
@@ -73,52 +80,29 @@ export function getPaidWelcomeHtml(data: PaidWelcomeTemplateData): string {
   const supportUrl = data.supportUrl ?? buildPaidWelcomeSupportUrl();
   const supportEmail = data.supportEmail ?? SUPPORT_EMAIL;
 
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your ${APP_NAME} ${offerName} plan is active</title>
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1f2937; max-width: 600px; margin: 0 auto; padding: 20px;">
-
-  <div style="text-align: center; margin-bottom: 32px;">
-    <h1 style="color: #111827; font-size: 24px; font-weight: 700; margin: 0;">
-      ${APP_NAME}
-    </h1>
-  </div>
-
-  <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 32px;">
-    <p style="margin: 0 0 16px 0;">${greeting}</p>
-    <p style="margin: 0 0 16px 0;">
-      Your <strong>${offerName}</strong> subscription is confirmed and your ${APP_NAME} account is active.
-    </p>
-
-    <div style="text-align: center; margin: 24px 0;">
-      <a href="${escapeHtml(activationUrl)}"
-         style="display: inline-block; background-color: #4f46e5; color: #ffffff; font-weight: 600; padding: 12px 32px; border-radius: 8px; text-decoration: none; font-size: 16px;">
-        Open ${APP_NAME}
-      </a>
-    </div>
-
-    <p style="margin: 0 0 8px 0; color: #6b7280; font-size: 14px;">
-      Manage billing or recover access:
-      <a href="${escapeHtml(billingUrl)}" style="color: #4f46e5;">${escapeHtml(billingUrl)}</a>
-    </p>
-    <p style="margin: 0; color: #6b7280; font-size: 14px;">
-      Questions or stuck getting set up? Email
-      <a href="mailto:${escapeHtml(supportEmail)}" style="color: #4f46e5;">${escapeHtml(supportEmail)}</a>
-      or visit
-      <a href="${escapeHtml(supportUrl)}" style="color: #4f46e5;">${escapeHtml(supportUrl)}</a>.
-    </p>
-  </div>
-
-  <div style="text-align: center; margin-top: 32px; color: #9ca3af; font-size: 12px;">
-    <p style="margin: 0;">© ${new Date().getFullYear()} ${APP_NAME}. All rights reserved.</p>
-  </div>
-
-</body>
-</html>`;
+  return renderEmailLayout({
+    title: getPaidWelcomeSubject(data),
+    bodyHtml: [
+      emailParagraph(greeting),
+      emailParagraph(
+        `Your <strong>${offerName}</strong> subscription is confirmed and your ${APP_NAME} account is active.`
+      ),
+      emailButton(activationUrl, `Open ${APP_NAME}`),
+      emailParagraph(
+        `Manage billing or recover access: ${emailLink(billingUrl, billingUrl)}`,
+        { tone: 'secondary', size: 'small' }
+      ),
+      emailParagraph(
+        `Questions or stuck getting set up? Email ${emailLink(`mailto:${supportEmail}`, supportEmail)} or visit ${emailLink(supportUrl, supportUrl)}.`,
+        { tone: 'secondary', size: 'small' }
+      ),
+    ].join(''),
+    footerHtml: [
+      emailFooterLine(
+        `© ${new Date().getFullYear()} ${APP_NAME}. All rights reserved.`
+      ),
+    ],
+  });
 }
 
 export function getPaidWelcomeEmail(data: PaidWelcomeTemplateData) {

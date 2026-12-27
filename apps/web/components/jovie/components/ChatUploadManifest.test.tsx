@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { PendingFile } from '../hooks/useChatFileAttachments';
 import { ChatUploadManifest } from './ChatUploadManifest';
@@ -220,18 +221,18 @@ describe('ChatUploadManifest', () => {
     expect(screen.queryByText('-25%')).not.toBeInTheDocument();
   });
 
-  it('names the canonical Artist Presence plan on the locked-files pay gate', () => {
+  it('names the canonical paid plan on the locked-files pay gate', () => {
     renderManifest({ lockedCount: 2, isPro: false });
 
     expect(screen.getByText('2 files locked')).toBeInTheDocument();
     expect(
-      screen.getByText('Upgrade to Artist Presence for unlimited file uploads')
+      screen.getByText(`Upgrade to ${PRO_NAME} for unlimited file uploads`)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeEnabled();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     );
     expect(checkout.mutate).toHaveBeenCalledWith(
       { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },
@@ -370,8 +371,123 @@ describe('ChatUploadManifest', () => {
   it('does not offer another subscription for paid users with locked files', () => {
     renderManifest({ lockedCount: 2, isPro: true });
     expect(
-      screen.queryByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.queryByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).not.toBeInTheDocument();
     expect(checkout.mutate).not.toHaveBeenCalled();
+  });
+
+  describe('says what really happened to every file', () => {
+    const lockedFile = (id: string): PendingFile => ({
+      ...readyFile,
+      id,
+      name: `${id}.png`,
+      progress: 0,
+      status: 'locked',
+    });
+    const idleAggregate = (done: number, total: number) => ({
+      total,
+      done,
+      overallPct: 0,
+      speed: '—',
+      eta: '—',
+    });
+    const header = (container: HTMLElement) =>
+      container.querySelector('.system-b-chat-upload-manifest > div');
+
+    it('says the files are locked, with no check, no complete and no 0%, when all are locked', () => {
+      const files = [lockedFile('a'), lockedFile('b')];
+      const { container } = renderManifest({
+        files,
+        isUploading: false,
+        aggregate: idleAggregate(0, 2),
+      });
+
+      expect(screen.getByText('These files are locked')).toBeInTheDocument();
+      expect(screen.queryByText(/complete/i)).toBeNull();
+      expect(screen.queryByText('0%')).toBeNull();
+      expect(
+        screen.queryByRole('progressbar', { name: /Upload progress:/ })
+      ).toBeNull();
+      expect(header(container)?.querySelector('.text-success')).toBeNull();
+    });
+
+    it('counts each kind, with no check, when some are done and others are not', () => {
+      const files: PendingFile[] = [
+        readyFile,
+        lockedFile('locked'),
+        { ...readyFile, id: 'failed', name: 'failed.png', status: 'failed' },
+        {
+          ...readyFile,
+          id: 'cancelled',
+          name: 'cancelled.png',
+          status: 'cancelled',
+        },
+      ];
+      const { container } = renderManifest({
+        files,
+        isUploading: false,
+        aggregate: { ...idleAggregate(1, 4), overallPct: 25 },
+      });
+
+      expect(
+        screen.getByText('1 uploaded, 1 locked, 1 failed, 1 cancelled')
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Upload complete')).toBeNull();
+      expect(header(container)?.querySelector('.text-success')).toBeNull();
+    });
+
+    it('keeps the complete heading and check when every file is done', () => {
+      const { container } = renderManifest({
+        files: [readyFile],
+        isUploading: false,
+        aggregate: {
+          total: 1,
+          done: 1,
+          overallPct: 100,
+          speed: '—',
+          eta: 'Complete',
+        },
+      });
+
+      expect(screen.getByText('Upload complete')).toBeInTheDocument();
+      expect(header(container)?.querySelector('.text-success')).not.toBeNull();
+      expect(screen.getByText('1 done · Complete')).toBeInTheDocument();
+    });
+
+    it('never prints a separator next to nothing', () => {
+      const { container } = renderManifest({
+        files: [readyFile, lockedFile('locked')],
+        isUploading: false,
+        aggregate: { ...idleAggregate(1, 2), speed: '', eta: '—' },
+      });
+
+      expect(screen.getByText('1 done')).toBeInTheDocument();
+      for (const node of container.querySelectorAll('p')) {
+        const text = node.textContent ?? '';
+        expect(text).not.toMatch(/^\s*·|·\s*$|·\s*·/);
+      }
+    });
+
+    it('gives the upgrade notice its own row under the explanation on a phone', () => {
+      const options = checkout.pricing.data.options;
+      checkout.pricing.data.options = [];
+      try {
+        renderManifest({ lockedCount: 2, isPro: false, isUploading: false });
+        const explanation = screen.getByText('2 files locked');
+        const notice = screen.getByText(
+          'Checkout is unavailable. Please try again later.'
+        );
+        const row = explanation.closest('.system-b-chat-upload-pay-gate > div');
+        expect(row).toHaveClass('flex-col', 'sm:flex-row');
+        const textBlock = explanation.closest('.flex-1.items-center');
+        expect(textBlock).not.toBeNull();
+        expect(textBlock?.contains(notice)).toBe(false);
+        expect(
+          screen.getAllByRole('button', { name: /Upgrade to/ })
+        ).toHaveLength(1);
+      } finally {
+        checkout.pricing.data.options = options;
+      }
+    });
   });
 });

@@ -10,7 +10,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Floating activity cards are illustrations and carry a visible Example label.',
+          'The shared phone hero with a capture of the real sign-up sheet, open on the demo artist profile.',
       },
     },
   },

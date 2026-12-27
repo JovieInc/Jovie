@@ -17,12 +17,14 @@ import {
   evaluateSourceAdmission,
   runSourceAdmission,
 } from '../source-admission-policy.mjs';
+import { gitReadEnv } from './source-git-read.test-support.mjs';
 import {
   proofRun,
   runProofReuse,
   sourceValidationWorkflow,
 } from './source-proof-reuse.test-support.mjs';
 import { assertAffTipPackAdmissionStep } from './source-validation-aff-tip-pack.test-support.mjs';
+import { READY_GATE } from './source-validation-pinned-base.test-support.mjs';
 import { assertPrivacyListAdmissionStep } from './source-validation-privacy-lists.test-support.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
@@ -586,9 +588,7 @@ test('authoring CLI validates a body file and title without credentials or publi
   }
 });
 test('trusted context guard works for old heads and still rejects oversized merged context', () => {
-  const workflow = load(
-    readFileSync('.github/workflows/source-validation.yml', 'utf8')
-  );
+  const workflow = sourceValidationWorkflow();
   const script = workflow.jobs.deterministic.steps
     .find(
       step => step.name === 'Check agent-context size after merge onto base'
@@ -636,6 +636,7 @@ test('trusted context guard works for old heads and still rejects oversized merg
         encoding: 'utf8',
         env: {
           ...process.env,
+          ...gitReadEnv(workflow),
           PATH: `${bin}:${process.env.PATH}`,
           RUNNER_TEMP: runner,
           EXPECTED_HEAD: git('rev-parse', 'HEAD'),
@@ -752,14 +753,14 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
     /prime-node-toolcache\/prime\.sh/
   );
   assert.equal(client.if, reuseStep.if);
-  assert.match(prime.if, /github\.event\.action == 'edited'/);
+  assert.match(prime.if, /github\.event\.action == 'labeled'/);
   assert.equal(runtime.if, reuseStep.if);
   assert.equal(reuseStep.id, 'reuse');
   // Base retargets change the compared tree, so they never reuse a proof.
   // Label changes leave the tree untouched, so they reuse it too (#23748).
   assert.equal(
     reuseStep.if,
-    "${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}"
+    "${{ github.event.action == 'labeled' || github.event.action == 'unlabeled' }}"
   );
   for (const job of ['security', 'migration', 'coverage', 'unit']) {
     const [jobClient, jobPrime, jobRuntime, first, ...rest] =
@@ -933,12 +934,7 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
       `${name} must provision Playwright on its component lane`
     );
   }
-  assert.equal(
-    workflow.jobs.ready.steps[0].run,
-    'set -euo pipefail\n' +
-      'test "$RESULTS" = \'success,success,success,success,success,success,success,success\'\n' +
-      '[[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1\n'
-  );
+  assert.equal(workflow.jobs.ready.steps[0].run, READY_GATE);
   assert.equal(
     workflow.jobs.ready.steps[0].env.SOURCE_BASE_SHA,
     '${{ needs.source-base.outputs.sha }}'

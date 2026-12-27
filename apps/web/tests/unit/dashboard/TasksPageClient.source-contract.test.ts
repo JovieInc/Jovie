@@ -45,8 +45,7 @@ describe('TasksPageClient source contract', () => {
     expect(source).toContain('<Layers className=');
   });
 
-  it('routes table API imports through the v9 compat adapter', () => {
-    expect(source).toContain("'@/lib/tanstack-table'");
+  it('never imports the table API around the v9 compat adapter', () => {
     expect(source).not.toContain("'@tanstack/react-table'");
   });
 

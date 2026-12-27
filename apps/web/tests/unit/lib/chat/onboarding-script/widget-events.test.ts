@@ -28,7 +28,7 @@ describe('onboarding widget events', () => {
   });
 
   it('uses Title Case CTAs', () => {
-    expect(HANDLE_ACCEPT_COPY).toBe('Keep');
+    expect(HANDLE_ACCEPT_COPY).toBe('Continue');
     expect(ATTACH_ACCOUNT_CTA_LABEL).toBe('Attach Account');
     expect(NONE_OF_THESE_CTA_LABEL).toBe('None of These');
     expect(WIDGET_COMPLETION_ACTIONS.SPOTIFY_SKIPPED).toBe('spotify_skipped');

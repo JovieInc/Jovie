@@ -216,6 +216,7 @@ vi.mock('@/lib/services/album-art/storage', () => ({
 }));
 
 vi.mock('@/lib/chat/tools/merch-tools', () => ({
+  createMerchSourceTool: vi.fn(),
   createMerchAlternativeTool: vi.fn(),
   createMerchGenerateTool: vi.fn(),
   createMerchPreviewTool: vi.fn(),
@@ -278,6 +279,24 @@ vi.mock('@/lib/discography/slug', () => ({
 }));
 
 const PROFILE_ID = '550e8400-e29b-41d4-a716-446655440000';
+
+const ARTIST_CONTEXT = {
+  displayName: 'Aurora',
+  username: 'aurora',
+  bio: null,
+  genres: [],
+  spotifyFollowers: 1,
+  spotifyPopularity: 1,
+  profileViews: 1,
+  hasSocialLinks: false,
+  hasMusicLinks: false,
+  tippingStats: {
+    tipClicks: 0,
+    tipsSubmitted: 0,
+    totalReceivedCents: 0,
+    monthReceivedCents: 0,
+  },
+};
 
 function chatRequest(body: Record<string, unknown>) {
   return new Request('http://localhost:3000/api/chat', {
@@ -455,6 +474,43 @@ describe('POST /api/chat guard wiring', () => {
       { skipWeeklyQuota: false }
     );
   });
+
+  it.each([
+    ['artist@example.com', 1],
+    [PRODCERT_CHAT_HEALTH_CANARY_EMAIL, 0],
+  ])(
+    'gives %s back %i weekly message when the AI refuses before a reply',
+    async (email, times) => {
+      const { aiChatWeeklyPlanAwareLimiter } = await import(
+        '@/lib/rate-limit/limiters'
+      );
+      const refund = vi
+        .spyOn(aiChatWeeklyPlanAwareLimiter, 'refund')
+        .mockResolvedValue(true);
+      hoisted.resolveChatAccountContextMock.mockResolvedValue(
+        makeAccountContext({ email })
+      );
+      const refusal = Object.assign(new Error('Project budget exceeded.'), {
+        name: 'GatewayBudgetExceededError',
+      });
+      hoisted.executeChatTurnMock.mockImplementation(async input => {
+        await input.onStreamError(refusal, { replyStarted: false });
+        return {
+          streamResult: { toUIMessageStreamResponse: () => new Response() },
+        };
+      });
+
+      await POST(
+        chatRequest(
+          validBody({ profileId: undefined, artistContext: ARTIST_CONTEXT })
+        )
+      );
+
+      expect(hoisted.executeChatTurnMock).toHaveBeenCalledTimes(1);
+      expect(refund).toHaveBeenCalledTimes(times);
+      refund.mockRestore();
+    }
+  );
 
   it('returns 429 with Retry-After and rate-limit headers when the plan-aware limiter is exhausted, without dispatching the LLM', async () => {
     const reset = new Date(Date.now() + 60_000);

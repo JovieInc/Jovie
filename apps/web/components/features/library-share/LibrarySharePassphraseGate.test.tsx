@@ -2,9 +2,14 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { LibrarySharePassphraseGate } from './LibrarySharePassphraseGate';
+import {
+  LibrarySharePassphraseGate,
+  type LibraryShareUnlockResult,
+} from './LibrarySharePassphraseGate';
 
-function renderGate(onUnlock: (passphrase: string) => Promise<boolean>) {
+function renderGate(
+  onUnlock: (passphrase: string) => Promise<LibraryShareUnlockResult>
+) {
   return render(
     <LibrarySharePassphraseGate
       title='Label Review Pack'
@@ -29,7 +34,7 @@ describe('LibrarySharePassphraseGate', () => {
 
   it('submits the typed passphrase and reports a wrong one', async () => {
     const user = userEvent.setup();
-    const onUnlock = vi.fn().mockResolvedValue(false);
+    const onUnlock = vi.fn().mockResolvedValue('incorrect');
     renderGate(onUnlock);
 
     await user.type(screen.getByLabelText('Passphrase'), 'wrong');

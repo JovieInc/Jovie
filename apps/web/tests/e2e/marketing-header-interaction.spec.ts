@@ -8,9 +8,13 @@ const headerSelector = '.marketing-glass-header';
 const actionSelector =
   '.marketing-glass-header__nav-link:visible, .marketing-glass-header__text-link:visible, .marketing-glass-header__cta:visible';
 
-async function openHeader(page: Page, width: number) {
+async function openHeader(
+  page: Page,
+  width: number,
+  path = '/artist-profiles'
+) {
   await page.setViewportSize({ width, height: 1000 });
-  await page.goto('/artist-profiles');
+  await page.goto(path);
   await expect(page.locator(headerSelector)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   // Wait for the scroll observer to hydrate before instrumenting controls.
@@ -109,27 +113,46 @@ async function assertTargets(page: Page) {
   return targets;
 }
 
-test('marketing mark stays 28px on desktop and mobile through scroll and focus', async ({
+test('marketing logo stays the name alone on desktop and mobile through scroll and focus', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const path of ['/artist-profiles', '/pricing', '/solutions/artists']) {
+    for (const width of [1440, 390]) {
+      await openHeader(page, width, path);
+      const logoLink = page.getByTestId('site-logo-link');
+      const name = logoLink.locator('svg');
+      await expect(name).toHaveCount(1);
+      await expect(logoLink.locator('[data-brand-mark-size]')).toHaveCount(0);
+      for (const scrollY of [0, 240]) {
+        await page.evaluate(y => window.scrollTo(0, y), scrollY);
+        await logoLink.focus();
+        const bounds = await name.boundingBox();
+        expect(bounds?.height).toBe(24);
+        // The drawing keeps its own proportions: 2295 x 728.
+        expect(bounds?.width).toBeCloseTo((24 * 2295) / 728, 0);
+      }
+    }
+  }
+});
+
+// Temporary (JOV-17949): delete with HomepageHeaderLogo.tsx and add
+// '/' to the test above.
+test('homepage logo keeps its 28px mark beside the name until its pictures are redrawn', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const width of [1440, 390]) {
-    await openHeader(page, width);
+    await openHeader(page, width, '/');
     const logoLink = page.getByTestId('site-logo-link');
-    const mark = logoLink.locator('[data-brand-mark-size]');
-    const svg = mark.locator('svg');
-    await expect(mark).toHaveAttribute('data-brand-mark-size', '28');
-    await expect(svg).toHaveAttribute('width', '28');
-    await expect(svg).toHaveAttribute('height', '28');
-    for (const scrollY of [0, 240]) {
-      await page.evaluate(y => window.scrollTo(0, y), scrollY);
-      await logoLink.focus();
-      for (const element of [mark, svg]) {
-        const bounds = await element.boundingBox();
-        expect(bounds?.width).toBe(28);
-        expect(bounds?.height).toBe(28);
-      }
-    }
+    const mark = logoLink.locator('[data-brand-mark-size="28"]');
+    const name = logoLink.locator('.homepage-header-logo__name');
+    await expect(mark).toHaveCount(1);
+    await expect(logoLink.locator('[data-wordmark-master]')).toHaveCount(0);
+    await expect(name).toHaveCSS('opacity', '1');
+    await page.evaluate(() => window.scrollTo(0, 240));
+    await expect(name).toHaveCSS('opacity', '0');
+    await expect(mark).toBeVisible();
   }
 });
 
@@ -323,6 +346,12 @@ for (const route of ['/', '/artist-profiles']) {
           const navRect = nav.getBoundingClientRect();
           const style = getComputedStyle(element);
           const rim = getComputedStyle(element, '::before');
+          const ruler = document.createElement('div');
+          ruler.style.cssText =
+            'position:absolute;visibility:hidden;width:var(--ds-public-content-max)';
+          element.append(ruler);
+          const maxWidth = Number.parseFloat(getComputedStyle(ruler).width);
+          ruler.remove();
           return {
             left: rect.left,
             right: rect.right,
@@ -332,11 +361,10 @@ for (const route of ['/', '/artist-profiles']) {
             navLeft: navRect.left,
             navRight: navRect.right,
             viewport: document.documentElement.clientWidth,
-            maxWidth: Number.parseFloat(
-              style.getPropertyValue('--ds-public-content-max')
-            ),
+            maxWidth,
             position: style.position,
             border: style.borderBottomWidth,
+            rimLeft: rect.left + Number.parseFloat(rim.left),
             rimWidth: Number.parseFloat(rim.width),
             rimBorder: Number.parseFloat(rim.borderBottomWidth),
             rimOpacity: Number.parseFloat(rim.opacity),
@@ -362,11 +390,11 @@ for (const route of ['/', '/artist-profiles']) {
         );
         expect(geometry.navLeft).toBeCloseTo(geometry.left, 0);
         expect(geometry.navRight).toBeCloseTo(geometry.right, 0);
-        // No outer border; the only separator is the contained glass rim.
+        // No outer border; the glass behind the contained row spans the screen.
         expect(geometry.border).toBe('0px');
-        expect(geometry.rimWidth).toBeCloseTo(geometry.width, 0);
+        expect(geometry.rimLeft).toBeCloseTo(0, 0);
+        expect(geometry.rimWidth).toBeCloseTo(geometry.viewport, 0);
         expect(geometry.rimBorder).toBeGreaterThan(0);
-        expect(geometry.rimWidth).toBeLessThan(geometry.viewport);
       }
       expect(after.height).toBe(before.height);
       expect(after.width).toBe(before.width);

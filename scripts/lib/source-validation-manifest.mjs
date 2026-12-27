@@ -49,6 +49,13 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['pnpm --filter @jovie/web run lint:eslint:changed'],
   },
   {
+    id: 'desktop-system-b-tokens',
+    name: 'desktop System B token parity',
+    command: 'pnpm --filter @jovie/desktop run test:system-b-tokens',
+    when: /^apps\/(?:web\/(?:styles\/(?:design-system|system-b-app)\.css|lib\/brand\/tokens\.ts)|desktop\/(?:src\/(?:main|system-b-tokens)|scripts\/system-b-tokens\.test)\.ts)$/,
+    covers: ['pnpm --filter @jovie/desktop run test:system-b-tokens'],
+  },
+  {
     id: 'extension',
     name: 'Chrome extension and contract checks',
     command:
@@ -299,6 +306,11 @@ export const NOT_LOCAL = Object.freeze([
   {
     match: '@jovie/cli',
     reason: 'CLI publication gate, only on CLI/API path changes; CI',
+  },
+  {
+    match: 'test:bundle-size',
+    reason:
+      'local preflight already runs the derived step; CI runs it only on the mac-selected types lane',
   },
 ]);
 

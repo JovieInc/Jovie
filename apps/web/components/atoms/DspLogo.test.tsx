@@ -45,9 +45,20 @@ describe('DspLogo', () => {
     });
   });
 
-  it('renders nothing for an unmapped provider', () => {
-    const { container } = render(<DspLogo provider='amazon' />);
-    expect(container).toBeEmptyDOMElement();
+  it('renders a named Amazon mark instead of an empty slot', () => {
+    render(<DspLogo provider='amazon' />);
+    expect(screen.getByText('Amazon')).toBeInTheDocument();
+  });
+
+  it('names a generic link for a provider the registry does not know', () => {
+    render(<DspLogo provider='not-a-dsp' />);
+    expect(screen.getByText('Not A Dsp')).toBeInTheDocument();
+  });
+
+  it('does not treat a prototype key as a brand name', () => {
+    render(<DspLogo provider='constructor' />);
+    expect(screen.getByText('Constructor')).toBeInTheDocument();
+    expect(screen.queryByText('Object')).not.toBeInTheDocument();
   });
 });
 
@@ -64,7 +75,18 @@ describe('DspServiceIcon', () => {
     expect(svg).toHaveClass('system-b-dsp-service-icon');
     expect(svg).toHaveAttribute('data-dsp-icon', 'spotify');
     rerender(<DspServiceIcon provider='not-a-dsp' />);
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.getByRole('img', { name: 'Not A Dsp' })).toBeInTheDocument();
+  });
+
+  it('draws a mono mark in the surrounding text colour', () => {
+    const { container } = render(
+      <DspServiceIcon provider='pandora' tone='mono' className='size-5' />
+    );
+    const svg = container.querySelector('svg');
+    expect(svg).toHaveAttribute('data-dsp-icon', 'pandora');
+    expect(svg).toHaveAttribute('fill', 'currentColor');
+    expect(svg).not.toHaveClass('system-b-dsp-service-icon');
+    expect(svg).toHaveClass('size-5');
   });
 
   it('keeps a single style={} in DspLogo.tsx (System B inline-style ratchet)', () => {

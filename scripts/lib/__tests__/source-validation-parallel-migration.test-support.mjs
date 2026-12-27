@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { withoutGitReads } from './source-git-read.test-support.mjs';
 import { normalizeActionlintSetup } from './source-validation-actionlint.test-support.mjs';
 import { normalizeAffTipPackSetup } from './source-validation-aff-tip-pack.test-support.mjs';
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
@@ -101,7 +102,7 @@ const SOURCE_PARTITIONS = new Map(
  * @param {{ requireSourcePrepartition?: boolean, requireSplitSourceLanes?: boolean, requireContractParallelism?: boolean, requireAffTipPack?: boolean, requireHeadRefRetry?: boolean }} [options]
  */
 export function normalizeParallelMigration(workflow, options = {}) {
-  const result = structuredClone(workflow);
+  const result = withoutGitReads(workflow);
   /** @type {boolean} */
   let unitUsesSplitSourceLanes = false;
   normalizeContractParallelism(

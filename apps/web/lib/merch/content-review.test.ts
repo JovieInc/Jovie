@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MerchPrintfulSnapshot } from '@/lib/db/schema/merch';
+import { MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER } from './concept-contract';
 import {
   getMerchContentReviewBlockers,
   getMerchPersonContentReviewBlockers,
@@ -179,10 +180,18 @@ describe('merch person-content evaluation lane', () => {
 describe('concept gate split', () => {
   it('blocks publishing but not a draft pick for a concept-reviewed design', () => {
     const qualityReview = { conceptReview: { status: 'approved' } };
-    expect(getMerchContentReviewBlockers(qualityReview)[0]).toContain(
-      'rights and production-art approval'
-    );
+    expect(getMerchContentReviewBlockers(qualityReview)).toEqual([
+      MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER,
+    ]);
     expect(getMerchPersonContentReviewBlockers(qualityReview)).toEqual([]);
+  });
+
+  it('lifts the rights blocker only once the artist rights check has cleared', () => {
+    const qualityReview = { conceptReview: { status: 'approved' } };
+    expect(getMerchContentReviewBlockers(qualityReview, false)).toEqual([
+      MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER,
+    ]);
+    expect(getMerchContentReviewBlockers(qualityReview, true)).toEqual([]);
   });
 
   it('still blocks a draft pick when the person review is missing', () => {

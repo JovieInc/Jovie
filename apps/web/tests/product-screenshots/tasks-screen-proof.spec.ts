@@ -2,10 +2,14 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { SCREEN_CERT_TASKS_SELECTED_TITLE } from '@/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture';
+import {
+  SCREEN_CERT_TASKS_SELECTED_ID,
+  SCREEN_CERT_TASKS_SELECTED_TITLE,
+} from '@/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture';
 import { wcag22AaAxeOptions } from '@/lib/a11y-gates/wcag-standard.cjs';
 import { waitForHydration } from '../e2e/utils/smoke-test-utils';
 import { collectBrowserErrors } from '../visual-qa/route-quality';
+import { createApiRequestSettler } from './_lib/api-request-settler';
 import { createAppShellDegradedTolerance } from './_lib/app-shell-degraded-tolerance';
 
 type ScreenProofWindow = Window & {
@@ -43,10 +47,11 @@ const proofRoute = '/app/tasks';
 const enterUrl = `/api/dev/test-auth/enter?persona=creator&redirect=${encodeURIComponent(proofRoute)}`;
 
 // Selecting the fixture's first task opens the detail/editor pane, matching
-// what a creator sees after clicking a task row. Click by title text, not a
-// testid: the desktop list row and the mobile row use different DOM
-// structures (task-list-row-<id> vs a shared, non-unique mobile-task-row),
-// but both render the title as visible text.
+// what a creator sees after clicking a task row. Desktop lists the rows in the
+// shell sidebar and already opens the first task; mobile lists them in the page
+// and hides them once a task is open. Both use the same row testid.
+const rowSelector = `[data-testid="task-line-row-${SCREEN_CERT_TASKS_SELECTED_ID}"]:visible`;
+const sidebarIndexSelector = '[data-testid="tasks-contextual-index"]';
 
 // Shared with contacts-screen-proof.spec.ts — both mount the full
 // authenticated app shell and see the same unrelated chrome-widget
@@ -95,6 +100,7 @@ test('emits exact-head tasks desktop and mobile evidence', async ({ page }) => {
 
   const measured: ViewportMeasurement[] = [];
   const browserErrors = collectBrowserErrors(page, true);
+  const settleApiRequests = createApiRequestSettler(page);
   for (const viewport of viewports) {
     await page.setViewportSize({
       width: viewport.width,
@@ -117,10 +123,19 @@ test('emits exact-head tasks desktop and mobile evidence', async ({ page }) => {
 
     // Select a task so the capture shows the populated list plus the open
     // detail/editor pane, per JOV-7127-pattern review parity with Pen.
-    await root.getByText(SCREEN_CERT_TASKS_SELECTED_TITLE).click();
-    await expect(
-      page.locator('[data-testid="task-document-pane"]:visible')
-    ).toBeVisible();
+    // The server-rendered row is visible before React attaches its handler, so
+    // an early click is dropped: repeat it until the pane opens.
+    const row = page.locator(rowSelector);
+    const title = page
+      .locator('[data-testid="task-document-pane"]:visible')
+      .getByRole('textbox', { name: 'Task Title' });
+    await expect(row).toBeVisible();
+    await expect(async () => {
+      if (await row.isVisible()) await row.click({ timeout: 2_000 });
+      await expect(title).toHaveValue(SCREEN_CERT_TASKS_SELECTED_TITLE, {
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 20_000 });
 
     await page.evaluate(async () => {
       await document.fonts.ready;
@@ -132,10 +147,11 @@ test('emits exact-head tasks desktop and mobile evidence', async ({ page }) => {
       );
     });
 
-    const accessibility = await new AxeBuilder({ page })
+    const axe = new AxeBuilder({ page })
       .include('[data-testid="tasks-workspace"]')
-      .options(wcag22AaAxeOptions())
-      .analyze();
+      .options(wcag22AaAxeOptions());
+    if (viewport.id === 'desktop') axe.include(sidebarIndexSelector);
+    const accessibility = await axe.analyze();
     expect(accessibility.violations).toEqual([]);
 
     const browserMetrics = await page.evaluate(() => {
@@ -155,6 +171,7 @@ test('emits exact-head tasks desktop and mobile evidence', async ({ page }) => {
     expect(browserMetrics.brokenImages).toEqual([]);
     expect(browserMetrics.horizontalOverflow).toBeLessThanOrEqual(1);
     expect(browserMetrics.cls).toBeLessThanOrEqual(0.05);
+    await settleApiRequests();
     const unexpectedFailedResponses = browserErrors.failedResponses.filter(
       entry => !isExpectedDegradedResponse(entry)
     );

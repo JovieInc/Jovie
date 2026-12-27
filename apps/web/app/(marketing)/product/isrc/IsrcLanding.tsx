@@ -6,6 +6,8 @@ export function IsrcLanding() {
   return (
     <ProductFeatureLanding
       slug='isrc'
+      kind='panel'
+      showRelease
       owner='apps/web/app/(marketing)/product/isrc/IsrcLanding.tsx'
       copy={ISRC_COPY}
     >

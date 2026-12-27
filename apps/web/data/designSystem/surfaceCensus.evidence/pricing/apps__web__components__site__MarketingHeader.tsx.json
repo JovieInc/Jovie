@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingHeader.tsx",
-  "sha256": "ba7789ebeabaa246cdbc66181a1265c1f09bb9d728af999d7e05ba99a8c20c35",
-  "at": "2026-12-01T06:02:57.380Z",
-  "ref": "Marketing chrome: 28px homepage mark CSS, hide Jovie wordmark when header data-scrolled, hero claim/CTA rounded-full; verified via homepage-chrome-delta unit tests + ValuesPageContent test."
+  "sha256": "be01ffbf55b3d44aad61b8ee3eca054c5fd07e765ef80084afb627ca972441bf",
+  "at": "2026-12-24T08:32:58.586Z",
+  "ref": "JOV-17949: header logo is the name alone everywhere except the homepage, which passes its own temporary logo. /pricing checked at 390 and 1440 by marketing-header-interaction.spec.ts; MarketingHeader and PublicPageShell unit tests."
 }

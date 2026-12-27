@@ -4,6 +4,7 @@ import { Button } from '@jovie/ui';
 import { AlertCircle, Copy, RefreshCw, WifiOff } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { isAiRefusalErrorCode } from '@/lib/ai/gateway-errors';
 import type { ChatError } from '../types';
 import { getNextStepMessage } from '../utils';
 
@@ -53,6 +54,7 @@ export function ErrorDisplay({
 
   const isToolScopedFailure =
     chatError.type === 'tool' || chatError.suppressComposerPause === true;
+  const isAiRefusal = isAiRefusalErrorCode(chatError.errorCode);
   const headline = isToolScopedFailure
     ? 'Action could not finish'
     : presentation === 'operator'
@@ -81,9 +83,11 @@ export function ErrorDisplay({
               {headline}
             </p>
             <p className='text-xs leading-5 text-secondary-token'>{detail}</p>
-            <p className='text-xs leading-5 text-tertiary-token'>
-              {getNextStepMessage(chatError.type, chatError.errorCode)}
-            </p>
+            {!isAiRefusal && (
+              <p className='text-xs leading-5 text-tertiary-token'>
+                {getNextStepMessage(chatError.type, chatError.errorCode)}
+              </p>
+            )}
           </div>
 
           {supportCode && (
@@ -109,6 +113,7 @@ export function ErrorDisplay({
           )}
 
           {!isToolScopedFailure &&
+            !isAiRefusal &&
             (chatError.failedMessage ||
               Boolean(chatError.failedFiles?.length)) &&
             !chatError.retryAfter && (

@@ -1,16 +1,42 @@
 import type { ReactNode } from 'react';
-
 import { Icon } from '@/components/atoms/Icon';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { toast } from '@/components/feedback';
 import type { ContextMenuItemType } from '@/components/organisms/table';
 import { buildCopyMenuItems } from '@/features/ui/CopyableField';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
+import { getDspDisplayName, requireDspDisplayName } from '@/lib/dsp-registry';
+import { requestReleaseCopy } from '@/lib/library/artist-copy';
+import { resolveItemLink } from '@/lib/library/item-link';
 import {
   getTrackedShareIcon,
   groupTrackedPresetsBySource,
 } from '@/lib/share/tracked-sources';
 import { getBaseUrl } from '@/lib/utils/platform-detection';
 import { ALL_UTM_PRESETS, buildUTMContext, buildUTMUrl } from '@/lib/utm';
+
+// Only the clipboard receives the result. Keep it out of menu props,
+// analytics, and clipboard fallbacks that put text into the DOM.
+export async function copyReleaseLink(release: ReleaseViewModel) {
+  const { profileId, id: releaseId, title, smartLinkPath: path } = release;
+  const url =
+    profileId === 'demo-profile' || profileId === 'demo-founder-profile'
+      ? resolveItemLink(path)?.plain
+      : await requestReleaseCopy({ profileId, releaseId, title, path });
+  if (!url) throw new Error('Link unavailable');
+  await navigator.clipboard.writeText(url);
+}
+
+export async function copyReleaseFromMenu(release: ReleaseViewModel) {
+  try {
+    await copyReleaseLink(release);
+    toast.success(`${release.title} smart link copied`, {
+      id: `smart-link-copy-${release.id}`,
+    });
+  } catch {
+    toast.error('Unable to copy link');
+  }
+}
 
 const menuIcon = (
   name:
@@ -51,20 +77,31 @@ const RELEASE_STATUS_OPTIONS: ReadonlyArray<{
  * Falls back to ExternalLink for providers without a SocialIcon entry so new
  * providers degrade gracefully.
  */
-const PROVIDER_SOCIAL_ICON_MAP: Partial<Record<ProviderKey, string>> = {
-  spotify: 'spotify',
-  apple_music: 'apple_music',
-  youtube: 'youtube_music',
-  deezer: 'deezer',
-};
+const SOCIAL_ICON_PROVIDERS = new Set<ProviderKey>([
+  'spotify',
+  'apple_music',
+  'youtube',
+  'deezer',
+]);
+
+function providerSocialIcon(provider: ProviderKey): string | null {
+  if (!SOCIAL_ICON_PROVIDERS.has(provider)) return null;
+  if (provider === 'youtube') return 'youtube_music';
+  return getDspDisplayName(provider) ? provider : null;
+}
 
 const providerMenuIcon = (provider: ProviderKey): ReactNode => {
-  const platform = PROVIDER_SOCIAL_ICON_MAP[provider];
+  const platform = providerSocialIcon(provider);
   if (!platform) {
     return menuIcon('ExternalLink');
   }
   return <SocialIcon platform={platform} className='h-3.5 w-3.5' />;
 };
+
+function providerMenuLabel(provider: ProviderKey): string {
+  if (provider === 'youtube') return requireDspDisplayName('youtube_music');
+  return getDspDisplayName(provider) ?? provider;
+}
 
 export interface BuildReleaseActionsOptions {
   readonly release: ReleaseViewModel;
@@ -103,12 +140,12 @@ export type ReleaseActionCapabilities = Pick<
 >;
 
 function buildPrimaryCopySmartLinkItem(
-  opts: Pick<BuildReleaseActionsOptions, 'release' | 'onCopy'> & {
+  opts: Pick<BuildReleaseActionsOptions, 'release'> & {
     locked: boolean;
     lockReason: 'scheduled' | 'cap' | null;
   }
 ): ContextMenuItemType {
-  const { release, onCopy, locked, lockReason } = opts;
+  const { release, locked, lockReason } = opts;
 
   if (locked) {
     return {
@@ -128,11 +165,7 @@ function buildPrimaryCopySmartLinkItem(
     label: 'Copy Smart Link',
     icon: menuIcon('Copy'),
     onClick: () => {
-      void onCopy(
-        release.smartLinkPath,
-        `${release.title} smart link`,
-        `smart-link-copy-${release.id}`
-      );
+      void copyReleaseFromMenu(release);
     },
   };
 }
@@ -156,7 +189,7 @@ function buildShareItems(
     smartLinkUrl,
   } = opts;
 
-  if (locked) {
+  if (locked || !release.isPublicLink || /[?#]/.test(release.smartLinkPath)) {
     return [];
   }
 
@@ -285,7 +318,6 @@ export function buildReleaseActions({
   const smartLinkUrl = `${getBaseUrl()}${release.smartLinkPath}`;
   const copySmartLinkItem = buildPrimaryCopySmartLinkItem({
     release,
-    onCopy,
     locked,
     lockReason,
   });
@@ -390,13 +422,6 @@ export function buildReleaseActions({
     'youtube',
     'deezer',
   ]);
-  const providerLabels: Partial<Record<ProviderKey, string>> = {
-    spotify: 'Spotify',
-    apple_music: 'Apple Music',
-    youtube: 'YouTube Music',
-    deezer: 'Deezer',
-  };
-
   const externalProviders = release.providers.filter(
     p => supportedProviders.has(p.key) && p.url
   );
@@ -406,7 +431,7 @@ export function buildReleaseActions({
     const provider = externalProviders[0];
     items.push({
       id: 'open-release',
-      label: `Open in ${providerLabels[provider.key] || provider.key}`,
+      label: `Open in ${providerMenuLabel(provider.key)}`,
       icon: providerMenuIcon(provider.key),
       onClick: () => {
         globalThis.open(provider.url, '_blank', 'noopener,noreferrer');
@@ -419,7 +444,7 @@ export function buildReleaseActions({
       icon: menuIcon('ExternalLink'),
       items: externalProviders.map(provider => ({
         id: `open-${provider.key}`,
-        label: `Open in ${providerLabels[provider.key] || provider.key}`,
+        label: `Open in ${providerMenuLabel(provider.key)}`,
         icon: providerMenuIcon(provider.key),
         onClick: () => {
           globalThis.open(provider.url, '_blank', 'noopener,noreferrer');

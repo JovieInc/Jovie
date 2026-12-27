@@ -1,5 +1,5 @@
 name: Shipping SLO Ratchet
-# github-token-budget: 118 calls/run - 105 SLO calls plus 13 captain snapshot publication calls (the sprint scoreboard rides the same snapshot PR)
+# github-token-budget: 118 calls/run - 105 SLO calls plus 13 captain snapshot publication calls, plus one list and one view and close per older producer snapshot (the sprint scoreboard rides the same snapshot PR)
 # clock-class: upstream-advisory
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Devin
@@ -330,6 +330,8 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          # Read-only here: counts the ejector's Linear incidents.
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
         run: |
           set -uo pipefail
           pnpm -s metrics:queue-ejection collect --days 14 \
@@ -423,6 +425,10 @@ jobs:
           git add docs/metrics/merge-to-live-latest.json 2>/dev/null || true
           if git diff --staged --quiet; then
             echo "Snapshot unchanged — nothing to commit."
+            node scripts/lib/shipping-slo-snapshot-retire.mjs \
+              --run "${{ github.run_id }}" \
+              --repo "${{ github.repository }}" \
+              || echo "Could not retire replaced snapshots."
             exit 0
           fi
           git commit -m "chore(metrics): refresh shipping-slo snapshot" \
@@ -442,14 +448,19 @@ jobs:
             label_args+=(--label big-pr)
             echo "Snapshot is ${snapshot_lines} lines; opening with big-pr."
           fi
-          gh pr create --repo "${{ github.repository }}" --base main --head "$BRANCH" \
+          pr_url=$(gh pr create --repo "${{ github.repository }}" --base main --head "$BRANCH" \
             "${label_args[@]}" \
             --title "chore(metrics): refresh shipping SLO snapshot" \
             --body "Refs JOV-6783.
 
           Refreshes the committed shipping-SLO and blog-publish-latency snapshots from run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}.
 
-          <!-- customer-changelog/v1 {\"releaseWorthy\":false} -->"
+          <!-- customer-changelog/v1 {\"releaseWorthy\":false} -->")
+          node scripts/lib/shipping-slo-snapshot-retire.mjs \
+            --run "${{ github.run_id }}" \
+            --repo "${{ github.repository }}" \
+            --replacement-url "$pr_url" \
+            || echo "Could not retire replaced snapshots."
           python3 scripts/shipping_origin.py emit-automation \
             --pr "$(gh pr view "$BRANCH" --json number --jq .number)" \
             --head-sha "$(git rev-parse HEAD)" --linear-issue JOV-6783

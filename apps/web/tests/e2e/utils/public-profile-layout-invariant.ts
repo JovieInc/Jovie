@@ -143,17 +143,15 @@ export async function auditPublicProfileLayout(page: Page) {
       }
     }
 
-    const homeOverview = visible(
-      '[data-testid="profile-desktop-home-overview"]'
-    )[0];
-    // Home overview columns (photo + identity | Selected work + Get updates +
-    // Pay + Events, JOV-17937) must never paint over each other. The cards
+    const homeOverview = visible('[data-testid="profile-desktop-columns"]')[0];
+    // Home overview columns (Selected work | Get updates + Pay + Events,
+    // under the identity header, JOV-17937) must never paint over each other. The cards
     // are translucent, so an overlap shows both columns at once (jov.ie/tim
     // at 1440px, where nowrap release titles widened cards past their track).
     if (ownsDesktop && homeOverview) {
       const columns = [
-        'profile-desktop-identity',
         'profile-desktop-secondary-grid',
+        'profile-desktop-aside',
       ].flatMap(testId => {
         const column = visible(`[data-testid="${testId}"]`)[0];
         if (!column) return [];
@@ -201,23 +199,23 @@ export async function auditPublicProfileLayout(page: Page) {
         }
       }
       // Both columns fill their tracks, so the gutter is the grid's gap.
-      const identity = columns.find(
-        column => column.testId === 'profile-desktop-identity'
-      );
       const work = columns.find(
         column => column.testId === 'profile-desktop-secondary-grid'
+      );
+      const aside = columns.find(
+        column => column.testId === 'profile-desktop-aside'
       );
       const columnGap = Number.parseFloat(
         getComputedStyle(homeOverview).columnGap
       );
-      if (identity && work && Number.isFinite(columnGap)) {
+      if (work && aside && Number.isFinite(columnGap)) {
         const gutter =
-          work.column.getBoundingClientRect().left -
-          identity.column.getBoundingClientRect().right;
+          aside.column.getBoundingClientRect().left -
+          work.column.getBoundingClientRect().right;
         if (Math.abs(gutter - columnGap) > 1) {
           violations.push({
             code: 'desktop_column_gutter',
-            detail: `identity/work gutter is ${gutter.toFixed(1)}px; the overview column gap is ${columnGap}px`,
+            detail: `work/aside gutter is ${gutter.toFixed(1)}px; the overview column gap is ${columnGap}px`,
           });
         }
       }

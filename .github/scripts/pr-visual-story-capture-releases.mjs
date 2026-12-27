@@ -1,6 +1,18 @@
 // Release, alert and share surfaces whose pages read a database the capture runs
 // without. Each file maps to the story that paints the same component.
 const RELEASE_STORIES = [
+  [
+    'organisms-releasesidebar-releaseresultspanel--full',
+    ['components/organisms/release-sidebar/ReleaseResultsPanel.tsx'],
+  ],
+  [
+    'organisms-releasesidebar-releaseresultspanel--partial',
+    ['components/organisms/release-sidebar/ReleaseResultsPanel.stories.tsx'],
+  ],
+  [
+    'organisms-releasesidebar-releaseresultspanel--empty',
+    ['app/api/dashboard/releases/[releaseId]/analytics/route.ts'],
+  ],
   // The unlisted artist link: its page and metadata end in this alerts signup.
   [
     'features-alerts-unpublishedentityalerts--with-entity-title',

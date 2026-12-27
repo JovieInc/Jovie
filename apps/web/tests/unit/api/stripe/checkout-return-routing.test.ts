@@ -74,11 +74,13 @@ vi.mock('@/lib/stripe/config', () => ({
 }));
 
 import { POST } from '@/app/api/stripe/checkout/route';
+import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
 
 describe('In-app checkout return routing', () => {
   afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     vi.clearAllMocks();
+    stubCheckoutClaimState();
     mockIsMaxPlanEnabled.mockReturnValue(true);
     mockIsMaxPriceId.mockReturnValue(false);
     mockGetActivePriceIds.mockReturnValue(['price_123']);

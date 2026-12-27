@@ -9,17 +9,23 @@
 
 import { APP_NAME } from '@/constants/app';
 import { BASE_URL } from '@/constants/domains';
-import {
-  getEmailPostalFooterHtml,
-  getEmailPostalFooterText,
-} from '@/lib/email/legal-footer';
+import { getEmailPostalFooterText } from '@/lib/email/legal-footer';
 import {
   buildClickTrackingUrl,
   buildOpenTrackingUrl,
   type TrackingTokenPayload,
 } from '@/lib/email/tracking';
 import { buildClaimInviteUnsubscribeUrl } from '@/lib/email/unsubscribe-token';
-import { escapeHtml } from '../utils';
+import {
+  emailAvatar,
+  emailButton,
+  emailFooterLine,
+  emailFooterLink,
+  emailHeading,
+  emailParagraph,
+  emailTrackingPixel,
+  renderEmailLayout,
+} from '../layout';
 import { resolveSafeFirstName } from './personalization';
 
 export interface FollowUpTemplateData {
@@ -166,7 +172,6 @@ export function getFollowUpHtml(data: FollowUpTemplateData): string {
     ? buildClaimInviteUnsubscribeUrl(recipientEmail)
     : null;
 
-  // Build tracking
   const trackingPayload = buildTrackingPayload(data);
   const trackedClaimUrl = wrapWithClickTracking(
     claimUrl,
@@ -177,150 +182,55 @@ export function getFollowUpHtml(data: FollowUpTemplateData): string {
     ? buildOpenTrackingUrl(trackingPayload)
     : null;
 
-  // Escape user values
   const greetingName = resolveSafeFirstName(creatorName, username);
-  const safeGreetingName = greetingName ? escapeHtml(greetingName) : null;
-  const safeAvatarUrl = avatarUrl ? escapeHtml(avatarUrl) : null;
-  const safeUnsubscribeUrl = unsubscribeUrl ? escapeHtml(unsubscribeUrl) : null;
+  const content = FOLLOW_UP_HTML_CONTENT[followUpNumber];
 
-  const avatarSection = safeAvatarUrl
-    ? `<div style="text-align: center; margin-bottom: 24px;">
-        <img src="${safeAvatarUrl}" alt="${escapeHtml(creatorName)}" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover;" />
-      </div>`
-    : '';
-
-  const unsubscribeSection = safeUnsubscribeUrl
-    ? `<p style="margin: 12px 0 0; font-size: 11px; color: #bbb; text-align: center;">
-        <a href="${safeUnsubscribeUrl}" style="color: #999; text-decoration: underline;">Unsubscribe from these emails</a>
-      </p>`
-    : '';
-
-  // Different content per follow-up
-  const content = getFollowUpContent(
-    followUpNumber,
-    safeGreetingName,
-    trackedClaimUrl
-  );
-
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${getFollowUpSubject(data)}</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f5f5f5;">
-  <table role="presentation" style="width: 100%; border-collapse: collapse;">
-    <tr>
-      <td style="padding: 40px 20px;">
-        <table role="presentation" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-          <!-- Header -->
-          <tr>
-            <td style="padding: 32px 40px 0;">
-              <div style="text-align: center; margin-bottom: 8px;">
-                <span style="font-size: 24px; font-weight: 700; color: #000;">${APP_NAME}</span>
-              </div>
-            </td>
-          </tr>
-
-          <!-- Avatar -->
-          <tr>
-            <td style="padding: 24px 40px 0;">
-              ${avatarSection}
-            </td>
-          </tr>
-
-          <!-- Main Content -->
-          <tr>
-            <td style="padding: 24px 40px;">
-              ${content}
-              <p style="text-align: center;">The ${APP_NAME} team</p>
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="padding: 24px 40px; background-color: #f9f9f9; border-top: 1px solid #eee;">
-              <p style="margin: 0; font-size: 12px; color: #999; text-align: center;">
-                You received this because we created a profile for you based on your public music presence.
-              </p>
-              ${unsubscribeSection}
-              ${getEmailPostalFooterHtml()}
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-  ${openTrackingPixel ? `<img src="${escapeHtml(openTrackingPixel)}" width="1" height="1" alt="" style="display:none;width:1px;height:1px;border:0;" />` : ''}
-</body>
-</html>
-`;
-}
-
-/**
- * Get specific content block based on follow-up number
- */
-function getFollowUpContent(
-  followUpNumber: 1 | 2 | 3,
-  greetingName: string | null,
-  claimUrl: string
-): string {
-  const heading = greetingName ? `Hey ${greetingName},` : 'Hey,';
-  switch (followUpNumber) {
-    case 1:
-      return `
-        <h1 style="margin: 0 0 16px; font-size: 22px; font-weight: 600; color: #000; text-align: center;">
-          ${heading}
-        </h1>
-        <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-          You can still claim the free ${APP_NAME} profile we created for you.
-        </p>
-        <div style="text-align: center; margin-bottom: 24px;">
-          <a href="${claimUrl}" style="display: inline-block; padding: 14px 32px; background-color: #000; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
-            Claim Your Profile
-          </a>
-        </div>
-        <p style="margin: 0; font-size: 14px; color: #666; text-align: center;">
-          If you try it, reply to let us know what you think.
-        </p>`;
-
-    case 2:
-      return `
-        <h1 style="margin: 0 0 16px; font-size: 22px; font-weight: 600; color: #000; text-align: center;">
-          ${heading}
-        </h1>
-        <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-          Your ${APP_NAME} profile is still available to claim.
-        </p>
-        <div style="text-align: center; margin-bottom: 24px;">
-          <a href="${claimUrl}" style="display: inline-block; padding: 14px 32px; background-color: #000; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
-            Claim Your Profile
-          </a>
-        </div>
-        <p style="margin: 0; font-size: 14px; color: #666; text-align: center;">
-          If you decide to pass, you're welcome to reply with feedback.
-        </p>`;
-
-    case 3:
-      return `
-        <h1 style="margin: 0 0 16px; font-size: 22px; font-weight: 600; color: #000; text-align: center;">
-          ${heading}
-        </h1>
-        <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-          This is the final reminder to claim your ${APP_NAME} profile.
-        </p>
-        <div style="text-align: center; margin-bottom: 24px;">
-          <a href="${claimUrl}" style="display: inline-block; padding: 14px 32px; background-color: #000; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
-            Claim Your Profile
-          </a>
-        </div>
-        <p style="margin: 0; font-size: 14px; color: #999; text-align: center;">
-          If you need help claiming your profile, reply to this email.
-        </p>`;
+  const footerHtml = [
+    emailFooterLine(
+      'You received this because we created a profile for you based on your public music presence.'
+    ),
+  ];
+  if (unsubscribeUrl) {
+    footerHtml.push(
+      emailFooterLink(unsubscribeUrl, 'Unsubscribe from these emails')
+    );
   }
+
+  return renderEmailLayout({
+    title: getFollowUpSubject(data),
+    bodyHtml: [
+      avatarUrl ? emailAvatar(avatarUrl, creatorName) : '',
+      emailHeading(greetingName ? `Hey ${greetingName},` : 'Hey,'),
+      emailParagraph(content.lead),
+      emailButton(trackedClaimUrl, 'Claim Your Profile'),
+      emailParagraph(content.note, { tone: 'secondary' }),
+      emailParagraph(`The ${APP_NAME} team`, { tone: 'secondary' }),
+    ].join(''),
+    footerHtml,
+    postalAddress: true,
+    trailingHtml: openTrackingPixel
+      ? emailTrackingPixel(openTrackingPixel)
+      : undefined,
+  });
 }
+
+const FOLLOW_UP_HTML_CONTENT: Record<
+  1 | 2 | 3,
+  { lead: string; note: string }
+> = {
+  1: {
+    lead: `You can still claim the free ${APP_NAME} profile we created for you.`,
+    note: 'If you try it, reply to let us know what you think.',
+  },
+  2: {
+    lead: `Your ${APP_NAME} profile is still available to claim.`,
+    note: "If you decide to pass, you're welcome to reply with feedback.",
+  },
+  3: {
+    lead: `This is the final reminder to claim your ${APP_NAME} profile.`,
+    note: 'If you need help claiming your profile, reply to this email.',
+  },
+};
 
 /**
  * Get complete follow-up email content

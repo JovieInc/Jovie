@@ -71,15 +71,9 @@ describe('support route header contract', () => {
     expect(headerSource).toContain("? 'sm'");
     expect(headerSource).toContain('marketing-header-growth-space');
     expect(headerSource).toContain('ResizeObserver');
-    // Icon-only brand comes from explicit per-page config, never DOM text.
-    expect(headerSource).toContain(
-      'resolveMarketingHeaderBrand(pathname, brand)'
-    );
-    expect(headerSource).toContain(
-      "logoReveal={resolvedLogoVariant === 'icon'}"
-    );
-    // Every shared marketing shell selects the named 28px mark, including support.
-    expect(headerSource).toContain("logoMarkSize='marketing'");
+    // Every shared marketing shell shows the name alone, including support.
+    expect(headerSource).toContain("logoVariant='word'");
+    expect(headerSource).not.toContain('logoMarkSize');
     expect(headerSource).not.toMatch(
       /textContent|innerText|querySelector\('h1/
     );
@@ -162,6 +156,5 @@ describe('homepage header CTA', () => {
       'utf8'
     );
     expect(source).toContain('hidePrimaryCta');
-    expect(source).toContain('leftWordmark');
   });
 });

@@ -2,7 +2,7 @@
  * Pixel Forwarding Service
  *
  * Orchestrates server-side forwarding of pixel events to:
- * 1. Jovie's own marketing pixels (always)
+ * 1. Jovie's own marketing pixels (Meta only for pages Jovie owns)
  * 2. Creator's configured pixels (when configured)
  *
  * Primary forwarding happens inline via after() in /api/px.
@@ -27,6 +27,7 @@ import { logger } from '@/lib/utils/logger';
 import { decryptPII } from '@/lib/utils/pii-encryption';
 import { forwardToFacebook } from './facebook';
 import { forwardToGoogle } from './google';
+import { isJovieMetaProfile } from './jovie-meta-profile';
 import { forwardToTikTok } from './tiktok';
 import {
   extractPlatformConfigs,
@@ -136,11 +137,7 @@ async function forwardToPlatforms(
 /**
  * Get Jovie's own pixel configs from environment
  */
-function getJoviePixelConfigs(): {
-  facebook: PlatformConfig | null;
-  google: PlatformConfig | null;
-  tiktok: PlatformConfig | null;
-} {
+function getJoviePixelConfigs(): Record<Platform, PlatformConfig | null> {
   return {
     facebook:
       env.JOVIE_FACEBOOK_PIXEL_ID && env.JOVIE_FACEBOOK_ACCESS_TOKEN
@@ -189,9 +186,13 @@ async function markEventSkipped(
 
 async function forwardToJoviePixels(
   normalizedEvent: ReturnType<typeof normalizeEvent>,
+  profileId: string,
   alreadySent?: Set<string>
 ): Promise<ForwardingResult[]> {
   const jovieConfigs = getJoviePixelConfigs();
+  if (jovieConfigs.facebook && !(await isJovieMetaProfile(profileId))) {
+    jovieConfigs.facebook = null;
+  }
   return forwardToPlatforms(normalizedEvent, jovieConfigs, true, alreadySent);
 }
 
@@ -326,7 +327,7 @@ export async function forwardEvent(
 
   // Forward to all configured platforms in parallel
   const [jovieResults, creatorResults] = await Promise.all([
-    forwardToJoviePixels(normalizedEvent, alreadySent),
+    forwardToJoviePixels(normalizedEvent, event.profileId, alreadySent),
     forwardToCreatorPixels(
       normalizedEvent,
       event.profileId,
@@ -444,7 +445,7 @@ async function handleEventResult(
 }
 
 /** Fetch events that need forwarding (new or failed with retry due). */
-async function fetchPendingEvents(limit: number): Promise<PixelEvent[]> {
+export async function fetchPendingEvents(limit: number): Promise<PixelEvent[]> {
   return db
     .select()
     .from(pixelEvents)
@@ -452,7 +453,8 @@ async function fetchPendingEvents(limit: number): Promise<PixelEvent[]> {
       and(
         lte(pixelEvents.forwardAt, new Date()),
         or(
-          eq(pixelEvents.forwardingStatus, {}),
+          // Keep the partial index predicate visible even in generic plans.
+          drizzleSql`${pixelEvents.forwardingStatus} = '{}'::jsonb`,
           drizzleSql`${pixelEvents.forwardingStatus}::jsonb @> '{"facebook":{"status":"failed"}}'::jsonb`,
           drizzleSql`${pixelEvents.forwardingStatus}::jsonb @> '{"google":{"status":"failed"}}'::jsonb`,
           drizzleSql`${pixelEvents.forwardingStatus}::jsonb @> '{"tiktok":{"status":"failed"}}'::jsonb`,
@@ -462,6 +464,7 @@ async function fetchPendingEvents(limit: number): Promise<PixelEvent[]> {
         )
       )
     )
+    .orderBy(pixelEvents.forwardAt)
     .limit(limit);
 }
 

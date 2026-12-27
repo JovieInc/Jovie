@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { displayDspUrl } from '@/components/molecules/inspector/DspQuietRow';
 import { buildDspFindUrl } from '@/components/molecules/inspector/dsp-find-url';
 import { DSP_LINKS_COPY, DSP_LINKS_FIXTURE } from '@/data/dspLinksCopy';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { splitSupport } from '../ProductFeatureLanding';
 import { DspLinksLanding } from './DspLinksLanding';
 
 vi.mock('next/link', () => ({
@@ -41,7 +43,10 @@ describe('DspLinksLanding', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       DSP_LINKS_COPY.headline
     );
-    expect(screen.getByText(DSP_LINKS_COPY.support)).toBeVisible();
+    // The first sentence leads the hero; the rest follows below it.
+    const support = splitSupport(DSP_LINKS_COPY.support);
+    expect(within(hero).getByText(support.lead)).toBeVisible();
+    if (support.rest) expect(screen.getByText(support.rest)).toBeVisible();
 
     const list = within(hero).getByTestId('dsp-links');
     expect(list).toBeVisible();
@@ -72,6 +77,16 @@ describe('DspLinksLanding', () => {
 
     const panel = screen.getByTestId('dsp-links-panel');
     expect(panel).toHaveClass('marketing-rounded-frame', 'border');
+    // F-layout hero (JOV-17951): copy first, the large panel beside it.
+    expect(panel.closest('[data-hero-kind="panel"]')).not.toBeNull();
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(
+      title.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    const claim = getClaimProfileIntent();
+    expect(
+      within(hero).getByRole('link', { name: claim.label })
+    ).toHaveAttribute('href', claim.href);
 
     for (const link of DSP_LINKS_COPY.links) {
       expect(screen.getByRole('link', { name: link.label })).toHaveAttribute(

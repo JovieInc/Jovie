@@ -22,6 +22,23 @@
     --ap-phone-max-width: 12rem;
   }
 
+  .ap-phone-frame[data-size="fluid"] {
+    --ap-phone-max-width: none;
+  }
+
+  /* Side by side on desktop the whole screen shows. Stacked, it is cut to one
+     and a half times its width. */
+  @media (max-width: 63.99rem) {
+    .ap-phone-frame[data-crop="below-desktop"] {
+      container-type: inline-size;
+    }
+
+    .ap-phone-frame[data-crop="below-desktop"] .ap-phone-frame__screen {
+      aspect-ratio: auto;
+      height: 150cqi;
+    }
+  }
+
   .ap-phone-frame__viewport {
     position: relative;
     width: 100%;

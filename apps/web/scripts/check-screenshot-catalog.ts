@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CANONICAL_SURFACES } from '@/lib/canonical-surfaces';
 import { SCREENSHOT_SCENARIOS } from '@/lib/screenshots/registry';
 import { findUnrenderedCanonicalSurfaces } from './lib/canonical-surface-routes';
+import { pngSize } from './png-optimization';
 
 const MIB = 1024 * 1024;
 
@@ -32,6 +33,8 @@ interface CatalogScenario {
 
 interface ManifestEntry extends CatalogScenario {
   readonly imagePath: string;
+  readonly width?: number;
+  readonly height?: number;
 }
 
 interface DirectoryBudget {
@@ -300,10 +303,19 @@ export async function checkScreenshotCatalog({
   );
 
   for (const entry of entries) {
-    if (!entry.publicExportPath) continue;
     const catalogImage = await readFile(
       join(paths.catalogDirectory, entry.imagePath)
     ).catch(() => null);
+    if (!entry.width || !entry.height) {
+      violations.push(`${entry.id}: manifest records no image size`);
+    }
+    const size = catalogImage && pngSize(catalogImage);
+    if (size && (size.width !== entry.width || size.height !== entry.height)) {
+      violations.push(
+        `${entry.id}: image is ${size.width}x${size.height}, manifest says ${entry.width}x${entry.height}`
+      );
+    }
+    if (!entry.publicExportPath) continue;
     const publicImage = await readFile(
       join(paths.publicExportDirectory, entry.publicExportPath)
     ).catch(() => null);

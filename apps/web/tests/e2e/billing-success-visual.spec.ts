@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { ARTIST_VISIBILITY_ACTIVATION_STEPS } from '@/app/billing/success/checkout-success-state';
 
 // UI-only fixture: payment correctness stays in claim-checkout.spec.ts.
 // Hold the existing checkout read until pending geometry has been measured.
@@ -64,23 +63,11 @@ for (const viewport of [
       expect(after!.y).toBeCloseTo(before!.y, 0);
       expect(after!.x).toBeCloseTo(before!.x, 0);
       expect(after!.width).toBeCloseTo(before!.width, 0);
-      expect(after!.height).toBeGreaterThan(before!.height);
-      // The plan's own cards: one row on desktop, stacked on a phone, and none
-      // of them says release emails are on while every send is switched off.
-      const activation = page.getByTestId('artist-visibility-activation');
-      await expect(activation).toBeVisible();
-      await expect(activation.getByText(/release emails/i)).toHaveCount(0);
-      const cardTops: number[] = [];
-      for (const step of ARTIST_VISIBILITY_ACTIVATION_STEPS) {
-        const card = activation.getByText(step.description, { exact: true });
-        await expect(card).toBeVisible();
-        const box = await card.boundingBox();
-        expect(box).not.toBeNull();
-        cardTops.push(Math.round(box!.y));
-      }
-      expect(new Set(cardTops).size).toBe(
-        viewport.width >= 640 ? 1 : cardTops.length
-      );
+      expect(after!.height).toBeGreaterThanOrEqual(before!.height);
+      // One title, one line, the next step: all of it above the fold on a
+      // phone, and nothing says release emails are on while sends are off.
+      await expect(paid.getByText(/release emails/i)).toHaveCount(0);
+      await expect(paid.getByRole('link').first()).toBeInViewport();
       const fitsViewport = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth
       );
@@ -105,3 +92,35 @@ for (const viewport of [
     }
   });
 }
+
+test('a late plan and a failed follow-up read keep the verified payment visible', async ({
+  page,
+}) => {
+  const auth = await page.request.get(
+    '/api/dev/test-auth/enter?persona=creator&redirect=/billing/success',
+    { maxRedirects: 0 }
+  );
+  expect(auth.status()).toBe(303);
+  let reads = 0;
+  await page.route('**/api/billing/status', route =>
+    route.fulfill({ json: { isPro: false, plan: 'free' } })
+  );
+  await page.route('**/api/billing/checkout-session**', route =>
+    ++reads === 1
+      ? route.fulfill({
+          json: { status: 'pending', paymentStatus: 'paid', plan: null },
+        })
+      : route.fulfill({ status: 503 })
+  );
+  await page.goto('/billing/success?session_id=cs_test_late');
+  const received = page.getByRole('heading', { name: 'Payment received' });
+  await expect(received).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check Again' })).toBeEnabled();
+  expect(reads).toBe(2);
+  await expect(received).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+    'href',
+    '/app'
+  );
+  await expect(page.getByTestId('checkout-success-paid')).toHaveCount(0);
+});

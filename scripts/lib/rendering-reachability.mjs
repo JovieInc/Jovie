@@ -29,6 +29,7 @@ import { basename, extname, join, relative } from 'node:path';
 import { importClosure } from './component-import-closure.mjs';
 
 const SOURCE_FILE = /\.(?:tsx?|jsx?|mjs)$/u;
+const SNAPSHOT_FILE = /\.snap$/u;
 
 /** Next file conventions that render, so nothing under them can be exempt. */
 export const RENDERING_CONVENTION =
@@ -132,6 +133,10 @@ export function classifyNonRendering(root, files) {
   }
   const exempt = [];
   for (const file of files) {
+    if (SNAPSHOT_FILE.test(file)) {
+      exempt.push(file);
+      continue;
+    }
     if (!SOURCE_FILE.test(file) || !existsSync(join(root, file))) {
       kept.push({ file, reason: 'not-a-source-module' });
       continue;

@@ -103,6 +103,10 @@
       "required": [],
       "optional": "Default-off flag; unset keeps the artist-daily-snapshots cron a no-op."
     },
+    "AUTH_OTP_DELIVERY_ENABLED": {
+      "required": [],
+      "optional": "Only true in production enables sign-in delivery tracking and automatic repair."
+    },
     "AUTH_APPLE_CLIENT_ID": { "required": ["production", "preview"] },
     "AUTH_APPLE_KEY_ID": { "required": ["production", "preview"] },
     "AUTH_APPLE_PRIVATE_KEY": { "required": ["production", "preview"] },
@@ -169,9 +173,17 @@
       "required": [],
       "optional": "Legacy Clerk key, only defaulted by the Playwright chat-production config; Better Auth replaced Clerk."
     },
+    "CLOUDFLARE_ACCOUNT_ID": {
+      "required": [],
+      "optional": "Unset with CLOUDFLARE_EMAIL_API_TOKEN keeps every email on Resend (lib/email/gateway/cloudflare-transport.ts)."
+    },
     "CLOUDFLARE_API_TOKEN": {
       "required": [],
       "optional": "Cloudflare zone analytics (AI crawler intelligence) report not configured and are skipped when unset."
+    },
+    "CLOUDFLARE_EMAIL_API_TOKEN": {
+      "required": [],
+      "optional": "Unset keeps every email on Resend (lib/email/gateway/cloudflare-transport.ts)."
     },
     "CLOUDFLARE_ZONE_ID": {
       "required": [],
@@ -467,6 +479,10 @@
       "required": [],
       "optional": "Falls back to URL_ENCRYPTION_KEY for admin impersonation signing (lib/admin/impersonation.ts)."
     },
+    "INBOX_DELIVERY_DOMAIN": {
+      "required": [],
+      "optional": "Receiving subdomain for leased signup proofs. Defaults to inbound.jov.ie and also accepts notify.jov.ie."
+    },
     "INGESTION_CRON_SECRET": {
       "required": [],
       "optional": "Falls back to CRON_SECRET (required) for the ingestion jobs route."
@@ -710,6 +726,10 @@
       "required": [],
       "optional": "CI-only switch that disables client tracking and Sentry; off when unset."
     },
+    "NEXT_PUBLIC_TEST_BUILD": {
+      "required": [],
+      "optional": "next.config.js computes this at build time from CI and VERCEL_ENV. It is never set in Vercel."
+    },
     "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": {
       "required": [],
       "optional": "Legacy Clerk key, only defaulted by the Playwright chat-production config; Better Auth replaced Clerk."
@@ -846,6 +866,10 @@
     "PRINTFUL_WEBHOOK_SECRET": {
       "required": [],
       "optional": "Printful webhook answers 'not configured' (fail closed) when unset; merch fulfillment is not on a core path."
+    },
+    "PRIVATE_BLOB_READ_WRITE_TOKEN": {
+      "required": [],
+      "optional": "Private uploads are unavailable when unset."
     },
     "PRODUCTION_WAITLIST_CANARY_READ_TOKEN": {
       "required": [],

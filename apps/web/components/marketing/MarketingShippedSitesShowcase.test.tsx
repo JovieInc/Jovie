@@ -8,6 +8,7 @@ import {
 } from '@/data/marketingShowcaseSpecCopy';
 import { getScreenshotScenario } from '@/lib/screenshots/registry';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { MarketingShippedSitesShowcase } from './MarketingShippedSitesShowcase';
 
 const KIT_SOURCE_FILES = [
@@ -89,5 +90,16 @@ describe('MarketingShippedSitesShowcase', () => {
         /accent-green|text-green|bg-green|emerald|teal|mint/i
       );
     }
+  });
+
+  it('shows one whole profile in the showcase', async () => {
+    const { container } = render(
+      <MarketingShippedSitesShowcase layout='stage' />
+    );
+    expect(
+      screen.getByTestId('marketing-section-product-gallery')
+    ).toHaveAttribute('data-marketing-variant', 'single-stage');
+    expect(screen.queryAllByTestId('shipped-site-tile')).toHaveLength(0);
+    await expectNoA11yViolations(container);
   });
 });

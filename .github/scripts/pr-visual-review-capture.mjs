@@ -9,6 +9,7 @@ import {
 } from './pr-visual-auth-capture.mjs';
 import {
   BLOG_ARTICLE_CAPTURE_ROUTE,
+  blogAuthorPrefetch,
   navigateBlogArticleCapture,
 } from './pr-visual-blog-article-capture.mjs';
 import { installAccountCapture } from './pr-visual-capture-account.mjs';
@@ -214,9 +215,11 @@ try {
       await installAccountCapture(page, route, baseUrl);
       await installOnboardingCapture(page, route);
       if (storyId) await watchCaptureStory(page, storyId);
+      const prefetch = blogAuthorPrefetch(page, route, baseUrl);
       page.on('console', message => {
         if (
           message.type() === 'error' &&
+          !prefetch.consumeConsoleError(message) &&
           !(eyes && message.text().includes('ERR_BLOCKED_BY_CLIENT')) &&
           !isExpectedNotFoundConsoleError(
             route,
@@ -234,7 +237,9 @@ try {
         runtimeFailures.push({ type: 'page-error', message: error.message })
       );
       page.on('response', response => {
-        if (response.status() >= 500)
+        if (prefetch.record(response))
+          observed.authorPrefetchStatus = response.status();
+        else if (response.status() >= 500)
           runtimeFailures.push({
             type: 'http-5xx',
             status: response.status(),
@@ -321,24 +326,18 @@ try {
           );
       }
       if (route === ONBOARDING_ENTRY_CAPTURE_ROUTE) {
-        actions.push('assert-onboarding-entry-and-composer');
+        actions.push('assert-onboarding-who-step');
         if (observed.finalUrl !== url)
           throw new Error(
             `Onboarding entry redirected to ${observed.finalUrl}.`
           );
-        const chat = page.getByTestId('onboarding-chat');
-        await chat.getByTestId('onboarding-empty-intro').waitFor({
-          state: 'visible',
-          timeout: CAPTURE_TIMEOUT_MS,
-        });
-        await chat
-          .getByRole('textbox', { name: 'Chat Message Input' })
-          .waitFor({
-            state: 'visible',
-            timeout: CAPTURE_TIMEOUT_MS,
-          });
+        const step = page.getByTestId('onboarding-who-step');
+        await step.waitFor({ state: 'visible', timeout: CAPTURE_TIMEOUT_MS });
+        await step
+          .getByRole('combobox', { name: 'Who are you?' })
+          .waitFor({ state: 'visible', timeout: CAPTURE_TIMEOUT_MS });
         result.assertion.expectedOutcome =
-          'The signup chat intro and composer render on /start.';
+          'The Who are you? step and its name field render on /start.';
       }
       if (route === NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE) {
         actions.push('assert-native-sign-in-fallback');

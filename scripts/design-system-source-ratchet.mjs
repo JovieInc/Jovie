@@ -28,6 +28,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   evaluateBaseDesignRatchet,
+  mergedWhenBehind,
   OFF_SCALE_HINT,
   OFF_SCALE_RULE,
 } from './design-system-base-ratchet.mjs';
@@ -418,11 +419,14 @@ function main() {
   }
 
   const result = evaluateDesignSystemSourceRatchet();
+  // Unset picks the merged tree when the branch is behind; empty asks for the
+  // raw tree, which the fix-red lane needs to prove inherited debt.
   const baseRef = process.env.DESIGN_RATCHET_MERGE_BASE;
-  const baseResult = evaluateBaseDesignRatchet({
-    baseRef,
-    mergeHead: Boolean(baseRef),
-  });
+  const baseResult = evaluateBaseDesignRatchet(
+    baseRef === undefined
+      ? mergedWhenBehind()
+      : { baseRef: baseRef || undefined, mergeHead: Boolean(baseRef) }
+  );
   const summary = `${result.metrics[0].count} identities (${result.metrics[0].newCount} new / baseline ${result.metrics[0].baseline})`;
   if (!result.ok || !baseResult.ok) {
     console.error(`[design-system-source-ratchet] FAIL — ${summary}`);

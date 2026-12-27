@@ -1,8 +1,20 @@
 import { Button } from '@jovie/ui';
 
-export function DesktopAuthHeading({ copy }: { readonly copy: string }) {
+export function DesktopAuthHeading({
+  align = 'center',
+  copy,
+}: {
+  readonly align?: 'center' | 'start';
+  readonly copy: string;
+}) {
   return (
-    <header className='flex flex-col items-center justify-start gap-2'>
+    <header
+      className={
+        align === 'start'
+          ? 'flex flex-col items-center justify-start gap-2 text-center @lg:items-start @lg:text-start'
+          : 'flex flex-col items-center justify-start gap-2'
+      }
+    >
       <h1 className='text-lg font-medium tracking-tight text-primary-token'>
         Finish Signing In
       </h1>

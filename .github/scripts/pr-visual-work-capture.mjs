@@ -109,20 +109,12 @@ const WORK_INSPECTOR_STATES = new Map([
     'work-post-release-activity',
   ],
   [
-    'apps/web/app/app/(shell)/library/YouTubeAssetDrawerPanels.tsx',
-    'work-youtube-video-inspector',
-  ],
-  [
     'apps/web/app/app/(shell)/library/YouTubeLinkPanel.tsx',
     'work-youtube-video-inspector',
   ],
   [
     'apps/web/components/features/library/StatefulAssetSlot.tsx',
     'work-file-detail',
-  ],
-  [
-    'apps/web/components/features/library/WorkInspectorActions.tsx',
-    'work-inspector-overview',
   ],
 ]);
 
@@ -132,10 +124,19 @@ const WORK_INSPECTOR_STATES = new Map([
  */
 export function workCaptureRouting(file, changedFiles = []) {
   if (
-    file === 'apps/web/components/features/library/WorkInspectorActions.tsx' &&
-    changedFiles.some(path => FACE_APPROVALS_CAPTURE_FILES.has(path))
+    file === 'apps/web/components/features/library/WorkInspectorActions.tsx'
   ) {
-    return { route: FACE_APPROVALS_CAPTURE_ROUTE };
+    if (changedFiles.some(path => FACE_APPROVALS_CAPTURE_FILES.has(path))) {
+      return { route: FACE_APPROVALS_CAPTURE_ROUTE };
+    }
+    // Work opens Files. Render the actual overview actions in both sharing states too.
+    return {
+      route: LIBRARY_WORK_CAPTURE_ROUTE,
+      additionalRoutes: [
+        '/iframe.html?id=library-workinspectoractions--layout-private-hidden&viewMode=story',
+        '/iframe.html?id=library-workinspectoractions--layout-public-visible&viewMode=story',
+      ],
+    };
   }
 
   if (
@@ -163,7 +164,7 @@ export function workCaptureRouting(file, changedFiles = []) {
     )
       return {
         route: LIBRARY_WORK_AUDIO_CAPTURE_ROUTE,
-        additionalRoute: RELEASE_AUDIO_CAPTURE_ROUTE,
+        additionalRoutes: [RELEASE_AUDIO_CAPTURE_ROUTE],
       };
     return { route: LIBRARY_WORK_AUDIO_CAPTURE_ROUTE };
   }
@@ -171,6 +172,19 @@ export function workCaptureRouting(file, changedFiles = []) {
     return { route: LIBRARY_WORK_SHARE_CAPTURE_ROUTE };
   if (isKitArtboardCaptureFile(file, changedFiles))
     return { route: KIT_ARTBOARD_CAPTURE_ROUTE };
+  // Files does not show the video inspector. Capture the real editor with
+  // its searchable product menu open alongside the standard Work fixture.
+  if (
+    file === 'apps/web/app/app/(shell)/library/YouTubeAssetDrawerPanels.tsx' ||
+    file === 'apps/web/.storybook/stories/VideoMerch.stories.tsx'
+  ) {
+    return {
+      route: LIBRARY_WORK_CAPTURE_ROUTE,
+      additionalRoutes: [
+        '/iframe.html?id=app-library-video-merch--open-catalog&viewMode=story',
+      ],
+    };
+  }
   const requiredState = WORK_INSPECTOR_STATES.get(file);
   if (requiredState)
     return { route: LIBRARY_WORK_CAPTURE_ROUTE, requiredState };

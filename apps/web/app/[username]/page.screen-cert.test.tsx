@@ -79,7 +79,7 @@ describe('screen-cert fixture profile root', () => {
 
     expect(getProfileAndLinksMock).not.toHaveBeenCalled();
     expect(notFoundMock).not.toHaveBeenCalled();
-    expect(html).toContain('Screen Cert Fixture');
+    expect(html).toContain('Ivo Lindqvist');
   });
 
   it('still 404s the reserved handle on a production deployment', async () => {
@@ -91,8 +91,29 @@ describe('screen-cert fixture profile root', () => {
       })
     ).rejects.toThrow('NEXT_NOT_FOUND');
 
-    expect(getProfileAndLinksMock).toHaveBeenCalledWith('jovie-screen-fixture');
+    expect(getProfileAndLinksMock).toHaveBeenCalledWith(
+      'jovie-screen-fixture',
+      'direct'
+    );
     expect(notFoundMock).toHaveBeenCalled();
+  });
+
+  it('noindexes a leased signup even with a public release', async () => {
+    getProfileAndLinksMock.mockResolvedValueOnce({
+      ...NOT_FOUND_RESULT,
+      status: 'ok',
+      signupWalk: true,
+      profile: {
+        username: 'walkartist',
+        display_name: 'Walk Artist',
+        is_claimed: true,
+      },
+      latestRelease: {},
+    });
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ username: 'walkartist' }),
+    });
+    expect(metadata.robots).toMatchObject({ index: false, follow: false });
   });
 
   it('noindexes the admitted fixture profile without a profile lookup', async () => {
@@ -102,6 +123,6 @@ describe('screen-cert fixture profile root', () => {
 
     expect(getProfileAndLinksMock).not.toHaveBeenCalled();
     expect(metadata.robots).toEqual({ index: false, follow: false });
-    expect(metadata.title).toBe('Screen Cert Fixture | Jovie');
+    expect(metadata.title).toBe('Ivo Lindqvist | Jovie');
   });
 });

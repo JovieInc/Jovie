@@ -6,6 +6,7 @@ export function PreSaveLanding() {
   return (
     <ProductFeatureLanding
       slug='pre-save'
+      kind='phone'
       owner='apps/web/app/(marketing)/product/pre-save/PreSaveLanding.tsx'
       copy={PRE_SAVE_COPY}
     >

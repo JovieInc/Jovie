@@ -6,17 +6,24 @@
 
 import { APP_NAME } from '@/constants/app';
 import { BASE_URL, getProfileUrl } from '@/constants/domains';
-import {
-  getEmailPostalFooterHtml,
-  getEmailPostalFooterText,
-} from '@/lib/email/legal-footer';
+import { getEmailPostalFooterText } from '@/lib/email/legal-footer';
 import {
   buildClickTrackingUrl,
   buildOpenTrackingUrl,
   type TrackingTokenPayload,
 } from '@/lib/email/tracking';
 import { buildClaimInviteUnsubscribeUrl } from '@/lib/email/unsubscribe-token';
-import { escapeHtml } from '../utils';
+import {
+  emailAvatar,
+  emailButton,
+  emailFooterLine,
+  emailFooterLink,
+  emailHeading,
+  emailLink,
+  emailParagraph,
+  emailTrackingPixel,
+  renderEmailLayout,
+} from '../layout';
 import { resolveSafeFirstName } from './personalization';
 
 export interface ClaimInviteTemplateData {
@@ -137,10 +144,7 @@ export function getClaimInviteHtml(data: ClaimInviteTemplateData): string {
     ? buildClaimInviteUnsubscribeUrl(recipientEmail)
     : null;
 
-  // Build tracking payload
   const trackingPayload = buildTrackingPayload(data);
-
-  // Wrap URLs with click tracking
   const trackedClaimUrl = wrapWithClickTracking(
     claimUrl,
     trackingPayload,
@@ -151,119 +155,43 @@ export function getClaimInviteHtml(data: ClaimInviteTemplateData): string {
     trackingPayload,
     'profile_preview'
   );
-
-  // Generate open tracking pixel
   const openTrackingPixel = trackingPayload
     ? buildOpenTrackingUrl(trackingPayload)
     : null;
 
-  // Escape user-provided values to prevent XSS
-  const safeCreatorName = escapeHtml(creatorName);
-  const safeGreetingName = greetingName ? escapeHtml(greetingName) : null;
-  const safeUsername = escapeHtml(username);
-  const safeAvatarUrl = avatarUrl ? escapeHtml(avatarUrl) : null;
+  const footerHtml = [
+    emailFooterLine('This link expires in 30 days.'),
+    emailFooterLine(
+      "You received this because we created a profile for you based on your public music presence.<br>If this wasn't you, you can ignore this email."
+    ),
+  ];
+  if (unsubscribeUrl) {
+    footerHtml.push(
+      emailFooterLink(unsubscribeUrl, 'Unsubscribe from these emails')
+    );
+  }
 
-  const avatarSection = safeAvatarUrl
-    ? `
-      <div style="text-align: center; margin-bottom: 24px;">
-        <img src="${safeAvatarUrl}" alt="${safeCreatorName}" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover;" />
-      </div>
-    `
-    : '';
-
-  // Escape unsubscribe URL for safe HTML attribute insertion
-  const safeUnsubscribeUrl = unsubscribeUrl ? escapeHtml(unsubscribeUrl) : null;
-
-  const unsubscribeSection = safeUnsubscribeUrl
-    ? `
-              <p style="margin: 12px 0 0; font-size: 11px; color: #bbb; text-align: center;">
-                <a href="${safeUnsubscribeUrl}" style="color: #999; text-decoration: underline;">Unsubscribe from these emails</a>
-              </p>
-    `
-    : '';
-
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Claim your ${APP_NAME} profile</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f5f5f5;">
-  <table role="presentation" style="width: 100%; border-collapse: collapse;">
-    <tr>
-      <td style="padding: 40px 20px;">
-        <table role="presentation" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
-          <!-- Header -->
-          <tr>
-            <td style="padding: 32px 40px 0;">
-              <div style="text-align: center; margin-bottom: 8px;">
-                <span style="font-size: 24px; font-weight: 700; color: #000;">${APP_NAME}</span>
-              </div>
-            </td>
-          </tr>
-
-          <!-- Avatar -->
-          <tr>
-            <td style="padding: 24px 40px 0;">
-              ${avatarSection}
-            </td>
-          </tr>
-
-          <!-- Main Content -->
-          <tr>
-            <td style="padding: 24px 40px;">
-              <h1 style="margin: 0 0 16px; font-size: 24px; font-weight: 600; color: #000; text-align: center;">
-                ${safeGreetingName ? `${safeGreetingName}!` : 'Ayyy!'}
-              </h1>
-              <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #333; text-align: center;">
-                We created a free ${APP_NAME} profile for you based on your public music presence.
-              </p>
-
-              <!-- Profile Preview Card -->
-              <div style="background: #f9f9f9; border-radius: 8px; padding: 16px; margin-bottom: 24px; text-align: center;">
-                <p style="margin: 0 0 8px; font-size: 14px; color: #666;">Your profile URL:</p>
-                <a href="${trackedPreviewUrl}" style="font-size: 18px; font-weight: 600; color: #000; text-decoration: none;">
-                  ${BASE_URL}/${safeUsername}
-                </a>
-              </div>
-
-              <!-- CTA Button -->
-              <div style="text-align: center; margin-bottom: 24px;">
-                <a href="${trackedClaimUrl}" style="display: inline-block; padding: 14px 32px; background-color: #000; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
-                  Claim Your Profile
-                </a>
-              </div>
-
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="padding: 24px 40px; background-color: #f9f9f9; border-top: 1px solid #eee;">
-              <p style="margin: 0 0 8px; font-size: 12px; color: #999; text-align: center;">
-                This link expires in 30 days.
-              </p>
-              <p style="margin: 0; font-size: 12px; color: #999; text-align: center;">
-                You received this because we created a profile for you based on your public music presence.
-                <br>If this wasn't you, you can ignore this email.
-              </p>
-              <p style="margin: 16px 0 0; font-size: 12px; color: #666; text-align: center;">
-                The ${APP_NAME} team
-              </p>
-              ${unsubscribeSection}
-              ${getEmailPostalFooterHtml()}
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-  ${openTrackingPixel ? `<img src="${escapeHtml(openTrackingPixel)}" width="1" height="1" alt="" style="display:none;width:1px;height:1px;border:0;" />` : ''}
-</body>
-</html>
-`;
+  return renderEmailLayout({
+    title: `Claim your ${APP_NAME} profile`,
+    bodyHtml: [
+      avatarUrl ? emailAvatar(avatarUrl, creatorName) : '',
+      emailHeading(greetingName ? `${greetingName}!` : 'Ayyy!'),
+      emailParagraph(
+        `We created a free ${APP_NAME} profile for you based on your public music presence.`
+      ),
+      emailParagraph(
+        `Your profile URL: ${emailLink(trackedPreviewUrl, `${BASE_URL}/${username}`)}`,
+        { tone: 'secondary' }
+      ),
+      emailButton(trackedClaimUrl, 'Claim Your Profile'),
+      emailParagraph(`The ${APP_NAME} team`, { tone: 'secondary' }),
+    ].join(''),
+    footerHtml,
+    postalAddress: true,
+    trailingHtml: openTrackingPixel
+      ? emailTrackingPixel(openTrackingPixel)
+      : undefined,
+  });
 }
 
 /**

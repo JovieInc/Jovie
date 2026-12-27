@@ -47,24 +47,25 @@ describe('MarketingHeader states', () => {
     }
   );
 
-  it('renders the homepage brand lockup on every canonical marketing page', () => {
-    const lockupFor = (path: string) => {
+  it('shows the name alone on every canonical marketing page', () => {
+    const brandFor = (path: string) => {
       pathname.mockReturnValue(path);
       const { unmount } = render(<MarketingHeader canonicalMarketing />);
       const logo = screen.getByTestId('site-logo-link');
-      expect(
-        within(logo).getByTestId('logo-reveal-wordmark')
-      ).toHaveTextContent('Jovie');
+      // One drawing of five letters: no mark, no typed name beside it.
+      expect(logo.querySelectorAll('svg')).toHaveLength(1);
+      expect(logo.querySelectorAll('svg > path')).toHaveLength(5);
+      expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
+      expect(logo.textContent).toBe('');
       const markup = logo.outerHTML;
       unmount();
       return markup;
     };
 
-    const homepage = lockupFor('/');
-    // Customers, a lockup page, and an icon-only-config page all render the
-    // exact homepage mark + wordmark; MarketingChrome.css shows the wordmark.
+    const homepage = brandFor('/');
+    // Pages whose headline says "Jovie" get the same name as the rest.
     for (const path of ['/solutions/artists', '/pricing', APP_ROUTES.AI]) {
-      expect(lockupFor(path), path).toBe(homepage);
+      expect(brandFor(path), path).toBe(homepage);
     }
   });
 
@@ -125,9 +126,6 @@ describe('MarketingHeader states', () => {
 
     const nav = document.querySelector('.marketing-glass-header__nav');
     expect(nav?.textContent).not.toMatch(/(?:^|[^a-z])Jovie(?:[^a-z]|$)/i);
-    expect(
-      nav?.querySelector('.marketing-glass-header__brand-wordmark')
-    ).toBeNull();
     expect(screen.getByTestId('site-logo-link')).toBeInTheDocument();
   });
 
@@ -207,13 +205,19 @@ describe('MarketingHeader states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('documents scrolled wordmark suppression in MarketingChrome.css', () => {
-    const css = readFileSync(
-      resolve(process.cwd(), 'components/site/MarketingChrome.css'),
-      'utf8'
-    );
-    expect(css).toMatch(
-      /header-nav\[data-scrolled="true"\][\s\S]*logo-reveal__wordmark/
-    );
+  it('keeps the name, and only the name, once the page is scrolled', () => {
+    for (const file of [
+      'site/MarketingChrome.css',
+      'site/MarketingHeader.css',
+    ]) {
+      const css = readFileSync(
+        resolve(process.cwd(), 'components', file),
+        'utf8'
+      )
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        // Temporary (JOV-17949): delete with HomepageHeaderLogo.tsx.
+        .replaceAll('.homepage-header-logo', '');
+      expect(css, file).not.toMatch(/logo|wordmark/i);
+    }
   });
 });

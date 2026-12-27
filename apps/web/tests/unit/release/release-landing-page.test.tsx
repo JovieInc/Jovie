@@ -1,8 +1,10 @@
 import '../../fixtures/release-landing-page';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
+import { LISTEN_COOKIE } from '@/constants/app';
 import { NEVER_SAY_A_WORD_OPAQUE_PROFILE_FIXTURE } from '@/lib/profile/opaque-internal-profile-handle';
+import { postJsonBeacon } from '@/lib/tracking/json-beacon';
 
 import { defaultProps } from '../../fixtures/release-landing-page-data';
 
@@ -10,6 +12,58 @@ import { defaultProps } from '../../fixtures/release-landing-page-data';
 // Tests (@critical)
 // ---------------------------------------------------------------------------
 describe('@critical ReleaseLandingPage', () => {
+  afterEach(() => {
+    document.cookie = `${LISTEN_COOKIE}=; path=/; max-age=0`;
+  });
+
+  it.each(['release', 'track'] as const)(
+    'attributes one %s tap to the incoming post',
+    contentType => {
+      const smartLinkPath =
+        contentType === 'track' ? '/artist/album/song' : '/artist/album';
+      const tracking = {
+        contentType,
+        contentId: 'item-1',
+        smartLinkSlug: contentType === 'track' ? 'song' : 'album',
+      };
+      const utmParams = {
+        utm_source: 'instagram',
+        utm_medium: 'story',
+        utm_campaign: 'launch',
+        utm_content: 'frame',
+        utm_term: 'fans',
+        utm_id: '42',
+      };
+      const original = location.href;
+      try {
+        history.replaceState(
+          null,
+          '',
+          smartLinkPath +
+            '?' +
+            new URLSearchParams({ ...utmParams, key: 'private-fixture' })
+        );
+        vi.mocked(postJsonBeacon).mockClear();
+        render(<ReleaseLandingPage {...defaultProps} tracking={tracking} />);
+        fireEvent.click(screen.getByTestId('provider-button'));
+        expect(postJsonBeacon).toHaveBeenCalledExactlyOnceWith(
+          '/api/track',
+          {
+            handle: defaultProps.artist.handle,
+            linkType: 'listen',
+            target: 'spotify',
+            source: 'link',
+            context: { ...tracking, provider: 'spotify', smartLinkPath },
+            utmParams,
+          },
+          expect.any(Function)
+        );
+      } finally {
+        history.replaceState(null, '', original);
+      }
+    }
+  );
+
   it('renders release title and artist name', () => {
     render(<ReleaseLandingPage {...defaultProps} />);
     expect(screen.getByText('Midnight Drive')).toBeDefined();
@@ -40,11 +94,11 @@ describe('@critical ReleaseLandingPage', () => {
     );
   });
 
-  it('makes the first available DSP the Stream Now primary action', () => {
+  it('makes the first available DSP the Listen primary action', () => {
     render(<ReleaseLandingPage {...defaultProps} />);
     const buttons = screen.getAllByTestId('provider-button');
 
-    expect(buttons[0]).toHaveAttribute('data-label', 'Stream Now');
+    expect(buttons[0]).toHaveAttribute('data-label', 'Listen');
     expect(buttons[0]).toHaveAttribute('data-primary', 'true');
     expect(
       screen.getByRole('group', { name: 'Choose a streaming service' })
@@ -69,7 +123,7 @@ describe('@critical ReleaseLandingPage', () => {
       'href',
       '/timwhite/midnight-drive/download?utm_source=jovie'
     );
-    expect(screen.getByText('Use this sound')).toBeDefined();
+    expect(screen.getByText('Use This Sound')).toBeDefined();
   });
 
   it('appends utm_source=jovie to provider links when no utmParams prop is given', () => {

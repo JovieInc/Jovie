@@ -52,6 +52,7 @@ jobs:
           CERT_TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
+          trap 'echo "::error::Could not verify the certificate checkout and trigger ancestry on main ($BASH_COMMAND)." >&2' ERR
           [[ "$CERT_SHA" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$CERT_SHA"
           git merge-base --is-ancestor HEAD origin/main
@@ -92,8 +93,14 @@ jobs:
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
         run: |
           set -euo pipefail
-          test "$CACHE_HIT" = true
-          test "$MATCHED_KEY" = "$EXPECTED_KEY"
+          if [[ "$CACHE_HIT" != true || "$MATCHED_KEY" != "$EXPECTED_KEY" ]]; then
+            echo "::error::The exact capture cache $EXPECTED_KEY was missing or did not match."
+            exit 1
+          fi
+      # Match setup-playwright's working bytes, including shared Storybook hero art.
+      - uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
       - name: Require current capture bindings
         run: STORY_CACHE_DIR="$HOME/.local/state/jovie-story-evidence" node scripts/lib/component-story-completion.mjs --require-current-cache
   certify:
@@ -132,6 +139,7 @@ jobs:
       - name: Require main ancestry
         run: |
           set -euo pipefail
+          trap 'echo "::error::Could not verify the certificate checkout and trigger ancestry on main ($BASH_COMMAND)." >&2' ERR
           [[ "$CERT_SHA" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$CERT_SHA"
           git merge-base --is-ancestor HEAD origin/main
@@ -176,8 +184,10 @@ jobs:
           CACHE_HIT: ${{ steps.admitted_capture.outputs.cache-hit }}
         run: |
           set -euo pipefail
-          test "$CACHE_HIT" = true
-          test "$MATCHED_KEY" = "$EXPECTED_KEY"
+          if [[ "$CACHE_HIT" != true || "$MATCHED_KEY" != "$EXPECTED_KEY" ]]; then
+            echo "::error::The exact capture cache $EXPECTED_KEY was missing or did not match."
+            exit 1
+          fi
       - name: Install typescript only
         run: |
           set -euo pipefail
@@ -186,6 +196,10 @@ jobs:
           mkdir -p node_modules
           rm -rf node_modules/typescript
           cp -R "$RUNNER_TEMP/ts/node_modules/typescript" node_modules/typescript
+      # Match setup-playwright's working bytes, including shared Storybook hero art.
+      - uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
       - name: Build the certificate report
         run: |
           set -euo pipefail

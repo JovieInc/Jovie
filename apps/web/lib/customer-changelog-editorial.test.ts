@@ -278,6 +278,17 @@ describe('overlay on a date page', () => {
     ]);
   });
 
+  it('uses the edited lead when the date summary repeats the same bullet', () => {
+    const release = applyCustomerChangelogEditorialToRelease(
+      { ...dailyRelease(), summary: SHARE },
+      { editorial: EDITORIAL }
+    );
+    expect(release.summary).toBe(
+      'Shared release links show your artwork and title.'
+    );
+    expect(release.sections.changed[0]).toContain(release.summary);
+  });
+
   it('returns the same release when no outcome is edited', () => {
     const release = dailyRelease();
     expect(

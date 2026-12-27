@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { PersonCellSkeleton } from '@/components/organisms/table/atoms/PersonCell';
 import type { AudienceMember } from '@/types';
 import { AudienceFanCell } from './AudienceFanCell';
 
@@ -47,6 +48,33 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Identified: Story = {};
+
+export const Loading: Story = {
+  render: () => <PersonCellSkeleton />,
+};
+
+export const Offline: Story = {
+  args: {
+    member: {
+      ...baseMember,
+      email: null,
+      emailVisibleToArtist: false,
+      emailPending: true,
+    },
+  },
+};
+
+export const PendingEmail: Story = {
+  args: {
+    member: {
+      ...baseMember,
+      displayName: 'Subscriber',
+      email: null,
+      emailPending: true,
+      emailVisibleToArtist: false,
+    },
+  },
+};
 
 export const Anonymous: Story = {
   args: {

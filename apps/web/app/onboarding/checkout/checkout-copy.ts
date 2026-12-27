@@ -1,5 +1,22 @@
 import { computeRatePercent } from '@/lib/analytics/metrics';
-import { requireClaim } from '@/lib/billing/offer/claims';
+
+/**
+ * What the paid plan turns on today, one short line each (JOV-17982). Each is
+ * entitlement-gated and subject to review where required.
+ */
+export const UPGRADE_OFFER_LINES = [
+  'Countdown pages before every release',
+  "A verified badge, once our team checks it's you",
+] as const;
+
+/** One line for an artist who already has the plan. */
+export const UPGRADE_ACTIVE_SUMMARY =
+  'Countdown pages and full numbers are on.';
+
+/** The checkout button, with the price it will charge. */
+export function checkoutStartLabel(price: string): string {
+  return `Start for ${price}`;
+}
 
 export function getAnnualSavingsPercent(
   monthlyAmount: number,
@@ -7,28 +24,4 @@ export function getAnnualSavingsPercent(
 ): number {
   const yearlyAtMonthly = monthlyAmount * 12;
   return computeRatePercent(yearlyAtMonthly - annualAmount, yearlyAtMonthly, 0);
-}
-
-export function getCheckoutHeaderHint(params: {
-  readonly isDefaultUpsell: boolean;
-  readonly username: string;
-  readonly displayName: string;
-  readonly canClaimLive: boolean;
-  readonly proofPending: boolean;
-}): string {
-  const { isDefaultUpsell, username, displayName, canClaimLive, proofPending } =
-    params;
-  if (proofPending) {
-    return `Here's what ${displayName} adds once your profile is verified.`;
-  }
-  if (!canClaimLive) {
-    return `Here's what ${displayName} adds to your profile.`;
-  }
-  if (isDefaultUpsell && username) {
-    return `Your profile, links, and fan capture are live at jov.ie/${username}. ${requireClaim('price.free')} Here's what ${displayName} adds on top.`;
-  }
-  if (username) {
-    return `Your profile is live and stays free either way. Here's what ${displayName} adds on top.`;
-  }
-  return `Here's what ${displayName} adds on top of the free plan.`;
 }

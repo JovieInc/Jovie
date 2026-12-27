@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { userEvent, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import type { Artist } from '@/types/db';
 import { AlertGrowthLanding } from './AlertGrowthLanding';
 
@@ -35,6 +35,13 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   args: {
     artist,
+    smsEnabled: false,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByLabelText('Email address')).toBeVisible();
+    await expect(canvas.queryByText('Text Me')).not.toBeInTheDocument();
+    await expect(canvas.queryByText(/Text or email/i)).not.toBeInTheDocument();
   },
 };
 
@@ -64,18 +71,18 @@ async function submitPhone(
 }
 
 export const LoadingSubmitting: Story = {
-  args: { artist },
+  args: { artist, smsEnabled: true },
   decorators: [withHangingFetch],
   play: ctx => submitPhone(ctx, '5555551234'),
 };
 
 export const ErrorInvalidPhone: Story = {
-  args: { artist },
+  args: { artist, smsEnabled: true },
   play: ctx => submitPhone(ctx, '123'),
 };
 
 export const OfflineSubmitFailed: Story = {
-  args: { artist },
+  args: { artist, smsEnabled: true },
   decorators: [withOfflineFetch],
   play: ctx => submitPhone(ctx, '5555551234'),
 };

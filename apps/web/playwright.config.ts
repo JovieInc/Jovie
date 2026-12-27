@@ -11,6 +11,7 @@ import {
 } from './tests/e2e/utils/e2e-retry-budget';
 import {
   E2E_DEFAULT_GEO_HEADERS,
+  syntheticTrafficHeaders,
   vercelAutomationHeaders,
 } from './tests/e2e/utils/vercel-automation-headers';
 import { resolveWebServerWarmupProfile } from './tests/e2e/utils/warmup-profile';
@@ -135,11 +136,13 @@ export default defineConfig({
   captureGitInfo: { commit: false, diff: false },
   testDir: './tests/e2e',
   testMatch: '**/*.spec.ts',
-  // Nightly, Storybook, and the staging docs journey have dedicated configs.
+  // Nightly, Storybook, the staging docs journey and the inbox delivery
+  // proof have dedicated configs.
   testIgnore: [
     '**/nightly/**',
     '**/storybook-*.spec.ts',
     '**/canary-release-documents-journey.spec.ts',
+    '**/prod-inbox-delivery.spec.ts',
   ],
   fullyParallel: !shouldSerializeLocalBypassRuns,
   forbidOnly: isCI,
@@ -185,6 +188,7 @@ export default defineConfig({
     actionTimeout: isSmokeOnly ? 20_000 : 30_000, // Increased for slow page loads
     extraHTTPHeaders: {
       ...vercelAutomation.headers,
+      ...syntheticTrafficHeaders(baseURL),
       ...E2E_DEFAULT_GEO_HEADERS,
     },
     // Reuse authenticated session from global setup

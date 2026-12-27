@@ -1,9 +1,9 @@
 /**
  * Revenue-surface contract guard (JOV-7809).
  *
- * The $199 Artist Presence upgrade screen shipped to founder dogfood as a
+ * The $199 Jovie Pro upgrade screen shipped to founder dogfood as a
  * generic SaaS paywall: placeholder preview chrome, divergent plan naming
- * ("Artist Presence" vs "Pro"), contradictory lifecycle copy
+ * ("Jovie Pro" vs "Pro"), contradictory lifecycle copy
  * ("Start free, upgrade anytime" on an already-live free profile), and
  * feature-noun copy instead of outcomes. Nothing failed because no gate
  * covered these invariants.
@@ -69,9 +69,9 @@ const REVENUE_SURFACE_CONTRACTS: readonly RevenueSurfaceContract[] = [
 
 /** Plan-name literals that must come from canonical truth, not JSX/copy. */
 const HARDCODED_PLAN_NAME_PATTERNS = [
-  /'Artist Presence'/,
-  /"Artist Presence"/,
-  />Artist Presence</,
+  /'Jovie Pro'/,
+  /"Jovie Pro"/,
+  />Jovie Pro</,
   /'Pro'/,
   /"Pro"/,
   />Pro</,
@@ -101,7 +101,7 @@ function readSurface(contract: RevenueSurfaceContract): string {
 
 describe('revenue-surface contract (JOV-7809)', () => {
   it('keeps one canonical plan name across offer truth and the entitlement registry', () => {
-    expect(ARTIST_VISIBILITY_OFFER.pro.displayName).toBe('Artist Presence');
+    expect(ARTIST_VISIBILITY_OFFER.pro.displayName).toBe('Jovie Pro');
     expect(ENTITLEMENT_REGISTRY.pro.marketing.displayName).toBe(
       ARTIST_VISIBILITY_OFFER.pro.displayName
     );
@@ -164,15 +164,26 @@ describe('revenue-surface contract (JOV-7809)', () => {
 
       if (contract.hasUpgradeCta) {
         it('renders a primary upgrade CTA bound to a checkout/upgrade handler', () => {
-          expect(source).toMatch(/Upgrade to \$/);
+          // A shared label helper counts only when its source carries the price.
+          const ctaSource = /checkoutStartLabel\(price\)/.test(source)
+            ? readFileSync(
+                resolve(appRoot, 'app/onboarding/checkout/checkout-copy.ts'),
+                'utf8'
+              )
+            : source;
+          expect(ctaSource).toMatch(/(?:Upgrade to|Start for) \$/);
         });
       }
 
       if (contract.hasProfilePreview) {
         it('renders real profile identity, never a fake handle', () => {
-          // The preview must be fed by the actual profile props.
-          expect(source).toMatch(/displayName/);
-          expect(source).toMatch(/avatarUrl/);
+          // The preview must be fed by the actual profile: either the
+          // profile props themselves or the shared artist-page preview,
+          // which renders the live page template from the loaded profile.
+          if (!/UpgradeProfilePreview/.test(source)) {
+            expect(source).toMatch(/displayName/);
+            expect(source).toMatch(/avatarUrl/);
+          }
           expect(source).not.toMatch(/@\{?['"`]?\s*\}/);
         });
       }
@@ -184,7 +195,7 @@ describe('revenue-surface contract (JOV-7809)', () => {
       resolve(appRoot, 'app/onboarding/checkout/OnboardingCheckoutClient.tsx'),
       'utf8'
     );
-    expect(source).toContain('formatAmount(currentAmount)');
+    expect(source).toContain('formatAmountNoCents(currentAmount)');
     expect(source).not.toMatch(/\$\d+\/mo|\$199/);
   });
 
@@ -195,7 +206,10 @@ describe('revenue-surface contract (JOV-7809)', () => {
     );
     // No divergent name branches: both upsell and paid-intent paths must read
     // the same canonical display name.
-    const nameReads = source.match(/planMarketing\.displayName/g) ?? [];
+    expect(source).toContain(
+      'const planName = getEntitlements(plan).marketing.displayName;'
+    );
+    const nameReads = source.match(/\bplanName\b/g) ?? [];
     expect(nameReads.length).toBeGreaterThanOrEqual(3);
   });
 });

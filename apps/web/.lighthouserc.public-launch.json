@@ -5,7 +5,10 @@
       "settings": {
         "preset": "desktop",
         "skipAudits": ["font-size"],
-        "chromeFlags": "--no-sandbox --disable-setuid-sandbox --disable-dev-shm-usage"
+        "chromeFlags": "--no-sandbox --disable-setuid-sandbox --disable-dev-shm-usage",
+        "extraHeaders": {
+          "x-synthetic-monitoring": "lighthouse"
+        }
       },
       "url": ["http://localhost:3200/"]
     },

@@ -106,9 +106,7 @@ describe('PayDrawer', () => {
       <PayDrawer open onOpenChange={vi.fn()} {...PROPS} profileId='profile-1' />
     );
 
-    expect(
-      (await screen.findAllByText('Apple Pay / Card')).length
-    ).toBeGreaterThan(0);
+    expect((await screen.findAllByText('Pay $10')).length).toBeGreaterThan(0);
     await expectNoA11yViolations(container);
   });
 
@@ -120,8 +118,10 @@ describe('PayDrawer', () => {
     );
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(screen.queryByText('Apple Pay / Card')).toBeNull();
-    expect(screen.getAllByText('Venmo').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Pay $10')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Pay $10 with Venmo' })
+    ).toBeEnabled();
     await expectNoA11yViolations(container);
   });
 

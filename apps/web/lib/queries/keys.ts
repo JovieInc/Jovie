@@ -234,6 +234,8 @@ export const queryKeys = {
       ] as const,
     detail: (profileId: string, releaseId: string) =>
       [...queryKeys.releases.all, 'detail', profileId, releaseId] as const,
+    results: (releaseId: string) =>
+      [...queryKeys.releases.all, 'results', releaseId] as const,
     tracks: (releaseId: string) =>
       [...queryKeys.releases.all, 'tracks', releaseId] as const,
     dspStatus: (releaseId: string) =>

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ProfileClaimFooter } from '@/features/profile/ProfileClaimFooter';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +29,6 @@ interface PublicProfileLayoutShellProps {
    *  (JOV-6434). */
   readonly desktopSurfaceReady?: boolean;
   readonly shouldRenderHeading: boolean;
-  readonly profileAccentStyle: CSSProperties;
   readonly compactSurface: ReactNode;
   /** Wide desktop surface. `null` keeps every width on
    *  the compact surface, centered in a phone-width column at desktop widths
@@ -47,6 +46,9 @@ interface PublicProfileLayoutShellProps {
    *  Marks the viewport so the global html/body scroll lock in globals.css
    *  skips it — only the real outer profile document may lock (JOV-4932). */
   readonly embedded?: boolean;
+  /** Embedded previews only: false drops the "Preview" label and exit link,
+   *  for a preview that is a picture of the page rather than a way into it. */
+  readonly showPreviewLabel?: boolean;
 }
 
 export function PublicProfileLayoutShell({
@@ -56,7 +58,6 @@ export function PublicProfileLayoutShell({
   isDesktopLayout,
   desktopSurfaceReady = false,
   shouldRenderHeading,
-  profileAccentStyle,
   compactSurface,
   desktopSurface,
   desktopBanner,
@@ -66,11 +67,8 @@ export function PublicProfileLayoutShell({
   claimFooterLabel,
   proofClaim = false,
   embedded = false,
+  showPreviewLabel = true,
 }: Readonly<PublicProfileLayoutShellProps>) {
-  // The background blur stage is 84px blurred and 28% opaque — a CSS radial
-  // gradient using the artist accent color is visually identical and eliminates
-  // a redundant full-res image fetch (JOV-2263). The heroImageUrl / heroImageError
-  // props are retained in the interface for API compatibility with callers.
   const hasAmbientBg = Boolean(heroImageUrl && !heroImageError);
   // The CSS desktop hand-off at 1180px is scoped to this class, so a build
   // without the desktop surface never hides the compact surface.
@@ -82,7 +80,6 @@ export function PublicProfileLayoutShell({
         embedded && 'profile-viewport--embedded',
         hasDesktopSurface && 'profile-viewport--desktop-surface'
       )}
-      style={profileAccentStyle}
       data-testid='public-profile-layout-shell'
       data-layout={isDesktopLayout ? 'desktop' : 'compact'}
       data-desktop-ready={desktopSurfaceReady ? 'true' : undefined}
@@ -100,7 +97,6 @@ export function PublicProfileLayoutShell({
           />
         </div>
         <div className='absolute inset-0 bg-(image:--profile-stage-scrim)' />
-        {/* JOV-14241: one thin cover-lit accent line (art direction: one glow, one accent). */}
         <div
           className='profile-cover-accent-line pointer-events-none absolute left-1/2 h-px w-28 -translate-x-1/2 bg-(--profile-cover-accent-line)'
           data-testid='profile-cover-accent-line'
@@ -123,7 +119,8 @@ export function PublicProfileLayoutShell({
             <h1 className='sr-only'>{artistName}</h1>
           ) : null}
           <div className='public-profile-layout-compact-slot'>
-            {isDesktopLayout && desktopSurfaceReady ? null : embedded ? (
+            {isDesktopLayout && desktopSurfaceReady ? null : embedded &&
+              showPreviewLabel ? (
               <div className='profile-preview-frame flex h-full min-h-0 w-full flex-col overflow-hidden rounded-(--profile-shell-card-radius) border border-(--profile-panel-border) bg-(--profile-content-bg) shadow-(--profile-panel-shadow)'>
                 <div className='flex min-h-11 shrink-0 items-center justify-between border-(--profile-panel-border) border-b px-4'>
                   <span

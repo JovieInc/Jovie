@@ -22,37 +22,31 @@ export async function prepareExternalCapture(page, route, timeout = 30_000) {
   if (route !== EXTERNAL_TASK_CAPTURE_ROUTE) return null;
   const workspace = visible(page.getByTestId('tasks-workspace'));
   await workspace.waitFor({ state: 'visible', timeout });
-  const all = workspace
-    .getByRole('tab', { name: /^All\b/ })
-    .filter({ visible: true });
-  if (await all.first().isVisible()) {
-    await all.first().click({ timeout });
-  } else {
-    await visible(workspace.getByRole('button', { name: /^More tabs/ })).click({
-      timeout,
-    });
-    await page
-      .getByRole('menuitemradio', { name: /^All\b/ })
-      .click({ timeout });
-  }
   const selectedTask = 'Prepare the release script';
   const has = page.getByText(selectedTask, { exact: true });
+  const rowSelector = '[data-testid^="task-line-row-"]';
+  // On desktop the list lives in the shell sidebar beside the icons (JOV-17988).
   const row = visible(
     workspace
-      .getByRole('row')
+      .locator(rowSelector)
+      .or(page.getByTestId('tasks-contextual-index').locator(rowSelector))
       .filter({ has })
-      .or(workspace.getByTestId('mobile-task-row').filter({ has }))
   );
   await row.waitFor({ state: 'visible', timeout });
-  await row
-    .getByText('Agent', { exact: true })
-    .waitFor({ state: 'visible', timeout });
-  await row
-    .getByText('Not Started', { exact: true })
-    .waitFor({ state: 'visible', timeout });
   if (await row.getByText(/working/i).count())
     throw new Error('Assignment alone was shown as agent execution');
-  await row.scrollIntoViewIfNeeded();
+  await row.getByText(selectedTask, { exact: true }).click({ timeout });
+  const panel = visible(workspace.getByTestId('task-document-pane'));
+  await panel.waitFor({ state: 'visible', timeout });
+  await panel
+    .getByText('Agent', { exact: true })
+    .waitFor({ state: 'visible', timeout });
+  await panel
+    .getByText('Not Started', { exact: true })
+    .waitFor({ state: 'visible', timeout });
+  if (await panel.getByText(/working on it/i).count())
+    throw new Error('Assignment alone was shown as agent execution');
+  await panel.scrollIntoViewIfNeeded();
   return {
     state: 'task-external-assignee',
     selectedTask,

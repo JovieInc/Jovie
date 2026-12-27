@@ -58,6 +58,7 @@ export function CookieBannerMount() {
   const [Banner, setBanner] = useState<ComponentType | null>(null);
   const [Modal, setModal] = useState<CookieModalComponent | null>(null);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const [hasPrivacySignal, setHasPrivacySignal] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const openPrivacy = useCallback(() => {
@@ -101,6 +102,8 @@ export function CookieBannerMount() {
   }, [openPreferences]);
 
   useEffect(() => {
+    // The closed host only renders a confirmation for Global Privacy Control.
+    setHasPrivacySignal(isGPCEnabled());
     const onHash = () => {
       if (globalThis.location.hash === '#privacy-choices') openPrivacy();
     };
@@ -154,9 +157,11 @@ export function CookieBannerMount() {
 
   return (
     <>
-      <Suspense fallback={null}>
-        <PrivacyChoicesHost open={privacyOpen} onClose={closePrivacy} />
-      </Suspense>
+      {privacyOpen || hasPrivacySignal ? (
+        <Suspense fallback={null}>
+          <PrivacyChoicesHost open={privacyOpen} onClose={closePrivacy} />
+        </Suspense>
+      ) : null}
       {Banner && !privacyOpen ? <Banner /> : null}
       {Modal ? (
         <Modal

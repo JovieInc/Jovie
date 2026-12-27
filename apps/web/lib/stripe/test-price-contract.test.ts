@@ -23,7 +23,7 @@ const validPrice: ArtistVisibilityStripePrice = {
   recurring: validRecurring,
   transform_quantity: null,
   type: 'recurring',
-  unit_amount: 1_200,
+  unit_amount: 2_000,
 };
 
 const validConfig = {
@@ -106,7 +106,7 @@ describe('Artist Visibility Stripe test price contract', () => {
     ).not.toThrow();
   });
 
-  it('accepts the active test-mode USD 1200 monthly offer while the config flag is off', () => {
+  it('accepts the active test-mode USD 2000 monthly offer while the config flag is off', () => {
     delete process.env.FEATURE_STRIPE_TEST_PRICE_CONFIGURED;
     expect(() =>
       assertArtistVisibilityStripeTestPrice(validPrice)
@@ -130,7 +130,7 @@ describe('Artist Visibility Stripe test price contract', () => {
       /FEATURE_STRIPE_TEST_PRICE_CONFIGURED is off/
     );
     expect(assertMismatch).toThrow(
-      /Configured Stripe test price must be active, test-mode USD 1200\/month/
+      /Configured Stripe test price must be active, test-mode USD 2000\/month/
     );
     expect(assertMismatch).toThrow(
       /Mismatched fields: unit_amount, metadata\.decision/
@@ -147,7 +147,7 @@ describe('Artist Visibility Stripe test price contract', () => {
       });
 
     expect(assertMismatch).toThrow(
-      'Configured Stripe test price must be active, test-mode USD 1200/month. Mismatched fields: metadata.decision.'
+      'Configured Stripe test price must be active, test-mode USD 2000/month. Mismatched fields: metadata.decision.'
     );
     expect(assertMismatch).not.toThrow(/config is missing/);
   });

@@ -7,6 +7,7 @@
     "header.leftGrid": 1,
     "header.requiredMissing": null,
     "headerHeight": 0,
+    "largeTitleBaseline": 0,
     "primaryAction.leftGrid": 0,
     "sidebar.leftGrid": 0,
     "sidebar.requiredMissing": null,

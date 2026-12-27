@@ -1,10 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
-import { segmentedAccessibleName } from '@/tests/utils/accessible-name';
 import { ArtistNotificationsHero } from './ArtistNotificationsHero';
 import storyMeta, { Hero } from './ArtistNotificationsHero.stories';
 
@@ -47,88 +44,47 @@ describe('ArtistNotificationsHero', () => {
     expect(publicAction).toHaveAttribute('data-test-prefetch', 'undefined');
   });
 
-  it('insets the hero dock so the section reads as a contained surface', () => {
-    const { container } = render(
-      <ArtistNotificationsHero hero={ARTIST_NOTIFICATIONS_COPY.hero} />
-    );
-    const dock = container.querySelector('.marketing-hero-dock');
-    expect(dock).not.toBeNull();
-    expect(dock).toHaveClass('marketing-hero-dock--inset');
-  });
-
-  it('renders the canonical notification hero with bounded headline and CTA', () => {
-    render(<ArtistNotificationsHero hero={ARTIST_NOTIFICATIONS_COPY.hero} />);
+  it('renders the promise, one sentence, the claim action and one quiet link', () => {
+    const { hero } = ARTIST_NOTIFICATIONS_COPY;
+    render(<ArtistNotificationsHero hero={hero} />);
 
     expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: segmentedAccessibleName('Reach listeners.', 'On autopilot.'),
-      })
-    ).not.toHaveClass('line-clamp-2');
+      screen.getByRole('heading', { level: 1, name: hero.headline })
+    ).toBeInTheDocument();
+    expect(screen.getByText(hero.subhead)).toBeInTheDocument();
     expect(
-      screen.getByRole('link', {
-        name: ARTIST_NOTIFICATIONS_COPY.hero.primaryCtaLabel,
-      })
-    ).toHaveAttribute('href', ARTIST_NOTIFICATIONS_COPY.hero.primaryCtaHref);
-
-    const cardStage = screen.getByTestId('artist-notifications-card-stage');
-    for (const card of ARTIST_NOTIFICATIONS_COPY.hero.floatingCards) {
-      expect(cardStage).toHaveTextContent(card.title);
-    }
+      screen.getByRole('link', { name: hero.primaryCtaLabel })
+    ).toHaveAttribute('href', hero.primaryCtaHref);
+    expect(
+      screen.getByRole('link', { name: hero.quietLinkLabel })
+    ).toHaveAttribute('href', '#how-it-works');
   });
 
-  it('docks under the header and renders the low-opacity dark-underlay hero image', () => {
+  it('shows the real sign-up sheet in the shared phone hero, never example cards', () => {
     const { container } = render(
       <ArtistNotificationsHero hero={ARTIST_NOTIFICATIONS_COPY.hero} />
     );
 
-    const hero = container.querySelector('section');
-    expect(hero).toHaveClass('marketing-hero-dock');
-    expect(hero).toHaveAttribute('data-testid', 'marketing-section-hero');
+    const hero = screen.getByTestId('marketing-section-hero');
     expect(hero).toHaveAttribute(
       'data-marketing-variant',
       'split-screenshot-right'
     );
-
-    const heroImage = container.querySelector('img[alt=""]');
-    expect(heroImage?.getAttribute('src')).toContain(
-      encodeURIComponent('/images/hero/artist-notifications.webp')
+    expect(container.querySelector('[data-hero-kind="phone"]')).not.toBeNull();
+    const phone = screen.getByTestId('artist-notifications-hero-phone');
+    expect(within(phone).getByRole('img')).toHaveAccessibleName(
+      /Get updates open/
     );
-    expect(heroImage).toHaveClass('opacity-30');
+    // The first-screen picture is the one that must not wait.
+    expect(within(phone).getByRole('img')).not.toHaveAttribute(
+      'loading',
+      'lazy'
+    );
+    expect(screen.queryByText('Example')).toBeNull();
   });
 
   it('keeps the adjacent Storybook receipt bound to the production fixture', () => {
     expect(storyMeta.component).toBe(ArtistNotificationsHero);
     expect(Hero.args?.hero).toBe(ARTIST_NOTIFICATIONS_COPY.hero);
-  });
-
-  it('stacks the notification cards straight and aligned, never tilted or floating', () => {
-    render(<ArtistNotificationsHero hero={ARTIST_NOTIFICATIONS_COPY.hero} />);
-
-    const stage = screen.getByTestId('artist-notifications-card-stage');
-    const positions = [...stage.children];
-    expect(positions).toHaveLength(
-      ARTIST_NOTIFICATIONS_COPY.hero.floatingCards.length
-    );
-    // One shared class: no per-card offsets.
-    for (const position of positions) {
-      expect(position.className).toBe(
-        'system-b-artist-notifications-card-position'
-      );
-    }
-
-    const css = readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../artist-profile/ArtistProfileLandingPage.css'
-      ),
-      'utf8'
-    );
-    const cardRules = css
-      .split('}')
-      .filter(rule => rule.includes('system-b-artist-notifications-card'));
-    for (const rule of cardRules) {
-      expect(rule).not.toMatch(/rotate\(|position:\s*absolute/);
-    }
   });
 });

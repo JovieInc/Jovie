@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const selectRows: Array<unknown[]> = [];
 const insertResult = { value: [] as unknown[] };
 const insertSpy = vi.fn();
+const updateSpy = vi.fn();
 
 // Rows the UPDATE can "match", keyed by assetId. The update mock honors the
 // assetId captured from the WHERE clause so a regression that filters by the
@@ -36,7 +37,10 @@ function makeInsertChain() {
 
 function makeUpdateChain() {
   const chain = {
-    set: () => chain,
+    set: (values: unknown) => {
+      updateSpy(values);
+      return chain;
+    },
     where: () => chain,
     returning: () => {
       // The most-recent `eq(assetId, …)` value is the last string pushed by the
@@ -128,22 +132,33 @@ describe('ensureLibraryAssetShareSettings idempotency', () => {
     expect(insertSpy).not.toHaveBeenCalled();
   });
 
-  it('returns the slug-matched row when assetId differs but slug collides (the re-open 500 path)', async () => {
-    selectRows.push([]); // byAsset miss
-    selectRows.push([shareRow({ assetId: 'release-OLD' })]); // bySlug hit
-
-    const result = await ensureLibraryAssetShareSettings(baseInput);
-
-    expect(result.accessToken).toBe('existing-token');
-    // The resolved view model carries the STORED row's assetId, not the input —
-    // this is the identity the update/revoke paths now filter on.
-    expect(result.assetId).toBe('release-OLD');
-    expect(insertSpy).not.toHaveBeenCalled();
+  it('keeps two tokens for two assets with the same name after a slug conflict', async () => {
+    selectRows.push([shareRow()], [], []);
+    const first = await ensureLibraryAssetShareSettings(baseInput);
+    const secondRow = shareRow({
+      assetId: 'second',
+      accessToken: 'second-token',
+    });
+    insertSpy
+      .mockImplementationOnce(() => {
+        insertResult.value = [];
+      })
+      .mockImplementationOnce(() => {
+        insertResult.value = [secondRow];
+      });
+    const second = await ensureLibraryAssetShareSettings({
+      ...baseInput,
+      assetId: 'second',
+    });
+    expect(first.accessToken).not.toBe(second.accessToken);
+    expect(insertSpy.mock.calls[0][0].shareSlug).not.toBe(
+      insertSpy.mock.calls[1][0].shareSlug
+    );
+    expect(eqValues).not.toContain(first.shareSlug);
   });
 
   it('inserts when no row exists', async () => {
     selectRows.push([]); // byAsset miss
-    selectRows.push([]); // bySlug miss
     insertResult.value = [
       shareRow({ accessToken: 'fixed-token-000000000000' }),
     ];
@@ -156,7 +171,6 @@ describe('ensureLibraryAssetShareSettings idempotency', () => {
 
   it('re-reads the winning row when the insert hits ON CONFLICT (race)', async () => {
     selectRows.push([]); // initial byAsset miss
-    selectRows.push([]); // initial bySlug miss
     insertResult.value = []; // onConflictDoNothing → no row returned
     selectRows.push([shareRow({ accessToken: 'race-winner-token' })]); // re-read byAsset hit
 
@@ -168,10 +182,8 @@ describe('ensureLibraryAssetShareSettings idempotency', () => {
 
   it('throws if the row is still missing after a conflict (genuine failure)', async () => {
     selectRows.push([]); // initial byAsset miss
-    selectRows.push([]); // initial bySlug miss
     insertResult.value = []; // conflict, no row
     selectRows.push([]); // re-read byAsset miss
-    selectRows.push([]); // re-read bySlug miss
 
     await expect(ensureLibraryAssetShareSettings(baseInput)).rejects.toThrow(
       'Failed to ensure library asset share settings'
@@ -179,7 +191,7 @@ describe('ensureLibraryAssetShareSettings idempotency', () => {
   });
 });
 
-describe('updateLibraryAssetShareVisibility with a slug-collided assetId', () => {
+describe('updateLibraryAssetShareVisibility with an existing asset', () => {
   beforeEach(() => {
     selectRows.length = 0;
     insertResult.value = [];
@@ -188,15 +200,12 @@ describe('updateLibraryAssetShareVisibility with a slug-collided assetId', () =>
     eqValues.length = 0;
   });
 
-  it('updates the resolved row (release-OLD), not the requested assetId', async () => {
-    // ensure() resolves the existing row by slug (stored assetId differs).
-    selectRows.push([]); // byAsset miss
-    selectRows.push([shareRow({ assetId: 'release-OLD' })]); // bySlug hit
+  it('updates only the requested assetId', async () => {
+    selectRows.push([shareRow()]);
 
-    // Only the resolved row is updatable; filtering by input.assetId would miss.
     updatableRowsByAssetId.set(
-      'release-OLD',
-      shareRow({ assetId: 'release-OLD', visibility: 'public' })
+      'release-abc',
+      shareRow({ assetId: 'release-abc', visibility: 'public' })
     );
 
     const result = await updateLibraryAssetShareVisibility({
@@ -210,17 +219,16 @@ describe('updateLibraryAssetShareVisibility with a slug-collided assetId', () =>
     });
 
     expect(result.visibility).toBe('public');
-    expect(result.assetId).toBe('release-OLD');
+    expect(result.assetId).toBe('release-abc');
   });
 
-  it('revokeLibraryAssetShareToken targets the resolved row, not the requested assetId', async () => {
-    selectRows.push([]); // byAsset miss
-    selectRows.push([shareRow({ assetId: 'release-OLD' })]); // bySlug hit
+  it('revokeLibraryAssetShareToken targets only the requested assetId', async () => {
+    selectRows.push([shareRow()]);
 
     updatableRowsByAssetId.set(
-      'release-OLD',
+      'release-abc',
       shareRow({
-        assetId: 'release-OLD',
+        assetId: 'release-abc',
         accessToken: 'fixed-token-000000000000',
       })
     );
@@ -234,7 +242,14 @@ describe('updateLibraryAssetShareVisibility with a slug-collided assetId', () =>
       smartLinkPath: '/tim/performance-budget-release',
     });
 
-    expect(result.assetId).toBe('release-OLD');
+    expect(updateSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        visibility: 'private',
+        accessToken: 'fixed-token-000000000000',
+        tokenRevokedAt: null,
+      })
+    );
+    expect(result.assetId).toBe('release-abc');
     expect(result.accessToken).toBe('fixed-token-000000000000');
   });
 });

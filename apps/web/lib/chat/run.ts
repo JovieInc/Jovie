@@ -52,6 +52,7 @@ import {
 } from '@/lib/chat/prompt-disclosure-guard';
 import { ONBOARDING_SYSTEM_PROMPT } from '@/lib/chat/prompts/onboarding';
 import { resolveChatPromptRegistryEntry } from '@/lib/chat/prompts/registry';
+import { isReplyChunk, type StreamErrorInfo } from '@/lib/chat/reply-started';
 import {
   joinSystemPromptParts,
   type SystemPromptParts,
@@ -256,7 +257,10 @@ export interface ExecuteChatTurnInput {
   /** Telemetry hooks (Sentry in prod, no-op in eval/tests). */
   telemetry?: ChatTelemetry;
   /** Optional durable persistence hook for model stream failures. */
-  onStreamError?: (error: unknown) => PromiseLike<void> | void;
+  onStreamError?: (
+    error: unknown,
+    context: StreamErrorInfo
+  ) => PromiseLike<void> | void;
   /** Optional knowledge retrieval seam for deterministic tests and evals. */
   knowledgeRetriever?: typeof retrieveKnowledgeContext;
   /**
@@ -603,6 +607,7 @@ export async function executeChatTurn(
     blockedForDisclosure,
   });
 
+  let replyStarted = false;
   const rawStreamResult = streamText({
     model: blockedForDisclosure
       ? (createStaticTextLanguageModel(
@@ -671,6 +676,9 @@ export async function executeChatTurn(
         chatToolStepLimit: toolStepLimit,
       },
     }),
+    onChunk: ({ chunk }) => {
+      replyStarted ||= isReplyChunk(chunk);
+    },
     onFinish: async ({ steps, text, finishReason }) => {
       // ASS-95: blank artist-facing text soft-recovers at the persist gate
       // (EMPTY_ASSISTANT_REPLY_FALLBACK). Do not abort; log after tool-step-cap
@@ -827,7 +835,7 @@ export async function executeChatTurn(
           },
         });
       }
-      await onStreamError?.(error);
+      await onStreamError?.(error, { replyStarted });
     },
   });
 

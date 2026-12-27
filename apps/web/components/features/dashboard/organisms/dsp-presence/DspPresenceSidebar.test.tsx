@@ -119,6 +119,9 @@ describe('DspPresenceSidebar certificate', () => {
 
     expect(screen.getByText('Verified by ISRC matching')).toBeVisible();
     expect(screen.getByText('Tracks Verified')).toBeVisible();
+    expect(screen.getByTestId('dsp-presence-entity-header')).not.toHaveClass(
+      'px-3'
+    );
     expect(screen.getByText('Profile Image')).toBeVisible();
     expect(screen.getByText('Missing')).toBeVisible();
     expect(

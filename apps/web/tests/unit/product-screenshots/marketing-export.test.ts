@@ -93,30 +93,28 @@ describe('getMarketingExportImage', () => {
     // Locator captures crop to a sub-region of the viewport, so their
     // dimensions are arbitrary. Advertising viewport×2 to next/image distorts
     // the rendered aspect ratio.
-    const cases: ReadonlyArray<{
-      readonly id: string;
-      readonly width: number;
-      readonly height: number;
-    }> = [
-      { id: 'artist-spec-geo-insights-desktop', width: 720, height: 1690 },
-      { id: 'artist-spec-tracked-links-desktop', width: 1840, height: 948 },
-      { id: 'artist-spec-sync-settings-desktop', width: 1442, height: 1120 },
-      { id: 'release-tasks-desktop', width: 1624, height: 1428 },
-      {
-        id: 'dashboard-release-sidebar-detail-desktop',
-        width: 776,
-        height: 1690,
-      },
-      {
-        id: 'dashboard-release-sidebar-platforms-desktop',
-        width: 772,
-        height: 474,
-      },
-    ];
-    for (const { id, width, height } of cases) {
-      const image = getMarketingExportImage(id);
-      expect(image.width).toBe(width);
-      expect(image.height).toBe(height);
+    // check-screenshot-catalog.ts holds the manifest sizes to the real files.
+    const sizeById = new Map(
+      screenshotCatalogManifest.map(({ id, width, height }) => [
+        id,
+        { width, height },
+      ])
+    );
+    const viewportSize = {
+      width: SCREENSHOT_VIEWPORTS.desktop.width * 2,
+      height: SCREENSHOT_VIEWPORTS.desktop.height * 2,
+    };
+    for (const id of [
+      'artist-spec-geo-insights-desktop',
+      'artist-spec-tracked-links-desktop',
+      'artist-spec-sync-settings-desktop',
+      'release-tasks-desktop',
+      'dashboard-release-sidebar-detail-desktop',
+      'dashboard-release-sidebar-platforms-desktop',
+    ]) {
+      const { width, height } = getMarketingExportImage(id);
+      expect({ width, height }).toEqual(sizeById.get(id));
+      expect({ width, height }).not.toEqual(viewportSize);
     }
   });
 

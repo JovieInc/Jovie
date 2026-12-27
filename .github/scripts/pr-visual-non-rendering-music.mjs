@@ -5,7 +5,13 @@ export const MUSIC_FILES = [
   'apps/web/app/api/link/[id]/route.ts',
   // Distributor coverage source metadata is read only by the DSP unit test.
   'apps/web/lib/dsp-coverage/distributor-stores.json',
+  // MusicBrainz client and 503 retry policy emit no markup. The provider
+  // and retry unit suites prove the lookup behavior (JOV-18005).
+  'apps/web/lib/dsp-enrichment/providers/musicbrainz-recording-url.ts',
+  'apps/web/lib/dsp-enrichment/providers/musicbrainz-retry.ts',
+  'apps/web/lib/dsp-enrichment/providers/musicbrainz.ts',
   // Smart link catalog sources: data only (JOV-16519).
+  'apps/web/lib/music-resolver/catalog-url-isrc.ts',
   'apps/web/lib/music-resolver/in-house-contracts.ts',
   'apps/web/lib/music-resolver/in-house-sources.ts',
   'apps/web/lib/music-resolver/in-house.ts',

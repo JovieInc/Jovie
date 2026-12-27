@@ -189,6 +189,8 @@ function repository({
       if (query.includes('pullRequests(states:OPEN'))
         return { repository: { pullRequests: lanePage } };
       if (query.includes('search(query:$q')) return { search: lanePage };
+      if (query.includes('query ParkMarker('))
+        return { repository: { pullRequest: { ...params, body: '' } } };
       state.prReads += 1;
       if (state.prReads <= gatewayFailures) {
         throw Object.assign(new Error('<!DOCTYPE html>'), { status: 504 });

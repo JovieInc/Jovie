@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
+import { CHAT_AI_REFUSED_USER_MESSAGE } from '@/lib/ai/gateway-errors';
 import type { ChatError } from '../types';
 import { ErrorDisplay } from './ErrorDisplay';
 
@@ -42,6 +43,24 @@ export const MessagePaused: Story = {
       canvas.getByRole('button', { name: 'Retry Message' })
     );
     await expect(args.onRetry).toHaveBeenCalledOnce();
+  },
+};
+
+/** The AI refused the turn: sending again right away cannot help. */
+export const AiRefused: Story = {
+  args: {
+    chatError: {
+      type: 'server',
+      message: CHAT_AI_REFUSED_USER_MESSAGE,
+      errorCode: 'AI_UNAVAILABLE',
+      requestId: 'req_123',
+      failedMessage: 'Plan my release',
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByRole('button', { name: 'Retry Message' })
+    ).toBeNull();
   },
 };
 

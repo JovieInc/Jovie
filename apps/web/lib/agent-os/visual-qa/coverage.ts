@@ -434,22 +434,20 @@ export const VISUAL_QA_COVERAGE_ENTRIES: readonly VisualQaCoverageEntry[] = [
   },
   {
     id: 'web-onboarding-start',
-    title: 'Web — chat-first onboarding',
+    title: 'Web — onboarding setup',
     platform: 'web',
     area: 'onboarding',
-    state: 'initial empty chat',
+    state: 'Who are you? step (JOV-17962)',
     fixtureId: WEB_CHROMIUM_1280X820.id,
     availability: 'available',
     source: {
       kind: 'playwright-route',
       route: '/start',
-      waitFor: '[data-app-shell-frame="true"]',
+      waitFor: '[data-testid="onboarding-who-step"]',
       specPath: 'apps/web/tests/e2e/start-onboarding-chat.spec.ts',
-      baselinePath:
-        'apps/web/tests/e2e/__snapshots__/start-onboarding-chat.spec.ts/start-app-shell-initial.png',
     },
     dynamicMasks: [],
-    lockedRegions: [APP_SHELL_LOCK],
+    lockedRegions: [],
     diffThreshold: DEFAULT_WEB_THRESHOLD,
   },
   {

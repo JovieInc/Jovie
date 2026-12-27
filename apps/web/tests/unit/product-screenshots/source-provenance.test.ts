@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  readScreenshotRunSource,
+  recordScreenshotRunSource,
   resolveScreenshotEvidence,
   resolveScreenshotSourceGitSha,
 } from '../../../tests/product-screenshots/source-provenance';
@@ -93,5 +95,47 @@ describe('resolveScreenshotEvidence', () => {
       capturedAt: '2026-08-01T18:00:00.000Z',
       gitSha: null,
     });
+  });
+});
+
+describe('screenshot run source', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('keeps the commit for workers started after the run wrote pictures', () => {
+    let dirty = '';
+    const resolve = () =>
+      resolveScreenshotSourceGitSha({
+        environmentSha: ENV_SHA,
+        runGit: () => dirty,
+      });
+    const env = {} as NodeJS.ProcessEnv;
+    recordScreenshotRunSource(env, resolve);
+
+    dirty = ' M apps/web/screenshot-catalog/current/manifest.json';
+
+    expect(resolve()).toBeNull();
+    expect(readScreenshotRunSource(env)).toBe(ENV_SHA.toLowerCase());
+  });
+
+  it('records no commit when the tree is dirty before the run', () => {
+    const env = {
+      SCREENSHOT_RUN_SOURCE_GIT_SHA: LOCAL_SHA,
+    } as unknown as NodeJS.ProcessEnv;
+    recordScreenshotRunSource(env, () => null);
+
+    expect(readScreenshotRunSource(env)).toBeNull();
+  });
+
+  it('is recorded by the screenshots config before any worker starts', async () => {
+    vi.stubEnv('BASE_URL', 'http://localhost:3100');
+    const { default: screenshotsConfig } = await import(
+      '../../../playwright.config.screenshots'
+    );
+
+    expect(screenshotsConfig.globalSetup).toBe(
+      './tests/product-screenshots/global-setup.ts'
+    );
   });
 });

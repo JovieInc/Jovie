@@ -67,6 +67,7 @@ vi.mock('@/lib/observability/revenue-spine', () => ({
 }));
 
 import { POST } from '@/app/api/stripe/checkout/route';
+import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
 
 describe('JOV-8805: checkout error surfacing under E2E_TEST_MODE', () => {
   // Price-lock fail-closed errors contain "price"; under the dogfood flag the
@@ -77,6 +78,7 @@ describe('JOV-8805: checkout error surfacing under E2E_TEST_MODE', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    stubCheckoutClaimState();
     mockIsMaxPlanEnabled.mockReturnValue(true);
     mockIsMaxPriceId.mockReturnValue(false);
     mockGetActivePriceIds.mockReturnValue(['price_123']);

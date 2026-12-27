@@ -1310,6 +1310,27 @@
       "when": 1798053908437,
       "tag": "0207_release_task_catalog_useful_after_release",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1798064478420,
+      "tag": "0208_merch_rights_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1798141307787,
+      "tag": "0209_library_creator_video_placements",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1798309004536,
+      "tag": "0210_spotify_release_poll",
+      "breakpoints": true
     }
   ]
 }

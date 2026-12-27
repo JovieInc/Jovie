@@ -8,6 +8,20 @@ vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: mockAuth,
 }));
 
+const mockCapture = vi.hoisted(() => ({
+  enabled: false,
+  session: null as { dbUserId: string } | null,
+}));
+
+vi.mock('@/lib/e2e/runtime', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/e2e/runtime')>()),
+  isVisualCaptureSyntheticAuthEnabled: () => mockCapture.enabled,
+}));
+
+vi.mock('@/lib/auth/dev-test-auth.server', () => ({
+  getCachedDevTestAuthSession: vi.fn(async () => mockCapture.session),
+}));
+
 vi.mock('@/lib/stripe/customer-sync', () => ({
   getUserBillingInfo: mockGetUserBillingInfo,
 }));
@@ -68,7 +82,37 @@ describe('GET /api/billing/status', () => {
     // under pre-push shard load. Hoisted mocks are applied at call time.
     vi.clearAllMocks();
     mockGetRedis.mockReturnValue(null);
+    mockCapture.enabled = false;
+    mockCapture.session = null;
   });
+
+  it.each([
+    ['the synthetic capture actor', true, 'user_capture', 200],
+    ['another user during capture', true, 'someone_else', 503],
+    ['a bypass session outside capture', false, 'user_capture', 503],
+  ])(
+    'answers %s when billing cannot be read',
+    async (_label, enabled, dbUserId, status) => {
+      mockCapture.enabled = enabled;
+      mockCapture.session = { dbUserId };
+      mockAuth.mockResolvedValue({ userId: 'user_capture' });
+      mockGetUserBillingInfo.mockResolvedValue({
+        success: false,
+        error: 'database connection failed',
+      });
+
+      const { GET } = await loadRouteModule();
+      const response = await GET();
+
+      expect(response.status).toBe(status);
+      if (status === 200) {
+        await expect(response.json()).resolves.toMatchObject({
+          isPro: false,
+          plan: 'free',
+        });
+      }
+    }
+  );
 
   it('returns 401 when not authenticated', async () => {
     mockAuth.mockResolvedValue({ userId: null });

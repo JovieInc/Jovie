@@ -83,6 +83,9 @@ jobs:
             scripts/lib/github-installation-quota.mjs
             scripts/lib/github-rate-limit.mjs
             scripts/lib/validation-lifecycle.mjs
+            scripts/design/looks-right-lib.mjs
+            scripts/design/pen-bindings-lib.mjs
+            docs/design-system/pen-bindings.json
             scripts/lib/validation-sync.mjs
             scripts/lib/production-build-commit.mjs
             scripts/lib/escaped-defect-closure.mjs

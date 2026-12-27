@@ -105,6 +105,9 @@ def latest_checks(nodes) -> dict[str, dict]:
             continue
         status = str(node.get("status") or "COMPLETED").upper()
         state = str(node.get("conclusion") or node.get("state") or "").upper()
+        # A closed-head skip is no proof, even while the same SHA reopens.
+        if name == "PR Ready" and state == "SKIPPED":
+            state = "UNPROVEN"
         if status != "COMPLETED" or state in ("PENDING", "EXPECTED", ""):
             state = "PENDING"
         at = node.get("completedAt") or node.get("startedAt") or node.get("createdAt") or ""
@@ -134,6 +137,8 @@ def decide(pr: dict, claim: dict, before: dict[str, dict], after: dict[str, dict
         return {**base, "verdict": "refused", "reason": "fixer-is-verifier"}
     failed_before = red(before)
     watched = failed_before or sorted(after)
+    if after.get("PR Ready", {}).get("state") == "UNPROVEN":
+        return {**base, "verdict": "pending", "checks": ["PR Ready"]}
     if pr.get("merged"):
         return {**base, "verdict": "pass", "outcome": "landed", "checks": failed_before}
     rerun = sorted({after[name]["run"] for name in watched

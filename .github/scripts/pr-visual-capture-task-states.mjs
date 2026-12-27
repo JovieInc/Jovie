@@ -27,14 +27,16 @@ async function preparePopulatedTasks(page, timeout) {
   );
   await workspace.waitFor({ state: 'visible', timeout });
   const has = page.getByText(TASKS_CAPTURE_FIXTURE_TITLE, { exact: true });
-  const row = visible(
-    workspace
-      .getByRole('row')
-      .filter({ has })
-      .or(workspace.getByTestId('mobile-task-row').filter({ has }))
-  );
+  const rowSelector = '[data-testid^="task-line-row-"]';
+  // On desktop the list lives in the shell sidebar beside the icons (JOV-17988).
+  const rows = workspace
+    .locator(rowSelector)
+    .or(page.getByTestId('tasks-contextual-index').locator(rowSelector));
+  const row = visible(rows.filter({ has }));
   await row.waitFor({ state: 'visible', timeout });
-  await row.click({ timeout });
+  await row.getByText(TASKS_CAPTURE_FIXTURE_TITLE, { exact: true }).click({
+    timeout,
+  });
   const title = visible(workspace.getByLabel(/^Task title$/i));
   await title.waitFor({ state: 'visible', timeout });
   if ((await title.inputValue()) !== TASKS_CAPTURE_FIXTURE_TITLE)

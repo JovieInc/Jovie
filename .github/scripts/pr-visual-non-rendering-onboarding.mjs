@@ -41,4 +41,7 @@ export const ONBOARDING_FILES = [
   // ONB-78: auth-step Instagram/TikTok expand free-text parser. No markup;
   // enrichment bridge + ChatProposeNextStepCard unit tests pin behaviour.
   'apps/web/lib/chat/onboarding-script/enrichment-cta-intent.ts',
+  // JOV-17962: deleted with the step rail, so there is no story left to open.
+  // The rail's own files still photograph the onboarding screens.
+  'apps/web/components/features/onboarding/OnboardingStartStepRail.states.stories.tsx',
 ];

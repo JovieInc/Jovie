@@ -13,6 +13,7 @@ import {
   MARKETING_ROUTE_MANIFEST,
 } from '@/data/marketing';
 import { getMarketingExactPublicRouteTargets } from '@/data/marketing/routeManifest';
+import { isRetiredMarketingPath } from '@/lib/routing/retired-marketing-routes';
 import { isProductionBlockedDebugPath } from '@/lib/security/production-blocked-routes';
 
 const PRODUCT_UPDATE_OWNER =
@@ -29,11 +30,11 @@ function signupPages(): readonly string[] {
 }
 
 describe('marketing route health contract', () => {
-  it('registers the generated integrations directory as a sanctioned reference route', () => {
+  it('retires the integrations directory to /developers (JOV-17954)', () => {
     const entry = getRouteManifestEntry('(marketing)/integrations/page.tsx');
     expect(entry).toMatchObject({
       url: '/integrations',
-      status: 'active',
+      status: 'deprecated',
       exempt: {
         linearId: 'JOV-8012',
         approvedBy: 'tw',
@@ -42,7 +43,8 @@ describe('marketing route health contract', () => {
     });
     expect(getMarketingRouteHealthTarget(entry!)).toMatchObject({
       path: '/integrations',
-      expected: 'page',
+      expected: 'redirect',
+      allowedFinalPaths: ['/developers'],
     });
   });
   it('keeps /new bound to the homepage redirect', () => {
@@ -175,7 +177,8 @@ describe('marketing route health contract', () => {
 
   it('tracks intentional redirects and keeps public pages renderable', () => {
     const redirects = MARKETING_ROUTE_HEALTH_TARGETS.filter(
-      target => target.expected === 'redirect'
+      target =>
+        target.expected === 'redirect' && !isRetiredMarketingPath(target.path)
     );
     expect(redirects).toEqual([
       {
@@ -206,7 +209,7 @@ describe('marketing route health contract', () => {
         glob: `${route}/page.tsx`,
         path: `/${route}`,
         expected: 'redirect',
-        allowedFinalPaths: ['/claim'],
+        allowedFinalPaths: ['/start'],
         allowsAuthShell: false,
         requiresSharedChrome: false,
       })),
@@ -215,8 +218,8 @@ describe('marketing route health contract', () => {
     for (const [url, selector, finalPath] of [
       ['/pay', '[data-testid="pay-hero"]', '/pay'],
       ['/support', '[data-testid="marketing-section-hero"]', '/support'],
-      ['/waitlist', '[data-testid="claim-page"]', '/claim'],
-      ['/waitlist/invite', '[data-testid="claim-page"]', '/claim'],
+      ['/waitlist', '[data-testid="onboarding-chat"]', '/start'],
+      ['/waitlist/invite', '[data-testid="onboarding-chat"]', '/start'],
     ] as const) {
       expect(
         MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.find(target => target.url === url)

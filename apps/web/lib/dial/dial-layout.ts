@@ -32,24 +32,60 @@ export interface RowLayout {
 
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 
+/** Release reel: one row height for every slot (Pen z5Ykm adjacent centers). */
+export const REEL_STEP_PX = 56;
+/** Release reel neighbour opacity; rows fade, they never shrink. */
+export const REEL_NEIGHBOR_OPACITY = 0.6;
+
+/**
+ * Release reel slot-wheel geometry: every row on the same stride at full size,
+ * fading from the neighbour opacity to nothing by `fadeEdge` items out. On a
+ * wrapping wheel the edge is the seam (half the reel), so a row never jumps
+ * from the bottom to the top while it can still be seen.
+ */
+export function reelRowLayout(
+  distance: number,
+  docked = true,
+  fadeEdge = 2
+): RowLayout {
+  const abs = Math.abs(distance);
+  const edge = Math.max(1, fadeEdge);
+  let opacity = 0;
+  if (abs < 1) opacity = lerp(docked ? 0 : 1, REEL_NEIGHBOR_OPACITY, abs);
+  else if (abs < edge) {
+    opacity = lerp(REEL_NEIGHBOR_OPACITY, 0, (abs - 1) / (edge - 1));
+  }
+  return { y: distance * REEL_STEP_PX, scale: 1, opacity };
+}
+
+/** Fade edge for a release reel of `count` items (the seam when it wraps). */
+export function reelFadeEdge(count: number, wrap: boolean): number {
+  return wrap ? Math.min(2, count / 2) : 2;
+}
+
+/** A release reel wraps once there is something to put on both sides. */
+export function reelWraps(count: number): boolean {
+  return count >= 3;
+}
+
 export function rowLayout(
   distance: number,
   docked = true,
-  releaseReel = false
+  releaseReel = false,
+  fadeEdge = 2
 ): RowLayout {
+  if (releaseReel) return reelRowLayout(distance, docked, fadeEdge);
   const abs = Math.abs(distance);
   const sign = distance < 0 ? -1 : 1;
-  // Pen z5Ykm: adjacent centers ±56 px; outer preview centers ±90 px.
-  const stride = releaseReel ? 56 : ROW_STEP_PX;
-  const outerStride = releaseReel ? 34 : OUTER_STEP_PX;
   const y =
-    abs <= 1 ? abs * stride : stride + (Math.min(abs, 3) - 1) * outerStride;
+    abs <= 1
+      ? abs * ROW_STEP_PX
+      : ROW_STEP_PX + (Math.min(abs, 3) - 1) * OUTER_STEP_PX;
   let opacity = 0;
   if (abs < 1) opacity = lerp(docked ? 0 : 1, 0.78, abs);
   else if (abs < 2) opacity = lerp(0.78, 0.48, abs - 1);
   else if (abs < 3) opacity = lerp(0.48, 0, abs - 2);
-  const scale =
-    abs <= 1 ? 1 : lerp(1, releaseReel ? 0.86 : 0.88, Math.min(abs - 1, 1));
+  const scale = abs <= 1 ? 1 : lerp(1, 0.88, Math.min(abs - 1, 1));
   return { y: sign * y, scale, opacity };
 }
 

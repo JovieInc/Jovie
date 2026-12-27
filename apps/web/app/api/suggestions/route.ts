@@ -46,6 +46,7 @@ import {
   creatorProfiles,
 } from '@/lib/db/schema/profiles';
 import { getDspArtistImageUrl } from '@/lib/dsp-enrichment/artist-image';
+import { getDspDisplayName } from '@/lib/dsp-registry';
 import { captureError } from '@/lib/error-tracking';
 import { calculateRequiredProfileCompletion } from '@/lib/profile/completion';
 import {
@@ -131,6 +132,7 @@ export async function GET(request: Request) {
         avatarLockedByUser: creatorProfiles.avatarLockedByUser,
         onboardingCompletedAt: creatorProfiles.onboardingCompletedAt,
         settings: creatorProfiles.settings,
+        creatorType: creatorProfiles.creatorType,
         username: creatorProfiles.username,
         displayName: creatorProfiles.displayName,
         spotifyUrl: creatorProfiles.spotifyUrl,
@@ -352,6 +354,7 @@ export async function GET(request: Request) {
 
     const starterContext: SuggestionsStarterContext = {
       segment: inferSegment({
+        creatorType: profile.creatorType,
         explicit: explicitSegmentFromSettings(profile.settings),
         hasMusicCatalog: latestRelease.length > 0 || dspMatches.length > 0,
       }).segment,
@@ -424,34 +427,24 @@ function buildProfileReadiness(profile: {
   };
 }
 
-const PROVIDER_LABELS: Record<string, string> = {
-  spotify: 'Spotify',
-  apple_music: 'Apple Music',
-  deezer: 'Deezer',
-  youtube_music: 'YouTube Music',
-  tidal: 'Tidal',
-  soundcloud: 'SoundCloud',
-  amazon_music: 'Amazon Music',
-  musicbrainz: 'MusicBrainz',
-};
-
-const PLATFORM_LABELS: Record<string, string> = {
-  instagram: 'Instagram',
-  twitter: 'Twitter/X',
-  tiktok: 'TikTok',
-  facebook: 'Facebook',
-  youtube: 'YouTube',
-  twitch: 'Twitch',
-  discord: 'Discord',
-  bandcamp: 'Bandcamp',
-  soundcloud: 'SoundCloud',
-  website: 'Website',
-};
+const SOCIAL_LABELS: Record<string, string> = Object.assign(
+  Object.create(null),
+  {
+    twitter: 'Twitter/X',
+    facebook: 'Facebook',
+    twitch: 'Twitch',
+    discord: 'Discord',
+    website: 'Website',
+  }
+);
 
 function formatProviderLabel(provider: string): string {
-  return PROVIDER_LABELS[provider] ?? provider;
+  return getDspDisplayName(provider) ?? provider;
 }
 
 function formatPlatformLabel(platform: string): string {
-  return PLATFORM_LABELS[platform] ?? PROVIDER_LABELS[platform] ?? platform;
+  const social = Object.hasOwn(SOCIAL_LABELS, platform)
+    ? SOCIAL_LABELS[platform]
+    : undefined;
+  return social ?? getDspDisplayName(platform) ?? platform;
 }

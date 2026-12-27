@@ -16,6 +16,13 @@ import {
 
 describe('Name Similarity', () => {
   describe('normalizeArtistName', () => {
+    it('keeps letters from non-Latin scripts (JOV-17962)', () => {
+      expect(normalizeArtistName('فيروز')).toBe('فيروز');
+      expect(normalizeArtistName('עומר אדם!')).toBe('עומר אדם');
+      expect(normalizeArtistName('宇多田ヒカル')).toBe('宇多田ヒカル');
+      expect(normalizeArtistName('Земфира')).toBe('земфира');
+    });
+
     it('should convert to lowercase', () => {
       expect(normalizeArtistName('DRAKE')).toBe('drake');
     });

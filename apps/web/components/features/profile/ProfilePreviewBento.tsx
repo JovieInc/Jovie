@@ -3,10 +3,10 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { PhoneFrame } from '@/components/molecules/PhoneFrame';
 import type { PublicRelease } from '@/features/profile/releases/types';
-import { ProfileCompactSurface } from '@/features/profile/templates/ProfileCompactSurface';
 import { DirectDspImagesProvider } from '@/lib/images/direct-dsp-images';
 import { cn } from '@/lib/utils';
 import type { Artist, LegacySocialLink } from '@/types/db';
+import { ProfileSurfacePreview } from './ProfileSurfacePreview';
 
 /**
  * Shared "show off your profile" bento: a gradient hero card holding a phone
@@ -119,35 +119,15 @@ export function ProfilePreviewBento({
         data-testid={phonePreviewTestId}
       >
         {phoneContent ?? (
-          <ProfileCompactSurface
-            renderMode='preview'
-            presentation='embedded'
+          <ProfileSurfacePreview
             artist={artist}
             socialLinks={socialLinks}
             releases={releases}
-            contacts={[]}
-            showPayButton={false}
             genres={genres}
-            drawerOpen={false}
-            drawerView='menu'
-            activeMode='profile'
-            onDrawerOpenChange={() => {}}
-            onDrawerViewChange={() => {}}
-            onBack={() => {}}
-            onOpenMenu={() => {}}
-            onPlayClick={() => {}}
-            onShare={() => {}}
-            onModeSelect={() => {}}
             profileHref={profileHref}
-            dataTestId={surfaceTestId}
             isSubscribed={isSubscribed}
-            hideBackButton
-            hideJovieBranding
-            hideMoreMenu
-            renderInteractiveOverlays={false}
-            renderSemanticHeading={false}
-            headerSocialLinksOverride={[]}
-            resolveNearbyTour={false}
+            hideHeaderSocialLinks
+            dataTestId={surfaceTestId}
           />
         )}
       </div>

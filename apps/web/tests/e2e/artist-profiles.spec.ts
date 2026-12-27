@@ -2,6 +2,8 @@ import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { expect, test } from './setup';
 import { SMOKE_TIMEOUTS, waitForHydration } from './utils/smoke-test-utils';
 
+const HERO_HEADING = ARTIST_PROFILE_COPY.hero.headline.replace(/\s+/g, ' ');
+
 test.use({ storageState: { cookies: [], origins: [] } });
 
 async function interceptAnalytics(page: import('@playwright/test').Page) {
@@ -47,52 +49,6 @@ async function expectFullyInViewport(
   );
 }
 
-const MODE_TRANSITION_SETTLE_MS = 400;
-const GEOMETRY_TOLERANCE_PX = 1;
-const ARTIST_PROFILE_MODE_LABELS = [
-  'Pre-save',
-  'Out now',
-  'On tour',
-  'Support',
-] as const;
-
-interface GeometrySnapshot {
-  readonly documentTop: number;
-  readonly height: number;
-  readonly width: number;
-  readonly x: number;
-  readonly y: number;
-}
-
-async function getGeometrySnapshot(
-  locator: import('@playwright/test').Locator
-): Promise<GeometrySnapshot> {
-  return locator.evaluate(el => {
-    const rect = el.getBoundingClientRect();
-
-    return {
-      documentTop: window.scrollY + rect.top,
-      height: rect.height,
-      width: rect.width,
-      x: rect.x,
-      y: rect.y,
-    };
-  });
-}
-
-function expectStableGeometry(
-  baseline: GeometrySnapshot,
-  current: GeometrySnapshot,
-  surface: string
-) {
-  for (const key of ['documentTop', 'height', 'width', 'x', 'y'] as const) {
-    expect(
-      Math.abs(current[key] - baseline[key]),
-      `${surface} ${key} shifted`
-    ).toBeLessThanOrEqual(GEOMETRY_TOLERANCE_PX);
-  }
-}
-
 test.describe('Artist Profiles Landing', () => {
   test.beforeEach(async ({ page }) => {
     await interceptAnalytics(page);
@@ -117,7 +73,7 @@ test.describe('Artist Profiles Landing', () => {
 
     await expect(
       page.getByRole('heading', {
-        name: /the link your music deserves\./i,
+        name: HERO_HEADING,
       })
     ).toBeVisible();
     await expect(claimLink).toBeVisible();
@@ -161,12 +117,12 @@ test.describe('Artist Profiles Landing', () => {
     await expect(page).toHaveURL(/\/artist-profiles$/);
     await expect(
       page.getByRole('heading', {
-        name: /the link your music deserves\./i,
+        name: HERO_HEADING,
       })
     ).toBeVisible();
-    await expect(
-      page.getByTestId('artist-profile-section-adaptive')
-    ).toHaveCount(1);
+    await expect(page.getByTestId('artist-profile-hero-product')).toHaveCount(
+      1
+    );
   });
 
   test('hero stays intact on mobile', async ({ page }, testInfo) => {
@@ -179,7 +135,7 @@ test.describe('Artist Profiles Landing', () => {
 
     await expect(
       page.getByRole('heading', {
-        name: /the link your music deserves\./i,
+        name: HERO_HEADING,
       })
     ).toBeVisible({
       timeout: SMOKE_TIMEOUTS.VISIBILITY,
@@ -205,183 +161,6 @@ test.describe('Artist Profiles Landing', () => {
     });
   });
 
-  test('keeps mode choices pending before JavaScript attaches their handlers', async ({
-    browser,
-    page,
-  }) => {
-    const context = await browser.newContext({
-      javaScriptEnabled: false,
-      viewport: { width: 390, height: 900 },
-    });
-    try {
-      const pendingPage = await context.newPage();
-      await interceptAnalytics(pendingPage);
-      await pendingPage.goto(new URL('/artist-profiles', page.url()).href, {
-        waitUntil: 'domcontentloaded',
-      });
-      const adaptive = pendingPage.getByTestId(
-        'artist-profile-section-adaptive'
-      );
-      await adaptive.scrollIntoViewIfNeeded();
-      await expect(
-        adaptive.locator('[data-interactive-ready]')
-      ).toHaveAttribute('aria-busy', 'true');
-      const choices = adaptive.getByRole('tab');
-      await expect(choices).toHaveCount(4);
-      for (const choice of await choices.all()) {
-        await expect(choice).toBeDisabled();
-        expect(
-          await choice.evaluate(element => getComputedStyle(element).opacity)
-        ).toBe('0.5');
-      }
-      await expectNoHorizontalOverflow(pendingPage);
-    } finally {
-      await context.close();
-    }
-  });
-
-  test('adaptive profile exposes four moment-based modes without layout shift', async ({
-    page,
-  }) => {
-    const adaptiveSection = page.getByTestId('artist-profile-section-adaptive');
-    await adaptiveSection.scrollIntoViewIfNeeded();
-
-    await expect(
-      adaptiveSection.getByRole('tablist', { name: 'Profile Modes' })
-    ).toBeVisible();
-    await expect(adaptiveSection.getByRole('tab')).toHaveCount(4);
-    await expect(
-      adaptiveSection.locator('[data-interactive-ready]')
-    ).toHaveAttribute('data-interactive-ready', 'true');
-
-    const initialHeight = await adaptiveSection.evaluate(
-      element => element.getBoundingClientRect().height
-    );
-    const modes = [
-      {
-        label: 'Pre-save',
-        headline: 'Collect release alerts before it lands.',
-        screenshotAlt:
-          'Jovie profile inviting listeners to get release updates.',
-      },
-      {
-        label: 'Out now',
-        headline:
-          'When the song is live, listeners go straight to the right service.',
-        screenshotAlt:
-          'Jovie artist profile showing a release-day listen view.',
-      },
-      {
-        label: 'On tour',
-        headline: "When you're on the road, nearby dates come first.",
-        screenshotAlt:
-          'Jovie artist profile showing nearby shows and ticket paths.',
-      },
-      {
-        label: 'Support',
-        headline: 'At the merch table, one scan becomes support and capture.',
-        screenshotAlt: 'Jovie artist profile showing direct support options.',
-      },
-    ] as const;
-
-    for (const mode of modes) {
-      const tab = adaptiveSection.getByRole('tab', { name: mode.label });
-      await expect(tab).toBeVisible();
-      await tab.click();
-      await expect(tab).toHaveAttribute('aria-selected', 'true');
-      await expect(
-        adaptiveSection
-          .getByRole('tabpanel', { name: mode.label })
-          .getByText(mode.headline, { exact: true })
-      ).toBeVisible();
-      await expect(
-        adaptiveSection.getByAltText(mode.screenshotAlt)
-      ).toBeVisible();
-
-      const selectedHeight = await adaptiveSection.evaluate(
-        element => element.getBoundingClientRect().height
-      );
-      expect(Math.abs(selectedHeight - initialHeight)).toBeLessThanOrEqual(1);
-    }
-  });
-
-  test('adaptive mode changes preserve desktop and mobile geometry', async ({
-    page,
-  }) => {
-    for (const viewport of [
-      { name: 'desktop', width: 1440, height: 960 },
-      { name: 'mobile', width: 390, height: 844 },
-    ]) {
-      await page.setViewportSize({
-        width: viewport.width,
-        height: viewport.height,
-      });
-      await page.goto('/artist-profiles', { waitUntil: 'domcontentloaded' });
-      await waitForHydration(page);
-
-      const adaptiveSection = page.getByTestId(
-        'artist-profile-section-adaptive'
-      );
-      const phone = adaptiveSection.getByRole('img').first();
-      const tabList = adaptiveSection.getByRole('tablist', {
-        name: 'Profile Modes',
-      });
-      const panelSlot = tabList.locator('xpath=following-sibling::*[1]');
-      const upcomingRelease = adaptiveSection.getByRole('tab', {
-        name: 'Pre-save',
-      });
-
-      await tabList.scrollIntoViewIfNeeded();
-      await expect(phone).toBeVisible();
-      await expect(tabList).toBeVisible();
-      await expect(panelSlot).toBeVisible();
-      await upcomingRelease.click();
-      await expect(upcomingRelease).toHaveAttribute('aria-selected', 'true');
-      await page.waitForTimeout(MODE_TRANSITION_SETTLE_MS);
-
-      const baseline = {
-        adaptive: await getGeometrySnapshot(adaptiveSection),
-        panel: await getGeometrySnapshot(panelSlot),
-        phone: await getGeometrySnapshot(phone),
-        tabList: await getGeometrySnapshot(tabList),
-      };
-
-      for (const label of ARTIST_PROFILE_MODE_LABELS) {
-        const tab = adaptiveSection.getByRole('tab', { name: label });
-        await tab.click();
-        await expect(tab).toHaveAttribute('aria-selected', 'true');
-        await page.waitForTimeout(MODE_TRANSITION_SETTLE_MS);
-
-        await expectNoHorizontalOverflow(page);
-        expectStableGeometry(
-          baseline.adaptive,
-          await getGeometrySnapshot(adaptiveSection),
-          `${viewport.name} adaptive section`
-        );
-        expectStableGeometry(
-          baseline.phone,
-          await getGeometrySnapshot(phone),
-          `${viewport.name} phone`
-        );
-        expectStableGeometry(
-          baseline.tabList,
-          await getGeometrySnapshot(tabList),
-          `${viewport.name} tab list`
-        );
-        expectStableGeometry(
-          baseline.panel,
-          await getGeometrySnapshot(panelSlot),
-          `${viewport.name} panel slot`
-        );
-      }
-
-      await page.waitForTimeout(2500);
-      await expect(
-        adaptiveSection.getByRole('tab', { name: 'Support' })
-      ).toHaveAttribute('aria-selected', 'true');
-    }
-  });
-
   test('canonical sections render in order and proof remains gated', async ({
     page,
   }) => {
@@ -397,16 +176,6 @@ test.describe('Artist Profiles Landing', () => {
     for (const sectionId of sectionIds) {
       await expect(page.getByTestId(sectionId)).toHaveCount(1);
     }
-
-    // Mode switcher stays inside the hero (one morphing mock).
-    await expect(
-      page.getByTestId('artist-profile-section-adaptive')
-    ).toHaveCount(1);
-    await expect(
-      page
-        .getByTestId('artist-profile-section-hero')
-        .getByTestId('artist-profile-section-adaptive')
-    ).toHaveCount(1);
 
     for (const cutId of [
       'artist-profile-section-opinionated',

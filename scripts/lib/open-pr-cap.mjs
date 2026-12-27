@@ -29,6 +29,7 @@ import {
   readLaneSnapshot,
 } from './lane-admission.mjs';
 import { MARKETING_FAST_TRACK_LABEL } from './marketing-fast-track.mjs';
+import { restOpenPrs, withRestFallback } from './open-pr-rest.mjs';
 import { classifyPrLane, LANES } from './pr-lanes.mjs';
 
 export const OPEN_PR_CAP = 20;
@@ -37,6 +38,8 @@ export const CAP_REPOSITORY = 'JovieInc/Jovie';
 export const CAP_MARKER = '<!-- jovie-open-pr-cap/v1 -->';
 export const CAP_LABEL = 'open-pr-cap';
 export const REMEDIATION_LANE_LABEL = 'remediation-lane';
+// JOV-17968: a PR carrying a design Tim approved is parked, not counted.
+export const APPROVED_DESIGN_LABEL = 'approved-design';
 // JOV-17672/JOV-17680 (Tim 2026-12-20): the per-lane admission stack that
 // replaces this flat count is exempt from it, so the fix is not held by the cap.
 export const CAP_EXEMPT_ISSUES = Object.freeze([
@@ -109,6 +112,7 @@ export function capExemption({
   )
     return 'security';
   if (names.includes(REMEDIATION_LANE_LABEL)) return 'remediation-lane';
+  if (names.includes(APPROVED_DESIGN_LABEL)) return 'approved-design';
   // Tim 2026-12-19: marketing-only PRs ship on their own lane and are not held
   // behind everything else (marketing-pr-lane.yml writes the label).
   if (names.includes(MARKETING_FAST_TRACK_LABEL)) return 'marketing';
@@ -130,7 +134,7 @@ export function capExemption({
 }
 
 function exemptionNotice() {
-  return `Security and Dependabot PRs, PRs labelled \`${REMEDIATION_LANE_LABEL}\`, marketing fast-track PRs, the CI teardown P0s (${CAP_EXEMPT_ISSUES.join(', ')}), Golden Path (${GOLDEN_PATH_EXEMPT_ISSUES.join(', ')}, or golden-path in the title or branch), and CI compounding (${CI_COMPOUNDING_EXEMPT_ISSUES.join(', ')}, a compounding/ branch, or the no-key allowlist) are exempt.`;
+  return `Security and Dependabot PRs, PRs labelled \`${REMEDIATION_LANE_LABEL}\` or \`${APPROVED_DESIGN_LABEL}\`, marketing fast-track PRs, the CI teardown P0s (${CAP_EXEMPT_ISSUES.join(', ')}), Golden Path (${GOLDEN_PATH_EXEMPT_ISSUES.join(', ')}, or golden-path in the title or branch), and CI compounding (${CI_COMPOUNDING_EXEMPT_ISSUES.join(', ')}, a compounding/ branch, or the no-key allowlist) are exempt.`;
 }
 
 function nonDraftNumbers(prs) {
@@ -199,13 +203,14 @@ function flatAdmission(pr, open, cap) {
  * Admission for one publication: a new PR (number unset) or readying PR #number.
  * Exempt PRs skip it. Otherwise the PR counts only against its own lane's
  * budget; without lane data the flat cap decides, and an unreadable count
- * fails closed. The subject PR never counts against itself.
+ * fails closed. When GraphQL returns no open list, `restOpen` (if given) reads
+ * it over REST for the flat count. The subject PR never counts against itself.
  * @returns {CapVerdict}
  */
 export function capAdmission(
   pr,
   graphql,
-  { cap = OPEN_PR_CAP, now = Date.now() } = {}
+  { cap = OPEN_PR_CAP, now = Date.now(), restOpen = null } = {}
 ) {
   const exemption = capExemption(pr);
   if (exemption) return { allowed: true, exemption, count: null, cap };
@@ -213,9 +218,10 @@ export function capAdmission(
   try {
     snapshot = readLaneSnapshot(graphql, { repository: CAP_REPOSITORY, now });
   } catch {
-    return flatAdmission(pr, null, cap);
+    return flatAdmission(pr, withRestFallback(null, restOpen), cap);
   }
-  if (!snapshot.prs) return flatAdmission(pr, snapshot.open, cap);
+  if (!snapshot.prs)
+    return flatAdmission(pr, withRestFallback(snapshot.open, restOpen), cap);
   const lane = subjectLane(pr, snapshot.prs);
   const verdict = openLaneAdmission(
     { number: pr.number, lane },
@@ -244,11 +250,12 @@ export function graphqlVia(runGh) {
 }
 
 /** pr:open's default cap: the live count through its own GitHub runner. */
-export const capVia = github => (subject, repo) =>
-  capAdmission(
-    subject,
-    graphqlVia(args => github(repo, args))
-  );
+export const capVia = github => (subject, repo) => {
+  const runGh = args => github(repo, args);
+  return capAdmission(subject, graphqlVia(runGh), {
+    restOpen: () => restOpenPrs(runGh),
+  });
+};
 
 /** Records the verdict; true (after a typed DEFER line) when the cap refuses. */
 export function capGate(cap, subject, repo, { record, log }) {
@@ -326,7 +333,9 @@ export function backstop(event, runGh, log = console.log) {
     );
     return { action: 'none' };
   }
-  const verdict = capAdmission(live, graphqlVia(runGh));
+  const verdict = capAdmission(live, graphqlVia(runGh), {
+    restOpen: () => restOpenPrs(runGh),
+  });
   if (verdict.allowed || !REDRAFT_REASONS.includes(verdict.reason)) {
     log(
       verdict.allowed
@@ -422,7 +431,9 @@ export function cli(
       const subject = rest.includes('--subject-stdin')
         ? { ...JSON.parse(stdin()), number: Number(number) }
         : readPr(number, runGh);
-      verdict = capAdmission(subject, graphqlVia(runGh));
+      verdict = capAdmission(subject, graphqlVia(runGh), {
+        restOpen: () => restOpenPrs(runGh),
+      });
     } catch (error) {
       verdict = {
         allowed: false,

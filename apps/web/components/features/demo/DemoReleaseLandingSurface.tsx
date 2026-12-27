@@ -5,27 +5,48 @@ import { useSearchParams } from 'next/navigation';
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import { providerConfig } from '@/app/app/(shell)/dashboard/releases/config';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
-import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
+import {
+  type DemoPersonaCredit,
+  INTERNAL_DJ_DEMO_PERSONA,
+} from '@/lib/demo-personas';
 import { DemoClientProviders } from './DemoClientProviders';
 import { DEMO_RELEASE_VIEW_MODELS } from './mock-release-data';
 
 const RELEASE = DEMO_RELEASE_VIEW_MODELS[0];
 const ARTIST = INTERNAL_DJ_DEMO_PERSONA.profile;
-const DEMO_CREDITS: readonly SmartLinkCreditGroup[] = [
-  {
-    role: 'producer',
-    label: 'Producer',
-    entries: [
-      {
-        artistId: 'credit-producer-1',
-        name: ARTIST.displayName,
-        handle: ARTIST.handle,
-        role: 'producer',
-        position: 1,
-      },
-    ],
-  },
-] as const;
+const CREDIT_LABELS: Record<DemoPersonaCredit['role'], string> = {
+  featured_artist: 'Featured artist',
+  producer: 'Producer',
+  composer: 'Composer',
+  remixer: 'Remixer',
+  mix_engineer: 'Mix engineer',
+  mastering_engineer: 'Mastering engineer',
+  other: 'Additional credits',
+};
+
+const DEMO_CREDITS: readonly SmartLinkCreditGroup[] = (
+  INTERNAL_DJ_DEMO_PERSONA.releases.find(item => item.id === RELEASE.id)
+    ?.credits ?? []
+).reduce<SmartLinkCreditGroup[]>((groups, credit, index) => {
+  const entry = {
+    artistId: `demo-credit-${index + 1}`,
+    name: credit.name,
+    handle: credit.name === ARTIST.displayName ? ARTIST.handle : null,
+    role: credit.role,
+    position: index + 1,
+  };
+  const group = groups.find(item => item.role === credit.role);
+  if (group) {
+    group.entries.push(entry);
+    return groups;
+  }
+  groups.push({
+    role: credit.role,
+    label: CREDIT_LABELS[credit.role],
+    entries: [entry],
+  });
+  return groups;
+}, []);
 
 export function DemoReleaseLandingSurface() {
   const searchParams = useSearchParams();

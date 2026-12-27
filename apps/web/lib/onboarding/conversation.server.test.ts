@@ -174,6 +174,33 @@ describe('durable onboarding ownership and recovery', () => {
     expect(selection().params).toEqual(['authorized-conversation']);
     expect(mocks.insert).not.toHaveBeenCalled();
   });
+  it('restores only the button data when a reload races the assistant reply', async () => {
+    const step = { spotifyArtistId: '1234567890123456789012' };
+    mocks.limit.mockResolvedValue([
+      {
+        id: 'db-pick',
+        clientMessageId: 'pick',
+        role: 'user',
+        content: 'Selected: Mira Quill',
+        toolCalls: { onboardingStep: step },
+      },
+      {
+        id: 'db-draft',
+        clientMessageId: 'assistant:draft:pick',
+        role: 'assistant',
+        content: '',
+        toolCalls: [],
+      },
+    ]);
+    expect(await readOnboardingMessages('authorized-conversation')).toEqual([
+      {
+        id: 'pick',
+        role: 'user',
+        metadata: step,
+        parts: [{ type: 'text', text: 'Selected: Mira Quill' }],
+      },
+    ]);
+  });
   it('starts a fresh owned context without deleting or relinking prior history', async () => {
     await restartOwnedOnboardingConversation('account-a');
     expect(mocks.values).toHaveBeenCalledWith({

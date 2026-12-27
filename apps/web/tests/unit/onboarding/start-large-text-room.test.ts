@@ -29,18 +29,32 @@ describe('/start room for large text (JOV-7771)', () => {
     expect(rule).toContain('container: onboarding-session / size');
   });
 
-  it('hides the step rail and the peek strip when the column is short in rem', () => {
+  it('hides the peek strip when the column is short in rem', () => {
     const { body } = roomQuery();
-    expect(body).toContain('.system-b-onboarding-step-rail');
     expect(body).toContain('.system-b-onboarding-profile-peek');
     expect(body).toContain('display: none');
   });
 
-  it('yields at 390x615 with 32px text and keeps the rail where it fits', () => {
+  it('lets step 1 give its empty space back at 390x615 with 32px text', () => {
+    const paddings = [
+      ...styles.matchAll(
+        /\.system-b-onboarding-step-heading \{\s*padding-top: clamp\(0px, 100dvh - ([\d.]+)rem,/g
+      ),
+    ].map(match => Number(match[1]));
+    // The phone rule and the wide rule.
+    expect(paddings).toHaveLength(2);
+    for (const reserved of paddings) {
+      expect(heightInRem(615, 32)).toBeLessThan(reserved);
+      expect(heightInRem(844, 16)).toBeGreaterThan(reserved);
+      expect(heightInRem(900, 16)).toBeGreaterThan(reserved);
+    }
+  });
+
+  it('yields at 390x615 with 32px text and keeps the peek strip where it fits', () => {
     const { threshold } = roomQuery();
-    // The failing matrix row: the rail pushed the send button off screen.
+    // The failing matrix row: extra chrome pushed the send button off screen.
     expect(heightInRem(615, 32)).toBeLessThan(threshold);
-    // Rows that pass with the rail showing keep it.
+    // Rows that pass with the strip showing keep it.
     expect(heightInRem(615, 24)).toBeGreaterThanOrEqual(threshold);
     expect(heightInRem(844, 32)).toBeGreaterThanOrEqual(threshold);
     expect(heightInRem(900, 32)).toBeGreaterThanOrEqual(threshold);

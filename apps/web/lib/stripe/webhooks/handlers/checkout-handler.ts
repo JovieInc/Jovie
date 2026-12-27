@@ -25,6 +25,7 @@ import { cancelIfDuplicateSubscription } from '@/lib/stripe/duplicate-subscripti
 import { BaseSubscriptionHandler } from '../base-handler';
 import {
   canCompleteIdempotentPostEffects,
+  recordClaimPayment,
   runActiveSubscriptionPostEffects,
 } from '../post-activation';
 import type {
@@ -160,6 +161,20 @@ export class CheckoutSessionHandler extends BaseSubscriptionHandler {
         plan: result.plan,
         correlation: result.correlation,
         acquisitionId,
+        stripeEventTimestamp,
+        eventName: 'checkout.session.completed',
+      });
+    } else if (
+      result.skipReason === 'stale_event' &&
+      result.isActive &&
+      result.appUserId
+    ) {
+      await recordClaimPayment({
+        appUserId: result.appUserId,
+        userId,
+        subscriptionId: subscription.id,
+        acquisitionId: extractCheckoutCorrelation(session.metadata)
+          .acquisitionId,
         stripeEventTimestamp,
         eventName: 'checkout.session.completed',
       });

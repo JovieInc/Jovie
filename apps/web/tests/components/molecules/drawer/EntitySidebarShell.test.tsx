@@ -126,6 +126,10 @@ describe('EntitySidebarShell', () => {
       'data-variant',
       'card'
     );
-    expect(footerButton.parentElement).toHaveClass('px-3', 'py-2.5');
+    expect(footerButton.closest('[data-right-rail-workspace]')).toHaveClass(
+      'px-3'
+    );
+    expect(footerButton.parentElement).toHaveClass('py-2.5');
+    expect(footerButton.parentElement).not.toHaveClass('px-3');
   });
 });

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "exp-library-v1",
   "sources": ["apps/web/app/exp/library-v1/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

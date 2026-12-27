@@ -109,6 +109,12 @@
       "why": "Contract types shared between apps/web and apps/extension (Spotify artist payloads); a library, no runtime.",
       "trigger": "event:import"
     },
+    "packages/campaign": {
+      "branch": "monorepo-package",
+      "owner": "symphony-release",
+      "why": "Brand-agnostic campaign brief, brand pack and ad/page renderer (JOV-17673); a pure library vendored by LogYourBody, no process of its own.",
+      "trigger": "event:import"
+    },
     "packages/growth": {
       "branch": "monorepo-package",
       "owner": "symphony-release",

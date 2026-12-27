@@ -9,19 +9,26 @@ import { installPublicRouteMocks } from './public-surface-helpers';
 
 /**
  * JOV-17937: the desktop profile is one 1200px container. The nav, the
- * photo and the footer credit share its left edge; the menu and the work
- * column share its right edge; no release title is cut; and the identity
- * column ends on the work column's last row unless the photo is already at
- * its floor (little work). jov.ie/tim on build 6adba7fadf68 failed every
- * one of these: tabs at 165 over a photo at 114, right items at 1057/1034.
+ * identity header (portrait or banner) and the footer credit share its left
+ * edge; the menu and the content columns share its right edge; no release
+ * title is cut. People are circular and artwork is square (Tim,
+ * 2026-12-23): the portrait is a circle, every cover a square, and a banner
+ * only shows when the profile has a real wide one. jov.ie/tim on build
+ * 6adba7fadf68 failed the edges: tabs at 165 over a photo at 114, right
+ * items at 1057/1034.
  */
 export interface ProfileDesktopEdges {
   readonly left: Record<string, number | null>;
   readonly right: Record<string, number | null>;
   readonly cutTitles: readonly string[];
-  readonly identityBottom: number | null;
-  readonly workBottom: number | null;
-  readonly photoAtFloor: boolean;
+  readonly hero: string | null;
+  readonly portrait: {
+    readonly width: number;
+    readonly height: number;
+    readonly radius: number;
+  } | null;
+  readonly banner: { readonly width: number; readonly height: number } | null;
+  readonly nonSquareCovers: readonly string[];
 }
 
 export async function measureProfileDesktopEdges(
@@ -34,13 +41,13 @@ export async function measureProfileDesktopEdges(
       query(selector)?.getBoundingClientRect() ?? null;
     const surface = '[data-testid="profile-desktop-surface"]';
     const nav = rect(`${surface} nav[aria-label="Profile Navigation"]`);
-    const photo = rect('[data-testid="profile-desktop-cover"]');
+    const identity = query('[data-testid="profile-desktop-identity"]');
+    const header = identity?.getBoundingClientRect() ?? null;
     const credit = query(
       '[data-testid="profile-jovie-branding"]'
     )?.firstElementChild?.getBoundingClientRect();
     const menu = rect(`${surface} button[aria-label="Menu"]`);
-    const work = rect('[data-testid="profile-desktop-secondary-grid"]');
-    const identity = rect('[data-testid="profile-desktop-identity"]');
+    const columns = rect('[data-testid="profile-desktop-columns"]');
 
     const titles = Array.from(
       document.querySelectorAll<HTMLElement>(
@@ -55,37 +62,44 @@ export async function measureProfileDesktopEdges(
       )
       .map(title => title.textContent ?? '');
 
-    let workBottom: number | null = null;
-    const workColumn = query('[data-testid="profile-desktop-secondary-grid"]');
-    if (workColumn) {
-      for (const child of Array.from(workColumn.children)) {
-        const bottom = child.getBoundingClientRect().bottom;
-        workBottom =
-          workBottom === null ? bottom : Math.max(workBottom, bottom);
-      }
-    }
-    const photoElement = query('[data-testid="profile-desktop-cover"]');
-    const floor = photoElement
-      ? Number.parseFloat(getComputedStyle(photoElement).minHeight)
-      : Number.NaN;
+    const portraitElement = query('[data-testid="profile-desktop-cover"]');
+    const portraitBox = portraitElement?.getBoundingClientRect() ?? null;
+    const bannerBox = rect('[data-testid="profile-desktop-hero-banner"]');
+    const nonSquareCovers = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[data-testid="profile-desktop-work"] img'
+      )
+    )
+      .map(image => image.getBoundingClientRect())
+      .filter(box => box.width > 0 && Math.abs(box.width - box.height) > 1)
+      .map(box => `${box.width.toFixed(1)}x${box.height.toFixed(1)}`);
 
     return {
       left: {
         nav: nav?.left ?? null,
-        photo: photo?.left ?? null,
+        header: header?.left ?? null,
         credit: credit?.left ?? null,
       },
       right: {
         menu: menu?.right ?? null,
-        work: work?.right ?? null,
+        columns: columns?.right ?? null,
       },
       cutTitles,
-      identityBottom: identity?.bottom ?? null,
-      workBottom,
-      photoAtFloor:
-        Boolean(photo) && Number.isFinite(floor)
-          ? Math.abs((photo?.height ?? 0) - floor) <= 1
-          : false,
+      hero: identity?.dataset.hero ?? null,
+      portrait:
+        portraitElement && portraitBox
+          ? {
+              width: portraitBox.width,
+              height: portraitBox.height,
+              radius: Number.parseFloat(
+                getComputedStyle(portraitElement).borderTopLeftRadius
+              ),
+            }
+          : null,
+      banner: bannerBox
+        ? { width: bannerBox.width, height: bannerBox.height }
+        : null,
+      nonSquareCovers,
     };
   });
 }
@@ -117,15 +131,25 @@ export function profileDesktopEdgeViolations(
   if (edges.cutTitles.length > 0) {
     violations.push(`cut titles: ${edges.cutTitles.join(' | ')}`);
   }
-  if (edges.identityBottom === null || edges.workBottom === null) {
-    violations.push('identity or work column missing');
+  if (!edges.portrait) {
+    violations.push('portrait missing');
   } else if (
-    Math.abs(edges.identityBottom - edges.workBottom) > 1 &&
-    !edges.photoAtFloor
+    Math.abs(edges.portrait.width - edges.portrait.height) > 1 ||
+    edges.portrait.radius < edges.portrait.width / 2 - 1
   ) {
     violations.push(
-      `identity ends at ${edges.identityBottom.toFixed(1)}px but the last work row ends at ${edges.workBottom.toFixed(1)}px`
+      `portrait is not a circle: ${JSON.stringify(edges.portrait)}`
     );
+  }
+  if (edges.hero === 'banner') {
+    if (!edges.banner || edges.banner.width / edges.banner.height < 2.5) {
+      violations.push(`banner is not wide: ${JSON.stringify(edges.banner)}`);
+    }
+  } else if (edges.banner) {
+    violations.push('a banner rendered on a portrait hero');
+  }
+  if (edges.nonSquareCovers.length > 0) {
+    violations.push(`non-square covers: ${edges.nonSquareCovers.join(', ')}`);
   }
   return violations;
 }
@@ -137,6 +161,9 @@ export function registerProfileDesktopEdgeTests() {
     ['full catalog', '&rail=on&titles=long'],
     ['one release', '&rail=on&releases=one&events=empty'],
     ['no releases', '&releases=none&events=empty'],
+    ['banner full catalog', '&banner=wide&rail=on&titles=long'],
+    ['banner one release', '&banner=wide&rail=on&releases=one&events=empty'],
+    ['banner no releases', '&banner=wide&releases=none&events=empty'],
   ] as const) {
     for (const width of [1180, 1440, 1920]) {
       test(`${width}px desktop profile shares its edges (${label})`, async ({
@@ -155,6 +182,9 @@ export function registerProfileDesktopEdgeTests() {
         });
 
         const edges = await measureProfileDesktopEdges(page);
+        expect(edges.hero).toBe(
+          label.startsWith('banner') ? 'banner' : 'portrait'
+        );
         expect(
           profileDesktopEdgeViolations(edges),
           JSON.stringify(edges, null, 2)
@@ -169,6 +199,40 @@ export function registerProfileDesktopEdgeTests() {
       });
     }
   }
+
+  test('deliberate red detects a squared-off portrait and a stretched cover', async ({
+    page,
+  }) => {
+    await installPublicRouteMocks(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${FIXTURE}&rail=on`, { waitUntil: 'domcontentloaded' });
+    await waitForSettledProfileLayout(page, 'desktop');
+    await waitForSettledProfile(page);
+    expect(
+      profileDesktopEdgeViolations(await measureProfileDesktopEdges(page))
+    ).toEqual([]);
+    // Recreate the tall rounded-rectangle portrait and a cropped cover.
+    await page.evaluate(() => {
+      const portrait = document.querySelector<HTMLElement>(
+        '[data-testid="profile-desktop-cover"]'
+      );
+      if (!portrait) throw new Error('portrait missing');
+      portrait.style.borderRadius = '24px';
+      portrait.style.height = '320px';
+      const cover = document.querySelector<HTMLElement>(
+        '[data-testid="profile-desktop-work"] img'
+      );
+      if (!cover) throw new Error('cover missing');
+      cover.style.height = '64px';
+    });
+    const violations = profileDesktopEdgeViolations(
+      await measureProfileDesktopEdges(page)
+    );
+    expect(violations.some(v => v.startsWith('portrait is not a circle'))).toBe(
+      true
+    );
+    expect(violations.some(v => v.startsWith('non-square covers'))).toBe(true);
+  });
 
   test('deliberate red detects a nav off the content edge and a cut title', async ({
     page,

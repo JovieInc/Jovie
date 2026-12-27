@@ -45,4 +45,27 @@ describe('AboutView', () => {
     expect(screen.queryByTestId('profile-about-credits')).toBeNull();
     expect(screen.queryByTestId('profile-about-contacts')).toBeNull();
   });
+
+  it('forwards public role facts to the About Lead and Details blocks', () => {
+    render(
+      <AboutView
+        artist={PROFILE_STORY_ARTIST}
+        aboutFacts={{
+          roles: ['author'],
+          unit: 'imperial',
+          facts: [
+            { fieldKey: 'books', value: { items: ['The Long Blue Hour'] } },
+            { fieldKey: 'genres', value: { items: ['Literary fiction'] } },
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByTestId('profile-about-lead')).toHaveTextContent(
+      'The Long Blue Hour'
+    );
+    expect(screen.getByTestId('profile-about-details')).toHaveTextContent(
+      'WritesLiterary fiction'
+    );
+  });
 });

@@ -39,6 +39,15 @@ describe('PR visual capture routing for Presence (JOV-7140)', () => {
     ).toEqual(['/renders/surfaces/presence-connections']);
   });
 
+  it('routes presence-loop copy to the fixture, not the signed-in page', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/lib/presence-loop/health.ts',
+        'apps/web/lib/presence-loop/adapter.ts',
+      ]).routes
+    ).toEqual(['/renders/surfaces/presence-connections']);
+  });
+
   it('routes Fix Photo sync rail stories to the Presence fixture', () => {
     expect(
       routeChangedFiles([

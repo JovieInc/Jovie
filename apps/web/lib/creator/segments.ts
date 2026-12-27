@@ -206,6 +206,20 @@ export function inferSegment(signals: SegmentSignals): SegmentInference {
   const runnerUp = ranked[1];
   const margin = runnerUp ? confidence - runnerUp[1] : confidence;
   if (confidence < SEGMENT_CONFIDENCE_THRESHOLD || margin < 0.15) {
+    // Music artists are the launch ICP: an `artist` creator_type whose
+    // strongest signal is music, with no close rival, is a musician.
+    if (
+      signals.creatorType === 'artist' &&
+      segment === 'musician' &&
+      margin >= 0.15
+    ) {
+      return {
+        segment: 'musician',
+        confidence: SEGMENT_CONFIDENCE_THRESHOLD,
+        candidate: 'musician',
+        source: 'inferred',
+      };
+    }
     return { ...NEUTRAL_RESULT, confidence, candidate: segment };
   }
   return { segment, confidence, candidate: segment, source: 'inferred' };

@@ -85,10 +85,10 @@ describe('chat terminal states', () => {
       expect(
         screen.getByTestId('chat-artifact-error-card')
       ).toBeInTheDocument();
-      expect(screen.getByText('Album Art Failed')).toBeInTheDocument();
       expect(
-        screen.getByText('Image provider unavailable.')
+        screen.getByText("Couldn't create your album art")
       ).toBeInTheDocument();
+      expect(screen.getByText(/temporarily unavailable/i)).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: 'Try again' })
       ).toBeInTheDocument();
@@ -114,7 +114,9 @@ describe('chat terminal states', () => {
         screen.getByTestId('chat-artifact-error-card')
       ).toBeInTheDocument();
       expect(screen.getByText('Pitch Generation Failed')).toBeInTheDocument();
-      expect(screen.getByText('Pitch model timed out.')).toBeInTheDocument();
+      expect(
+        screen.getByText('Jovie could not finish this action.')
+      ).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: 'Try again' })
       ).toBeInTheDocument();

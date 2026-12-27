@@ -74,6 +74,7 @@ export const CustomerChangelogEditorialEntrySchema = /* @__PURE__ */ (() =>
       hide: z.literal(true).optional(),
       /** Why an entry was withdrawn. A maintainer note; never rendered. */
       reason: z.string().min(1).max(200).optional(),
+      fallback: z.literal('sidebar-announcement').optional(),
       media: z
         .object({
           kind: z.enum(['image', 'video']),
@@ -89,6 +90,9 @@ export const CustomerChangelogEditorialEntrySchema = /* @__PURE__ */ (() =>
         .optional(),
     })
     .strict()
+    .refine(entry => !(entry.fallback && entry.media), {
+      message: 'choose media or fallback',
+    })
     .refine(entry => entry.hide === true || Boolean(entry.headline), {
       message: 'an entry needs a headline or hide: true',
     })
@@ -99,6 +103,7 @@ export const CustomerChangelogEditorialEntrySchema = /* @__PURE__ */ (() =>
             !entry.headline &&
             !entry.lead &&
             !entry.audience &&
+            !entry.fallback &&
             !entry.media
           : !entry.reason,
       { message: 'a hidden entry carries a reason and nothing else' }

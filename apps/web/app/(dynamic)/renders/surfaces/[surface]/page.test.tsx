@@ -101,12 +101,12 @@ describe('render surface shell composition', () => {
     await renderSurface('library-work');
     const surface = await screen.findByTestId('library-surface');
     fireEvent.click(
-      within(surface).getAllByText('Take Me Over', { exact: true })[0]
+      within(surface).getAllByText('Night Ferry', { exact: true })[0]
     );
     const inspector = screen.getByTestId('library-work-render-inspector');
     fireEvent.click(within(inspector).getByRole('tab', { name: 'Files' }));
     expect(
-      within(inspector).getByTestId('library-files-panel')
+      await within(inspector).findByTestId('library-files-panel')
     ).toBeInTheDocument();
     expect(screen.queryByTestId('header-nav')).not.toBeInTheDocument();
     expect(screen.queryByTestId('marketing-footer')).not.toBeInTheDocument();

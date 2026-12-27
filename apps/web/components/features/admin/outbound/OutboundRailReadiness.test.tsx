@@ -181,7 +181,9 @@ describe('OutboundRailReadiness', () => {
       },
     });
     expect(screen.getByText('Rejected: Wrong person.')).toBeVisible();
-    expect(screen.getByText('Needs evidence: catalog.')).toBeVisible();
+    expect(
+      screen.getByText('Needs evidence: Releases, recordings & ISRCs.')
+    ).toBeVisible();
   });
   it('exposes stale approval, a hold, and stale or rejected facts', () => {
     const row = outboundFixtureRow();

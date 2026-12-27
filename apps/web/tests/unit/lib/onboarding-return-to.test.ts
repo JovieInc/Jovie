@@ -5,6 +5,18 @@ import {
 } from '@/lib/onboarding/return-to';
 
 describe('normalizeOnboardingReturnTo', () => {
+  it('ends setup on the finished page, and still allows the chat (JOV-17962)', () => {
+    expect(normalizeOnboardingReturnTo(undefined)).toBe(
+      '/start?resume=profile-ready'
+    );
+    expect(normalizeOnboardingReturnTo('/start?resume=profile-ready')).toBe(
+      '/start?resume=profile-ready'
+    );
+    expect(normalizeOnboardingReturnTo('/app/chat?from=onboarding')).toBe(
+      '/app/chat?from=onboarding'
+    );
+  });
+
   it('falls back to the default return target for missing values', () => {
     expect(normalizeOnboardingReturnTo(null)).toBe(
       DEFAULT_ONBOARDING_RETURN_TO

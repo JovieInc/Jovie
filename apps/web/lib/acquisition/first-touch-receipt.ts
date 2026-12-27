@@ -1,5 +1,17 @@
 import type { AcquisitionFirstTouch } from '@/lib/db/schema/acquisition';
-import type { FirstTouchEnvelope } from './first-touch-envelope';
+import type {
+  FirstTouchEnvelope,
+  FirstTouchRoute,
+} from './first-touch-envelope';
+
+/** First path segment only: deeper segments can hold claim tokens or link codes. */
+function landingPathFor(route: FirstTouchRoute | undefined) {
+  if (!route) return undefined;
+  if (route.kind === 'home') return '/';
+  if (route.kind === 'profile')
+    return route.slug ? `/${route.slug}` : undefined;
+  return `/${route.kind}`;
+}
 
 export function toReceiptFirstTouch(
   envelope: FirstTouchEnvelope | null
@@ -21,7 +33,7 @@ export function toReceiptFirstTouch(
     content: utm.utm_content,
     referrer: envelope.ref,
     routeKind: envelope.route?.kind,
-    landingPath: envelope.route?.slug ? `/${envelope.route.slug}` : undefined,
+    landingPath: landingPathFor(envelope.route),
     ...(envelope.agentIntent ? { agentIntent: envelope.agentIntent } : {}),
   };
 }

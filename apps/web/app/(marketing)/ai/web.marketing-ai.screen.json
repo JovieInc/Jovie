@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-ai",
   "sources": ["apps/web/app/(marketing)/ai/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

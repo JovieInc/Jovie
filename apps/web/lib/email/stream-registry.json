@@ -21,6 +21,18 @@
       ],
       "note": "Resend's acceptable-use policy forbids unsolicited mail, so cold never runs on this account."
     },
+    "cloudflare": {
+      "status": "standby",
+      "hosts": [],
+      "streams": [
+        "transactional",
+        "lifecycle",
+        "founder",
+        "broadcast",
+        "inbox"
+      ],
+      "note": "Cloudflare Email Service. Off until CLOUDFLARE_EMAIL_API_TOKEN and CLOUDFLARE_ACCOUNT_ID exist; then it sends first and Resend is the backup. It shares api.cloudflare.com with analytics, so mail-send-guard.mjs matches its send path instead of a host."
+    },
     "instantly": {
       "status": "not-approved",
       "hosts": ["api.instantly.ai"],

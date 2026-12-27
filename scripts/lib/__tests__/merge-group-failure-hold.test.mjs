@@ -2594,7 +2594,6 @@ describe('base-branch fetch timeout (merge-group infrastructure)', () => {
     });
   });
 });
-
 describe('peerContainsPr (shadow peer recurrence membership)', () => {
   // 2026-10-31: #24072 rode in the base chain of #24075's groups, so the
   // queue entries ahead of main, not only base...head, decide membership.

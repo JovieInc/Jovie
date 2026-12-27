@@ -6,6 +6,8 @@ export function LinkAnalyticsLanding() {
   return (
     <ProductFeatureLanding
       slug='link-analytics'
+      kind='panel'
+      showRelease
       owner='apps/web/app/(marketing)/product/link-analytics/LinkAnalyticsLanding.tsx'
       copy={LINK_ANALYTICS_COPY}
     >

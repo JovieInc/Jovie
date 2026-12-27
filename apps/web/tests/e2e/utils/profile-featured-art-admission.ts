@@ -1,47 +1,28 @@
 import { expect, type Page, test } from '@playwright/test';
 import { waitForSettledProfileLayout } from './profile-admission-layout';
+import {
+  auditProfileHomeOrder,
+  readProfileHomeGeometry,
+} from './profile-home-order-audit';
 import { installPublicRouteMocks } from './public-surface-helpers';
 
-// Pen D14lo6: the featured mode card reserves 20rem and shows 104px art.
-// It compacts (art 48px) only when the home region is shorter than that.
-const RESERVED_CARD_PX = 320;
-const FULL_ART_PX = 104;
-const COMPACT_ART_PX = 48;
+export const DEMO_FEATURED_PROFILE =
+  '/renders/profile-admission?layout=public&state=claimed&artist=demo&rail=on';
 
-type FeaturedGeometry = {
-  readonly art: number;
-  readonly card: number;
-  readonly cardBottom: number;
-  readonly dockTop: number | null;
-};
-
-async function readFeaturedGeometry(page: Page): Promise<FeaturedGeometry> {
-  return page.evaluate(() => {
-    const art = document.querySelector(
-      '[data-testid="profile-pac-featured-art"]'
-    );
-    const card = document.querySelector(
-      '[data-testid="profile-home-rail"] > [data-presentation="featured"]'
-    );
-    const dock = document.querySelector('.profile-floating-tab-bar');
-    if (!art || !card) throw new Error('featured card or art missing');
-    const cardRect = card.getBoundingClientRect();
-    return {
-      art: Math.round(art.getBoundingClientRect().width),
-      card: Math.round(cardRect.height),
-      cardBottom: Math.round(cardRect.bottom),
-      dockTop: dock ? Math.round(dock.getBoundingClientRect().top) : null,
-    };
-  });
-}
-
-async function openFeaturedProfile(
+export async function openFeaturedProfile(
   page: Page,
-  viewport: { width: number; height: number }
+  viewport: { width: number; height: number },
+  query = '',
+  { blockImages = false } = {}
 ) {
   await installPublicRouteMocks(page);
+  if (blockImages) {
+    await page.route(/\/_next\/image|\.(png|jpe?g|webp|avif)(\?|$)/, route =>
+      route.abort()
+    );
+  }
   await page.setViewportSize(viewport);
-  await page.goto('/renders/profile-admission?layout=public&state=claimed', {
+  await page.goto(`${DEMO_FEATURED_PROFILE}${query}`, {
     waitUntil: 'domcontentloaded',
   });
   await waitForSettledProfileLayout(page, 'compact');
@@ -49,42 +30,36 @@ async function openFeaturedProfile(
 
 export function registerProfileFeaturedArtAdmissionTests() {
   for (const viewport of [
+    { width: 320, height: 568 },
     { width: 390, height: 844 },
     { width: 430, height: 932 },
   ]) {
-    test(`featured card keeps its reserved height and full art at ${viewport.width}x${viewport.height}`, async ({
+    test(`featured shelf sits under the tabs at ${viewport.width}x${viewport.height} (JOV-17949)`, async ({
       page,
     }) => {
       await openFeaturedProfile(page, viewport);
-      const geometry = await readFeaturedGeometry(page);
-      expect(geometry.card, JSON.stringify(geometry)).toBe(RESERVED_CARD_PX);
-      expect(geometry.art, JSON.stringify(geometry)).toBe(FULL_ART_PX);
+      const geometry = await readProfileHomeGeometry(page);
+      expect(auditProfileHomeOrder(geometry)).toEqual([]);
+      if (!geometry.card || !geometry.art) {
+        throw new Error(`featured shelf missing: ${JSON.stringify(geometry)}`);
+      }
+      const row = await page.locator('.profile-song-row').first().boundingBox();
+      expect(row?.x).toBeCloseTo(20, 1);
+      expect(row?.width).toBeCloseTo(viewport.width - 40, 1);
+      expect(row?.height).toBe(58);
+      expect(row && row.y - geometry.card.bottom).toBeLessThanOrEqual(24);
+      expect(geometry.art.right - geometry.art.left).toBe(148);
+      await expect(page.getByText('Featured', { exact: true })).toHaveCount(0);
+      await expect(page.getByTestId('profile-pac')).toHaveCount(0);
     });
   }
 
-  test('featured card compacts only when the home region is short, and clears the dock', async ({
-    page,
-  }) => {
-    await openFeaturedProfile(page, { width: 375, height: 560 });
-    const geometry = await readFeaturedGeometry(page);
-    expect(geometry.card, JSON.stringify(geometry)).toBeLessThan(
-      RESERVED_CARD_PX
-    );
-    expect(geometry.art, JSON.stringify(geometry)).toBe(COMPACT_ART_PX);
-    if (geometry.dockTop !== null) {
-      expect(geometry.cardBottom).toBeLessThanOrEqual(geometry.dockTop);
-    }
-  });
-
-  test('deliberate red: a content-sized rail collapses the featured art', async ({
+  test('deliberate red: a 104px cover breaks the 148px shelf', async ({
     page,
   }) => {
     await openFeaturedProfile(page, { width: 390, height: 844 });
-    // The pre-fix layout: the rail sized to content, so the card's 100%
-    // height never resolved and it fell to its 13rem floor.
     await page.addStyleTag({
-      content:
-        '[data-testid="profile-home-rail"] { flex: 0 1 auto !important; }',
+      content: `[data-testid="profile-featured-shelf-cover"] { width: 104px !important; height: 104px !important; }`,
     });
     await page.evaluate(
       () =>
@@ -92,7 +67,9 @@ export function registerProfileFeaturedArtAdmissionTests() {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
         )
     );
-    const geometry = await readFeaturedGeometry(page);
-    expect(geometry.art, JSON.stringify(geometry)).toBe(COMPACT_ART_PX);
+    const codes = auditProfileHomeOrder(
+      await readProfileHomeGeometry(page)
+    ).map(violation => violation.code);
+    expect(codes).toContain('shelf_cover_size');
   });
 }

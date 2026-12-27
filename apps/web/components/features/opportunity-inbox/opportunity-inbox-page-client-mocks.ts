@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import { vi } from 'vitest';
 
 /**
@@ -75,5 +76,27 @@ export function inboxMutationsMock(getMocks: () => InboxMutateMocks) {
         ])
       );
     },
+  };
+}
+
+/** JovieWorkFeed stand-in that exposes the profile and completed-only props. */
+export function jovieWorkFeedMock() {
+  return {
+    JovieWorkFeed: ({
+      profileId,
+      completedOnly,
+    }: {
+      readonly profileId: string;
+      readonly completedOnly: boolean;
+    }) =>
+      createElement(
+        'div',
+        {
+          'data-testid': 'completed-work',
+          'data-profile': profileId,
+          'data-completed-only': String(completedOnly),
+        },
+        'Verified work'
+      ),
   };
 }

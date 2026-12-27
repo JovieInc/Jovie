@@ -22,7 +22,9 @@ for (const viewport of [
         name: 'Jovie, Installed Where You Work.',
       })
     ).toBeVisible();
-    await expect(hero.getByText(/Download the Mac app\./)).toBeVisible();
+    await expect(
+      hero.getByText('The same Jovie account you use on the web, in your Dock.')
+    ).toBeVisible();
     await expect(surface).not.toContainText(/\bnative\b/i);
     await page.evaluate(() => document.fonts.ready);
     await prepareImagesForScreenshot(page);
@@ -31,27 +33,40 @@ for (const viewport of [
       name: 'Download for Mac',
       exact: true,
     });
-    await expect(downloads).toHaveCount(3);
+    await expect(downloads).toHaveCount(2);
     for (const download of await downloads.all()) {
       await expect(download).toHaveAttribute('href', '/api/desktop/download');
     }
 
-    const install = surface.locator(
-      '[data-marketing-occurrence="install-details"]'
-    );
+    const install = surface.getByTestId('download-install-details');
     await expect(install.locator('svg')).toHaveCount(0);
+    await expect(install.locator('dd')).toHaveCount(6);
 
-    const platformHeading = surface.getByRole('heading', {
+    for (const testId of [
+      'download-desktop-screenshot',
+      'download-releases-screenshot',
+    ]) {
+      const shot = surface.getByTestId(testId).locator('img:visible');
+      await expect(shot).toHaveCount(1);
+      expect(
+        await shot.evaluate(
+          image => (image as HTMLImageElement).naturalWidth > 0
+        ),
+        `${testId} must load at this width`
+      ).toBe(true);
+    }
+
+    const releasesHeading = surface.getByRole('heading', {
       level: 2,
-      name: /^Mac Workspace$/,
+      name: 'Everything In Jovie, Closer.',
     });
-    await platformHeading.scrollIntoViewIfNeeded();
-    await expect(platformHeading).toBeVisible();
+    await releasesHeading.scrollIntoViewIfNeeded();
+    await expect(releasesHeading).toBeVisible();
     expect(
-      await platformHeading.evaluate(
+      await releasesHeading.evaluate(
         element => element.scrollWidth <= element.clientWidth
       ),
-      'Mac heading must fit its column'
+      'Releases heading must fit its column'
     ).toBe(true);
     expect(
       await page.evaluate(

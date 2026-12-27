@@ -14,7 +14,7 @@ interface AuthProviderButtonSlotProps {
 }
 
 /**
- * Pen oaz9c ghost pills: a 28px hairline pill inside a 44px tap target, mono
+ * Pen oaz9c ghost pills: a 32px hairline pill inside a 44px tap target, mono
  * Apple glyph, Google's own G (its branding rules keep the G in color).
  * Shared geometry and type live in styles/theme.css.
  */
@@ -72,6 +72,7 @@ export function AuthProviderButtonSlot({
             height={16}
             alt=''
             aria-hidden='true'
+            loading='eager'
             unoptimized
           />
         )}

@@ -13,11 +13,8 @@ export const CUSTOMER_NAV_CAPACITY = {
    * capped at four; any proposed addition requires an explicit IA decision.
    */
   desktopPrimaryVisible: 4,
-  /**
-   * Mobile bottom-bar direct tabs. Remaining destinations (core that do not
-   * fit + experimental extras) share the single More menu.
-   */
-  mobilePrimaryVisible: 3,
+  /** Each customer destination has a permanent phone tab. */
+  mobilePrimaryVisible: 4,
 } as const;
 
 export type CustomerNavCapacityBreakpoint = keyof typeof CUSTOMER_NAV_CAPACITY;

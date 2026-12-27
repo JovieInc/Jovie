@@ -152,7 +152,24 @@ it('loads the real remediation entrypoint with the selected repository runtime',
 
 it('accepts production deployment and page events without checking out deployment code', () => {
   const { on, jobs, concurrency } = load(workflow);
-  assert.ok('deployment_status' in on);
+  const release = load(
+    readFileSync(
+      new URL(
+        '../workflows/production-continuity-release.yml',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  );
+  assert.ok('deployment_status' in release.on);
+  assert.equal(
+    release.jobs.continuity.uses,
+    './.github/workflows/production-continuity.yml'
+  );
+  assert.ok('workflow_call' in on);
+  assert.ok(
+    Object.values(release.permissions).every(scope => scope === 'read')
+  );
   assert.deepEqual(on.repository_dispatch.types, [
     'clock_production_continuity',
     'production_liveness_page',

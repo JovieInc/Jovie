@@ -16,6 +16,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { expect, it, vi } from 'vitest';
+import {
+  isProviderRefusal,
+  MAX_REFUSAL_ATTEMPTS,
+  retryDelayMs,
+} from './provider-retry.mjs';
 import { minimizeResponse, providerForHost, replayKey } from './replay.mjs';
 
 vi.mock('server-only', () => ({}));
@@ -158,24 +163,43 @@ async function liveFetch(url: URL, init?: RequestInit): Promise<Response> {
   let entry: RecordedResponse | null = cacheFile
     ? readJson<RecordedResponse | null>(cacheFile, null)
     : null;
+  // A cached throttle is not an answer. Ask again.
+  if (entry && isProviderRefusal(entry.status)) entry = null;
   if (!entry) {
-    const spacing = HOST_SPACING_MS[url.hostname] ?? 0;
-    const wait = (lastCall.get(url.hostname) ?? 0) + spacing - Date.now();
-    if (wait > 0) await new Promise(done => realSetTimeout(done, wait));
-    lastCall.set(url.hostname, Date.now());
-    const response = await realFetch(url, init);
-    const text = await response.text();
-    let body: unknown = null;
-    try {
-      body = text ? JSON.parse(text) : null;
-    } catch {
-      body = null;
+    for (let attempt = 1; attempt <= MAX_REFUSAL_ATTEMPTS; attempt += 1) {
+      const spacing = HOST_SPACING_MS[url.hostname] ?? 0;
+      const wait = (lastCall.get(url.hostname) ?? 0) + spacing - Date.now();
+      if (wait > 0) await new Promise(done => realSetTimeout(done, wait));
+      lastCall.set(url.hostname, Date.now());
+      const response = await realFetch(url, init);
+      const text = await response.text();
+      let body: unknown = null;
+      try {
+        body = text ? JSON.parse(text) : null;
+      } catch {
+        body = null;
+      }
+      if (isProviderRefusal(response.status)) {
+        if (attempt === MAX_REFUSAL_ATTEMPTS) {
+          throw new Error(`${url.href}: provider kept refusing (429/503)`);
+        }
+        const delay = retryDelayMs(
+          attempt,
+          response.headers.get('retry-after')
+        );
+        await new Promise(done => realSetTimeout(done, delay));
+        continue;
+      }
+      entry = { status: response.status, body };
+      if (cacheFile) {
+        fs.mkdirSync(cacheDir, { recursive: true });
+        fs.writeFileSync(cacheFile, JSON.stringify(entry));
+      }
+      break;
     }
-    entry = { status: response.status, body };
-    if (cacheFile) {
-      fs.mkdirSync(cacheDir, { recursive: true });
-      fs.writeFileSync(cacheFile, JSON.stringify(entry));
-    }
+  }
+  if (!entry || isProviderRefusal(entry.status)) {
+    throw new Error(`${url.href}: provider kept refusing (429/503)`);
   }
   const minimized = minimizeResponse(url.href, entry.body);
   if (minimized !== null) {

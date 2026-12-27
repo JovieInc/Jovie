@@ -2684,3 +2684,22 @@ test('a live queue entry past the first page still preserves its position', asyn
     'the read follows the end cursor past the first page'
   );
 });
+
+test('a homepage read that fails admits the head and the sweep still enqueues (JOV-18042)', async () => {
+  const previous = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async url => {
+    seen.push(String(url));
+    throw new Error('api-client unavailable');
+  };
+  try {
+    const result = await fixture({
+      ...requiredGreenWake,
+      env: { RECHECK_TOKEN: 'ghs_test' },
+    });
+    assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
+    assert.ok(seen.some(url => url.includes('check_name=Homepage')));
+  } finally {
+    globalThis.fetch = previous;
+  }
+});

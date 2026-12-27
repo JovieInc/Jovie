@@ -62,7 +62,7 @@ describe('conversation recovery without losing the current work', () => {
     const view = render(<OnboardingSessionBoundary sessionLabel='recovery' />);
     const draft = await screen.findByRole('textbox', { name: 'Message' });
     fireEvent.change(draft, { target: { value: 'The message I was writing' } });
-    mocks.fetch.mockRejectedValueOnce(new TypeError('offline'));
+    mocks.fetch.mockRejectedValue(new TypeError('offline'));
     Object.assign(mocks.auth, { isSignedIn: true, userId: 'account-a' });
     view.rerender(<OnboardingSessionBoundary sessionLabel='recovery' />);
     const retry = await screen.findByTestId('onboarding-link-restore-retry');
@@ -77,6 +77,7 @@ describe('conversation recovery without losing the current work', () => {
     expect(draft).toHaveValue('The message I was writing');
     expect(draft).toBeDisabled();
     expect(screen.queryByTestId('onboarding-session-boundary')).toBeNull();
+    mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 503 }));
     await act(async () => finish(new Response(null, { status: 503 })));
     expect(
       await screen.findByTestId('onboarding-link-restore-retry')

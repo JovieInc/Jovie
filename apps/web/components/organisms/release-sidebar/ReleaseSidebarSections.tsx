@@ -25,7 +25,6 @@ import { PlayIcon } from '@/components/atoms/PlayIcon';
 import { CreditList } from '@/components/molecules/CreditList';
 import {
   DrawerAsyncToggle,
-  DrawerFormGridRow,
   DrawerMediaThumb,
   DrawerSection,
   EntityHeader,
@@ -246,10 +245,9 @@ export function ReleaseEntityHeader({
   const hasMetaStrip = Boolean(releaseDate || trackLabel || dspItems.length);
 
   return (
-    <div className='overflow-hidden' data-testid='release-header-card'>
-      {/* Identity sits on the rail's px-3 seam; the footer rule stays full-bleed. */}
+    <div data-testid='release-header-card'>
       <div
-        className={cn(RELEASE_PANEL_INSET_X, 'pt-3', footer && 'pb-3')}
+        className={cn('pt-3', footer && 'pb-3')}
         data-release-header-identity
       >
         <EntityHeader
@@ -347,16 +345,7 @@ export function ReleaseEntityHeader({
           </div>
         ) : null}
       </div>
-      {footer ? (
-        <div
-          className={cn(
-            'border-t border-(--app-shell-frame-seam) py-2.5',
-            RELEASE_PANEL_INSET_X
-          )}
-        >
-          {footer}
-        </div>
-      ) : null}
+      {footer ? <div className='pb-2.5'>{footer}</div> : null}
     </div>
   );
 }
@@ -380,12 +369,6 @@ async function defaultToggleArtworkDownloads(value: boolean): Promise<void> {
   }
 }
 
-/**
- * The release panel's one horizontal edge (JOV-17993). The header, footer
- * and body all sit on it, so sections never set their own side padding.
- */
-export const RELEASE_PANEL_INSET_X = 'px-4';
-
 export function ReleaseArtworkDownloadsSetting({
   allowDownloads,
   onToggleArtworkDownloads,
@@ -396,20 +379,19 @@ export function ReleaseArtworkDownloadsSetting({
     | undefined;
 }) {
   return (
-    <DrawerFormGridRow label='Artwork' className='items-start'>
-      <DrawerAsyncToggle
-        label='Allow Downloads'
-        ariaLabel='Allow artwork downloads on public pages'
-        checked={allowDownloads}
-        onToggle={onToggleArtworkDownloads ?? defaultToggleArtworkDownloads}
-        successMessage={on =>
-          on
-            ? 'Artwork downloads enabled for visitors'
-            : 'Artwork downloads disabled'
-        }
-        density='compact'
-      />
-    </DrawerFormGridRow>
+    <DrawerAsyncToggle
+      className='border-0 bg-transparent px-0'
+      label='Allow Downloads'
+      ariaLabel='Allow artwork downloads on public pages'
+      checked={allowDownloads}
+      onToggle={onToggleArtworkDownloads ?? defaultToggleArtworkDownloads}
+      successMessage={on =>
+        on
+          ? 'Artwork downloads enabled for visitors'
+          : 'Artwork downloads disabled'
+      }
+      density='compact'
+    />
   );
 }
 

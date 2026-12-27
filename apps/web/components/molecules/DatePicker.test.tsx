@@ -30,6 +30,7 @@ describe('DatePicker', () => {
     await user.click(
       screen.getByRole('button', { name: DATE_PICKER_PLACEHOLDER })
     );
+    expect(await screen.findByTestId('popover-content')).toHaveClass('p-1');
 
     expect(
       await screen.findByRole('grid', {}, { timeout: 8000 })

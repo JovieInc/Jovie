@@ -18,12 +18,22 @@ describe('DspProviderIcon', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows the label beside a non-streaming provider fallback icon', async () => {
+  it('shows the label beside a non-streaming provider glyph', async () => {
     const { container } = render(
       <DspProviderIcon provider='genius' showLabel size='lg' />
     );
     expect(screen.getByText(PROVIDER_LABELS.genius)).toBeInTheDocument();
+    expect(container.querySelector('.lucide-circle-help')).toBeNull();
+    expect(container.querySelector('svg path')).toBeTruthy();
     await expectNoA11yViolations(container);
+  });
+
+  it('draws a registry glyph, not a question mark, for every enrichment id', () => {
+    for (const provider of DSP_PROVIDER_IDS) {
+      const { container } = render(<DspProviderIcon provider={provider} />);
+      expect(container.querySelector('.lucide-circle-help')).toBeNull();
+      expect(container.querySelector('svg path')).toBeTruthy();
+    }
   });
 
   it('renders every provider with its label accessibly', async () => {

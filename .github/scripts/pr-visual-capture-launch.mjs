@@ -25,7 +25,7 @@ import {
 } from './pr-visual-capture-task-states.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
-const DEMO_RELEASE_TITLE = "I'm Not Alone Remixes";
+export const DEMO_RELEASE_TITLE = 'First Frost';
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 async function prepareAccount(page, timeout) {
@@ -48,7 +48,16 @@ async function prepareRecordingTask(page, timeout) {
   const workspace = visible(page.getByTestId('tasks-workspace'));
   await workspace.waitFor({ state: 'visible', timeout });
   const title = 'Record my release announcement';
-  await workspace.getByText(title, { exact: true }).click({ timeout });
+  // On desktop the list lives in the shell sidebar beside the icons (JOV-17988).
+  await visible(
+    workspace
+      .getByText(title, { exact: true })
+      .or(
+        page
+          .getByTestId('tasks-contextual-index')
+          .getByText(title, { exact: true })
+      )
+  ).click({ timeout });
   const pane = visible(page.getByTestId('task-document-pane'));
   await pane.waitFor({ state: 'visible', timeout });
   const action = pane.getByRole('region', {

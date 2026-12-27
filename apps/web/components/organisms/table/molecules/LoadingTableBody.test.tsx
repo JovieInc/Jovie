@@ -7,7 +7,7 @@ describe('LoadingTableBody', () => {
   it('renders the requested rows with one cell per column', () => {
     const { container } = render(
       <table>
-        <LoadingTableBody rows={3} columns={2} rowHeight='32px' />
+        <LoadingTableBody rows={3} columns={2} rowHeight='40px' />
       </table>
     );
 
@@ -15,7 +15,7 @@ describe('LoadingTableBody', () => {
     expect(rows).toHaveLength(3);
     for (const row of rows) {
       expect(row.querySelectorAll('td')).toHaveLength(2);
-      expect(row).toHaveStyle({ height: '32px' });
+      expect(row).toHaveStyle({ height: '40px' });
     }
   });
 

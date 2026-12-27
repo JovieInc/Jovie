@@ -1,3 +1,10 @@
+import type {
+  MusicDegradedReason,
+  MusicDegradedSource,
+} from './degraded-contract';
+
+export type { MusicDegradedReason, MusicDegradedSource };
+
 import type { ProviderHealth } from './provider-outcome';
 
 export const PROVENANCE_CONFIDENCE = {
@@ -7,6 +14,16 @@ export const PROVENANCE_CONFIDENCE = {
   musicbrainz_url_rel: 0.8,
   exact_name: 0.72,
 } as const;
+
+/** An unreadable Deezer ISRC hit is a hold, not a playable link. */
+export function isrcProvenance(
+  provider: string,
+  readable: boolean | undefined
+): string {
+  return provider === 'deezer' && readable === false
+    ? 'deezer_unreadable'
+    : `${provider}_isrc`;
+}
 
 export interface ResolvedDspLink {
   readonly provider: string;
@@ -23,6 +40,18 @@ export interface ResolutionCandidate {
 
 export type InHouseEntityKind = 'track' | 'album' | 'artist';
 
+/** A source whose lookup failed. A clean no-match is not an entry. */
+export interface MusicSourceDegradation {
+  readonly source: MusicDegradedSource;
+  readonly reason: MusicDegradedReason;
+}
+
+export interface IsrcUrlRelLookup {
+  readonly links: readonly ResolvedDspLink[];
+  readonly mbid: string | null;
+  readonly degraded: readonly MusicSourceDegradation[];
+}
+
 export interface InHouseResolution {
   readonly status:
     | 'resolved'
@@ -36,6 +65,7 @@ export interface InHouseResolution {
   readonly isrc: string | null;
   readonly upc: string | null;
   readonly mbid: string | null;
+  readonly degraded?: readonly MusicSourceDegradation[];
   readonly links: readonly ResolvedDspLink[];
   readonly candidates: readonly ResolutionCandidate[];
   readonly confidence: number;
@@ -94,6 +124,7 @@ export type InHouseQuery =
       readonly kind: 'track';
       /** Free text with no artist/title split, e.g. "song name artist". */
       readonly text: string;
+      readonly choicesOnly?: boolean;
       readonly territory?: string;
     }
   | {
@@ -185,5 +216,7 @@ export interface InHouseSources {
   artistCandidates(name: string): Promise<readonly ArtistCandidate[]>;
   artistByUrl(url: string): Promise<readonly ArtistCandidate[]>;
   artistByMbid(mbid: string): Promise<ArtistCandidate | null>;
-  urlRelsForIsrc(isrc: string): Promise<readonly ResolvedDspLink[]>;
+  urlRelsForIsrc(
+    isrc: string
+  ): Promise<readonly ResolvedDspLink[] | IsrcUrlRelLookup>;
 }

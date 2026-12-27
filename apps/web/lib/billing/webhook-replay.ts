@@ -106,6 +106,10 @@ export async function replayUnprocessedStripeWebhooks(
         )
       )
       .orderBy(
+        // Real payments first: a test-mode backlog must never delay one.
+        asc(
+          drizzleSql`case when ${stripeWebhookEvents.payload} ->> 'livemode' = 'false' then 1 else 0 end`
+        ),
         asc(
           drizzleSql`coalesce(${stripeWebhookEvents.processingStartedAt}, ${stripeWebhookEvents.createdAt})`
         ),

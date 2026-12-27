@@ -30,7 +30,7 @@ interface UseAudienceInfiniteQueryParams {
   direction: 'asc' | 'desc';
   filters: AudienceFilters;
   pageSize?: number;
-  initialData?: { rows: AudienceMember[]; total: number | null };
+  initialData?: AudiencePageResponse;
 }
 
 /**
@@ -84,6 +84,11 @@ export function useAudienceInfiniteQuery({
     segments: filters.segments,
   };
 
+  // A fresh server page must supersede an older infinite list on remount.
+  const newest =
+    sort === 'lastSeen' && direction === 'desc'
+      ? initialData?.rows[0]
+      : undefined;
   return useInfiniteQuery<
     AudiencePageResponse,
     Error,
@@ -93,6 +98,7 @@ export function useAudienceInfiniteQuery({
   >({
     queryKey: [
       ...queryKeys.audience.members(profileId, { ...filterParams, view }),
+      ...(newest ? [newest.id, newest.lastSeenAt, newest.visits] : []),
     ] as unknown[],
     queryFn: async ({ pageParam, signal }) => {
       const params = buildAudienceMembersParams({
@@ -123,7 +129,7 @@ export function useAudienceInfiniteQuery({
     initialPageParam: 'first' as string,
     initialData: initialData
       ? {
-          pages: [{ rows: initialData.rows, total: initialData.total }],
+          pages: [initialData],
           pageParams: ['first' as string],
         }
       : undefined,

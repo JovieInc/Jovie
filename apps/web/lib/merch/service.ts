@@ -16,7 +16,6 @@ import { createProfileTag } from '@/lib/cache/tags';
 import { db } from '@/lib/db';
 import { getAuthenticatedProfile } from '@/lib/db/queries/shared';
 import { discogReleases } from '@/lib/db/schema/content';
-import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import {
   type MerchArtistBrief,
   type MerchCard,
@@ -39,6 +38,7 @@ import {
   resolveLiveMerchCatalogProduct,
   resolveMerchCatalogSelection,
 } from './catalog';
+import { MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER } from './concept-contract';
 import {
   getMerchPersonContentReviewBlockers,
   MERCH_PERSON_CONTENT_PUBLISH_BLOCKER,
@@ -58,6 +58,15 @@ import {
   MERCH_DEFAULT_MARGIN_PRESET,
   type MerchSellabilityResult,
 } from './pricing';
+import {
+  publicMerchCardPredicate,
+  publicMerchProfileVisibilityPredicate,
+} from './public-card.server';
+import {
+  readMerchRightsForOption,
+  readSelectedOptionPublishContext,
+  validateMerchCardForPublishing,
+} from './publish-gate';
 import {
   getMerchCardPublishBlockers,
   getMerchCardSellability,
@@ -372,7 +381,8 @@ function buildPrintfulSnapshot(params: {
 }
 
 function getDesignOptionSellability(
-  option: MerchDesignOption
+  option: MerchDesignOption,
+  rightsCheckCleared = false
 ): MerchSellabilityResult {
   const printful = buildPrintfulSnapshot({
     catalogProductId: option.printfulCatalogProductId,
@@ -398,6 +408,7 @@ function getDesignOptionSellability(
       mockupUrls: option.mockupUrls,
       printful,
       qualityReview: option.qualityReview,
+      rightsCheckCleared,
     }).reasons,
   ];
   if (option.productionWarnings.length > 0) {
@@ -410,28 +421,6 @@ function getDesignOptionSellability(
     reasons.push(mockupBlocker);
   }
   return { sellable: reasons.length === 0, reasons };
-}
-
-function validateMerchCardForPublishing(
-  card: MerchCard,
-  qualityReview?: Record<string, unknown> | null
-): void {
-  const reasons = getMerchCardPublishBlockers(card, qualityReview);
-  if (reasons.length > 0) {
-    throw new Error(`Merch card cannot be published: ${reasons.join(' ')}`);
-  }
-}
-
-async function readSelectedOptionQualityReview(
-  card: Pick<MerchCard, 'selectedDesignOptionId'>
-): Promise<Record<string, unknown> | null> {
-  if (!card.selectedDesignOptionId) return null;
-  const [option] = await db
-    .select({ qualityReview: merchDesignOptions.qualityReview })
-    .from(merchDesignOptions)
-    .where(eq(merchDesignOptions.id, card.selectedDesignOptionId))
-    .limit(1);
-  return option?.qualityReview ?? null;
 }
 
 function buildOptionPriceRecommendation(option: MerchDesignOption) {
@@ -529,16 +518,6 @@ function toLibraryMerchCard(card: MerchCard): LibraryMerchCard {
     publishedAt: card.publishedAt?.toISOString() ?? null,
     archivedAt: card.archivedAt?.toISOString() ?? null,
   };
-}
-
-function publicMerchProfileVisibilityPredicate() {
-  return drizzleSql`NOT EXISTS (
-    SELECT 1
-    FROM ${libraryAssetApprovalStatuses}
-    WHERE ${libraryAssetApprovalStatuses.creatorProfileId} = ${merchCards.creatorProfileId}
-      AND ${libraryAssetApprovalStatuses.assetId} = 'merch-' || ${merchCards.id}::text
-      AND ${libraryAssetApprovalStatuses.profileVisibility} = 'hidden'
-  )`;
 }
 
 export function publicMerchUrl(username: string, cardId: string): string {
@@ -1057,7 +1036,7 @@ export async function selectMerchDesign(params: {
     );
   }
   // A pick makes a private draft card. Only person-content blockers stop it;
-  // the concept rights gate still blocks publish via getDesignOptionSellability.
+  // the artist's rights check still gates publish via getDesignOptionSellability.
   const contentReviewBlockers = getMerchPersonContentReviewBlockers(
     rawSelected.qualityReview
   );
@@ -1073,7 +1052,14 @@ export async function selectMerchDesign(params: {
     ? await applyCatalogProductToOption(rawSelected, params.catalogProductId)
     : await hydrateOptionPrintfulEconomics(rawSelected);
   const profile = await getCreatorProfileForMerch(selected.creatorProfileId);
-  const publishSellability = getDesignOptionSellability(selected);
+  const rights = await readMerchRightsForOption(
+    selected,
+    generation.artistBrief.source
+  );
+  const publishSellability = getDesignOptionSellability(
+    selected,
+    rights.cleared
+  );
   const shouldPublish = params.publish === true && publishSellability.sellable;
 
   let card = existingCard;
@@ -1158,7 +1144,10 @@ export async function selectMerchDesign(params: {
     }
   }
   if (shouldPublish && card.status !== 'live') {
-    validateMerchCardForPublishing(card, selected.qualityReview);
+    validateMerchCardForPublishing(card, {
+      qualityReview: selected.qualityReview,
+      rightsCheckCleared: rights.cleared,
+    });
     [card] = await db
       .update(merchCards)
       .set({ status: 'live', publishedAt: new Date(), updatedAt: new Date() })
@@ -1197,7 +1186,8 @@ export async function selectMerchDesign(params: {
   // user-visible publish blocker even when the card's own economics pass.
   const publishBlockers = getMerchCardPublishBlockers(
     card,
-    selected.qualityReview
+    selected.qualityReview,
+    rights.cleared
   );
   const displayMockupUrl =
     card.mockupUrls.find(isPrintfulMockupUrl) ??
@@ -1218,6 +1208,13 @@ export async function selectMerchDesign(params: {
         : null,
     publishBlockedReasons:
       publishBlockers.length > 0 ? publishBlockers : undefined,
+    rightsCheck: publishBlockers.includes(MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER)
+      ? {
+          required: true,
+          releaseTitle: rights.releaseTitle,
+          attestation: rights.attestation,
+        }
+      : undefined,
     product: {
       productType: card.productType,
       productName:
@@ -1461,7 +1458,7 @@ export async function publishMerchCard(params: {
   const hydrated = await hydrateMerchCardPrintfulEconomics(current);
   validateMerchCardForPublishing(
     hydrated,
-    await readSelectedOptionQualityReview(hydrated)
+    await readSelectedOptionPublishContext(hydrated)
   );
 
   const [card] = await db
@@ -1552,7 +1549,7 @@ export async function updateMerchCardDetails(params: {
   if (wantsLive) {
     validateMerchCardForPublishing(
       candidate,
-      await readSelectedOptionQualityReview(current)
+      await readSelectedOptionPublishContext(current)
     );
   }
 
@@ -1616,7 +1613,7 @@ export async function updateMerchCardStatus(params: {
     if (!current) throw new Error('Merch card not found');
     validateMerchCardForPublishing(
       current,
-      await readSelectedOptionQualityReview(current)
+      await readSelectedOptionPublishContext(current)
     );
   }
   const nextValues =
@@ -1771,11 +1768,8 @@ export async function getPublicMerchCard(params: {
     .innerJoin(merchCards, eq(merchCards.creatorProfileId, creatorProfiles.id))
     .where(
       and(
-        eq(creatorProfiles.usernameNormalized, params.username.toLowerCase()),
-        eq(creatorProfiles.isPublic, true),
-        eq(merchCards.id, params.merchCardId),
-        eq(merchCards.status, 'live'),
-        publicMerchProfileVisibilityPredicate()
+        publicMerchCardPredicate(params.username),
+        eq(merchCards.id, params.merchCardId)
       )
     )
     .limit(1);
@@ -1932,4 +1926,5 @@ export function resolveVariantId(
   return variantMap[variantKey] ?? null;
 }
 
+export { confirmMerchCardRights } from './publish-gate';
 export { optionToView };

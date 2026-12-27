@@ -46,7 +46,7 @@ for (const viewport of VIEWPORTS) {
     const listbox = dial.getByRole('listbox', {
       name: 'Choose a streaming service',
     });
-    const action = dial.getByRole('link', { name: /^Stream Now with / });
+    const action = dial.getByRole('link', { name: /^Listen on / });
     const byline = page.getByTestId('smart-link-artist-byline');
     await expect(listbox).toHaveAccessibleDescription(
       'Swipe or use the arrow keys to switch.'

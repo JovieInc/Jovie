@@ -18,12 +18,14 @@
 
 import type Stripe from 'stripe';
 
+import { markClaimPaymentsReversed } from '@/lib/claim/claim-verification.server';
 import { captureCriticalError, logFallback } from '@/lib/error-tracking';
 import { sendSlackMessage } from '@/lib/notifications/providers/slack';
 import {
   expireReferralOnChurn,
   reverseReferralCommission,
 } from '@/lib/referrals/service';
+import { alertClaimRefundFailure } from '@/lib/stripe/claim-rejection-refund';
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
 import type { BillingAuditEventType } from '@/lib/stripe/customer-sync/types';
@@ -70,6 +72,7 @@ export class StripeWriteBlockedError extends Error {
 
 export class ChargeHandler implements WebhookHandler {
   readonly eventTypes: readonly SupportedEventType[] = [
+    'refund.failed',
     'charge.refunded',
     'charge.dispute.created',
   ] as const;
@@ -79,6 +82,10 @@ export class ChargeHandler implements WebhookHandler {
     const stripeWritesAllowed = context.stripeWritesAllowed !== false;
 
     switch (event.type) {
+      case 'refund.failed':
+        await alertClaimRefundFailure(event.data.object);
+        return { success: true };
+
       case 'charge.refunded':
         return this.handleRefunded(
           event.data.object as Stripe.Charge,
@@ -300,6 +307,14 @@ export class ChargeHandler implements WebhookHandler {
       throw new Error(`Failed to downgrade user: ${result.error}`);
     }
 
+    // The artist's claim card must stop promising a refund, whichever billing
+    // event won the row. Runs after the cancel, which matters more.
+    const reversal = {
+      appUserId: result.appUserId,
+      subscriptionId: subscription.id,
+      reversedAt: stripeEventTimestamp,
+    };
+
     // duplicate_event: an earlier delivery committed the revoke and then
     // failed (usually the cancel below), so Stripe redelivered. Finish the
     // same idempotent effects instead of treating the event as done; that
@@ -311,6 +326,7 @@ export class ChargeHandler implements WebhookHandler {
       // to another subscription, and a retained grant comes from another
       // live one. The reversal itself still stands.
       await this.cancelLiveSubscription(subscription);
+      await markClaimPaymentsReversed(reversal);
       if (result.skipReason === 'retained_by_live_subscription') {
         await invalidateBillingCache(result.appUserId);
       }
@@ -318,6 +334,7 @@ export class ChargeHandler implements WebhookHandler {
     }
 
     await this.cancelLiveSubscription(subscription);
+    await markClaimPaymentsReversed(reversal);
 
     try {
       if (result.appUserId) {

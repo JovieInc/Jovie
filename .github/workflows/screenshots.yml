@@ -1105,7 +1105,11 @@ jobs:
 
   publish:
     name: Publish Screenshot Catalog
-    needs: [generate, product-shots-freshness]
+    # Runs after certify, pass or fail. While any job waits for a runner GitHub
+    # reports the whole run as queued, and certification only trusts a same-run
+    # producer when the run is in progress. Publish waiting in parallel turned
+    # every certification red (run 51562240518).
+    needs: [generate, product-shots-freshness, certify]
     # Captures from a dispatch on any other ref describe unmerged source.
     if: >-
       ${{ !cancelled() && github.ref == 'refs/heads/main' &&
@@ -1156,30 +1160,55 @@ jobs:
       - name: Repair stale product shots
         id: product-shot-repair
         if: needs.product-shots-freshness.outputs.stale_ids != ''
+        # A step timeout is a failure the next steps recover from; the job
+        # timeout cancels them, so the new catalog would never publish.
+        timeout-minutes: 20
         working-directory: apps/web
         env:
           BASE_URL: http://localhost:3000
         run: |
           pnpm run shots:render --stale
           pnpm exec tsx scripts/product-shots/report-stale.ts --check
+          # Shots the art-direction guard rejects would block the whole
+          # screenshot PR; fail here so they roll back and are named.
+          node ../../scripts/invariants/art-direction/product-shots.mjs
 
       - name: Stop production server for product shots
         if: always() && env.SCREENSHOT_SERVER_PGID != ''
         run: *stop-production-server
 
+      # A failed repair keeps every shot at its committed version and is
+      # named above; the generated catalog still publishes (JOV-17952).
+      - name: Keep committed product shots after a failed repair
+        if: ${{ !cancelled() && steps.product-shot-repair.outcome == 'failure' }}
+        working-directory: .
+        run: |
+          SHOT_PATHS=(apps/web/public/product-shots apps/web/lib/screenshots/product-shots.manifest.json)
+          mapfile -t CHANGED < <(git diff --name-only -- "${SHOT_PATHS[@]}")
+          if [ "${#CHANGED[@]}" -gt 0 ]; then
+            git checkout -- "${CHANGED[@]}"
+          fi
+          git clean -fd -- apps/web/public/product-shots
+          git status --short -- "${SHOT_PATHS[@]}"
+
       - name: Download generated screenshot catalog
-        if: needs.generate.outputs.catalog-changed == 'true'
+        if: ${{ !cancelled() && needs.generate.outputs.catalog-changed == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: screenshot-catalog-${{ github.sha }}
           path: .
 
       - name: Verify downloaded screenshot catalog
-        if: needs.generate.outputs.catalog-changed == 'true'
+        id: catalog-verify
+        if: ${{ !cancelled() && needs.generate.outputs.catalog-changed == 'true' }}
         working-directory: apps/web
         run: pnpm exec tsx scripts/check-screenshot-catalog.ts
 
       - name: Generate Jovie Bot token
+        if: >-
+          ${{ !cancelled() && steps.catalog-verify.outcome != 'failure' &&
+          (steps.product-shot-repair.outcome == 'success' ||
+          needs.generate.outputs.catalog-changed == 'true') }}
         id: app-token
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
@@ -1187,6 +1216,10 @@ jobs:
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
 
       - name: Create or update screenshot PR
+        if: >-
+          ${{ !cancelled() && steps.catalog-verify.outcome != 'failure' &&
+          (steps.product-shot-repair.outcome == 'success' ||
+          needs.generate.outputs.catalog-changed == 'true') }}
         timeout-minutes: 90
         working-directory: .
         env:
@@ -1306,7 +1339,9 @@ jobs:
           else
             PR_URL=$(gh pr create \
               --title "chore: update product screenshots" \
-              --body "Auto-generated screenshot update triggered by ${GITHUB_SHA::8}.")
+              --body "Auto-generated screenshot update triggered by ${GITHUB_SHA::8}.
+
+          <!-- customer-changelog/v1 {\"releaseWorthy\":false} -->")
             python3 scripts/shipping_origin.py emit-automation \
               --pr "$PR_URL" --head-sha "$(git rev-parse HEAD)"
             if hold_screenshot_merge_queue; then

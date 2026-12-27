@@ -275,3 +275,12 @@ test('the retired editor accepts a streamed miss but still requires a visible bo
     /boundary missing/
   );
 });
+
+test('admin pages are captured as an admin at the address that serves them', () => {
+  assert.deepEqual(
+    surfaces.routeChangedFiles(['apps/web/lib/screenshots/types.ts']).routes,
+    ['/app/ov/screenshots']
+  );
+  assert.equal(captureFixturePersona('/app/ov/screenshots'), 'admin');
+  assert.equal(captureFixturePersona('/app/overview'), 'creator-ready');
+});

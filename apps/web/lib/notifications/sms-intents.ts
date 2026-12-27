@@ -129,6 +129,7 @@ export function hashUserAgent(ua: string | null | undefined): string | null {
 }
 
 export interface CreateIntentInputs {
+  browserHash?: string | null;
   creatorProfileId: string;
   visitorId?: string | null;
   audienceMemberId?: string | null;
@@ -170,6 +171,7 @@ export async function createIntent(
       codeHash,
       creatorProfileId: inputs.creatorProfileId,
       visitorId: inputs.visitorId ?? null,
+      metadata: inputs.browserHash ? { browserHash: inputs.browserHash } : {},
       audienceMemberId: inputs.audienceMemberId ?? null,
       source: inputs.source,
       sourceUrl: inputs.sourceUrl ?? null,

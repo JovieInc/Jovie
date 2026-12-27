@@ -37,6 +37,14 @@ vi.mock('next/link', () => ({
 
 // JOV-17016: toolbar action tooltips omit shortcut props.
 describe('PageToolbar control geometry', () => {
+  it('exposes the toolbar itself for container measurement', () => {
+    const ref = { current: null };
+    render(
+      <PageToolbar ref={ref} data-testid='measured-toolbar' tabs='Stages' />
+    );
+    expect(ref.current).toBe(screen.getByTestId('measured-toolbar'));
+  });
+
   it('keeps view tabs on the 28px control height so the bar renders at 40px', () => {
     // 28px tab + py-1.5 = min-h-10. A taller tab pushes the bar past the
     // Pen ftsrB height and off the height of the action buttons beside it.

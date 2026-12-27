@@ -138,7 +138,9 @@ export const ArtworkFaceReview: Story = {
       name: 'Release artwork',
     });
     await waitFor(() => expect(artwork.naturalWidth).toBeGreaterThan(0));
-    await expect(within(review).getByRole('combobox')).toHaveValue('swap');
+    await expect(
+      within(review).getByRole('combobox', { name: 'Decision' })
+    ).toHaveTextContent('Needs Synthetic Swap');
     await expect(
       within(review).getByText(
         'Artwork review saved. Unresolved faces block Canvas.'

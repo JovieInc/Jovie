@@ -176,7 +176,7 @@ describe('DemoReleasesExperience certificate', () => {
       const matrix = await screen.findByTestId('releases-matrix');
       expect(
         within(matrix).getAllByRole('listitem', {
-          name: /I'm Not Alone Remixes/,
+          name: /First Frost/,
         }).length
       ).toBeGreaterThan(0);
       await expectNoA11yViolations(container);
@@ -192,7 +192,7 @@ describe('DemoReleasesExperience certificate', () => {
 
       const matrix = await screen.findByTestId('releases-matrix');
       const [row] = within(matrix).getAllByRole('listitem', {
-        name: /I'm Not Alone Remixes/,
+        name: /First Frost/,
       });
       expect(screen.queryByTestId('release-sidebar')).toBeNull();
       await user.click(row);
@@ -217,7 +217,7 @@ describe('DemoReleasesExperience certificate', () => {
           document.querySelector('[data-shell-release-row]')
         ).toHaveTextContent('The Deep End')
       );
-      expect(screen.queryByText("I'm Not Alone Remixes")).toBeNull();
+      expect(screen.queryByText('First Frost')).toBeNull();
       await expectNoA11yViolations(container);
     },
     FULL_SHELL_TIMEOUT_MS

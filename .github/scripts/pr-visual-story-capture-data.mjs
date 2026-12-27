@@ -5,6 +5,10 @@
  */
 export const stories = [
   [
+    'library-asset-share/LibraryAssetPublicShareSurface.stories.tsx',
+    'public-routes-libraryassetpublicshare--web-058-public-release',
+  ],
+  [
     'admin/CapabilityEvidenceMatrix.tsx',
     'admin-capabilityevidencematrix--configured-unobserved',
   ],
@@ -191,6 +195,25 @@ export const stories = [
 
 // Stories outside components/features, keyed by repository path.
 export const pageStories = [
+  // The live room is privacy locked. Render its sending state with fixture data.
+  [
+    'apps/web/app/app/(shell)/admin/room/page.tsx',
+    'features-agentroom-agentroom--choose-recipient',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/room/RoomComposer.tsx',
+    'features-agentroom-agentroom--choose-recipient',
+  ],
+  // The legacy public grant lands on the keyed preview. A revoked token
+  // renders the private route's unavailable page before any preview.
+  [
+    'apps/web/app/p/[token]/release-access.tsx',
+    'public-routes-libraryassetpublicshare--legacy-merch-grant',
+  ],
+  [
+    'apps/web/app/p/[token]/page.tsx',
+    'public-routes-libraryassetprivateshare--revoked-merch-grant',
+  ],
   // Release draft inbox (JOV-17922): the hold steps and lazy section render the card.
   [
     'apps/web/app/app/(shell)/ReleaseDraftInboxSectionLazy.tsx',
@@ -332,10 +355,6 @@ export const certConsumerStories = [
     'dashboard/organisms/DashboardAudienceClient.stories.tsx',
     'dashboard-organisms-dashboardaudienceclient--keyboard-segments',
   ],
-  [
-    'dashboard/tasks/TasksPageClient.stories.tsx',
-    'features-dashboard-tasks-taskspageclient--keyboard-status-filter',
-  ],
 
   // JOV-17843: the linked release panel with its message, retry and close.
   [
@@ -347,10 +366,16 @@ export const certConsumerStories = [
     'features-dashboard-tasks-taskreleasepanel--error-loading-release',
   ],
 
-  // JOV-17886: assignment tabs wider than a phone, scrolling in the toolbar.
+  // JOV-17988: 80 open tasks folded across old releases on the Tasks page.
+  [
+    'dashboard/tasks/TasksPageClient.stories.tsx',
+    'features-dashboard-tasks-taskspageclient--eighty-open-across-old-releases',
+  ],
+
+  // JOV-17988: the toolbar with a four-digit open count beside its actions.
   [
     'dashboard/tasks/TaskWorkspaceHeaderBar.states.stories.tsx',
-    'features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-assignment-subviews',
+    'features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-large-count',
   ],
 ];
 
@@ -364,5 +389,4 @@ export const unlandedStories = {
   'features-smartlinks-smartlinkclaimview-states--long-content-names': '#28609',
   'tracking-consentbanner-states--long-content-page': '#28609',
   'dashboard-organisms-dashboardaudienceclient--keyboard-segments': '#28692',
-  'features-dashboard-tasks-taskspageclient--keyboard-status-filter': '#28692',
 };

@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   hasOfferState: vi.fn(),
   recordOfferEvent: vi.fn(),
   recordCheckoutShown: vi.fn(),
+  alreadyOnPlan: vi.fn(),
 }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({
@@ -23,7 +24,11 @@ vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
 }));
 vi.mock('@/lib/auth/gate', () => ({
   CanonicalUserState: { UNAUTHENTICATED: 'logged_out' },
-  resolveUserState: async () => ({ clerkUserId: 'user', state: 'active' }),
+  resolveUserState: async () => ({
+    clerkUserId: 'user',
+    dbUserId: 'app-user',
+    state: 'active',
+  }),
   getRedirectForState: (state: string) =>
     state === 'active' ? '/app' : '/start',
 }));
@@ -41,20 +46,25 @@ vi.mock('@/lib/onboarding/upgrade-offer', () => ({
   hasOnboardingUpgradeOfferState: mocks.hasOfferState,
   recordOnboardingUpgradeOfferEvent: mocks.recordOfferEvent,
   recordOnboardingCheckoutShown: mocks.recordCheckoutShown,
+  isAlreadyOnUpgradePlan: mocks.alreadyOnPlan,
 }));
 vi.mock('./OnboardingCheckoutClient', () => ({
   OnboardingCheckoutClient: () => null,
 }));
 
+import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
 import Page from './page';
 
 beforeEach(() => {
+  stubCheckoutClaimState();
   mocks.interval = undefined;
   mocks.profile.mockReset().mockResolvedValue({ selectedProfile: null });
   mocks.hasOfferState.mockReset().mockResolvedValue(false);
   mocks.recordOfferEvent.mockReset().mockResolvedValue({ ok: true });
   mocks.recordCheckoutShown.mockReset().mockResolvedValue({ ok: true });
+  mocks.alreadyOnPlan.mockReset().mockResolvedValue(false);
   delete process.env.PUBLIC_NOAUTH_SMOKE;
+  delete process.env.E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH;
   delete process.env.NEXT_PUBLIC_E2E_MODE;
   delete process.env.VERCEL_ENV;
   delete process.env.CI;
@@ -62,13 +72,13 @@ beforeEach(() => {
 
 it('renders the screen-cert fixture only outside production (JOV-8068)', async () => {
   process.env.PUBLIC_NOAUTH_SMOKE = '1';
+  process.env.E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH = '1';
   process.env.CI = 'true';
   const page = await Page({ searchParams: Promise.resolve({}) });
   expect(page.props).toMatchObject({
     plan: 'pro',
-    username: 'testartist',
-    displayName: 'Test Artist',
     isDefaultUpsell: true,
+    preview: { artist: { displayName: 'Ivo Lindqvist' } },
   });
   expect(mocks.profile).not.toHaveBeenCalled();
   expect(mocks.recordOfferEvent).not.toHaveBeenCalled();
@@ -76,6 +86,7 @@ it('renders the screen-cert fixture only outside production (JOV-8068)', async (
 
 it('keeps the checkout fixture closed on a production deployment (JOV-8068)', async () => {
   process.env.PUBLIC_NOAUTH_SMOKE = '1';
+  process.env.E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH = '1';
   process.env.CI = 'true';
   process.env.VERCEL_ENV = 'production';
   await expect(
@@ -163,7 +174,7 @@ it('records offer seen and renders for a first-time claimed artist', async () =>
   });
 });
 
-it('shows the offer exactly once: a prior receipt skips the upsell', async () => {
+it('skips the organic upsell after Not Now', async () => {
   mocks.profile.mockResolvedValue({ selectedProfile: PROFILE });
   mocks.hasOfferState.mockResolvedValue(true);
   await expect(
@@ -184,4 +195,72 @@ it('still serves artist-initiated paid intent even after the offer was seen', as
   });
   // Intent-driven checkout is not an offer impression.
   expect(mocks.recordOfferEvent).not.toHaveBeenCalled();
+});
+
+it('says the artist is already on the plan instead of selling it again', async () => {
+  mocks.profile.mockResolvedValue({ selectedProfile: PROFILE });
+  mocks.alreadyOnPlan.mockResolvedValue(true);
+  const page = await Page({
+    searchParams: Promise.resolve({ plan: 'pro', source: 'intent' }),
+  });
+  expect(page.props).toMatchObject({
+    alreadyOnPlan: true,
+    profileId: PROFILE_ID,
+  });
+  expect(mocks.recordOfferEvent).not.toHaveBeenCalled();
+  expect(mocks.recordCheckoutShown).not.toHaveBeenCalled();
+});
+
+it("draws the artist's own page below the offer", async () => {
+  mocks.profile.mockResolvedValue({ selectedProfile: PROFILE });
+  const page = await Page({ searchParams: Promise.resolve({ plan: 'pro' }) });
+  expect(page.props.preview).toMatchObject({
+    artist: {
+      id: PROFILE_ID,
+      username: 'testartist',
+      displayName: 'Test Artist',
+    },
+  });
+});
+
+it('shows a waiting artist the claim terms', async () => {
+  stubCheckoutClaimState('proof_pending');
+  mocks.profile.mockResolvedValue({
+    selectedProfile: { ...PROFILE, isPublic: false },
+  });
+  const page = await Page({
+    searchParams: Promise.resolve({ plan: 'pro', source: 'intent' }),
+  });
+  expect(page.props).toMatchObject({ proofPending: true });
+});
+
+it('sends an artist we turned down to support instead of checkout', async () => {
+  stubCheckoutClaimState('turned_down');
+  mocks.profile.mockResolvedValue({ selectedProfile: PROFILE });
+  await expect(
+    Page({ searchParams: Promise.resolve({ plan: 'pro', source: 'intent' }) })
+  ).rejects.toThrow('redirect:/claim?state=turned_down');
+  expect(mocks.recordCheckoutShown).not.toHaveBeenCalled();
+});
+
+it('shows the pending terms on the real-auth Golden Path smoke server', async () => {
+  vi.stubEnv('E2E_TEST_MODE', '1');
+  try {
+    vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
+    vi.stubEnv('CI', 'true');
+    vi.stubEnv('VERCEL_ENV', 'development');
+    stubCheckoutClaimState('proof_pending');
+    mocks.profile.mockResolvedValue({
+      selectedProfile: { ...PROFILE, isPublic: false },
+    });
+    const page = await Page({
+      searchParams: Promise.resolve({ plan: 'pro', source: 'intent' }),
+    });
+    expect(page.props).toMatchObject({
+      proofPending: true,
+      profileId: PROFILE.id,
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

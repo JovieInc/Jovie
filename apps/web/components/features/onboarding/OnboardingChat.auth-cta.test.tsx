@@ -14,6 +14,10 @@ import {
 } from '@/lib/onboarding/onboarding-enrichment-cta-bridge';
 import { OnboardingChat } from './OnboardingChat';
 
+// A blank /start opens the "Who are you?" step (JOV-17962). Composer
+// mechanics are exercised on the handle-entry composer, which keeps it.
+const COMPOSER_ENTRY = { status: 'available', handle: 'test-handle' } as const;
+
 const chat = vi.hoisted(() => ({
   messages: [] as UIMessage[],
   status: 'ready' as 'ready' | 'submitted' | 'streaming',
@@ -63,6 +67,7 @@ function render(ui: React.ReactElement) {
 const verified = {
   turnstileToken: 'turnstile-token',
   turnstileStatus: 'verified',
+  entryProfile: COMPOSER_ENTRY,
 } as const;
 
 describe('OnboardingChat auth CTA (ONB-74/76)', () => {
@@ -79,6 +84,7 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
     const onTurnstileRequired = vi.fn();
     render(
       <OnboardingChat
+        entryProfile={COMPOSER_ENTRY}
         requiresTurnstile={false}
         turnstileToken={null}
         turnstileStatus='loading'
@@ -87,6 +93,8 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
     );
 
     const composer = await screen.findByRole('textbox');
+
+    await user.clear(composer);
     await user.type(composer, 'hello{Enter}');
 
     expect(chat.sendMessage).toHaveBeenCalledOnce();
@@ -110,6 +118,7 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
       const user = userEvent.setup();
       render(<OnboardingChat {...verified} />);
       const composer = await screen.findByRole('textbox');
+      await user.clear(composer);
       await user.type(composer, 'continue with google');
       await user.keyboard('{Enter}');
 
@@ -137,6 +146,7 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
       const user = userEvent.setup();
       render(<OnboardingChat {...verified} />);
       const composer = await screen.findByRole('textbox');
+      await user.clear(composer);
       await user.type(composer, 'send sign-in code');
       await user.keyboard('{Enter}');
       expect(handled).toHaveBeenCalledWith({ kind: 'send-code' });
@@ -164,6 +174,7 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
       const user = userEvent.setup();
       render(<OnboardingChat {...verified} />);
       const composer = await screen.findByRole('textbox');
+      await user.clear(composer);
 
       await user.type(composer, 'reserve @daftpunk');
       await user.keyboard('{Enter}');
@@ -197,6 +208,7 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
       const user = userEvent.setup();
       render(<OnboardingChat {...verified} />);
       const composer = await screen.findByRole('textbox');
+      await user.clear(composer);
 
       await user.type(composer, 'hold my name');
       await user.keyboard('{Enter}');
@@ -225,6 +237,7 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
       const user = userEvent.setup();
       render(<OnboardingChat {...verified} />);
       const composer = await screen.findByRole('textbox');
+      await user.clear(composer);
 
       await user.type(composer, 'is my name reserved');
       await user.keyboard('{Enter}');
@@ -263,6 +276,7 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
       const user = userEvent.setup();
       render(<OnboardingChat {...verified} />);
       const composer = await screen.findByRole('textbox');
+      await user.clear(composer);
 
       await user.type(composer, 'do I have a spot');
       await user.keyboard('{Enter}');
@@ -296,6 +310,7 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
       const user = userEvent.setup();
       render(<OnboardingChat {...verified} />);
       const composer = await screen.findByRole('textbox');
+      await user.clear(composer);
 
       await user.type(composer, 'am I confirmed');
       await user.keyboard('{Enter}');
@@ -328,6 +343,7 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
       const user = userEvent.setup();
       render(<OnboardingChat {...verified} />);
       const composer = await screen.findByRole('textbox');
+      await user.clear(composer);
 
       document.body.appendChild(anchor);
       for (const text of [
@@ -368,6 +384,7 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
       const user = userEvent.setup();
       render(<OnboardingChat {...verified} />);
       const composer = await screen.findByRole('textbox');
+      await user.clear(composer);
       await user.type(composer, 'add instagram');
       await user.keyboard('{Enter}');
       expect(handled).toHaveBeenCalledWith({

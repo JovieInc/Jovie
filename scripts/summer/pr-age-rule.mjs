@@ -31,7 +31,13 @@ import { extractLinearIdentifier } from '../lib/needs-human-autoclose.mjs';
 export const SCHEMA = 'jovie-summer-pr-age-rule/v1';
 export const LAST_TRY_LABEL = 'last-repair-try';
 export const REPAIR_LABEL = 'lane-fix-stale';
-export const HOLD_LABELS = new Set(['hold', 'gated', 'incident']);
+// JOV-17968: `approved-design` parks a design Tim approved; #28221 was closed here.
+export const HOLD_LABELS = new Set([
+  'hold',
+  'gated',
+  'incident',
+  'approved-design',
+]);
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');

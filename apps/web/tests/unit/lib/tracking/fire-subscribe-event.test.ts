@@ -11,6 +11,10 @@ vi.mock('@/lib/tracking/forwarding/facebook', () => ({
   forwardToFacebook: (...args: unknown[]) => mockForwardToFacebook(...args),
 }));
 
+vi.mock('@/lib/tracking/forwarding/jovie-meta-profile', () => ({
+  isJovieMetaProfile: vi.fn().mockResolvedValue(true),
+}));
+
 const mockGetCreatorEntitlements = vi.fn();
 vi.mock('@/lib/entitlements/creator-plan', () => ({
   getCreatorEntitlements: (...args: unknown[]) =>
@@ -42,11 +46,6 @@ vi.mock('@/lib/db', () => ({
     select: () => mockSelectResult(),
   },
 }));
-
-vi.mock('@/lib/db/schema/pixels', async importOriginal => {
-  const orig = await importOriginal<typeof import('@/lib/db/schema/pixels')>();
-  return { ...orig };
-});
 
 vi.mock('@/lib/db/schema/auth', () => ({
   users: { plan: 'plan', id: 'id' },

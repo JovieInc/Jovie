@@ -16,7 +16,7 @@ describe('sidebar full-height flex chain (JOV-3960)', () => {
     const { container } = render(
       <SidebarProvider defaultOpen>
         <AppShellFrame
-          sidebar={<Sidebar collapsible='icon'>Navigation</Sidebar>}
+          sidebar={<Sidebar collapsible='offcanvas'>Navigation</Sidebar>}
           main={<div>Work content</div>}
         />
       </SidebarProvider>

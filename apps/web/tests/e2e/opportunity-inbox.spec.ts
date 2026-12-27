@@ -26,6 +26,7 @@ test.describe('Opportunity Inbox', () => {
         .getByRole('button', { name: 'Needs You', exact: true })
         .or(page.getByRole('heading', { name: 'Make Jovie Yours' }))
         .or(page.getByRole('heading', { name: 'Plan Your Next Release' }))
+        .or(page.getByRole('link', { name: 'Plan the Next One' }))
         .first()
     ).toBeVisible();
 
@@ -44,9 +45,17 @@ test.describe('Opportunity Inbox', () => {
       await expect(page.getByRole('button', { name: 'Add Notes' })).toHaveCount(
         0
       );
-      await expect(
-        emptyState.getByRole('link', { name: 'Start Chat' })
-      ).toHaveAttribute('href', APP_ROUTES.CHAT);
+      if ((await emptyState.getAttribute('data-home-case')) === 'catalog') {
+        // JOV-17992: the artist's own release leads and starts a chat.
+        await expect(
+          emptyState.getByRole('link', { name: 'Plan the Next One' })
+        ).toHaveAttribute('href', new RegExp(`^${APP_ROUTES.CHAT}\\?q=`));
+        await expect(emptyState.getByTestId('home-ask-jovie')).toBeVisible();
+      } else {
+        await expect(
+          emptyState.getByRole('link', { name: 'Start Chat' })
+        ).toHaveAttribute('href', APP_ROUTES.CHAT);
+      }
       if (
         (await emptyState.getAttribute('data-home-setup-state')) === 'complete'
       ) {

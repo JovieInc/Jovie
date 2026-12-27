@@ -2,6 +2,7 @@ import { and, asc, sql as drizzleSql, eq, inArray } from 'drizzle-orm';
 import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import { isFeedbackTurn } from '@/lib/customer-voice/classify';
 import { db } from '@/lib/db';
+import { unwrapPgError } from '@/lib/db/errors';
 import {
   type ChatMessage,
   type ChatTurn,
@@ -416,18 +417,17 @@ export async function reserveChatTurn(input: {
     });
   }
 
-  // JOV-4514: durable work record for the conversation. Idempotent —
-  // attaches to the existing record on retries and covers both the
-  // newly-created and pre-existing conversation paths. Non-fatal by design.
   try {
     await ensureChatWorkRecord({
       conversationId,
       creatorProfileId: input.creatorProfileId,
     });
   } catch (error) {
+    // Keep the turn usable and omit SQL parameters such as the chat title.
+    const { code, constraint } = unwrapPgError(error);
     logger.error(
       'Failed to ensure chat work record',
-      { conversationId, error },
+      { conversationId, code, constraint },
       'chat/turns'
     );
   }

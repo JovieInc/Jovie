@@ -261,6 +261,38 @@ export class RateLimiter {
   }
 
   /**
+   * Give back the one unit that `charge` took, on the backend that took it.
+   * Callers must refund a charge at most once. A refund that may have reached
+   * Redis is never retried, and a charge whose window has ended is left alone.
+   */
+  async refund(identifier: string, charge: RateLimitResult): Promise<boolean> {
+    if (!charge.success || Date.now() >= charge.reset.getTime()) return false;
+    if (charge.backend === 'memory') {
+      this.memoryLimiter.refund(identifier, charge.reset.getTime());
+      return true;
+    }
+    if (charge.backend !== 'redis') return false;
+
+    const redisLimiter = this.resolveRedisLimiter();
+    if (!redisLimiter || isRedisCircuitOpen()) return false;
+    try {
+      await withTimeout(redisLimiter.limit(identifier, { rate: -1 }), {
+        timeoutMs: REDIS_RATE_LIMIT_TIMEOUT_MS,
+        context: `rate-limit-refund:${this.config.name}`,
+        timeoutMessage: `[RateLimit:${this.config.name}] Redis timeout`,
+      });
+      return true;
+    } catch (error) {
+      openRedisCircuit(error);
+      countRedisMetric('redis.rate_limit_failure', 1, {
+        failure_kind: classifyRedisFailure(error),
+        limiter: this.config.prefix,
+      });
+      return false;
+    }
+  }
+
+  /**
    * Read the enforcement bucket without consuming quota. A Redis outage cannot
    * be represented by the unrelated local counter, even for advisory limiters.
    * Keep the synchronous legacy getStatus API separate until callers migrate.

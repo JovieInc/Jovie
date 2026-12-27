@@ -73,6 +73,10 @@ describe('pre-art concept admission', () => {
     expect(
       getMerchConceptPublicationBlockers({ conceptReview: result })
     ).not.toHaveLength(0);
+    // Concept approval alone never clears sale; only the artist's rights check.
+    expect(
+      getMerchConceptPublicationBlockers({ conceptReview: result }, true)
+    ).toEqual([]);
   });
 
   it.each(['prompt', 'source', 'palette', 'product', 'feedback'] as const)(

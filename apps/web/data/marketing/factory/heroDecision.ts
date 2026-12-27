@@ -176,7 +176,7 @@ export const HERO_CODE_BINDING_BY_VARIANT = {
  */
 export const UNLOCKED_HERO_CODE_VARIANTS = [
   // centered-handle-claim retired from unlocked (unused in route manifest).
-  'centered-phone',
+  'centered-stage',
   'centered-none',
   // Freed when split-link-claim locked to left-phone (JOV-14242). /pay and
   // /product still bind this until they converge on the locked claim hero.
@@ -221,17 +221,17 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   ...['/artist-profiles', '/solutions/*'].map(
     (url): HeroRouteIntent => ({
       url,
-      input: { useCase: 'claim-conversion', conversion: 'claim-profile' },
-      why: 'artist landing page converts by claiming a profile',
+      input: { useCase: 'aha-capture', captureId: 'artist-profile-live' },
+      why: 'hero mounts the live artist profile as the aha capture',
     })
   ),
   {
     url: '/artist-notifications',
     input: {
       useCase: 'aha-capture',
-      captureId: 'artist-notifications-card-stage',
+      captureId: 'artist-notifications-hero-phone',
     },
-    why: 'hero mounts the notification card stage as the aha capture',
+    why: 'hero mounts the open sign-up sheet as the aha capture',
   },
   {
     url: '/download',
@@ -240,18 +240,8 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   },
   {
     url: '/pay',
-    input: { useCase: 'claim-conversion', conversion: 'claim-handle' },
-    why: 'hero renders ClaimHandleForm',
-  },
-  {
-    url: '/instant-merch',
-    input: { useCase: 'aha-capture', captureId: 'chat-merch-option-card' },
-    why: 'hero mounts the merch review carousel as the aha capture',
-  },
-  {
-    url: '/youtube-thumbnails',
-    input: { useCase: 'informational' },
-    why: 'paste-first form sits below a copy-only hero',
+    input: { useCase: 'aha-capture', captureId: 'pay-hero' },
+    why: 'hero mounts the live pay content as the aha capture',
   },
   {
     url: '/product',
@@ -260,8 +250,8 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   },
   {
     url: '/product/utm-links',
-    input: { useCase: 'aha-capture', captureId: 'utm-links-builder' },
-    why: 'hero mounts the live UTM builder as the aha capture',
+    input: { useCase: 'aha-capture', captureId: 'utm-links-share-menu' },
+    why: 'hero mounts the Work Share menu as the aha capture',
   },
   {
     url: '/product/command-palette',
@@ -319,11 +309,9 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   },
   ...[
     '/about',
-    '/values',
     '/support',
     '/compare',
     '/compare/*',
-    '/alternatives/*',
     '/blog',
     '/blog/category/*',
   ].map(

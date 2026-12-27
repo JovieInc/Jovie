@@ -77,6 +77,32 @@ describe('SocialLinksCell', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('reads provider names from the registry and keeps other labels local', () => {
+    render(
+      <SocialLinksCell
+        links={[
+          {
+            id: 'am',
+            url: 'https://music.apple.com/artist/abc',
+            platform: 'apple_music',
+          },
+          {
+            id: 'li',
+            url: 'https://www.linkedin.com/in/jovie',
+            platform: 'linkedin',
+          },
+        ]}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: /Apple Music/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /LinkedIn/ })
+    ).toBeInTheDocument();
+  });
+
   it('renders links with missing platform data in an RTL document', async () => {
     const { container } = render(
       <div dir='rtl'>

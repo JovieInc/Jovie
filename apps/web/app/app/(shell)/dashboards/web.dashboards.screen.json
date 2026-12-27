@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "dashboards",
   "sources": ["apps/web/app/app/(shell)/dashboards/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

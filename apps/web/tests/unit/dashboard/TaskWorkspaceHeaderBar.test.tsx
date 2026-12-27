@@ -1,47 +1,33 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ComponentProps, FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { TaskWorkspaceHeaderBar } from '@/components/features/dashboard/tasks/TaskWorkspaceHeaderBar';
-import { segmentedAccessibleName } from '@/tests/utils/accessible-name';
-
-const WEB_ROOT = join(__dirname, '../../..');
-
-function readSource(relativePath: string): string {
-  return readFileSync(join(WEB_ROOT, relativePath), 'utf8');
-}
-
-vi.mock('@jovie/ui', async importOriginal => ({
-  ...(await importOriginal<typeof import('@jovie/ui')>()),
-  Button: ({
-    children,
-    ...props
-  }: ComponentProps<'button'> & { readonly children: ReactNode }) => (
-    <button type='button' {...props}>
-      {children}
-    </button>
-  ),
-  Input: ({ value, onChange, ...props }: ComponentProps<'input'>) => (
-    <input value={value} onChange={onChange} {...props} />
-  ),
-}));
 
 vi.mock('@/components/molecules/filters', () => ({
-  TableFilterDropdown: () => <button type='button'>Filters</button>,
+  TableFilterDropdown: ({
+    buttonClassName,
+  }: {
+    readonly buttonClassName: string;
+  }) => (
+    <button className={buttonClassName} type='button'>
+      Filters
+    </button>
+  ),
 }));
 
 vi.mock('@/components/organisms/table', () => ({
   PageToolbar: ({
     start,
     end,
+    endClassName,
   }: {
     readonly start: ReactNode;
     readonly end?: ReactNode;
+    readonly endClassName?: string;
   }) => (
     <div>
       <div>{start}</div>
-      <div>{end}</div>
+      <div className={endClassName}>{end}</div>
     </div>
   ),
   PageToolbarActionButton: ({
@@ -80,13 +66,6 @@ function createBaseProps() {
   return {
     draftTitle: '',
     taskCount: 2,
-    subviews: [
-      { id: 'all', label: 'All', count: 2 },
-      { id: 'mine', label: 'Assigned To Me', count: 1 },
-      { id: 'jovie', label: 'Assigned To Jovie', count: 1 },
-    ],
-    activeSubview: 'all',
-    onSubviewChange: vi.fn(),
     onDraftTitleChange: vi.fn(),
     onCancelCreate: vi.fn(),
     onSubmitCreate: vi.fn((event: FormEvent<HTMLFormElement>) =>
@@ -109,23 +88,22 @@ function createBaseProps() {
 }
 
 describe('TaskWorkspaceHeaderBar', () => {
-  it('keeps Tasks toolbar and filter controls at 28px on desktop', () => {
-    const headerSource = readSource(
-      'components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx'
+  it('centers compact actions in the Work header slot while saving', () => {
+    render(
+      <TaskWorkspaceHeaderBar
+        {...createBaseProps()}
+        mode='create'
+        createPending
+        draftTitle='Finish release notes'
+      />
     );
-
-    expect(headerSource).toContain('sm:before:h-7 sm:before:min-w-0');
-    expect(headerSource).toContain(
-      'const TASK_TOOLBAR_ICON_BUTTON_CLASSNAME = cn('
-    );
-    expect(headerSource).toContain("'h-7 w-7 px-0'");
-    expect(headerSource).toContain("'sm:before:w-7'");
-    expect(headerSource).toContain("'h-7 px-2.5'");
-    expect(headerSource).toContain("'h-7 max-w-lg min-w-0'");
-    expect(headerSource).not.toMatch(/(?<![\w-])h-8(?![\w-])/);
-    expect(headerSource).toContain(
-      'buttonClassName={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}'
-    );
+    for (const name of ['Create', 'Cancel']) {
+      const action = screen.getByRole('button', { name });
+      expect(action).toHaveClass('h-7', 'min-h-7', 'before:min-h-11');
+      expect(action.parentElement).toHaveClass('h-8', 'items-center');
+    }
+    expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+    expect(screen.getByLabelText('New Task Name')).toHaveClass('h-7');
   });
 
   it('renders a flat default shell with task actions', () => {
@@ -133,56 +111,16 @@ describe('TaskWorkspaceHeaderBar', () => {
 
     const subheader = screen.getByTestId('tasks-workspace-subheader');
     expect(subheader).not.toHaveClass('border-b');
-    expect(
-      screen.getByRole('tablist', { name: 'Task Subviews' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('tab', { name: segmentedAccessibleName('All', '2') })
-    ).toHaveAttribute('aria-selected', 'true');
-    expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Me', '1'),
-      })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getByText('2 Open Tasks')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filters' })).toHaveClass(
+      'h-7',
+      'min-h-7',
+      'w-7'
+    );
     expect(
       screen.getByRole('button', { name: 'Display Options' })
     ).toBeInTheDocument();
-  });
-
-  it('keeps the empty assignment selected without showing the overall total', () => {
-    const props = createBaseProps();
-    render(
-      <TaskWorkspaceHeaderBar
-        {...props}
-        mode='default'
-        activeSubview='mine'
-        subviews={props.subviews.map(subview =>
-          subview.id === 'mine' ? { ...subview, count: 0 } : subview
-        )}
-      />
-    );
-
-    expect(screen.getByRole('tab', { name: 'All' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Me', '0'),
-      })
-    ).toHaveAttribute('aria-selected', 'true');
-  });
-
-  it('emits subview changes from the compact tab strip', () => {
-    const props = createBaseProps();
-
-    render(<TaskWorkspaceHeaderBar {...props} mode='default' />);
-
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
-
-    expect(props.onSubviewChange).toHaveBeenCalledWith('jovie');
   });
 
   it('emits display mode changes from the display menu trigger', () => {

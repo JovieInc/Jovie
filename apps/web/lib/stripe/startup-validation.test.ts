@@ -42,7 +42,7 @@ describe('Artist Visibility billing startup contract', () => {
     expect(getActivePriceIds()).toEqual(['price_visibility']);
     expect(getPriceMappingDetails('price_visibility')).toMatchObject({
       plan: 'pro',
-      amount: 1200,
+      amount: 2000,
       currency: 'usd',
       interval: 'month',
     });
@@ -114,23 +114,51 @@ describe('Artist Visibility billing startup contract', () => {
     }
   );
 
-  it('never swaps in another Stripe price when the key and price modes disagree', async () => {
+  it('never swaps in another Stripe account price when the key and price modes disagree', async () => {
     // A key prefix says test or live, not which account owns a price, so a
-    // mismatch stays as configured and checkout's Stripe price check rejects it.
+    // mismatch stays in its own account (at that account's current price) and
+    // checkout's Stripe price check rejects it.
+    const TEST_TWELVE = 'price_1USkjzASl9B9udHvEYkZLYZp';
+    const LIVE_TWELVE = 'price_1USkk3AAI1NrDqJSrdoP9BdJ';
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_live_fixture');
-    vi.stubEnv(
-      'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY',
-      'price_1USkjzASl9B9udHvEYkZLYZp'
-    );
+    vi.stubEnv('STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY', TEST_TWELVE);
     const { getStripePriceIds } = await import('./price-ids');
     const { getActivePriceIds } = await import('./config');
+    const { SUPERSEDED_PRO_PRICE_IDS } = await import('./price-id-mapping');
 
-    expect(getStripePriceIds().artistVisibilityProMonthly).toBe(
-      'price_1USkjzASl9B9udHvEYkZLYZp'
+    const testCurrent = SUPERSEDED_PRO_PRICE_IDS[TEST_TWELVE];
+    expect(getStripePriceIds().artistVisibilityProMonthly).toBe(testCurrent);
+    expect(getActivePriceIds()).toEqual([testCurrent]);
+    expect(getActivePriceIds()).not.toContain(LIVE_TWELVE);
+    expect(getActivePriceIds()).not.toContain(
+      SUPERSEDED_PRO_PRICE_IDS[LIVE_TWELVE]
     );
-    expect(getActivePriceIds()).toEqual(['price_1USkjzASl9B9udHvEYkZLYZp']);
-    expect(getActivePriceIds()).not.toContain('price_1USkk3AAI1NrDqJSrdoP9BdJ');
   });
+
+  it.each([
+    ['live', 'price_1USkk3AAI1NrDqJSrdoP9BdJ'],
+    ['test', 'price_1USkjzASl9B9udHvEYkZLYZp'],
+  ])(
+    'charges the current %s list price while the setting names the retired one',
+    async (_mode, retired) => {
+      vi.stubEnv('STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY', retired);
+      const { getActivePriceIds, getPriceMappingDetails } = await import(
+        './config'
+      );
+      const { LEGACY_STRIPE_PRICE_IDS, resolveCurrentProPriceId } =
+        await import('./price-id-mapping');
+
+      const current = resolveCurrentProPriceId(retired);
+      expect(current).toMatch(/^price_[A-Za-z0-9]+$/);
+      expect(getActivePriceIds()).toEqual([current]);
+      expect(Object.values(LEGACY_STRIPE_PRICE_IDS)).not.toContain(current);
+      // The retired id still maps to Pro at its own amount for whoever holds it.
+      expect(getPriceMappingDetails(retired)).toMatchObject({
+        plan: 'pro',
+        amount: 1200,
+      });
+    }
+  );
 
   it('still reports missing Stripe credentials when the offer price is configured', async () => {
     vi.stubEnv('STRIPE_SECRET_KEY', undefined);

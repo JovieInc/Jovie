@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { ONBOARDING_CAPTURE_ROUTES } from '../../../.github/scripts/pr-visual-capture-onboarding.mjs';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import {
   blockingCaptureRuntimeFailures,
@@ -82,14 +83,9 @@ describe('bounded PR visual review contract', () => {
       ])
     ).toMatchObject({
       shouldReview: true,
-      routes: [
-        '/',
-        '/renders/onboarding/picker',
-        '/renders/onboarding/recovery',
-        '/renders/onboarding/waitlist-reserved',
-      ],
+      routes: ['/demo', ...ONBOARDING_CAPTURE_ROUTES, '/start'],
       reason: 'ui-change',
-      review_status: 'unavailable',
+      review_status: 'advisory',
     });
   });
 
@@ -112,9 +108,8 @@ describe('bounded PR visual review contract', () => {
   it('does not treat App Router (shell) catalog pages as chat chrome', () => {
     expect(
       routeChangedFiles(['apps/web/app/app/(shell)/library/page.tsx'])
-    ).toMatchObject({ routes: [], review_status: 'unavailable' });
+    ).toMatchObject({ routes: ['/app/library'], review_status: 'advisory' });
   });
-
   it('captures Approved Photos when the Work route and its photo view change together', () => {
     expect(
       routeChangedFiles([

@@ -3,8 +3,7 @@
  * "Never link to `/claim` from CTAs"
  *
  * Front-door claim CTAs must not land on bare `/claim`, `/register`, or
- * `/waitlist`. Paid Pro may use `/claim?plan=pro` when the label carries price
- * (JOV-9692 copy-truth).
+ * `/waitlist`. Paid Pro carries monthly intent through normal signup.
  */
 import { describe, expect, it } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
@@ -37,10 +36,11 @@ describe('marketing signup CTA routes', () => {
     expect(pathnameOf(freePlan!.ctaHref)).not.toBe(APP_ROUTES.CLAIM);
   });
 
-  it('allows paid Pro /claim only with an explicit plan query', () => {
+  it('sends paid Pro to signup with monthly intent', () => {
     const pro = getPublicPriceClaim('pro');
     const url = new URL(pro.ctaHref, 'https://jov.ie');
-    expect(url.pathname).toBe(APP_ROUTES.CLAIM);
+    expect(url.pathname).toBe(APP_ROUTES.START);
+    expect(url.searchParams.get('interval')).toBe('month');
     expect(url.searchParams.get('plan')).toBe('pro');
   });
 });

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "stage is required and every stage has a label, so the link never draws without content; UnifiedSidebar leaves it out when there is no open claim."
+  }
+}

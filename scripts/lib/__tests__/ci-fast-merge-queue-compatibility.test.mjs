@@ -20,7 +20,6 @@ const BASELINE_RUNNER_GROUPS = [
     jobs: [
       'runner-image-offline-proof',
       'ci-path-changes',
-      'ci-pen-diff',
       'ci-visual-snapshot-compare',
       'ci-visual-snapshot-homepage',
       'ci-visual-marketing-dom',
@@ -46,7 +45,6 @@ const BASELINE_RUNNER_GROUPS = [
       'ci-e2e-smoke',
       'ci-admin-smoke',
       'ci-e2e-tests',
-      'ci-merge-suite-scope',
       'ci-slop-guard',
       'ci-smoke-required',
     ],
@@ -124,7 +122,6 @@ const BASELINE_REQUIRED_NAMES = {
     "${{ github.event_name == 'pull_request' && 'PR Ready' || 'PR Ready (source inactive)' }}",
   'ci-merge-group-ready':
     "${{ github.event_name == 'merge_group' && 'PR Ready' || 'PR Ready (merge-group inactive)' }}",
-  'ci-merge-suite-scope': 'Merge Suite Scope / full_web_units',
   'ci-path-changes': 'Path Changes',
   'ci-unit-tests': 'Unit Tests (${{ matrix.shard }})',
   'ci-exact-head-coverage': 'Exact-head Coverage',
@@ -154,7 +151,6 @@ const BASELINE_AGGREGATOR_NEEDS = {
     'ci-visual-snapshot-homepage',
     'ci-visual-marketing-dom',
     'ci-visual-marketing-routes',
-    'ci-pen-diff',
     'ci-slop-guard',
   ],
   'ci-merge-group-ready': [
@@ -197,11 +193,6 @@ const BASELINE_AGGREGATOR_NEEDS = {
     'ci-macos',
     'ci-cross-product-integration',
     'ci-lockfile-preflight',
-  ],
-  'ci-merge-suite-scope': [
-    'ci-path-changes',
-    'ci-unit-tests',
-    'ci-merge-group-ready',
   ],
 };
 

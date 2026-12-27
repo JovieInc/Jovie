@@ -1,9 +1,9 @@
 import { Button, Link as UiLink } from '@jovie/ui';
-import { ArrowDownToLine, Laptop } from 'lucide-react';
+import { ArrowDownToLine } from 'lucide-react';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { FaqSection, MarketingContainer } from '@/components/marketing';
+import { MarketingPhoneImage } from '@/components/marketing/MarketingPhoneImage';
 import { MarketingFooterCta } from '@/components/site/MarketingFooterCta';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
@@ -11,7 +11,6 @@ import { DOWNLOAD_COPY } from '@/data/downloadCopy';
 import { marketingOgImage } from '@/data/marketingOgCards';
 import { buildBreadcrumbSchema, buildFaqSchema } from '@/lib/constants/schemas';
 import { MAC_APP_SUPPORT } from '@/lib/desktop/mac-compatibility';
-import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { documentTitle } from '@/lib/seo/document-title';
 import './download.css';
 
@@ -19,33 +18,46 @@ export const revalidate = false;
 
 const DOWNLOAD_URL = '/api/desktop/download';
 const DESKTOP_RELEASES_HTML_URL = 'https://github.com/JovieInc/Jovie/releases';
-const DESKTOP_IMAGE = getMarketingExportImage('dashboard-releases-desktop');
 
-/** Only what can be downloaded today. The iPhone app ships when it is public. */
-const MAC_PLATFORM = DOWNLOAD_COPY.platforms.mac;
+const INSTALL_FACTS = [
+  { label: 'Operating System', value: MAC_APP_SUPPORT.minimumMacOSLabel },
+  ...DOWNLOAD_COPY.installFacts,
+];
 
-const REQUIREMENTS = [
-  {
-    label: DOWNLOAD_COPY.requirementLabels[0],
-    value: MAC_APP_SUPPORT.minimumMacOSLabel,
-  },
-  {
-    label: DOWNLOAD_COPY.requirementLabels[1],
-    value: DOWNLOAD_COPY.requirementValues.architecture,
-  },
-  {
-    label: DOWNLOAD_COPY.requirementLabels[2],
-    value: DOWNLOAD_COPY.requirementValues.memory,
-  },
-  {
-    label: DOWNLOAD_COPY.requirementLabels[3],
-    value: DOWNLOAD_COPY.requirementValues.disk,
-  },
-  {
-    label: DOWNLOAD_COPY.requirementLabels[4],
-    value: DOWNLOAD_COPY.requirementValues.network,
-  },
-] as const;
+/**
+ * One app screen, captured from the real components at both sizes. Each
+ * capture is hidden at the other size and asks for its smallest file there.
+ */
+function DownloadShot({
+  desktop,
+  phone,
+  alt,
+  priority,
+}: Readonly<{
+  desktop: string;
+  phone: string;
+  alt: string;
+  priority?: boolean;
+}>) {
+  return (
+    <>
+      <MarketingPhoneImage
+        scenarioId={desktop}
+        altOverride={alt}
+        priority={priority}
+        sizes='(min-width: 1440px) 1300px, (min-width: 640px) 92vw, 1px'
+        className='hidden w-full sm:block'
+      />
+      <MarketingPhoneImage
+        scenarioId={phone}
+        altOverride={alt}
+        priority={priority}
+        sizes='(min-width: 640px) 1px, 92vw'
+        className='download-phone-shot w-full sm:hidden'
+      />
+    </>
+  );
+}
 
 export const metadata: Metadata = {
   title: documentTitle(DOWNLOAD_COPY.metadata.title),
@@ -143,32 +155,19 @@ export default function DownloadPage() {
                       </a>
                     </Button>
                   </div>
-                  <div
-                    className={`mt-6 flex flex-wrap gap-x-5 gap-y-2 text-app leading-5 ${soft}`}
-                  >
-                    {DOWNLOAD_COPY.proof.map(item => (
-                      <span key={item}>{item}</span>
-                    ))}
-                  </div>
                 </div>
 
-                {/* Phones get a crop of the releases list at the app's own
-                    type size; sm+ shows the whole window. */}
                 <div className='relative'>
                   <div className='marketing-lit-focal' aria-hidden='true' />
                   <div
-                    className='download-mac-shot marketing-lit-enter relative overflow-hidden rounded-xl border border-subtle bg-surface-1/5 shadow-card'
+                    className='marketing-rounded-frame marketing-lit-enter relative border border-subtle'
                     data-testid='download-desktop-screenshot'
                   >
-                    <Image
-                      src={DESKTOP_IMAGE.publicUrl}
-                      alt='Jovie public demo showing the releases catalog'
-                      width={DESKTOP_IMAGE.width}
-                      height={DESKTOP_IMAGE.height}
+                    <DownloadShot
+                      desktop='audience-overview-desktop'
+                      phone='audience-overview-mobile'
+                      alt={DOWNLOAD_COPY.shots.audience}
                       priority
-                      sizes='(min-width: 1440px) 1300px, (min-width: 640px) 92vw, 350vw'
-                      quality={85}
-                      className='download-mac-shot-image'
                     />
                   </div>
                 </div>
@@ -178,137 +177,80 @@ export default function DownloadPage() {
         </section>
 
         <section
-          className='border-y border-subtle bg-(--system-b-cinematic-black)'
-          data-testid='marketing-section-feature-grid'
-          data-marketing-variant='two-column-text'
-          data-marketing-owner='apps/web/app/(marketing)/download/page.tsx'
-          data-marketing-occurrence='platforms'
+          aria-labelledby='download-workspace-heading'
+          data-testid='download-workspace'
         >
-          <MarketingContainer width='page'>
-            <div className='grid gap-8 py-12 sm:py-16 lg:grid-cols-2 lg:items-end lg:gap-16'>
-              <div>
-                <div className={`flex items-center gap-3 ${soft}`}>
-                  <Laptop className='size-4' aria-hidden='true' />
-                  <span className='text-sm font-medium'>
-                    {MAC_PLATFORM.label}
-                  </span>
-                </div>
-                <h2
-                  data-wrap='editorial-title'
-                  className='mt-5 text-balance text-3xl font-bold leading-tight tracking-normal text-(--system-b-text-primary) lg:text-4xl'
-                >
-                  {MAC_PLATFORM.title}
-                </h2>
-                <p
-                  className={`mt-4 max-w-lg text-base leading-relaxed ${muted}`}
-                >
-                  {MAC_PLATFORM.body}
-                </p>
-              </div>
-              <div className='flex flex-wrap items-center gap-3 lg:justify-end'>
-                <a
-                  href={DOWNLOAD_URL}
-                  className='public-action-primary inline-flex min-h-11 items-center gap-2'
-                  data-analytics-event='download_mac_dmg'
-                  data-analytics-source='download_page_platform'
-                >
-                  <ArrowDownToLine className='size-4' aria-hidden='true' />
-                  {MAC_PLATFORM.action}
-                </a>
-                <a
-                  href={DESKTOP_RELEASES_HTML_URL}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='public-action-secondary inline-flex min-h-11 items-center'
-                >
-                  {MAC_PLATFORM.releasesAction}
-                </a>
-              </div>
-            </div>
-          </MarketingContainer>
-        </section>
-
-        <section
-          data-testid='marketing-section-feature-grid'
-          data-marketing-variant='4-ledger'
-          data-marketing-owner='apps/web/app/(marketing)/download/page.tsx'
-          data-marketing-occurrence='workflow'
-        >
-          <MarketingContainer width='page' className='py-20 sm:py-28 lg:py-32'>
-            <div className='grid gap-12 lg:grid-cols-2 lg:gap-20'>
-              <div>
-                <p className='homepage-section-eyebrow'>
-                  {DOWNLOAD_COPY.workflowEyebrow}
-                </p>
-                <h2
-                  data-wrap='editorial-title'
-                  className='mt-4 text-balance text-4xl font-bold leading-tight tracking-normal text-(--system-b-text-primary) lg:text-5xl'
-                >
-                  {DOWNLOAD_COPY.workflowTitle}
-                </h2>
-              </div>
-              <dl className='grid gap-x-10 gap-y-10 sm:grid-cols-2'>
-                {DOWNLOAD_COPY.features.map(row => (
-                  <div key={row.title}>
-                    <dt className='text-balance text-xl font-semibold tracking-normal text-(--system-b-text-primary)'>
-                      {row.title}
-                    </dt>
-                    <dd className={`mt-3 text-mid leading-relaxed ${muted}`}>
-                      {row.body}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </MarketingContainer>
-        </section>
-
-        <section
-          className='border-y border-subtle bg-(--system-b-cinematic-black)'
-          data-testid='marketing-section-feature-grid'
-          data-marketing-variant='requirements-ledger'
-          data-marketing-owner='apps/web/app/(marketing)/download/page.tsx'
-          data-marketing-occurrence='install-details'
-        >
-          <MarketingContainer width='page' className='py-16 sm:py-20 lg:py-24'>
-            <div className='max-w-2xl'>
-              <p className='homepage-section-eyebrow'>
-                {DOWNLOAD_COPY.installEyebrow}
-              </p>
+          <MarketingContainer width='page' className='py-12 sm:py-16 lg:py-24'>
+            <div>
               <h2
                 data-wrap='editorial-title'
-                className='mt-4 text-balance text-4xl font-bold leading-tight tracking-normal text-(--system-b-text-primary) lg:text-5xl'
+                className='marketing-type-section text-balance text-primary-token'
+                id='download-workspace-heading'
               >
-                {DOWNLOAD_COPY.installTitle}
+                {DOWNLOAD_COPY.workflowTitle}
               </h2>
-              <p className={`mt-6 max-w-lg text-base leading-relaxed ${muted}`}>
-                {DOWNLOAD_COPY.installLead}
+              <p className='marketing-type-lede mt-4 text-balance text-secondary-token'>
+                {DOWNLOAD_COPY.workflowLead}
               </p>
             </div>
+            <div
+              className='download-shot marketing-rounded-frame mt-10 sm:mt-14'
+              data-testid='download-releases-screenshot'
+            >
+              <DownloadShot
+                desktop='release-catalog-desktop'
+                phone='release-catalog-mobile'
+                alt={DOWNLOAD_COPY.shots.releases}
+              />
+            </div>
+          </MarketingContainer>
+        </section>
 
-            <dl className='mt-12 grid border-t border-subtle text-mid'>
-              {REQUIREMENTS.map(row => (
-                <div
-                  key={row.label}
-                  className='grid gap-2 border-b border-subtle py-4 sm:grid-cols-3'
-                >
-                  <dt className={soft}>{row.label}</dt>
-                  <dd className={`sm:col-span-2 ${muted}`}>{row.value}</dd>
+        <section
+          aria-labelledby='download-install-heading'
+          data-testid='download-install-details'
+        >
+          <MarketingContainer width='page' className='py-12 sm:py-16 lg:py-24'>
+            <h2
+              data-wrap='editorial-title'
+              className='marketing-type-section text-balance text-primary-token'
+              id='download-install-heading'
+            >
+              {DOWNLOAD_COPY.installTitle}
+            </h2>
+            <p className='marketing-type-lede mt-4 text-balance text-secondary-token'>
+              {DOWNLOAD_COPY.installLead}
+            </p>
+            <dl className='mt-10 grid gap-3 text-base text-secondary-token'>
+              {INSTALL_FACTS.map(fact => (
+                <div key={fact.label}>
+                  <dt className='sr-only'>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
                 </div>
               ))}
             </dl>
+            <a
+              href={DESKTOP_RELEASES_HTML_URL}
+              target='_blank'
+              rel='noopener noreferrer'
+              className='focus-ring-themed mt-8 inline-flex min-h-11 items-center rounded-full text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline'
+            >
+              {DOWNLOAD_COPY.releasesAction}
+            </a>
           </MarketingContainer>
         </section>
 
-        <FaqSection
-          sectionVariant='objection-handler' /* copy-lint-allow: objection */
-          items={DOWNLOAD_COPY.faq}
-          heading={DOWNLOAD_COPY.faqHeading}
-          headingClassName='text-4xl font-bold leading-tight tracking-normal text-(--system-b-text-primary)'
-          className='mx-auto w-full max-w-3xl px-6 py-20'
-          analyticsEventName='download_faq_opened'
-          analyticsProperties={{ source: 'download' }}
-        />
+        <MarketingContainer width='page' className='py-12 sm:py-16'>
+          <FaqSection
+            sectionVariant='objection-handler' /* copy-lint-allow: objection */
+            items={DOWNLOAD_COPY.faq}
+            heading={DOWNLOAD_COPY.faqHeading}
+            headingClassName='marketing-type-section text-primary-token'
+            className='w-full max-w-3xl'
+            analyticsEventName='download_faq_opened'
+            analyticsProperties={{ source: 'download' }}
+          />
+        </MarketingContainer>
 
         <MarketingFooterCta
           sectionVariant='final-single-claim'
@@ -317,6 +259,7 @@ export default function DownloadPage() {
           ctaAnalyticsEvent='download_mac_dmg'
           ctaAnalyticsSource='download_page_footer'
           prefetch={false}
+          className='bg-transparent'
         />
 
         <MarketingContainer width='page' className='py-8'>

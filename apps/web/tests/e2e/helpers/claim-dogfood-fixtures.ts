@@ -14,7 +14,7 @@ import {
 export { assertNoForeignImportResidue, releaseGoldenPathImportResidue };
 
 /**
- * Fixture artists for the $12 claim dogfood (never real artists).
+ * Fixture artists for the Pro claim dogfood (never real artists).
  *
  * Unclaimed, non-public profiles with synthetic 22-char Spotify ids and a
  * stored follower count. The claim entry and the onboarding connect read the

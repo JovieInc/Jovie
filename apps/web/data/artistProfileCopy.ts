@@ -145,7 +145,7 @@ export interface ArtistProfileLandingCopy {
     readonly subhead: string;
     readonly ctaLabel: string;
     readonly secondaryCtaLabel: string; // sentence case (JOV-14240)
-    readonly signature: string;
+    readonly productLabel: string;
     readonly proofWhisper: string;
     readonly phoneCaption: string;
     readonly phoneSubcaption: string;
@@ -435,7 +435,7 @@ export const ARTIST_PROFILE_COPY: ArtistProfileLandingCopy = {
     subhead: 'Bio, socials, and your next release in one free profile.',
     ctaLabel: 'Claim your profile',
     secondaryCtaLabel: 'See how it adapts',
-    signature: 'jov.ie/you',
+    productLabel: 'Ivo Lindqvist’s Jovie Profile With Night Ferry Out Now',
     proofWhisper: 'Used by artists on',
     phoneCaption: 'One profile.',
     phoneSubcaption: 'Leads with your latest release or show.',

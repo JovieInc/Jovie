@@ -105,8 +105,8 @@ describe('golden-path visual review advisory job gating (JOV-6920)', () => {
       expect.arrayContaining([
         'canonical_journey',
         'visual_review',
-        'canonical_navigation',
-        'canonical_certification',
+        'canonical_claim_contract',
+        'canonical_waitlist',
       ])
     );
 
@@ -117,6 +117,24 @@ describe('golden-path visual review advisory job gating (JOV-6920)', () => {
     });
     expect(enforceOrCrash.conclusion).toBe('failure');
 
+    const priceChange = simulate({
+      canonical_revenue: 'failure',
+      canonical_certification: 'failure',
+    });
+    expect(priceChange.conclusion).toBe('success');
+    const live = parsedCi.jobs['live-artist-probes'];
+    expect(live).toMatchObject({ needs: ['ci-golden-path'] });
+    for (const id of [...LIVE_EVIDENCE_STEP_IDS, 'canonical_navigation']) {
+      expect(steps.some(step => step.id === id)).toBe(false);
+      expect(live.steps?.some(step => step.id === id)).toBe(true);
+    }
+    const report = parsedCi.jobs['ci-golden-path-report'].steps;
+    expect(report?.at(-1)?.env?.GOLDEN_PATH_RESULT).toBe(
+      '${{ needs.ci-golden-path.result }}'
+    );
+    expect(simulate({ canonical_journey: 'failure' }).conclusion).toBe(
+      'failure'
+    );
     const visual = steps.find(s => s.id === 'visual_review');
     expect(visual?.['continue-on-error']).toBeFalsy();
     expect(visual?.run).toContain('REVIEW_ARGS+=(--advisory)');
@@ -125,7 +143,10 @@ describe('golden-path visual review advisory job gating (JOV-6920)', () => {
     );
   });
   it('keeps independent evidence and a red job when a probe fails', () => {
-    const steps = parsedCi.jobs['ci-golden-path']?.steps ?? [];
+    const steps = [
+      ...(parsedCi.jobs['ci-golden-path']?.steps ?? []),
+      ...(parsedCi.jobs['live-artist-probes']?.steps ?? []),
+    ];
     const evalStepIf = (
       rawIf: string | undefined,
       state: { readonly jobFailed: boolean; readonly isCancelled: boolean },

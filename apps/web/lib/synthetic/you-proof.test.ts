@@ -96,12 +96,13 @@ function mockDb(rows: Array<Record<string, unknown>> = []): YouProofDb {
 describe('you-proof', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('keeps /you claimable and mirrors homepage thesis', () => {
-    expect(isReservedUsername(YOU_PROOF_HANDLE)).toBe(false);
+  it('reserves /you as a claim alias and mirrors homepage thesis', () => {
+    expect(isReservedUsername(YOU_PROOF_HANDLE)).toBe(true);
     expect(isReservedPublicProfileIdentity(YOU_PROOF_HANDLE)).toBe(false);
     expect(getPublicUrlPolicyEntry('/you')).toMatchObject({
-      action: 'hold',
-      owner: 'summer',
+      action: 'redirect',
+      destination: '/claim',
+      status: 307,
     });
     expect(YOU_PROOF_FIXTURE).toMatchObject({
       handle: 'you',
@@ -194,51 +195,16 @@ describe('you-proof', () => {
     expect(done.socialLinks.every(l => l.action === 'unchanged')).toBe(true);
   });
 
-  it('runs dry-run / apply / blockers through the seed runner', async () => {
+  it('refuses to seed the reserved /you handle', async () => {
     const dry = store();
-    const dryResult = await runYouProofSeed({
-      ownerEmail: 'tim@jov.ie',
-      apply: false,
-      store: dry.store,
-    });
-    expect(dryResult).toMatchObject({ exitCode: 0, mode: 'dry-run' });
+    await expect(
+      runYouProofSeed({
+        ownerEmail: 'tim@jov.ie',
+        apply: false,
+        store: dry.store,
+      })
+    ).rejects.toThrow(/reserved system username/);
     expect(dry.updateProfile).not.toHaveBeenCalled();
-
-    const free = store({ handleRow: null });
-    expect(
-      (
-        await runYouProofSeed({
-          ownerEmail: 'tim@jov.ie',
-          apply: true,
-          store: free.store,
-        })
-      ).exitCode
-    ).toBe(2);
-
-    const apply = store();
-    const applied = await runYouProofSeed({
-      ownerEmail: 'tim@jov.ie',
-      apply: true,
-      store: apply.store,
-    });
-    expect(applied.exitCode).toBe(0);
-    expect(applied.applied.socialInserts).toBe(
-      YOU_PROOF_FIXTURE.socialLinks.length
-    );
-    expect(apply.updateProfile).toHaveBeenCalled();
-    expect(apply.insertSocialLink).toHaveBeenCalledTimes(
-      YOU_PROOF_FIXTURE.socialLinks.length
-    );
-
-    expect(
-      (
-        await runYouProofSeed({
-          ownerEmail: ' ',
-          apply: false,
-          store: store().store,
-        })
-      ).exitCode
-    ).toBe(2);
   });
 
   it.each(['missing Next.js context', 'unexpected failure'])(

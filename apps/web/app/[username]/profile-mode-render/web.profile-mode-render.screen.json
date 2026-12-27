@@ -6,5 +6,6 @@
     "apps/web/app/[username]/profile-mode-render/",
     "apps/web/app/[username]/profile-miss/page.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

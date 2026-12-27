@@ -34,16 +34,19 @@ function TasksUpgradeContent({
       className={cn(
         'mx-auto flex w-full flex-col items-center justify-center text-center',
         compact
-          ? 'rounded-2xl border border-subtle bg-surface-1 px-5 py-8'
+          ? 'py-3'
           : 'max-w-xl rounded-3xl border border-subtle bg-surface-1 px-8 py-14'
       )}
       data-testid={testId}
     >
-      <div className='mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-surface-0 text-warning-text'>
+      <div className='mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-surface-0'>
         {compact ? (
-          <Lock className='h-5 w-5' aria-hidden='true' />
+          <Lock className='h-5 w-5 text-tertiary-token' aria-hidden='true' />
         ) : (
-          <CheckSquare className='h-5 w-5' aria-hidden='true' />
+          <CheckSquare
+            className='h-5 w-5 text-warning-text'
+            aria-hidden='true'
+          />
         )}
       </div>
       <h2 className='text-balance text-base font-semibold tracking-[-0.025em] text-primary-token'>

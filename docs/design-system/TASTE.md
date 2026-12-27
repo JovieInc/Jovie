@@ -20,7 +20,7 @@ Read this first for anything a person sees. Where another design file disagrees,
 11. No eyebrow unless the section can't be understood without it.
 
 ## Layout
-12. Centred hero over one full-width stage. No text on one side with a picture on the other.
+12. Layout follows what is shown. A full app screen sits centred under the copy. One compact product, large and real, may sit beside left-aligned copy. Never two columns of words, never a small product lost in half a screen.
 13. Space separates. If a line is truly needed, it fades out at both ends. No grid lines, no boxes round groups, no card in a card.
 14. Things share edges. Pick one left edge and one right edge and hold them.
 15. No black half-page. Little content means a smaller layout, not a hole.

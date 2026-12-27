@@ -16,7 +16,6 @@
     ".github/workflows/deprecation-intake.yml": 1,
     ".github/workflows/desktop-dogfood.yml": 1,
     ".github/workflows/desktop-release.yml": 2,
-    ".github/workflows/doc-gardening-agent.yml": 1,
     ".github/workflows/e2e-full-matrix.yml": 1,
     ".github/workflows/flake-ledger.yml": 2,
     ".github/workflows/fleet-rules-evidence.yml": 1,

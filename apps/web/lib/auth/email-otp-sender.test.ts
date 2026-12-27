@@ -16,6 +16,11 @@ const { mockSendEmail, mockCaptureError, mockIsDeterministic } = vi.hoisted(
   })
 );
 
+const ledger = vi.hoisted(() => ({
+  beginOtpDelivery: vi.fn(),
+  recordSendFailure: vi.fn(),
+}));
+vi.mock('./otp-delivery.server', () => ledger);
 vi.mock('@/lib/email/send', () => ({ sendEmail: mockSendEmail }));
 vi.mock('@/lib/email/templates/auth-otp', () => ({
   getAuthOtpFromEmail: () => 'Jovie <auth@example.test>',
@@ -53,6 +58,7 @@ describe('sendEmailOtp', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     infoSpy.mockRestore();
   });
 
@@ -73,6 +79,31 @@ describe('sendEmailOtp', () => {
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
+  it.each(['inbound.jov.ie', 'notify.jov.ie'])(
+    'tags real attempts before sending and keeps proof mail on %s out of real recovery',
+    async domain => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('AUTH_OTP_DELIVERY_ENABLED', 'true');
+      ledger.beginOtpDelivery.mockResolvedValue('opaque-id');
+      mockSendEmail.mockResolvedValue({
+        success: true,
+        messageId: 'provider-id',
+      });
+      await sendEmailOtp(input);
+      await sendEmailOtp({
+        ...input,
+        email: 'signup+synthetic-canary-' + 'a'.repeat(20) + '@' + domain,
+      });
+      expect(ledger.beginOtpDelivery).toHaveBeenCalledTimes(1);
+      expect(
+        mockSendEmail.mock.calls.map(([options]) => options.otpRequestId)
+      ).toEqual(['opaque-id', undefined]);
+      expect(ledger.beginOtpDelivery.mock.invocationCallOrder[0]).toBeLessThan(
+        mockSendEmail.mock.invocationCallOrder[0]
+      );
+    }
+  );
+
   it('sends the code and logs a redacted sent outcome', async () => {
     mockSendEmail.mockResolvedValueOnce({ success: true, messageId: 'msg_1' });
 
@@ -85,7 +116,6 @@ describe('sendEmailOtp', () => {
       {
         outcome: 'sent',
         type: 'sign-in',
-        email: '[redacted]@jovie.test',
         messageId: 'msg_1',
       },
     ]);
@@ -99,7 +129,7 @@ describe('sendEmailOtp', () => {
       error: 'Recipient domain example.com is reserved for testing',
     });
 
-    await expect(sendEmailOtp(input)).rejects.toThrow(/reserved for testing/);
+    await expect(sendEmailOtp(input)).rejects.toThrow(/was not sent/);
 
     expect(loggedOutcomes(infoSpy)).toEqual([
       expect.objectContaining({ outcome: 'failed', type: 'sign-in' }),
@@ -107,16 +137,22 @@ describe('sendEmailOtp', () => {
     expect(mockCaptureError).toHaveBeenCalledWith(
       'Email OTP send failed',
       expect.any(Error),
-      expect.objectContaining({ email: '[redacted]@jovie.test' })
+      expect.objectContaining({ operation: 'sendVerificationOTP' })
     );
   });
 
   it('rejects and logs when the provider throws', async () => {
-    mockSendEmail.mockRejectedValueOnce(new Error('resend timeout'));
+    mockSendEmail.mockRejectedValueOnce(new Error(input.email + input.otp));
 
-    await expect(sendEmailOtp(input)).rejects.toThrow('resend timeout');
+    await expect(sendEmailOtp(input)).rejects.toThrow('Email OTP was not sent');
+    expect(
+      JSON.stringify([
+        infoSpy.mock.calls,
+        mockCaptureError.mock.calls,
+      ]).includes(input.otp)
+    ).toBe(false);
     expect(loggedOutcomes(infoSpy)).toEqual([
-      expect.objectContaining({ outcome: 'failed', error: 'resend timeout' }),
+      expect.objectContaining({ outcome: 'failed' }),
     ]);
   });
 

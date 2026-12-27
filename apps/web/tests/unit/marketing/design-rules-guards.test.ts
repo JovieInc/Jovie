@@ -1,6 +1,7 @@
 // @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/brand-casing.baseline.json","semantic":"combine-safe"}
 // @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/cinematic-aspect.baseline.json","semantic":"combine-safe"}
 // @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/per-item-accent.baseline.json","semantic":"combine-safe"}
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/split-text-layout.baseline.json","semantic":"combine-safe"}
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -35,6 +36,17 @@ import {
   parseAspect,
   scanDesignRules,
 } from './design-rules-guards';
+import {
+  FEATURE_HERO_CSS,
+  FEATURE_HERO_FILE,
+  FEATURE_HERO_VARIANT_IDS,
+  findSmallFeatureHeroProduct,
+  findSplitTextLayouts,
+  mountsFeatureHero,
+  SPLIT_LAYOUT_VARIANT_IDS,
+  scanSplitTextLayouts,
+  TEXT_COLUMN_VARIANT_IDS,
+} from './split-text-layout-guards';
 
 const repoRoot = repoRootFromModule();
 const accentBaselinePath = path.join(
@@ -353,7 +365,6 @@ describe('no-repeated-headlines', () => {
 
   // Known repeats, grandfathered. Fixing one means deleting it from this list.
   const KNOWN_REPEATS = [
-    'capture every listener <- artistNotificationsCopy.ts:ARTIST_NOTIFICATIONS_COPY.capture.headline, artistProfileCopy.ts:ARTIST_PROFILE_COPY.capture.headline',
     'make your work easy to find <- homepageEditorialCopy.ts:HOMEPAGE_EDITORIAL_COPY.hero.headline, homepageLaunchCopy.ts:HOMEPAGE_LAUNCH_COPY.hero.headline',
     'one name found everywhere <- homepageEditorialCopy.ts:HOMEPAGE_EDITORIAL_COPY.profile.headline, homepageRound2Copy.ts:HOMEPAGE_ROUND2_COPY.yourProfile.headline',
   ];
@@ -364,5 +375,125 @@ describe('no-repeated-headlines', () => {
     );
     expect(entries.length).toBeGreaterThan(5);
     expect(duplicateClosingHeadlines(entries)).toEqual(KNOWN_REPEATS);
+  });
+});
+
+describe('no-split-text-layouts (ASR-070, ratcheted)', () => {
+  const splitBaselinePath = path.join(
+    __dirname,
+    'split-text-layout.baseline.json'
+  );
+
+  it('reads split variants from the catalog, not a copied list', () => {
+    expect(SPLIT_LAYOUT_VARIANT_IDS.has('split-screenshot-right')).toBe(true);
+    expect(SPLIT_LAYOUT_VARIANT_IDS.has('centered-stage')).toBe(false);
+  });
+
+  it('flags the split shell, split stamps and split manifest bindings', () => {
+    const source = [
+      "<MarketingHero variant='split' sectionVariant='split-screenshot-right' />",
+      "<section data-marketing-variant='split-claim-card' />",
+      "<MarketingHero variant='centered' sectionVariant='centered-stage' />",
+      "approvedVariantBinding('apps/web/a.tsx', 'hero', 'split-screenshot-right')",
+      "approvedVariantBinding('apps/web/b.tsx', 'hero', 'centered-stage')",
+      "// <MarketingHero variant='split' />",
+    ].join('\n');
+    expect(findSplitTextLayouts(source, 'a.tsx').map(hit => hit.text)).toEqual([
+      "variant='split'",
+      'split-screenshot-right',
+      'split-claim-card',
+      'apps/web/a.tsx split-screenshot-right',
+    ]);
+  });
+
+  it('allows copy beside one large product through the shared feature hero', () => {
+    expect(FEATURE_HERO_VARIANT_IDS).toEqual(
+      new Set(['split-screenshot-right'])
+    );
+    const owner = 'apps/web/app/(marketing)/product/isrc/IsrcLanding.tsx';
+    expect(
+      mountsFeatureHero(
+        "<ProductFeatureLanding slug='isrc' kind='panel' owner='x'>"
+      )
+    ).toBe(true);
+    expect(mountsFeatureHero("<MarketingFeatureHero kind='wide' />")).toBe(
+      false
+    );
+    const context = { featureHeroOwners: new Set([owner]) };
+    expect(
+      findSplitTextLayouts(
+        `approvedVariantBinding('${owner}', 'hero', 'split-screenshot-right')`,
+        'apps/web/data/marketing/routeManifest.ts',
+        context
+      )
+    ).toEqual([]);
+    expect(
+      findSplitTextLayouts(
+        "<MarketingHero sectionVariant='split-screenshot-right' />",
+        FEATURE_HERO_FILE,
+        context
+      )
+    ).toEqual([]);
+  });
+
+  it('still bans two columns of words, even through the feature hero', () => {
+    expect(TEXT_COLUMN_VARIANT_IDS.has('split-claim-card')).toBe(true);
+    const owner = 'apps/web/app/(marketing)/a/A.tsx';
+    const context = { featureHeroOwners: new Set([owner]) };
+    expect(
+      findSplitTextLayouts(
+        [
+          "<MarketingHero variant='split' />",
+          "<section data-marketing-variant='split-claim-card' />",
+          `approvedVariantBinding('${owner}', 'hero', 'split-claim-card')`,
+        ].join('\n'),
+        FEATURE_HERO_FILE,
+        context
+      ).map(hit => hit.text)
+    ).toEqual([
+      "variant='split'",
+      'split-claim-card',
+      `${owner} split-claim-card`,
+    ]);
+  });
+
+  it('bans a small product in half a screen', () => {
+    const small = `@media (min-width: 1024px) {
+  .x { --feature-hero-panel-width: 30rem; --feature-hero-panel-scale: 1;
+    --feature-hero-phone-width: 20rem; }
+}`;
+    expect(findSmallFeatureHeroProduct(small).map(hit => hit.text)).toEqual([
+      'small product: --feature-hero-panel-width 30 < 43.75',
+      'small product: --feature-hero-panel-scale 1 < 1.4',
+      'small product: --feature-hero-phone-width 20 < 26.875',
+    ]);
+    const shipped = readFileSync(path.join(repoRoot, FEATURE_HERO_CSS), 'utf8');
+    expect(findSmallFeatureHeroProduct(shipped)).toEqual([]);
+  });
+
+  it('keeps the feature pages and /smart-links on the shared hero', () => {
+    const owned =
+      /\(marketing\)\/(?:product\/(?:ProductFeatureLanding|[a-z-]+\/)|smart-links\/)/u;
+    expect(
+      scanSplitTextLayouts(repoRoot).filter(
+        hit => owned.test(hit.file) || owned.test(hit.text)
+      )
+    ).toEqual([]);
+  });
+
+  it('never grows past the baseline', () => {
+    const keys = keysFor(scanSplitTextLayouts(repoRoot));
+    const baseline = JSON.parse(
+      readFileSync(splitBaselinePath, 'utf8')
+    ) as WarnBaseline;
+    expect(baseline.count).toBe(baseline.violations.length);
+    const next = tightenBaseline(baseline, keys);
+    if (next.tightened) {
+      writeFileSync(
+        splitBaselinePath,
+        `${JSON.stringify(next.baseline, null, 2)}\n`
+      );
+    }
+    expect(next.added).toEqual([]);
   });
 });

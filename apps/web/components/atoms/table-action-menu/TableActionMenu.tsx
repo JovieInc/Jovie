@@ -22,10 +22,9 @@ const DEFAULT_TRIGGER_CLASS_NAME = [
 ].join(' ');
 
 /**
- * TableActionMenu - Wrapper around CommonDropdown with compact table styling
+ * TableActionMenu - Wrapper around CommonDropdown for table actions
  *
  * Provides a compact, table-optimized dropdown menu for row actions.
- * Uses CommonDropdown internally with `size="compact"` for dense UI.
  *
  * @example
  * <TableActionMenu
@@ -91,7 +90,6 @@ export function TableActionMenu({
     return (
       <CommonDropdown
         variant='context'
-        size='compact'
         items={dropdownItems}
         modal={modal}
         searchable={searchable}
@@ -108,7 +106,6 @@ export function TableActionMenu({
     return (
       <CommonDropdown
         variant='dropdown'
-        size='compact'
         items={dropdownItems}
         trigger={children}
         align={align}
@@ -126,7 +123,6 @@ export function TableActionMenu({
   return (
     <CommonDropdown
       variant='dropdown'
-      size='compact'
       items={dropdownItems}
       triggerIcon={TriggerIcon}
       align={align}

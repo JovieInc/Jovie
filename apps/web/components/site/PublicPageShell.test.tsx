@@ -279,6 +279,19 @@ describe('PublicPageShell', () => {
     );
   });
 
+  it.each(['landing', 'homepage', 'minimal'] as const)(
+    'shows the logo as the name alone in the %s header',
+    headerVariant => {
+      const { getByTestId } = render(
+        <PublicPageShell headerVariant={headerVariant}>body</PublicPageShell>
+      );
+      const logo = getByTestId('site-logo-link');
+      expect(logo.querySelectorAll('svg')).toHaveLength(1);
+      expect(logo.querySelector('[data-wordmark-master]')).not.toBeNull();
+      expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
+    }
+  );
+
   it('gives every canonical page the one footer: expanded, no CTA band', () => {
     // A path that is not on the page-owns-final-CTA list (prod reviewer,
     // 2026-11-29: /integrations, /playlists, /legal/* and /solutions/artists

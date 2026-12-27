@@ -54,7 +54,15 @@ function minimizeDeezerTrack(body) {
   if (!body || typeof body !== 'object') return null;
   if (body.error) return { error: pick(body.error, ['type', 'code']) };
   return {
-    ...pick(body, ['id', 'type', 'readable', 'title', 'isrc', 'link']),
+    ...pick(body, [
+      'id',
+      'type',
+      'readable',
+      'title',
+      'isrc',
+      'link',
+      'duration',
+    ]),
     ...(body.artist ? { artist: pick(body.artist, ['id', 'name']) } : {}),
     ...(body.album ? { album: pick(body.album, ['id', 'link']) } : {}),
   };
@@ -79,6 +87,7 @@ const APPLE_ROW_KEYS = [
   'collectionViewUrl',
   'artistLinkUrl',
   'isrc',
+  'trackTimeMillis',
 ];
 
 function minimizeApple(body) {
@@ -100,27 +109,88 @@ function minimizeArtistCredit(credits) {
     : undefined;
 }
 
+function minimizeIsrcs(value) {
+  if (!Array.isArray(value)) return undefined;
+  const codes = value.filter(item => typeof item === 'string' && item);
+  return codes.length > 0 ? codes : undefined;
+}
+
+function minimizeAliases(aliases) {
+  if (!Array.isArray(aliases)) return undefined;
+  const kept = [];
+  for (const alias of aliases) {
+    if (!alias || typeof alias.name !== 'string' || !alias.name.trim())
+      continue;
+    kept.push({
+      name: alias.name,
+      ...(typeof alias.type === 'string' ? { type: alias.type } : {}),
+      ...(alias.ended === true ? { ended: true } : {}),
+    });
+  }
+  return kept.length > 0 ? kept : undefined;
+}
+
+function minimizeRelations(relations) {
+  if (!Array.isArray(relations)) return undefined;
+  const kept = [];
+  for (const relation of relations) {
+    if (relation?.url?.resource) {
+      kept.push({
+        type: relation.type,
+        ended: Boolean(relation.ended),
+        url: { resource: relation.url.resource },
+      });
+      continue;
+    }
+    const id = relation?.recording?.id;
+    if (typeof id !== 'string' || !id) continue;
+    kept.push({ ended: Boolean(relation.ended), recording: { id } });
+  }
+  return kept.length > 0 ? kept : undefined;
+}
+
+function minimizeUrlHit(hit) {
+  if (!hit || typeof hit !== 'object') return null;
+  const relations = minimizeRelations(hit.relations);
+  const resource = typeof hit.resource === 'string' ? hit.resource : undefined;
+  if (!resource && !relations) return null;
+  return {
+    ...(resource ? { resource } : {}),
+    ...(relations ? { relations } : {}),
+  };
+}
+
 function minimizeMusicBrainz(pathname, body) {
   if (!body || typeof body !== 'object') return null;
   if (pathname.startsWith('/ws/2/isrc/')) {
     return {
-      recordings: (body.recordings ?? []).map(recording => ({
-        ...pick(recording, ['id', 'title']),
-        'artist-credit': minimizeArtistCredit(recording['artist-credit']),
-      })),
+      recordings: (body.recordings ?? []).map(recording => {
+        const relations = minimizeRelations(recording.relations);
+        return {
+          ...pick(recording, ['id', 'title']),
+          'artist-credit': minimizeArtistCredit(recording['artist-credit']),
+          ...(relations ? { relations } : {}),
+        };
+      }),
     };
   }
-  const relations = Array.isArray(body.relations)
-    ? body.relations
-        .filter(relation => relation?.url?.resource)
-        .map(relation => ({
-          type: relation.type,
-          ended: Boolean(relation.ended),
-          url: { resource: relation.url.resource },
-        }))
-    : undefined;
+  if (pathname.startsWith('/ws/2/url')) {
+    const urls = Array.isArray(body.urls)
+      ? body.urls.map(minimizeUrlHit).filter(Boolean)
+      : undefined;
+    const self = body.resource ? minimizeUrlHit(body) : null;
+    if (urls) return { ...(self ?? {}), urls };
+    return self;
+  }
+  const relations = minimizeRelations(body.relations);
+  const isrcs = minimizeIsrcs(body.isrcs);
+  const credits = body['artist-credit'];
+  const aliases = minimizeAliases(body.aliases);
   return {
-    ...pick(body, ['id', 'title', 'name', 'resource']),
+    ...pick(body, ['id', 'title', 'name', 'resource', 'length']),
+    ...(isrcs ? { isrcs } : {}),
+    ...(credits ? { 'artist-credit': minimizeArtistCredit(credits) } : {}),
+    ...(aliases ? { aliases } : {}),
     ...(relations ? { relations } : {}),
   };
 }

@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   createFingerprintEdge: vi.fn(),
   select: vi.fn(),
   and: vi.fn(() => 'and-clause'),
-  eq: vi.fn(() => 'eq-clause'),
+  eq: vi.fn((_column: unknown, _value: unknown) => 'eq-clause'),
   exists: vi.fn(() => 'exists-clause'),
   isNull: vi.fn(() => 'is-null-clause'),
   getRedis: vi.fn(),
@@ -58,7 +58,7 @@ vi.mock('@/lib/db/schema/analytics', () => ({
 vi.mock('@/lib/db/schema/profiles', () => ({
   creatorProfiles: {
     id: 'creatorProfiles.id',
-    username: 'creatorProfiles.username',
+    usernameNormalized: 'creatorProfiles.usernameNormalized',
   },
 }));
 
@@ -240,29 +240,36 @@ describe('public profile audience block helper', () => {
     });
   });
 
-  it('returns true when the joined block query finds a row', async () => {
-    process.env.NODE_ENV = 'production';
-    mocks.createFingerprintEdge.mockResolvedValue('fingerprint-1');
-    mockProfileHasBlocksRows([{ profileId: 'profile-1' }]);
-    mockAudienceBlockRows([{ blockId: 'block-1' }]);
+  it.each(['TimWhite', 'TIMWHITE', 'timwhite'])(
+    'returns true when the joined block query finds a row for %s',
+    async username => {
+      process.env.NODE_ENV = 'production';
+      mocks.createFingerprintEdge.mockResolvedValue('fingerprint-1');
+      mockProfileHasBlocksRows([{ profileId: 'profile-1' }]);
+      mockAudienceBlockRows([{ blockId: 'block-1' }]);
 
-    await expect(
-      checkProfileVisitorBlocked('TimWhite', '1.2.3.4', 'Mozilla')
-    ).resolves.toBe(true);
+      await expect(
+        checkProfileVisitorBlocked(username, '1.2.3.4', 'Mozilla')
+      ).resolves.toBe(true);
 
-    expect(mocks.createFingerprintEdge).toHaveBeenCalledWith(
-      '1.2.3.4',
-      'Mozilla'
-    );
-    expect(mocks.eq).toHaveBeenCalledWith(
-      'creatorProfiles.username',
-      'timwhite'
-    );
-    expect(mocks.eq).toHaveBeenCalledWith(
-      'audienceBlocks.fingerprint',
-      'fingerprint-1'
-    );
-  });
+      expect(mocks.createFingerprintEdge).toHaveBeenCalledWith(
+        '1.2.3.4',
+        'Mozilla'
+      );
+      expect(
+        mocks.eq.mock.calls.filter(
+          ([column]) => column === 'creatorProfiles.usernameNormalized'
+        )
+      ).toEqual([
+        ['creatorProfiles.usernameNormalized', 'timwhite'],
+        ['creatorProfiles.usernameNormalized', 'timwhite'],
+      ]);
+      expect(mocks.eq).toHaveBeenCalledWith(
+        'audienceBlocks.fingerprint',
+        'fingerprint-1'
+      );
+    }
+  );
 
   it('caches unknown or unblocked profiles and skips repeat DB work', async () => {
     process.env.NODE_ENV = 'production';

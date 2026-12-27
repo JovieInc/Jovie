@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import {
   assertAuthenticatedShell,
@@ -12,6 +14,7 @@ import { ACCOUNT_CAPTURE_ROUTE } from '../../../.github/scripts/pr-visual-captur
 function shellFixture(mobile = false, beforeWait = () => {}) {
   const elements = new Map();
   const waits = [];
+  const hydration = { done: true, polls: 0, onPoll: (_polls = 0) => {} };
   const add = (id, parent, tag, attrs = {}, shown = true, text = '') => {
     elements.set(id, { id, parent, tag, attrs, shown, text });
   };
@@ -33,6 +36,16 @@ function shellFixture(mobile = false, beforeWait = () => {}) {
     'div',
     { 'data-testid': 'settings-shell-content' },
     false
+  );
+  add(
+    'profile-link',
+    'settings',
+    'a',
+    {
+      href: '/app/presence',
+      'aria-label': 'Back To Profile',
+    },
+    mobile
   );
   add('account', 'settings', 'section', { id: 'account' });
   add('account-title', 'account', 'h1', {}, true, 'Account');
@@ -100,6 +113,12 @@ function shellFixture(mobile = false, beforeWait = () => {}) {
       }),
     first: () => locator(() => resolve().slice(0, 1)),
     count: async () => resolve().length,
+    evaluateAll: async read =>
+      read(
+        resolve().map(() =>
+          hydration.done ? { __reactProps$fixture: {} } : {}
+        )
+      ),
     waitFor: async ({ state, timeout }) => {
       assert.equal(state, 'visible');
       beforeWait();
@@ -108,7 +127,14 @@ function shellFixture(mobile = false, beforeWait = () => {}) {
       assert.ok(found.length > 0, 'Missing visible shell marker');
     },
   });
-  return { page: locator(() => [elements.get('page')]), elements, waits };
+  const page = {
+    ...locator(() => [elements.get('page')]),
+    waitForTimeout: async () => {
+      hydration.polls += 1;
+      hydration.onPoll(hydration.polls);
+    },
+  };
+  return { page, elements, waits, hydration };
 }
 
 async function assertRejectedByBoth(fixture, route = '/app/tasks') {
@@ -179,17 +205,40 @@ test('mobile needs owned populated Dashboard Tabs, not a label or hidden links',
   }
 });
 
+test('Usage requires its loaded section and visible navigation at both sizes', async () => {
+  for (const mobile of [false, true]) {
+    const fixture = shellFixture(mobile);
+    const route = '/app/settings/usage';
+    const { elements, page } = fixture;
+    elements.get('header').shown = false;
+    elements.get('settings').shown = true;
+    await assertRejectedByBoth(fixture, route);
+    elements.get('account').attrs.id = 'usage';
+    await assertRejectedByBoth(fixture, route);
+    elements.get('account-title').text = 'Usage stats';
+    await waitForAuthenticatedShell(page, route);
+    await assertAuthenticatedShell(page, route);
+    await assertRejectedByBoth(fixture, ACCOUNT_CAPTURE_ROUTE);
+    elements.get(mobile ? 'mobile' : 'desktop').shown = false;
+    await assertRejectedByBoth(fixture, route);
+  }
+});
+
 test('registered Account uses its exact SettingsSection without a dashboard header', async () => {
   for (const mobile of [false, true]) {
     const fixture = shellFixture(mobile);
     fixture.elements.get('header').shown = false;
     fixture.elements.get('settings').shown = true;
+    fixture.elements.get('mobile').shown = false;
     await waitForAuthenticatedShell(fixture.page, ACCOUNT_CAPTURE_ROUTE);
     await assertAuthenticatedShell(fixture.page, ACCOUNT_CAPTURE_ROUTE);
     assert.deepEqual(fixture.waits[0], {
       ids: ['account-title'],
       timeout: 30_000,
     });
+    assert.deepEqual(fixture.waits[1].ids, [
+      mobile ? 'profile-link' : 'desktop-link',
+    ]);
     fixture.elements.get('frame').attrs['aria-hidden'] = 'true';
     await assertAuthenticatedShell(fixture.page, ACCOUNT_CAPTURE_ROUTE);
     for (const route of [
@@ -199,6 +248,28 @@ test('registered Account uses its exact SettingsSection without a dashboard head
     ]) {
       await assertRejectedByBoth(fixture, route);
     }
+  }
+});
+
+test('Account rejects missing, hidden, misdirected or unowned phone navigation even if tabs remain', async () => {
+  for (const change of [
+    link => {
+      link.shown = false;
+    },
+    link => {
+      link.attrs.href = '/app';
+    },
+    link => {
+      link.attrs['aria-label'] = 'Other';
+    },
+    link => {
+      link.parent = 'frame';
+    },
+  ]) {
+    const fixture = shellFixture(true);
+    fixture.elements.get('settings').shown = true;
+    change(fixture.elements.get('profile-link'));
+    await assertRejectedByBoth(fixture, ACCOUNT_CAPTURE_ROUTE);
   }
 });
 
@@ -268,6 +339,39 @@ test('the final assertion accepts a painted shell behind a producer dialog', asy
   }
 });
 
+test('a page behind the Ovie privacy lock is not evidence', async t => {
+  const out = mkdtempSync(path.join(tmpdir(), 'visual-lock-'));
+  const before = process.env.PR_VISUAL_OUT;
+  process.env.PR_VISUAL_OUT = out;
+  t.after(() => {
+    if (before === undefined) delete process.env.PR_VISUAL_OUT;
+    else process.env.PR_VISUAL_OUT = before;
+    rmSync(out, { recursive: true });
+  });
+  writeFileSync(
+    path.join(out, 'routing.json'),
+    JSON.stringify({
+      files: ['README.md', 'apps/web/lib/admin/screenshots.ts'],
+    })
+  );
+  for (const mobile of [false, true]) {
+    const fixture = shellFixture(mobile);
+    await waitForAuthenticatedShell(fixture.page, '/app/ov/screenshots');
+    await assertAuthenticatedShell(fixture.page, '/app/ov/screenshots');
+    fixture.elements.set('lock', {
+      id: 'lock',
+      parent: 'page',
+      tag: 'div',
+      attrs: { 'data-workspace-lock': 'true' },
+      shown: true,
+    });
+    await assert.rejects(
+      assertAuthenticatedShell(fixture.page, '/app/ov/screenshots'),
+      /privacy lock covered the capture of \/app\/ov\/screenshots, so the picture shows none of apps\/web\/lib\/admin\/screenshots\.ts\. Add a Storybook story/
+    );
+  }
+});
+
 test('visible dashboard errors fail before and after the route producer', async () => {
   const fixture = shellFixture(true);
   await waitForAuthenticatedShell(fixture.page, '/app/tasks');
@@ -306,6 +410,30 @@ test('final chat validation waits for the greeting to remount after a mobile ref
     ids: ['greeting'],
     timeout: 15_000,
   });
+});
+
+test('readiness outlasts the skeleton that can replace streamed chrome before hydration', async () => {
+  const fixture = shellFixture(true);
+  const frame = fixture.elements.get('frame');
+  fixture.hydration.done = false;
+  fixture.hydration.onPoll = polls => {
+    frame.shown = polls !== 1;
+    fixture.hydration.done = polls === 3;
+  };
+  await waitForAuthenticatedShell(fixture.page, '/app/tasks');
+  assert.equal(fixture.hydration.polls, 3);
+  await assertAuthenticatedShell(fixture.page, '/app/tasks');
+});
+
+test('chrome that never hydrates is refused', async t => {
+  t.mock.timers.enable({ apis: ['Date'] });
+  const fixture = shellFixture(true);
+  fixture.hydration.done = false;
+  fixture.hydration.onPoll = () => t.mock.timers.tick(10_000);
+  await assert.rejects(
+    waitForAuthenticatedShell(fixture.page, '/app/tasks'),
+    /never hydrated/
+  );
 });
 
 test('final validation cannot reuse readiness after navigation disappears', async () => {

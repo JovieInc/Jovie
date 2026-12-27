@@ -18,6 +18,14 @@ parallel; Pen supports taste and parity when a locked frame exists.
 4. Prove with the real runner, Storybook or PR visual review artifacts, and
    fix layout shift (empty/populated states) before you call UI done.
 
+## The rulebook
+
+`canon/design-rulebook.jsonl` lists every public design rule once, with its
+source, scope, check tier and precedence. It is generated. Change a rule in its
+source, then run `pnpm design:rulebook:write`; CI fails when the two differ.
+Pen lint thresholds live in `scripts/anti-slop/rulebook.config.json`, and each
+finding ends with the rule ids it breaks.
+
 ## Pen (optional reference)
 
 Use Pen when Tim or an issue asks for art-direction reps, when syncing a
@@ -45,7 +53,7 @@ the inner text control is `HostDrawnInput` (no standalone `Input`, no raw
 |---|---|---|
 | Toolbar inline search | `AppSearchField` | `app-search-field-composite-contract.test.ts` (shipped #28239) |
 | Filter submenu search | `FilterSearchInput` | `filter-search-input-composite-contract.test.ts` |
-| Header / command palette | `HeaderSearchSurface`, `CmdKSearchField`, `PillSearch` | Source uses `HostDrawnInput` inside `CompositeField` |
+| Header / command palette | `CmdKSearchField`, `PillSearch` | Source uses `HostDrawnInput` inside `CompositeField` |
 
 Work list/footer jank ratchets live in sibling PR #28242 — do not duplicate
 that table here.

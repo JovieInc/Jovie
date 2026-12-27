@@ -25,29 +25,31 @@ interface DspInput {
   name: string;
   musicfetchService: string | null;
   color: string;
-  domains: string[];
+  domains: readonly string[];
   searchUrlTemplate?: string | null;
   textColor?: string;
   logoSvg?: string;
   category?: DspCategory;
   showOnListenPage?: boolean;
-  aliases?: string[];
+  aliases?: readonly string[];
 }
 
-type CompactDspOptions = Pick<DspInput, 'aliases' | 'textColor'> & {};
+type CompactDspOptions = Pick<DspInput, 'aliases' | 'textColor'>;
 
 export type CompactDspInput = readonly [
   key: string,
   name: string,
   musicfetchService: string | null,
   color: string,
-  domains: string[],
+  domains: readonly string[],
   searchUrlTemplate: string | null,
   options?: CompactDspOptions,
 ];
 
 /** Build a registry entry with sensible defaults for streaming DSPs. */
-export function dsp(input: DspInput): DspRegistryEntry {
+export function dsp<const K extends string>(
+  input: Omit<DspInput, 'key'> & { readonly key: K }
+): DspRegistryEntry & { readonly key: K } {
   const category = input.category ?? 'streaming';
   return {
     key: input.key,
@@ -56,23 +58,34 @@ export function dsp(input: DspInput): DspRegistryEntry {
     color: input.color,
     textColor: input.textColor ?? 'white',
     logoSvg: input.logoSvg ?? buildMonogramLogo(input.name),
-    domains: input.domains,
+    domains: [...input.domains],
     searchUrlTemplate: input.searchUrlTemplate ?? null,
     category,
     showOnListenPage: input.showOnListenPage ?? category === 'streaming',
-    aliases: input.aliases ?? [],
+    aliases: [...(input.aliases ?? [])],
   };
 }
 
-export function compactDsp([
-  key,
-  name,
-  musicfetchService,
-  color,
-  domains,
-  searchUrlTemplate,
-  options,
-]: CompactDspInput): DspRegistryEntry {
+export function compactDsp<const K extends string>(
+  input: readonly [
+    K,
+    string,
+    string | null,
+    string,
+    readonly string[],
+    string | null,
+    CompactDspOptions?,
+  ]
+): DspRegistryEntry & { readonly key: K } {
+  const [
+    key,
+    name,
+    musicfetchService,
+    color,
+    domains,
+    searchUrlTemplate,
+    options,
+  ] = input;
   return dsp({
     key,
     name,
@@ -82,4 +95,21 @@ export function compactDsp([
     searchUrlTemplate,
     ...options,
   });
+}
+
+/** Preserve literal keys through a compact-input tuple. `.map()` would widen them to string. */
+export function mapCompact<const T extends readonly CompactDspInput[]>(
+  inputs: T
+): {
+  [I in keyof T]: T[I] extends readonly [infer K extends string, ...unknown[]]
+    ? DspRegistryEntry & { readonly key: K }
+    : never;
+} {
+  return inputs.map(input => compactDsp(input)) as never;
+}
+
+export function defineRegistry<
+  const T extends readonly (DspRegistryEntry & { readonly key: string })[],
+>(entries: T): T {
+  return entries;
 }

@@ -182,7 +182,7 @@ test('the render session passes only findings for the exported node to publish',
   });
   assert.deepEqual(parseDraftFindings(printed.join('\n')), {
     findings: [
-      'Remove the thin diagonal line: Crossing line (diag) in billing-success/Crossing line',
+      'Remove the thin diagonal line: Crossing line (diag) in billing-success/Crossing line [TASTE-13, ASR-051]',
     ],
   });
 });

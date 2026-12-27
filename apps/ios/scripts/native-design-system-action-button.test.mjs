@@ -19,8 +19,8 @@ const contract = readFileSync(
 const dup =
   'export const ACTION_BUTTON_VISIBLE_HEIGHT_PX = 28;\nexport const ACTION_BUTTON_VISIBLE_HEIGHT_PX = 32;\n';
 
-test('contractNumber reads KEEP 28/44', () => {
-  assert.equal(contractNumber(contract, 'ACTION_BUTTON_VISIBLE_HEIGHT_PX'), 28);
+test('contractNumber reads standard 32/44', () => {
+  assert.equal(contractNumber(contract, 'ACTION_BUTTON_VISIBLE_HEIGHT_PX'), 32);
   assert.equal(
     contractNumber(contract, 'ACTION_BUTTON_MOBILE_HIT_TARGET_PX'),
     44
@@ -33,12 +33,12 @@ test('contractNumber reads KEEP 28/44', () => {
   );
 });
 
-test('projection binds height/hitTarget to KEEP', () => {
+test('projection binds height/hitTarget to the shared button tokens', () => {
   const out = projectedActionButton(manifest.actionButtonBindings, contract);
   for (const s of [
     ACTION_BUTTON_START,
     ACTION_BUTTON_END,
-    'static let height: CGFloat = 28',
+    'static let height: CGFloat = 32',
     'static let hitTarget: CGFloat = 44',
   ])
     assert.ok(out.includes(s));
@@ -64,14 +64,14 @@ test('projection binds height/hitTarget to KEEP', () => {
   );
 });
 
-test('boundary replace catches stale height 32', () => {
+test('boundary replace catches stale height 28', () => {
   const projection = projectedActionButton(
     manifest.actionButtonBindings,
     contract
   );
-  const source = `enum JovieActionButtonMetrics {\n${ACTION_BUTTON_START}\n  static let height: CGFloat = 32\n${ACTION_BUTTON_END}\n}`;
+  const source = `enum JovieActionButtonMetrics {\n${ACTION_BUTTON_START}\n  static let height: CGFloat = 28\n${ACTION_BUTTON_END}\n}`;
   const green = replaceActionButtonProjection(source, projection);
-  assert.match(green, /height: CGFloat = 28/);
+  assert.match(green, /height: CGFloat = 32/);
   assert.match(green, /hitTarget: CGFloat = 44/);
   assert.equal(replaceActionButtonProjection(green, projection), green);
   assert.throws(

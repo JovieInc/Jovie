@@ -1,0 +1,10 @@
+{
+  "schema": "jovie.dead-event-jobs/v1",
+  "_comment": "Jobs that can never run: their if: needs an event the workflow never starts on (JOV-17978). Debt only shrinks; clearing is JOV-18012. Drop an entry once the job runs or is deleted.",
+  "jobs": {
+    "ci.yml#ci-integration-ready": "pull_request only; ci.yml starts on merge_group, push and workflow_dispatch",
+    "ci.yml#ci-pr-ready": "pull_request only; PR Ready runs from source-validation.yml",
+    "ci.yml#ci-slop-guard": "pull_request only; the slop guard never runs",
+    "synthetic-monitoring.yml#report-outcome": "push to main only; the workflow is workflow_dispatch only while crons are paused (JOV-16969)"
+  }
+}

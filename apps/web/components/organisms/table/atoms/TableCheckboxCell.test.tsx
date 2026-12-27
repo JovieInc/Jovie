@@ -23,6 +23,7 @@ describe('TableCheckboxCell', () => {
       </table>
     );
 
+    expect(screen.getByRole('cell')).not.toHaveClass('border-b');
     await user.click(screen.getByRole('checkbox', { name: 'Select row 2' }));
     expect(onChange).toHaveBeenCalledWith(true);
   });

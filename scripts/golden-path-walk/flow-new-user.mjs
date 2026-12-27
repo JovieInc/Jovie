@@ -65,37 +65,32 @@ export async function reachSignInCode({
     url => url.origin === origin && url.pathname === '/start',
     { timeout }
   );
-  await snap('claim chat');
+  await snap('who are you step');
 
-  const input = page.getByLabel('Chat Message Input', { exact: true });
-  const send = page.getByRole('button', {
-    name: 'Send message',
-    exact: true,
-  });
-  await input.fill(ARTIST_SPOTIFY, { timeout });
-  await send.click({ timeout });
+  // A blank /start opens the Who are you? step (JOV-17962).
+  await page
+    .getByRole('combobox', { name: 'Who are you?', exact: true })
+    .fill(ARTIST_SPOTIFY, { timeout });
+  await page.getByTestId('onboarding-who-use-link').click({ timeout });
+  // Step 2 names the artist and shows their own covers.
+  const musicStep = page.locator(
+    '[data-testid="onboarding-music-step"][data-music-state="ready"]:not([data-catalog-releases="0"])'
+  );
+  await musicStep.waitFor({ timeout });
   await page
     .getByText(ARTIST, { exact: true })
     .filter({ visible: true })
     .first()
     .waitFor({ timeout });
-  await page
-    .locator(
-      '[data-testid^="onboarding-profile-rail"][data-catalog-releases]:not([data-catalog-releases="0"]):visible'
-    )
-    .first()
-    .waitFor({ timeout });
   await snap('artist catalog preview');
+  await page
+    .getByRole('button', { name: 'That’s Me', exact: true })
+    .click({ timeout });
 
-  // Some chat turns already offer a handle after the artist selection.
-  const handleCard = page.getByTestId('onboarding-handle-check').last();
-  if (!(await handleCard.isVisible())) {
-    await input.fill('Set my profile handle', { timeout });
-    await send.click({ timeout });
-  }
-  await handleCard.getByTestId('onboarding-edit-handle').click({ timeout });
-  await handleCard.getByLabel('Edit Proposed Handle').fill(handle, { timeout });
-  await handleCard.getByTestId('onboarding-confirm-handle').click({ timeout });
+  // Step 3 fills an address in; the walk types its own.
+  const addressStep = page.getByTestId('onboarding-address-step');
+  await addressStep.getByLabel('Your Address').fill(handle, { timeout });
+  await addressStep.getByTestId('onboarding-confirm-handle').click({ timeout });
   await snap('handle confirmed');
 
   const field = page.getByRole('textbox', { name: /^email/i }).last();

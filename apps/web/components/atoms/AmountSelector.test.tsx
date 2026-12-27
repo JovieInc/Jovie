@@ -5,6 +5,14 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AmountSelector } from './AmountSelector';
 
 describe('AmountSelector', () => {
+  it('renders a compact Other choice without a currency prefix', () => {
+    const props = { index: 3, isSelected: false, onClick: vi.fn() };
+    render(<AmountSelector compact amount='Other' {...props} />);
+    const other = screen.getByRole('button', { name: 'Other' });
+    expect(other).toHaveClass('h-11');
+    expect(other).toHaveTextContent(/^Other$/);
+  });
+
   it('reports its own index when pressed and exposes the pressed state', async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
@@ -81,5 +89,15 @@ describe('AmountSelector', () => {
       screen.getByRole('button', { name: 'Select $10000 tip amount' })
     ).toHaveTextContent('$10000');
     await expectNoA11yViolations(container);
+  });
+
+  it('spaces the amount with the shared tracking token, not a one-off value', () => {
+    render(
+      <AmountSelector amount={10} index={0} isSelected onClick={vi.fn()} />
+    );
+
+    const amount = screen.getByText('$10');
+    expect(amount).toHaveClass('tracking-tighter');
+    expect(amount.className).not.toContain('[');
   });
 });

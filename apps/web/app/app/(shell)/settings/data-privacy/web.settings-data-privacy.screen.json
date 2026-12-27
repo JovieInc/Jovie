@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "screen.settings.data-privacy",
   "sources": ["apps/web/app/app/(shell)/settings/data-privacy/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

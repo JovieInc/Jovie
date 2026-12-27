@@ -23,6 +23,7 @@ import {
   CLAIM_FLOW_COOKIE,
   claimStateHref,
 } from '@/lib/claim/artist-offer-claim';
+import { checkoutClaimDetour } from '@/lib/claim/checkout-claim-gate.server';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
@@ -198,6 +199,7 @@ export async function POST(request: NextRequest) {
 
     const parsedBody = await parseJsonBody<{
       humanConfirmed?: unknown;
+      proofTermsShown?: unknown;
       priceId?: unknown;
       referralCode?: unknown;
       returnTo?: unknown;
@@ -339,6 +341,18 @@ export async function POST(request: NextRequest) {
       publicEnv.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
       env
     );
+    const claimDetour = await checkoutClaimDetour({
+      appUserId: userId,
+      termsShown: parsedBody.data.proofTermsShown === true,
+      youtubeThumbnails: checkoutSource === 'youtube_thumbnails',
+      returnTo: normalizeUpgradeReturnTo(rawReturnTo),
+    });
+    if (claimDetour) {
+      return NextResponse.json(
+        { url: `${baseUrl}${claimDetour}` },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
     const idempotencyBucket = Math.floor(Date.now() / (5 * 60 * 1000));
 
     // Self-serve claim (/claim/start) returns to the billing success state,
@@ -346,10 +360,6 @@ export async function POST(request: NextRequest) {
     const isClaimFlow =
       checkoutSource === 'onboarding' &&
       request.cookies.get(CLAIM_FLOW_COOKIE)?.value === '1';
-    const onboardingReceiptRequested =
-      checkoutSource === 'onboarding' &&
-      parsedBody.data.showBillingReceipt === true;
-
     const upgradeReturnTo = normalizeUpgradeReturnTo(rawReturnTo);
     const returnChatThreadId =
       checkoutSource === 'in_app'
@@ -364,7 +374,7 @@ export async function POST(request: NextRequest) {
         ? `in_app:${returnKey}`
         : isClaimFlow
           ? 'claim'
-          : onboardingReceiptRequested
+          : checkoutSource === 'onboarding'
             ? 'onboarding-receipt'
             : (checkoutSource ?? 'default');
     const correlationPart = checkoutCorrelationIdempotencyPart(correlation);
@@ -385,9 +395,7 @@ export async function POST(request: NextRequest) {
     } else if (checkoutSource === 'onboarding') {
       // An unpublished profile cannot open the signed-in app shell yet.
       // The billing receipt confirms payment independently of profile access.
-      successUrl = onboardingReceiptRequested
-        ? billingReceiptUrl
-        : `${baseUrl}${onboardingReturnTo}&upgrade=success&session_id={CHECKOUT_SESSION_ID}${planIdSuffix}`;
+      successUrl = billingReceiptUrl;
       cancelUrl = `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
     } else if (checkoutSource === 'in_app') {
       // Navigation is not payment proof: the destination's existing entitlement
@@ -401,7 +409,12 @@ export async function POST(request: NextRequest) {
       cancelUrl = `${baseUrl}/billing/youtube-thumbnails?checkout=cancel`;
     } else {
       successUrl = billingReceiptUrl;
-      cancelUrl = `${baseUrl}/billing/cancel`;
+      // Stripe substitutes its session placeholder only on success. Keep retries stable.
+      const attempt = createHash('sha256')
+        .update(idempotencyKey)
+        .digest('hex')
+        .slice(0, 32);
+      cancelUrl = `${baseUrl}/billing/cancel?attempt=${attempt}`;
     }
 
     const session = await withStripeRetry('createCheckoutSession', () =>

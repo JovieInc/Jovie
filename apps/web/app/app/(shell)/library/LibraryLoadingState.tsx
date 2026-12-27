@@ -5,14 +5,13 @@ import { columnPrioritySpecsFromDefs } from '@/components/organisms/table/column
 import { useColumnPriorityLayout } from '@/components/organisms/table/hooks/useColumnPriorityLayout';
 import { PageToolbar } from '@/components/organisms/table/molecules/PageToolbar';
 import { UnifiedTableSkeleton } from '@/components/organisms/table/organisms/UnifiedTableSkeleton';
-import {
-  alignment,
-  type TableRowMode,
-} from '@/components/organisms/table/table.styles';
+import { alignment } from '@/components/organisms/table/table.styles';
 import { WorkspacePage } from '@/components/organisms/WorkspacePage';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { SKELETON_ROW_COUNT } from '@/lib/constants/layout';
 import { LIBRARY_LIFECYCLE_STAGES } from '@/lib/library/lifecycle-stage';
 import type { ColumnDef } from '@/lib/tanstack-table';
+import styles from './library-actions.module.css';
 import type { LibraryReleaseAsset } from './library-data';
 
 /**
@@ -26,11 +25,8 @@ import type { LibraryReleaseAsset } from './library-data';
  */
 
 /**
- * Library list + catalog share dense 32px rows (DRI-21). Truncate secondary
- * lines in cells; do not fork row height for two-line content.
+ * The catalog and list inherit shared row geometry and fit the workspace.
  */
-export const LIBRARY_LIST_ROW_MODE = 'dense' satisfies TableRowMode;
-export const LIBRARY_CATALOG_ROW_MODE = 'dense' satisfies TableRowMode;
 export const LIBRARY_TABLE_MIN_WIDTH = '0';
 
 export const LIBRARY_STAGE_CHIP_KEYS = [
@@ -53,16 +49,18 @@ export const LIBRARY_TABLE_SKELETON_CONFIG: Array<{
   { variant: 'avatar', width: '16px' },
   { variant: 'text', width: '88px' },
   { variant: 'meta', width: '72px' },
-  { variant: 'text', width: '96px' },
+  { variant: 'text', width: '16px' },
 ];
+
+export const LIBRARY_ACTION_CELL_CLASS = `w-10 pl-1 pr-2 ${styles.actions}`;
 
 export const LIBRARY_TABLE_SKELETON_COLUMNS = [
   {
     id: 'release',
     header: 'Item',
-    minSize: 220,
+    minSize: 260,
     size: 9999,
-    meta: { className: alignment.workspaceSeamX, primary: true, minWidth: 220 },
+    meta: { className: alignment.workspaceSeamX, primary: true, minWidth: 260 },
   },
   {
     id: 'releaseDate',
@@ -94,10 +92,15 @@ export const LIBRARY_TABLE_SKELETON_COLUMNS = [
   },
   {
     id: 'shareUrl',
-    header: 'Share URL',
-    size: 220,
-    minSize: 180,
-    meta: { className: 'px-2', priority: 1, minWidth: 220 },
+    header: 'Copy Link',
+    size: 40,
+    minSize: 40,
+    meta: {
+      className: 'px-2',
+      priority: 1,
+      minWidth: 40,
+      headerVisibility: 'sr-only',
+    },
   },
   {
     id: 'actions',
@@ -105,7 +108,7 @@ export const LIBRARY_TABLE_SKELETON_COLUMNS = [
     size: 40,
     minSize: 40,
     meta: {
-      className: 'w-10 pl-1 pr-2',
+      className: LIBRARY_ACTION_CELL_CLASS,
       headerVisibility: 'sr-only',
       actionVisibility: 'contextual',
     },
@@ -163,10 +166,15 @@ export const LIBRARY_CATALOG_SKELETON_COLUMNS = [
   },
   {
     id: 'link',
-    header: 'Link',
-    size: 200,
-    minSize: 168,
-    meta: { className: 'px-2', priority: 4, minWidth: 200 },
+    header: 'Copy Link',
+    size: 40,
+    minSize: 40,
+    meta: {
+      className: 'px-2',
+      priority: 4,
+      minWidth: 40,
+      headerVisibility: 'sr-only',
+    },
   },
   LIBRARY_TABLE_SKELETON_COLUMNS[6],
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
@@ -179,7 +187,7 @@ export const LIBRARY_CATALOG_SKELETON_CONFIG: typeof LIBRARY_TABLE_SKELETON_CONF
     { variant: 'text', width: '96px' },
     { variant: 'text', width: '72px' },
     { variant: 'text', width: '48px' },
-    { variant: 'text', width: '144px' },
+    { variant: 'text', width: '16px' },
     { variant: 'text', width: '24px' },
   ];
 
@@ -188,6 +196,7 @@ const CATALOG_PRIORITY_SPECS = columnPrioritySpecsFromDefs(
 );
 
 export function LibraryLoadingState() {
+  const phone = useBreakpointDown('sm');
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const { hiddenIds } = useColumnPriorityLayout(
     CATALOG_PRIORITY_SPECS,
@@ -197,7 +206,10 @@ export function LibraryLoadingState() {
   // fit policy to columns and placeholders so hidden headers have no body cell.
   const { columns, config } = useMemo(() => {
     const visibleIndexes = LIBRARY_CATALOG_SKELETON_COLUMNS.flatMap(
-      (column, index) => (hiddenIds.includes(column.id ?? '') ? [] : [index])
+      (column, index) =>
+        hiddenIds.includes(column.id ?? '') || (phone && column.id === 'artist')
+          ? []
+          : [index]
     );
     return {
       columns: visibleIndexes.map(
@@ -207,7 +219,7 @@ export function LibraryLoadingState() {
         index => LIBRARY_CATALOG_SKELETON_CONFIG[index]
       ),
     };
-  }, [hiddenIds]);
+  }, [hiddenIds, phone]);
   return (
     <WorkspacePage
       aria-busy='true'
@@ -238,7 +250,7 @@ export function LibraryLoadingState() {
       <div ref={setContainer} className='h-full min-w-0'>
         <UnifiedTableSkeleton<LibraryReleaseAsset>
           columns={columns}
-          rowMode={LIBRARY_CATALOG_ROW_MODE}
+          phoneList={phone}
           minWidth={LIBRARY_TABLE_MIN_WIDTH}
           skeletonRows={SKELETON_ROW_COUNT.TABLE}
           skeletonColumnConfig={config}

@@ -6,13 +6,14 @@
  */
 export function TasksNavCount({ count }: Readonly<{ count: number }>) {
   if (count <= 0) return null;
+  const taskLabel = count === 1 ? 'open task' : 'open tasks';
   return (
     <span
       data-testid='tasks-nav-count'
       className='text-2xs tabular-nums text-tertiary-token'
     >
       {count}
-      <span className='sr-only'> open tasks</span>
+      <span className='sr-only'> {taskLabel}</span>
     </span>
   );
 }

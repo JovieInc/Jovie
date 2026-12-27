@@ -262,18 +262,10 @@ const SECTION_RESOLUTIONS = {
     ),
     occurrenceProofs: [
       {
-        variantId: 'left-phone',
-        componentPath: 'apps/web/components/marketing/MarketingPosterHero.tsx',
-        rootBinding: 'sectionVariant={sectionVariant}',
-        delegatedProofs: [
-          {
-            source:
-              'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx',
-            binding: "sectionVariant='left-phone'",
-            occurrences: 1,
-            kind: 'source',
-          },
-        ],
+        variantId: 'split-screenshot-right',
+        componentPath:
+          'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx',
+        rootBinding: "kind='phone'",
       },
       {
         variantId: 'centered-none',
@@ -325,7 +317,7 @@ const SECTION_RESOLUTIONS = {
       'ArtistProfileOutcomesCarousel',
       MARKETING_PEN_CONTRACT_IDS.section.featureGrid,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.featureGrid}',
-      1,
+      2,
       [
         {
           source:
@@ -408,7 +400,7 @@ const SECTION_RESOLUTIONS = {
       'ArtistProfileHowItWorks',
       MARKETING_PEN_CONTRACT_IDS.section.howItWorks,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.howItWorks}',
-      1,
+      2,
       [
         {
           source:
@@ -550,7 +542,7 @@ const SECTION_RESOLUTIONS = {
       'MarketingShippedSitesShowcase',
       MARKETING_PEN_CONTRACT_IDS.section.productGallery,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.productGallery}',
-      1,
+      2,
       [
         {
           source:
@@ -621,7 +613,7 @@ const SECTION_RESOLUTIONS = {
       'ArtistProfileCaptureSection',
       MARKETING_PEN_CONTRACT_IDS.section.capture,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.capture}',
-      2,
+      3,
       [
         {
           source:
@@ -664,6 +656,9 @@ const SECTION_RESOLUTIONS = {
     'MarketingContentProse',
     MARKETING_PEN_CONTRACT_IDS.section.contentProse,
     'data-pen-contract={MARKETING_PEN_CONTRACT_IDS.section.contentProse}'
+  ),
+  'feature-layout': unresolved(
+    'JOV-17951 feature layouts are source components with no Pen root yet. Live pages do not bind them.'
   ),
   'blog-feed': {
     sourceBacked: true,

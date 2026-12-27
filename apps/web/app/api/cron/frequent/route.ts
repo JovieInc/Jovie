@@ -26,27 +26,30 @@ import {
   getAuthSignupOnboardingCanaryStatus,
   getPublicProfileCanaryStatus,
 } from '@/lib/admin/ops-queries';
-import { runBillingSyncRemediation } from '@/lib/billing/sync-remediation';
-import { uploadCleanupCronJobs } from '@/lib/blob/upload-cleanup-cron';
 import {
-  assertCanaryReceiptsFresh,
-  CanaryReceiptFreshnessError,
-} from '@/lib/canaries/receipt-freshness';
+  runBillingSyncRemediation,
+  runPaidAccessSweep,
+} from '@/lib/billing/sync-remediation';
+import { uploadCleanupCronJobs } from '@/lib/blob/upload-cleanup-cron';
+import { assertCanaryReceiptsFresh } from '@/lib/canaries/receipt-freshness';
 import {
   getReleaseEmailCanaryStatus,
   runReleaseEmailCanary,
 } from '@/lib/canaries/release-email.server';
+import { remindClaimProofReviews } from '@/lib/claim/claim-proof-reminder.server';
 import { reconcileOrphanedAcceptedActions } from '@/lib/connectors/workflows/reconcile-orphaned-approved-actions';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { getOutreachBatchSize } from '@/lib/cron/outreach-batch-size';
+import { remindUnansweredSupportMail } from '@/lib/customer-voice/support-follow-up.server';
 import { db, withRetry } from '@/lib/db';
 import {
   discoveryKeywords,
   leadPipelineSettings,
   leads,
 } from '@/lib/db/schema/leads';
+import { detectSpotifyReleases } from '@/lib/discography/spotify-release-detection';
 import { processCampaigns } from '@/lib/email/campaigns/processor';
-import { captureError } from '@/lib/error-tracking';
+import { env } from '@/lib/env-server';
 import { founderWelcomeJob } from '@/lib/founder-welcome/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
@@ -72,54 +75,17 @@ import { settleSummerCards } from '@/lib/ovie/summer-card-filing.server';
 import { reconcileOrdinaryRunPublications } from '@/lib/profile/ordinary-run-withdrawal.server';
 import { proofStatsCronJob } from '@/lib/proof-stats/cron.server';
 import { shippedFixDeployStampCronJob } from '@/lib/recovery/shipped-fix-stamp-cron.server';
-import {
-  probeRedisOperability,
-  RedisOperabilityError,
-} from '@/lib/redis-operability';
+import { probeRedisOperability } from '@/lib/redis-operability';
 import { warmAlphabetCache } from '@/lib/spotify/alphabet-cache';
 import { processPendingEvents } from '@/lib/tracking/forwarding';
 import { logger } from '@/lib/utils/logger';
 import { runScheduledRefreshes } from '@/lib/youtube-library';
 import { scheduleReleaseNotifications } from '../schedule-release-notifications/route';
 import { sendPendingNotifications } from '../send-release-notifications/route';
+import { runSubJob, type SubJobResult } from './run-sub-job';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
-
-interface SubJobResult {
-  success: boolean;
-  skipped?: boolean;
-  error?: string;
-  data?: Record<string, unknown>;
-}
-
-async function runSubJob(
-  name: string,
-  fn: () => Promise<Record<string, unknown>>
-): Promise<SubJobResult> {
-  try {
-    const data = await fn();
-    return { success: true, data };
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : 'Unknown error';
-    logger.error(`[frequent-cron] ${name} failed:`, error);
-    await captureError(`Frequent cron: ${name} failed`, error, {
-      route: '/api/cron/frequent',
-      subjob: name,
-      fingerprint:
-        error instanceof CanaryReceiptFreshnessError
-          ? 'scheduled-acquisition-canary-stale'
-          : undefined,
-      error_class:
-        error instanceof RedisOperabilityError
-          ? `redis_operability_${error.kind}`
-          : error instanceof CanaryReceiptFreshnessError
-            ? 'canary_receipt_stale'
-            : undefined,
-    });
-    return { success: false, error: msg };
-  }
-}
 
 export async function GET(request: Request) {
   const startTime = Date.now();
@@ -139,6 +105,30 @@ export async function GET(request: Request) {
     return { latencyMs: Date.now() - pingStart };
   });
 
+  const paidAccess = runSubJob('paidAccess', async () => {
+    const sweep = await runPaidAccessSweep();
+    const count = sweep.fixed + sweep.errors.length;
+    if (count || sweep.truncated) {
+      const { captureWarning } = await import('@/lib/error-tracking');
+      await captureWarning(
+        'Paid subscriptions without plan access',
+        undefined,
+        {
+          count,
+          fixed: sweep.fixed,
+          failed: sweep.errors.length,
+          truncated: sweep.truncated,
+        }
+      );
+    }
+    return {
+      count,
+      fixed: sweep.fixed,
+      failed: sweep.errors.length,
+      truncated: sweep.truncated,
+    };
+  });
+
   // 15-minute detector. Database only; it does not call /api/billing/health.
   results.billingSyncRemediation = await runSubJob(
     'billingSyncRemediation',
@@ -147,6 +137,17 @@ export async function GET(request: Request) {
       return { ...remediation };
     }
   );
+
+  if (
+    env.VERCEL_ENV === 'production' &&
+    env.AUTH_OTP_DELIVERY_ENABLED === 'true'
+  )
+    results.otpDelivery = await runSubJob('otpDelivery', async () => {
+      const { reconcileOtpDelivery } = await import(
+        '@/lib/auth/otp-delivery.server'
+      );
+      return reconcileOtpDelivery();
+    });
 
   // 1.5 Redis write/read canary — hourly. PING can remain green after a hard
   // command quota is exhausted, so only a real ephemeral write/read proves the
@@ -229,6 +230,12 @@ export async function GET(request: Request) {
     'summerCardDefaults',
     async () => ({ ...(await settleSummerCards(new Date())) })
   );
+  results.claimProofReminder = await runSubJob('claimProofReminder', () =>
+    remindClaimProofReviews()
+  );
+  results.supportMailReminder = await runSubJob('supportMailReminder', () =>
+    remindUnansweredSupportMail()
+  );
   // Welcome cards per admitted visitor; sends only the ones Tim approved.
   results.founderWelcome = await runSubJob('founderWelcome', founderWelcomeJob);
 
@@ -246,6 +253,12 @@ export async function GET(request: Request) {
           const pixelResult = await processPendingEvents();
           return pixelResult as unknown as Record<string, unknown>;
         })
+      : { success: true, skipped: true };
+
+  // Discover releases before the scheduler reads the current release window.
+  results.spotifyReleaseDetection =
+    Date.now() - startTime < 25_000
+      ? await runSubJob('spotifyReleaseDetection', detectSpotifyReleases)
       : { success: true, skipped: true };
 
   // 4. Schedule release notifications — every invocation (15 min)
@@ -394,29 +407,12 @@ export async function GET(request: Request) {
 
   // 7. Warm Spotify alphabet cache — every 6 hours
   const hour = new Date().getHours();
-  if (hour % 6 === 0 && minute < 15) {
-    try {
-      const warmResult = await warmAlphabetCache();
-      results.alphabetCache = {
-        success: true,
-        data: warmResult as unknown as Record<string, unknown>,
-      };
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Unknown error';
-      logger.error('[frequent-cron] Alphabet cache warming failed:', error);
-      await captureError(
-        'Frequent cron: alphabet cache warming failed',
-        error,
-        {
-          route: '/api/cron/frequent',
-          subjob: 'alphabetCache',
-        }
-      );
-      results.alphabetCache = { success: false, error: msg };
-    }
-  } else {
-    results.alphabetCache = { success: true, skipped: true };
-  }
+  results.alphabetCache =
+    hour % 6 === 0 && minute < 15
+      ? await runSubJob('alphabetCache', async () => ({
+          ...(await warmAlphabetCache()),
+        }))
+      : { success: true, skipped: true };
 
   // 8. Recover accepted suggested_actions missing workflow_runs enqueue
   results.workflowApprovalRecovery = await runSubJob(
@@ -481,6 +477,7 @@ export async function GET(request: Request) {
     results.ingestionFallback = { success: true, skipped: true };
   }
 
+  results.paidAccess = await paidAccess;
   const duration = Date.now() - startTime;
   const allSuccessful = Object.values(results).every(r => r.success);
 

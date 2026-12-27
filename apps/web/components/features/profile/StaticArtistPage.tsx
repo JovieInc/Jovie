@@ -39,6 +39,7 @@ export interface StaticArtistPageProps {
   /** Whether fan-capture actions are available for this profile. */
   readonly allowFanCapture?: boolean;
   readonly enableDynamicEngagement?: boolean;
+  readonly smsEnabled?: boolean;
   readonly latestRelease?: DiscogRelease | null;
   readonly photoDownloadSizes?: AvatarSize[];
   readonly allowPhotoDownloads?: boolean;
@@ -57,6 +58,8 @@ export interface StaticArtistPageProps {
   readonly featuredPlaylistFallback?: ConfirmedFeaturedPlaylistFallback | null;
   readonly viewerCountryCode?: string | null;
   readonly presentation?: StaticArtistPagePresentation;
+  /** compact-preview only: false drops the preview label and exit link. */
+  readonly showPreviewLabel?: boolean;
   readonly releases?: readonly PublicRelease[];
   readonly catalogLoadFailed?: boolean;
   readonly merchCards?: readonly PublicMerchCard[];
@@ -86,6 +89,7 @@ export function StaticArtistPage({
   allowFanCapture = true,
   latestRelease,
   enableDynamicEngagement = false,
+  smsEnabled = false,
   subscribeTwoStep = false,
   alertOptInVariant = 'button',
   profilePacAssignment,
@@ -101,6 +105,7 @@ export function StaticArtistPage({
   featuredPlaylistFallback,
   viewerCountryCode,
   presentation = 'full-public',
+  showPreviewLabel = true,
   releases,
   catalogLoadFailed = false,
   merchCards,
@@ -157,6 +162,7 @@ export function StaticArtistPage({
       profileBanner={profileBanner}
       allowFanCapture={allowFanCapture}
       enableDynamicEngagement={viewModel.enableDynamicEngagement}
+      smsEnabled={smsEnabled}
       subscribeTwoStep={viewModel.subscribeTwoStep}
       alertOptInVariant={viewModel.alertOptInVariant}
       profilePacAssignment={viewModel.profilePacAssignment}
@@ -184,6 +190,7 @@ export function StaticArtistPage({
       releaseCredits={releaseCredits}
       creditSegments={creditSegments}
       embeddedPreview={presentation === 'compact-preview'}
+      showPreviewLabel={showPreviewLabel}
     />
   );
   return (

@@ -8,7 +8,9 @@ import {
 import {
   buildTaskSections,
   describeJovieProgress,
+  filterTasksByQuery,
   flattenTaskSections,
+  formatReleaseDay,
   formatTaskDay,
   formatTaskWhen,
   OLDER_RELEASE_AGE_DAYS,
@@ -111,7 +113,44 @@ describe('flattenTaskSections', () => {
   });
 });
 
+describe('filterTasksByQuery', () => {
+  const tasks = [
+    createDemoTask({
+      id: 'a',
+      title: 'Approve the pitch',
+      releaseTitle: 'First Frost',
+    }),
+    createDemoTask({ id: 'b', title: 'Café flyer', releaseTitle: null }),
+    createDemoTask({
+      id: 'c',
+      title: 'Pick a cover',
+      releaseTitle: 'Night Ferry',
+    }),
+  ];
+
+  it('keeps every task for an empty or blank query', () => {
+    expect(filterTasksByQuery(tasks, '   ').map(task => task.id)).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+  });
+
+  it('matches every word across title and release, ignoring case and accents', () => {
+    expect(filterTasksByQuery(tasks, 'frost PITCH').map(t => t.id)).toEqual([
+      'a',
+    ]);
+    expect(filterTasksByQuery(tasks, 'cafe').map(t => t.id)).toEqual(['b']);
+    expect(filterTasksByQuery(tasks, 'ferry pitch')).toEqual([]);
+  });
+});
+
 describe('task day labels', () => {
+  it('shows the stored release day in every time zone', () => {
+    expect(formatReleaseDay('2024-05-02T00:00:00.000Z')).toBe('2 May 2024');
+    expect(formatReleaseDay(null)).toBeNull();
+  });
+
   it('reads relative days in words and older days as dates', () => {
     expect(formatTaskWhen(now, now)).toBe('Today');
     expect(formatTaskWhen(new Date(now.getTime() + DAY), now)).toBe('Tomorrow');
