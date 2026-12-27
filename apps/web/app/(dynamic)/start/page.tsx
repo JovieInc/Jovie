@@ -13,7 +13,7 @@ import { CanonicalUserState } from '@/lib/auth/canonical-user-state';
 import { resolveUserState } from '@/lib/auth/gate';
 import { getRequestSession } from '@/lib/auth/request-session';
 import { env } from '@/lib/env-server';
-import { captureWarning } from '@/lib/error-tracking';
+import { captureError, captureWarning } from '@/lib/error-tracking';
 import { loadFinishedPage } from '@/lib/onboarding/finished-page.server';
 import {
   DEFAULT_ONBOARDING_RETURN_TO,
@@ -26,6 +26,7 @@ import { resolveStartEntryProfile } from '@/lib/onboarding/start-entry-profile.s
 import { documentTitle } from '@/lib/seo/document-title';
 import { resolveSyntheticPassage } from '@/lib/synthetic/passage.server';
 import { resolveSyntheticPassageToken } from '@/lib/synthetic/passage-token.server';
+import { accountStillNeedsSetup } from '@/lib/waitlist/held-admission';
 import {
   isPublicSignupClosed,
   PUBLIC_SIGNUP_CLOSED_REDIRECT,
@@ -98,6 +99,26 @@ async function resolveSyntheticTurnstileTestMode(
       error,
       { operation: 'resolveSyntheticTurnstileTestMode' }
     );
+    return false;
+  }
+}
+
+/**
+ * A pending account has a saved request only once setup sent one. An account
+ * whose entry can't be read stays in setup: showing it again costs a held
+ * artist one step, while the held step is a dead end for a new one.
+ */
+async function hasSavedRequest(
+  authResult: Awaited<ReturnType<typeof resolveUserState>>
+): Promise<boolean> {
+  if (authResult.state !== CanonicalUserState.WAITLIST_PENDING) return false;
+  if (!authResult.dbUserId) return true;
+  try {
+    return !(await accountStillNeedsSetup(authResult.dbUserId));
+  } catch (error) {
+    await captureError('Saved request unreadable on /start', error, {
+      route: APP_ROUTES.START,
+    });
     return false;
   }
 }
@@ -197,15 +218,14 @@ export default async function StartPage(
   // client does not need to fetch an empty snapshot before showing the chat.
   const freshAnonymous =
     !isSignedIn && (await getCurrentOnboardingSessionId()) === null;
+  const savedRequest = await hasSavedRequest(authResult);
 
   return (
     <OnboardingSessionBoundary
       offerHandoff={offerHandoff}
       isSignedIn={isSignedIn}
       savedWaitlistRequestIdentityId={
-        authResult.state === CanonicalUserState.WAITLIST_PENDING
-          ? (authResult.clerkUserId ?? null)
-          : null
+        savedRequest ? (authResult.clerkUserId ?? null) : null
       }
       requiresTurnstile={requiresTurnstile}
       turnstileTestMode={syntheticPassage}

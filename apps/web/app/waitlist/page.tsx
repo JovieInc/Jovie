@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { WaitlistPublicLanding } from '@/components/features/waitlist/WaitlistPublicLanding';
 import { WaitlistSuccessView } from '@/components/features/waitlist/WaitlistSuccessView';
 import { MarketingPageContractMarkers } from '@/components/site/MarketingPageContractMarkers';
+import { APP_ROUTES } from '@/constants/routes';
 import { getWaitlistRouteRedirect } from '@/lib/auth/access-route-redirect';
 import {
   CanonicalUserState,
@@ -14,6 +15,7 @@ import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { db } from '@/lib/db';
 import { captureError } from '@/lib/error-tracking';
 import {
+  accountStillNeedsSetup,
   readAccountEntryId,
   readReturnOptions,
 } from '@/lib/waitlist/held-admission';
@@ -80,6 +82,16 @@ export default async function WaitlistPage() {
   const waitlistRedirect = getWaitlistRouteRedirect(authResult.state);
   if (waitlistRedirect) {
     redirect(waitlistRedirect);
+  }
+
+  // Signed in before naming an artist: there is no request to hold yet, so
+  // finish setup. An unreadable entry keeps the receipt, which can't loop.
+  if (
+    authResult.state === CanonicalUserState.WAITLIST_PENDING &&
+    authResult.dbUserId &&
+    (await accountStillNeedsSetup(authResult.dbUserId).catch(() => false))
+  ) {
+    redirect(APP_ROUTES.START);
   }
 
   // JOV-6449: gate-off post-auth must not depend on a waitlist table read.
