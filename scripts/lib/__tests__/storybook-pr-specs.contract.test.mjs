@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -22,6 +23,24 @@ afterEach(() => {
   for (const root of roots.splice(0))
     rmSync(root, { recursive: true, force: true });
 });
+
+// Written, and run by no workflow (JOV-18246). Shrink-only: wire one into
+// ci-storybook-surfaces in ci.yml and delete its name, never add one.
+const NOT_RUN = `
+  account-menu-placement account-surface adaptive-onboarding-draft adaptive-task
+  anchored-rail-icons auth-targets button-morph canonical-sidebar
+  chat-tooltip-rail control-height dsp-admission entity-identity
+  filter-focus home-survey-scroll icon-metrics kbd-motion
+  library-density marketing-phone-gallery mobile-shell-swipe onboarding-security-check
+  outbound-rail-readiness ovie-inbox pen-chat-row player-continuity
+  presence-removal presence-workspace profile-portrait-caption profiles-menu-overlap
+  public-playlist-cta-token-parity release-calendar right-rail-push scoped-actions
+  sentry-config settings-footer shell-parity sidebar-column
+  sidebar-dock-card sidebar-dock sidebar-history sidebar-navigation
+  sidebar-shortcut-reveal tour-date-recovery whats-new work-inspector-actions
+`
+  .trim()
+  .split(/\s+/);
 
 function fixture(files) {
   const root = mkdtempSync(join(tmpdir(), 'storybook-pr-specs-'));
@@ -154,5 +173,27 @@ describe('storybook PR spec selection (JOV-18056)', () => {
       ),
       ['tests/e2e/storybook-marketing-h1.spec.ts']
     );
+  });
+
+  it('runs every Storybook browser test that is written', () => {
+    const workflows = join(repoRoot, '.github/workflows');
+    const elsewhere = readdirSync(workflows)
+      .filter(name => name.endsWith('.yml') && name !== 'ci.yml')
+      .map(name => readFileSync(join(workflows, name), 'utf8'))
+      .join('\n');
+    const queue = queueStorybookSpecs(ciYaml);
+    const notRun = readdirSync(join(repoRoot, 'apps/web/tests/e2e'))
+      .filter(name => /^storybook-.+\.spec\.ts$/.test(name))
+      .filter(
+        name =>
+          !queue.includes(`tests/e2e/${name}`) && !elsewhere.includes(name)
+      )
+      .map(name => name.replace(/^storybook-|\.spec\.ts$/g, ''));
+    assert.deepEqual(
+      notRun.sort(),
+      [...NOT_RUN].sort(),
+      'a Storybook spec only counts once a workflow runs it: add it to ci-storybook-surfaces in ci.yml'
+    );
+    assert.ok(NOT_RUN.length <= 44, 'this list only shrinks');
   });
 });
