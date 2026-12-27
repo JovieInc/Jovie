@@ -1842,6 +1842,7 @@
   "tests/unit/lib/lyrics/",
   "tests/unit/lib/migrations/handleMigrationErrors.test.ts",
   "tests/unit/lib/mobile/",
+  "tests/unit/lib/next/settle-detached-work.test.ts",
   "tests/unit/lib/notifications/audience-upsert.integration.test.ts",
   "tests/unit/lib/notifications/domain.test.ts",
   "tests/unit/lib/notifications/email-otp.test.ts",
