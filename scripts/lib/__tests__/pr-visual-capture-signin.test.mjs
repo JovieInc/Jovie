@@ -121,9 +121,9 @@ test('a new or renamed Settings page cannot ship without its capture section', (
     .filter(([, id]) => id !== 'artist-profile')
     .map(([, id, title]) => `${id}: ${title}`);
   assert.deepEqual(
-    found.toSorted(),
+    found.sort(),
     Object.values(SETTINGS_CAPTURE_SECTIONS)
       .map(({ id, title }) => `${id}: ${title}`)
-      .toSorted()
+      .sort()
   );
 });
