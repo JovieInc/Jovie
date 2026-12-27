@@ -8,21 +8,23 @@ import { motion, useReducedMotion } from 'motion/react';
 import { memo, useEffect, useRef, useState } from 'react';
 import { useClipboard } from '@/hooks/useClipboard';
 import { copyMarkdownToClipboard } from '@/lib/chat/copy-markdown';
+import { fileDisplayName } from '@/lib/chat/file-display-name';
 import { stripMachineContext } from '@/lib/chat/machine-context';
 import { parseTokens } from '@/lib/chat/tokens';
 import type { EnrichedFact } from '@/lib/profile-facts/enrichment';
 import { cn } from '@/lib/utils';
+import { isFilm, readPreview } from '../chat-films';
 import { SourceEvidenceProvider } from '../source-evidence-context';
 import { getRenderableToolEvents, ToolPartsRenderer } from '../tool-ui';
 import type { MessagePart } from '../types';
 import { getMessageText } from '../utils';
 import { AssistantMessageText } from './AssistantMessageText';
 import { ChatFeedbackControl } from './ChatFeedbackControl';
+import { ChatFilm } from './ChatFilm';
 import { ChatStepLimitAffordance } from './ChatStepLimitAffordance';
 import { FileAttachmentChip } from './FileAttachmentChip';
 import { ImageAttachmentChip } from './ImageAttachmentChip';
 import { TokenizedText } from './TokenizedText';
-import { VideoAttachmentChip } from './VideoAttachmentChip';
 
 /** Length as read on screen: entity tokens count as their chip label. */
 function visibleTokenLength(text: string): number {
@@ -172,7 +174,7 @@ export const ChatMessage = memo(function ChatMessage({
       name?: string;
     } => p.type === 'file' && typeof p.url === 'string'
   );
-  const attachmentChips = (() => {
+  const attachments = (() => {
     const seenFileKeys = new Map<string, number>();
     return fileParts.map(file => {
       const seenCount = seenFileKeys.get(file.url) ?? 0;
@@ -188,10 +190,11 @@ export const ChatMessage = memo(function ChatMessage({
         name: file.filename ?? file.name,
         mediaType,
         isImage: mediaType.startsWith('image/'),
-        isVideo: mediaType.startsWith('video/'),
       };
     });
   })();
+  const films = isUser ? attachments.filter(isFilm) : [];
+  const attachmentChips = attachments.filter(chip => !isFilm(chip));
   const hasAssistantContent =
     Boolean(messageText) || toolEvents.length > 0 || toolStepCapExhausted;
   // Keep a compact live bubble up while the stream is open but no renderable
@@ -208,13 +211,6 @@ export const ChatMessage = memo(function ChatMessage({
   const userAttachmentContent = attachmentChips.map(chip =>
     chip.isImage ? (
       <ImageAttachmentChip
-        key={chip.dedupeKey}
-        url={chip.url}
-        name={chip.name}
-        tone='onLight'
-      />
-    ) : chip.isVideo ? (
-      <VideoAttachmentChip
         key={chip.dedupeKey}
         url={chip.url}
         name={chip.name}
@@ -237,14 +233,28 @@ export const ChatMessage = memo(function ChatMessage({
       data-role={role}
       className={cn(
         'system-b-chat-message-row group/message',
-        isUser ? 'justify-end' : 'justify-start'
+        films.length
+          ? 'flex-col items-end'
+          : isUser
+            ? 'justify-end'
+            : 'justify-start'
       )}
       initial={skipEntrance || shouldReduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
     >
+      {films.map(chip => (
+        <ChatFilm
+          key={chip.dedupeKey}
+          src={chip.url}
+          title={fileDisplayName(chip.url, chip.name)}
+          {...readPreview(chip.url)}
+        />
+      ))}
       {isUser ? (
-        attachmentChips.length > 0 && !messageText ? (
+        films.length &&
+        !attachmentChips.length &&
+        !messageText ? null : attachmentChips.length > 0 && !messageText ? (
           <div
             className='system-b-chat-user-attachments'
             data-testid='chat-user-attachment-frame'

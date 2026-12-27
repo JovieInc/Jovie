@@ -8,6 +8,7 @@ import { useDesktopChatWorkState } from '@/lib/desktop/chat-work-state';
 import { composerPlaceholderForChatMode } from './chat-composer-copy';
 import {
   CHAT_COMPOSER_DOCK_CLASSNAME,
+  CHAT_COMPOSER_MAX_WIDTH,
   CHAT_COMPOSER_SCROLL_FADE_CLASSNAME,
   CHAT_COMPOSER_THREAD_SCROLL_PADDING_CLASSNAME,
   CHAT_CONTENT_SHELL_CLASSNAME,
@@ -302,6 +303,16 @@ export function ChatThreadMessages({
     virtualItems.length === 0 &&
     messages.length > 0 &&
     virtualizedMinHeight > 0;
+  // Keep the column stable even while virtualization unmounts the film.
+  const filmColumn = messages.some(
+    message =>
+      message.role === 'user' &&
+      message.parts.some(
+        part => part.type === 'file' && part.mediaType.startsWith('video/')
+      )
+  )
+    ? { maxWidth: CHAT_COMPOSER_MAX_WIDTH, overflow: 'visible' }
+    : undefined;
   const renderVirtualWindow = shouldVirtualizeMessages && !virtualizerStuck;
   const sourceFacts = useSourceFactsByMessage(messages);
   const followUps = useProfileChatFollowUps(
@@ -374,6 +385,7 @@ export function ChatThreadMessages({
           ref={totalSizeRef}
           className={`${CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME} flex min-h-full flex-col`}
           style={{
+            ...filmColumn,
             position: 'relative',
             height: virtualizedMessageViewportHeight,
             minHeight: virtualizedMinHeight || undefined,
@@ -405,6 +417,7 @@ export function ChatThreadMessages({
           ref={totalSizeRef}
           className={`${CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME} flex min-h-full flex-col`}
           style={{
+            ...filmColumn,
             paddingBottom: messageViewportPaddingBottom,
           }}
         >
