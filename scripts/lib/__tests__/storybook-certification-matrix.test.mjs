@@ -27,6 +27,8 @@ const matrixStep = job.steps.find(
 const browserSpecs =
   matrixStep.run.match(/tests\/e2e\/storybook-[\w-]+\.spec\.ts/g) ?? [];
 
+const BROWSER_SHARDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
 function matrixFor(eventName) {
   const expression = job.strategy.matrix.shard.replace(
     /^\$\{\{\s*|\s*\}\}$/g,
@@ -161,7 +163,7 @@ describe('combined-head Storybook certification deduplication', () => {
     ).toContain('fullyParallel: true');
   });
 
-  it('runs one certification beside all six browser shards only on merge groups', () => {
+  it('runs one certification beside all ten browser shards only on merge groups', () => {
     expect(matrixFor('merge_group')).toEqual([
       1,
       2,
@@ -169,10 +171,14 @@ describe('combined-head Storybook certification deduplication', () => {
       4,
       5,
       6,
+      7,
+      8,
+      9,
+      10,
       'certification',
     ]);
-    expect(matrixFor('push')).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(matrixFor('workflow_dispatch')).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(matrixFor('push')).toEqual(BROWSER_SHARDS);
+    expect(matrixFor('workflow_dispatch')).toEqual(BROWSER_SHARDS);
     expect(matrixStep.env.STORYBOOK_SHARD).toBe('${{ matrix.shard }}');
     expect(job['continue-on-error']).not.toBe(true);
     expect(matrixStep['continue-on-error']).not.toBe(true);
@@ -193,7 +199,7 @@ describe('combined-head Storybook certification deduplication', () => {
     expect(result.stdout).not.toContain('playwright test');
   }, 40_000);
 
-  it.each([1, 2, 3, 4, 5, 6])(
+  it.each(BROWSER_SHARDS)(
     'keeps the complete browser spec list in shard %s without repeating certification',
     shard => {
       const result = runMatrixMember(shard);
@@ -214,12 +220,14 @@ describe('combined-head Storybook certification deduplication', () => {
       expect(
         result.stdout.match(/tests\/e2e\/storybook-scoped-theme\.spec\.ts/g)
       ).toHaveLength(1);
-      expect(result.stdout).toContain(`--workers=2 --shard=${shard}/6`);
+      expect(result.stdout).toContain(
+        `--workers=2 --shard=${shard}/${BROWSER_SHARDS.length}`
+      );
     },
     40_000
   );
 
-  it.each(['certification', 1, 2, 3, 4, 5, 6])(
+  it.each(['certification', ...BROWSER_SHARDS])(
     'propagates failure from matrix member %s',
     shard => {
       const result = runMatrixMember(shard, 23);
