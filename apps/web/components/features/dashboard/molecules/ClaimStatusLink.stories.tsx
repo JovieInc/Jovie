@@ -1,13 +1,14 @@
+import '../../../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ClaimStatusLink } from './ClaimStatusLink';
 
 const meta = {
   title: 'Features/Dashboard/Molecules/ClaimStatusLink',
   component: ClaimStatusLink,
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'centered' },
   decorators: [
     Story => (
-      <div className='w-60'>
+      <div className='w-(--app-shell-sidebar-width) bg-sidebar px-(--app-shell-sidebar-inset) py-3'>
         <Story />
       </div>
     ),

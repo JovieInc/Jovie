@@ -10,9 +10,13 @@ it.each([
   ['not_confirmed', 'We couldn’t confirm it’s you'],
 ] as const)('%s links to the claim page as "%s"', async (stage, name) => {
   const { container } = render(<ClaimStatusLink stage={stage} />);
-  expect(screen.getByRole('link', { name })).toHaveAttribute(
-    'href',
-    '/claim?state=status'
+  const link = screen.getByRole('link', { name });
+  expect(link).toHaveClass(
+    '-mx-2',
+    'p-2',
+    'rounded-(--app-shell-sidebar-floating-radius)'
   );
+  expect(link).not.toHaveClass('border');
+  expect(link).toHaveAttribute('href', '/claim?state=status');
   await expectNoA11yViolations(container);
 });
