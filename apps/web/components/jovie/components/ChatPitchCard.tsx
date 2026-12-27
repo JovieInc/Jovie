@@ -172,7 +172,7 @@ function PitchEditor({
             value={draft.subjectLine ?? ''}
             onChange={e => change({ ...draft, subjectLine: e.target.value })}
             onBlur={flush}
-            className='system-b-chat-pitch-title focus-ring'
+            className='system-b-chat-pitch-title'
           />
           <fieldset disabled={!!busy} className='min-w-0'>
             {services}
@@ -184,7 +184,7 @@ function PitchEditor({
           dir='auto'
           rows={1}
           readOnly={!!busy}
-          className='system-b-chat-pitch-block-text focus-ring'
+          className='system-b-chat-pitch-block-text'
           value={draft.body}
           onChange={e => change({ ...draft, body: e.target.value })}
           onBlur={flush}

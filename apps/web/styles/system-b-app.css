@@ -3206,6 +3206,12 @@ body:has([data-app-shell-frame="true"]) {
   padding: 0;
   transition: opacity var(--ds-motion-subtle-duration) ease-out;
 }
+.system-b-chat-pitch-sheet textarea:focus-visible {
+  outline: 2px solid
+    color-mix(in srgb, var(--linear-border-focus) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
 .system-b-chat-pitch-sheet textarea:read-only {
   opacity: 0.5;
 }
