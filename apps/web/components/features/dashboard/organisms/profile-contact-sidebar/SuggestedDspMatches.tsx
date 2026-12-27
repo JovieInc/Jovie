@@ -213,7 +213,7 @@ function SuggestedMatchRow({
             </span>
           </PlainButton>
         </PopoverTrigger>
-        <div className='suggested-dsp-match-actions flex shrink-0 items-center gap-0.5'>
+        <div className='flex shrink-0 items-center gap-0.5'>
           <PlainButton
             type='button'
             onClick={e => {

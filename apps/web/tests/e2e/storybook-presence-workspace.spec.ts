@@ -95,3 +95,51 @@ test('edits the Jovie contact in place and shows a fix action for observed conta
   ).toBeVisible();
   await expect(details.getByRole('textbox')).toHaveCount(0);
 });
+
+for (const width of [320, 390, 1440]) {
+  test(`shows suggested names and errors in full at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      '/iframe.html?id=presence-profilespublicsources--suggested-names-in-full&viewMode=story'
+    );
+    await page.getByRole('button', { name: 'Review Suggestions (3)' }).click();
+    const row = page.getByTestId('suggested-connection-row').first();
+    await expect(row).toContainText('Apple Music');
+    await expect(row).toContainText('Ivo Lindqvist');
+
+    const add = row.getByRole('button', { name: 'Add' });
+    const notMe = row.getByRole('button', { name: 'Not me' });
+    await add.focus();
+    await page.keyboard.press('Tab');
+    await expect(notMe).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(add).toBeFocused();
+    await page.keyboard.press('Enter');
+    const alert = row.getByRole('alert');
+    await expect(alert).toHaveText('Could not add. Try again.');
+    await alert.evaluate(node => {
+      node.textContent =
+        'This profile could not be added because the service did not answer in time. Wait a moment, then try adding it again.';
+    });
+
+    const clipped = await page
+      .getByTestId('suggested-connection-row')
+      .evaluateAll(rows =>
+        rows.flatMap(element =>
+          [element, ...element.querySelectorAll('span')]
+            .filter(node => node.scrollWidth > node.clientWidth + 1)
+            .filter(node => getComputedStyle(node).display !== 'inline')
+            .map(node => node.textContent)
+        )
+      );
+    expect(clipped).toEqual([]);
+
+    const name = await row.getByText('Ivo Lindqvist').boundingBox();
+    const button = await add.boundingBox();
+    if (width < 640)
+      expect(button!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
+    else expect(button!.x).toBeGreaterThan(name!.x + name!.width);
+  });
+}
