@@ -59,26 +59,14 @@ struct JovieEmptyState: View {
   private var illustratedContent: some View {
     let height = UIScreen.main.bounds.height
     let space = max(0, height * 0.597 - top)
+    let scale = min(1, height / 874, space / 280)
     VStack(spacing: 0) {
       illustration
         .frame(width: 360, height: 280)
-        .background {
-          // Larger than the drawing, so the glow fades out before its own edge.
-          RadialGradient(
-            stops: [.init(color: lamp.opacity(0.056), location: 0),
-                    .init(color: lamp.opacity(0.048), location: 0.2),
-                    .init(color: lamp.opacity(0.036), location: 0.35),
-                    .init(color: lamp.opacity(0.023), location: 0.5),
-                    .init(color: lamp.opacity(0.009), location: 0.7),
-                    .init(color: lamp.opacity(0), location: 1)],
-            center: .center, startRadius: 0, endRadius: 300)
-            .frame(width: 600, height: 600)
-            .opacity(isDimmed ? 0.5 : 1)
-            .offset(y: -20)
-        }
-        .scaleEffect(min(1, height / 874, space / 280), anchor: .bottom)
+        .scaleEffect(scale, anchor: .bottom)
         .frame(width: 0, height: space, alignment: .bottom)
         .frame(maxWidth: .infinity)
+        .background(alignment: .top) { glow(space: space, center: space - 160 * scale) }
         .accessibilityHidden(!isCode)
         .allowsHitTesting(false)
 
@@ -136,6 +124,33 @@ struct JovieEmptyState: View {
       do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
       settled = true
     }
+  }
+
+  /// Fades in below the header, where the page is clipped, so no edge shows there.
+  private func glow(space: CGFloat, center: CGFloat) -> some View {
+    let height = space + 300
+    return Color.clear
+      .frame(height: height)
+      .overlay(alignment: .top) {
+        RadialGradient(
+          stops: [.init(color: lamp.opacity(0.056), location: 0),
+                  .init(color: lamp.opacity(0.048), location: 0.2),
+                  .init(color: lamp.opacity(0.036), location: 0.35),
+                  .init(color: lamp.opacity(0.023), location: 0.5),
+                  .init(color: lamp.opacity(0.009), location: 0.7),
+                  .init(color: lamp.opacity(0), location: 1)],
+          center: .center, startRadius: 0, endRadius: 300)
+          .frame(width: 600, height: 600)
+          .opacity(isDimmed ? 0.5 : 1)
+          .offset(y: center - 300)
+      }
+      .mask {
+        LinearGradient(
+          stops: [.init(color: .clear, location: 0), .init(color: .black, location: 90 / height),
+                  .init(color: .black, location: 1)],
+          startPoint: .top, endPoint: .bottom
+        )
+      }
   }
 
   @ViewBuilder
