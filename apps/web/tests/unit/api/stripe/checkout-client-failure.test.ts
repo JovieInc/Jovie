@@ -1,3 +1,4 @@
+import { NextRequest } from 'next/server';
 import { expect, it, vi } from 'vitest';
 import { POST as reportFailure } from '@/app/api/stripe/checkout/client-failure/route';
 
@@ -6,7 +7,7 @@ const { auth, limit, capture } = vi.hoisted(() => ({
   limit: vi.fn(async () => ({ success: true })),
   capture: vi.fn(),
 }));
-vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: auth }));
+vi.mock('@/lib/auth/cached', () => ({ getOptionalAuth: auth }));
 vi.mock('@/lib/rate-limit', () => ({ navigationTelemetryLimiter: { limit } }));
 vi.mock('@/lib/observability/revenue-spine', () => ({
   captureRevenueSpineFailure: capture,
@@ -15,7 +16,7 @@ const origin = 'https://jov.ie';
 it('accepts only signed-in, rate-limited, typed failure reports', async () => {
   const send = (extra: object = {}) =>
     reportFailure(
-      new Request(origin, {
+      new NextRequest(origin, {
         method: 'POST',
         body: JSON.stringify({
           attemptId: crypto.randomUUID(),
@@ -42,7 +43,7 @@ it('accepts only signed-in, rate-limited, typed failure reports', async () => {
 
 it('reports a final browser timeout separately from server timeouts', async () => {
   const response = await reportFailure(
-    new Request(origin, {
+    new NextRequest(origin, {
       method: 'POST',
       body: JSON.stringify({
         attemptId: crypto.randomUUID(),

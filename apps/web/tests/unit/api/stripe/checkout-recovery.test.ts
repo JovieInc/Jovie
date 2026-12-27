@@ -26,7 +26,10 @@ const {
   auth: vi.fn(),
   contract: vi.fn(),
 }));
-vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: auth }));
+vi.mock('@/lib/auth/cached', () => ({
+  getCachedAuth: auth,
+  getOptionalAuth: auth,
+}));
 vi.mock('@/lib/observability/revenue-spine', () => ({
   captureRevenueSpineFailure: capture,
 }));
@@ -189,7 +192,7 @@ it('bounds a stalled Stripe read and prevents late creation', async () => {
 it('does not depend on a slow or failed preparation', async () => {
   const slow = Promise.withResolvers<{ success: boolean }>();
   customer.mockReturnValueOnce(slow.promise);
-  const warming = prepare();
+  const warming = prepare(new NextRequest(origin, { method: 'POST' }));
   await vi.advanceTimersByTimeAsync(1);
   expect((await post(input)).status).toBe(200);
   slow.resolve({ success: false });
