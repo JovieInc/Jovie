@@ -47,7 +47,7 @@ export default async function AdminPlatformConnectionsPage() {
         through the shared Settings connection flow.
       </p>
       {data === null ? (
-        <AdminReadUnavailable message='Publisher connection settings could not be read. Their status is unknown; changes are unavailable until the current settings can be verified.' />
+        <AdminReadUnavailable message='Publisher connection settings could not be read. Their status is unknown. Retry to check again.' />
       ) : (
         <PlatformConnectionsClient
           spotifyStatus={data.spotifyStatus}

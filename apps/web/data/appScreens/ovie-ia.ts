@@ -49,7 +49,6 @@ export const OVIE_PAGE_IA: Readonly<Record<string, OviePageSpec>> = {
     tabs: true,
   },
   [`${ADMIN}/people/page.tsx`]: { subnav: 'query-tabs' },
-  [`${ADMIN}/platform-connections/page.tsx`]: { subnav: 'query-tabs' },
   [`${ADMIN}/playlists/page.tsx`]: { subnav: 'query-tabs' },
 };
 
