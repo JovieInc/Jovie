@@ -142,5 +142,7 @@ export async function checkActiveRefunds(
   }
   await Promise.all(Array.from({ length: 5 }, worker));
   if (failures)
-    await alert('Could not verify active subscription refunds', { failures });
+    await alert('Could not verify refunded payments for active subscriptions', {
+      failures,
+    });
 }

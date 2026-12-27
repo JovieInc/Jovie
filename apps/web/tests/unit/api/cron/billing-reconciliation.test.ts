@@ -15,11 +15,6 @@ const mockStripeList = vi.hoisted(() => vi.fn());
 const mockStripeRetrieve = vi.hoisted(() => vi.fn());
 const mockReplayUnprocessedStripeWebhooks = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/billing/reconciliation/money-safety', () => ({
-  checkWebhookCoverage: vi.fn(),
-  checkActiveRefunds: vi.fn(),
-}));
-
 vi.mock('@/lib/billing/webhook-replay', () => ({
   replayUnprocessedStripeWebhooks: mockReplayUnprocessedStripeWebhooks,
 }));
@@ -59,7 +54,8 @@ vi.mock('@/lib/db/schema/auth', () => ({
   },
 }));
 
-vi.mock('@/lib/db/schema/billing', () => ({
+vi.mock('@/lib/db/schema/billing', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/db/schema/billing')>()),
   billingAuditLog: {
     createdAt: 'createdAt',
   },
