@@ -3166,9 +3166,7 @@ async function evaluateLiveHttpAlbumArtUnavailable(
     costTier: 'live-http',
     text: response.responseText,
     selectedModel: null,
-    modelCalled: false,
-    modelDispatchPrevented:
-      response.headers['x-chat-preflight'] === 'album-art-unavailable',
+    modelCalled: response.headers['x-chat-preflight'] === undefined,
     persistenceAttempted: true,
     session: {
       persona: session.persona,

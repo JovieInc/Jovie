@@ -169,8 +169,7 @@ async function executeCanonicalMerchGeneration(
       success: false as const,
       retryable: false,
       errorCode: 'PROVIDER_UNAVAILABLE' as const,
-      error:
-        "New merch designs aren't available yet. Jovie can still help plan the product, the phrase and the price.",
+      error: "Jovie can't make new merch designs.",
     };
   }
 

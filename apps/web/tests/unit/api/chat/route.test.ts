@@ -8,6 +8,14 @@ import {
   it,
   vi,
 } from 'vitest';
+import {
+  detectAlbumArtGenerationIntent,
+  resolveAlbumArtCapability,
+} from '@/lib/chat/album-art-capability';
+import {
+  detectRetouchIntent,
+  resolveRetouchCapability,
+} from '@/lib/chat/retouch-capability';
 import { MemoryOperatingStore } from '@/lib/ovie/mcp/store';
 import { ovieSummerTurnId } from '@/lib/ovie/summer-conversation';
 import {
@@ -16,6 +24,13 @@ import {
 } from '@/lib/ovie/summer-transport';
 import { PRODCERT_CHAT_HEALTH_CANARY_EMAIL } from '@/lib/synthetic/prodcert-identities';
 import { makeAccountContext } from './chat-account-context.fixture';
+import {
+  ARTIST_CONTEXT,
+  chatRequest,
+  PROFILE_ID,
+  userMessages,
+  validBody,
+} from './chat-request.fixture';
 
 const hoisted = vi.hoisted(() => ({
   tryHandleAnonymousOnboardingChatMock: vi.fn(),
@@ -279,51 +294,6 @@ vi.mock('@/lib/discography/slug', () => ({
   generateUniqueSlug: vi.fn(),
 }));
 
-const PROFILE_ID = '550e8400-e29b-41d4-a716-446655440000';
-
-const ARTIST_CONTEXT = {
-  displayName: 'Aurora',
-  username: 'aurora',
-  bio: null,
-  genres: [],
-  spotifyFollowers: 1,
-  spotifyPopularity: 1,
-  profileViews: 1,
-  hasSocialLinks: false,
-  hasMusicLinks: false,
-  tippingStats: {
-    tipClicks: 0,
-    tipsSubmitted: 0,
-    totalReceivedCents: 0,
-    monthReceivedCents: 0,
-  },
-};
-
-function chatRequest(body: Record<string, unknown>) {
-  return new Request('http://localhost:3000/api/chat', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      origin: 'http://localhost:3000',
-    },
-    body: JSON.stringify(body),
-  });
-}
-
-function userMessages(text: string) {
-  return [{ id: 'm1', role: 'user', parts: [{ type: 'text', text }] }];
-}
-
-function validBody(overrides: Record<string, unknown> = {}) {
-  return {
-    messages: [
-      { id: 'm1', role: 'user', parts: [{ type: 'text', text: 'hello' }] },
-    ],
-    profileId: PROFILE_ID,
-    ...overrides,
-  };
-}
-
 describe('POST /api/chat guard wiring', () => {
   let POST: typeof import('@/app/api/chat/route')['POST'];
 
@@ -532,6 +502,43 @@ describe('POST /api/chat guard wiring', () => {
       uiMessages: [{ role: 'assistant' }, { role: 'user' }],
     });
   });
+
+  it.each([
+    ['cover art', resolveAlbumArtCapability, detectAlbumArtGenerationIntent],
+    ['a photo edit', resolveRetouchCapability, detectRetouchIntent],
+  ] as const)(
+    'lets Jovie write the brief when asked for %s that no plan can make',
+    async (_ask, resolveCapability, detectIntent) => {
+      vi.mocked(resolveCapability).mockReturnValueOnce({
+        availability: 'unavailable',
+        reason: 'Off for everyone.',
+        reasonCode: 'PROVIDER_UNAVAILABLE',
+      });
+      vi.mocked(detectIntent).mockReturnValue(true);
+      hoisted.executeChatTurnMock.mockResolvedValueOnce({
+        streamResult: { toUIMessageStreamResponse: () => new Response() },
+      });
+      hoisted.getSessionContextMock.mockResolvedValueOnce({
+        user: { id: 'u' },
+        profile: { id: PROFILE_ID },
+      });
+      hoisted.fetchArtistContextMock.mockResolvedValueOnce(ARTIST_CONTEXT);
+      hoisted.reserveChatTurnMock.mockResolvedValueOnce({
+        outcome: 'reserved',
+        conversationId: 'c',
+        turn: { id: 't' },
+        earlierTurns: [],
+      });
+      const response = await POST(
+        chatRequest(
+          validBody({ conversationId: 'c', clientTurnId: 'turn-0003' })
+        )
+      );
+      vi.mocked(detectIntent).mockReturnValue(false);
+      expect(response.headers.get('x-chat-preflight')).toBeNull();
+      expect(hoisted.executeChatTurnMock).toHaveBeenCalledOnce();
+    }
+  );
 
   it('returns 429 with Retry-After and rate-limit headers when the plan-aware limiter is exhausted, without dispatching the LLM', async () => {
     const reset = new Date(Date.now() + 60_000);

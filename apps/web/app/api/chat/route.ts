@@ -154,6 +154,10 @@ import {
 import { gateAssistantReply } from '@/lib/chat/voice-lint';
 import { createWeeklyMessageRefund } from '@/lib/chat/weekly-message-refund';
 import { wrapToolSetFailSoft } from '@/lib/chat/wrap-tool-execute';
+import {
+  ALBUM_ART_GENERATION_OPEN,
+  ARTIST_IMAGE_GENERATION_OPEN,
+} from '@/lib/constants/ai-models';
 import { db } from '@/lib/db';
 import { socialLinks } from '@/lib/db/schema/links';
 import { env } from '@/lib/env-server';
@@ -1041,7 +1045,7 @@ function buildChatTools(
           }),
         }
       : {}),
-    ...(canAccessAiRetouching
+    ...(ARTIST_IMAGE_GENERATION_OPEN && canAccessAiRetouching
       ? {
           retouchImage: createRetouchImageTool({
             profileId: resolvedProfileId,
@@ -1082,11 +1086,8 @@ function buildChatTools(
           ),
         }
       : {}),
-    ...(canAccessMerchCreation
+    ...(ARTIST_IMAGE_GENERATION_OPEN && canAccessMerchCreation
       ? {
-          findMerchSources: createMerchSourceTool({
-            profileId: resolvedProfileId,
-          }),
           createMerch: createMerchGenerateTool({
             requestDeadlineAt,
             profileId: resolvedProfileId,
@@ -1100,6 +1101,13 @@ function buildChatTools(
             clerkUserId,
             conversationId: reservedTurn?.conversationId ?? null,
             turnId: reservedTurn?.turnId ?? null,
+          }),
+        }
+      : {}),
+    ...(canAccessMerchCreation
+      ? {
+          findMerchSources: createMerchSourceTool({
+            profileId: resolvedProfileId,
           }),
           selectMerchDesign: createMerchSelectTool({
             profileId: resolvedProfileId,
@@ -1665,6 +1673,7 @@ export async function POST(req: Request) {
 
     if (
       reservedTurn &&
+      ALBUM_ART_GENERATION_OPEN &&
       albumArtCapability.availability !== 'available' &&
       detectAlbumArtGenerationIntent({ text: userText, toolIntent })
     ) {
@@ -1698,6 +1707,7 @@ export async function POST(req: Request) {
 
     if (
       reservedTurn &&
+      ARTIST_IMAGE_GENERATION_OPEN &&
       retouchCapability.availability !== 'available' &&
       detectRetouchIntent({ text: userText, toolIntent })
     ) {
@@ -1733,6 +1743,7 @@ export async function POST(req: Request) {
     // without durable turn headers so the client gets a clear stream.
     if (
       !reservedTurn &&
+      ALBUM_ART_GENERATION_OPEN &&
       albumArtCapability.availability !== 'available' &&
       detectAlbumArtGenerationIntent({ text: userText, toolIntent })
     ) {
@@ -1750,6 +1761,7 @@ export async function POST(req: Request) {
 
     if (
       !reservedTurn &&
+      ARTIST_IMAGE_GENERATION_OPEN &&
       retouchCapability.availability !== 'available' &&
       detectRetouchIntent({ text: userText, toolIntent })
     ) {
