@@ -20,7 +20,8 @@ import { tsImport } from 'tsx/esm/api';
 // deleted before exit.
 import { customerReport, customerWidth } from './first-customer.mjs';
 
-const ORIGIN = 'https://jov.ie';
+const staging = process.argv.includes('--staging-checkout');
+const ORIGIN = staging ? 'https://staging.jov.ie' : 'https://jov.ie';
 const LEASE_OWNER = 'signup-admission';
 const WALK_LIMIT_MS = 10 * 60_000;
 
@@ -28,6 +29,9 @@ const WALK_LIMIT_MS = 10 * 60_000;
 const PUBLIC_STEPS = new Set([
   'homepage',
   'claim chat',
+  'who are you step',
+  'signed in and onboarding claimed',
+  'stripe test checkout',
   'artist catalog preview',
   'handle confirmed',
   'signup otp step',
@@ -46,6 +50,18 @@ const RESULTS = {
 /** Public lines and the pass decision for one walk's `steps.json`. */
 export function publicReport(steps, exitCode) {
   const list = Array.isArray(steps) ? steps : [];
+  if (staging) {
+    const passed =
+      exitCode === 0 && list.at(-1)?.title === 'stripe test checkout';
+    return {
+      result: passed ? 'checkout' : 'failed',
+      passed,
+      lines: list.map(
+        step =>
+          `step: ${PUBLIC_STEPS.has(step?.title) ? step.title : 'other step'}`
+      ),
+    };
+  }
   const recorded = list
     .filter(step => step?.title === 'admission decided')
     .at(-1)?.admission;
@@ -122,7 +138,7 @@ export async function runSignupAdmission({
       });
       print('test account: released for cleanup');
     } catch {
-      if (reportSteps === customerReport) passed = false;
+      if (staging || reportSteps === customerReport) passed = false;
       print('test account: not released; its lease expires within 2 hours');
     }
   }
@@ -153,7 +169,9 @@ async function walkOnce(dir, env) {
             ...env,
             ORIGIN,
             OUT: out,
-            FLOW: './flow-signup-admission.mjs',
+            FLOW: staging
+              ? './flow-new-user.mjs'
+              : './flow-signup-admission.mjs',
           },
           stdio: env.CUSTOMER_RUN ? 'ignore' : ['ignore', log, log],
           timeout: WALK_LIMIT_MS,
@@ -178,6 +196,9 @@ async function walkOnce(dir, env) {
 
 async function main() {
   const width = customerWidth(process.env);
+  if (staging && (width || process.env.JOVIE_ENV !== 'staging')) {
+    throw new Error('Staging checkout requires the staging environment');
+  }
   const runId = `signup-${process.env.GITHUB_RUN_ID ?? Date.now()}${width ? '-' + width : ''}`;
   const { callTestAccountLease } = await loadWeb(
     'lib/accounts/test-account-lease-client.ts'
@@ -214,7 +235,7 @@ async function main() {
           body,
         }),
       walk: async env => {
-        if (!width) return walkOnce(dir, env);
+        if (!width && !staging) return walkOnce(dir, env);
         const [lease] = await sql`SELECT 1 AS active FROM test_account_leases
           WHERE email=${env.EMAIL} AND owner=${LEASE_OWNER} AND run_id=${runId}
             AND purpose='walk' AND expires_at > now() AND released_at IS NULL
@@ -226,6 +247,7 @@ async function main() {
           )
         )
           throw new Error('Not a fresh lease');
+        if (staging) return walkOnce(dir, env);
         return walkOnce(dir, {
           ...env,
           MOBILE: width === 390 ? '1' : '',

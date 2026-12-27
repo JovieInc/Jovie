@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
-import flow from '../../golden-path-walk/flow-new-user.mjs';
+import flow, { isTestCheckout } from '../../golden-path-walk/flow-new-user.mjs';
 
 const ORIGIN = 'https://jovie.example';
 const ARTIST = 'Canary Artist';
@@ -128,5 +128,23 @@ describe('registered new-visitor walk', () => {
     const { ctx, page } = fixture({ proofPending: true });
     await expect(flow(ctx)).rejects.toThrow('requires operator proof');
     expect(page.goto).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('staging checkout boundary', () => {
+  it.each(['c', 'g'])('accepts hosted TEST sessions at /%s/pay only', route => {
+    const path = '/' + route + '/pay/cs_test_ABC123';
+    expect(isTestCheckout(new URL(path, 'https://checkout.stripe.com'))).toBe(
+      true
+    );
+    expect(
+      isTestCheckout(
+        new URL(path.replace('test_', 'live_'), 'https://checkout.stripe.com')
+      )
+    ).toBe(false);
+    expect(isTestCheckout(new URL(path, 'https://example.com'))).toBe(false);
+    expect(isTestCheckout(new URL(path, 'http://checkout.stripe.com'))).toBe(
+      false
+    );
   });
 });

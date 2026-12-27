@@ -93,11 +93,20 @@ export async function reachSignInCode({
   await addressStep.getByTestId('onboarding-confirm-handle').click({ timeout });
   await snap('handle confirmed');
 
+  const staging = origin === 'https://staging.jov.ie';
+  if (staging) {
+    await page
+      .getByRole('heading', { name: 'Save your page', exact: true })
+      .waitFor({ timeout });
+    await page.locator('[data-auth-email-method]').click({ timeout });
+  }
   const field = page.getByRole('textbox', { name: /^email/i }).last();
   await field.fill(email, { timeout });
   const signedUpAt = Date.now();
   await page
-    .getByRole('button', { name: /send sign-in code/i })
+    .getByRole('button', {
+      name: staging ? /^Send Code$/i : /send sign-in code/i,
+    })
     .last()
     .click({ timeout });
   const code = await otp(signedUpAt);
@@ -164,10 +173,6 @@ export default async function flow({
       !result.waitlist && !result.waitlistIntakeRequired,
       'Claim hit a waitlist wall'
     );
-    assert.ok(
-      !result.proofPending,
-      'Claim requires operator proof before publication'
-    );
     assert.equal(
       result.profile?.handle,
       handle,
@@ -176,6 +181,39 @@ export default async function flow({
     assert.ok(result.profile?.profileId, 'Claim did not materialize a profile');
     await snap('signed in and onboarding claimed');
 
+    if (origin === 'https://staging.jov.ie') {
+      assert.equal(result.readyForCheckout, true);
+      assert.equal(result.proofPending, true);
+      assert.ok(result.conversationId);
+      await page.waitForURL(origin + '/onboarding/checkout', { timeout });
+      // A live session must never be followed. No payment details are entered.
+      await page.route('https://checkout.stripe.com/**', route => {
+        const request = route.request();
+        return request.isNavigationRequest() &&
+          !isTestCheckout(new URL(request.url()))
+          ? route.abort()
+          : route.continue();
+      });
+      await Promise.all([
+        page.waitForURL(isTestCheckout, {
+          timeout,
+          waitUntil: 'domcontentloaded',
+        }),
+        page.getByTestId('onboarding-checkout-start').click({ timeout }),
+      ]);
+      await page
+        .getByText(/Jovie Pro/i)
+        .filter({ visible: true })
+        .first()
+        .waitFor({ timeout });
+      assert.ok(!waitlist.visited());
+      await snap('stripe test checkout');
+      return;
+    }
+    assert.ok(
+      !result.proofPending,
+      'Claim requires operator proof before publication'
+    );
     const profilePath = `/${handle}`;
     const response = await page.goto(`${origin}${profilePath}?mode=listen`, {
       waitUntil: 'domcontentloaded',
@@ -210,4 +248,11 @@ export default async function flow({
   } finally {
     waitlist.stop();
   }
+}
+
+export function isTestCheckout(url) {
+  return (
+    url.origin === 'https://checkout.stripe.com' &&
+    /^\/[cg]\/pay\/cs_test_[A-Za-z0-9]+$/u.test(url.pathname)
+  );
 }
