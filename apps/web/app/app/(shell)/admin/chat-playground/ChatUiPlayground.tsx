@@ -11,7 +11,6 @@ import { ChatGenerationArtifactSurface } from '@/components/jovie/components/Cha
 import { ChatLinkConfirmationCard } from '@/components/jovie/components/ChatLinkConfirmationCard';
 import { ChatMessage } from '@/components/jovie/components/ChatMessage';
 import { ChatMessageSkeleton } from '@/components/jovie/components/ChatMessageSkeleton';
-import { ChatPresenceArtifactCard } from '@/components/jovie/components/ChatPresenceArtifactCard';
 import {
   CHAT_TOOL_CANCELLED_LABEL,
   ChatToolSurface,
@@ -467,18 +466,6 @@ function ImageGenerationFixture() {
 function EntityOutcomesFixture() {
   return (
     <FixtureGrid>
-      <StateSample label='Entity Artifact Success'>
-        <ChatPresenceArtifactCard
-          state='success'
-          title='Release profile'
-          summary='Verified from connected catalog data.'
-          facts={[
-            { label: 'Release', value: 'Midnight Signals' },
-            { label: 'Date', value: 'October 24, 2026' },
-            { label: 'Catalog', value: 'Spotify and Apple Music connected' },
-          ]}
-        />
-      </StateSample>
       <StateSample label='Insight Entity Outcome' className='lg:col-span-2'>
         <ChatMessage
           {...ASSISTANT_MESSAGE_PROPS}

@@ -28,69 +28,16 @@ vi.mock('@/lib/chat/locked-tools', () => {
   );
 });
 
-const LIBRARY_STEP = 'surface_library_opportunities' as const;
-
-const libraryFacts = [
-  { label: 'Repair queue', value: '1 open' },
-  { label: 'Collisions', value: '0 to review' },
-  { label: 'Placement opportunities', value: '0 found' },
-  { label: 'Rightsholders', value: '0 observed' },
-  { label: 'Downloads', value: 'No attested files live' },
-  { label: 'Stats', value: 'Not connected' },
-] as const;
-
-const EMPTY_RESULT = {
-  title: 'Worth a look',
-  summary: '',
-  facts: [],
-  empty: true,
-};
-
-describe('ToolPartsRenderer first-chat results', () => {
-  it('shows only what was found, without zeros or missing connections', () => {
-    render(
-      <ToolPartsRenderer
-        variant='chat'
-        parts={[
-          toolEventToMessagePart({
-            // As saved before the rule: the facts never went through the filter.
-            ...buildSucceededToolEvent(LIBRARY_STEP, EMPTY_RESULT),
-            output: {
-              action: 'presence_build_artifact',
-              facts: [
-                ...libraryFacts,
-                {
-                  label: 'Spotify',
-                  value: 'https://open.spotify.com/artist/1',
-                },
-                { label: 'Photo', value: 'On file' },
-              ],
-            },
-          }),
-        ]}
-      />
-    );
-
-    const card = screen.getByTestId('chat-presence-artifact-success');
-    expect(card).toHaveTextContent('1 open');
-    expect(card.textContent).not.toMatch(
-      /\b0 |not connected|no attested|https?:|on file/i
-    );
-  });
-
+describe('ToolPartsRenderer onboarding steps', () => {
   it.each([
-    ['still looking', buildRunningToolEvent(LIBRARY_STEP)],
-    ['failed', buildFailedToolEvent(LIBRARY_STEP)],
-    ['found nothing', buildSucceededToolEvent(LIBRARY_STEP, EMPTY_RESULT)],
-    [
-      'found only zeros',
-      buildSucceededToolEvent(LIBRARY_STEP, {
-        ...EMPTY_RESULT,
-        empty: false,
-        facts: libraryFacts.slice(1),
-      }),
-    ],
-  ])('draws nothing for a step that is %s', (_state, event) => {
+    buildRunningToolEvent('surface_library_opportunities'),
+    buildFailedToolEvent('surface_library_opportunities'),
+    buildSucceededToolEvent('surface_library_opportunities', {
+      title: 'Worth a look',
+      summary: '',
+      facts: [{ label: 'Repair queue', value: '0 open' }],
+    }),
+  ])('never draws a $state setup step in the chat', event => {
     const { container } = render(
       <ToolPartsRenderer
         variant='chat'
@@ -98,42 +45,6 @@ describe('ToolPartsRenderer first-chat results', () => {
       />
     );
     expect(container).toHaveTextContent('');
-    expect(
-      screen.queryByTestId('chat-generation-artifact-surface')
-    ).not.toBeInTheDocument();
-  });
-});
-
-describe('ToolPartsRenderer link check', () => {
-  it('renders sourced link-drift findings in the presence artifact card', () => {
-    render(
-      <ToolPartsRenderer
-        variant='chat'
-        parts={[
-          toolEventToMessagePart(
-            buildSucceededToolEvent('check_link_drift', {
-              title: 'Link check',
-              summary: 'Found 1 thing on your link-in-bio page to fix.',
-              facts: [
-                {
-                  label: 'Bio link',
-                  value:
-                    'Points to “Old Single” (Mar 2025). Your latest, “New Single”, came out Sep 2026.',
-                  source:
-                    'https://bio.example/a vs https://open.spotify.com/artist/x',
-                  observedAt: '2026-10-04T00:00:00.000Z',
-                },
-              ],
-            })
-          ),
-        ]}
-      />
-    );
-
-    const success = screen.getByTestId('chat-presence-artifact-success');
-    expect(screen.getByText('Links to update')).toBeInTheDocument();
-    expect(screen.getByText('Bio link')).toBeInTheDocument();
-    expect(success).toHaveTextContent('Your latest, “New Single”');
   });
 });
 

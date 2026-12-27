@@ -4,27 +4,6 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
 import { TOOL_STATUS_PARTS } from './fixtures/tool-status';
 import { ToolPartsRenderer } from './tool-ui';
-import type { MessagePart } from './types';
-
-const libraryReadyParts = [
-  {
-    type: 'dynamic-tool',
-    toolName: 'surfaceLibraryOpportunities',
-    toolCallId: 'presence-build:surface_library_opportunities',
-    state: 'output-available',
-    input: { stepId: 'surface_library_opportunities' },
-    output: {
-      action: 'presence_build_artifact',
-      stepId: 'surface_library_opportunities',
-      title: 'Worth a look',
-      summary: 'Found in your work. Nothing was sent.',
-      facts: [
-        { label: 'Listings to fix', value: '1' },
-        { label: 'Places to pitch', value: '3' },
-      ],
-    },
-  },
-] satisfies readonly MessagePart[];
 
 const meta = {
   title: 'Jovie/Components/ToolPartsRenderer',
@@ -37,7 +16,7 @@ const meta = {
   },
   args: {
     variant: 'chat',
-    parts: libraryReadyParts,
+    parts: [TOOL_STATUS_PARTS.succeeded],
   },
   decorators: [
     Story => (
@@ -51,7 +30,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const LibraryOpportunitiesReady: Story = {};
+/** A finished step, as the chat shows it. */
+export const Finished: Story = {};
 
 /** Manual event injection: stream result and persistence are separate transitions. */
 function ReceiptTransitions() {

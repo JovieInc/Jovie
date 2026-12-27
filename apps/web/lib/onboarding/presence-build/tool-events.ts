@@ -4,7 +4,6 @@ import {
   PRESENCE_BUILD_TOOL_NAMES,
   type PresenceBuildStepId,
 } from './constants';
-import { customerFacts } from './customer-facts';
 import type { PresenceBuildArtifact, PresenceBuildStepState } from './types';
 
 const toolCallId = (stepId: PresenceBuildStepId) => `presence-build:${stepId}`;
@@ -44,7 +43,7 @@ export function buildSucceededToolEvent(
       stepId,
       title: artifact.title,
       summary: artifact.summary,
-      facts: customerFacts(artifact.facts),
+      facts: artifact.facts,
       href: artifact.href,
       draftText: artifact.draftText,
       empty: artifact.empty ?? false,

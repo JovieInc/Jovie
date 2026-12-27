@@ -19,10 +19,6 @@ import {
 import { getToolUiConfig } from '@/lib/chat/tool-ui-registry';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { env } from '@/lib/env-client';
-import {
-  customerFacts,
-  isPresenceEventWorthShowing,
-} from '@/lib/onboarding/presence-build/customer-facts';
 import { opsCardFromToolOutput } from '@/lib/ovie/ops-card';
 import { addBreadcrumb } from '@/lib/sentry/client-lite';
 import { isVideoRecordingProposalPayload } from '@/lib/teleprompter/types';
@@ -41,7 +37,6 @@ import {
 } from './components/ChatMerchCard';
 import { ChatOpsDataCard } from './components/ChatOpsDataCard';
 import { ChatPitchCard } from './components/ChatPitchCard';
-import { ChatPresenceArtifactCard } from './components/ChatPresenceArtifactCard';
 import { ChatVideoRecordingProposalCard } from './components/ChatVideoRecordingProposalCard';
 import {
   merchOutcomeStatusTitle,
@@ -638,33 +633,6 @@ function renderVideoRecordingArtifact(
   );
 }
 
-function isPresenceBuildArtifactOutput(output: unknown): output is {
-  action: 'presence_build_artifact';
-  facts?: ReadonlyArray<{ label: string; value: string }>;
-  href?: string;
-  draftText?: string;
-  empty?: boolean;
-} {
-  if (typeof output !== 'object' || output === null) return false;
-  const record = output as Record<string, unknown>;
-  return record.action === 'presence_build_artifact';
-}
-
-function renderPresenceBuildArtifact(event: PersistedToolEvent): ReactNode {
-  const label = getToolUiConfig(event.toolName).label;
-  if (!isPresenceBuildArtifactOutput(event.output)) return null;
-  const out = event.output;
-  return (
-    <ChatPresenceArtifactCard
-      state='success'
-      title={label}
-      facts={Array.isArray(out.facts) ? customerFacts(out.facts) : []}
-      href={typeof out.href === 'string' ? out.href : undefined}
-      draftText={typeof out.draftText === 'string' ? out.draftText : undefined}
-    />
-  );
-}
-
 const ARTIFACT_RENDERERS: Partial<Record<string, ArtifactRenderer>> = {
   proposeAvatarUpload: event => renderAvatarUploadArtifact(event),
   proposeVideoRecording: (event, profileId) =>
@@ -695,12 +663,6 @@ const ARTIFACT_RENDERERS: Partial<Record<string, ArtifactRenderer>> = {
     renderMerchActionArtifact(event, profileId),
   deleteOrArchiveMerchCard: (event, profileId) =>
     renderMerchActionArtifact(event, profileId),
-  researchArtistPresence: event => renderPresenceBuildArtifact(event),
-  checkLinkDrift: event => renderPresenceBuildArtifact(event),
-  surfaceLibraryOpportunities: event => renderPresenceBuildArtifact(event),
-  assembleArtistProfile: event => renderPresenceBuildArtifact(event),
-  generateSmartLink: event => renderPresenceBuildArtifact(event),
-  draftWelcomePost: event => renderPresenceBuildArtifact(event),
 };
 
 function renderArtifactFailureCard(
@@ -854,9 +816,7 @@ export function getRenderableToolEvents(parts: readonly MessagePart[]) {
   // Both streamed and rehydrated parts pass here. Keep raw notes for the model
   // and persistence. Only registered cards and authored status copy reach chat.
   return (encodeToolEvents(parts) ?? []).filter(
-    event =>
-      !getToolUiConfig(event.toolName).hidden &&
-      isPresenceEventWorthShowing(event)
+    event => !getToolUiConfig(event.toolName).hidden
   );
 }
 

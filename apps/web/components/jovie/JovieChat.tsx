@@ -26,6 +26,7 @@ import {
 } from '@/lib/chat/transcript-window';
 import type { OpportunityInboxCardViewModel } from '@/lib/connectors/opportunity-inbox-types';
 import { useAppFlag } from '@/lib/flags/client';
+import { isWelcomePageMessage } from '@/lib/onboarding/presence-build/welcome-message';
 import { usePendingOpportunityCardsQuery, usePlanGate } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 import { ChatComposerDockSlot } from './ChatComposerDockSlot';
@@ -766,6 +767,9 @@ export function JovieChat({
       draft={draft}
       chatInputProps={chatInputProps}
       chatMode={chatMode}
+      isWelcome={
+        messages.length === 1 && isWelcomePageMessage(messages[0].parts)
+      }
       showThreadView={showThreadView}
       // one-chrome-layer-v1: the Home canvas owns the empty-state chrome
       // layer, so the usage banner yields to it.
