@@ -127,7 +127,8 @@ function buildNotification(
 
 export async function sendPushNotification(
   message: NotificationMessage,
-  target: NotificationTarget
+  target: NotificationTarget,
+  options?: { founderAlert: true }
 ): Promise<NotificationChannelResult> {
   const recipient = await resolvePushRecipient(target);
   if (!recipient) {
@@ -138,21 +139,32 @@ export async function sendPushNotification(
     };
   }
 
-  const [preferences] = await db
-    .select({ enabled: recipientPreferences.channelPush })
-    .from(recipientPreferences)
-    .where(
-      eq(recipientPreferences.betterAuthUserId, recipient.betterAuthUserId)
+  if (options?.founderAlert) {
+    if (
+      !env.OVIE_SUMMER_FOUNDER_APP_USER_ID ||
+      recipient.userId !== env.OVIE_SUMMER_FOUNDER_APP_USER_ID
     )
-    .limit(1);
-  if (!preferences?.enabled) {
-    return {
-      channel: 'push',
-      status: 'skipped',
-      detail: 'Channel disabled by preferences',
-    };
+      return {
+        channel: 'push',
+        status: 'skipped',
+        detail: 'Invalid founder recipient',
+      };
+  } else {
+    const [preferences] = await db
+      .select({ enabled: recipientPreferences.channelPush })
+      .from(recipientPreferences)
+      .where(
+        eq(recipientPreferences.betterAuthUserId, recipient.betterAuthUserId)
+      )
+      .limit(1);
+    if (!preferences?.enabled) {
+      return {
+        channel: 'push',
+        status: 'skipped',
+        detail: 'Channel disabled by preferences',
+      };
+    }
   }
-
   const devices = await db
     .select({
       tokenHash: iosPushDevices.tokenHash,
@@ -249,6 +261,8 @@ export async function sendPushNotification(
         .where(inArray(iosPushDevices.tokenHash, invalidTokenHashes));
     }
   } catch (error) {
+    if (options?.founderAlert)
+      return { channel: 'push', status: sentCount > 0 ? 'sent' : 'error' };
     await captureError('APNs notification delivery failed', error, {
       notificationId: message.id,
       userId: recipient.userId,

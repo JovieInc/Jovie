@@ -372,10 +372,9 @@ export function ProfileCompactSurface({
     (requestedPrimaryTab === 'tour' && !hasTourDates)
       ? 'profile'
       : requestedPrimaryTab;
-  const publicPhone =
-    useBreakpointDown('md') &&
-    presentation === 'standalone' &&
-    renderMode === 'interactive';
+  const standalone =
+    presentation === 'standalone' && renderMode === 'interactive';
+  const publicPhone = useBreakpointDown('md') && standalone;
   const hasHome = releases.length > 0 || Boolean(latestRelease);
   const activeVisiblePrimaryTab =
     !hasHome &&
@@ -648,7 +647,6 @@ export function ProfileCompactSurface({
     onTabSelect: (tab: ProfilePrimaryTab) => void
   ) => (
     <BottomTabBar
-      className={publicPhone ? 'after:mask-b-from-0%' : undefined}
       activeTab={activeTab}
       hasTourDates={hasTourDates}
       hasMusic={hasMusicDestination}
@@ -860,7 +858,6 @@ export function ProfileCompactSurface({
           ) : null}
           <div
             className={cn(
-              publicPhone && 'mask-b-from-(--profile-row-fade-start)',
               'profile-content-scroll-region overflow-y-auto overscroll-contain md:overscroll-auto',
               (publicPhone || isHomeMode || isMusicMode || usesPanes) &&
                 '-mx-(--page-pad) min-w-0 overflow-x-clip px-(--page-pad) touch-pan-y',
@@ -875,7 +872,7 @@ export function ProfileCompactSurface({
             tabIndex={isHomeMode ? undefined : 0}
           >
             <ProfileIdentityHeader
-              publicPhone={publicPhone}
+              publicPhone={standalone}
               name={artist.name}
               handle={artist.handle}
               imageUrl={resolvedHeroImageUrl}

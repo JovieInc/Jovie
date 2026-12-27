@@ -23,6 +23,7 @@ import { checkoutClaimDetour } from '@/lib/claim/checkout-claim-gate.server';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
+import { checkoutAlert } from '@/lib/founder-alerts/server';
 import { parseJsonBody } from '@/lib/http/parse-json';
 
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
@@ -284,7 +285,10 @@ export async function POST(request: NextRequest) {
 
     if (priceDecision.kind === 'list') {
       const priceError = await validatePriceId(chargedPriceId, userId);
-      if (priceError) return priceError;
+      if (priceError) {
+        if (priceError.status >= 500) checkoutAlert(userId, false);
+        return priceError;
+      }
     }
 
     if (!isMaxPlanEnabled() && isMaxPriceId(chargedPriceId)) {
@@ -360,12 +364,12 @@ export async function POST(request: NextRequest) {
     let successUrl: string;
     let cancelUrl: string;
     if (isClaimFlow) {
-      successUrl = billingReceiptUrl;
+      successUrl = `${billingReceiptUrl}&source=onboarding`;
       cancelUrl = `${baseUrl}${claimStateHref('checkout_canceled')}`;
     } else if (checkoutSource === 'onboarding') {
       // An unpublished profile cannot open the signed-in app shell yet.
       // The billing receipt confirms payment independently of profile access.
-      successUrl = billingReceiptUrl;
+      successUrl = `${billingReceiptUrl}&source=onboarding`;
       cancelUrl = `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
     } else if (checkoutSource === 'in_app') {
       // Navigation is not payment proof: the destination's existing entitlement
@@ -461,6 +465,7 @@ export async function POST(request: NextRequest) {
         ));
 
       options();
+      if (session.livemode) checkoutAlert(userId, true);
       afterCheckout(
         userId,
         () =>

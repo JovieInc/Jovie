@@ -134,8 +134,9 @@ describe('ReleasesView certificate', () => {
     );
     const rule = /^\.profile-release-row \{([^}]*)\}/m.exec(css)?.[1];
     expect(rule).toContain('content-visibility: auto');
-    expect(rule).toContain(
-      'contain-intrinsic-block-size: auto var(--profile-song-row-min-height)'
+    // The fallback size excludes the vertical padding on the link.
+    expect(rule?.replace(/\s+/g, ' ')).toContain(
+      'contain-intrinsic-block-size: auto calc(var(--profile-song-row-min-height) - 2 * var(--space-2))'
     );
   });
 

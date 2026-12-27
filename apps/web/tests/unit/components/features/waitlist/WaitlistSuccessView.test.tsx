@@ -10,6 +10,7 @@ vi.mock('@/features/auth', () => ({
   AuthLayout: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock('@/components/features/waitlist/WaitlistOutcomeView', () => ({
+  isHeldOutcome: (outcome: string) => outcome === 'pending',
   WaitlistOutcomeView: () => <div>waitlist receipt</div>,
 }));
 

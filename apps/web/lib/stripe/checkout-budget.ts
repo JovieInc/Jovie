@@ -1,5 +1,6 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
+import { checkoutAlert } from '@/lib/founder-alerts/server';
 import { scheduleAfter } from '@/lib/next/schedule-after';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import type { CheckoutOptions } from './checkout-sessions';
@@ -28,7 +29,7 @@ export async function withCheckoutBudget(
     return await Promise.race([
       run(options, id => {
         userId = id;
-      }).catch(error => {
+      }).catch(async error => {
         options();
         captureRevenueSpineFailure({
           stage: 'checkout',
@@ -36,7 +37,9 @@ export async function withCheckoutBudget(
           userId,
           error,
         });
-        return handleError(error);
+        const response = await handleError(error);
+        if (userId && response.status >= 500) checkoutAlert(userId, false);
+        return response;
       }),
       timeout,
     ]);
@@ -48,6 +51,7 @@ export async function withCheckoutBudget(
       failureCode: 'timeout',
       userId,
     });
+    if (userId) checkoutAlert(userId, false);
     return NextResponse.json(
       { code: 'checkout_slow' },
       {
