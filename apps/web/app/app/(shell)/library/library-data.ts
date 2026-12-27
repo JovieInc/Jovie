@@ -1,4 +1,8 @@
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
+import {
+  type ReleaseCalendar,
+  releaseCalendar,
+} from '@/lib/discography/release-time';
 import type {
   PreviewVerification,
   ReleaseViewModel,
@@ -71,7 +75,7 @@ export interface LibraryAssetSource {
   readonly canonicalId: string;
 }
 
-export interface LibraryReleaseAsset {
+export interface LibraryReleaseAsset extends ReleaseCalendar {
   readonly isPublicLink?: boolean;
   readonly profileId?: string;
   readonly itemKind?: LibraryItemKind;
@@ -88,9 +92,6 @@ export interface LibraryReleaseAsset {
   readonly videoUrl: string | null;
   readonly waveformSeed: number;
   readonly smartLinkPath: string;
-  readonly releaseTimeZone?: string;
-  readonly revealDate?: string | null;
-  readonly releaseDate: string | null;
   readonly releaseType: ReleaseViewModel['releaseType'];
   readonly status: ReleaseViewModel['status'];
   readonly approvalStatus: LibraryApprovalStatus;
@@ -257,9 +258,7 @@ export function buildLibraryReleaseAssets(
       videoUrl,
       waveformSeed: hashLibraryWaveformSeed(release.id),
       smartLinkPath: release.smartLinkPath,
-      releaseTimeZone: release.releaseTimeZone,
-      revealDate: release.revealDate ?? null,
-      releaseDate: release.releaseDate ?? null,
+      ...releaseCalendar(release),
       releaseType: release.releaseType,
       status: release.status,
       approvalStatus:

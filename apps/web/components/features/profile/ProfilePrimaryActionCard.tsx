@@ -19,7 +19,6 @@ import { useReleaseAwareNow } from '@/hooks/useReleaseAwareNow';
 import { useTourDateProximity } from '@/hooks/useTourDateProximity';
 import type { UserLocation } from '@/hooks/useUserLocation';
 import { useUserLocation } from '@/hooks/useUserLocation';
-import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 import { releaseInstant, releaseZone } from '@/lib/discography/release-time';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
 import { getProfileReleaseVisibility } from '@/lib/profile/release-visibility';
@@ -31,6 +30,7 @@ import {
   getMonthLabel,
   getTourLocationLabel,
 } from './profile-primary-action-copy';
+import { getReleaseCollaboratorLine } from './release-collaborator-line';
 
 export interface ProfilePrimaryActionCardRelease {
   readonly title: string;
@@ -468,35 +468,6 @@ const CTA_PILL_CLASS_NAME = cn(
   'inline-flex h-7 items-center justify-center rounded-full border border-btn-primary bg-btn-primary px-5 text-2xs font-semibold text-btn-primary-foreground shadow-md',
   'group-hover:bg-btn-primary-hover group-hover:text-btn-primary-foreground'
 );
-
-function getReleaseArtistNames(
-  release: ProfilePrimaryActionCardRelease | null | undefined
-) {
-  const artistNames = release?.metadata?.artistNames;
-
-  if (!Array.isArray(artistNames)) {
-    return [];
-  }
-
-  return artistNames.filter(
-    (name): name is string => typeof name === 'string' && name.trim().length > 0
-  );
-}
-
-function getReleaseCollaboratorLine(
-  release: ProfilePrimaryActionCardRelease,
-  artistName: string
-) {
-  const collaborators = getReleaseArtistNames(release).filter(
-    name => name.toLowerCase() !== artistName.toLowerCase()
-  );
-
-  if (collaborators.length === 0) {
-    return null;
-  }
-
-  return `w/ ${formatReleaseArtistLine(collaborators) ?? ''}`;
-}
 
 function getUpcomingTourDates(
   tourDates: readonly TourDateViewModel[],

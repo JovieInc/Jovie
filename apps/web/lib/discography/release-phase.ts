@@ -1,5 +1,21 @@
 import { releaseInstant } from './release-time';
 
+export function phaseForRelease(
+  release: {
+    releaseDate: string | Date | null;
+    revealDate?: string | Date | null;
+    releaseTimeZone?: string;
+  },
+  now?: Date
+) {
+  return determineReleasePhase(
+    release.releaseDate,
+    release.revealDate,
+    now,
+    release.releaseTimeZone
+  );
+}
+
 const DAY_MS = 86_400_000;
 
 /** Catalog dates are UTC calendar days. Round neither side to the nearest day. */

@@ -14,6 +14,7 @@ import { buildLibraryTakeAssets } from '@/app/app/(shell)/library/library-take-a
 import { ShellReleasesView } from '@/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView';
 import { PageErrorState } from '@/features/feedback/PageErrorState';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
+import { releaseCalendar } from '@/lib/discography/release-time';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import {
   isLibraryApprovalStatus,
@@ -140,9 +141,7 @@ export function ReleaseCatalogPageClient({
         visibility.get(release.id) === 'visible' &&
         isPublicReleaseEligible(
           {
-            releaseDate: release.releaseDate,
-            releaseTimeZone: release.releaseTimeZone,
-            revealDate: release.revealDate,
+            ...releaseCalendar(release),
             artworkUrl: release.artworkUrl,
             status: release.status,
             approvalStatus: approvals.get(release.id) ?? null,

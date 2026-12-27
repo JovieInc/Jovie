@@ -38,3 +38,19 @@ export function releaseInstant(date: Date | string, zone?: string): Date {
   const candidate = utc - offsetAt(utc);
   return new Date(utc - offsetAt(candidate));
 }
+
+export interface ReleaseCalendar {
+  readonly releaseTimeZone?: string;
+  readonly revealDate?: string | null;
+  readonly releaseDate: string | null;
+}
+
+export function releaseCalendar(
+  release: Partial<ReleaseCalendar>
+): ReleaseCalendar {
+  return {
+    releaseDate: release.releaseDate ?? null,
+    revealDate: release.revealDate ?? null,
+    releaseTimeZone: release.releaseTimeZone,
+  };
+}
