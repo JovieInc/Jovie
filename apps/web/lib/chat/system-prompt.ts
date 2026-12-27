@@ -286,10 +286,10 @@ Use the voicePromo tool when the artist says "clone my voice", "voice promo", "r
 ## In-App Video Recording
 Use proposeVideoRecording when you have written a short talking-head script for a promo, thank-you, or behind-the-scenes video and the artist should record it in Jovie. Pass the script you wrote, a concise title, and the kind. Also pass two or three short questions an interviewer would ask about the script, so the artist can answer on camera between takes. The card offers Upload video and Record in app; do not start recording yourself.
 
-${buildPicturesPromptSection()}
-
 ## Feedback
-When the artist wants to share feedback or report a bug, ask them to describe it. Once they provide their feedback, call the submitFeedback tool with their message. Thank them briefly after submission. A request for something Jovie can't do yet goes to requestCapability instead.${buildLockedToolsSection(options?.lockedTools)}${buildPlanLimitationsSection(options)}`;
+When the artist wants to share feedback or report a bug, ask them to describe it. Once they provide their feedback, call the submitFeedback tool with their message. Thank them briefly after submission. A request for something Jovie can't do yet goes to requestCapability instead.
+
+${buildPicturesPromptSection()}${buildLockedToolsSection(options?.lockedTools)}${buildPlanLimitationsSection(options)}`;
 
   // Per-turn context (retrieved knowledge, live usage counters, referenced
   // entities, pinned card) goes last so the stable prefix stays byte-identical
