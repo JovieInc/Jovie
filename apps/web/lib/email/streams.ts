@@ -68,6 +68,7 @@ export interface StreamPolicy {
 }
 
 export interface EmailStreamRegistry {
+  readonly purposes: Readonly<Record<string, 'held' | 'active'>>;
   readonly schema: string;
   readonly coreDomain: string;
   readonly mailingAddressEnv: string;

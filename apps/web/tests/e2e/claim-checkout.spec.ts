@@ -244,7 +244,7 @@ test.describe('Claim checkout dogfood', () => {
       const proCard = page.getByTestId('marketing-pricing-plan-pro');
       await expect(proCard).toContainText(PRO_AMOUNT);
       await postPricingView(page, acquisitionId);
-      await proCard.getByRole('link').first().click();
+      await proCard.getByRole('link', { name: 'Get Pro today' }).click();
       await expect(page).toHaveURL(/\/start\?plan=pro&interval=month/);
       await page.goto('/claim?claim=1', { waitUntil: 'domcontentloaded' });
 

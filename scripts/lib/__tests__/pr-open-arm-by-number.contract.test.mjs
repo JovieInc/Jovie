@@ -124,7 +124,8 @@ test('a stack child edit receives the number and never the created link', () => 
       return okText(JSON.stringify(parent));
     if (args[1] === 'view' && args[2] === '42')
       return okText(JSON.stringify(child));
-    if (args[1] === 'list') return okText(JSON.stringify([parent]));
+    if (String(args[1]).includes('/pulls?'))
+      return okText(JSON.stringify([parent]));
     if (args[0] === 'api' && String(args[1]).includes('/pulls/'))
       return okText('null');
     if (args[0] === 'api') return okText(JSON.stringify({ number: 1 }));
@@ -144,11 +145,15 @@ test('a stack child edit receives the number and never the created link', () => 
       ),
       0
     );
-    // JOV-17568: GitHub refuses to enqueue a root that has a stack link.
-    assert.deepEqual(
-      calls.filter(args => args[0] === 'api'),
-      []
-    );
+    // JOV-17568: linked by number, before the edit that starts its checks.
+    const link = calls.findIndex(args => args.includes('POST'));
+    assert.deepEqual(calls[link].slice(-4), [
+      '-F',
+      'pull_requests[]=7',
+      '-F',
+      'pull_requests[]=42',
+    ]);
+    assert.ok(link < calls.findIndex(args => args[1] === 'edit'));
     const edits = calls.filter(args => args[1] === 'edit');
     assert.equal(edits.length, 1);
     assert.equal(edits[0][2], '42');
