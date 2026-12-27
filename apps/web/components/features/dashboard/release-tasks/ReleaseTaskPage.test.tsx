@@ -214,7 +214,7 @@ describe('ReleaseTaskPage certificate', () => {
     ).toBeInTheDocument();
     expect(description).toHaveValue('Left foreground');
 
-    await user.click(panel.getByRole('button', { name: 'Save Review' }));
+    await user.click(await panel.findByRole('button', { name: 'Save Review' }));
     expect(
       await panel.findByText(
         'Artwork review saved. Unresolved faces block Canvas.'
