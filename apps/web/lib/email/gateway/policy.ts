@@ -187,6 +187,8 @@ export function prepareStreamEmail(
     const id = request.purpose as Purpose;
     if (
       gates[id].stream !== stream ||
+      (stream === 'founder' &&
+        (request.html !== undefined || request.text.includes('[LINE]'))) ||
       activation()[id] === undefined ||
       request.cc?.length ||
       (stream === 'lifecycle' && request.approval?.cardId !== gates[id].cardId)

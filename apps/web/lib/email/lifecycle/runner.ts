@@ -3,6 +3,7 @@ import type { RecordBackend } from '@/lib/ovie/mcp/store';
 import type { sendStreamEmail } from '../gateway';
 import { gates } from './activation';
 import { message } from './message';
+import { isNote, type Note } from './purposes';
 import {
   type Activation,
   choose,
@@ -18,6 +19,7 @@ export interface Dependencies {
   now: () => Date;
   send: typeof sendStreamEmail;
   unsubscribe: (email: string) => string | null;
+  review: (id: Note, f: Facts) => Promise<string | null>;
   mark: (f: Facts, now: Date) => Promise<void>;
 }
 export async function deliver(
@@ -31,12 +33,12 @@ export async function deliver(
   const entry = initial.entryId ?? initial.userId;
   const release = await claim(deps.store, initial, id, active, +now);
   if (!release) return false;
-  if (id === 'founder' && !(await ledger.reserve(entry, now))) {
+  if (isNote(id) && !(await ledger.reserve(entry, now))) {
     await release();
     return false;
   }
   const cancel = async () => {
-    if (id === 'founder') await ledger.release(entry, now);
+    if (isNote(id)) await ledger.release(entry, now);
     await release();
     return false;
   };
@@ -60,17 +62,19 @@ export async function deliver(
     (id !== 'fan' && id !== 'week' && allowed[0] !== id)
   )
     return cancel();
+  const text = isNote(id) ? await deps.review(id, fresh) : undefined;
+  if (text === null || text?.includes('[LINE]')) return cancel();
   const url = deps.unsubscribe(fresh.email);
   if (!url) return cancel();
   const result = await deps.send({
-    ...message(id, fresh, time, url, gates[id].cardId),
+    ...message(id, fresh, text, url, gates[id].cardId),
     idempotencyKey: 'lifecycle:' + fresh.userId + ':' + id,
   });
   if (result.status === 'skipped' || result.status === 'rejected')
     return cancel();
   if (result.status !== 'sent')
     throw new Error('Unknown lifecycle delivery outcome');
-  if (id === 'founder') {
+  if (isNote(id)) {
     await ledger.markSent(entry, time);
     await deps.mark(fresh, time);
   }

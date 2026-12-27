@@ -40,7 +40,7 @@ import {
 } from '@/lib/db/schema/leads';
 import { detectSpotifyReleases } from '@/lib/discography/spotify-release-detection';
 import { processCampaigns } from '@/lib/email/campaigns/processor';
-import { activation } from '@/lib/email/lifecycle/activation';
+import { runLifecycle } from '@/lib/email/lifecycle/events';
 import { env } from '@/lib/env-server';
 import { founderWelcomeJob } from '@/lib/founder-welcome/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
@@ -240,12 +240,7 @@ export async function GET(request: Request) {
   // Welcome cards per admitted visitor; sends only the ones Tim approved.
   results.founderWelcome = await runSubJob('founderWelcome', founderWelcomeJob);
 
-  if (Object.keys(activation()).length) {
-    results.lifecycle = await runSubJob('lifecycle', async () => {
-      const { lifecycleJob } = await import('@/lib/email/lifecycle/server');
-      return lifecycleJob();
-    });
-  }
+  results.lifecycle = await runSubJob('lifecycle', runLifecycle);
 
   // 2. Process campaigns — every invocation (15 min)
   results.campaigns = await runSubJob('campaigns', async () => {

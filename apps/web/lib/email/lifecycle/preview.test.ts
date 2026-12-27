@@ -7,7 +7,7 @@ import { type GatewayDeps, runGateway } from '../gateway/core';
 import { streamPolicy } from '../streams';
 import * as activation from './activation';
 import { internalInboxes, previews } from './preview';
-import { founderNote, lifecycleEmail } from './templates';
+import { lifecycleEmail } from './templates';
 
 const blocked = vi.hoisted(() => new Set<string>());
 vi.mock('@/lib/notifications/suppression', () => ({
@@ -19,10 +19,10 @@ vi.mock('@/lib/notifications/suppression', () => ({
 vi.mock('@/lib/env-server', () => ({
   env: { RESEND_API_KEY: 'fake-key-for-local-token-test' },
 }));
-const now = new Date('2026-11-08T00:00Z');
+
 const email = 'owner@example.org';
 const sample = () =>
-  previews(email, now, buildUnsubscribeUrl(email) ?? '', 'fixture');
+  previews(email, buildUnsubscribeUrl(email) ?? '', 'fixture');
 const data = {
   name: 'Nora',
   artistId: 'picked',
@@ -31,13 +31,6 @@ const data = {
   visits: 3,
   taps: 0,
   fans: 0,
-};
-const release = {
-  title: 'Night Signal',
-  artistIds: ['picked'],
-  date: new Date('2026-10-01'),
-  precision: 'day',
-  artwork: null,
 };
 afterEach(() => {
   blocked.clear();
@@ -49,15 +42,15 @@ describe('in-memory previews', () => {
     vi.stubEnv('LEGAL_MAILING_ADDRESS', 'Sample postal footer');
     const messages = sample();
     expect(messages.map(m => m.subject)).toEqual([
-      'Your page is ready. Is it you?',
+      'Paste one code to make your page public',
       'Still want Jovie Pro?',
-      'Your page is ready for visitors',
+      'Nobody has found your page yet',
       'Your first fan just joined',
-      'Your first week',
+      'Your page got 48 visits this week',
       'your Jovie page',
-      'your Jovie page',
-      'did something get in your way?',
-      'thank you',
+      'your Jovie page is almost public',
+      'Jovie Pro',
+      'Jovie Pro',
     ]);
     for (const m of messages) {
       expect(m.headers?.['List-Unsubscribe-Post']).toBe(
@@ -80,26 +73,10 @@ describe('in-memory previews', () => {
     }
     expect(messages[0].html).toContain('NV7K42');
     expect(messages[4].text).toContain('Fans joined: 3');
-    expect(messages[5].text).toContain('Night Signal came out in October');
-    expect(messages[6].text).toContain('I saw your page went up yesterday.');
-  });
-  it('uses exact day and artist ID, never name or an inferred month', () => {
-    expect(founderNote({ ...data, release }, now).text).toContain(
-      'Night Signal'
-    );
-    for (const change of [
-      { date: null },
-      { precision: 'month' },
-      { precision: 'year' },
-      { precision: undefined },
-      { artistIds: ['other'] },
-      { date: new Date('2025-11-08') },
-      { date: new Date('2027-01-01') },
-    ]) {
-      expect(
-        founderNote({ ...data, release: { ...release, ...change } }, now).text
-      ).toContain('I saw your page went up yesterday.');
-    }
+    expect(messages[5].text).toContain('I liked the drums on Night Signal.');
+    expect(messages[8].text).toContain('What made you go Pro?');
+    expect(messages[2].html).not.toContain('class="jv-button"');
+    expect(messages[4].text).toContain('Song links opened: 19');
   });
   it('omits missing source, cover and price', () => {
     const buildSample = (id: 'week' | 'share' | 'checkout') =>
@@ -109,7 +86,7 @@ describe('in-memory previews', () => {
         'https://example.org',
         'https://example.org/stop'
       );
-    expect(buildSample('week').text).not.toContain('Most people');
+    expect(buildSample('week').text).not.toContain('Most visits');
     expect(buildSample('share').html).not.toContain('Night Signal');
     expect(buildSample('checkout').text).not.toContain('a month');
   });
@@ -147,7 +124,10 @@ function gateway() {
   return { send, deps };
 }
 function simulateOpen() {
-  vi.spyOn(activation, 'activation').mockReturnValue({ founder: 1, week: 1 });
+  vi.spyOn(activation, 'activation').mockReturnValue({
+    'founder-live': 1,
+    week: 1,
+  });
   vi.spyOn(activation, 'gates', 'get').mockReturnValue({
     ...activation.gates,
     week: { ...activation.gates.week, cardId: 'fixture' },

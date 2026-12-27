@@ -1,15 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFounderWelcomeLedger } from '@/lib/founder-welcome/ledger';
+import { type ReviewPath, reviewedNote } from '@/lib/founder-welcome/note';
 import { memoryRecordBackend } from '@/lib/ovie/mcp/store';
-import { activation } from './activation';
-import { choose, due, type Facts } from './rules';
+import type { SummerCardInput } from '@/lib/ovie/summer-cards';
+import { activation, founderMode } from './activation';
+import { choose, type Facts } from './rules';
 import { type Dependencies, deliver } from './runner';
 
 const day = 86400000;
 const now = Date.parse('2026-03-08T17:00:00Z');
 const active = {
   confirm: 1,
-  founder: 1,
+  'founder-live': 1,
+  'founder-paid': 1,
+  'founder-code': 1,
+  'founder-checkout': 1,
   checkout: 1,
   share: 1,
   fan: 1,
@@ -18,6 +23,7 @@ const active = {
 const f: Facts = {
   email: 'owner@example.org',
   userId: 'user',
+  early: false,
   entryId: 'entry',
   profileId: 'profile',
   name: null,
@@ -52,88 +58,134 @@ function fake(next: Facts): Dependencies {
       messageId: 'id',
     })),
     mark: vi.fn(),
+    review: async () => 'Tim',
   };
 }
+
+const page = { ...live, published: now - day, checkout: undefined };
+const checkout = { ...f, code: null, early: true };
 describe('lifecycle stops', () => {
-  it('ships held and ignores events before activation', () => {
+  it('ships held and never backfills', () => {
     expect(activation()).toEqual({});
-    for (const data of [f, live, news])
+    expect(founderMode).toBe('by-hand');
+    for (const data of [page, f, live, news])
       expect(
-        due(
+        choose(
           data,
           Object.fromEntries(Object.keys(active).map(k => [k, now + 1])),
-          now
+          now,
+          {}
         )
       ).toEqual([]);
   });
-  it('checks the live code and the 90 minute boundary', () => {
-    expect(due({ ...f, finished: now - 5400000 }, active, now)[0]).toBe(
-      'confirm'
-    );
-    expect(due({ ...f, finished: now - 5399999 }, active, now)).not.toContain(
-      'confirm'
-    );
-    expect(due({ ...f, code: null }, active, now)).not.toContain('confirm');
-  });
-  it('uses local mornings across DST and Pacific by default', () => {
-    expect(due(f, active, now - 31 * 60000)).toEqual(['confirm']);
-    expect(due(f, active, now - 30 * 60000)).toEqual(['confirm', 'founder']);
-    expect(due({ ...f, zone: 'bad' }, active, now)).toEqual([
+  it('sends the step once after 90 minutes with a live code only', () => {
+    expect(choose({ ...f, finished: now - 5400000 }, active, now, {})).toEqual([
       'confirm',
-      'founder',
-      'checkout',
     ]);
     expect(
-      due({ ...f, zone: 'America/New_York' }, active, now - 3600000)
-    ).toContain('checkout');
-    expect(due(f, active, now + day)).toEqual(['confirm']);
+      choose({ ...f, finished: now - 5399999 }, active, now, {})
+    ).not.toContain('confirm');
+    expect(choose({ ...f, code: null }, active, now, {})).not.toContain(
+      'confirm'
+    );
+    expect(choose(live, active, now, {})).not.toContain('confirm');
   });
-  it('orders reminders, caps each day and the fortnight, and exempts news', () => {
+  it('waits for local mornings across DST and defaults to Pacific', () => {
+    expect(choose(page, active, now - 31 * 60000, {})).toEqual([]);
+    expect(choose(page, active, now - 30 * 60000, {})).toEqual([
+      'founder-live',
+    ]);
+    expect(
+      choose({ ...page, zone: 'America/New_York' }, active, now - 3600000, {})
+    ).toEqual(['founder-live']);
+    expect(
+      choose({ ...checkout, early: false, zone: 'bad' }, active, now - 1, {})
+    ).toEqual([]);
+    expect(choose({ ...checkout, early: false }, active, now, {})).toEqual([
+      'checkout',
+    ]);
+  });
+  it('replaces checkout only before twenty payers with that purpose enabled', () => {
+    expect(choose(checkout, active, now, {})).toEqual(['founder-checkout']);
+    expect(choose(checkout, { checkout: 1 }, now, {})).toEqual(['checkout']);
+    expect(choose({ ...checkout, paid: true }, active, now, {})).toEqual([]);
+    expect(choose({ ...page, paid: true }, active, now, {})).toEqual([
+      'founder-paid',
+    ]);
+    expect(
+      choose({ ...page, paid: true }, active, now, {
+        'founder-code': now - day,
+      })
+    ).toEqual([]);
+  });
+  it('requires a full day after confirm and no proof or same-day more request', () => {
+    const history = { confirm: now - day };
+    expect(choose(f, active, now, history)).toEqual(['founder-code']);
+    expect(choose(f, active, now - 1, history)).not.toContain('founder-code');
+    expect(choose({ ...f, more: now }, active, now, history)).not.toContain(
+      'founder-code'
+    );
+    expect(choose({ ...f, code: null }, active, now, history)).not.toContain(
+      'founder-code'
+    );
+  });
+  it('reserves the day for checkout ahead of share and excludes steps and news from the fortnight', () => {
+    expect(choose(live, active, now - 60000, {})).toEqual([]);
     expect(choose(live, active, now, {})).toEqual(['checkout']);
-    expect(choose(f, active, now, { confirm: now })).toEqual([]);
+    expect(choose(live, active, now, { checkout: now })).toEqual([]);
     expect(
       choose(live, active, now, {
         checkout: now - day,
-        founder: now - 2 * day,
-        confirm: now - 3 * day,
+        confirm: now - day,
+        'founder-code': now - 2 * day,
+        week: now,
+        fan: now,
       })
-    ).toEqual([]);
+    ).toEqual(['share']);
+    expect(
+      choose({ ...f, checkout: undefined }, active, now, {
+        checkout: now - day,
+        share: now - 2 * day,
+        'founder-code': now - day,
+      })
+    ).toEqual(['confirm']);
     expect(choose(news, active, now, { confirm: now })).toEqual([
       'fan',
       'week',
     ]);
-    expect(choose(f, active, now, { fan: now, week: now })).toContain(
-      'founder'
-    );
   });
-  it('requires a public page with no visits on day three and visits on day seven', () => {
-    expect(due({ ...live, visits: 1 }, active, now)).not.toContain('share');
-    expect(due({ ...live, live: false }, active, now)).not.toContain('share');
-    expect(due({ ...news, visits: 0 }, active, now)).not.toContain('week');
-    expect(due(news, active, now + day)).not.toContain('week');
+  it('requires zero visits on day three and real visits on day seven', () => {
+    expect(choose(live, { share: 1 }, now, {})).toEqual(['share']);
+    expect(choose({ ...live, visits: 1 }, { share: 1 }, now, {})).toEqual([]);
+    expect(choose({ ...live, live: false }, { share: 1 }, now, {})).toEqual([]);
+    expect(choose({ ...news, visits: 0 }, { week: 1 }, now, {})).toEqual([]);
+    expect(choose(news, { week: 1 }, now + day, {})).toEqual([]);
   });
   it.each(['replied', 'support'] as const)(
-    'stops nudges after %s but keeps news',
+    'stops after %s but keeps news',
     field => {
-      expect(due({ ...f, [field]: true }, active, now)).toEqual([]);
-      expect(due({ ...news, [field]: true }, active, now)).toEqual([
+      for (const data of [page, checkout, f, live])
+        expect(choose({ ...data, [field]: true }, active, now, {})).toEqual([]);
+      expect(choose({ ...news, [field]: true }, active, now, {})).toEqual([
         'fan',
         'week',
       ]);
     }
   );
   it('stops everything after unsubscribe', () => {
-    for (const data of [f, news, live])
-      expect(due({ ...data, suppressed: true }, active, now)).toEqual([]);
+    for (const data of [page, checkout, f, live, news])
+      expect(choose({ ...data, suppressed: true }, active, now, {})).toEqual(
+        []
+      );
   });
-  it('honours the old founder ledger and user stamp', async () => {
-    const deps = fake(f);
+  it('honours both welcome markers', async () => {
+    const deps = fake(page);
     await createFounderWelcomeLedger(deps.store).markSent(
       'entry',
       new Date(now)
     );
-    expect(await deliver(deps, { founder: 1 }, f, 'founder')).toBe(false);
-    expect(due({ ...f, welcomed: true }, active, now)).not.toContain('founder');
+    expect(await deliver(deps, active, page, 'founder-live')).toBe(false);
+    expect(choose({ ...page, welcomed: true }, active, now, {})).toEqual([]);
     expect(deps.send).not.toHaveBeenCalled();
   });
   it('claims once across concurrent workers and replays', async () => {
@@ -142,12 +194,12 @@ describe('lifecycle stops', () => {
     await deliver(deps, active, news, 'fan');
     expect(deps.send).toHaveBeenCalledTimes(1);
   });
-  it('rechecks proof, payment, visits, support and unsubscribe after claiming', async () => {
+  it('rechecks payment, proof, support, visits and suppression', async () => {
     for (const [id, data, change] of [
       ['confirm', f, { code: null }],
       ['checkout', f, { paid: true }],
       ['share', live, { visits: 1 }],
-      ['founder', f, { support: true }],
+      ['founder-live', page, { support: true }],
       ['fan', news, { suppressed: true }],
     ] as const) {
       const deps = fake({ ...data, ...change });
@@ -155,12 +207,55 @@ describe('lifecycle stops', () => {
       expect(deps.send).not.toHaveBeenCalled();
     }
   });
-  it('switches to paid at the last check and marks the person', async () => {
-    const deps = fake({ ...f, paid: true });
-    await deliver(deps, { founder: 1 }, f, 'founder');
+  it('changes to paid before sending and stamps the person once', async () => {
+    const deps = fake({ ...page, paid: true });
+    await deliver(deps, active, page, 'founder-live');
+    expect(deps.send).not.toHaveBeenCalled();
+    await deliver(deps, active, { ...page, paid: true }, 'founder-paid');
     expect(deps.send).toHaveBeenCalledWith(
-      expect.objectContaining({ subject: 'thank you' })
+      expect.objectContaining({ subject: 'Jovie Pro' })
     );
     expect(deps.mark).toHaveBeenCalledOnce();
+  });
+  it('files by hand, rejects a missing music line and uses only the founder edit', async () => {
+    const drafts: SummerCardInput[] = [];
+    const cards: ReviewPath = {
+      read: async () => null,
+      file: async input => {
+        drafts.push(input);
+      },
+    };
+    expect(
+      await reviewedNote('founder-live', page, 'by-hand', cards)
+    ).toBeNull();
+    expect(drafts[0].body).toContain('[LINE]');
+    expect(
+      await reviewedNote('founder-paid', page, 'automatic', cards)
+    ).toBeNull();
+    expect(
+      await reviewedNote('founder-code', page, 'automatic', cards)
+    ).toContain('Stuck on the code?');
+    const card = {
+      kind: 'outbound',
+      recipient: page.email,
+      status: 'approved',
+      body: drafts[0].body,
+      resolution: 'founder',
+      comment: null,
+    } as const;
+    cards.read = async () => card;
+    expect(
+      await reviewedNote('founder-live', page, 'by-hand', cards)
+    ).toBeNull();
+    cards.read = async () => ({
+      ...card,
+      comment: 'Line: I liked your new song.',
+    });
+    expect(
+      await reviewedNote('founder-live', page, 'by-hand', cards)
+    ).toContain('I liked your new song.');
+    expect(
+      await reviewedNote('founder-paid', page, 'by-hand', cards)
+    ).toBeNull();
   });
 });

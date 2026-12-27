@@ -35,13 +35,17 @@
   "mailingAddressEnv": "LEGAL_MAILING_ADDRESS",
   "mailingAddressIssue": "JOV-9648",
   "gateway": "apps/web/lib/email/gateway",
+  "founderMode": "by-hand",
   "purposes": {
     "confirm": { "stream": "lifecycle", "status": "held" },
     "checkout": { "stream": "lifecycle", "status": "held" },
     "share": { "stream": "lifecycle", "status": "held" },
     "fan": { "stream": "lifecycle", "status": "held" },
     "week": { "stream": "lifecycle", "status": "held" },
-    "founder": { "stream": "founder", "status": "held" }
+    "founder-live": { "stream": "founder", "status": "held" },
+    "founder-code": { "stream": "founder", "status": "held" },
+    "founder-checkout": { "stream": "founder", "status": "held" },
+    "founder-paid": { "stream": "founder", "status": "held" }
   },
   "providers": {
     "resend": {

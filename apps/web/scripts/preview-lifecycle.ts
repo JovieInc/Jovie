@@ -12,7 +12,7 @@ async function main() {
   for (const to of internalInboxes(process.env.EMAIL_PREVIEW_INBOXES ?? '')) {
     const url = buildUnsubscribeUrl(to);
     if (!url) throw new Error('Unsubscribe unavailable');
-    for (const sample of previews(to, new Date(), url, card)) {
+    for (const sample of previews(to, url, card)) {
       const result = await sendStreamEmail({
         ...sample,
         stream: sample.stream,

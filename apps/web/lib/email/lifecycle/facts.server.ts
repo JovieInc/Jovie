@@ -23,6 +23,7 @@ import {
   audienceActions as visits,
 } from '@/lib/db/schema/analytics';
 import { users as u } from '@/lib/db/schema/auth';
+import { billingAuditLog } from '@/lib/db/schema/billing';
 import { discogReleases as releases } from '@/lib/db/schema/content';
 import { feedbackItems as feedback } from '@/lib/db/schema/feedback';
 import { ovieOperatingKv as kv } from '@/lib/db/schema/ovie';
@@ -114,9 +115,7 @@ async function newest(profileId: string, now: Date) {
   const [r] = await db
     .select({
       title: releases.title,
-      date: releases.releaseDate,
       artwork: releases.artworkUrl,
-      meta: releases.metadata,
     })
     .from(releases)
     .where(
@@ -129,23 +128,30 @@ async function newest(profileId: string, now: Date) {
     )
     .orderBy(desc(releases.releaseDate))
     .limit(1);
-  if (!r) return;
-  const artists = r.meta?.spotifyArtists;
-  const artistIds = Array.isArray(artists)
-    ? artists.flatMap(a => (typeof a?.id === 'string' ? [a.id] : []))
-    : [];
-  return {
-    title: r.title,
-    date: r.date,
-    artwork: r.artwork,
-    artistIds,
-    precision: r.meta?.releaseDatePrecision,
-  };
+  return r;
+}
+
+export async function beforeTwentyPayments() {
+  const rows = await db
+    .selectDistinct({ id: u.id })
+    .from(billingAuditLog)
+    .innerJoin(u, eq(u.id, billingAuditLog.userId))
+    .where(
+      and(
+        externalAccountSql(),
+        eq(u.isAdmin, false),
+        eq(billingAuditLog.source, 'webhook'),
+        drizzleSql`${billingAuditLog.newState}->>'isPro'='true' and ${billingAuditLog.newState}->>'stripeSubscriptionId' is not null`
+      )
+    )
+    .limit(20);
+  return rows.length < 20;
 }
 
 export async function loadFacts(
   target: { userId: string } | { profileId: string },
-  now: Date
+  now: Date,
+  early: boolean
 ): Promise<Facts | null> {
   const [row] = await db
     .select({
@@ -236,7 +242,10 @@ export async function loadFacts(
     name: row.fullName ?? row.name,
     entryId: row.entryId,
     profileId: row.profileId ?? '',
-    artistId,
+    early,
+    more: check?.moreProofRequestedAt
+      ? Date.parse(check.moreProofRequestedAt)
+      : undefined,
     handle: row.handle ?? '',
     zone: row.zone,
     started: +row.started,
@@ -245,7 +254,10 @@ export async function loadFacts(
     live,
     release,
     paid: !!(row.subscription || row.converted || row.paid || check?.paidAt),
-    code: liveCode(check, artistId, now),
+    code:
+      row.public === false && isRecordBlockingPublication(check)
+        ? liveCode(check, artistId, now)
+        : null,
     ...subscriptions,
     checkout: checkout?.at,
     price: checkout?.price,

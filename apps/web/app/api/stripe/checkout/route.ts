@@ -18,14 +18,14 @@ import {
   checkoutChatThreadId,
   normalizeUpgradeReturnTo,
 } from '@/lib/billing/artist-presence-upgrade';
-import { isSelfServiceOffer } from '@/lib/billing/offer-truth';
+
 import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
 import {
   CLAIM_FLOW_COOKIE,
   claimStateHref,
 } from '@/lib/claim/artist-offer-claim';
 import { checkoutClaimDetour } from '@/lib/claim/checkout-claim-gate.server';
-import { activation } from '@/lib/email/lifecycle/activation';
+import { recordCheckout } from '@/lib/email/lifecycle/events';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
@@ -457,19 +457,10 @@ export async function POST(request: NextRequest) {
       undefined,
       { eventIdentity: `checkout:${session.id}` }
     );
-    if (
-      activation().checkout !== undefined &&
-      isSelfServiceOffer(selectedPlan, priceDetails?.interval) &&
-      priceDetails?.amount &&
-      checkoutSource !== 'youtube_thumbnails'
-    ) {
-      try {
-        const { checkoutOpened } = await import('@/lib/email/lifecycle/server');
-        await checkoutOpened(userId, session.created * 1000, priceDetails);
-      } catch (error) {
-        Sentry.captureException(error);
-      }
-    }
+    if (checkoutSource !== 'youtube_thumbnails')
+      await recordCheckout(userId, session.created, priceDetails).catch(error =>
+        Sentry.captureException(error)
+      );
     await recordArtistOfferStage(correlation.acquisitionId, 'checkout');
 
     return NextResponse.json(

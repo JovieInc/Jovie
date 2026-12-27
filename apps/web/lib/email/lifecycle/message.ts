@@ -1,6 +1,7 @@
 import { APP_ROUTES } from '@/constants/routes';
 import { PRODUCTION_PUBLIC_ORIGIN } from '@/lib/outbound/claim-url';
 import type { StreamEmailRequest } from '../gateway/policy';
+import { isNote } from './purposes';
 import {
   type Content,
   founderNote,
@@ -11,7 +12,7 @@ import {
 export function message(
   id: Purpose,
   data: Content & { email: string; handle: string },
-  now: Date,
+  noteText: string | undefined,
   unsubscribe: string,
   cardId?: string
 ): StreamEmailRequest {
@@ -30,12 +31,13 @@ export function message(
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     },
   };
-  if (id === 'founder')
+  if (isNote(id))
     return {
       ...common,
       stream: 'founder',
       consent: { basis: 'existing-relationship' },
-      ...founderNote(data, now),
+      ...founderNote(id, data),
+      text: noteText ?? founderNote(id, data).text,
     };
   return {
     ...common,

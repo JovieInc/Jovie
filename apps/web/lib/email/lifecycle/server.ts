@@ -1,10 +1,21 @@
+import { reviewedNote } from '@/lib/founder-welcome/note';
+import { summerCardId } from '@/lib/ovie/summer-card-digest';
+import {
+  fileSummerCard,
+  getSummerCard,
+} from '@/lib/ovie/summer-card-filing.server';
 import 'server-only';
 import { markFounderWelcomeSent } from '@/lib/founder-welcome/marker.server';
 import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
 import { buildUnsubscribeUrl } from '@/lib/recovery/email';
 import { sendStreamEmail } from '../gateway';
-import { activation } from './activation';
-import { candidates, checkoutPrefix, loadFacts } from './facts.server';
+import { activation, founderMode } from './activation';
+import {
+  beforeTwentyPayments,
+  candidates,
+  checkoutPrefix,
+  loadFacts,
+} from './facts.server';
 import { choose, type Facts, type History } from './rules';
 import { deliver } from './runner';
 
@@ -13,7 +24,11 @@ export async function checkoutOpened(
   at: number,
   offer?: { amount: number; currency: string; interval: string } | null
 ) {
-  const since = activation().checkout;
+  const active = activation();
+  const since = Math.min(
+    active.checkout ?? Infinity,
+    active['founder-checkout'] ?? Infinity
+  );
   if (since === undefined || !(at >= since)) return;
   const price =
     offer?.interval === 'month'
@@ -38,7 +53,12 @@ async function processOwner(
   target: { userId: string } | { profileId: string }
 ) {
   const active = activation();
-  const load = () => loadFacts(target, new Date());
+  const load = async () =>
+    loadFacts(
+      target,
+      new Date(),
+      active['founder-checkout'] !== undefined && (await beforeTwentyPayments())
+    );
   const initial = await load();
   if (!initial) return 0;
   const store = postgresRecordBackend();
@@ -63,6 +83,13 @@ async function processOwner(
           send: sendStreamEmail,
           unsubscribe: buildUnsubscribeUrl,
           mark,
+          review: (id, f) =>
+            reviewedNote(id, f, founderMode, {
+              read: key => getSummerCard(summerCardId(key)),
+              file: async input => {
+                await fileSummerCard(input, new Date());
+              },
+            }),
         },
         active,
         initial,

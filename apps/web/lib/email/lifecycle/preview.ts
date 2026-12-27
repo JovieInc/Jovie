@@ -1,8 +1,9 @@
 import { BASE_URL } from '@/constants/domains';
-import { ARTIST_VISIBILITY_OFFER } from '@/lib/config/plan-prices';
+import { OFFER } from '@/lib/billing/offer/offer';
 import { isCompanyDomainEmail } from '@/lib/utils/email';
 import { message } from './message';
-import { type Content, subjects } from './templates';
+import { notes } from './purposes';
+import { type Content, founderNote, subjects } from './templates';
 
 export function internalInboxes(list: string) {
   const emails = [...new Set(list.split(',').map(s => s.trim().toLowerCase()))];
@@ -16,43 +17,38 @@ export function internalInboxes(list: string) {
 }
 export function previews(
   email: string,
-  now: Date,
+
   url: string,
   cardId: string
 ) {
-  const date = new Date(
-    Date.UTC(now.getUTCFullYear() - (now.getUTCMonth() < 9 ? 1 : 0), 9, 1)
-  );
   const data: Content & { email: string; handle: string } = {
     email,
     handle: 'noravale',
     name: 'Nora',
-    artistId: 'sample',
+
     release: {
       title: 'Night Signal',
-      date,
-      artistIds: ['sample'],
-      precision: 'day',
+
       artwork: BASE_URL + '/renders/featured-shelf-bright-cover.png',
     },
     code: 'NV7K42',
-    price: '$' + ARTIST_VISIBILITY_OFFER.pro.monthlyUsd,
+    price: '$' + OFFER.plans.pro.amountCents / 100,
     visits: 48,
     taps: 19,
     fans: 3,
     source: 'Instagram',
-    live: true,
-    paid: false,
   };
   return [
     ...(Object.keys(subjects) as (keyof typeof subjects)[]).map(id =>
-      message(id, data, now, url, cardId)
+      message(id, data, undefined, url, cardId)
     ),
-    ...[
-      data,
-      { ...data, release: undefined },
-      { ...data, live: false },
-      { ...data, paid: true },
-    ].map(sample => message('founder', sample, now, url)),
+    ...notes.map(id =>
+      message(
+        id,
+        data,
+        founderNote(id, data, 'I liked the drums on Night Signal.').text,
+        url
+      )
+    ),
   ];
 }
