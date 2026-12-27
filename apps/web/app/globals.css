@@ -821,6 +821,15 @@ body {
      of hiding words (WCAG 1.4.4, JOV-17951). The descender allowance and
      word wrapping apply at every width, so the unclamped headline keeps its
      ink inside the box and no word runs past the viewport (JOV-18055). */
+  /* A "\n" in a hero title is a preferred break, shown from 360px only. */
+  .marketing-h1-break {
+    display: none;
+  }
+  @media (min-width: 360px) {
+    .marketing-h1-break {
+      display: inline;
+    }
+  }
   .marketing-h1-max-two-lines,
   :where(.home-viewport, .system-b-marketing) :where(h1:not(.sr-only)) {
     padding-block-end: 0.16em;

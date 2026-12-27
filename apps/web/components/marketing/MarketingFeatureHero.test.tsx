@@ -157,6 +157,76 @@ describe('MarketingFeatureHero', () => {
     expect(phones).toMatch(/__phone\s*\{\s*height: auto;/);
   });
 
+  it('starts the phone below the first screen when it is too narrow or short for a useful window', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    );
+    const tight = css.match(
+      /@media \(max-width: 359\.98px\), \(max-width: 767\.98px\) and \(max-height: 700px\) \{([\s\S]*?)\n\}/
+    )?.[1];
+    expect(tight).toBeDefined();
+    expect(tight).toMatch(
+      /__section\s*\{\s*height: auto;\s*padding-bottom: 0;/
+    );
+    expect(tight).toMatch(/__copy\s*\{\s*min-height: calc\(\s*100svh/);
+    expect(tight).toMatch(
+      /__phone\s*\{\s*height: var\(--feature-hero-phone-show\);/
+    );
+  });
+
+  it('sets an optional quiet note under the buttons', () => {
+    render(
+      <MarketingFeatureHero
+        kind='phone'
+        headingId='t'
+        owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+        title='Smart links'
+        support='One link per release.'
+        primaryCta={{ href: '/start', label: 'Create' }}
+        note='Free to start.'
+        mediaTestId='media'
+      >
+        <p>Phone</p>
+      </MarketingFeatureHero>
+    );
+    const note = screen.getByText('Free to start.');
+    expect(note.tagName).toBe('P');
+    expect(note).toHaveClass('text-sm', 'text-tertiary-token');
+    const cta = screen.getByRole('link', { name: 'Create' });
+    expect(
+      cta.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('turns a newline in the title into a space and a break shown from 360px', () => {
+    render(
+      <MarketingFeatureHero
+        kind='phone'
+        headingId='t'
+        owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+        title={'Your career.\nOne link.'}
+        support='One link per release.'
+        primaryCta={{ href: '/start', label: 'Create' }}
+        mediaTestId='media'
+      >
+        <p>Phone</p>
+      </MarketingFeatureHero>
+    );
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent('Your career. One link.');
+    const breaks = heading.querySelectorAll('br');
+    expect(breaks).toHaveLength(1);
+    expect(breaks[0]).toHaveClass('marketing-h1-break');
+    const globals = readFileSync(
+      join(__dirname, '../../app/globals.css'),
+      'utf8'
+    );
+    expect(globals).toMatch(
+      /\.marketing-h1-break \{\s*display: none;\s*\}\s*@media \(min-width: 360px\) \{\s*\.marketing-h1-break \{\s*display: inline;/
+    );
+  });
+
   it('swaps the soft light for the page picture when a backdrop is given', () => {
     const { container, unmount } = renderHero('phone');
     expect(

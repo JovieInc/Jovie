@@ -36,6 +36,8 @@ export interface MarketingFeatureHeroProps {
   readonly primaryCta: MarketingHeroLink | ReactElement;
   /** The one quiet link beside the primary button. */
   readonly quietLink?: MarketingHeroLink;
+  /** One quiet line under the buttons, such as a plan or platform note. */
+  readonly note?: string;
   /** Test id on the product frame. */
   readonly mediaTestId: string;
   /** Wide kind only: how the stage holds the product (default crop). */
@@ -97,6 +99,7 @@ export function MarketingFeatureHero({
   support,
   primaryCta,
   quietLink,
+  note,
   mediaTestId,
   stageFit,
   children,
@@ -112,6 +115,7 @@ export function MarketingFeatureHero({
         support={support}
         primaryCta={primaryCta}
         quietLink={quietLink}
+        note={note}
         stageTestId={mediaTestId}
         stageFit={stageFit}
         footer={footer}
@@ -143,6 +147,7 @@ export function MarketingFeatureHero({
             support={support}
             primaryCta={primaryCta}
             quietLink={quietLink}
+            note={note}
           />
         </div>
         <HeroMedia kind={kind} mediaTestId={mediaTestId} backdrop={backdrop}>

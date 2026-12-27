@@ -1,6 +1,6 @@
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
-import { isValidElement, type ReactElement } from 'react';
+import { Fragment, isValidElement, type ReactElement } from 'react';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
 import { cn } from '@/lib/utils';
 import { MarketingHero } from './MarketingHero';
@@ -23,6 +23,28 @@ interface MarketingHeroCopyProps {
   /** A link, or a ready-made primary button such as a tracked download. */
   readonly primaryCta: MarketingHeroLink | ReactElement;
   readonly quietLink?: MarketingHeroLink;
+  /** One quiet line under the buttons, such as a plan or platform note. */
+  readonly note?: string;
+}
+
+/**
+ * A "\n" in the title marks the preferred break between its two lines. It
+ * renders as a space and a line break that shows only from 360px, so the
+ * narrowest phones wrap the headline on their own.
+ */
+function HeroTitle({ title }: Readonly<{ title: string }>) {
+  const lines = title.split('\n');
+  return lines.map((line, index) =>
+    index === 0 ? (
+      line
+    ) : (
+      <Fragment key={line}>
+        {' '}
+        <br className='marketing-h1-break' />
+        {line}
+      </Fragment>
+    )
+  );
 }
 
 /**
@@ -36,6 +58,7 @@ export function MarketingHeroCopy({
   support,
   primaryCta,
   quietLink,
+  note,
 }: Readonly<MarketingHeroCopyProps>) {
   const centered = align === 'center';
   return (
@@ -45,7 +68,7 @@ export function MarketingHeroCopy({
         data-wrap='editorial-title'
         className='marketing-h1-max-two-lines marketing-type-display text-balance text-primary-token'
       >
-        {title}
+        <HeroTitle title={title} />
       </h1>
       <p
         className={cn(
@@ -87,6 +110,7 @@ export function MarketingHeroCopy({
           </Link>
         ) : null}
       </div>
+      {note ? <p className='mt-4 text-sm text-tertiary-token'>{note}</p> : null}
     </>
   );
 }
@@ -100,6 +124,8 @@ export interface MarketingCenteredStageHeroProps {
   /** A link, or a ready-made primary button such as a tracked download. */
   readonly primaryCta: MarketingHeroLink | ReactElement;
   readonly quietLink?: MarketingHeroLink;
+  /** One quiet line under the buttons. */
+  readonly note?: string;
   readonly stageTestId: string;
   readonly stageFit?: MarketingProductStageProps['fit'];
   /** The live product component shown on the stage. */
@@ -120,6 +146,7 @@ export function MarketingCenteredStageHero({
   support,
   primaryCta,
   quietLink,
+  note,
   stageTestId,
   stageFit,
   children,
@@ -143,6 +170,7 @@ export function MarketingCenteredStageHero({
           support={support}
           primaryCta={primaryCta}
           quietLink={quietLink}
+          note={note}
         />
         <MarketingProductStage testId={stageTestId} fit={stageFit}>
           {children}
