@@ -164,7 +164,17 @@ body:has(> [data-auth-modal-shell]) .header-nav--docked {
   background: rgba(255, 255, 255, 0.1);
 }
 
+@media (width >= 380px) {
+  .marketing-header-mark {
+    display: none;
+  }
+}
+
 @media (width < 380px) {
+  .marketing-header-wordmark {
+    display: none;
+  }
+
   .marketing-glass-header__shell > div {
     gap: var(--space-1);
   }

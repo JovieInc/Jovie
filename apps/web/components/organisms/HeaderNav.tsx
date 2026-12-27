@@ -592,7 +592,7 @@ export function HeaderNav({
                       'rounded-md',
                       isMarketingGlass &&
                         hasMobileNavLinks &&
-                        'max-[380px]:hidden'
+                        'marketing-header-wordmark'
                     )}
                   />
                 )}
@@ -600,7 +600,7 @@ export function HeaderNav({
                   <LogoLink
                     variant='icon'
                     logoSize='sm'
-                    className='min-[380px]:hidden rounded-md'
+                    className='marketing-header-mark rounded-md'
                     data-testid='compact-logo'
                   />
                 )}

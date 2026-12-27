@@ -24,6 +24,7 @@
   --text-3xs: 0.625rem;
   --text-2xs: 0.75rem;
   --text-app: 0.75rem;
+  --text-marketing-button: 0.8125rem;
   --text-mid: 0.875rem;
   /* Display ladder (same decision): Tailwind's off-scale defaults snap to
      the nearest step. text-lg 18 -> 16 (large), text-3xl 30 -> 32,

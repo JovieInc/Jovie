@@ -55,7 +55,7 @@ const ICON_HIT_TARGET_44 =
 const TEXT_HIT_TARGET = `before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]`;
 
 const TEXT_BUTTON_CLASSES = `h-auto ${ACTION_BUTTON_MIN_HEIGHT_CLASSNAME} px-2.5 text-xs ${TEXT_HIT_TARGET}`;
-const MARKETING_TEXT = `text-[0.8125rem] leading-tight ${TEXT_HIT_TARGET}`;
+const MARKETING_TEXT = `text-marketing-button leading-tight ${TEXT_HIT_TARGET}`;
 
 const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: TEXT_BUTTON_CLASSES,

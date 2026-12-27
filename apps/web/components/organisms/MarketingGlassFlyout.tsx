@@ -1,4 +1,3 @@
-// @coverage-via apps/web/tests/unit/app/public-cta-guard.test.ts
 'use client';
 
 import { ArrowUpRight } from 'lucide-react';

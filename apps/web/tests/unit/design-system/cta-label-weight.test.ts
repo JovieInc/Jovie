@@ -66,7 +66,7 @@ describe('CTA label weight lock (JOV-5317)', () => {
     const button = readRepo('packages/ui/atoms/button.tsx');
     expect(button).toContain('[font-weight:var(--font-weight-medium)]');
     expect(button).toContain('tracking-normal');
-    expect(button).toContain('text-[0.8125rem]');
+    expect(button).toContain('text-marketing-button');
   });
 
   it('keeps the shared iOS ActionButton label at 510, not 400 or 590', () => {

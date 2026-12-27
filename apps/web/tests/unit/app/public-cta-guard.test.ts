@@ -75,7 +75,7 @@ describe('public CTA guard', () => {
         'min-h-7',
         'h-auto',
         'px-3',
-        'text-[0.8125rem]',
+        'text-marketing-button',
         'leading-tight',
         'before:min-h-11'
       );

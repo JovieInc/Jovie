@@ -696,3 +696,23 @@ describe('Button', () => {
   });
   // href prop removed; use asChild with an anchor element instead
 });
+
+it('gives both header actions the compact face and full touch target', () => {
+  for (const variant of ['primary', 'ghost'] as const) {
+    const { unmount } = render(
+      <Button variant={variant} size='marketing-header'>
+        Action
+      </Button>
+    );
+    const button = screen.getByRole('button', { name: 'Action' });
+    expect(button).toHaveClass(
+      'min-h-7',
+      'px-3',
+      'text-marketing-button',
+      'leading-tight',
+      'before:min-h-11'
+    );
+    expect(button).not.toHaveClass('min-h-8');
+    unmount();
+  }
+});
