@@ -9,13 +9,13 @@ export const PRICING_PAGE_COPY = {
     'Jovie pricing for your profile, smart links, and audience.',
 } as const;
 
+// Paid benefits only. Artists keep and download their list on every plan.
 const benefits = [
   [
     'A countdown page before each release.',
     'People join your list while they wait.',
   ],
   ['The first week of every release.', `${HOMEPAGE_EDITORIAL_COPY.musicApps}.`],
-  ['Your list, to keep.', 'Download the emails people share with you.'],
   ['A verified badge.', 'Once we’ve checked it’s you.'],
 ];
 
@@ -31,7 +31,7 @@ export function pricingStory(
         ? `Two weeks of ${plan}, free.`
         : `${trialDays} days of ${plan}, free.`,
     keep: `Keep it for ${price} ${cadence}.`,
-    fallback: 'If you don’t, your page stays free.',
+    fallback: 'If you don’t, you keep your page and your list, free.',
     start: 'Start Free',
     ready: 'Ready now?',
     buy: `Get ${plan} today`,
