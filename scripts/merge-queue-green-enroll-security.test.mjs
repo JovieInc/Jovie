@@ -65,7 +65,7 @@ test('JOV-17523: a queued critical PR moves to the front once', async () => {
     ],
   });
   assert.deepEqual(result.mutations, [
-    { id: 'MQE_1', dequeue: true },
+    { id: 'PR_1', dequeue: true },
     { id: 'PR_1', oid: sha, jump: true },
   ]);
 });

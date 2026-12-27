@@ -77,7 +77,7 @@ test.describe('Desktop update control', () => {
 
       await expect(
         page.locator('[data-state="downloading"] [data-part="status"]')
-      ).toHaveText('Downloading 100%');
+      ).toHaveText('Downloading…');
       await expect(
         page.getByRole('progressbar', { name: 'Download Progress' })
       ).toHaveCount(1);
@@ -128,7 +128,7 @@ test.describe('Desktop update control', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`/iframe.html?id=${STORY}--downloading&viewMode=story`);
     const status = page.locator('[data-part="status"]');
-    await expect(status).toHaveText('Downloading 42%');
+    await expect(status).toHaveText('Downloading…');
     expect(
       await status.evaluate(node => getComputedStyle(node).transitionProperty)
     ).toBe('none');

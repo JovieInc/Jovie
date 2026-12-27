@@ -94,15 +94,7 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
   }
 
-  /**
-   * Handle invoice.payment_succeeded event.
-   *
-   * When a subscription payment succeeds, ensures the user has pro access.
-   * This is especially important for recovering from past_due states
-   * where a subsequent successful payment should restore access.
-   *
-   * @private
-   */
+  /** Restore paid access on successful invoices, including recovery from past due. */
   private async handlePaymentSucceeded(
     invoice: Stripe.Invoice,
     stripeEventId: string,
@@ -356,22 +348,32 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
     await invalidateBillingCache(result.appUserId);
 
-    if (!result.skipped && shouldSendDunningEmail(invoice.attempt_count ?? 1)) {
-      const priceId = subscription.items.data[0]?.price?.id;
-      sendPaymentFailedEmail({
-        userId: result.appUserId,
-        amountDue: invoice.amount_due,
-        currency: invoice.currency,
-        attemptCount: invoice.attempt_count ?? 1,
-        invoiceId: invoice.id,
-        priceId,
-        customerId: customerId ?? undefined,
-      }).catch(error => {
-        logger.warn('Failed to send dunning email', {
-          userId,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        });
-      });
+    if (invoice.livemode && canCompleteIdempotentPostEffects(result)) {
+      const { routePaymentFailure } = await import(
+        '@/lib/email/notices.server'
+      );
+      const appUserId = result.appUserId;
+      await routePaymentFailure(
+        appUserId,
+        invoice,
+        stripeEventTimestamp,
+        async () => {
+          if (
+            result.skipped ||
+            !shouldSendDunningEmail(invoice.attempt_count ?? 1)
+          )
+            return;
+          await sendPaymentFailedEmail({
+            userId: appUserId,
+            amountDue: invoice.amount_due,
+            currency: invoice.currency,
+            attemptCount: invoice.attempt_count ?? 1,
+            invoiceId: invoice.id,
+            priceId: subscription.items.data[0]?.price?.id,
+            customerId: customerId ?? undefined,
+          });
+        }
+      );
     }
 
     return {
