@@ -2,7 +2,7 @@
 
 import { type ReactNode, Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
-import { BrandLogo } from '@/components/atoms/BrandLogo';
+import { OnboardingStepFrame } from '@/components/features/onboarding/OnboardingStepFrame';
 import { cn } from '@/lib/utils';
 
 export interface UpgradeScreenProps {
@@ -29,34 +29,28 @@ export function UpgradeScreen({
   'data-testid': testId,
 }: UpgradeScreenProps) {
   return (
-    <main
-      id='main-content'
-      className={cn(
-        'flex min-h-svh flex-col items-center overflow-x-clip bg-page px-5 pt-4 text-primary-token sm:px-8 sm:pt-6',
-        className
-      )}
-      data-testid={testId}
+    <OnboardingStepFrame
+      mainId='main-content'
+      leading={back}
+      className='min-h-svh'
     >
-      <header className='relative flex h-11 w-full max-w-6xl items-center justify-center'>
-        {back ? (
-          <div className='absolute inset-y-0 left-0 flex items-center'>
-            {back}
-          </div>
+      <section
+        data-onboarding-step='live'
+        data-testid={testId}
+        className={cn(
+          'flex min-h-0 flex-1 flex-col items-center overflow-x-clip overflow-y-auto text-center',
+          className
+        )}
+      >
+        <div className='flex w-full max-w-lg shrink-0 flex-col items-center px-5 pb-3'>
+          {children}
+        </div>
+        {preview ? (
+          <ErrorBoundary fallback={null}>
+            <Suspense fallback={null}>{preview}</Suspense>
+          </ErrorBoundary>
         ) : null}
-        <BrandLogo size='chrome' tone='white' />
-      </header>
-      <div className='mt-6 flex w-full max-w-sm flex-col items-center text-center sm:mt-10'>
-        {children}
-      </div>
-      {preview ? (
-        <ErrorBoundary fallback={null}>
-          <Suspense fallback={null}>
-            <div className='mt-8 flex w-full max-w-xs flex-1 flex-col sm:mt-10'>
-              {preview}
-            </div>
-          </Suspense>
-        </ErrorBoundary>
-      ) : null}
-    </main>
+      </section>
+    </OnboardingStepFrame>
   );
 }

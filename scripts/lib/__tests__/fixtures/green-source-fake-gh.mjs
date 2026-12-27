@@ -41,7 +41,8 @@ for (let i = 0; i < args.length; i++) {
 
 function emit(text) {
   if (!jqExpr) {
-    process.stdout.write(text);
+    // Synchronous: every branch exits next, which cuts off a large async write.
+    writeFileSync(1, text);
     return;
   }
   // Match the prior bash fixture: pipe JSON through jq -r when --jq is set.
