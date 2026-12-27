@@ -1,9 +1,6 @@
+import './frequent-receipt-fake';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/cron/frequent/route';
-
-vi.mock('@/lib/email/subscription-receipt', () => ({
-  auditSubscriptionReceipts: async () => ({ reported: 0 }),
-}));
 
 const {
   mockDetectSpotifyReleases,
