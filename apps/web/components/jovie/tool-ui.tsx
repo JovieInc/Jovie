@@ -3,6 +3,7 @@
 import { Button } from '@jovie/ui';
 import type { OperationStatus } from '@jovie/ui/lib/utils';
 import { ChevronDown } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
 import {
   useEffect,
@@ -44,7 +45,6 @@ import {
   isChatMerchSelectionResult,
 } from './components/ChatMerchCard';
 import { ChatOpsDataCard } from './components/ChatOpsDataCard';
-import { ChatPitchCard } from './components/ChatPitchCard';
 import { ChatVideoRecordingProposalCard } from './components/ChatVideoRecordingProposalCard';
 import {
   merchOutcomeStatusTitle,
@@ -626,6 +626,19 @@ function renderAlbumArtArtifact(
 
   return <ChatAlbumArtCard result={event.output} profileId={profileId} />;
 }
+
+// The editor only loads once a pitch is on screen, so opening the app never
+// pays for it.
+const ChatPitchCard = dynamic(
+  () => import('./components/ChatPitchCard').then(mod => mod.ChatPitchCard),
+  {
+    loading: () => (
+      <div aria-hidden='true' className='system-b-chat-pitch-loading'>
+        <div className='system-b-chat-generation-shimmer' />
+      </div>
+    ),
+  }
+);
 
 type PitchArtifact = PersistedToolEvent & { additional?: PitchSource[] };
 
