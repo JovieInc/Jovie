@@ -48,6 +48,7 @@ import { captureError } from '@/lib/error-tracking';
 import { cleanupFounderReviewUploadLeases } from '@/lib/founder-review/server';
 import { emitCrmNetworkMetric } from '@/lib/metrics/crm-network.server';
 import {
+  checkAlbumCoverage,
   FALSE_LINK_ALARM_FINGERPRINT,
   readShadowParitySummary,
 } from '@/lib/music-resolver/resolve-parity.server';
@@ -287,9 +288,6 @@ export async function GET(request: Request) {
   results.musicResolverParity = await runSubJob(
     'musicResolverParity',
     async () => {
-      const { checkAlbumCoverage } = await import(
-        '@/lib/discography/edition-guard'
-      );
       const missing = await checkAlbumCoverage();
       if (missing)
         await captureError(

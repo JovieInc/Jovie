@@ -116,14 +116,12 @@ vi.mock('@/lib/release-to-revenue/autostart', () => ({
 vi.mock('@/lib/release-to-revenue/outcome-reconciliation', () => ({
   reconcileReleaseWorkflowRunOutcomes: mockReconcileReleaseWorkflowRunOutcomes,
 }));
-vi.mock('@/lib/discography/edition-guard', () => ({
-  checkAlbumCoverage: async () => 0,
-}));
 vi.mock('@/lib/music-resolver/shadow', () => ({
   runMusicResolverParityCorpus: mockRunMusicResolverParityCorpus,
 }));
 
 vi.mock('@/lib/music-resolver/resolve-parity.server', () => ({
+  checkAlbumCoverage: async () => 0,
   FALSE_LINK_ALARM_FINGERPRINT: 'remediation:music-resolver-false-link',
   readShadowParitySummary: mockReadShadowParitySummary,
 }));

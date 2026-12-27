@@ -67,7 +67,7 @@ const mockSafeParse = vi.fn((id: unknown) => ({
 }));
 const mockGetBestSpotifyImage = vi
   .fn()
-  .mockReturnValue('https://example.com/image.jpg');
+  .mockReturnValue('https://i.scdn.co/image/test');
 const mockUpsertRelease = vi.fn().mockResolvedValue({ id: 'release-1' });
 const mockUpsertRecording = vi.fn().mockResolvedValue({ id: 'recording-1' });
 const mockUpsertReleaseTrack = vi
@@ -98,12 +98,6 @@ vi.mock('@/lib/spotify', () => ({
   ),
   getBestSpotifyImage: mockGetBestSpotifyImage,
   parseSpotifyReleaseDate: vi.fn().mockReturnValue(new Date('2024-01-01')),
-}));
-
-vi.mock('@/lib/spotify/sanitize', () => ({
-  sanitizeImageUrl: vi.fn((url: string) => url),
-  sanitizeName: vi.fn((name: string) => name),
-  sanitizeText: vi.fn((text: string) => text),
 }));
 
 vi.mock('@/lib/validation/schemas/spotify', () => ({
@@ -197,7 +191,7 @@ describe('spotify-import', () => {
     });
     mockGetSpotifyAlbums.mockResolvedValue([]);
     mockGetSpotifyTracks.mockResolvedValue([]);
-    mockGetBestSpotifyImage.mockReturnValue('https://example.com/image.jpg');
+    mockGetBestSpotifyImage.mockReturnValue('https://i.scdn.co/image/test');
     mockUpsertRelease.mockResolvedValue({ id: 'release-1' });
     mockUpsertRecording.mockResolvedValue({ id: 'recording-1' });
     mockUpsertReleaseTrack.mockResolvedValue({ id: 'release-track-1' });
@@ -858,7 +852,7 @@ describe('spotify-import', () => {
         if (kind === 'create') {
           expect(mockUpsertRelease).toHaveBeenCalledWith(
             expect.objectContaining({
-              artworkUrl: 'https://example.com/image.jpg',
+              artworkUrl: 'https://i.scdn.co/image/test',
               upc: '123456789012',
               metadata: expect.objectContaining({ spotifyId: 'album-gb' }),
             })
@@ -930,7 +924,7 @@ describe('spotify-import', () => {
       expect(mockUpsertRelease).toHaveBeenCalledTimes(1);
       expect(mockUpsertRelease).toHaveBeenCalledWith(
         expect.objectContaining({
-          artworkUrl: 'https://example.com/image.jpg',
+          artworkUrl: 'https://i.scdn.co/image/test',
           releaseDate: new Date('2024-01-01'),
           metadata: expect.objectContaining({ spotifyId: 'album-explicit' }),
         })

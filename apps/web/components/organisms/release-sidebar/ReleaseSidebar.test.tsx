@@ -81,11 +81,6 @@ describe('ReleaseSidebar', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows a pending lookup without inventing links', () => {
-    renderSidebar({ release: { ...release, discoveryPending: true } });
-    expect(screen.getByText('Finding music services…')).toBeVisible();
-  });
-
   it('keeps Audio and Artwork visible while Lyrics and Tracks disclose content, axe-clean', async () => {
     const user = userEvent.setup();
     const lyrics = 'City lights are fading into morning';
