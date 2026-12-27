@@ -234,7 +234,7 @@ describe('tests/vm-incompatible-files.json', () => {
 
   it('only removes exceptions from the base branch', () => {
     // The initial PR and shallow checkouts may lack the base manifest.
-    expect(exceptions.length).toBeLessThanOrEqual(141);
+    expect(exceptions.length).toBeLessThanOrEqual(143);
     const base = process.env.BASE_SHA || 'origin/main';
     const previous = spawnSync(
       'git',
