@@ -185,6 +185,7 @@ describe('In-app checkout return routing', () => {
     expect((await POST(request)).status).toBe(200);
     const [checkout] = mockCreateCheckoutSession.mock.calls[0];
     expect(checkout.returnChatThreadId).toBe(threadId);
+    expect(new URL(checkout.successUrl).searchParams.has('source')).toBe(false);
     expect(checkout.successUrl).toContain(
       '/billing/success?session_id={CHECKOUT_SESSION_ID}'
     );
@@ -211,6 +212,11 @@ describe('In-app checkout return routing', () => {
     });
 
     expect((await POST(request)).status).toBe(200);
+    const [receipt] = mockCreateCheckoutSession.mock.calls[0];
+    expect(new URL(receipt.successUrl).searchParams.get('source')).toBe(
+      'onboarding'
+    );
+    expect(receipt.returnChatThreadId).toBeUndefined();
     expect(mockCreateCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({
         successUrl: expect.stringContaining(

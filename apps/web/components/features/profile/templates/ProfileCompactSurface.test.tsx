@@ -33,7 +33,6 @@ vi.mock('next/link', () => ({
     readonly [key: string]: unknown;
   }) => React.createElement('a', { href, ...props }, children),
 }));
-
 const lazyOverlays = vi.hoisted(() => ({
   pending: new Map<
     string,
@@ -642,6 +641,7 @@ describe('ProfileCompactSurface', () => {
         'profile-identity-header'
       );
       expect(scroll).toHaveClass('profile-content-scroll-region');
+      expect(scroll.className).not.toContain('mask-');
       if (activeMode === 'profile') {
         expect(column).toHaveClass('profile-home-content-column');
       } else {

@@ -307,7 +307,7 @@ jobs:
           test -f .next/standalone/apps/web/server.js
           HOSTNAME=localhost PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/homepage-visual-server.log" 2>&1 &
           SERVER_PID=$!
-          HOSTNAME=localhost PORT=3232 node "$RUNNER_TEMP/picture-before/apps/web/server.js" > "$RUNNER_TEMP/picture-before-server.log" 2>&1 &
+          HOSTNAME=localhost PORT=3232 node .next/picture-before/apps/web/server.js > "$RUNNER_TEMP/picture-before-server.log" 2>&1 &
           BEFORE_PID=$!
           for port in 3230 3232; do
             for _ in $(seq 1 30); do curl -sf "http://localhost:$port" > /dev/null 2>&1 && break; sleep 1; done
