@@ -4,6 +4,7 @@ import {
   audienceMembers,
   notificationSubscriptions,
 } from '@/lib/db/schema/analytics';
+import { activation } from '@/lib/email/lifecycle/activation';
 import { captureError } from '@/lib/error-tracking';
 
 type AlertChannel = 'sms' | 'email' | 'push';
@@ -89,6 +90,10 @@ export async function syncAudienceAlertState(
     );
     const hasActive = channels.length > 0;
 
+    if (hasActive && activation().fan !== undefined) {
+      const { confirmedFan } = await import('@/lib/email/lifecycle/server');
+      await confirmedFan(creatorProfileId);
+    }
     const audienceMatchClauses = [];
     if (phone) {
       audienceMatchClauses.push(eq(audienceMembers.phone, phone));

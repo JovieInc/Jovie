@@ -1053,6 +1053,8 @@ async function importSingleRelease(
     metadata: {
       spotifyId: album.id,
       spotifyUri: album.uri,
+      releaseDatePrecision:
+        fullAlbum?.release_date_precision ?? album.release_date_precision,
       spotifyArtists: album.artists.map(a => ({
         id: a.id,
         name: sanitizeName(a.name),

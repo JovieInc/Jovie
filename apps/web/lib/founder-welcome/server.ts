@@ -8,6 +8,7 @@ import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
 import { sendStreamEmail } from '@/lib/email/gateway';
+import { activation } from '@/lib/email/lifecycle/activation';
 import { isEmailSuppressed } from '@/lib/notifications/suppression';
 import { PRODUCTION_PUBLIC_ORIGIN } from '@/lib/outbound/claim-url';
 import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
@@ -149,6 +150,7 @@ export { runFounderWelcome };
 export async function founderWelcomeJob(
   now: Date = new Date()
 ): Promise<Record<string, unknown>> {
+  if (activation(+now).founder !== undefined) return { replaced: true };
   const visitors = await loadAdmittedVisitors(now);
   return {
     ...(await runFounderWelcome(buildFounderWelcomeServerDeps(visitors, now))),

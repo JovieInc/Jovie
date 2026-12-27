@@ -24,6 +24,7 @@ import {
   claimStateHref,
 } from '@/lib/claim/artist-offer-claim';
 import { checkoutClaimDetour } from '@/lib/claim/checkout-claim-gate.server';
+import { activation } from '@/lib/email/lifecycle/activation';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
@@ -455,6 +456,14 @@ export async function POST(request: NextRequest) {
       undefined,
       { eventIdentity: `checkout:${session.id}` }
     );
+    if (selectedPlan === 'pro' && activation().checkout !== undefined) {
+      try {
+        const { checkoutOpened } = await import('@/lib/email/lifecycle/server');
+        await checkoutOpened(userId, session.created * 1000, priceDetails);
+      } catch (error) {
+        Sentry.captureException(error);
+      }
+    }
     await recordArtistOfferStage(correlation.acquisitionId, 'checkout');
 
     return NextResponse.json(

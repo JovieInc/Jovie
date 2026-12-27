@@ -9,6 +9,10 @@
  *   2. runtime: stream not paused, approval card approved, recipient not
  *      suppressed, stream under its rate limit
  */
+
+import { isCompanyDomainEmail } from '@/lib/utils/email';
+import { activation, gates } from '../lifecycle/activation';
+import type { Purpose } from '../lifecycle/templates';
 import {
   type ConsentBasis,
   type EmailStream,
@@ -179,6 +183,35 @@ export function prepareStreamEmail(
   }
   const stream = request.stream;
   const policy = streamPolicy(stream);
+  if (Object.hasOwn(gates, request.purpose)) {
+    const id = request.purpose as Purpose;
+    if (
+      gates[id].stream !== stream ||
+      activation()[id] === undefined ||
+      request.cc?.length ||
+      (stream === 'lifecycle' && request.approval?.cardId !== gates[id].cardId)
+    ) {
+      return reject(
+        'stream-closed',
+        'This email purpose is held or on the wrong stream'
+      );
+    }
+    if (
+      !headerPresent(request.headers, 'List-Unsubscribe') ||
+      !headerPresent(request.headers, 'List-Unsubscribe-Post')
+    )
+      return reject('required-header-missing', 'Missing unsubscribe headers');
+  }
+  if (
+    request.purpose === 'internal-preview' &&
+    (!isCompanyDomainEmail(request.to) ||
+      request.cc?.length ||
+      !process.env.EMAIL_PREVIEW_INBOXES?.split(',')
+        .map(s => s.trim().toLowerCase())
+        .includes(request.to.toLowerCase()) ||
+      !['lifecycle', 'founder'].includes(stream))
+  )
+    return reject('stream-closed', 'Internal preview only');
 
   if (stream === 'cold') {
     const violation = findHardViolations(env).find(v => v.stream === 'cold');

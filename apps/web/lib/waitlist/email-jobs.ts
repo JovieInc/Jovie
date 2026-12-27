@@ -1,3 +1,4 @@
+import { activation } from '@/lib/email/lifecycle/activation';
 import 'server-only';
 
 import { sql as drizzleSql, eq, or } from 'drizzle-orm';
@@ -681,7 +682,10 @@ async function processWelcomeEmail(params: {
     throw new Error(`User not found for waitlist entry: ${entry.id}`);
   }
 
-  if (user.founderWelcomeSentAt && !payload.force) {
+  if (
+    activation(+now).founder !== undefined ||
+    (user.founderWelcomeSentAt && !payload.force)
+  ) {
     return skippedWaitlistEmailResult({
       entryId: entry.id,
       type: payload.type,
