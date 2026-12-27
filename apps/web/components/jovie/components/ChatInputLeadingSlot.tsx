@@ -60,15 +60,20 @@ function useBreath(pending: boolean, owned: boolean) {
   return [breathing, () => setBreathing(false)] as const;
 }
 
-function ComposerOAnchor() {
+type AnchorProps = { readonly icon?: React.ReactElement };
+export function ComposerOAnchor({ icon }: AnchorProps) {
   const replyPending = usePageComposerReplyPending();
   const hostId = usePageComposerId();
   const { state, pageComposerId } = useOPresence();
   const owned =
     hostId !== null && state.id === 'S3' && pageComposerId === hostId;
   const [breathing, endBreath] = useBreath(replyPending, owned);
-  if (hostId === null) return null;
-  const glyph = owned ? (
+  if (hostId === null) return icon ?? null;
+  const visible = Boolean(icon) || owned;
+  const logo = (
+    <BrandLogo size={28} tone='muted' variant='jovie' rounded aria-hidden />
+  );
+  const glyph = visible ? (
     <span
       data-o-glyph=''
       data-breathing={breathing ? 'true' : undefined}
@@ -77,9 +82,15 @@ function ComposerOAnchor() {
       }}
       className='chat-input-o-glyph'
     >
-      <BrandLogo size={28} tone='muted' variant='jovie' rounded aria-hidden />
+      {icon ?? logo}
     </span>
   ) : null;
+  if (icon)
+    return (
+      <span aria-hidden data-o-anchor='composer' data-o-host={hostId}>
+        {glyph}
+      </span>
+    );
   return (
     <span className='flex size-8 shrink-0 items-center justify-center'>
       <SimpleTooltip content='Jovie'>
@@ -109,15 +120,10 @@ interface ChatInputLeadingSlotProps {
   readonly attach?: ReactNode;
 }
 
-/** What leads the chat input's row: the O's anchor, then the pill's attach button. */
+/** What leads the chat input's row: the standalone mark or the single attachment control. */
 export function ChatInputLeadingSlot({
   placement,
   attach = null,
 }: ChatInputLeadingSlotProps) {
-  return (
-    <>
-      <ComposerOAnchor />
-      {placement === 'pill' ? attach : null}
-    </>
-  );
+  return placement === 'pill' && attach ? attach : <ComposerOAnchor />;
 }

@@ -110,11 +110,11 @@ describe('ComposerAttachButton', () => {
       </TooltipProvider>
     );
 
-    const trigger = screen.getByRole('button', { name: 'Attachment options' });
+    const trigger = screen.getByRole('button', { name: 'Add files and more' });
     expect(trigger).toHaveAttribute('aria-haspopup', 'listbox');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(
-      screen.queryByRole('option', { name: /Attach Files/i })
+      screen.queryByRole('option', { name: /Add files/i })
     ).not.toBeInTheDocument();
 
     fireEvent.click(trigger);
@@ -134,7 +134,7 @@ describe('ComposerAttachButton', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: 'Attachment options' })
+      screen.getByRole('button', { name: 'Add files and more' })
     ).toBeDisabled();
   });
 });

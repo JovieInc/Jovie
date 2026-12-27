@@ -391,7 +391,7 @@ test.describe('Chat composer — Variant F surface morph', () => {
     await expectSurfaceMode(page, 'root');
     await expect(page.locator(SLASH_MENU)).toBeVisible({ timeout: 5_000 });
 
-    // The root menu now leads with the Attachments group (Attach Files,
+    // The root menu now leads with the Attachments group (Add files,
     // Upload audio) before Skills. `Generate album art` has a required
     // `release` slot, so walk the keyboard selection down to it and commit;
     // that should flip the surface to `entity`.
@@ -589,7 +589,7 @@ test.describe('Chat composer — Variant F surface morph', () => {
       await openComposer(page);
 
       const attachButton = page.getByRole('button', {
-        name: 'Attachment options',
+        name: 'Add files and more',
       });
       await expect(attachButton).toBeVisible();
       await attachButton.click();

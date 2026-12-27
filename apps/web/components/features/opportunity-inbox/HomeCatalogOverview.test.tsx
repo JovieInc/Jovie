@@ -1,4 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { TooltipProvider } from '@jovie/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as mount, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -7,6 +9,17 @@ import {
   HOME_CATALOG_FIXTURE,
   HOME_CATALOG_LEAD_ONLY_FIXTURE,
 } from './home-catalog.fixtures';
+
+function render(element: React.ReactElement) {
+  const client = new QueryClient();
+  return mount(element, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <TooltipProvider>{children}</TooltipProvider>
+      </QueryClientProvider>
+    ),
+  });
+}
 
 const pushMock = vi.fn();
 vi.mock('next/navigation', () => ({
@@ -45,11 +58,14 @@ describe('HomeCatalogOverview', () => {
 
   it('keeps the sticky question field after all metrics inside the catalog scroll area', () => {
     render(<HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />);
-    const form = screen.getByLabelText('Ask Jovie').closest('form');
+    const dock = screen.getByTestId('home-ask-jovie');
+    expect(dock).toContainElement(
+      screen.getByLabelText('Chat Message Input').closest('form')
+    );
     const catalog = screen.getByTestId('opportunity-inbox-empty-state');
-    expect(catalog.lastElementChild).toBe(form);
-    expect(form).toHaveClass('sticky');
-    expect(form?.previousElementSibling).toContainElement(
+    expect(catalog.lastElementChild).toBe(dock);
+    expect(dock).toHaveClass('sticky');
+    expect(dock?.previousElementSibling).toContainElement(
       screen.getByText('Link Clicks')
     );
   });
@@ -89,13 +105,13 @@ describe('HomeCatalogOverview', () => {
     const user = userEvent.setup();
     render(<HomeCatalogOverview catalog={HOME_CATALOG_LEAD_ONLY_FIXTURE} />);
 
-    const send = screen.getByRole('button', { name: 'Send To Jovie' });
+    const send = screen.getByRole('button', { name: 'Send message' });
     await user.click(send);
-    await user.type(screen.getByLabelText('Ask Jovie'), '   ');
+    await user.type(screen.getByLabelText('Chat Message Input'), '   ');
     await user.click(send);
     expect(pushMock).not.toHaveBeenCalled();
     await user.type(
-      screen.getByLabelText('Ask Jovie'),
+      screen.getByLabelText('Chat Message Input'),
       'When should Low Sun go live?{Enter}'
     );
     expect(pushMock).toHaveBeenCalledWith(
@@ -118,17 +134,17 @@ describe('HomeCatalogOverview', () => {
     const { rerender } = render(
       <HomeCatalogOverview catalog={HOME_CATALOG_LEAD_ONLY_FIXTURE} />
     );
-    const input = screen.getByLabelText('Ask Jovie');
+    const input = screen.getByLabelText('Chat Message Input');
 
     await user.type(input, 'Draft a post for Low Sun');
     rerender(<HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />);
-    expect(screen.getByLabelText('Ask Jovie')).toHaveValue(
+    expect(screen.getByLabelText('Chat Message Input')).toHaveValue(
       'Draft a post for Low Sun'
     );
-    expect(screen.getByLabelText('Ask Jovie')).toHaveFocus();
+    expect(screen.getByLabelText('Chat Message Input')).toHaveFocus();
     await user.keyboard('{Escape}');
     await user.tab();
-    expect(screen.getByLabelText('Ask Jovie')).toHaveValue(
+    expect(screen.getByLabelText('Chat Message Input')).toHaveValue(
       'Draft a post for Low Sun'
     );
     expect(pushMock).not.toHaveBeenCalled();

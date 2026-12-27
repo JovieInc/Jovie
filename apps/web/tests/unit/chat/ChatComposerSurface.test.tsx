@@ -190,7 +190,7 @@ describe('ChatComposerSurface accessibility states', () => {
     expect(send).toBeDisabled();
     expect(send).toHaveClass('h-9', 'w-9');
 
-    const attach = screen.getByRole('button', { name: 'Attachment options' });
+    const attach = screen.getByRole('button', { name: 'Add files and more' });
     expect(attach).toBeEnabled();
     expect(attach).toHaveAttribute('aria-haspopup', 'listbox');
     await user.hover(attach);
@@ -265,7 +265,7 @@ describe('ChatComposerSurface accessibility states', () => {
     renderComposer({ onAudioAttach });
 
     await user.click(
-      screen.getByRole('button', { name: 'Attachment options' })
+      screen.getByRole('button', { name: 'Add files and more' })
     );
     await user.click(
       await screen.findByRole('option', { name: /Upload audio/ })

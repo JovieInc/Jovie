@@ -3,6 +3,7 @@
 import { Button } from '@jovie/ui';
 import type { VirtualItem } from '@tanstack/react-virtual';
 import { memo, type ReactNode, type RefCallback } from 'react';
+import { ApprovalSlot } from '@/components/jovie/approval/ApprovalSlot';
 import {
   CardFailureBar,
   useCardFailure,
@@ -186,13 +187,18 @@ export function ChatComposerSurface({
         {cardFailed ? (
           <CardFailureBar />
         ) : (
-          <ChatUsageAlert suppressWarning={suppressUsageAlert}>
-            <ChatInput
-              {...chatInputProps}
-              placeholder={composerPlaceholderForChatMode(chatMode, isWelcome)}
-              variant={showThreadView ? 'compact' : 'hero'}
-            />
-          </ChatUsageAlert>
+          <ApprovalSlot disabled={chatMode === 'ov'}>
+            <ChatUsageAlert suppressWarning={suppressUsageAlert}>
+              <ChatInput
+                {...chatInputProps}
+                placeholder={composerPlaceholderForChatMode(
+                  chatMode,
+                  isWelcome
+                )}
+                variant={showThreadView ? 'compact' : 'hero'}
+              />
+            </ChatUsageAlert>
+          </ApprovalSlot>
         )}
       </PageComposerHost>
     </div>

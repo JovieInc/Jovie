@@ -1,11 +1,9 @@
 'use client';
 
-import { Button, Input } from '@jovie/ui';
-import { ArrowUp } from 'lucide-react';
+import { Button } from '@jovie/ui';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
+import { HomeComposer } from '@/components/jovie/HomeComposer';
 import { ContentMetricRow } from '@/components/molecules/ContentMetricRow';
 import { APP_ROUTES } from '@/constants/routes';
 import { formatReleaseDate } from '@/lib/discography/formatting';
@@ -88,44 +86,13 @@ function HomeLast30Days({ stats }: { readonly stats: readonly HomeStat[] }) {
 
 /** The box to ask Jovie: every Home case ends with it, and it starts a chat. */
 export function HomeAskJovie() {
-  const router = useRouter();
-  const [message, setMessage] = useState('');
-  const trimmed = message.trim();
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!trimmed) return;
-    router.push(chatHref(trimmed));
-  };
-
   return (
-    <form
-      onSubmit={submit}
+    <div
       className='sticky bottom-4 mt-auto pt-10 before:mask-t-from-0%'
       data-testid='home-ask-jovie'
     >
-      <label htmlFor='home-ask-jovie-input' className='sr-only'>
-        Ask Jovie
-      </label>
-      <Input
-        id='home-ask-jovie-input'
-        inputSize='lg'
-        autoComplete='off'
-        placeholder='Ask Jovie anything'
-        value={message}
-        onChange={event => setMessage(event.target.value)}
-        trailing={
-          <Button
-            type='submit'
-            size='icon-sm'
-            variant='secondary'
-            aria-label='Send To Jovie'
-          >
-            <ArrowUp className='size-4' aria-hidden />
-          </Button>
-        }
-      />
-    </form>
+      <HomeComposer />
+    </div>
   );
 }
 
