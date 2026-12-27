@@ -1,5 +1,5 @@
 # controller-hop-exception: jovie-controller-hop/v1
-# github-token-budget: 6 calls/run - one blocked-recheck dispatch per per-PR wake, or at most 5 green-not-queued repair dispatches per roster sweep (JOV-17667)
+# github-token-budget: 6 calls/run - one lane recovery dispatch plus one blocked-recheck per PR wake, or at most 5 green-not-queued repair dispatches per roster sweep (JOV-17667)
 # accountable-writer: Summer
 # capability-gap: GitHub merge queue has no native auto-enroll for green PRs; GITHUB_TOKEN-created merge groups start no CI, so a hosted hop with the Jovie Bot app token must enqueue.
 # removal-trigger: Remove when GitHub offers native auto-enqueue of CLEAN PRs with merge-group CI, or when Summer's own enqueue tool proves 30 consecutive days of queue admission.
@@ -112,13 +112,23 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Recheck waiting drafts after lane recovery or priority change
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          script: |
-            await github.rest.repos.createDispatchEvent({
-              ...context.repo, event_type: 'clock_auto_ready_green_drafts'
-            });
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Recheck waiting drafts after lane recovery or priority change
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node packages/api-client/cli.ts gh --priority merge -- api "repos/${GITHUB_REPOSITORY}/dispatches" -f event_type=clock_auto_ready_green_drafts
 
   # CI failures, plus PR Size Guard's "Require combined-head workflows to
   # load" step: a ci.yml GitHub cannot load reports no CI check at all
