@@ -63,7 +63,7 @@
     ),
     color-mix(in srgb, var(--paper) 8%, var(--base));
   padding: 30px 34px;
-  border-radius: 22px;
+  border-radius: calc(var(--radius-2xl) + var(--radius-xs));
   box-shadow: 0 0 75px color-mix(in srgb, var(--blue) 12%, transparent);
 }
 .card strong {
@@ -105,7 +105,7 @@
 }
 .start span {
   width: 100%;
-  border-radius: 20px;
+  border-radius: var(--radius-2xl);
   color: color-mix(in srgb, var(--paper) 4%, var(--base));
   background: color-mix(in srgb, var(--paper) 95%, var(--base));
   font:
@@ -179,7 +179,8 @@
   width: min(336px, 100%);
 }
 .phone img {
-  border-radius: 0;
+  /* The phone frame clips the capture. A second radius doubles the edge. */
+  border-radius: var(--radius-none);
   width: 100%;
   height: auto;
 }
@@ -190,7 +191,7 @@
   max-width: 468px;
   padding: 28px 29px;
   background: color-mix(in srgb, var(--paper) 6%, var(--base));
-  border-radius: 24px;
+  border-radius: var(--radius-3xl);
   text-align: left;
   font-size: 20px;
 }
@@ -279,7 +280,7 @@
   .report {
     margin-top: 0;
     max-width: 358px;
-    border-radius: 18px;
+    border-radius: calc(var(--radius-xl) + var(--radius-xs));
   }
   .phone {
     width: 100%;
