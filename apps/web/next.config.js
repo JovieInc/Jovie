@@ -62,7 +62,9 @@ const {
   turbopackAliases: sentryTurbopackAliases,
 } = getSentryBuildConfig(process.env, process.env.SENTRY_AUTH_TOKEN);
 
+const development = process.env.NODE_ENV === 'development';
 const nextConfig = {
+  ...(development && { agentRules: false }),
   // Local and CI E2E runs use loopback hosts (`localhost` and `127.0.0.1`).
   // Allow both so Next dev accepts asset/server-action requests from either host.
   allowedDevOrigins: ['localhost', '127.0.0.1', '::1', '[::1]'],
@@ -761,6 +763,7 @@ const nextConfig = {
   // See JOV-2322.
   serverExternalPackages: ['@statsig/statsig-node-core'],
   experimental: {
+    ...(development && { agentUpgrade: false, requestInsights: true }),
     // GitHub-hosted ubuntu-latest/24.04 runners are 4 vCPU / 16 GB RAM — cap
     // at 4 (was 2, which halved build parallelism; revert to 2 if OOM recurs).
     cpus: process.env.GITHUB_ACTIONS === 'true' ? 4 : undefined,

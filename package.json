@@ -150,6 +150,7 @@
     "dev:cleanup": "bash scripts/cleanup-stale-dev.sh",
     "dev:cleanup:force": "bash scripts/cleanup-stale-dev.sh --force",
     "dev:web": "turbo dev --filter=@jovie/web",
+    "dev:check": "node scripts/dev-check.mjs",
     "dev:web:local": "vercel env run --environment=development -- pnpm --filter @jovie/web run dev:local",
     "dev:web:browse": "vercel env run --environment=development -- pnpm --filter @jovie/web run dev:local:browse",
     "dev:web:fast": "bash scripts/dev-web-fast.sh",

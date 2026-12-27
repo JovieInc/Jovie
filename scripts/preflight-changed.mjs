@@ -13,6 +13,7 @@ import {
   evaluateRetiredMcpGuard,
   formatRetiredMcpErrors,
 } from './agent-context/retired-mcp-guard.mjs';
+import { lockedPort } from './dev-check.mjs';
 /**
  * `pnpm preflight:changed` (JOV-9727): run, locally and in one pass, every
  * repo rule CI would enforce on the paths this branch changes, so a PR needs
@@ -626,6 +627,14 @@ export async function main({
     checks.push({ id, name, run, phase });
   const cmd = (id, name, command, phase = 1, timeoutMs) =>
     add(id, name, () => sh(command, { cwd, env: childEnv, timeoutMs }), phase);
+
+  if (lockedPort(path.join(cwd, 'apps/web'))) {
+    cmd(
+      'dev:check',
+      'Next.js compilation',
+      'node scripts/dev-check.mjs --if-running'
+    );
+  }
 
   // Phase 0: generators write first so later checks see fresh output.
   for (const g of GENERATORS) {

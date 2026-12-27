@@ -16,6 +16,11 @@ icon = "run"
 command = "bash scripts/codex-setup.sh --run run dev:web:local"
 
 [[actions]]
+name = "Check Next.js compilation"
+icon = "test"
+command = "bash scripts/codex-setup.sh --run run dev:check"
+
+[[actions]]
 name = "Test"
 icon = "test"
 command = "bash scripts/codex-setup.sh --run run test:web"

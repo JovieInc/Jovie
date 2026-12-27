@@ -25,6 +25,9 @@
 
 ## Tools and workflow
 
+Run `pnpm dev:check --keep` before a full web build, then `pnpm dev:check` after each edit. Stop the printed process group when done.
+Use `pnpm dev:check --route /path` for errors in an open tab and Next DevTools `get_request_insights` for slow requests.
+
 Use repo-root `pnpm` / `pnpm turbo`; `.nvmrc` and `package.json` pins are
 authoritative. Secret-bound commands use Doppler. Never bypass hooks, weaken
 gates, or use `--no-verify`. Installs: offline-first (environment.md).
