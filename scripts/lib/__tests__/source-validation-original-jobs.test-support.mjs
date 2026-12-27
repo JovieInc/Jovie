@@ -51,6 +51,7 @@ import {
   rewriteUnitSetupReuseGate,
 } from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
+import { requireSignupProof } from './source-validation-signup.test-support.mjs';
 import {
   assertSourceGenerationPreserve,
   normalizeSourceGenerationStep,
@@ -183,8 +184,7 @@ export function assertOriginalJobsRetained(current, baseline) {
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   withLockfileSourceProof(baseline.jobs.deterministic.steps);
-  // Require exactly the new blocking step when comparing against a base
-  // that predates the pending-artist walk. Keep all prior steps intact.
+  // Keep the pending-artist walk when updating the browser proof.
   const baselineSteps = baseline.jobs.deterministic.steps;
   const dashboard = 'Verify pending artist dashboard in Chromium';
   if (!baselineSteps.some(step => step.name === dashboard)) {
@@ -209,6 +209,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     };
     baselineSteps.splice(recovery, 0, pendingArtistStep);
   }
+  requireSignupProof(baselineSteps);
   const linear = 'Require a Linear issue reference from trusted base';
   const extension = 'Verify changed Chrome extension';
   const hermeticity = 'Guard script tests against ambient GitHub inputs';
