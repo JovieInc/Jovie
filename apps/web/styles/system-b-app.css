@@ -3210,6 +3210,11 @@ body:has([data-app-shell-frame="true"]) {
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-normal);
 }
+/* With no subject, the release names the pitch: a title, not a hint. */
+.system-b-chat-pitch-title::placeholder {
+  color: inherit;
+  opacity: 1;
+}
 :where(.system-b-chat-pitch-block-text) {
   display: block;
   width: 100%;

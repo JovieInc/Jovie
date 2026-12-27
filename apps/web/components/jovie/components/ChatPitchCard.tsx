@@ -1,6 +1,11 @@
 'use client';
 
-import { Badge, Button, HostDrawnTextarea, PlainButton } from '@jovie/ui';
+import {
+  Button,
+  HostDrawnTextarea,
+  PlainButton,
+  StackableBadgeGroup,
+} from '@jovie/ui';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DspBadge, getDspLabel } from '@/components/atoms/DspBadge';
 import {
@@ -168,7 +173,7 @@ function PitchEditor({
             onBlur={flush}
             className='system-b-chat-pitch-title focus-ring'
           />
-          <fieldset disabled={!!busy} className='ms-auto min-w-0'>
+          <fieldset disabled={!!busy} className='min-w-0'>
             {services}
           </fieldset>
         </div>
@@ -320,19 +325,24 @@ export function ChatPitchCard(props: ChatPitchCardProps) {
   if (!options.length) return null;
   const selected = options[active] ? active : 0;
   const services = (
-    <div className='ms-auto flex flex-wrap justify-end gap-1'>
+    <div className='flex flex-wrap items-center gap-1'>
       {options.map(({ provider, label, key, toolCallId }, i) => {
         const badge = provider ? (
           <DspBadge provider={provider} />
         ) : (
-          <Badge>{label}</Badge>
+          // The same chip as the services beside it, with no mark to show.
+          <StackableBadgeGroup
+            items={[{ id: key, label }]}
+            maxVisible={1}
+            width='auto'
+          />
         );
         return options.length === 1 ? (
           <span key={key}>{badge}</span>
         ) : (
           <PlainButton
             type='button'
-            className='focus-ring aria-pressed:opacity-100 opacity-60'
+            className='focus-ring flex aria-pressed:opacity-100 opacity-60'
             key={toolCallId + ':' + key}
             aria-label={provider ? getDspLabel(provider) : label}
             aria-pressed={i === selected}
