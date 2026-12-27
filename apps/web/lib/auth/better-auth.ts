@@ -36,6 +36,7 @@ import {
 import { env } from '@/lib/env';
 import { publicEnv } from '@/lib/env-public';
 import { captureError } from '@/lib/error-tracking';
+import { raiseFounderAlert } from '@/lib/founder-alerts/server';
 import { getAccountMetricCohort } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
 import { adminPasskeyStepUp } from './admin-passkey-step-up';
@@ -433,12 +434,19 @@ export const auth = betterAuth({
         before: assertNewAccountAdmission,
         after: async user => {
           try {
-            await provisionAppUser({
+            const appUserId = await provisionAppUser({
               betterAuthUserId: user.id,
               email: user.email,
               emailVerified: user.emailVerified,
               name: user.name,
             });
+            if (appUserId)
+              raiseFounderAlert({
+                kind: 'signup',
+                eventKey: appUserId,
+                account: { id: appUserId, email: user.email },
+                occurredAt: new Date(),
+              });
             // A new account is the signup funnel's auth success. Sign-ins of
             // existing accounts never reach this hook.
             await recordFunnelStep({
