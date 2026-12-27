@@ -7,6 +7,10 @@ export function salesTaxMode() {
   return mode === 'added' || mode === 'included' ? mode : 'off';
 }
 
+export function shouldMentionSalesTax(): boolean {
+  return salesTaxMode() !== 'off';
+}
+
 export function subscriptionTax() {
   return salesTaxMode() === 'off' ? {} : { automatic_tax: { enabled: true } };
 }

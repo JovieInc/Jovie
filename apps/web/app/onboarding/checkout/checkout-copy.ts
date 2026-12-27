@@ -18,6 +18,14 @@ export function checkoutStartLabel(price: string): string {
   return `Start for ${price}`;
 }
 
+export function addedTaxTerms(
+  price: string,
+  interval: 'month' | 'year'
+): string {
+  const cadence = interval === 'month' ? 'monthly' : 'yearly';
+  return `${price} ${cadence} plus any sales tax, until you cancel.`;
+}
+
 export function getAnnualSavingsPercent(
   monthlyAmount: number,
   annualAmount: number

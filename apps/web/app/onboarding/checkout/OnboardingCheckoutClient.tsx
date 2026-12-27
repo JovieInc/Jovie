@@ -21,6 +21,7 @@ import { clearPlanIntent, type PlanIntentTier } from '@/lib/auth/plan-intent';
 import {
   cadencePhrase,
   checkoutTerms,
+  claim,
   requireClaim,
 } from '@/lib/billing/offer/claims';
 import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
@@ -29,6 +30,7 @@ import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import { cn } from '@/lib/utils';
 import { formatAmountNoCents } from '@/lib/utils/format-number';
 import {
+  addedTaxTerms,
   checkoutStartLabel,
   getAnnualSavingsPercent,
   UPGRADE_ACTIVE_SUMMARY,
@@ -46,7 +48,7 @@ const UpgradeProfilePreview = dynamic(
 );
 
 interface OnboardingCheckoutClientProps {
-  readonly taxNotice?: string | null;
+  readonly taxMode?: 'added' | 'included' | 'off';
   readonly plan: PlanIntentTier;
   readonly profileId: string | null;
   readonly monthlyPriceId: string;
@@ -109,7 +111,7 @@ function BillingIntervalSelector({
 }
 
 export function OnboardingCheckoutClient({
-  taxNotice,
+  taxMode = 'off',
   plan,
   profileId,
   monthlyPriceId,
@@ -140,7 +142,14 @@ export function OnboardingCheckoutClient({
     isAnnual && annualAmount !== null ? annualAmount : monthlyAmount;
   const interval = isAnnual ? 'year' : 'month';
   const price = formatAmountNoCents(currentAmount);
-  const terms = checkoutTerms(interval);
+  const terms =
+    taxMode === 'added'
+      ? addedTaxTerms(price, interval)
+      : checkoutTerms(interval);
+  const taxNotice =
+    taxMode === 'included'
+      ? claim('billing.sales_tax', undefined, taxMode)
+      : null;
   const returnTo = normalizeOnboardingReturnTo(searchParams.get('returnTo'));
 
   useEffect(() => {

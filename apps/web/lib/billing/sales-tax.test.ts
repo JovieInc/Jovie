@@ -1,9 +1,14 @@
 import type Stripe from 'stripe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { addedTaxTerms } from '@/app/onboarding/checkout/checkout-copy';
 import { assertCheckoutPriceContract } from '@/lib/stripe/price-contract';
 import { invoiceRevenue } from './invoice-amounts';
 import { allClaims, claim } from './offer/claims';
-import { checkTaxPortal, salesTaxMode } from './sales-tax';
+import {
+  checkTaxPortal,
+  salesTaxMode,
+  shouldMentionSalesTax,
+} from './sales-tax';
 import {
   migrateSubscription,
   migrationOptions,
@@ -50,9 +55,20 @@ beforeEach(() => {
   config.STRIPE_SALES_TAX = 'added';
 });
 describe('sales tax', () => {
+  it('discloses added tax on the displayed pre-tax price only when enabled', () => {
+    expect(shouldMentionSalesTax()).toBe(true);
+    for (const priceLabel of ['$20', '$12']) {
+      expect(addedTaxTerms(priceLabel, 'month')).toBe(
+        `${priceLabel} monthly plus any sales tax, until you cancel.`
+      );
+    }
+    config.STRIPE_SALES_TAX = 'off';
+    expect(shouldMentionSalesTax()).toBe(false);
+  });
   it('fails safe on unknown configuration', () => {
     config.STRIPE_SALES_TAX = 'true';
     expect(salesTaxMode()).toBe('off');
+    expect(shouldMentionSalesTax()).toBe(false);
     expect(claim('billing.sales_tax')).toBeNull();
     expect(allClaims(undefined, 'included')).toContainEqual({
       id: 'billing.sales_tax',

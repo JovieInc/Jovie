@@ -15,9 +15,8 @@ import {
   recommendPlan,
   validatePlan,
 } from '@/lib/auth/plan-intent';
-import { claim } from '@/lib/billing/offer/claims';
 import { isSelfServiceOffer } from '@/lib/billing/offer-truth';
-import { salesTaxMode } from '@/lib/billing/sales-tax';
+import { salesTaxMode, shouldMentionSalesTax } from '@/lib/billing/sales-tax';
 import { DEMO_UPGRADE_PREVIEW } from '@/lib/billing/upgrade-preview';
 import { claimStateHref } from '@/lib/claim/artist-offer-claim';
 import { readCheckoutClaimState } from '@/lib/claim/checkout-claim-state.server';
@@ -79,7 +78,7 @@ export default async function OnboardingCheckoutPage({
     const pricing = resolvePriceIds('pro');
     return (
       <OnboardingCheckoutClient
-        taxNotice={claim('billing.sales_tax', undefined, salesTaxMode())}
+        taxMode={shouldMentionSalesTax() ? salesTaxMode() : 'off'}
         plan='pro'
         profileId='11111111-1111-4111-8111-111111111111'
         monthlyPriceId={pricing.monthlyPriceId || 'price_screen_cert_pro_month'}
@@ -223,7 +222,7 @@ export default async function OnboardingCheckoutPage({
   if (await isAlreadyOnUpgradePlan()) {
     return (
       <OnboardingCheckoutClient
-        taxNotice={claim('billing.sales_tax', undefined, salesTaxMode())}
+        taxMode={shouldMentionSalesTax() ? salesTaxMode() : 'off'}
         plan={planIntent}
         profileId={profileData.id}
         monthlyPriceId=''
@@ -290,7 +289,7 @@ export default async function OnboardingCheckoutPage({
 
   return (
     <OnboardingCheckoutClient
-      taxNotice={claim('billing.sales_tax', undefined, salesTaxMode())}
+      taxMode={shouldMentionSalesTax() ? salesTaxMode() : 'off'}
       plan={planIntent}
       profileId={profileData.id}
       monthlyPriceId={pricing.monthlyPriceId}
