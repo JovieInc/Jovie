@@ -26,10 +26,11 @@ export async function SettingsIntegrationsPage({
       <PageErrorState message='Unable to load your account connections. Please refresh the page.' />
     );
   }
+  const { youtube: _youtube, ...connectors } = data.connectors;
   return (
     <ConnectorsClient
       key={`${routeContext.userId}:${routeContext.profileId ?? ''}`}
-      {...data}
+      connectors={connectors}
       returnTo={route}
       creatorProfileId={routeContext.profileId}
       isDev={isDevelopment()}

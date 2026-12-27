@@ -34,7 +34,11 @@ interface ConnectorState {
 }
 
 interface ConnectorsClientProps {
-  readonly connectors: Readonly<Record<ConnectorProviderId, ConnectorState>>;
+  readonly connectors: Readonly<
+    Record<Exclude<ConnectorProviderId, 'youtube'>, ConnectorState> & {
+      youtube?: ConnectorState;
+    }
+  >;
   readonly creatorProfileId: string | null;
   readonly isDev: boolean;
   readonly returnTo?: string;
@@ -79,6 +83,7 @@ export function ConnectorsClient({
     if (
       connectStarted.current ||
       pendingBundle ||
+      !connectors[provider] ||
       connectors[provider].available === false
     )
       return;
@@ -168,20 +173,26 @@ export function ConnectorsClient({
       connector.status === 'connected' || connector.status === 'syncing'
   );
 
-  const visibleDefinitions = CONNECTOR_DEFINITIONS.filter(
-    definition =>
-      definition.id !== CONNECTOR_PROVIDERS.youtube ||
-      connectors[definition.id].available !== false
-  );
+  const rows = CONNECTOR_DEFINITIONS.flatMap(definition => {
+    const connector = connectors[definition.id];
+    if (
+      !connector ||
+      (definition.id === CONNECTOR_PROVIDERS.youtube &&
+        connector.available === false)
+    ) {
+      return [];
+    }
+    return [{ definition, connector }];
+  });
   const setupUnavailableBundles = [
     ...new Set(
-      visibleDefinitions
+      rows
         .filter(
-          definition =>
-            connectors[definition.id].available === false &&
-            connectors[definition.id].reasonCode === 'deployment_setup'
+          ({ connector }) =>
+            connector.available === false &&
+            connector.reasonCode === 'deployment_setup'
         )
-        .map(definition => definition.oauthBundle)
+        .map(({ definition }) => definition.oauthBundle)
     ),
   ];
   const setupUnavailableLabels = setupUnavailableBundles.flatMap(bundle => {
@@ -224,8 +235,7 @@ export function ConnectorsClient({
           removes both.
         </p>
         <div className='divide-y divide-subtle'>
-          {visibleDefinitions.map(definition => {
-            const connector = connectors[definition.id];
+          {rows.map(({ definition, connector }) => {
             return (
               <ConnectorCard
                 key={definition.id}
