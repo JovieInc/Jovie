@@ -57,11 +57,12 @@ export const headlines = {
 } as const;
 
 export type PaywallFacts = {
-  releaseInWindow: boolean;
   canRequestBadge: boolean;
 };
-export function paywallFor({ releaseInWindow, canRequestBadge }: PaywallFacts) {
-  const version = releaseInWindow || !canRequestBadge ? 'taps' : 'badge';
+// The badge leads whenever it can be had. Taps lead only for an artist who
+// already has it.
+export function paywallFor({ canRequestBadge }: PaywallFacts) {
+  const version = canRequestBadge ? 'badge' : 'taps';
   const headline = headlines[version];
   const render = (text: string) =>
     text
@@ -133,15 +134,5 @@ export function releaseWhen(releaseDate: string, now: number) {
   return `in ${days} days`;
 }
 
-export function hasFirstWeekOrUpcoming(
-  releases: readonly { releaseDate?: string | null }[],
-  now: number
-) {
-  return releases.some(
-    ({ releaseDate }) =>
-      releaseDate &&
-      Math.floor(Date.parse(releaseDate) / day) >= Math.floor(now / day) - 7
-  );
-}
 export const FREE_AFTER_PRO = paywall.free;
 export const CHECKOUT_PROOF_TERMS = paywall.privateTerms;
