@@ -11,7 +11,7 @@
  */
 
 import { isCompanyDomainEmail } from '@/lib/utils/email';
-import { activation, gates } from '../lifecycle/activation';
+import { activation, gates, lifecyclePurposes } from '../lifecycle/activation';
 import type { Purpose } from '../lifecycle/templates';
 import {
   type ConsentBasis,
@@ -183,7 +183,7 @@ export function prepareStreamEmail(
   }
   const stream = request.stream;
   const policy = streamPolicy(stream);
-  if (Object.hasOwn(gates, request.purpose)) {
+  if (lifecyclePurposes.some(id => id === request.purpose)) {
     const id = request.purpose as Purpose;
     if (
       gates[id].stream !== stream ||

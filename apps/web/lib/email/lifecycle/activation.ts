@@ -10,16 +10,17 @@ interface Gate {
   cardId?: string;
 }
 export const gates: Record<Purpose, Gate> = registry.purposes;
+export const lifecyclePurposes = [
+  ...notes,
+  'checkout',
+  'confirm',
+  'share',
+  'fan',
+  'week',
+] as const;
 export function activation(now = Date.now()) {
   const active: Activation = {};
-  for (const id of [
-    ...notes,
-    'checkout',
-    'confirm',
-    'share',
-    'fan',
-    'week',
-  ] as const) {
+  for (const id of lifecyclePurposes) {
     const gate = gates[id];
     const since = Date.parse(gate.enabledAt ?? '');
     if (

@@ -232,6 +232,7 @@ describe('lifecycle stops', () => {
     expect(
       await reviewedNote('founder-paid', page, 'automatic', cards)
     ).toBeNull();
+    expect(drafts[1].body).toContain('[LINE]');
     expect(
       await reviewedNote('founder-code', page, 'automatic', cards)
     ).toContain('Stuck on the code?');

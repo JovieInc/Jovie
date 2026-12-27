@@ -31,27 +31,27 @@ export async function reviewedNote(
   );
   const card = await cards.read(key);
   if (!card) {
-    if (mode === 'by-hand')
-      await cards.file({
-        idempotencyKey: key,
-        kind: 'outbound',
-        product: 'jov',
-        title: 'Founder note to ' + f.handle.slice(0, 40),
-        body,
-        recipient: f.email,
-        amountUsd: null,
-        preflightReceiptId: null,
-        evidence: [],
-        recommendation: 'Send',
-        facts: [
-          needsLine(id)
-            ? 'Use Line: followed by one sentence about their music.'
-            : 'Use Body: followed by the edited note, or send as written.',
-        ],
-        defaultIfSilent: 'Do not send.',
-        defaultDecision: null,
-        decideBy: null,
-      });
+    // Even automatic music notes need a place for the founder to supply the line.
+    await cards.file({
+      idempotencyKey: key,
+      kind: 'outbound',
+      product: 'jov',
+      title: 'Founder note to ' + f.handle.slice(0, 40),
+      body,
+      recipient: f.email,
+      amountUsd: null,
+      preflightReceiptId: null,
+      evidence: [],
+      recommendation: 'Send',
+      facts: [
+        needsLine(id)
+          ? 'Use Line: followed by one sentence about their music.'
+          : 'Use Body: followed by the edited note, or send as written.',
+      ],
+      defaultIfSilent: 'Do not send.',
+      defaultDecision: null,
+      decideBy: null,
+    });
     return null;
   }
   if (
