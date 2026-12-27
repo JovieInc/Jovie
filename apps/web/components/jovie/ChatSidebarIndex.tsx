@@ -37,7 +37,8 @@ import {
 
 export function ChatSidebarIndex({
   conversationId,
-}: Readonly<{ conversationId: string | null }>) {
+  emptyHistory,
+}: Readonly<{ conversationId: string | null; emptyHistory: boolean }>) {
   const pathname = usePathname();
   const sidebar = useContext(SidebarContext);
   const activeId = conversationId ?? getChatThreadIdFromPath(pathname);
@@ -53,42 +54,44 @@ export function ChatSidebarIndex({
         ? {
             key: 'chat-contextual-index',
             layout: 'contextual',
-            search: {
-              label: FILTER_CHATS_LABEL,
-              placeholder: FILTER_CHATS_LABEL,
-              value: query,
-              onChange: setQuery,
-              onKeyDown(event) {
-                if (event.nativeEvent.isComposing) return;
-                if (event.key === 'Escape') {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (query) setQuery('');
-                  else event.currentTarget.blur();
-                  return;
-                }
-                const links = list.current?.querySelectorAll('a');
-                if (!links?.length) return;
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  links[0].click();
-                }
-                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                  event.preventDefault();
-                  links[
-                    event.key === 'ArrowDown' ? 0 : links.length - 1
-                  ].focus();
-                }
-              },
-            },
-            content: (
+            search: emptyHistory
+              ? undefined
+              : {
+                  label: FILTER_CHATS_LABEL,
+                  placeholder: FILTER_CHATS_LABEL,
+                  value: query,
+                  onChange: setQuery,
+                  onKeyDown(event) {
+                    if (event.nativeEvent.isComposing) return;
+                    if (event.key === 'Escape') {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      if (query) setQuery('');
+                      else event.currentTarget.blur();
+                      return;
+                    }
+                    const links = list.current?.querySelectorAll('a');
+                    if (!links?.length) return;
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      links[0].click();
+                    }
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                      event.preventDefault();
+                      links[
+                        event.key === 'ArrowDown' ? 0 : links.length - 1
+                      ].focus();
+                    }
+                  },
+                },
+            content: emptyHistory ? null : (
               <div ref={list}>
                 <ChatSidebarList query={query} activeId={activeId} />
               </div>
             ),
           }
         : null,
-    [enabled, query, activeId]
+    [enabled, query, activeId, emptyHistory]
   );
   useRegisterShellSidebarOverride(override);
   return null;
@@ -129,13 +132,18 @@ function ChatSidebarList({
         Loading chats…
       </div>
     );
+  const message = getChatHistoryEmptyMessage({
+    query: data?.length ? query : '',
+    isError: failed,
+  });
+  if (!rows.length && !message) return null;
   if (!rows.length)
     return (
       <p
         role='status'
         className='flex h-(--app-shell-sidebar-row-height) items-center gap-1 px-2 text-xs text-tertiary-token'
       >
-        {getChatHistoryEmptyMessage({ query, isError: failed })}
+        {message}
         {failed ? (
           <Button size='sm' variant='ghost' onClick={() => void refetch()}>
             Retry

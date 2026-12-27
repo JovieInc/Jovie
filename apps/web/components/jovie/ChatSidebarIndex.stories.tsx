@@ -18,6 +18,10 @@ import { AppFlagProvider } from '@/lib/flags/client';
 import { APP_FLAG_DEFAULTS } from '@/lib/flags/contracts';
 import { queryKeys } from '@/lib/queries/keys';
 import { ChatSidebarIndex } from './ChatSidebarIndex';
+import { CHAT_EMPTY_HINT } from './chat-composer-copy';
+import { ChatEmptyStateComposerRegion } from './components/ChatEmptyStateComposerRegion';
+import { ChatEmptyStateGreeting } from './components/ChatEmptyStateGreeting';
+import { ChatInput } from './components/ChatInput';
 
 const artist = {
   ...unifiedSidebarStoryData.creatorProfiles[0],
@@ -41,7 +45,25 @@ const titles = [
   'Mix feedback',
   'Newsletter draft',
 ];
-function ChatFrame({ saved }: { readonly saved: boolean }) {
+function ChatFrame({
+  saved,
+  empty,
+}: {
+  readonly saved: boolean;
+  readonly empty: boolean;
+}) {
+  const [value, setValue] = useState('');
+  const composer = (
+    <ChatInput
+      variant={saved ? 'compact' : 'hero'}
+      isLoading={false}
+      isSubmitting={false}
+      onSubmit={event => event?.preventDefault()}
+      value={value}
+      onChange={setValue}
+      placeholder={empty ? CHAT_EMPTY_HINT : undefined}
+    />
+  );
   return (
     <AppShellFrame
       sidebar={<UnifiedSidebar section='dashboard' variant='jovie' />}
@@ -56,24 +78,39 @@ function ChatFrame({ saved }: { readonly saved: boolean }) {
         />
       }
       main={
-        <div className='mx-auto flex h-full max-w-xl flex-col gap-6 px-6 py-12 text-sm text-primary-token'>
-          {saved ? (
-            <>
-              <p className='self-end rounded-2xl bg-surface-2 px-4 py-2'>
-                What should I do before Friday’s release?
-              </p>
-              <p>
-                Start with the release link. Check that it opens on your phone,
-                then add it to your profile and send it to your mailing list.
-              </p>
-            </>
-          ) : (
-            <h2 className='m-auto text-2xl'>Just ask</h2>
-          )}
-          <div className='mt-auto rounded-2xl bg-surface-2 p-4 text-secondary-token'>
-            Ask anything
+        saved ? (
+          <div className='mx-auto flex h-full max-w-xl flex-col gap-6 px-6 py-6 text-sm text-primary-token'>
+            <p className='self-end rounded-2xl bg-surface-2 px-4 py-2'>
+              What should I do before Friday’s release?
+            </p>
+            <p>
+              Start with the release link. Check that it opens on your phone,
+              then add it to your profile and send it to your mailing list.
+            </p>
+
+            <div className='mt-auto'>{composer}</div>
           </div>
-        </div>
+        ) : (
+          <div className='h-full px-(--app-shell-header-padding-x) pb-3 max-lg:pb-2 lg:pb-5'>
+            <ChatEmptyStateComposerRegion
+              stableDocked={!empty}
+              hideWelcomeHeader
+              alignAbove='composer'
+              above={
+                !empty && !value ? (
+                  <ChatEmptyStateGreeting firstName='Mira' />
+                ) : undefined
+              }
+              firstChat={
+                empty && !value
+                  ? { firstName: 'Mira', onSelect: setValue }
+                  : undefined
+              }
+            >
+              {composer}
+            </ChatEmptyStateComposerRegion>
+          </div>
+        )
       }
     />
   );
@@ -155,8 +192,11 @@ function Fixture({
                       dir={mode === 'rtl' ? 'rtl' : undefined}
                       className='h-screen w-full'
                     >
-                      <ChatSidebarIndex conversationId={saved ? '0' : null} />
-                      <ChatFrame saved={saved} />
+                      <ChatSidebarIndex
+                        emptyHistory={empty}
+                        conversationId={saved ? '0' : null}
+                      />
+                      <ChatFrame saved={saved} empty={empty} />
                     </div>
                   </ShellSidebarOverrideProvider>
                 </HeaderActionsProvider>

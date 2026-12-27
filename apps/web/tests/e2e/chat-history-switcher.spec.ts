@@ -55,3 +55,21 @@ test('the Chat sidebar filters without moving the rail and opens a saved chat', 
   await filter.press('Enter');
   await expect(page).toHaveURL(/chat\/e2e-history-5/);
 });
+
+test('an artist with no chats starts from the composer', async ({ page }) => {
+  await page.route('**/api/chat/conversations?*', route =>
+    route.fulfill({ json: { conversations: [] } })
+  );
+  await setTestAuthBypassSession(page, 'creator-ready');
+  await page.goto(APP_ROUTES.CHAT, { waitUntil: 'domcontentloaded' });
+  await expect(
+    page.getByPlaceholder('Ask Jovie anything', { exact: true })
+  ).toBeVisible({ timeout: 60000 });
+  await expect(page.locator('[data-sidebar-contextual-list]')).toHaveText('');
+  await expect(
+    page.getByTestId('chat-empty-state-greeting-text')
+  ).toBeVisible();
+  await expect(
+    page.getByTestId('chat-follow-ups').getByRole('button')
+  ).toHaveCount(3);
+});

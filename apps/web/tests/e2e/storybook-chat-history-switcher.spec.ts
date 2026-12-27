@@ -3,7 +3,10 @@ import { expect, test } from '@playwright/test';
 for (const theme of ['light', 'dark']) {
   for (const story of ['saved', 'new-chat', 'empty']) {
     test(`chat sidebar ${story} in ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 920 });
+      await page.setViewportSize({
+        width: story === 'new-chat' ? 1470 : 1440,
+        height: 920,
+      });
       await page.addInitScript(
         value => localStorage.setItem('jovie-theme-storybook', value),
         theme
@@ -12,12 +15,18 @@ for (const theme of ['light', 'dark']) {
         `/iframe.html?id=chat-sidebar-index--${story}&viewMode=story`
       );
       const filter = page.getByRole('searchbox', { name: 'Filter chats' });
-      await expect(filter).toBeVisible();
+
       await expect(page.getByTestId('chat-history-trigger')).toHaveCount(0);
       const index = page.locator('[data-sidebar-contextual-index]');
       if (story === 'empty') {
-        await expect(index.getByText('No chats yet')).toBeVisible();
+        await expect(filter).toHaveCount(0);
+        await expect(index.getByText('No chats yet')).toHaveCount(0);
+        await expect(
+          index.locator('[data-sidebar-contextual-list]')
+        ).toHaveText('');
+        await expect(page.getByPlaceholder('Ask Jovie anything')).toBeVisible();
       } else {
+        await expect(filter).toBeVisible();
         const rows = page.getByTestId('chat-contextual-index');
         await expect(rows.getByText('Today')).toBeVisible();
         await expect(rows.getByText('Earlier')).toBeVisible();
@@ -36,7 +45,15 @@ for (const theme of ['light', 'dark']) {
         await filter.press('Escape');
         await expect(rows.getByRole('link')).toHaveCount(9);
       }
-      await expect(index).toHaveScreenshot(`chat-index-${story}-${theme}.png`);
+      await page.mouse.move(900, 500);
+      await expect(page).toHaveScreenshot(`chat-index-${story}-${theme}.png`);
+      if (story === 'empty') {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(page.getByPlaceholder('Ask Jovie anything')).toBeVisible();
+        await expect(page).toHaveScreenshot(
+          `chat-index-empty-mobile-${theme}.png`
+        );
+      }
     });
   }
 }

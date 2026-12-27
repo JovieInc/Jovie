@@ -137,6 +137,7 @@ vi.mock('@/components/jovie/JovieChat', () => ({
     onTitleChange?: (title: string | null) => void;
     initialQuery?: string;
     isFirstSession?: boolean;
+    emptyHistory?: boolean;
     chatMode?: 'ov';
   }) => {
     if (mockJovieChatShouldThrow) {
@@ -149,6 +150,7 @@ vi.mock('@/components/jovie/JovieChat', () => ({
       'data-profile-id': props.profileId,
       'data-conversation-id': props.conversationId ?? '',
       'data-is-first-session': props.isFirstSession ? 'true' : 'false',
+      'data-empty-history': String(props.emptyHistory),
       'data-chat-mode': props.chatMode ?? '',
     });
   },
@@ -196,6 +198,10 @@ vi.mock('@/lib/queries/useDashboardSocialLinksQuery', () => {
   const socialLinks = { data: [], isLoading: false };
   return { useDashboardSocialLinksQuery: () => socialLinks };
 });
+
+vi.mock('@/lib/queries/useChatConversationsQuery', () => ({
+  useChatConversationsQuery: () => ({ data: [] }),
+}));
 
 vi.mock('@/lib/queries/useChatMutations', () => ({
   useDeleteConversationMutation: () => ({ mutateAsync: vi.fn() }),
@@ -487,6 +493,10 @@ describe('ChatPageClient', () => {
     conversationId => {
       renderChatPage(conversationId);
       fastRender(mockSetHeaderActions.mock.lastCall?.[0]);
+      expect(screen.getByTestId('jovie-chat')).toHaveAttribute(
+        'data-empty-history',
+        String(!conversationId)
+      );
       const action = screen.getByRole('button', { name: 'New chat' });
       expect(action).not.toHaveAttribute('aria-haspopup');
       expect(screen.queryByTestId('chat-history-trigger')).toBeNull();

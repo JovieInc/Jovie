@@ -6,7 +6,6 @@ import type { ChatConversation } from '@/lib/queries/useChatConversationsQuery';
 // JOV-16959 uses sentence case across the chat header and contextual rail.
 export const NEW_CHAT_LABEL = 'New chat';
 export const FILTER_CHATS_LABEL = 'Filter chats';
-export const CHAT_HISTORY_EMPTY = 'No chats yet';
 export const CHAT_HISTORY_NO_MATCH = 'No matching chats';
 export const CHAT_HISTORY_ERROR = "Couldn't load chats";
 
@@ -69,9 +68,9 @@ export function getChatHistoryEmptyMessage({
 }: {
   readonly query: string;
   readonly isError: boolean;
-}): string {
+}): string | null {
   if (isError) return CHAT_HISTORY_ERROR;
-  return query.trim() ? CHAT_HISTORY_NO_MATCH : CHAT_HISTORY_EMPTY;
+  return query.trim() ? CHAT_HISTORY_NO_MATCH : null;
 }
 
 /**

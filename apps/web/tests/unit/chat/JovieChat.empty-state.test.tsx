@@ -262,6 +262,26 @@ describe('JovieChat empty state', () => {
     mockChatState.chipTray.chips = [];
   });
 
+  it('centers one composer with a hint and three starters for an empty history', () => {
+    renderWithQueryClient(<JovieChat profileId='profile-1' emptyHistory />);
+    expect(
+      screen.getByTestId('chat-empty-state-composer-region')
+    ).toHaveAttribute('data-layout', 'centered');
+    expect(screen.getByTestId('chat-empty-state-greeting-text')).toBeVisible();
+    expect(screen.getByTestId('chat-input')).toHaveAttribute(
+      'data-placeholder',
+      'Ask Jovie anything'
+    );
+    const actions = screen
+      .getByTestId('chat-follow-ups')
+      .querySelectorAll('button');
+    expect(actions).toHaveLength(3);
+    fireEvent.click(actions[0]);
+    expect(mockChatState.handleSuggestedPrompt).toHaveBeenCalledWith(
+      'Plan my next release'
+    );
+  });
+
   it('renders a stable docked composer with the greeting-only empty state when no skill is featured (JOV-7150)', () => {
     // 9am fixed clock: the greeting is time-of-day-dependent ("Good
     // morning"/"afternoon"/"evening"), so pin the system time to assert the

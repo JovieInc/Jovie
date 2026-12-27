@@ -52,6 +52,7 @@ export interface MessageLike {
 }
 
 export interface JovieChatProps {
+  readonly emptyHistory?: boolean;
   readonly enableDocumentFocus?: boolean;
   /** Profile ID for server-side context fetching (preferred) */
   readonly profileId?: string;

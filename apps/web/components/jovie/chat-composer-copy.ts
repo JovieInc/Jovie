@@ -2,11 +2,13 @@
  * Shared product-voice copy and accessible names for the chat composer.
  * Keep loading skeleton, ChatInput defaults, and live surface in lockstep.
  */
+export const CHAT_EMPTY_HINT = 'Ask Jovie anything';
+
 /** Ovie door placeholder — founder talk door, not artist empty-chat copy. */
 export const CHAT_COMPOSER_OVIE_EMPTY_PLACEHOLDER = 'Ask Ovie...';
 
 /**
- * Artist empty chat has no placeholder (JOV-5319). Ovie keeps its door copy.
+ * Default copy outside the first chat.
  */
 export function composerPlaceholderForChatMode(
   chatMode: 'ov' | null | undefined

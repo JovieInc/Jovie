@@ -7,6 +7,7 @@ import {
   readThreadReadState,
   THREAD_READ_STORAGE_KEY,
 } from '@/components/shell/sidebar-thread-status';
+import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import {
   ShellSidebarOverrideProvider,
   useShellContextualIndex,
@@ -65,8 +66,10 @@ function mount() {
   return render(
     <SidebarProvider defaultOpen>
       <ShellSidebarOverrideProvider>
-        <ChatSidebarIndex conversationId={null} />
-        <Host />
+        <ChatSidebarIndex emptyHistory={state.empty} conversationId={null} />
+        <HeaderActionsProvider>
+          <Host />
+        </HeaderActionsProvider>
       </ShellSidebarOverrideProvider>
     </SidebarProvider>
   );
@@ -117,10 +120,13 @@ it.each(['/app/chat', '/app/chat/1'])(
     expect(screen.getByRole('link', { name: 'Press' })).toHaveFocus();
   }
 );
-it('keeps a single quiet empty line', () => {
+it('renders no list or placeholder when history is empty', () => {
   state.empty = true;
   mount();
-  expect(screen.getByRole('status')).toHaveTextContent('No chats yet');
+  expect(screen.queryByRole('status')).toBeNull();
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  expect(screen.queryByText('No chats yet')).toBeNull();
+  expect(screen.queryByTestId('chat-contextual-index')).toBeNull();
   expect(screen.queryByText('Today')).toBeNull();
 });
 it('offers a retry when history fails', async () => {

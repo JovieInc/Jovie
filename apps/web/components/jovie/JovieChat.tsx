@@ -30,6 +30,7 @@ import { useAppFlag } from '@/lib/flags/client';
 import { usePendingOpportunityCardsQuery, usePlanGate } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 import { ChatComposerDockSlot } from './ChatComposerDockSlot';
+import { CHAT_EMPTY_HINT } from './chat-composer-copy';
 import { getChatEmptyStateFirstName } from './chat-empty-greeting';
 import { DESKTOP_CONTENT_GRID_ANCHOR } from './chat-empty-starters';
 import { CHAT_CONTENT_SHELL_CLASSNAME } from './chat-layout';
@@ -93,6 +94,7 @@ export function JovieChat({
   username,
   chatMode,
   homeCanvas,
+  emptyHistory = false,
   homeCanvasMode = 'empty-state',
   ambientOwnedByShell = false,
   composerDock,
@@ -594,12 +596,7 @@ export function JovieChat({
     composerPickerOpen || hasDraftIntent || chipTray.chips.length > 0;
   const homeComposerHasIntent =
     livingBoardIntent || composerPickerOpen || chipTray.chips.length > 0;
-  // The empty state is the greeting above the composer. Only a result Jovie
-  // has already finished may sit under it (ChatEmptyStateResult); a chore
-  // like "Review your tip flow" never does. No cards, no
-  // chips, no demo exchange, no competing CTA surface. While the composer
-  // carries intent (typing, picker open, chips) even the greeting steps
-  // back so the composer owns attention.
+  const firstChat = emptyHistory && !showThreadView && !showHomeCanvas;
   const chatEmptyStateFirstName = getChatEmptyStateFirstName(displayName);
   const showEmptyGreeting =
     !showThreadView && !showHomeCanvas && !composerHasIntent;
@@ -711,6 +708,7 @@ export function JovieChat({
   // Electron hits this when the thread URL is reserved as the answer starts.
   const chatInputProps = useMemo(
     () => ({
+      placeholder: firstChat ? CHAT_EMPTY_HINT : undefined,
       desktopConversationReady: !isLoadingConversation,
       ref: inputRef,
       onChange: setInput,
@@ -735,6 +733,7 @@ export function JovieChat({
       onPickerOpenChange: setComposerPickerOpen,
     }),
     [
+      firstChat,
       isLoadingConversation,
       inputRef,
       setInput,
@@ -788,7 +787,7 @@ export function JovieChat({
       showThreadView={showThreadView}
       // one-chrome-layer-v1: the Home canvas owns the empty-state chrome
       // layer, so the usage banner yields to it.
-      suppressUsageAlert={showHomeCanvas}
+      suppressUsageAlert={showHomeCanvas || firstChat}
       isRateLimited={isRateLimited}
       manifestCollapsed={manifestCollapsed}
       showChips={showChips}
@@ -942,55 +941,53 @@ export function JovieChat({
                 data-testid='chat-empty-state-viewport'
                 data-top-spacing-owner={CHAT_EMPTY_TOP_SPACING_OWNER}
               >
-                {showHomeCanvas ? (
-                  <ChatEmptyStateComposerRegion
-                    stableDocked
-                    fullBleed
-                    alignAbove={livingCanvas ? 'fill' : 'top'}
-                    above={
-                      typeof homeCanvas === 'function'
-                        ? homeCanvas({
-                            messages,
-                            isStreaming:
-                              status === 'submitted' || status === 'streaming',
-                            onOpenTranscript: () => setTranscriptOpen(true),
-                            composerHasIntent: homeComposerHasIntent,
-                          })
-                        : homeCanvas
-                    }
-                  >
-                    <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
-                      {dockSlot()}
-                      {composerSurface}
-                      {inlineChatError ? (
-                        <div className='mt-3 w-full'>{inlineChatError}</div>
-                      ) : null}
-                    </div>
-                  </ChatEmptyStateComposerRegion>
-                ) : (
-                  // MDF-020: pin the greeting just above the dock; `bottom`
-                  // would stretch it across the canvas through min-h-full.
-                  <ChatEmptyStateComposerRegion
-                    stableDocked
-                    fullBleed
-                    alignAbove='composer'
-                    above={
-                      showEmptyGreeting ? (
-                        <ChatEmptyStateGreeting
-                          firstName={chatEmptyStateFirstName}
-                        />
-                      ) : undefined
-                    }
-                  >
-                    <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
-                      {dockSlot()}
-                      {composerSurface}
-                      {inlineChatError ? (
-                        <div className='mt-3 w-full'>{inlineChatError}</div>
-                      ) : null}
-                    </div>
-                  </ChatEmptyStateComposerRegion>
-                )}
+                <ChatEmptyStateComposerRegion
+                  stableDocked={!firstChat}
+                  hideWelcomeHeader
+                  fullBleed={!firstChat}
+                  alignAbove={
+                    showHomeCanvas
+                      ? livingCanvas
+                        ? 'fill'
+                        : 'top'
+                      : 'composer'
+                  }
+                  firstChat={
+                    firstChat && showEmptyGreeting
+                      ? {
+                          firstName: chatEmptyStateFirstName,
+                          onSelect: handleSuggestedPrompt,
+                        }
+                      : undefined
+                  }
+                  above={
+                    showHomeCanvas ? (
+                      typeof homeCanvas === 'function' ? (
+                        homeCanvas({
+                          messages,
+                          isStreaming:
+                            status === 'submitted' || status === 'streaming',
+                          onOpenTranscript: () => setTranscriptOpen(true),
+                          composerHasIntent: homeComposerHasIntent,
+                        })
+                      ) : (
+                        homeCanvas
+                      )
+                    ) : !firstChat && showEmptyGreeting ? (
+                      <ChatEmptyStateGreeting
+                        firstName={chatEmptyStateFirstName}
+                      />
+                    ) : undefined
+                  }
+                >
+                  <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
+                    {dockSlot()}
+                    {composerSurface}
+                    {inlineChatError ? (
+                      <div className='mt-3 w-full'>{inlineChatError}</div>
+                    ) : null}
+                  </div>
+                </ChatEmptyStateComposerRegion>
               </div>
             ) : (
               <>

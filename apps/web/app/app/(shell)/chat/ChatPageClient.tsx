@@ -49,6 +49,7 @@ import {
 } from '@/lib/onboarding/session-keys';
 import { useOnboardingCheckoutReturn } from '@/lib/onboarding/use-onboarding-checkout-return';
 import { queryKeys, useDashboardSocialLinksQuery } from '@/lib/queries';
+import { useChatConversationsQuery } from '@/lib/queries/useChatConversationsQuery';
 import { addBreadcrumb, captureMessage } from '@/lib/sentry/client-lite';
 
 const E2E_CHAT_FALLBACK_PROFILE = {
@@ -247,6 +248,11 @@ export function ChatPageClient({
     selectedProfile ??
     fallbackProfile ??
     (env.IS_E2E ? E2E_CHAT_FALLBACK_PROFILE : null);
+  const { data: chats } = useChatConversationsQuery({
+    limit: 50,
+    enabled: Boolean(activeProfile),
+  });
+  const emptyHistory = chats?.length === 0;
   const hasDashboardLoadFailure = Boolean(dashboardLoadError);
   const isProfileSetupRace =
     hasProfilesButNoSelection && !hasDashboardLoadFailure;
@@ -733,7 +739,10 @@ export function ChatPageClient({
 
   return (
     <ChatEntityPanelProvider resetKey={conversationId ?? null}>
-      <ChatSidebarIndex conversationId={currentConversationId} />
+      <ChatSidebarIndex
+        conversationId={currentConversationId}
+        emptyHistory={emptyHistory}
+      />
       <ChatEntityRightPanelHost
         enablePreviewPanel={enablePreviewPanel}
         enableChatEntityPanels
@@ -785,6 +794,7 @@ export function ChatPageClient({
             isFirstSession={isFirstSession || dashboardIsFirstSession || false}
             isProfileComplete={profileCompletion.percentage >= 100}
             chatMode={chatMode}
+            emptyHistory={!currentConversationId && !chatMode && emptyHistory}
             enableDocumentFocus={!chatMode}
             ambientOwnedByShell
           />

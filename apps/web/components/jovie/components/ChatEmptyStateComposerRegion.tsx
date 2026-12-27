@@ -6,11 +6,20 @@ import { type ReactNode, useState } from 'react';
 import { cn } from '@/lib/utils';
 import {
   CHAT_EMPTY_HEADING,
+  CHAT_EMPTY_ROTATE_SAMPLES,
   type ChatEmptyRotateSample,
   DESKTOP_CONTENT_GRID_ANCHOR,
   takeNextEmptyChatSample,
 } from '../chat-empty-starters';
 import { CHAT_CONTENT_SHELL_CLASSNAME } from '../chat-layout';
+
+import { ChatEmptyStateGreeting } from './ChatEmptyStateGreeting';
+import { ChatFollowUps } from './ChatFollowUps';
+
+const starters = CHAT_EMPTY_ROTATE_SAMPLES.slice(0, 3).map(({ prompt }) => ({
+  label: prompt,
+  prompt,
+}));
 
 const WELCOME_STACK_CLASSNAME =
   'flex min-h-40 w-full shrink-0 flex-col items-center justify-center gap-5 text-center';
@@ -106,6 +115,7 @@ export function ChatEmptyStateWelcome({
  */
 export function ChatEmptyStateComposerRegion({
   above,
+  firstChat,
   children,
   fullBleed = false,
   hideWelcomeHeader = false,
@@ -115,6 +125,10 @@ export function ChatEmptyStateComposerRegion({
   onSelectSample,
 }: {
   readonly above?: ReactNode;
+  readonly firstChat?: {
+    readonly firstName: string | null;
+    readonly onSelect: (prompt: string) => void;
+  };
   readonly children: ReactNode;
   /** Let editorial content use the canvas while callers keep the composer constrained. */
   readonly fullBleed?: boolean;
@@ -219,6 +233,11 @@ export function ChatEmptyStateComposerRegion({
       data-testid='chat-empty-state-composer-region'
       data-layout='centered'
     >
+      {firstChat ? (
+        <div className='mb-5 w-full'>
+          <ChatEmptyStateGreeting firstName={firstChat.firstName} />
+        </div>
+      ) : null}
       {showWelcomeHeader ? welcome : null}
       <div
         className={`relative z-10 w-full${showWelcomeHeader ? ' mt-6' : ''}`}
@@ -227,6 +246,11 @@ export function ChatEmptyStateComposerRegion({
       >
         {children}
       </div>
+      {firstChat ? (
+        <div className='mt-3 w-full'>
+          <ChatFollowUps items={starters} onSelect={firstChat.onSelect} />
+        </div>
+      ) : null}
     </div>
   );
 }

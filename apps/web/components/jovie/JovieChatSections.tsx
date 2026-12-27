@@ -184,7 +184,10 @@ export function ChatComposerSurface({
       >
         <ChatInput
           {...chatInputProps}
-          placeholder={composerPlaceholderForChatMode(chatMode)}
+          placeholder={
+            chatInputProps.placeholder ??
+            composerPlaceholderForChatMode(chatMode)
+          }
           variant={showThreadView ? 'compact' : 'hero'}
         />
       </PageComposerHost>

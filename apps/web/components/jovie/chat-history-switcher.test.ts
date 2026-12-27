@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatConversation } from '@/lib/queries/useChatConversationsQuery';
 import {
   buildChatHistoryRows,
-  CHAT_HISTORY_EMPTY,
   CHAT_HISTORY_ERROR,
   CHAT_HISTORY_NO_MATCH,
   chatHistoryRowMatches,
@@ -121,10 +120,10 @@ describe('chatHistoryRowMatches', () => {
 });
 
 describe('getChatHistoryEmptyMessage', () => {
-  it('says there are no chats before any search', () => {
-    expect(getChatHistoryEmptyMessage({ query: '', isError: false })).toBe(
-      CHAT_HISTORY_EMPTY
-    );
+  it('leaves the empty sidebar silent', () => {
+    expect(
+      getChatHistoryEmptyMessage({ query: '', isError: false })
+    ).toBeNull();
   });
 
   it('says nothing matched during a search', () => {
