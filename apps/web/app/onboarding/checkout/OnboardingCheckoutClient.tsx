@@ -21,12 +21,6 @@ import { PROOF_CLAIM_FUNNEL_EVENTS } from '@/lib/acquisition/proof-claim-funnel'
 import { track } from '@/lib/analytics';
 import { buildProtectedAuthRedirectUrl } from '@/lib/auth/build-auth-route-url';
 import { clearPlanIntent, type PlanIntentTier } from '@/lib/auth/plan-intent';
-import {
-  checkoutChatThreadId,
-  isAppUpgradeReturn,
-  normalizeUpgradeReturnTo,
-} from '@/lib/billing/artist-presence-upgrade';
-
 import { claim } from '@/lib/billing/offer/claims';
 import {
   getAnnualSavingsPercent,
@@ -43,6 +37,11 @@ import {
   findUpcomingRelease,
   type UpgradePreview,
 } from '@/lib/billing/upgrade-preview';
+import {
+  checkoutChatThreadId,
+  isAppUpgradeReturn,
+  normalizeUpgradeReturnTo,
+} from '@/lib/billing/upgrade-return';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import { cn } from '@/lib/utils';
 import { formatAmount, formatAmountNoCents } from '@/lib/utils/format-number';

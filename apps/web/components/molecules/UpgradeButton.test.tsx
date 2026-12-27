@@ -28,6 +28,13 @@ describe('UpgradeButton', () => {
     });
     await expectNoA11yViolations(container);
   });
+  it('comes back to the app when it was opened from outside it', () => {
+    window.history.replaceState({}, '', '/pricing');
+    render(<UpgradeButton />);
+    fireEvent.click(screen.getByRole('button'));
+    const url = new URL(mocks.push.mock.calls[0][0], 'https://jovie.invalid');
+    expect(url.searchParams.get('returnTo')).toBe('/app');
+  });
   it('opens the same offer from a quiet in-place plan gate', () => {
     render(<UpgradeButton notice={{ shape: 'row', title: 'Needs Pro' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Get Pro' }));
