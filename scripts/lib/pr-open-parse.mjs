@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { parkFlagError } from './park-receipt.mjs';
 import { applyStackCliFlag } from './pr-open-stack.mjs';
 
 export function parsePrOpenArgv(argv) {
@@ -28,6 +29,9 @@ export function parsePrOpenArgv(argv) {
     else if (f === '--auto-merge') a.autoMerge = true;
     else if (f === '--draft') a.draft = true;
     else if (f === '--park') a.park = true;
+    else if (f === '--park-reason') a.parkReason = v() ?? '';
+    else if (f === '--park-until') a.parkUntil = v() ?? '';
+    else if (f === '--park-after') a.parkAfter = v() ?? '';
     else if (f === '--on-green') a.onGreen = true;
     else if (f === '--wait-for-lane') a.waitForLane = true;
     else if (f === '--wip-override') a.wipOverride = v();
@@ -43,6 +47,7 @@ export function parsePrOpenArgv(argv) {
   }
   if (a.park && a.waitForLane)
     a.flagError =
-      'ship-intent: --park holds a draft until someone removes the marker; --wait-for-lane ships it when its lane has room. Pass one.';
+      'ship-intent: --park holds a draft until its reason ends; --wait-for-lane ships it when its lane has room. Pass one.';
+  a.flagError ??= parkFlagError(a);
   return a;
 }

@@ -1630,6 +1630,9 @@ jobs:
           sparse-checkout: |
             .nvmrc
             scripts/hold-contract.mjs
+            scripts/lib/park-receipt.mjs
+            scripts/lib/auto-ready-provenance.mjs
+            scripts/lib/writer-owned-pr-promotion.mjs
             scripts/lib/github-rate-limit.mjs
             scripts/lib/admission-hold-labels.json
             scripts/lib/admission-hold-labels.mjs

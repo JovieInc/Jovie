@@ -37,9 +37,10 @@ CI flight.
 
 **A draft is not a hold.** An unparked draft from a trusted author is readied, queued and
 merged by itself once it is green, including one opened with `--draft`, `gh pr create` or
-Capy's PR tool. To keep a PR back for a decision or more work, park it: pass `--park`,
-or write `<!-- jovie-auto-ready: park -->` in its body. `pnpm pr:open update <n> --park`
-also disarms native auto-merge and returns the PR to draft; writing the marker by hand does
+Capy's PR tool. To keep a PR back for a decision or more work, park it with a reason and an end:
+`--park --park-reason "<why>"` with `--park-after <PR it waits for>` or `--park-until <time>`.
+`pnpm pr:open update <n> --park ...`
+also disarms native auto-merge and returns the PR to draft; writing `<!-- jovie-auto-ready: park -->` by hand does
 neither. Without `--body-file`, `--park` and `--on-green` keep the PR's live description and change
 only the marker; a plain `update <n>` still redrafts the body from the diff.
 Green enroll skips a parked PR even after it leaves draft (JOV-17568); victim rearm
@@ -54,8 +55,12 @@ Auto-Ready green-source readies a draft when its exact head is CLEAN,
 PR Ready and required checks report SUCCESS, and the draft has either a
 complete writer-proof receipt or a trusted author who ships on green by default (`pnpm pr:open` also writes `<!-- jovie-auto-ready: on-green -->`).
 To keep a WIP draft parked, pass `--park`: it writes
-`<!-- jovie-auto-ready: park -->`, and a refreshed body keeps it until
-`--on-green` replaces it. A park is always a deliberate hold: nothing releases it.
+`<!-- jovie-auto-ready: park -->` and a `jovie-park/v1` receipt under it (owner, reason, end), and a
+refreshed body keeps both until `--on-green` replaces them. A park always ends: the hold-contract sweep
+(`scripts/hold-contract.mjs`, on every landing, queue result and PR event) releases it when the PR it
+waits for merges or closes, at its time, or after 7 days. It asks a park with no receipt for one, once,
+and releases it a day later. Released means the PR ships once its required checks pass. A
+`do-not-ready` or `needs-outside-review` label is never released by the sweep; its owner is told instead.
 A draft converted from ready after its last push is held too, whatever its body says, so
 `--on-green` marks that one ready itself.
 When only the open-PR limit holds a PR, pass `--wait-for-lane` instead: it opens as

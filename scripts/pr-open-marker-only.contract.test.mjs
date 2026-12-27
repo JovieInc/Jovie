@@ -8,12 +8,23 @@ import {
   ok,
   okText,
 } from './lib/__tests__/helpers/pr-open-fixture.mjs';
+import { readParkReceipt } from './lib/park-receipt.mjs';
 import { gate } from './pr-body-lint.mjs';
 import { main } from './pr-open.mjs';
 
 const PARK = '<!-- jovie-auto-ready: park -->';
 const ON_GREEN = '<!-- jovie-auto-ready: on-green -->';
 const HEAD = 'a'.repeat(40);
+const PARK_FLAGS = [
+  '--park',
+  '--park-reason',
+  'Needs the new tables',
+  '--park-after',
+  '29923',
+];
+// The receipt names its owner and time; the tests compare the text around it.
+const withoutReceipt = value =>
+  value.replace(/\n<!-- jovie-park\/v1 [^\n]*-->/, '');
 
 // Shaped like #29563: author text, a pasted failure, an evidence table, another
 // PR's number, then the marker with the bot footer after it.
@@ -144,27 +155,37 @@ async function run(argv, live, viewStatus = 0) {
   }
 }
 
-for (const [flag, before, after] of [
-  ['--park', ON_GREEN, PARK],
-  ['--on-green', PARK, ON_GREEN],
+for (const [flag, flags, before, after] of [
+  ['--park', PARK_FLAGS, ON_GREEN, PARK],
+  ['--on-green', ['--on-green'], PARK, ON_GREEN],
 ])
   test(`update N ${flag} changes only the marker`, async () => {
     const { code, edits, out } = await run(
-      ['update', '42', flag],
+      ['update', '42', ...flags],
       body(`\n${before}\n`)
     );
     assert.equal(code, 0, out);
-    assert.equal(edits.at(-1), body(`\n${after}\n`));
+    assert.equal(withoutReceipt(edits.at(-1)), body(`\n${after}\n`));
+    assert.equal(
+      readParkReceipt(edits.at(-1))?.after,
+      flag === '--park' ? 29923 : undefined
+    );
 
-    const unmarked = await run(['update', '42', flag], body(''));
+    const unmarked = await run(['update', '42', ...flags], body(''));
     assert.equal(unmarked.code, 0, unmarked.out);
-    assert.equal(unmarked.edits.at(-1), `${body('')}\n${after}\n`);
+    assert.equal(
+      withoutReceipt(unmarked.edits.at(-1)),
+      `${body('')}\n${after}\n`
+    );
   });
 
 test('a marker the text quotes is left alone', async () => {
   const live = body(`\nTo hold it, add \`${PARK}\`.\n\n${ON_GREEN}\n`);
-  const parked = await run(['update', '42', '--park'], live);
-  assert.equal(parked.edits.at(-1), live.replace(ON_GREEN, PARK));
+  const parked = await run(['update', '42', ...PARK_FLAGS], live);
+  assert.equal(
+    withoutReceipt(parked.edits.at(-1)),
+    live.replace(ON_GREEN, PARK)
+  );
 
   const released = await run(['update', '42', '--on-green'], live);
   assert.equal(released.code, 1);
@@ -180,10 +201,10 @@ test('no readable description stops with an error and never drafts a body', asyn
     [' \n', 0],
     [body(''), 1],
   ];
-  for (const flag of ['--park', '--on-green'])
+  for (const flags of [PARK_FLAGS, ['--on-green']])
     for (const [live, status] of unreadable) {
       const { code, edits, out } = await run(
-        ['update', '42', flag],
+        ['update', '42', ...flags],
         live,
         status
       );
@@ -195,7 +216,7 @@ test('no readable description stops with an error and never drafts a body', asyn
 
 test('template flags are refused with a marker change, not ignored', async () => {
   const { code, edits, out } = await run(
-    ['update', '42', '--park', '--summary', 'New text'],
+    ['update', '42', ...PARK_FLAGS, '--summary', 'New text'],
     body('')
   );
   assert.equal(code, 1);
@@ -205,7 +226,7 @@ test('template flags are refused with a marker change, not ignored', async () =>
 
 test('an unfilled field in the live description still refuses the change', async () => {
   const { code, edits, out } = await run(
-    ['update', '42', '--park'],
+    ['update', '42', ...PARK_FLAGS],
     body('\n<your summary here>\n')
   );
   assert.equal(code, 1);

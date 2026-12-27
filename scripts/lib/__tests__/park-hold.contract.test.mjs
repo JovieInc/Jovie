@@ -20,6 +20,13 @@ import {
 const { load } = createRequire(import.meta.url)('js-yaml');
 const PARK = '<!-- jovie-auto-ready: park -->';
 const head = 'a'.repeat(40);
+const PARK_FLAGS = [
+  '--park',
+  '--park-reason',
+  'Needs the new tables',
+  '--park-after',
+  '29923',
+];
 const ok = value => okText(JSON.stringify(value));
 
 const plan = body =>
@@ -92,6 +99,7 @@ test('each sparse checkout carries every local import of its script', () => {
   for (const entry of [
     'scripts/merge-group-victim-rearm.mjs',
     'scripts/merge-queue-backend.mjs',
+    'scripts/hold-contract.mjs',
   ]) {
     for (const step of Object.values(jobs).flatMap(job => job.steps ?? [])) {
       const files = (step.with?.['sparse-checkout'] ?? '').split('\n');
@@ -109,7 +117,7 @@ test('each sparse checkout carries every local import of its script', () => {
       }
     }
   }
-  assert.equal(checked, 2);
+  assert.equal(checked, 3);
 });
 
 function fakePullRequest(state) {
@@ -297,16 +305,16 @@ async function update(flags, out, state = {}, fresh = true, deps = {}) {
 }
 
 for (const { name, flags, held, fresh } of [
-  { name: '--park', flags: ['--park'], held: true, fresh: true },
+  { name: '--park', flags: PARK_FLAGS, held: true, fresh: true },
   {
     name: '--park and no fresh checks',
-    flags: ['--park'],
+    flags: PARK_FLAGS,
     held: true,
     fresh: false,
   },
   {
     name: '--park and --on-green',
-    flags: ['--park', '--on-green'],
+    flags: [...PARK_FLAGS, '--on-green'],
     held: true,
     fresh: true,
   },

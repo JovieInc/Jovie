@@ -322,7 +322,7 @@ export function waitsForLane(options, log) {
   log(
     options.waitForLane
       ? 'Opening as a draft: the green-source controller readies it once it is green and its lane has room. To hold it instead, use --park.'
-      : 'If only the limit holds this PR, rerun with --wait-for-lane. Do not use --park: nothing releases a park.'
+      : 'If only the limit holds this PR, rerun with --wait-for-lane. Do not use --park: that needs a reason of its own.'
   );
   return options.waitForLane === true;
 }

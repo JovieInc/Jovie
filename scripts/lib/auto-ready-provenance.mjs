@@ -50,7 +50,7 @@ export const TRUSTED_FX_WORKFLOW_PATH =
 export const TRUSTED_FX_WORKFLOW_NAME = 'Rolling CI Dispatch';
 
 // The writer's explicit opt-out from ship-on-green: the draft stays a draft
-// however green it gets, until the marker is removed.
+// however green it gets, until its park receipt ends (./park-receipt.mjs).
 export const PARK_MARKER = 'jovie-auto-ready: park';
 const PARK_RE = /<!--\s*jovie-auto-ready:\s*park\s*-->/i;
 

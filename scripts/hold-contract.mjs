@@ -18,8 +18,19 @@
 // OWNERLESS_GRACE_MS. Release removes the label and leaves one comment; the
 // Jovie Bot unlabel event wakes Merge Queue Green Enroll, whose required
 // checks remain the only merge gate.
+//
+// A park marker in the PR body is a hold too (`jovie-park/v1`,
+// scripts/lib/park-receipt.mjs). The same sweep asks a park with no receipt for
+// one, and ends it when its event happens, its time is up, or nobody answers.
 import { STOP_HOLD_LABELS } from './lib/admission-hold-labels.mjs';
+import { hasParkMarker } from './lib/auto-ready-provenance.mjs';
 import { EX_TEMPFAIL, runWithGitHubRetry } from './lib/github-rate-limit.mjs';
+import {
+  evaluatePark,
+  parkComment,
+  readParkReceipt,
+  releasedBody,
+} from './lib/park-receipt.mjs';
 import { extractReceiptFromComment } from './lib/queue-deferral-receipt.mjs';
 
 export const HOLD_LABEL = 'hold';
@@ -139,7 +150,7 @@ export function releaseComment({ reason, owner, label = HOLD_LABEL }) {
   ].join('\n');
 }
 
-const QUERY = `query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){state headRefOid labels(first:100){nodes{name}} timelineItems(last:100,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}} comments(last:100){pageInfo{hasPreviousPage} nodes{body createdAt}}}}}`;
+const QUERY = `query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){state isDraft body headRefOid labels(first:100){nodes{name}} timelineItems(last:100,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name}}}} comments(last:100){pageInfo{hasPreviousPage} nodes{body createdAt viewerDidAuthor}}}}}`;
 
 function gh(args) {
   const readOnly =
@@ -180,12 +191,38 @@ async function ghOrThrow(args) {
   return outcome.stdout;
 }
 
+/** One parked PR: ask its owner for a receipt, or end a park that is over. */
+async function sweepPark({ number, pr, now, dryRun, io }) {
+  const after = readParkReceipt(pr.body)?.after;
+  const verdict = evaluatePark({
+    body: pr.body,
+    labels: (pr.labels?.nodes ?? []).map(l => l?.name),
+    now,
+    afterState: after ? await io.stateOf(after) : null,
+    comments: pr.comments?.nodes ?? [],
+    completeComments: pr.comments?.pageInfo?.hasPreviousPage === false,
+  });
+  if (verdict.action !== 'keep' && !dryRun) {
+    // The comment comes first: it wakes the owner, and a lost body write is
+    // retried by the next sweep, which still sees the park.
+    await io.comment(number, parkComment(verdict, number));
+    if (verdict.action === 'release') {
+      await io.setBody(number, releasedBody(pr.body));
+      // The draft conversion `--park` makes outlives its marker.
+      if (pr.isDraft) await io.ready(number);
+    }
+  }
+  return { number, label: 'park', ...verdict };
+}
+
 export async function sweepHolds({ now, dryRun, io }) {
-  /** @type {Array<ReturnType<typeof evaluateHold> & { number: number, label: string }>} */
+  /** @type {Array<{ action: string, reason: string, owner?: string, number: number, label: string }>} */
   const results = [];
   for (const number of await io.listHeld()) {
     const pr = await io.read(number);
     if (pr?.state !== 'OPEN') continue;
+    if (hasParkMarker(pr.body))
+      results.push(await sweepPark({ number, pr, now, dryRun, io }));
     const present = new Set((pr.labels?.nodes ?? []).map(l => l?.name));
     // Each stop label is its own hold with its own labeled time; one receipt
     // on the PR covers every label applied within its window.
@@ -225,7 +262,7 @@ export async function sweepHolds({ now, dryRun, io }) {
   }
   for (const result of results) {
     console.log(
-      `${result.action} #${result.number} ${result.label}: ${result.reason}${result.owner ? ` (owner ${result.owner})` : ''}${dryRun && result.action === 'release' ? ' [dry run]' : ''}`
+      `${result.action} #${result.number} ${result.label}: ${result.reason}${result.owner ? ` (owner ${result.owner})` : ''}${dryRun && result.action !== 'keep' ? ' [dry run]' : ''}`
     );
   }
   return results;
@@ -253,11 +290,13 @@ async function main() {
               '--limit',
               '1000',
               '--json',
-              'number,labels',
+              'number,labels,body',
             ])
           )
-            .filter(pr =>
-              (pr.labels ?? []).some(l => CONTRACT_LABELS.includes(l?.name))
+            .filter(
+              pr =>
+                hasParkMarker(pr.body) ||
+                (pr.labels ?? []).some(l => CONTRACT_LABELS.includes(l?.name))
             )
             .map(pr => pr.number),
         read: async number =>
@@ -282,6 +321,23 @@ async function main() {
             '-f',
             `body=${body}`,
           ]),
+        stateOf: async number => {
+          const pr = JSON.parse(
+            await ghOrThrow(['api', `repos/${repository}/pulls/${number}`])
+          );
+          return pr.merged_at ? 'MERGED' : String(pr.state).toUpperCase();
+        },
+        setBody: async (number, body) =>
+          ghOrThrow([
+            'api',
+            '--method',
+            'PATCH',
+            `repos/${repository}/pulls/${number}`,
+            '-f',
+            `body=${body}`,
+          ]),
+        ready: async number =>
+          ghOrThrow(['pr', 'ready', String(number), '--repo', repository]),
         unlabel: async (number, label) =>
           ghOrThrow([
             'api',

@@ -75,7 +75,7 @@ enqueues the root. A root with the park marker keeps its link and stays out, dra
 or not. PR bases do not change, so children still wait.
 
 ```bash
-# Layer 1 — root on main (ships by itself once green; add --park to hold it)
+# Layer 1 — root on main (ships by itself once green; add --park, a reason and an end to hold it)
 git switch -c feat/x-01 origin/main
 git push -u origin feat/x-01
 pnpm pr:open open --draft --title "feat: layer 1" \

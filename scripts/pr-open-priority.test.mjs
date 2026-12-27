@@ -38,6 +38,14 @@ test('declining reserve never raises ordinary feature, docs or unqualified prior
   }
 });
 
+const PARK_FLAGS = [
+  '--park',
+  '--park-reason',
+  'Needs the new tables',
+  '--park-after',
+  '29923',
+];
+
 function fixture() {
   const repo = mkdtempSync(path.join(tmpdir(), 'publication-priority-'));
   const git = args => execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
@@ -256,7 +264,7 @@ test('--wait-for-lane ships at once when the lane has room and never softens a p
   assert.ok(!room.creates[0].args.includes('--draft'));
   assert.equal(room.creates.at(-1).args[1], 'merge');
 
-  const both = await publish(['--wait-for-lane', '--park']);
+  const both = await publish(['--wait-for-lane', ...PARK_FLAGS]);
   assert.equal(both.code, 2);
   assert.deepEqual(both.creates, []);
 });
@@ -268,14 +276,14 @@ test('a refusal points at --wait-for-lane, not at parking', async () => {
 });
 
 test('parked drafts skip the open-PR cap', async () => {
-  const result = await publish(['--park'], undefined, () => {
+  const result = await publish(PARK_FLAGS, undefined, () => {
     throw new Error('a parked draft is not a shipping PR');
   });
   assert.equal(result.code, 0, result.messages.join('\n'));
 });
 
 test('parking overrides explicit ready and auto-merge flags', async () => {
-  const result = await publish(['--park', '--ready', '--auto-merge']);
+  const result = await publish([...PARK_FLAGS, '--ready', '--auto-merge']);
   assert.equal(result.code, 0, result.messages.join('\n'));
   assert.deepEqual(
     result.creates.map(call => call.args[1]),
@@ -324,7 +332,7 @@ test('opening with --draft says a draft is not a hold (JOV-17878)', async () => 
   const draft = await publish(['--draft']);
   assert.equal(draft.code, 0, draft.messages.join('\n'));
   assert.match(draft.messages.join('\n'), notice);
-  const parked = await publish(['--draft', '--park']);
+  const parked = await publish(['--draft', ...PARK_FLAGS]);
   assert.equal(parked.code, 0, parked.messages.join('\n'));
   assert.doesNotMatch(parked.messages.join('\n'), notice);
 });
