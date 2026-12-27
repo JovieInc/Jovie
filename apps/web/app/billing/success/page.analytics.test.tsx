@@ -278,12 +278,14 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
       ).toBeEnabled();
       expect(screen.queryByText(/Confirm it/)).toBeNull();
       expect(screen.queryByTestId('checkout-success-status')).toBeNull();
-      expect(trackMock).toHaveBeenCalledWith(
-        'subscription_success',
-        expect.objectContaining({
-          version: 'already_public',
-        })
-      );
+      await waitFor(() => {
+        expect(trackMock).toHaveBeenCalledWith(
+          'subscription_success',
+          expect.objectContaining({
+            version: 'already_public',
+          })
+        );
+      });
       await expectNoA11yViolations(container);
     }
   );
@@ -315,10 +317,12 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
       'Paid $17.25.'
     );
     expect(screen.queryByText('Request Badge')).toBeNull();
-    expect(pageMock).toHaveBeenCalledWith(
-      'checkout_success',
-      expect.objectContaining({ version: 'proof_needed' })
-    );
+    await waitFor(() => {
+      expect(pageMock).toHaveBeenCalledWith(
+        'checkout_success',
+        expect.objectContaining({ version: 'proof_needed' })
+      );
+    });
   });
 
   it('settles in place on verified paid success: no confetti, a status pill and the billing link', async () => {
