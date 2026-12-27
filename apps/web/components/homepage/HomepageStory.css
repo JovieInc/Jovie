@@ -296,6 +296,13 @@
 .home-viewport .hv3-footer .mf-container > div:first-child {
   display: block;
 }
+@media (max-width: 47.9375rem) {
+  .home-viewport .hv3-footer .mf-container > div:first-child > nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-8);
+  }
+}
 .home-viewport .hv3-footer a[aria-label="Jovie Home"] {
   display: none;
 }

@@ -4,6 +4,7 @@ import { Button } from '@jovie/ui';
 import { Play } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  CLI_LINK_COMMAND,
   CLI_LINK_DEMO_PLAY_LABEL,
   CLI_LINK_DEMO_VIDEO_LABEL,
 } from '@/data/cliLandingCopy';
@@ -48,7 +49,7 @@ export function CliLinkDemoPlayer({
         className='relative z-10 h-full w-full object-contain'
         controls={hasStarted}
         playsInline
-        poster={DEMO_POSTER_SRC}
+        poster={prefersReducedMotion ? undefined : DEMO_POSTER_SRC}
         preload='none'
         onPlay={() => setHasStarted(true)}
       >
@@ -61,8 +62,14 @@ export function CliLinkDemoPlayer({
           srcLang='en'
         />
       </video>
-      {!hasStarted && !prefersReducedMotion ? (
-        <div className='absolute inset-0 z-20 flex items-center justify-center'>
+      {!hasStarted ? (
+        <div className='absolute inset-0 z-20 flex flex-col items-center justify-center gap-6 bg-surface-0 px-4'>
+          <code
+            aria-hidden='true'
+            className='max-w-full break-words text-sm text-primary-token sm:text-base'
+          >
+            $ {CLI_LINK_COMMAND}
+          </code>
           <Button
             type='button'
             variant='frosted'

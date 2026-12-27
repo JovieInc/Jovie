@@ -12,6 +12,7 @@ import {
 import { getCachedAuth } from '@/lib/auth/cached';
 import {
   checkoutChatThreadId,
+  isAppUpgradeReturn,
   normalizeUpgradeReturnTo,
 } from '@/lib/billing/artist-presence-upgrade';
 import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
@@ -21,6 +22,7 @@ import {
   claimStateHref,
 } from '@/lib/claim/artist-offer-claim';
 import { checkoutClaimDetour } from '@/lib/claim/checkout-claim-gate.server';
+import { recordCheckout } from '@/lib/email/lifecycle/events';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
@@ -371,7 +373,9 @@ export async function POST(request: NextRequest) {
       // An unpublished profile cannot open the signed-in app shell yet.
       // The billing receipt confirms payment independently of profile access.
       successUrl = `${billingReceiptUrl}&source=onboarding`;
-      cancelUrl = `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
+      cancelUrl = isAppUpgradeReturn(rawReturnTo)
+        ? `${baseUrl}${upgradeReturnTo}`
+        : `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
     } else if (checkoutSource === 'in_app') {
       // Navigation is not payment proof: the destination's existing entitlement
       // checks remain authoritative, including while a webhook is pending.
@@ -480,7 +484,8 @@ export async function POST(request: NextRequest) {
             undefined,
             { eventIdentity: `checkout:${session.id}` }
           ),
-        () => recordArtistOfferStage(correlation.acquisitionId, 'checkout')
+        () => recordArtistOfferStage(correlation.acquisitionId, 'checkout'),
+        () => recordCheckout(userId, session, priceDetails, checkoutSource)
       );
       return NextResponse.json(
         { sessionId: session.id, url: session.url },
@@ -490,10 +495,6 @@ export async function POST(request: NextRequest) {
   }, handleCheckoutError);
 }
 
-// Only allow POST requests
 export async function GET() {
-  return NextResponse.json(
-    { error: 'Method not allowed' },
-    { status: 405, headers: NO_STORE_HEADERS }
-  );
+  return jsonError('Method not allowed', 405);
 }

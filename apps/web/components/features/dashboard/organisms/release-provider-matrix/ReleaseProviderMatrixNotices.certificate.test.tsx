@@ -251,9 +251,7 @@ describe('ReleaseProviderMatrixNotices certificate', () => {
           name: 'Smart Link Limit Notice',
         })
       ).toHaveTextContent('You have 104 smart links');
-      expect(
-        screen.getByText('Pro opens these before release day')
-      ).toBeVisible();
+      expect(screen.getByText('Which music app people tap')).toBeVisible();
       await expectNoA11yViolations(container);
     });
 

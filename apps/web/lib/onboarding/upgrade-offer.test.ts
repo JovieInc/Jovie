@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { isProPlan } from '@/lib/entitlements/registry';
+
 const { getEntitlementsMock } = vi.hoisted(() => ({
   getEntitlementsMock: vi.fn(),
 }));
@@ -21,6 +23,19 @@ describe('getUpgradePlanState', () => {
 
   it('is true for a buyer on a paid plan', async () => {
     getEntitlementsMock.mockResolvedValue({ isPro: true, isTrialing: false });
+    await expect(getUpgradePlanState()).resolves.toEqual({
+      alreadyOnPlan: true,
+      trialDaysRemaining: null,
+    });
+  });
+
+  it('recognizes a founder with a zero balance as Pro, outside the reverse trial', async () => {
+    const plan = 'founding';
+    getEntitlementsMock.mockResolvedValue({
+      plan,
+      isPro: isProPlan(plan),
+      isTrialing: false,
+    });
     await expect(getUpgradePlanState()).resolves.toEqual({
       alreadyOnPlan: true,
       trialDaysRemaining: null,

@@ -29,10 +29,10 @@ describe('/start room for large text (JOV-7771)', () => {
     expect(rule).toContain('container: onboarding-session / size');
   });
 
-  it('hides the peek strip when the column is short in rem', () => {
+  it('shrinks the toolbar when the column is short in rem', () => {
     const { body } = roomQuery();
-    expect(body).toContain('.system-b-onboarding-profile-peek');
-    expect(body).toContain('display: none');
+    expect(body).toContain('.system-b-onboarding-session-toolbar');
+    expect(body).toContain('min-height: var(--space-11)');
   });
 
   it('lets step 1 give its empty space back at 390x615 with 32px text', () => {
@@ -50,11 +50,11 @@ describe('/start room for large text (JOV-7771)', () => {
     }
   });
 
-  it('yields at 390x615 with 32px text and keeps the peek strip where it fits', () => {
+  it('yields at 390x615 with 32px text and keeps the full toolbar where it fits', () => {
     const { threshold } = roomQuery();
     // The failing matrix row: extra chrome pushed the send button off screen.
     expect(heightInRem(615, 32)).toBeLessThan(threshold);
-    // Rows that pass with the strip showing keep it.
+    // Rows that pass with the full toolbar keep it.
     expect(heightInRem(615, 24)).toBeGreaterThanOrEqual(threshold);
     expect(heightInRem(844, 32)).toBeGreaterThanOrEqual(threshold);
     expect(heightInRem(900, 32)).toBeGreaterThanOrEqual(threshold);

@@ -70,7 +70,6 @@ const KNOWN = new Set([
   "components/features/dashboard/tasks/TasksPageClient.tsx#Couldn't Load Tasks",
   'components/features/dashboard/youtube/YouTubeChannelPilotPanel.tsx#Founder Authorization Required',
   'components/features/dashboard/youtube/YouTubeChannelPilotPanel.tsx#Authorized Channel Is Waiting for Its First Sync',
-  'components/features/onboarding/OnboardingProfileRail.tsx#Your Work Goes Here',
   'components/features/opportunity-inbox/OpportunityInboxEmptyState.tsx#Your Inbox Is Clear',
 ]);
 

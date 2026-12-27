@@ -47,8 +47,6 @@ vi.mock('@/lib/analytics', () => ({
   track: vi.fn(),
 }));
 vi.mock('@/lib/queries', () => ({
-  useCheckoutMutation: () => ({ reset: vi.fn() }),
-  usePricingOptionsQuery: () => ({}),
   useBillingStatusQuery: () => ({ ...billingQueryState, refetch: refetchMock }),
   usePortalMutation: () => ({
     mutate: mutateMock,

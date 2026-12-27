@@ -77,9 +77,7 @@ export const PermissionDeniedUnreleasedOnFreePlan: Story = {
   args: { mode: 'unreleased', unreleasedCount: 1 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText('Pro opens these before release day')
-    ).toBeVisible();
+    await expect(canvas.getByText('Which music app people tap')).toBeVisible();
     await expect(
       await canvas.findByRole('button', { name: 'Get Pro' })
     ).toBeVisible();

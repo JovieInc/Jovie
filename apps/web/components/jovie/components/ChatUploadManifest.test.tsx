@@ -222,17 +222,20 @@ describe('ChatUploadManifest', () => {
   });
 
   it('names the canonical paid plan on the locked-files pay gate', () => {
+    const thread = '/app/chat/11111111-1111-4111-8111-111111111111';
+    globalThis.history.replaceState({}, '', thread);
     renderManifest({ lockedCount: 2, isPro: false });
 
     expect(screen.getByText('2 more files')).toBeInTheDocument();
     expect(screen.getByText('Pro takes them all at once')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Get Pro' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Get Pro' }));
-    expect(checkout.mutate).toHaveBeenCalledWith(
-      { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },
-      expect.any(Object)
+    globalThis.history.replaceState({}, '', '/');
+    expect(checkout.push).toHaveBeenCalledWith(
+      '/onboarding/checkout?source=intent&plan=pro&interval=month&returnTo=' +
+        encodeURIComponent(thread)
     );
-    expect(checkout.push).not.toHaveBeenCalled();
+    expect(checkout.mutate).not.toHaveBeenCalled();
   });
 
   it('retires bespoke manifest bar fills in favor of ProgressBar ownership', () => {
@@ -462,15 +465,12 @@ describe('ChatUploadManifest', () => {
       }
     });
 
-    it('reports unavailable checkout without an inert upgrade', () => {
+    it('keeps the offer open without cached pricing', () => {
       const options = checkout.pricing.data.options;
       checkout.pricing.data.options = [];
       try {
         renderManifest({ lockedCount: 2, isPro: false, isUploading: false });
-        expect(
-          screen.getByText('Checkout is unavailable. Please try again later.')
-        ).toBeVisible();
-        expect(screen.queryByRole('button', { name: 'Get Pro' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Get Pro' })).toBeEnabled();
       } finally {
         checkout.pricing.data.options = options;
       }

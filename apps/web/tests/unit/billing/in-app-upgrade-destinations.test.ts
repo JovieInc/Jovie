@@ -4,10 +4,9 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const webRoot = resolve(import.meta.dirname, '../../..');
-// Public navigation, paid-plan comparison, and the existing flag-off fallback.
+// Public navigation, paid-plan comparison and portal recovery.
 // Free-tier upgrade actions must use UpgradeButton instead of this destination.
 const comparisons = new Map([
-  ['components/molecules/UpgradeButton.tsx', 1],
   // Max-only settings must not purchase the lower Jovie Pro plan.
   ['components/molecules/settings/SettingsPlanGateLabel.tsx', 1],
   // Existing billing-portal failure recovery, not a free-plan upgrade CTA.

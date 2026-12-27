@@ -20,12 +20,6 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/lib/queries', () => ({
   useChatUsageQuery: usage,
-  useCheckoutMutation: () => ({
-    mutate: checkout.mutate,
-    reset: checkout.reset,
-    isPending: false,
-    error: null,
-  }),
   usePricingOptionsQuery: () => checkout.pricing,
 }));
 beforeEach(() => vi.clearAllMocks());
@@ -54,7 +48,9 @@ describe('ChatUsageAlert', () => {
       screen.getByText('Pro gives you 70 a week, for $20 a month')
     ).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Get Pro' }));
-    expect(checkout.mutate).toHaveBeenCalledOnce();
+    expect(checkout.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/onboarding\/checkout\?/)
+    );
     await expectNoA11yViolations(container);
     usage.mockReturnValue({
       data: {

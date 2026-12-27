@@ -16,15 +16,6 @@ vi.mock('@/lib/analytics', () => ({
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: checkout.push }),
 }));
-vi.mock('@/lib/queries', () => ({
-  useCheckoutMutation: () => ({
-    mutate: checkout.mutate,
-    reset: checkout.reset,
-    isPending: false,
-    error: null,
-  }),
-  usePricingOptionsQuery: () => checkout.pricing,
-}));
 beforeEach(() => vi.clearAllMocks());
 
 import { SmartLinkGateBanner } from './SmartLinkGateBanner';
@@ -56,11 +47,14 @@ describe('SmartLinkGateBanner certificate', () => {
       <SmartLinkGateBanner mode='unreleased' unreleasedCount={2} />
     );
 
-    expect(
-      screen.getByText('Pro opens these before release day')
-    ).toBeVisible();
+    expect(screen.getByText('Which music app people tap')).toBeVisible();
+    expect(screen.getByText('First week of each release')).toBeVisible();
+    // Free release pages already open early with their countdown.
+    expect(container).not.toHaveTextContent(/countdown|before release/i);
     await expectNoA11yViolations(container);
     await user.click(screen.getByRole('button', { name: 'Get Pro' }));
-    expect(checkout.mutate).toHaveBeenCalledOnce();
+    expect(checkout.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/onboarding\/checkout\?/)
+    );
   });
 });

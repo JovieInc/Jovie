@@ -4,7 +4,12 @@ import { Icon } from '@/components/atoms/Icon';
 import { DrawerButton, DrawerSurfaceCard } from '@/components/molecules/drawer';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { LINEAR_SURFACE } from '@/features/dashboard/tokens';
+import { UPGRADE_OFFER_LINES } from '@/lib/billing/offer/paywall';
 import { cn } from '@/lib/utils';
+
+// Free release pages already open before release day, so the row offers what
+// Pro really adds to them, in the words the offer page uses.
+const RELEASE_TAPS = UPGRADE_OFFER_LINES.find(line => line.id === 'taps')!;
 
 type SmartLinkGateBannerProps = {
   readonly className?: string;
@@ -16,7 +21,7 @@ type SmartLinkGateBannerProps = {
       readonly softCap: number;
     }
   | {
-      /** Unreleased mode: encourage upgrading for pre-release pages */
+      /** Unreleased mode: offer first-week reporting */
       readonly mode: 'unreleased';
       readonly unreleasedCount: number;
     }
@@ -28,7 +33,11 @@ export function SmartLinkGateBanner(props: SmartLinkGateBannerProps) {
     return (
       <UpgradeButton
         className={className}
-        notice={{ shape: 'row', title: 'Pro opens these before release day' }}
+        notice={{
+          shape: 'row',
+          title: RELEASE_TAPS.title,
+          detail: RELEASE_TAPS.detail,
+        }}
       />
     );
   }

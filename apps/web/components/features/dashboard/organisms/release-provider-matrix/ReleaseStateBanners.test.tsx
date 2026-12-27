@@ -107,9 +107,7 @@ describe('ReleaseStateBanners certificate', () => {
     expect(
       screen.getByRole('complementary', { name: 'Smart Link Limit Notice' })
     ).toHaveTextContent('You have 104 smart links');
-    expect(
-      screen.getByText('Pro opens these before release day')
-    ).toBeVisible();
+    expect(screen.getByText('Which music app people tap')).toBeVisible();
     expect(screen.queryByTestId('release-import-progress-slot')).toBeNull();
     await expectNoA11yViolations(container);
 
@@ -215,6 +213,6 @@ describe('ReleaseStateBanners certificate', () => {
     expect(
       screen.getByRole('complementary', { name: 'Smart Link Limit Notice' })
     ).toBeInTheDocument();
-    expect(screen.queryByText('Pro opens these before release day')).toBeNull();
+    expect(screen.queryByText('Which music app people tap')).toBeNull();
   });
 });

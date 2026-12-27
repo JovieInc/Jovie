@@ -111,11 +111,10 @@ describe('SettingsToggleRow', () => {
     fireEvent.click(
       screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     );
-    expect(checkout.mutate).toHaveBeenCalledWith(
-      { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },
-      expect.any(Object)
+    expect(checkout.push).toHaveBeenCalledWith(
+      '/onboarding/checkout?source=intent&plan=pro&interval=month&returnTo=%2Fapp'
     );
-    expect(checkout.push).not.toHaveBeenCalled();
+    expect(checkout.mutate).not.toHaveBeenCalled();
   });
   it('keeps the Max-only notification setting on plan comparison, not Presence checkout', () => {
     render(
