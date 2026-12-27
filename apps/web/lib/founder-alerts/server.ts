@@ -1,8 +1,8 @@
 import 'server-only';
 import { isInternalAccount } from '../accounts/internal-account';
 import { runAfterResponse } from '../customer-voice/after-response';
+import { operatingRows as store } from '../db/ovie-operating-rows';
 import { captureCriticalError } from '../error-tracking';
-import { postgresRecordBackend } from '../ovie/mcp/postgres-backend';
 import {
   type Account,
   alertId,
@@ -16,7 +16,6 @@ import {
 import { accountFor, pending, stuckCandidates } from './data';
 import { push, text } from './delivery';
 
-const ttl = 3650 * 86400;
 /**
  * Long enough for the artist to be saved, short enough that the wait plus one
  * 10 second text ends before vercel.json stops the auth route.
@@ -88,16 +87,14 @@ async function render(entry: Entry) {
   );
 }
 async function deliver(entry: Entry) {
-  const store = postgresRecordBackend();
   const k = key(entry.id);
   if (entry.attempts >= 6) {
     if (
-      await store.compareAndSet(
-        k,
-        entry,
-        { ...entry, state: 'failed', lastError: 'interrupted' },
-        ttl
-      )
+      await store.compareAndSet(k, entry, {
+        ...entry,
+        state: 'failed',
+        lastError: 'interrupted',
+      })
     )
       await report(entry.id, entry.kind);
     return;
@@ -105,7 +102,7 @@ async function deliver(entry: Entry) {
   if (entry.members && quiet(new Date())) return;
   const night = heldNight(entry.kind, new Date());
   if (night) {
-    await store.compareAndSet(k, entry, { ...entry, night }, ttl);
+    await store.compareAndSet(k, entry, { ...entry, night });
     return;
   }
   // Reserve before I/O. A dead invocation leaves a recoverable lease.
@@ -115,7 +112,7 @@ async function deliver(entry: Entry) {
     next: Date.now() + 120000,
     attempts: entry.attempts + 1,
   };
-  if (!(await store.compareAndSet(k, entry, lease, ttl))) return;
+  if (!(await store.compareAndSet(k, entry, lease))) return;
   const attempts = lease.attempts;
   let texts = entry.texts ?? 0;
   let state: Entry['state'] = 'queued';
@@ -144,25 +141,23 @@ async function deliver(entry: Entry) {
     state,
     lastError: state === 'queued' || state === 'failed' ? lastError : undefined,
   };
-  if (!(await store.compareAndSet(k, lease, done, ttl)))
+  if (!(await store.compareAndSet(k, lease, done)))
     throw new Error('Lost alert lease');
   if (state === 'failed') await report(entry.id, entry.kind);
 }
 
 async function enqueue(entry: Entry) {
-  const store = postgresRecordBackend();
   const cancellation = entry.facts?.cancellation;
   if (cancellation) {
     // Deletion can carry a different period end. Retain the first intent
     // so a crash between the two inserts can be repaired on replay.
     const first =
       'founder-cancel:' + alertId('cancelled', cancellation.subscription);
-    if (!(await store.setIfAbsent(first, entry, ttl)) && cancellation.deleted) {
+    if (!(await store.setIfAbsent(first, entry)) && cancellation.deleted) {
       entry = (await store.get(first)) as Entry;
     }
   }
-  if (!(await store.setIfAbsent(key(entry.id), entry, ttl)) || entry.night)
-    return;
+  if (!(await store.setIfAbsent(key(entry.id), entry)) || entry.night) return;
   if (entry.kind === 'signup')
     await new Promise(resolve => setTimeout(resolve, SIGNUP_WAIT_MS));
   await deliver(entry);
@@ -189,7 +184,6 @@ export function checkoutAlert(id: string, opened: boolean) {
   if (!production()) return;
   runAfterResponse(async () => {
     try {
-      const store = postgresRecordBackend();
       const signup = (await store.get(
         key(alertId('signup', id))
       )) as Entry | null;
@@ -201,15 +195,11 @@ export function checkoutAlert(id: string, opened: boolean) {
         return;
       const occurredAt = new Date();
       if (opened)
-        await store.setIfAbsent(
-          'founder-checkout:' + id,
-          {
-            kind: 'checkout',
-            account: { id },
-            occurredAt: occurredAt.toISOString(),
-          },
-          ttl
-        );
+        await store.setIfAbsent('founder-checkout:' + id, {
+          kind: 'checkout',
+          account: { id },
+          occurredAt: occurredAt.toISOString(),
+        });
       else
         await enqueue(
           make({
@@ -226,7 +216,6 @@ export function checkoutAlert(id: string, opened: boolean) {
   });
 }
 async function releaseNight() {
-  const store = postgresRecordBackend();
   const held = (await pending(true)).filter(e => e.night);
   if (!held.length) return;
   const night = held[0].night;
@@ -246,19 +235,15 @@ async function releaseNight() {
   group.members = members;
   // Commit the membership before retiring any individual row. Another
   // invocation can finish retirement after an interrupted run.
-  const inserted = await store.setIfAbsent(key(group.id), group, ttl);
+  const inserted = await store.setIfAbsent(key(group.id), group);
   for (let i = 0; i < members.length; i += 10)
     await Promise.all(
-      members
-        .slice(i, i + 10)
-        .map(member =>
-          store.compareAndSet(
-            key(member.id),
-            member,
-            { ...member, state: 'grouped' },
-            ttl
-          )
-        )
+      members.slice(i, i + 10).map(member =>
+        store.compareAndSet(key(member.id), member, {
+          ...member,
+          state: 'grouped',
+        })
+      )
     );
   if (inserted) await deliver(group);
 }

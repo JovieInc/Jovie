@@ -25,7 +25,10 @@ vi.mock('../customer-voice/after-response', () => ({
   runAfterResponse: (task: () => Promise<unknown>) => h.tasks.push(task),
 }));
 vi.mock('../error-tracking', () => ({ captureCriticalError: h.critical }));
-vi.mock('../ovie/summer-shadow-client', () => ({ fetchSummerShadow: h.fetch }));
+vi.mock('../actions/fleet/summer-transport', () => ({
+  postCustomerEventToSummer: (path: string, body: string, headers: object) =>
+    h.fetch(path, { method: 'POST', body, headers }),
+}));
 vi.mock('../notifications/push', () => ({ sendPushNotification: h.push }));
 vi.mock('../env-server', () => ({
   env: { OVIE_SUMMER_FOUNDER_APP_USER_ID: 'operator' },
@@ -39,8 +42,10 @@ vi.mock('./data', () => ({
     ),
 }));
 const store = memoryRecordBackend({ records: h.records });
-vi.mock('../ovie/mcp/postgres-backend', () => ({
-  postgresRecordBackend: () => store,
+vi.mock('../db/ovie-operating-rows', () => ({
+  get operatingRows() {
+    return store;
+  },
 }));
 const now = new Date('2026-06-01T19:00Z');
 const secret = 'x'.repeat(32);
