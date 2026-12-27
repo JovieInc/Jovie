@@ -26,12 +26,23 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
+  loaders: [
+    async () => {
+      await import('@/features/profile/ProfileSurfacePreview');
+      return {};
+    },
+  ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByRole('heading', { name: 'Your page is live' })
     ).toBeVisible();
-    await canvas.findByTestId('onboarding-live-page');
+    const page = await canvas.findByTestId('onboarding-live-page');
+    await expect(
+      STORY_PREVIEW.releases.some(release =>
+        page.textContent?.includes(release.title)
+      )
+    ).toBe(true);
   },
 };
 

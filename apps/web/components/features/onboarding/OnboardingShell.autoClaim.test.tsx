@@ -186,7 +186,7 @@ describe('saved waitlist review and claim recovery', () => {
   );
 
   it.each(['waitlist', 'instant_access'] as const)(
-    'does not replay a saved %s receipt on mount, but a new completed turn claims normally',
+    'opens the verified held step for a saved %s request without chat or replay',
     async kind => {
       render(
         <OnboardingShell
@@ -199,14 +199,8 @@ describe('saved waitlist review and claim recovery', () => {
       );
       await finishEffects();
       expect(claims()).toHaveLength(0);
-      expect(mocks.router.replace).not.toHaveBeenCalled();
-
-      await userEvent.click(
-        screen.getByRole('button', { name: 'Complete a new turn' })
-      );
-      await waitFor(() => expect(claims()).toHaveLength(1));
-      expect(claims()[0][1]).toMatchObject({ method: 'POST' });
-      expect(mocks.router.replace).not.toHaveBeenCalled();
+      expect(mocks.router.replace).toHaveBeenCalledWith('/waitlist');
+      expect(screen.queryByRole('textbox')).toBeNull();
     }
   );
 
@@ -241,7 +235,7 @@ describe('saved waitlist review and claim recovery', () => {
   });
 
   it.each([401, 403])(
-    'keeps server denial %s authoritative after an intentional turn',
+    'keeps server denial %s authoritative after an intentional unsaved turn',
     async status => {
       mocks.fetch.mockResolvedValue(
         Response.json(
@@ -262,9 +256,8 @@ describe('saved waitlist review and claim recovery', () => {
         <OnboardingShell
           sessionLabel='saved'
           isSignedIn
-          hasSavedWaitlistRequest
           resumeOwnedConversation
-          initialMessages={terminalTranscript('waitlist')}
+          initialMessages={[]}
         />
       );
       await userEvent.click(
@@ -284,7 +277,9 @@ describe('saved waitlist review and claim recovery', () => {
       savedWaitlistRequestIdentityId: 'account-a',
     };
     const view = render(<OnboardingSessionBoundary {...props} />);
-    await screen.findByRole('button', { name: 'Complete a new turn' });
+    await waitFor(() =>
+      expect(mocks.router.replace).toHaveBeenCalledWith('/waitlist')
+    );
     await finishEffects();
     expect(claims()).toHaveLength(0);
 

@@ -32,7 +32,7 @@ vi.mock('@/components/providers/ResolvedClientProviders', () => ({
 }));
 
 describe('WaitlistInviteMessage', () => {
-  it('inherits one main landmark from the actual waitlist route', async () => {
+  it('provides one main landmark on the actual waitlist route', async () => {
     render(
       await WaitlistRouteLayout({
         children: (
@@ -45,6 +45,7 @@ describe('WaitlistInviteMessage', () => {
     );
 
     expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(screen.getByRole('link'));
     expect(screen.getByRole('main')).toHaveTextContent(MISSING_TOKEN_TITLE);
   });
 

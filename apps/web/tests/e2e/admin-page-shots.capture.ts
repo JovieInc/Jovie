@@ -7,7 +7,7 @@ import { prepareProductionAuthEmailForm } from './utils/production-auth-interact
 import { waitForProductionAuthOtp } from './utils/production-auth-otp';
 
 /**
- * Admin page screenshots for founder review (Daniel Kang book preview).
+ * Admin page screenshots for founder review.
  *
  * Runs only from `.github/workflows/admin-page-shots.yml` through
  * `playwright.admin-page-shots.config.ts` (the default config never matches it), which sets

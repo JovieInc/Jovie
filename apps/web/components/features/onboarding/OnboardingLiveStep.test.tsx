@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORY_PREVIEW } from '@/components/organisms/billing/upgrade-story-fixtures';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
@@ -34,6 +34,10 @@ const renderStep = (props: Partial<OnboardingLiveStepProps> = {}) =>
 const { username, displayName } = STORY_PREVIEW.artist;
 
 describe('OnboardingLiveStep', () => {
+  beforeAll(async () => {
+    await import('@/features/profile/ProfileSurfacePreview');
+  }, 30_000);
+
   beforeEach(() => {
     share.copied = false;
     share.run.mockClear();
@@ -54,10 +58,11 @@ describe('OnboardingLiveStep', () => {
       'href',
       '/app/chat?from=onboarding'
     );
+    await screen.findByTestId('onboarding-live-page');
     expect(
       container.querySelector('.system-b-onboarding-live-phone [inert]')
     ).toHaveAttribute('aria-hidden', 'true');
-    expect(await screen.findByTestId('onboarding-live-page')).toHaveTextContent(
+    expect(screen.getByTestId('onboarding-live-page')).toHaveTextContent(
       displayName
     );
     await expectNoA11yViolations(container);
@@ -73,12 +78,37 @@ describe('OnboardingLiveStep', () => {
     renderStep({
       preview: {
         ...STORY_PREVIEW,
+        releases: [],
         artist: { ...STORY_PREVIEW.artist, avatarUrl: null },
       },
     });
     const page = screen.getByTestId('onboarding-live-page');
     expect(page.querySelector('img')).toBeNull();
     expect(page).toHaveTextContent('Get Updates');
+  });
+
+  it('shows a released song even before the artist adds a photo', async () => {
+    const song = {
+      ...STORY_PREVIEW.releases[0]!,
+      releaseDate: '2020-01-01',
+      title: 'Late Ferry',
+    };
+    renderStep({
+      preview: {
+        ...STORY_PREVIEW,
+        releases: [song],
+        artist: { ...STORY_PREVIEW.artist, avatarUrl: null },
+      },
+    });
+    const page = await screen.findByTestId('onboarding-live-page');
+    expect(page).toHaveTextContent(song.title);
+    expect(page.closest('figure')).toHaveAttribute('data-catalog');
+    expect(screen.queryByTestId('upgrade-profile-preview')).toBeNull();
+    expect(page).toHaveTextContent('Get Updates');
+    expect(
+      page.querySelector('[data-testid="profile-identity-portrait"] img')
+    ).toBeNull();
+    expect(page).not.toHaveTextContent('No information available yet.');
   });
 
   it('says when the link was copied', () => {

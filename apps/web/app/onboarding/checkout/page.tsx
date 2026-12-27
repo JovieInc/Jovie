@@ -18,24 +18,15 @@ import {
 } from '@/lib/auth/plan-intent';
 import { isSelfServiceOffer } from '@/lib/billing/offer-truth';
 import { DEMO_UPGRADE_PREVIEW } from '@/lib/billing/upgrade-preview';
-import { loadUpgradePreview } from '@/lib/billing/upgrade-preview.server';
 import { claimStateHref } from '@/lib/claim/artist-offer-claim';
 import { readCheckoutClaimState } from '@/lib/claim/checkout-claim-state.server';
-import {
-  readClaimVerification,
-  requiresClaimVerification,
-} from '@/lib/claim/claim-verification';
 import { PRICING } from '@/lib/config/pricing';
 import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
-import {
-  type OnboardingCatalogPreview,
-  toPreviewPublicReleases,
-} from '@/lib/onboarding/catalog-preview';
-import { resolveOnboardingCheckoutCatalog } from '@/lib/onboarding/catalog-preview.server';
+import { loadOnboardingPreview } from '@/lib/onboarding/load-onboarding-preview.server';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import {
+  getUpgradePlanState,
   hasOnboardingUpgradeOfferState,
-  isAlreadyOnUpgradePlan,
   recordOnboardingCheckoutShown,
   recordOnboardingUpgradeOfferEvent,
 } from '@/lib/onboarding/upgrade-offer';
@@ -68,24 +59,6 @@ function resolvePriceIds(plan: PlanIntentTier): {
         annualAmount: null,
       };
   }
-}
-
-function readStoredCatalogPreview(
-  settings: unknown
-): OnboardingCatalogPreview | null {
-  if (!settings || typeof settings !== 'object') return null;
-  const onboarding = (settings as Record<string, unknown>).onboarding;
-  if (!onboarding || typeof onboarding !== 'object') return null;
-  const preview = (onboarding as Record<string, unknown>).catalogPreview;
-  if (!preview || typeof preview !== 'object') return null;
-  const candidate = preview as { total?: unknown; releases?: unknown };
-  if (
-    typeof candidate.total !== 'number' ||
-    !Array.isArray(candidate.releases)
-  ) {
-    return null;
-  }
-  return preview as OnboardingCatalogPreview;
 }
 
 export const dynamic = 'force-dynamic';
@@ -166,6 +139,7 @@ export default async function OnboardingCheckoutPage({
 
   // Get profile data for the value preview
   let profileData: {
+    settings: unknown;
     id: string | null;
     displayName: string;
     username: string;
@@ -175,6 +149,7 @@ export default async function OnboardingCheckoutPage({
     spotifyFollowers: number | null;
     spotifyId: string | null;
   } = {
+    settings: null,
     id: null,
     displayName: '',
     username: '',
@@ -188,23 +163,12 @@ export default async function OnboardingCheckoutPage({
   // JOV-8068: a truthful "your profile is live" upsell requires a claimed,
   // completed, public profile — not just any row selected by the dashboard.
   let profileLive = false;
-  let storedCatalog: OnboardingCatalogPreview | null = null;
-  let heldLowReachSpotifyId: string | null = null;
-
   try {
     const dashboardData = await getDashboardData();
     const profile = dashboardData.selectedProfile;
     if (profile) {
-      const settings = (profile as Record<string, unknown>).settings;
-      storedCatalog = readStoredCatalogPreview(settings);
-      const heldVerification = readClaimVerification(settings);
-      if (
-        heldVerification &&
-        !requiresClaimVerification(heldVerification.reach.value)
-      ) {
-        heldLowReachSpotifyId = heldVerification.spotifyArtistId;
-      }
       profileData = {
+        settings: profile.settings,
         id: profile.id ?? null,
         displayName: profile.displayName || '',
         username: profile.username || '',
@@ -254,11 +218,8 @@ export default async function OnboardingCheckoutPage({
 
   // Already paying: say so instead of selling the plan again, and record no
   // offer impression.
-  if (await isAlreadyOnUpgradePlan()) {
-    const catalog = await resolveOnboardingCheckoutCatalog({
-      storedCatalog,
-      spotifyArtistId: profileData.spotifyId ?? heldLowReachSpotifyId,
-    });
+  const { alreadyOnPlan, trialDaysRemaining } = await getUpgradePlanState();
+  if (alreadyOnPlan) {
     return (
       <OnboardingCheckoutClient
         plan={planIntent}
@@ -272,12 +233,7 @@ export default async function OnboardingCheckoutPage({
         profileLive={profileLive}
         proofPending={proofPending}
         alreadyOnPlan
-        preview={
-          await loadUpgradePreview(
-            profileData,
-            toPreviewPublicReleases(catalog, profileData.displayName)
-          )
-        }
+        preview={await loadOnboardingPreview(profileData)}
       />
     );
   }
@@ -328,14 +284,7 @@ export default async function OnboardingCheckoutPage({
 
   // JOV-17982: below the price, the artist's own page with its real releases
   // (JOV-9758: the stored catalog preview stands in until the import lands).
-  const catalog = await resolveOnboardingCheckoutCatalog({
-    storedCatalog,
-    spotifyArtistId: profileData.spotifyId ?? heldLowReachSpotifyId,
-  });
-  const preview = await loadUpgradePreview(
-    profileData,
-    toPreviewPublicReleases(catalog, profileData.displayName)
-  );
+  const preview = await loadOnboardingPreview(profileData);
 
   return (
     <OnboardingCheckoutClient
@@ -349,6 +298,7 @@ export default async function OnboardingCheckoutPage({
       isDefaultUpsell={isDefaultUpsell}
       profileLive={profileLive}
       proofPending={proofPending}
+      trialDaysRemaining={trialDaysRemaining}
       preview={preview}
     />
   );
