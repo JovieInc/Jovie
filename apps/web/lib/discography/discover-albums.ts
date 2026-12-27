@@ -8,7 +8,7 @@ import {
   MUSICBRAINZ_URL_REL_BUDGET_MS,
   musicBrainzBudget,
 } from '@/lib/dsp-enrichment/providers/musicbrainz-retry';
-import { catalogLinksFromRelations } from '@/lib/music-resolver/in-house-sources';
+import { catalogLinksFromRelations } from '@/lib/music-resolver/catalog-relations';
 import type { DiscoveryResult } from './discovery';
 import type { DiscoveryTrack } from './discovery-tracks';
 import { discoverEdition } from './edition';

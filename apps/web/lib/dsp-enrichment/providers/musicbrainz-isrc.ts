@@ -49,3 +49,22 @@ export function selectMusicBrainzRecording<
     return String(left.id).localeCompare(String(right.id));
   })[0];
 }
+
+export function hasExactRecording(
+  recordings: readonly MusicBrainzRecordingIdentity[] | undefined,
+  recording: MusicBrainzRecordingIdentity | undefined
+) {
+  const artist = recording?.['artist-credit']?.[0]?.artist?.id;
+  return (
+    recordings?.length === 1 ||
+    (artist &&
+      recording?.title &&
+      recording.length &&
+      recordings?.every(
+        other =>
+          other.title === recording.title &&
+          other['artist-credit']?.[0]?.artist?.id === artist &&
+          (other.id === recording.id || other.length === undefined)
+      ))
+  );
+}

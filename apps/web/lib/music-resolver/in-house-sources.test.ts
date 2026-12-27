@@ -53,10 +53,7 @@ vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
   lookupMusicBrainzArtistsByUrl: mocks.lookupMusicBrainzArtistsByUrl,
 }));
 
-import {
-  catalogLinksFromRelations,
-  createDefaultInHouseSources,
-} from './in-house-sources';
+import { createDefaultInHouseSources } from './in-house-sources';
 import { resetProviderCachesForTests } from './provider-read';
 
 const MBID = '70d4e0a5-27bd-4c3a-b7bd-dc7c9cb1d4aa';
@@ -589,35 +586,5 @@ describe('appleCollectionTitle', () => {
       'Take Me Over - Remixes'
     );
     expect(appleCollectionTitle(null)).toBeNull();
-  });
-});
-
-describe('catalog relationships', () => {
-  it.each([
-    ['soundcloud', 'https://soundcloud.com/artist/song'],
-    ['bandcamp', 'https://artist.bandcamp.com/track/song'],
-  ])('keeps a %s-only recording as one ordinary provider', (provider, url) => {
-    expect(catalogLinksFromRelations([relation(url)], 'track')).toEqual([
-      expect.objectContaining({ provider, url }),
-    ]);
-  });
-
-  it('separates editions from tracks and drops conflicting or unrelated URLs', () => {
-    const album = 'https://artist.bandcamp.com/album/album';
-    const rels = [
-      { ...relation(album), type: 'purchase for download' },
-      relation('https://soundcloud.com/artist'),
-      relation('https://tidal.com/track/1'),
-      relation('https://tidal.com/track/2'),
-      {
-        ...relation('https://artist.bandcamp.com/track/song'),
-        type: 'other databases',
-      },
-      relation('https://soundcloud.com/artist/ended', true),
-    ];
-    expect(catalogLinksFromRelations(rels, 'track')).toEqual([]);
-    expect(catalogLinksFromRelations(rels, 'album')).toEqual([
-      expect.objectContaining({ url: album }),
-    ]);
   });
 });

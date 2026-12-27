@@ -4,7 +4,7 @@
  */
 
 import { lookupMusicBrainzRecordingUrlRels } from '@/lib/dsp-enrichment/providers/musicbrainz';
-import { catalogLinksFromRelations } from '@/lib/music-resolver/in-house-sources';
+import { catalogLinksFromRelations } from '@/lib/music-resolver/catalog-relations';
 import type { DiscoveryResult } from './discovery';
 import { upsertProviderLink } from './queries';
 
