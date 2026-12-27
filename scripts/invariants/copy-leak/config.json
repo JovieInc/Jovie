@@ -257,7 +257,6 @@
     },
     { "path": "apps/web/lib/email/templates/verification-approved.ts", "rules": { "markdown": ["70fcd25bf98ce29a", "b74919bfbe3ac9b2"] }, "reason": "Founder sign-off \"- Tim\" in the plain-text and HTML bodies; moved from lib/verification/notifications.ts, not stray Markdown." },
     { "path": "apps/web/lib/email/templates/founder-welcome.ts", "rules": { "markdown": ["58e930ddcefd08b2", "f234d079b695194f"] }, "reason": "Intentional Markdown serialization, parser delimiter, plain-text signature/list, or security mask; not stray formatting in visible copy." },
-    { "path": "apps/web/lib/email/templates/billing-identity.ts", "rules": { "assistant": ["1973fcec2b04b06c"] }, "reason": "The requested proof email introduces the replacement verification code with Here’s a new one. The code follows in the same message." },
     { "path": "apps/web/lib/email/templates/payment-failed.ts", "rules": { "markdown": ["04562b9534a69462", "6435f8ac89b32572"] }, "reason": "Intentional Markdown serialization, parser delimiter, plain-text signature/list, or security mask; not stray formatting in visible copy." },
     { "path": "apps/web/lib/error-tracking.ts", "rules": { "unresolved-prompt": ["2e243718ade15056", "44076fb3a49953d1"] }, "reason": "Exact diagnostic tag, redaction marker, schema path or security literal; not an authoring prompt." },
     { "path": "apps/web/lib/errors/onboarding.ts", "rules": { "unresolved-prompt": ["0f857d54ed4a6c14"] }, "reason": "Exact diagnostic tag, redaction marker, schema path or security literal; not an authoring prompt." },

@@ -174,7 +174,7 @@ export function renderNotice(data: Notice, name?: string | null) {
       break;
     case 'more':
       paragraph(
-        `${hi}${hi ? 'we' : 'We'} couldn't find the code in your bio. Here's a new one. Paste it in the same bio:`
+        `${hi}${hi ? 'we' : 'We'} couldn't find the code in your bio. Paste this new code in the same bio:`
       );
       html.push(emailCode(data.code));
       text.push(data.code);
