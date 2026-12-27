@@ -380,6 +380,9 @@ describe('UserButton billing actions', () => {
   });
 
   it('shows desktop release identity in account-menu diagnostics', async () => {
+    // The menu loads this module on demand. Load it first, so a slow cold
+    // import on a busy runner is not mistaken for a missing identity.
+    await import('@/components/organisms/DesktopTitlebar');
     document.documentElement.dataset.desktopRuntime = 'electron';
     mockFreeBilling();
 
