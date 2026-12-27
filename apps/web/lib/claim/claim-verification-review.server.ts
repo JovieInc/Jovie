@@ -35,6 +35,7 @@ import {
   releaseClaimDecision,
   reserveClaimDecision,
 } from './claim-decision-lease.server';
+import { notifyClaimReviewer } from './claim-review-sms.server';
 import {
   CLAIM_VERIFICATION_CARD_PREFIX,
   CLAIM_VERIFICATION_SETTINGS_KEY,
@@ -141,6 +142,12 @@ export async function fileClaimVerificationCard(input: {
         record.paidAt !== null || proofReviewLines(record).length > 0,
     }
   );
+  if (result.outcome === 'created') {
+    await notifyClaimReviewer(
+      result.card.id,
+      record.artistName || input.handle
+    );
+  }
   if (result.outcome === 'conflict') {
     throw new Error(
       `Claim verification card conflict for profile ${input.profileId}`

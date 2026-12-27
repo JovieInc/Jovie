@@ -169,6 +169,10 @@
       "required": [],
       "optional": "Synthetic private-launch fixture guard; the fixture refuses to provision when unset, which is the safe default."
     },
+    "CLAIM_REVIEW_SMS_TO": {
+      "required": [],
+      "optional": "Operator destination for new claim cards. Unset reports a notification failure without blocking review."
+    },
     "CLERK_SECRET_KEY": {
       "required": [],
       "optional": "Legacy Clerk key, only defaulted by the Playwright chat-production config; Better Auth replaced Clerk."
