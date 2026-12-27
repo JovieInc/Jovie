@@ -49,6 +49,9 @@ export interface GatewayDeps {
   readonly mailingAddress: string | null;
   readonly entityName: string;
   readonly transport: EmailTransport;
+  readonly checkReleaseRecipient?: (
+    request: StreamEmailRequest
+  ) => Promise<boolean>;
   readonly checkFanConsent?: CheckFanConsent;
   testRecipientBlock(to: string): string | null;
   readPause(stream: EmailStream): Promise<{ reason: string } | null>;
@@ -167,7 +170,10 @@ export async function runGateway(
       email.fromDomain
     );
   }
-  if (!(await canDeliverToFan(request, deps.checkFanConsent))) {
+  if (
+    !(await canDeliverToFan(request, deps.checkFanConsent)) ||
+    (stream === 'fan-alerts' && !(await deps.checkReleaseRecipient?.(request)))
+  ) {
     return done(
       {
         status: 'skipped',

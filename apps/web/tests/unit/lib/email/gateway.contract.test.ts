@@ -333,3 +333,71 @@ describe('send gateway contract', () => {
     );
   });
 });
+
+const alert: StreamEmailRequest = {
+  ...base,
+  stream: 'fan-alerts',
+  fanArtistId: 'artist',
+  purpose: 'release-day',
+  headers: UNSUB,
+  consent: { basis: 'opt-in' },
+};
+it.each(['stream-paused', 'rate-limited', 'suppressed'])(
+  'holds alerts and retries when %s without affecting codes and receipts',
+  async code => {
+    const { deps, send } = makeDeps({
+      checkFanConsent: async () => true,
+      checkReleaseRecipient: async () => true,
+      readPause: async stream =>
+        stream === 'fan-alerts' && code === 'stream-paused'
+          ? { reason: 'fixture' }
+          : null,
+      rateLimited: async stream =>
+        stream === 'fan-alerts' && code === 'rate-limited',
+      suppression: async to =>
+        code === 'suppressed' && to === alert.to
+          ? { suppressed: true, reason: 'unsubscribe' }
+          : { suppressed: false },
+    });
+    for (let i = 0; i < 2; i++)
+      expect(await runGateway(alert, deps)).toMatchObject({
+        status: 'skipped',
+        code,
+      });
+    expect(send).not.toHaveBeenCalled();
+    for (const request of [
+      transactional,
+      {
+        ...transactional,
+        purpose: 'dunning-payment-recovered',
+        consent: { basis: 'account-transaction' as const },
+      },
+    ]) {
+      expect(
+        await runGateway({ ...request, to: 'buyer@example.com' }, deps)
+      ).toMatchObject({ status: 'sent' });
+    }
+    expect(send).toHaveBeenCalledTimes(2);
+  }
+);
+it('routes releases exclusively to Jovie Alerts, revalidating every attempt', async () => {
+  const { deps, send } = makeDeps({
+    checkFanConsent: async () => true,
+    checkReleaseRecipient: vi
+      .fn()
+      .mockResolvedValueOnce(true)
+      .mockResolvedValue(false),
+  });
+  expect(await runGateway(alert, deps)).toMatchObject({
+    status: 'sent',
+    from: 'Jovie Alerts <alerts@send.jov.ie>',
+  });
+  expect(await runGateway(alert, deps)).toMatchObject({ status: 'skipped' });
+  expect(
+    await runGateway({ ...alert, stream: 'transactional' }, deps)
+  ).toMatchObject({ status: 'rejected' });
+  expect(
+    await runGateway({ ...alert, purpose: 'newsletter' }, deps)
+  ).toMatchObject({ status: 'rejected' });
+  expect(send).toHaveBeenCalledTimes(1);
+});

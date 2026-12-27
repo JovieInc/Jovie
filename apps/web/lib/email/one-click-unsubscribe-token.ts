@@ -37,6 +37,7 @@ export function signOneClickUnsubscribeToken(
 export function verifyOneClickUnsubscribeToken(
   token: string
 ): { subscriberId: string; email: string } | null {
+  if (!/^[A-Za-z0-9_-]+\.[a-f0-9]{32}$/.test(token)) return null;
   const result = verify(token);
   if (!result) return null;
   return { subscriberId: result.first, email: result.second };

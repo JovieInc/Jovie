@@ -46,7 +46,7 @@ import {
   getPromoDownloadThankYouSubject,
   getPromoDownloadThankYouText,
 } from '@/lib/email/templates/promo-download-thank-you';
-import { getReleaseDayNotificationEmail } from '@/lib/email/templates/release-day-notification';
+import { buildFanNotificationPreview } from '@/lib/email/templates/release-day-notification';
 import { getTipThankYouEmail } from '@/lib/email/templates/tip-thank-you';
 import { getVerificationApprovedEmail } from '@/lib/email/templates/verification-approved';
 import { EMAIL_THEME } from '@/lib/email/theme';
@@ -247,19 +247,15 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
   },
   {
     id: 'release-day-notification',
+    fromArtist: false,
     file: 'lib/email/templates/release-day-notification.ts',
-    fromArtist: true,
     build: () =>
-      getReleaseDayNotificationEmail({
+      buildFanNotificationPreview({
         artistName,
         releaseTitle: release.title,
         artworkUrl: asset(release.artworkUrl),
         username: artist.handle,
         slug: release.slug,
-        streamingLinks: Object.entries(release.providerUrls).map(
-          ([providerId, url]) => ({ providerId, url: url ?? '' })
-        ),
-        subscriberName: 'Sam',
       }),
   },
   {
