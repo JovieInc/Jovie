@@ -230,12 +230,10 @@ export async function GET(request: Request) {
   );
   results.subscriptionReceipts = await runSubJob(
     'subscriptionReceipts',
-    async () => {
-      const { auditSubscriptionReceipts } = await import(
-        '@/lib/email/subscription-receipt'
-      );
-      return auditSubscriptionReceipts();
-    }
+    async () =>
+      (
+        await import('@/lib/email/subscription-receipt')
+      ).auditSubscriptionReceipts()
   );
   // Welcome cards per admitted visitor; sends only the ones Tim approved.
   results.founderAlerts = await runSubJob('founderAlerts', founderAlertsJob);
