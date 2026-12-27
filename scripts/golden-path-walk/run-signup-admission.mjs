@@ -33,6 +33,8 @@ const PUBLIC_STEPS = new Set([
   'signed in and onboarding claimed',
   'stripe test checkout',
   'checkout offer',
+  'private profile confirmed',
+  'published artist confirmed',
   'stripe test navigation',
   'artist catalog preview',
   'handle confirmed',

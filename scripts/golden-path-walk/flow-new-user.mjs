@@ -188,12 +188,22 @@ export default async function flow({
         linked: Boolean(result.conversationId),
       });
       assert.equal(result.readyForCheckout, true);
-      assert.equal(result.proofPending, true);
       assert.ok(result.conversationId);
       await page.waitForURL(origin + '/onboarding/checkout', { timeout });
       const start = page.getByTestId('onboarding-checkout-start');
       await start.waitFor({ timeout });
       await snap('checkout offer');
+      const guest = await page.context().browser().newPage();
+      try {
+        await verifyStagingProfile(guest, handle, ARTIST, result);
+        await snap(
+          result.proofPending
+            ? 'private profile confirmed'
+            : 'published artist confirmed'
+        );
+      } finally {
+        await guest.close();
+      }
       // A live session must never be followed. No payment details are entered.
       await page.route('https://checkout.stripe.com/**', route => {
         const request = route.request();
@@ -275,4 +285,23 @@ export function isTestCheckout(url) {
     url.origin === 'https://checkout.stripe.com' &&
     /^\/[cg]\/pay\/cs_test_[A-Za-z0-9]+$/u.test(url.pathname)
   );
+}
+
+// A guest must see the visibility promised by the claim, never an owner preview.
+export async function verifyStagingProfile(guest, handle, artist, claim) {
+  const url = 'https://staging.jov.ie/' + handle;
+  const response = await guest.goto(url, { waitUntil: 'domcontentloaded' });
+  assert.equal(guest.url(), url);
+  if (claim.proofPending === true) {
+    assert.equal(response?.status(), 404);
+    return;
+  }
+  assert.ok(!Object.hasOwn(claim, 'proofPending'));
+  assert.equal(response?.status(), 200);
+  const name = guest
+    .getByTestId('profile-header')
+    .filter({ visible: true })
+    .first();
+  await name.waitFor();
+  assert.equal((await name.innerText()).trim(), artist);
 }
