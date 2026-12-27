@@ -365,3 +365,18 @@ export function checkoutTerms(
     offer
   );
 }
+
+/** Receipts use the buyer's actual Stripe cadence and next invoice total. */
+export function receiptBillingTerms(
+  renewing: boolean,
+  every?: string,
+  amount?: string
+) {
+  if (!renewing || !claim('billing.cancel_short'))
+    return 'Manage your plan in ';
+  const renewal =
+    every && amount && claim('billing.renewal')
+      ? `Renews every ${every} at ${amount} until you cancel. `
+      : '';
+  return renewal + 'Cancel any time in ';
+}
