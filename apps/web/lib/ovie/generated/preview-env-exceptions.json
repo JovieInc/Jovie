@@ -82,6 +82,17 @@
       "costBudget": "One Neon branch with at most 2h of endpoint compute per nightly run"
     },
     {
+      "id": "creator-capture-neon",
+      "kind": "neon-branch",
+      "policy": "manual-dispatch",
+      "owner": "release engineering",
+      "surface": "ephemeral Neon branch visual-regression-<run_id> (isolated database only)",
+      "evidencePurpose": "Capture creator screens and disclosures for heavy and empty catalogs at Mac window size.",
+      "ttlHours": 1,
+      "cleanupTrigger": "Neon branch TTL (expires_in_hours=1)",
+      "costBudget": "One Neon branch with at most 1h of endpoint compute per manual capture"
+    },
+    {
       "id": "visual-regression-neon",
       "kind": "neon-branch",
       "policy": "scheduled-evidence",

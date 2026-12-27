@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const {
   getSessionContext,
   requireCreatorDocumentAccess,
+  deleteCreatorDocument,
   saveCreatorDocumentRevision,
   approveCreatorRevisionForCapture,
   addCreatorRevisionClaim,
@@ -11,6 +12,7 @@ const {
 } = vi.hoisted(() => ({
   getSessionContext: vi.fn(),
   requireCreatorDocumentAccess: vi.fn(),
+  deleteCreatorDocument: vi.fn(),
   saveCreatorDocumentRevision: vi.fn(),
   approveCreatorRevisionForCapture: vi.fn(),
   addCreatorRevisionClaim: vi.fn(),
@@ -37,6 +39,7 @@ vi.mock('@/lib/creator-documents/access', () => ({
 }));
 vi.mock('@/lib/db/creator-documents/store', () => ({
   CreatorDocumentConflictError: MockCreatorDocumentConflictError,
+  deleteCreatorDocument,
   saveCreatorDocumentRevision,
   approveCreatorRevisionForCapture,
   addCreatorRevisionClaim,
@@ -47,7 +50,7 @@ vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 import { POST as approve } from './[id]/approve/route';
 import { POST as addClaim } from './[id]/claims/route';
 import { POST as review } from './[id]/review/route';
-import { PATCH as saveRevision } from './[id]/route';
+import { DELETE, PATCH as saveRevision } from './[id]/route';
 
 const context = {
   params: Promise.resolve({ id: '11111111-1111-4111-8111-111111111111' }),
@@ -80,6 +83,29 @@ describe('creator document route authorization', () => {
     }
   );
 
+  it('checks owner authority before deleting and uses only the session profile', async () => {
+    const request = new Request(
+      'https://example.com/api/library/documents/doc',
+      { method: 'DELETE' }
+    );
+    requireCreatorDocumentAccess.mockRejectedValueOnce(
+      new Error('Unauthorized')
+    );
+    expect((await DELETE(request, context)).status).toBe(401);
+    expect(requireCreatorDocumentAccess).toHaveBeenCalledWith(
+      expect.objectContaining({ ownerOnly: true })
+    );
+    expect(deleteCreatorDocument).not.toHaveBeenCalled();
+    deleteCreatorDocument
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    expect((await DELETE(request, context)).status).toBe(404);
+    expect((await DELETE(request, context)).status).toBe(204);
+    expect(deleteCreatorDocument).toHaveBeenCalledWith(
+      '22222222-2222-4222-8222-222222222222',
+      (await context.params).id
+    );
+  });
   it('reauthorizes the exact active profile before saving a revision', async () => {
     saveCreatorDocumentRevision.mockResolvedValue(2);
     const response = await saveRevision(
