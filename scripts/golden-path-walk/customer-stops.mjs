@@ -35,5 +35,6 @@ export const kinds = [
   ['page closed', /has been closed|Target closed/i],
   ['more than one match', /strict mode violation/i],
   ['network error', /net::ERR_/i],
+  ['picture did not load', /cannot be decoded|Missing image/i],
   ['check failed', /AssertionError|ERR_ASSERTION/],
 ];
