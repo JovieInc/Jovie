@@ -22,6 +22,7 @@ import {
   aggregateIsrcMatches,
   enrichCandidatesWithProfiles,
   filterByMinMatches,
+  mergeUpcMatches,
 } from './isrc-aggregator';
 
 // ============================================================================
@@ -254,6 +255,7 @@ export function orchestrateMatching(
   localArtist: LocalArtistData,
   options: {
     minIsrcMatches?: number;
+    upcMatches?: Map<string, { artistId: string; upc: string }>;
     artistProfiles?: Map<
       string,
       { url?: string; imageUrl?: string; name?: string }
@@ -266,6 +268,9 @@ export function orchestrateMatching(
   try {
     // Step 1: Aggregate ISRC matches to artist level
     let candidates = aggregateIsrcMatches(providerId, isrcMatches);
+    if (options.upcMatches) {
+      candidates = mergeUpcMatches(candidates, options.upcMatches);
+    }
 
     // Step 2: Enrich with artist profile data if available
     if (artistProfiles) {

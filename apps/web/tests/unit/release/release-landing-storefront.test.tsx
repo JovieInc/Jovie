@@ -16,7 +16,13 @@ describe('release provider storefront', () => {
     vi.spyOn(document, 'cookie', 'get').mockReturnValue(
       `${COUNTRY_CODE_COOKIE}=JP`
     );
-    const page = <ReleaseLandingPage {...defaultProps} providers={providers} />;
+    const page = (
+      <ReleaseLandingPage
+        alertsArtist={null}
+        {...defaultProps}
+        providers={providers}
+      />
+    );
     const html = renderToString(page);
     expect(html).toContain('/us/album/midnight/123?i=456');
     expect(html).not.toContain('/jp/album/');
@@ -36,7 +42,13 @@ describe('release provider storefront', () => {
       vi.spyOn(document, 'cookie', 'get').mockReturnValue(
         `${COUNTRY_CODE_COOKIE}=${country}`
       );
-      render(<ReleaseLandingPage {...defaultProps} providers={providers} />);
+      render(
+        <ReleaseLandingPage
+          alertsArtist={null}
+          {...defaultProps}
+          providers={providers}
+        />
+      );
       await waitFor(() =>
         expect(screen.getByTestId('provider-button')).toHaveAttribute(
           'data-href',

@@ -12,6 +12,7 @@ import {
 import { merchCards } from '@/lib/db/schema/merch';
 import { youtubeVideos } from '@/lib/db/schema/youtube-library';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import { notStagedUpload } from '@/lib/youtube-library/public-upload-state';
 import {
   getThumbnailHistory,
   getVideoMetricsForProfile,
@@ -116,6 +117,7 @@ export async function tagMerchInYouTubeVideo(input: {
       .where(
         and(
           eq(youtubeVideos.creatorProfileId, input.creatorProfileId),
+          notStagedUpload(),
           eq(youtubeVideos.videoId, input.videoId)
         )
       )

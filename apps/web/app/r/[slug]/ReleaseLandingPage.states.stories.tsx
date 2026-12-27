@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
 import { DemoClientProviders } from '@/components/features/demo/DemoClientProviders';
 import { DEMO_PROVIDER_CONFIG } from '@/components/features/demo/mock-release-data';
+import { RELEASE_ALERTS_ARTIST } from '@/features/release/ReleaseAlerts.stories';
 import { WEB196_RELEASE_ARGS } from './ReleaseLandingPage.stories';
 
 const meta = {
@@ -208,4 +209,9 @@ export const ClaimedTrackOnAlbum: Story = {
     },
     claimBanner: null,
   },
+};
+
+/** A claimed artist's released music offers Get Alerts under the wheel. */
+export const GetAlerts: Story = {
+  args: { ...WEB196_RELEASE_ARGS, alertsArtist: RELEASE_ALERTS_ARTIST },
 };

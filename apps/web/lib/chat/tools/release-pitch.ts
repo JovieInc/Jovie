@@ -8,8 +8,8 @@ import {
 import {
   buildPitchInput,
   generatePitchDraft,
-  PITCH_GRILL_PROCEDURE,
   PITCH_PLATFORMS,
+  PITCH_PROCEDURE,
   PITCH_TARGET_OPTIONS_TEXT,
   PITCH_TARGETS,
   resolvePitchDestination,
@@ -43,7 +43,7 @@ export function createGenerateReleasePitchTool(
   releaseCatalog?: ReleaseCatalogMeta
 ) {
   return tool({
-    description: `Generate one copy-paste-ready release pitch for a specific destination. Use for playlist, radio, Sirius XM, install, playback/music supervisor, editorial post, record label, or collaborator pitching. Ask the artist where they want to pitch it before calling this tool unless a task or user message clearly maps to one of these destinations: ${PITCH_TARGET_OPTIONS_TEXT}. Ask which release they want to pitch if unclear. If the artist provides custom guidance, pass it via instructions. ${PITCH_GRILL_PROCEDURE}`,
+    description: `Generate one copy-paste-ready release pitch for a specific destination. Use for playlist, radio, Sirius XM, install, playback/music supervisor, editorial post, record label, or collaborator pitching. Destinations: ${PITCH_TARGET_OPTIONS_TEXT}. Ask which release they want to pitch only if unclear. If the artist provides custom guidance, pass it via instructions. ${PITCH_PROCEDURE}`,
     inputSchema: chatToolSchema({
       releaseTitle: z
         .string()
@@ -173,6 +173,7 @@ export function createGenerateReleasePitchTool(
           destinationLabel: destination.label,
           target: destination.target,
           pitch: result.pitch,
+          storyMissing: result.missing.includes('whyTwoSentences'),
           copyText: result.pitch.subjectLine
             ? `Subject: ${result.pitch.subjectLine}\n\n${result.pitch.body}`
             : result.pitch.body,

@@ -96,17 +96,13 @@ describe('ProfilePrimaryTabPanel states', () => {
     expect(
       screen.getByTestId('profile-primary-tab-music-empty')
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Turn On Music Alerts' })
-    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Get Alerts' })).toBeEnabled();
   });
 
   it('disables the music alerts action in a preview', () => {
     renderPanel({ renderMode: 'preview' });
 
-    expect(
-      screen.getByRole('button', { name: 'Turn On Music Alerts' })
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Get Alerts' })).toBeDisabled();
   });
 
   it('has no accessibility violations empty, in error, on About and on Events', async () => {

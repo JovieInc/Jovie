@@ -9,7 +9,7 @@ async function geometry(page: Page) {
         const bounds = row.getBoundingClientRect();
         const table = row.closest('table')!;
         const viewport = table.parentElement!.getBoundingClientRect();
-        if (Math.abs(bounds.height - 32) > 1)
+        if (Math.abs(bounds.height - 40) > 1)
           violations.push(`row height ${bounds.height}`);
         if (bounds.right > viewport.right + 1)
           violations.push(`row overflow ${bounds.right - viewport.right}`);
@@ -147,7 +147,7 @@ for (const story of ['dense-scan-with-inspector', 'virtualized-dense-scan']) {
       'A Deliberately Long Work Title'
     );
 
-    // Deliberate-red: the reported defect (36px art in a 24px content budget)
+    // Deliberate-red: the reported defect (36px art in a 32px content budget)
     // must trip the same geometry detector used for the real component.
     const art = first.locator('[data-testid^="library-media-thumbnail-"]');
     await art.evaluate(element => {
@@ -223,7 +223,7 @@ test('loading reserves the same dense row and title geometry', async ({
   });
   expect(layout.length).toBeGreaterThan(0);
   for (const row of layout) {
-    expect(Math.abs(row.height - 32)).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.height - 40)).toBeLessThanOrEqual(1);
     expect(row.cells).toHaveLength(5);
     for (const cell of row.cells) {
       expect(Math.abs(cell.leftDelta)).toBeLessThanOrEqual(1);
@@ -235,6 +235,13 @@ test('loading reserves the same dense row and title geometry', async ({
     fullPage: true,
   });
 });
+
+// Beside the inspector the toolbar is under 1024px, so the views are in Display.
+async function openGridView(page: Page) {
+  await page.getByRole('button', { name: 'Display', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Grid View', exact: true }).click();
+  await expect(page.getByRole('menu')).toBeHidden();
+}
 
 test('Library grid preserves container-fit densities and the phone breakpoint', async ({
   page,
@@ -249,7 +256,7 @@ test('Library grid preserves container-fit densities and the phone breakpoint', 
     'false',
     { timeout: 90_000 }
   );
-  await page.getByRole('radio', { name: 'Grid View', exact: true }).check();
+  await openGridView(page);
   const grid = page.locator('[data-library-grid]');
   const cards = grid.locator('article.system-b-library-card');
   await expect(cards).toHaveCount(19);
@@ -314,7 +321,7 @@ test('Library grid reviews from the tile reached by Tab', async ({
     'false',
     { timeout: 90_000 }
   );
-  await page.getByRole('radio', { name: 'Grid View', exact: true }).check();
+  await openGridView(page);
   const cards = page.locator(
     '[data-library-grid] article.system-b-library-card'
   );

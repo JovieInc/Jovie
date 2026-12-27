@@ -100,7 +100,7 @@ for (const portrait of ['bright', 'dark', 'mixed']) {
       for (const target of [caption, badge, release, action, social]) {
         await expect(target).toBeVisible();
         const box = (await target.boundingBox())!;
-        expect(box.y).toBeGreaterThanOrEqual(media.y + media.height);
+        expect(box.x).toBeGreaterThanOrEqual(media.x + media.width);
       }
 
       const contrast = {
@@ -143,7 +143,10 @@ test('the public profile still uses its compact identity and Listen at 390px', a
   );
   const compact = page.getByTestId('profile-compact-shell');
   const artist = compact.getByRole('link', { name: 'Unfazed', exact: true });
-  const action = compact.getByRole('link', { name: 'Listen', exact: true });
+  // The featured release has its own Listen link, so scope to the identity.
+  const action = compact
+    .getByTestId('profile-identity-actions')
+    .getByRole('link', { name: 'Listen', exact: true });
   const social = compact.getByRole('link', {
     name: 'Follow Unfazed on Instagram',
   });

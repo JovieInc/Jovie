@@ -195,7 +195,11 @@ export function useModalFocusBoundary(
       element,
       wasInert: element.inert,
       hadInertAttribute: element.hasAttribute('inert'),
-      ariaHidden: element.getAttribute('aria-hidden'),
+      // An open menu hides the page for a moment and marks it. Restoring that
+      // after the menu is gone would leave the page hidden from screen readers.
+      ariaHidden: element.hasAttribute('data-aria-hidden')
+        ? null
+        : element.getAttribute('aria-hidden'),
     }));
 
     for (const { element } of priorInertStates) {

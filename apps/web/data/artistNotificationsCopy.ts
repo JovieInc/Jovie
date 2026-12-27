@@ -59,13 +59,13 @@ export const ARTIST_NOTIFICATIONS_COPY = {
       {
         id: 'subscribe',
         kind: 'subscribe',
-        title: 'Submit',
+        title: 'Get Alerts',
         detail: 'you@email.com',
       },
       {
         id: 'email',
         kind: 'email',
-        title: 'Alex got a sign-up code by email.',
+        title: 'Alex got a link by email.',
       },
       {
         id: 'click',
@@ -85,16 +85,16 @@ export const ARTIST_NOTIFICATIONS_COPY = {
       'The Audience screen shows how many people you have and how many joined in the last 30 days.',
     body: 'Listeners sign up on your profile. You see your audience in Jovie.',
     action: {
-      title: 'Get updates',
+      title: 'Get Alerts',
       detail: 'Sign up with your email.',
-      ctaLabel: 'Submit',
+      ctaLabel: 'Get Alerts',
       confirmedLabel: 'You’re on the list',
     },
     notification: {
       appName: 'Jovie',
       timeLabel: 'now',
       title: 'Email confirmed',
-      detail: 'The code matched, so the sign-up is complete.',
+      detail: 'Alex tapped Turn On Alerts.',
     },
     audienceRails: [
       [
@@ -167,7 +167,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
   },
   benefits: {
     headline: 'Sign-up sits beside your music.',
-    body: 'Your profile shows your latest release with a Get Updates button. Put its link anywhere you share your music.',
+    body: 'Your profile shows your latest release with a Get Alerts button. Put its link anywhere you share your music.',
   },
   specWall: {
     headline: 'Listeners pick their music service.',
@@ -180,7 +180,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
       {
         question: 'How do listeners sign up?',
         answer:
-          'They tap Get Updates on your profile, enter an email address, and confirm it with a six-digit code.',
+          'They tap Get Alerts, enter their email, open the link, then tap Turn On Alerts.',
       },
       {
         question: 'Does Jovie send my listeners release or show alerts?',

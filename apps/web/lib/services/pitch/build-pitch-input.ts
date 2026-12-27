@@ -5,13 +5,14 @@
  * Used by both the pitch API route and the chat tool to avoid duplication.
  */
 
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, like, notLike } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import {
   artists,
   discogRecordings,
   discogReleases,
   discogReleaseTracks,
+  providerLinks,
   recordingArtists,
 } from '@/lib/db/schema/content';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -66,6 +67,22 @@ export async function buildPitchInput(
     })
     .from(creatorProfiles)
     .where(eq(creatorProfiles.id, profileId));
+
+  // A search page is not a listen link, so match the release's own page only.
+  const [spotify] = await db
+    .select({ url: providerLinks.url })
+    .from(providerLinks)
+    .where(
+      and(
+        eq(providerLinks.releaseId, releaseId),
+        eq(providerLinks.ownerType, 'release'),
+        eq(providerLinks.providerId, 'spotify'),
+        like(providerLinks.url, 'https://open.spotify.com/%'),
+        notLike(providerLinks.url, '%/search/%')
+      )
+    )
+    .orderBy(desc(providerLinks.isPrimary))
+    .limit(1);
 
   // Load tracks with artist credits via recordings
   const trackRows = await db
@@ -128,6 +145,7 @@ export async function buildPitchInput(
       totalTracks: release.totalTracks,
       label: release.label,
       distributor: release.distributor,
+      spotifyUrl: spotify?.url ?? null,
     },
     tracks: Array.from(trackMap.values()),
   };

@@ -79,11 +79,14 @@ test('edits the Jovie contact in place and shows a fix action for observed conta
   const workspace = page.getByTestId('profiles-workspace');
   const details = page.getByRole('complementary', { name: 'Presence details' });
   await workspace.getByRole('button', { name: 'Edit Jovie Profile' }).click();
-  await expect(details.getByRole('textbox', { name: 'Bio' })).toHaveValue(
+  // Fields read as plain values; each one opens its own editor in place.
+  await details.getByRole('button', { name: /^Edit Bio:/ }).click();
+  await expect(details.getByRole('textbox', { name: 'Edit Bio' })).toHaveValue(
     'Artist and producer.'
   );
+  await details.getByRole('button', { name: /^Edit Display Name:/ }).click();
   await expect(
-    details.getByRole('textbox', { name: 'Display name' })
+    details.getByRole('textbox', { name: 'Edit Display Name' })
   ).toBeEditable();
   await expect(
     details.getByRole('button', { name: 'Fix With Jovie' })

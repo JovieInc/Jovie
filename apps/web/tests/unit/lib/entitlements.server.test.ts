@@ -123,11 +123,11 @@ describe('getCurrentUserEntitlements', () => {
     });
 
     const e = await getCurrentUserEntitlements();
-    expect(e.plan).toBe('free');
-    expect(e.isPro).toBe(false);
+    expect(e).toMatchObject({ plan: 'free', isPro: false });
     expect(e.isAuthenticated).toBe(true);
     expect(e.userId).toBe('user_123');
     expect(mockRevenueFailure).toHaveBeenCalledWith({
+      reportingOwner: 'entitlement-read',
       stage: 'entitlement_readback',
       failureCode: 'billing_unavailable',
       severity: 'degraded',
