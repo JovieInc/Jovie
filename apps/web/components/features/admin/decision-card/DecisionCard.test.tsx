@@ -203,6 +203,21 @@ describe('DecisionCard', () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
+  it('offers the browser only when this app cannot finish the decision', () => {
+    const onOpenInBrowser = vi.fn();
+    const { onRetry } = mount({
+      status: {
+        kind: 'error',
+        message: 'Not recorded. Use the passkey in your browser.',
+        onOpenInBrowser,
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Open In Browser' }));
+    expect(onOpenInBrowser).toHaveBeenCalledOnce();
+    expect(onRetry).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
+  });
+
   it('says when filed default text contradicts what the deadline records', () => {
     mount({
       view: {
