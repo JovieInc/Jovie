@@ -15,6 +15,7 @@ async function main() {
     for (const sample of previews(to, new Date(), url, card)) {
       const result = await sendStreamEmail({
         ...sample,
+        stream: sample.stream,
         purpose: 'internal-preview',
       });
       if (result.status !== 'sent')

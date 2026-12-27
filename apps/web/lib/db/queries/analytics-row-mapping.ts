@@ -31,3 +31,71 @@ export function mapWeeklyReleaseClicks(rows: readonly WeeklyReleaseClickRow[]) {
   }
   return series;
 }
+
+export type AggregateValue = string | number | null;
+export type DashboardAggregateRow = {
+  top_cities: JsonArray<{ city: string | null; count: number }>;
+  top_countries: JsonArray<{
+    country: string | null;
+    count: number;
+  }>;
+  top_referrers: JsonArray<{
+    referrer: string | null;
+    count: number;
+  }>;
+  top_operating_systems: JsonArray<{ os: string; count: number }>;
+  total_views: AggregateValue;
+  unique_views: AggregateValue;
+  unique_users: AggregateValue;
+  total_clicks: AggregateValue;
+  spotify_clicks: AggregateValue;
+  social_clicks: AggregateValue;
+  tip_link_visits: AggregateValue;
+  recent_clicks: AggregateValue;
+  listen_clicks: AggregateValue;
+  subscribers: AggregateValue;
+  identified_users: AggregateValue;
+  top_links: JsonArray<{
+    id: string | null;
+    url: string | null;
+    clicks: number;
+  }>;
+};
+export function mapDashboardTopLists(
+  aggregates: DashboardAggregateRow | undefined | null
+) {
+  return {
+    top_cities: parseJsonArray<{ city: string | null; count: number }>(
+      aggregates?.top_cities ?? []
+    )
+      .filter(row => Boolean(row.city))
+      .map(row => ({ city: row.city as string, count: Number(row.count) })),
+    top_countries: parseJsonArray<{ country: string | null; count: number }>(
+      aggregates?.top_countries ?? []
+    )
+      .filter(row => Boolean(row.country))
+      .map(row => ({
+        country: row.country as string,
+        count: Number(row.count),
+      })),
+    top_referrers: parseJsonArray<{
+      referrer: string | null;
+      count: number;
+    }>(aggregates?.top_referrers ?? []).map(row => ({
+      referrer: row.referrer ?? '',
+      count: Number(row.count),
+    })),
+    top_operating_systems: parseJsonArray<{ os: string; count: number }>(
+      aggregates?.top_operating_systems ?? []
+    ).map(row => ({ os: row.os, count: Number(row.count) })),
+    top_links: parseJsonArray<{
+      id: string | null;
+      url: string | null;
+      clicks: number;
+    }>(aggregates?.top_links ?? []).map(row => ({
+      id: row.id ?? 'unknown',
+      url: row.url ?? '',
+      clicks: Number(row.clicks),
+    })),
+  };
+}

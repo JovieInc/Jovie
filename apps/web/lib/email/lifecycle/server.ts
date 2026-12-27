@@ -1,7 +1,4 @@
 import 'server-only';
-import { and, eq, isNull } from 'drizzle-orm';
-import { db } from '@/lib/db';
-import { users } from '@/lib/db/schema/auth';
 import { markFounderWelcomeSent } from '@/lib/founder-welcome/marker.server';
 import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
 import { buildUnsubscribeUrl } from '@/lib/recovery/email';
@@ -34,11 +31,7 @@ export async function checkoutOpened(
 }
 
 async function mark(f: Facts, now: Date) {
-  if (f.entryId) return markFounderWelcomeSent(f.entryId, now);
-  await db
-    .update(users)
-    .set({ founderWelcomeSentAt: now })
-    .where(and(eq(users.id, f.userId), isNull(users.founderWelcomeSentAt)));
+  return markFounderWelcomeSent(f.entryId ?? { userId: f.userId }, now);
 }
 
 async function processOwner(

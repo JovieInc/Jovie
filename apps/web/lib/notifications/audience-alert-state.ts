@@ -90,10 +90,6 @@ export async function syncAudienceAlertState(
     );
     const hasActive = channels.length > 0;
 
-    if (hasActive && activation().fan !== undefined) {
-      const { confirmedFan } = await import('@/lib/email/lifecycle/server');
-      await confirmedFan(creatorProfileId);
-    }
     const audienceMatchClauses = [];
     if (phone) {
       audienceMatchClauses.push(eq(audienceMembers.phone, phone));
@@ -118,6 +114,10 @@ export async function syncAudienceAlertState(
           or(...audienceMatchClauses)!
         )
       );
+    if (hasActive && activation().fan !== undefined) {
+      const { confirmedFan } = await import('@/lib/email/lifecycle/server');
+      await confirmedFan(creatorProfileId);
+    }
   } catch (error) {
     void captureError(
       'Failed to sync audience alert state',

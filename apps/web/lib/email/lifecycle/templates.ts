@@ -1,3 +1,4 @@
+import { claim } from '@/lib/billing/offer/claims';
 import { cleanArtistName, greetingName } from '@/lib/founder-welcome/email';
 import {
   emailButton,
@@ -123,15 +124,17 @@ export function lifecycleEmail(
       button("I've added it");
       paragraph('Leave it there until we email you.', true);
       break;
-    case 'checkout':
+    case 'checkout': {
+      const cancellation = claim('billing.cancel_email');
       paragraph(
-        `${hi} you got to the last step of Jovie Pro and didn't finish. You haven't been charged.`
+        `${hi} you got to the last step of Jovie Pro and didn't finish. ${claim('billing.checkout_unfinished')}`
       );
-      if (data.price)
-        paragraph(`Pro is ${data.price} a month. Cancel any time.`);
+      if (data.price && cancellation)
+        paragraph(`Pro is ${data.price} a month. ${cancellation}`);
       button('Finish checkout');
       paragraph('Not for you? Your free page is still yours.', true);
       break;
+    }
     case 'share':
       paragraph(
         `${hi} your page has been public for three days, and nobody has opened it yet. Put this link in your Instagram bio so fans can find it.`

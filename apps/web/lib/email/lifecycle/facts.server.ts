@@ -9,7 +9,6 @@ import {
   inArray,
   isNull,
   lt,
-  min,
   or,
 } from 'drizzle-orm';
 import { externalAccountSql } from '@/lib/accounts/internal-account';
@@ -18,10 +17,9 @@ import {
   readClaimVerification,
 } from '@/lib/claim/claim-verification';
 import { db } from '@/lib/db';
+import { getFirstWeekActivity } from '@/lib/db/queries/analytics';
 import {
-  notificationSubscriptions as fans,
   audienceMembers as members,
-  clickEvents as taps,
   audienceActions as visits,
 } from '@/lib/db/schema/analytics';
 import { users as u } from '@/lib/db/schema/auth';
@@ -105,21 +103,9 @@ async function metrics(profileId: string, start: number, now: number) {
     totals.set(name, (totals.get(name) ?? 0) + n);
   }
   const [first, second] = [...totals].sort((a, b) => b[1] - a[1]);
-  const [clicks] = await db
-    .select({ total: count() })
-    .from(taps)
-    .where(
-      and(
-        eq(taps.creatorProfileId, profileId),
-        eq(taps.linkType, 'listen'),
-        eq(taps.isBot, false),
-        gte(taps.createdAt, since),
-        lt(taps.createdAt, end)
-      )
-    );
   return {
     visits: total,
-    taps: clicks?.total ?? 0,
+
     source: first && first[1] !== second?.[1] ? first[0] : null,
   };
 }
@@ -238,22 +224,10 @@ export async function loadFacts(
       row.profileId ? newest(row.profileId, now) : undefined,
       published && row.profileId
         ? metrics(row.profileId, published, +now)
-        : { visits: 0, taps: 0 },
+        : { visits: 0 },
       row.profileId
-        ? db
-            .select({
-              first: min(fans.confirmedAt),
-              total: drizzleSql<number>`count(*) filter (where ${fans.confirmedAt} >= ${new Date(published ?? 0).toISOString()}::timestamp and ${fans.confirmedAt} < ${new Date((published ?? 0) + 7 * day).toISOString()}::timestamp)::int`,
-            })
-            .from(fans)
-            .where(
-              and(
-                eq(fans.creatorProfileId, row.profileId),
-                lt(fans.confirmedAt, now),
-                drizzleSql`coalesce(${fans.source},'') not in ('import','imported','csv','manual')`
-              )
-            )
-        : [],
+        ? getFirstWeekActivity(row.profileId, published, now)
+        : { fans: 0, taps: 0 },
       isEmailSuppressed(row.email),
     ]);
   return {
@@ -280,8 +254,7 @@ export async function loadFacts(
       check?.paidAt
     ),
     code: liveCode(check, artistId, now),
-    firstFan: subscriptions[0]?.first?.getTime(),
-    fans: subscriptions[0]?.total ?? 0,
+    ...subscriptions,
     checkout: checkout?.at,
     price: checkout?.price,
     welcomed: !!row.welcome,

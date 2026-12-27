@@ -11,7 +11,7 @@ import { users } from '@/lib/db/schema/auth';
  * Never overwrites an earlier stamp.
  */
 export async function markFounderWelcomeSent(
-  waitlistEntryId: string,
+  identity: string | { userId: string },
   now: Date
 ): Promise<void> {
   await db
@@ -19,7 +19,9 @@ export async function markFounderWelcomeSent(
     .set({ founderWelcomeSentAt: now, updatedAt: now })
     .where(
       and(
-        eq(users.waitlistEntryId, waitlistEntryId),
+        typeof identity === 'string'
+          ? eq(users.waitlistEntryId, identity)
+          : eq(users.id, identity.userId),
         isNull(users.founderWelcomeSentAt)
       )
     );

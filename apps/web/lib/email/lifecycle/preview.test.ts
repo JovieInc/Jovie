@@ -102,16 +102,16 @@ describe('in-memory previews', () => {
     }
   });
   it('omits missing source, cover and price', () => {
-    const render = (id: 'week' | 'share' | 'checkout') =>
+    const buildSample = (id: 'week' | 'share' | 'checkout') =>
       lifecycleEmail(
         id,
         data,
         'https://example.org',
         'https://example.org/stop'
       );
-    expect(render('week').text).not.toContain('Most people');
-    expect(render('share').html).not.toContain('Night Signal');
-    expect(render('checkout').text).not.toContain('a month');
+    expect(buildSample('week').text).not.toContain('Most people');
+    expect(buildSample('share').html).not.toContain('Night Signal');
+    expect(buildSample('checkout').text).not.toContain('a month');
   });
   it('rejects mixed lists, header injection, tags on external domains and empty lists', () => {
     const own = streamPolicy('founder').replyTo ?? '';

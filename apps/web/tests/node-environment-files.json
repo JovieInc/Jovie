@@ -466,6 +466,7 @@
   "lib/dsp-bio-sync/api-method.test.ts",
   "lib/dsp-enrichment/",
   "lib/e2e/runtime.test.ts",
+  "lib/email/lifecycle/",
   "lib/email/receipt-facts.test.ts",
   "lib/email/subscription-receipt.test.ts",
   "lib/email/templates/subscription-receipt.test.ts",
