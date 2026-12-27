@@ -15,7 +15,7 @@ const ALERTS_DIALOG = join(
   'components',
   'features',
   'profile',
-  'SubscriptionConfirmedBanner.tsx'
+  'AlertsDialog.tsx'
 );
 
 describe('ProfileCompactSurface subscribe composition', () => {
