@@ -46,3 +46,7 @@ export const RtlArabicLabel: Story = {
     ),
   ],
 };
+
+export const ThinkingInChat: Story = {
+  args: { size: 'compact', decorativeState: 'thinking' },
+};

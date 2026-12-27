@@ -1,10 +1,18 @@
 'use client';
 
-import { StatusGlyph } from '@jovie/ui/atoms/status-glyph';
+import { Button } from '@jovie/ui';
 import type { OperationStatus } from '@jovie/ui/lib/utils';
-import { Lock } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useRef } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { LogoLoader } from '@/components/atoms/LogoLoader';
 import {
   type ProfileEditPreview,
   ProfileEditPreviewCard,
@@ -25,7 +33,6 @@ import { isVideoRecordingProposalPayload } from '@/lib/teleprompter/types';
 import { cn } from '@/lib/utils';
 import { ChatAlbumArtCard } from './components/ChatAlbumArtCard';
 import { ChatAnalyticsCard } from './components/ChatAnalyticsCard';
-import { ChatArtifactErrorCard } from './components/ChatArtifactErrorCard';
 import { ChatAvatarUploadCard } from './components/ChatAvatarUploadCard';
 import { ChatFeedbackControl } from './components/ChatFeedbackControl';
 import { ChatLinkConfirmationCard } from './components/ChatLinkConfirmationCard';
@@ -64,6 +71,8 @@ export interface ChatToolFeedbackContext {
 }
 
 interface ToolPartsRendererProps {
+  readonly onRetry?: () => void;
+  readonly isThinking?: boolean;
   readonly isStreaming?: boolean;
   readonly parts: readonly MessagePart[];
   readonly profileId?: string;
@@ -216,15 +225,6 @@ function isVerboseToolModeEnabled(): boolean {
   }
 }
 
-function getActivityTimelineEdge(
-  index: number,
-  count: number
-): 'first' | 'last' | 'middle' {
-  if (index === 0) return 'first';
-  if (index === count - 1) return 'last';
-  return 'middle';
-}
-
 /**
  * A tool whose completion was never confirmed is internal bookkeeping, not
  * something to show a user ("Merch source: status unknown / Completion has not
@@ -241,116 +241,160 @@ export function isUnconfirmedToolStatus(
   );
 }
 
+function activityTitle(event: PersistedToolEvent, status: OperationStatus) {
+  if (isUnconfirmedToolStatus(event, status)) {
+    return `${getToolUiConfig(event.toolName).label}: ${status === 'pending' ? 'saving result' : 'status unknown'}`;
+  }
+  return getToolStatusTitle(event).replace(/(?:…|\.\.\.)$/, '');
+}
+
 function ToolActivityRow({
   event,
   status,
-  multiple,
-  index,
-  count,
   feedback,
+  onRetry,
+  showTitle,
 }: Readonly<{
+  showTitle: boolean;
   event: PersistedToolEvent;
   status: OperationStatus;
-  multiple: boolean;
-  index: number;
-  count: number;
   feedback?: ChatToolFeedbackContext;
+  onRetry?: () => void;
 }>) {
-  const unconfirmed = isUnconfirmedToolStatus(event, status);
-  const title = unconfirmed
-    ? `${getToolUiConfig(event.toolName).label}: ${status === 'pending' ? 'saving result' : 'status unknown'}`
-    : getToolStatusTitle(event);
-  const body = unconfirmed
+  const title = activityTitle(event, status);
+  const body = isUnconfirmedToolStatus(event, status)
     ? 'Completion has not been confirmed.'
     : getToolStatusBody(event);
   const nextStep = getToolStatusNextStep(event);
-  const isError = event.state === 'failed' || event.state === 'denied';
-  const isLocked = isLockedToolEvent(event);
-  const iconState =
-    status === 'succeeded'
-      ? 'success'
-      : status === 'failed'
-        ? 'error'
-        : 'default';
-
   return (
     <div
+      className='system-b-chat-activity-row'
       data-testid='tool-status-row'
       data-tool-name={event.toolName}
       data-tool-state={event.state}
       data-operation-status={status}
-      data-tool-locked={isLocked ? 'true' : undefined}
-      role={isError ? 'alert' : 'status'}
-      className='system-b-chat-activity-row'
+      data-tool-locked={isLockedToolEvent(event) || undefined}
     >
-      {multiple ? (
-        <span
-          aria-hidden='true'
-          data-testid='tool-activity-timeline-line'
-          data-edge={getActivityTimelineEdge(index, count)}
-          className='system-b-chat-activity-timeline'
-        />
-      ) : null}
-      <span className='system-b-chat-activity-icon' data-state={iconState}>
-        {isLocked ? (
-          <Lock aria-hidden='true' />
-        ) : (
-          <StatusGlyph state={status} size='sm' aria-hidden='true' />
-        )}
-      </span>
       <div className='system-b-chat-activity-copy'>
-        <div
-          title={title}
-          data-state={isError ? 'error' : undefined}
-          className='system-b-chat-activity-title'
-        >
-          {title}
-        </div>
-        {/* Reserve the detail line across status changes, even for silent results. */}
-        <div
-          className='system-b-chat-activity-body h-4 truncate'
-          title={[body, nextStep].filter(Boolean).join(' ') || undefined}
-        >
-          {body}
-          {nextStep ? ` ${nextStep}` : null}
-        </div>
+        {(showTitle || !body) && (
+          <div className='system-b-chat-activity-title' title={title}>
+            {title}
+          </div>
+        )}
+        {body && (
+          <div className='system-b-chat-activity-body'>
+            {body}
+            {nextStep && nextStep !== body ? ` ${nextStep}` : null}
+          </div>
+        )}
       </div>
-      <ToolEventFeedback
-        event={event}
-        feedback={feedback}
-        className='shrink-0 opacity-0 transition-opacity duration-subtle focus-within:opacity-100 group-hover/message:opacity-100'
-      />
+      {event.state === 'failed' && event.retryable === true && onRetry && (
+        <Button
+          className='shrink-0 whitespace-nowrap'
+          size='sm'
+          type='button'
+          onClick={onRetry}
+        >
+          Try Again
+        </Button>
+      )}
+      <ToolEventFeedback event={event} feedback={feedback} />
     </div>
   );
 }
 
+// The clock never selects a step. A mounted history row has no live start.
+function useTurnSeconds(active: boolean) {
+  const [seconds, setSeconds] = useState<number>();
+  useEffect(() => {
+    if (!active) return;
+    const since = Date.now();
+    const tick = () => setSeconds(Math.floor((Date.now() - since) / 1000));
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => {
+      clearInterval(interval);
+      tick();
+    };
+  }, [active]);
+  return seconds;
+}
+
 function ToolActivityFeed({
   events: allEvents,
+  artifactIds,
   statuses,
   variant,
   feedback,
+  isStreaming,
+  isThinking,
+  onRetry,
+  hasMessageText,
 }: Readonly<{
   events: readonly PersistedToolEvent[];
+  artifactIds: ReadonlySet<string>;
   statuses: ReadonlyMap<string, OperationStatus>;
-  variant: ToolRendererVariant;
-  feedback?: ChatToolFeedbackContext;
-}>) {
-  const showVerbose = isVerboseToolModeEnabled();
-  const events = showVerbose
-    ? allEvents
-    : allEvents.filter(
-        event =>
-          !isUnconfirmedToolStatus(
-            event,
-            statuses.get(event.toolCallId) ?? 'unknown'
-          )
-      );
-  if (events.length === 0) {
-    return null;
-  }
-
-  const multiple = events.length > 1;
-
+}> &
+  Omit<ToolPartsRendererProps, 'parts'>) {
+  const verbose = isVerboseToolModeEnabled();
+  const statusOf = (event: PersistedToolEvent) =>
+    statuses.get(event.toolCallId) ?? 'unknown';
+  const events = allEvents.filter(
+    event => verbose || !isUnconfirmedToolStatus(event, statusOf(event))
+  );
+  const running = events.findLast(event => statusOf(event) === 'working');
+  const failure = events.findLast(event => event.state === 'failed');
+  const attention = events.findLast(
+    event =>
+      isLockedToolEvent(event) ||
+      event.state === 'needs-approval' ||
+      event.state === 'denied'
+  );
+  const current = running ?? failure ?? attention ?? events.at(-1);
+  const active = Boolean(isStreaming || isThinking);
+  const busy = active && !failure && !attention;
+  const visible = Boolean(current || isThinking || (active && !hasMessageText));
+  const seconds = useTurnSeconds(active && visible);
+  const title = current
+    ? activityTitle(current, statusOf(current))
+    : 'Thinking';
+  const [disclosure, setDisclosure] = useState<{ id: string; open: boolean }>();
+  const selected = failure ?? attention ?? current;
+  const id = `${selected?.toolCallId}:${selected?.state}`;
+  const expanded =
+    disclosure?.id === id ? disclosure.open : Boolean(failure || attention);
+  const listId = useId();
+  const words = useRef<HTMLSpanElement>(null);
+  const stepKey = `${current?.toolCallId}:${title}`;
+  const previous = useRef({ title, stepKey });
+  useLayoutEffect(() => {
+    if (!visible) return;
+    const node = words.current;
+    const frame = node?.parentElement;
+    const label = frame?.parentElement;
+    if (!node || !frame || !label) return;
+    // Measure intrinsic text width even while the previous label is clipping it.
+    const measure = () => {
+      label.style.width = `${Math.ceil(node.getBoundingClientRect().width)}px`;
+    };
+    measure();
+    if (previous.current.stepKey !== stepKey) {
+      frame.dataset.previous = previous.current.title;
+      previous.current = { title, stepKey };
+    }
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [stepKey, title, visible]);
+  if (!visible) return null;
+  const summary = [
+    !busy && events.length > 1 ? `${events.length} steps` : null,
+    seconds === undefined ? null : `${seconds}s`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const status = current && statusOf(current);
   return (
     <div
       data-testid='tool-activity-feed'
@@ -358,17 +402,72 @@ function ToolActivityFeed({
       data-variant={variant}
       className='system-b-chat-activity-feed'
     >
-      {events.map((event, index) => (
-        <ToolActivityRow
-          key={event.toolCallId}
-          event={event}
-          status={statuses.get(event.toolCallId) ?? 'unknown'}
-          multiple={multiple}
-          index={index}
-          count={events.length}
-          feedback={feedback}
+      <div
+        className={cn(
+          'system-b-chat-working-line',
+          !current && 'system-b-chat-loading-indicator'
+        )}
+        data-testid={!current ? 'chat-loading-indicator' : undefined}
+        data-busy={busy}
+      >
+        <LogoLoader
+          size='compact'
+          decorativeState={busy || running ? 'thinking' : 'idle'}
         />
-      ))}
+        <span
+          role='status'
+          aria-live='polite'
+          aria-atomic='true'
+          aria-label={current ? undefined : 'Jovie Is Responding'}
+          data-testid={current && !expanded ? 'tool-status-row' : undefined}
+          data-operation-status={status}
+          data-tool-state={current?.state}
+          data-tool-name={current?.toolName}
+          className='system-b-chat-working-label'
+        >
+          <span key={stepKey} className='system-b-chat-working-clip'>
+            <span
+              ref={words}
+              data-light={title}
+              className='system-b-chat-activity-title'
+            >
+              {title}
+            </span>
+          </span>
+        </span>
+        <span aria-hidden='true'>{summary}</span>
+        {current && !busy ? (
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon-xs'
+            aria-expanded={expanded}
+            aria-controls={listId}
+            aria-label={`${expanded ? 'Hide' : 'Show'} steps for ${title}${summary ? ', ' + summary : ''}`}
+            onClick={() => setDisclosure({ id, open: !expanded })}
+          >
+            <ChevronDown size={14} aria-hidden='true' />
+          </Button>
+        ) : null}
+        {!expanded && current && !artifactIds.has(current.toolCallId) && (
+          <ToolEventFeedback event={current} feedback={feedback} />
+        )}
+      </div>
+      <div id={listId} hidden={!expanded}>
+        {expanded &&
+          events.map(event => (
+            <ToolActivityRow
+              showTitle={events.length > 1}
+              key={event.toolCallId}
+              event={event}
+              status={statusOf(event)}
+              feedback={
+                artifactIds.has(event.toolCallId) ? undefined : feedback
+              }
+              onRetry={onRetry}
+            />
+          ))}
+      </div>
     </div>
   );
 }
@@ -515,19 +614,6 @@ function renderAlbumArtArtifact(
 }
 
 function renderReleasePitchArtifact(event: PersistedToolEvent): ReactNode {
-  if (event.state === 'running') {
-    return <ChatPitchCard state='loading' />;
-  }
-
-  if (event.state === 'failed') {
-    return (
-      <ChatPitchCard
-        state='error'
-        error={getToolStatusBody(event) ?? 'Pitch generation failed.'}
-      />
-    );
-  }
-
   if (!isPitchOutput(event.output)) {
     return null;
   }
@@ -665,95 +751,16 @@ const ARTIFACT_RENDERERS: Partial<Record<string, ArtifactRenderer>> = {
     renderMerchActionArtifact(event, profileId),
 };
 
-function renderArtifactFailureCard(
-  event: PersistedToolEvent
-): ReactNode | null {
-  const config = getToolUiConfig(event.toolName);
-  const presentation = resolveToolFailurePresentation({
-    toolName: event.toolName,
-    errorCode: event.errorCode,
-    retryable: event.retryable,
-  });
-
-  return (
-    <ChatArtifactErrorCard
-      title={config.errorTitle ?? `${config.label} Failed`}
-      message={
-        presentation.body === presentation.nextStep
-          ? presentation.body
-          : `${presentation.body} ${presentation.nextStep}`
-      }
-      retryPrompt={`Please retry ${config.label.toLowerCase()}.`}
-      showRetry={presentation.recoverable}
-    />
-  );
-}
-
-function renderArtifactCard(
-  event: PersistedToolEvent,
-  profileId?: string
-): ReactNode {
-  const renderer = ARTIFACT_RENDERERS[event.toolName];
-
-  if (event.state === 'failed') {
-    // Never let a success card interpret a raw failure envelope as content.
-    return (
-      renderer?.({ ...event, output: undefined }, profileId) ??
-      renderArtifactFailureCard(event)
-    );
-  }
-
-  if (event.state === 'running') {
-    return renderer?.(event, profileId) ?? null;
-  }
-
-  if (event.state !== 'succeeded') {
-    return null;
-  }
-
-  return renderer?.(event, profileId) ?? null;
-}
-
 function renderToolActivityGroups({
   events,
-  statuses,
   profileId,
   variant,
   hasMessageText,
   feedback,
-}: Readonly<{
-  events: readonly PersistedToolEvent[];
-  statuses: ReadonlyMap<string, OperationStatus>;
-  profileId?: string;
-  variant: ToolRendererVariant;
-  hasMessageText: boolean;
-  feedback?: ChatToolFeedbackContext;
-}>): ReactNode[] {
+}: Readonly<{ events: readonly PersistedToolEvent[] }> &
+  Omit<ToolPartsRendererProps, 'parts'>) {
+  const artifactIds = new Set<string>();
   const elements: ReactNode[] = [];
-  let statusEvents: PersistedToolEvent[] = [];
-
-  const flushStatusEvents = () => {
-    if (statusEvents.length === 0) {
-      return;
-    }
-
-    const key = statusEvents[0]?.toolCallId ?? `status-${elements.length}`;
-    elements.push(
-      <div
-        key={`activity:${key}`}
-        className={cn(hasMessageText && variant === 'chat' && 'mt-2.5')}
-      >
-        <ToolActivityFeed
-          events={statusEvents}
-          statuses={statuses}
-          variant={variant}
-          feedback={feedback}
-        />
-      </div>
-    );
-    statusEvents = [];
-  };
-
   for (const event of events) {
     const config = getToolUiConfig(event.toolName);
     const opsCard =
@@ -764,16 +771,14 @@ function renderToolActivityGroups({
     // real generation payloads.
     const artifactCard = opsCard ? (
       <ChatOpsDataCard card={{ ...opsCard, summary: undefined }} />
-    ) : config.renderer === 'artifact' && !isLockedToolEvent(event) ? (
-      renderArtifactCard(event, profileId)
+    ) : config.renderer === 'artifact' &&
+      event.state === 'succeeded' &&
+      !isLockedToolEvent(event) ? (
+      ARTIFACT_RENDERERS[event.toolName]?.(event, profileId)
     ) : null;
 
-    if (!artifactCard) {
-      statusEvents.push(event);
-      continue;
-    }
-
-    flushStatusEvents();
+    if (!artifactCard) continue;
+    artifactIds.add(event.toolCallId);
     elements.push(
       <div
         key={event.toolCallId}
@@ -788,8 +793,6 @@ function renderToolActivityGroups({
       </div>
     );
   }
-
-  flushStatusEvents();
 
   // One upgrade prompt per message, never stacked — even when the model
   // touched multiple locked tools (GH #13304).
@@ -809,7 +812,7 @@ function renderToolActivityGroups({
     );
   }
 
-  return elements;
+  return { elements, artifactIds };
 }
 
 export function getRenderableToolEvents(parts: readonly MessagePart[]) {
@@ -821,6 +824,8 @@ export function getRenderableToolEvents(parts: readonly MessagePart[]) {
 }
 
 export function ToolPartsRenderer({
+  isThinking,
+  onRetry,
   parts,
   isStreaming = false,
   profileId,
@@ -861,20 +866,27 @@ export function ToolPartsRenderer({
     }
   }, [events, variant]);
 
-  if (events.length === 0) {
-    return null;
-  }
-
+  const { elements, artifactIds } = renderToolActivityGroups({
+    events,
+    profileId,
+    variant,
+    hasMessageText,
+    feedback,
+  });
   return (
     <>
-      {renderToolActivityGroups({
-        events,
-        statuses,
-        profileId,
-        variant,
-        hasMessageText,
-        feedback,
-      })}
+      <ToolActivityFeed
+        artifactIds={artifactIds}
+        events={events}
+        statuses={statuses}
+        variant={variant}
+        isThinking={isThinking}
+        isStreaming={isStreaming}
+        feedback={feedback}
+        onRetry={onRetry}
+        hasMessageText={hasMessageText}
+      />
+      {elements}
     </>
   );
 }
