@@ -3,7 +3,13 @@
 import { PlainButton } from '@jovie/ui';
 import { Bell, Check } from 'lucide-react';
 import Link from 'next/link';
-import { type MouseEvent, useEffect, useRef, ViewTransition } from 'react';
+import {
+  type MouseEvent,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  ViewTransition,
+} from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
 import { HOSTNAME } from '@/constants/domains';
@@ -19,12 +25,26 @@ import {
 } from '@/lib/utils/public-url';
 import type { LegacySocialLink } from '@/types/db';
 
+// The profile WKWebView sets this layout hint once before the document loads.
+// It grants no privileges. Keep the server snapshot identical for hydration.
+const subscribeToDocument = () => () => {};
+const hasProfileBack = () =>
+  'jovieProfileBack' in window && window.jovieProfileBack === true;
+
 // Reserve the left side throughout the scroll so the actions never move.
 export function CompactArtistIdentity({
   name,
   imageUrl,
 }: Pick<ProfileIdentityHeaderProps, 'name' | 'imageUrl'>) {
-  const identity = useRef<HTMLButtonElement>(null);
+  const nativeBack = useSyncExternalStore(
+    subscribeToDocument,
+    hasProfileBack,
+    () => false
+  );
+  const identity = useRef<HTMLElement | null>(null);
+  const setIdentity = (node: HTMLElement | null) => {
+    identity.current = node;
+  };
   useEffect(() => {
     const node = identity.current;
     const bar = node?.closest('header');
@@ -62,6 +82,18 @@ export function CompactArtistIdentity({
       delete root.dataset.dock;
     };
   }, []);
+  // Keep the header anchor for the single-pane observer, without a second
+  // button or thumbnail underneath the native 44pt target.
+  if (nativeBack) {
+    return (
+      <span
+        ref={setIdentity}
+        inert
+        className='invisible h-11 min-w-11 flex-1'
+        data-testid='profile-compact-artist'
+      />
+    );
+  }
   return (
     <PlainButton
       type='button'
@@ -78,7 +110,7 @@ export function CompactArtistIdentity({
               : 'smooth',
           });
       }}
-      ref={identity}
+      ref={setIdentity}
       className='profile-compact-artist flex h-11 min-w-0 flex-1 items-center gap-3 pl-1 pr-3 text-base text-on-media'
       data-testid='profile-compact-artist'
     >

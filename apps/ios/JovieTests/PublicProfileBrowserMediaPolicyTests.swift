@@ -12,6 +12,15 @@ struct PublicProfileBrowserMediaPolicyTests {
     #expect(configuration.mediaTypesRequiringUserActionForPlayback.isEmpty)
   }
 
+  @Test @MainActor func profileBackSignalOnlyReachesTheMainFrame() throws {
+    let configuration = WKWebViewConfiguration()
+    PublicProfileBrowserMediaPolicy.configure(configuration)
+    let script = try #require(configuration.userContentController.userScripts.first)
+    #expect(script.source == "window.jovieProfileBack = true;")
+    #expect(script.injectionTime == .atDocumentStart)
+    #expect(script.isForMainFrameOnly)
+  }
+
   @Test func audioSessionUsesPlaybackCategoryForWebMedia() {
     #expect(WebPlaybackAudioSessionPolicy.category == .playback)
     #expect(WebPlaybackAudioSessionPolicy.mode == .default)

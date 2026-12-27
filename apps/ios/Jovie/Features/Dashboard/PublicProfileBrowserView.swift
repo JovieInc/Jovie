@@ -156,6 +156,15 @@ struct PublicProfileURLPolicy: Equatable {
 /// resume (lock-screen / Media Session `play`), which reads as a dead player.
 enum PublicProfileBrowserMediaPolicy {
   static func configure(_ configuration: WKWebViewConfiguration) {
+    // CompactArtistIdentity reserves 44pt for our arrow instead of docking
+    // a second photo. This main-frame layout hint never changes shared URLs.
+    configuration.userContentController.addUserScript(
+      WKUserScript(
+        source: "window.jovieProfileBack = true;",
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true
+      )
+    )
     configuration.allowsInlineMediaPlayback = true
     configuration.mediaTypesRequiringUserActionForPlayback = []
   }
