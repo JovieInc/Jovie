@@ -16,65 +16,66 @@
   border-radius: 0;
 }
 
-.chat-film-frame[data-wide="false"]::after {
+/* Shade under the controls, and a hairline while the film sits in its column. */
+.chat-film-frame::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
+  box-shadow: inset 0 -80px 64px -48px
+    color-mix(in srgb, var(--color-ink-on-media) 72%, transparent);
   pointer-events: none;
 }
 
-.chat-film-frame video,
-.chat-film-expand {
+.chat-film-frame[data-wide="false"]::after {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent),
+    inset 0 -80px 64px -48px
+    color-mix(in srgb, var(--color-ink-on-media) 72%, transparent);
+}
+
+.chat-film-frame video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.chat-film-expand {
-  display: flex;
-  align-items: end;
-  justify-content: end;
-  padding: 18px;
-  box-shadow: inset 0 -80px 64px -48px
-    color-mix(in srgb, var(--color-ink-on-media) 72%, transparent);
+  cursor: pointer;
 }
 
 .chat-film-controls {
   position: absolute;
-  bottom: 6px;
-  right: 44px;
-  display: flex;
-  font-size: var(--text-app);
-  font-variant-numeric: tabular-nums;
-}
-
-.chat-film-controls button,
-.chat-film-play,
-.chat-film-error {
+  z-index: 1;
+  bottom: var(--space-3);
+  right: var(--space-3);
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 40px;
-  min-height: 40px;
   gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
 }
 
 .chat-film-play,
 .chat-film-error {
   position: absolute;
+  z-index: 1;
   inset: 0;
-  margin: auto;
-  background: color-mix(in srgb, var(--color-ink-on-media) 55%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
 }
 
+/* The picture around the play button still opens the film. */
 .chat-film-play {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
+  pointer-events: none;
+}
+
+.chat-film-play > button {
+  pointer-events: auto;
+}
+
+.chat-film-error {
+  background: color-mix(in srgb, var(--color-ink-on-media) 55%, transparent);
 }
 
 .chat-film-progress {

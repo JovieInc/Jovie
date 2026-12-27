@@ -1,6 +1,6 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { Button, IconButton } from '@jovie/ui';
 import { Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PlayIcon } from '@/components/atoms/PlayIcon';
@@ -209,6 +209,8 @@ export function ChatFilm({
           loop
           playsInline
           preload='metadata'
+          // Pressing the picture is a shortcut for the full width button.
+          onClick={e => toggle(e.clientY)}
           onPlaying={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onError={() => {
@@ -229,49 +231,60 @@ export function ChatFilm({
         {failed ? (
           <div className='chat-film-error' role='status'>
             {FILM_LOAD_ERROR}
-            <PlainButton
-              className='underline'
+            <Button
+              variant='link'
+              size='sm'
               onClick={() => {
                 setFailed(false);
                 setManual(true);
               }}
             >
               Try Again
-            </PlainButton>
+            </Button>
           </div>
         ) : (
           <>
-            <PlainButton
-              className='chat-film-expand'
-              aria-label={wide ? 'Back to normal width' : 'Open to full width'}
-              onClick={e => toggle(e.detail ? e.clientY : undefined)}
-            >
-              <Expand size={16} />
-            </PlainButton>
             <div className='chat-film-controls'>
-              <PlainButton
-                aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
-                onClick={sound}
-              >
-                <Sound size={16} />
-              </PlainButton>
-              <PlainButton
+              <Button
+                variant='frosted'
+                size='sm'
                 aria-hidden={showPlay}
                 tabIndex={showPlay ? -1 : 0}
                 aria-label={(playing ? 'Pause ' : 'Play ') + title}
                 onClick={() => setManual(!playing)}
               >
                 {formatDuration(1000 * Math.max(0, duration - time))}
-              </PlainButton>
+              </Button>
+              <IconButton
+                variant='frosted'
+                size='md'
+                aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+                onClick={sound}
+              >
+                <Sound size={16} />
+              </IconButton>
+              <IconButton
+                variant='frosted'
+                size='md'
+                aria-label={
+                  wide ? 'Back to normal width' : 'Open to full width'
+                }
+                onClick={() => toggle()}
+              >
+                <Expand size={16} />
+              </IconButton>
             </div>
             {showPlay && (
-              <PlainButton
-                aria-label={'Play ' + title}
-                className='chat-film-play'
-                onClick={() => setManual(true)}
-              >
-                <PlayIcon size={16} />
-              </PlainButton>
+              <div className='chat-film-play'>
+                <IconButton
+                  variant='frosted'
+                  size='xl'
+                  aria-label={'Play ' + title}
+                  onClick={() => setManual(true)}
+                >
+                  <PlayIcon size={16} />
+                </IconButton>
+              </div>
             )}
             {wide && (
               <span
