@@ -63,6 +63,9 @@ describe('AddReleaseSidebar', () => {
         expect.objectContaining({ title: 'Night Drive', releaseType: 'single' })
       )
     );
+    expect(createRelease.mock.calls[0][0]).not.toHaveProperty(
+      'releaseTimeZone'
+    );
     expect(baseProps.onCreated).not.toHaveBeenCalled();
   });
 

@@ -23,9 +23,13 @@ vi.mock('@/hooks/useUserLocation', () => ({
 }));
 
 vi.mock('@/components/features/release/ReleaseCountdown', () => ({
-  ReleaseCountdown: ({ releaseDate }: { readonly releaseDate: Date }) => (
-    <time>{releaseDate.toISOString()}</time>
-  ),
+  ReleaseCountdown: ({
+    releaseDate,
+    releaseTimeZone,
+  }: {
+    readonly releaseDate: Date;
+    readonly releaseTimeZone?: string;
+  }) => <time data-zone={releaseTimeZone}>{releaseDate.toISOString()}</time>,
 }));
 
 describe('ProfilePrimaryActionCard', () => {
@@ -46,6 +50,10 @@ describe('ProfilePrimaryActionCard', () => {
       />
     );
     expect(screen.getByText('2026-01-17T00:00:00.000Z')).toBeInTheDocument();
+    expect(screen.getByText('2026-01-17T00:00:00.000Z')).toHaveAttribute(
+      'data-zone',
+      'America/New_York'
+    );
   });
 
   it('renders the listen fallback card for an artist with playable destinations', () => {

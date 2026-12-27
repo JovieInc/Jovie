@@ -24,6 +24,25 @@ describe('ProfileFeaturedShelf', () => {
     );
     expect(screen.getByText('Listen').closest('a')).toBeNull();
   });
+  it('switches the shelf at midnight in the saved zone', ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ now: new Date('2027-01-08T07:59Z') });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    render(
+      <ProfileFeaturedShelf
+        artistHandle='artist'
+        release={{
+          ...RELEASE,
+          releaseDate: '2027-01-08',
+          releaseTimeZone: 'America/Los_Angeles',
+        }}
+      />
+    );
+    expect(screen.getByRole('link', { name: 'Get Updates' })).toBeVisible();
+  });
   it.each([
     ['tomorrow', '2026-12-26T00:00:00Z', 'Get Alerts'],
     ['today', '2026-12-25T23:59:00Z', 'Listen'],

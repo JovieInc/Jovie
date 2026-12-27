@@ -153,7 +153,13 @@ describe('ProfileHomeRail', () => {
     );
   });
 
-  it('never labels an unreleased-only subject as listenable', () => {
+  it('never labels an unreleased-only subject as listenable', ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ now: new Date('2036-11-30T07:59Z') });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     render(
       <ProfileHomeRail
         artist={PROFILE_STORY_ARTIST}
@@ -164,6 +170,7 @@ describe('ProfileHomeRail', () => {
             title: 'Future Glow',
             slug: 'future-glow',
             releaseDate: '2036-11-30T00:00:00.000Z',
+            releaseTimeZone: 'America/Los_Angeles',
           },
         ]}
         tourDates={[]}
