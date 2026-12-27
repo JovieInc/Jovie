@@ -13,6 +13,14 @@ const meta = {
     onStatusChange: () => {},
     onClosed: () => {},
   },
+  // The sheet opens over a page, never on its own.
+  decorators: [
+    Story => (
+      <div className='min-h-dvh bg-surface-0'>
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof ReleaseAlertsPanel>;
 
 export default meta;
