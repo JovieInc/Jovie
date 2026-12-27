@@ -1,17 +1,8 @@
 'use client';
 
-import { createContext, type ReactNode, useContext } from 'react';
 import { StateNotice } from '@/components/molecules/StateNotice';
-import { useBillingStatusQuery, usePortalMutation } from '@/lib/queries';
-import {
-  OPresenceProvider,
-  useOPresence,
-} from './o-presence/OPresenceProvider';
-
-const CardFailureContext = createContext(false);
-export function useCardFailure() {
-  return useContext(CardFailureContext);
-}
+import { usePortalMutation } from '@/lib/queries';
+import { useOPresence } from './o-presence/OPresenceProvider';
 
 export function CardFailureBar() {
   const portal = usePortalMutation();
@@ -59,28 +50,7 @@ export function CardFailureNotice({
   );
 }
 
-export function CardFailureProvider({
-  children,
-  enabled,
-}: {
-  readonly children: ReactNode;
-  readonly enabled: boolean;
-}) {
-  const { data, isError } = useBillingStatusQuery({ enabled });
-
-  const failed =
-    enabled && !isError && !!data?.cardFailed && !data.isPro && !data.stale;
-  return (
-    <OPresenceProvider>
-      <CardFailureContext.Provider value={failed}>
-        {children}
-        {failed ? <FloatingCardFailure /> : null}
-      </CardFailureContext.Provider>
-    </OPresenceProvider>
-  );
-}
-
-function FloatingCardFailure() {
+export function FloatingCardFailure() {
   const { pageComposerId, floating } = useOPresence();
   return !pageComposerId && !floating.open ? (
     <div className='fixed inset-x-3 bottom-20 z-30 mx-auto max-w-2xl md:bottom-5'>

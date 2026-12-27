@@ -28,7 +28,7 @@ import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import type { AppShellSection } from '@/types/app-shell';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
 import { AppShellFrame } from './AppShellFrame';
-import { CardFailureProvider } from './CardFailure';
+import { CardFailureProvider } from './CardFailureProvider';
 
 // Keep the operator registry and its overflow menu out of customer routes.
 // Retain server rendering so the operator bar is present on first paint.

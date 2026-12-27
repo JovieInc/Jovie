@@ -6,7 +6,7 @@ import { memo, type ReactNode, type RefCallback } from 'react';
 import {
   CardFailureBar,
   useCardFailure,
-} from '@/components/organisms/CardFailure';
+} from '@/components/organisms/CardFailureProvider';
 import { PageComposerHost } from '@/components/organisms/o-presence/PageComposerHost';
 import { useDesktopChatWorkState } from '@/lib/desktop/chat-work-state';
 import { composerPlaceholderForChatMode } from './chat-composer-copy';

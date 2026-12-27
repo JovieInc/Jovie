@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ChatInput } from '@/components/jovie/components/ChatInput';
-import { CardFailureBar, useCardFailure } from '../CardFailure';
+import { CardFailureBar, useCardFailure } from '../CardFailureProvider';
 import { floatingComposerHref, shouldCompactOnPlay } from './floating-composer';
 import { useOFloatingDraft, useOPresence } from './OPresenceProvider';
 import './OFloatingComposer.css';

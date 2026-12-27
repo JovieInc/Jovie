@@ -177,10 +177,12 @@ function Shell({
 }
 
 describe('AuthShell', () => {
-  it('keeps the failed payment in the plan row on Billing', () => {
+  it('keeps the failed payment in the plan row on Billing', async () => {
     mocks.pathname = '/app/library';
     const view = render(<Shell />);
-    expect(screen.getByText('Your card didn’t go through')).toBeVisible();
+    expect(
+      await screen.findByText('Your card didn’t go through')
+    ).toBeVisible();
     mocks.pathname = APP_ROUTES.SETTINGS_BILLING;
     view.rerender(<Shell />);
     expect(screen.queryByText('Update Card')).toBeNull();

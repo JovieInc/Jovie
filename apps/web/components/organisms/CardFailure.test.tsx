@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { CardFailureProvider } from './CardFailure';
+import { CardFailureProvider } from './CardFailureProvider';
 
 const { mutate, status } = vi.hoisted(() => ({
   mutate: vi.fn(),
@@ -22,7 +22,7 @@ it('offers the portal outside billing and clears on recovery without a reload', 
   const { rerender, container } = render(view(false));
   expect(screen.queryByRole('alert')).toBeNull();
   rerender(view(true));
-  expect(screen.getByRole('alert')).toHaveTextContent(
+  expect(await screen.findByRole('alert')).toHaveTextContent(
     'Your card didn’t go through'
   );
   await userEvent.click(screen.getByRole('button', { name: 'Update Card' }));
