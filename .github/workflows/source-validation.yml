@@ -1721,21 +1721,22 @@ jobs:
             exit 1
           fi
       # At cleanup the runner reads each local action's file again. #29973 added
-      # a step to setup-playwright, so once the merge replaced that file, every
-      # older branch failed here after its tests passed ("Index was out of
-      # range"). Run the merged setups from a copy, and put the branch's own
-      # files back before cleanup.
-      - name: Keep a copy of the merged setup actions
+      # a step to setup-playwright, and with the merged file in place every
+      # older branch failed there after its tests passed ("Index was out of
+      # range"). Set up, and clean up, with the branch's own actions.
+      - name: Set up with the branch's own actions
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
-        run: node scripts/lib/source-guard-action-snapshot.mjs
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git restore --source="$HEAD_SHA" --staged --worktree -- .github/actions
       - name: Setup Node.js and pnpm on the merged tree
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
-        uses: ./tmp/source-guard-actions/setup-node-pnpm
+        uses: ./.github/actions/setup-node-pnpm
         with:
           save_package_cache: 'false'
       - name: Setup Playwright on the merged tree
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
-        uses: ./tmp/source-guard-actions/setup-playwright
+        uses: ./.github/actions/setup-playwright
       - name: Set up Python (structural regression tests)
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -1746,6 +1747,9 @@ jobs:
       - name: Install pytest (structural regression tests)
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
         run: python -m pip install --quiet --require-hashes -r .github/requirements/pytest.txt
+      - name: Judge the merged tree's actions
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        run: git restore --source=HEAD --staged --worktree -- .github/actions
       - name: Run structural ci-fast lane on the merged tree
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
         shell: bash
@@ -1779,11 +1783,11 @@ jobs:
           selected="$(sed -n 's/^selected_lanes=//p' "$lane_dir/lanes.env")"
           CI_PRODUCT_LANES="${selected:-none}" TURBO_SCM_BASE="$BASE_SHA" \
             node scripts/ci-fast-lanes.mjs
-      - name: Put the branch's own files back before cleanup
+      - name: Put the branch's own actions back before cleanup
         if: always() && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: git reset --hard --quiet "$HEAD_SHA"
+        run: git restore --source="$HEAD_SHA" --staged --worktree -- .github/actions
       # The parity group overlaps three web tsc programs (~5.6 GB each cold)
       # on one 16 GB hosted runner. Started cold, runners were stopped
       # mid-typecheck ("The runner has received a shutdown signal", exit 143),

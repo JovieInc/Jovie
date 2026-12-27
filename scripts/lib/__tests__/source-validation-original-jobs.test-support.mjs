@@ -34,7 +34,6 @@ import {
   UNIT_QUARANTINE,
   UNIT_WEB,
   WEB_RUNNER_GATE,
-  withMergedSetupCopy,
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
@@ -254,7 +253,8 @@ export function assertOriginalJobsRetained(current, baseline) {
     Object.keys(baseline.jobs).filter(keep)
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
-    if (added.has(id)) continue; // No baseline steps to compare.
+    // Added called lanes (e.g. visual) have no baseline steps to compare.
+    if (added.has(id)) continue;
     const actual =
       id === 'ready'
         ? normalizeFleetEvidenceLookupFailure(
@@ -278,7 +278,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     assert.deepEqual(strip(left), strip(right), id);
     for (const name of owned) {
       const added = (actual.steps ?? []).filter(step => step.name === name);
-      const kept = withMergedSetupCopy(job.steps, name);
+      const kept = (job.steps ?? []).filter(step => step.name === name);
       const firstLanding =
         ((id === 'deterministic' && deterministicSteps.has(name)) ||
           (id === 'unit' &&

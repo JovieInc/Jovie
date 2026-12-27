@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
@@ -29,6 +29,10 @@ const step = name => {
 };
 const RUN = 'Run structural ci-fast lane on the merged tree';
 const MERGE = 'Merge the live base for structural parity';
+const SETUP = "Set up with the branch's own actions";
+const JUDGE = "Judge the merged tree's actions";
+const RESTORE = "Put the branch's own actions back before cleanup";
+const ACTION = '.github/actions/setup-playwright/action.yml';
 
 test('each structural parity row runs the queue shard it mirrors', () => {
   const queue = ci.jobs['ci-fast-remaining-shards'];
@@ -67,7 +71,7 @@ test('the exact-head remaining twin runs before the merge, structural after it',
     .filter(({ entry }) =>
       String(entry.if ?? '').includes('steps.structural-merge.outputs.run')
     );
-  assert.equal(own.length, 7);
+  assert.equal(own.length, 8);
   for (const { entry, at } of own) {
     assert.ok(at > merge, entry.name);
     assert.match(String(entry.if), /matrix\.parity_group == 'remaining'/);
@@ -77,7 +81,7 @@ test('the exact-head remaining twin runs before the merge, structural after it',
   assert.equal(unit.strategy['fail-fast'], true);
 });
 
-function fixture(t, { base, pr, actions = false }) {
+function fixture(t, { base, pr }) {
   const dir = mkdtempSync(join(tmpdir(), 'structural-parity-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const git = (cwd, ...args) =>
@@ -102,29 +106,20 @@ function fixture(t, { base, pr, actions = false }) {
   execFileSync('git', ['init', '-q', '-b', 'main', origin]);
   mkdirSync(join(origin, 'scripts/ci'), { recursive: true });
   mkdirSync(join(origin, 'scripts/lib'), { recursive: true });
+  mkdirSync(join(origin, dirname(ACTION)), { recursive: true });
   // The trusted base carries the selection policy this branch is testing.
   const policy = Object.fromEntries(
     ['scripts/ci/mq-parity-scope.mjs', 'scripts/lib/ci-repo-lanes.mjs'].map(
       path => [path, readFileSync(join(root, path), 'utf8')]
     )
   );
-  // The real setup actions, for the cleanup proof below.
-  if (actions) {
-    cpSync(join(root, '.github/actions'), join(origin, '.github/actions'), {
-      recursive: true,
-    });
-    writeFileSync(join(origin, '.gitignore'), '/tmp\n');
-    for (const name of [
-      'source-guard-action-snapshot.mjs',
-      'source-action-contract.mjs',
-    ])
-      cpSync(
-        join(root, 'scripts/lib', name),
-        join(origin, 'scripts/lib', name)
-      );
-  }
   commit(
-    { ...policy, 'shared.txt': 'start\n', 'README.md': 'start\n' },
+    {
+      ...policy,
+      'shared.txt': 'start\n',
+      'README.md': 'start\n',
+      [ACTION]: 'one step\n',
+    },
     'start'
   );
   git(origin, 'switch', '-qc', 'feature');
@@ -194,44 +189,46 @@ test('a markdown-only PR skips the lane the queue also skips', t => {
 test('a setup action that changed on main cannot break cleanup on an older branch', t => {
   // GitHub's runner reads a local action's file again at cleanup and fails on
   // a different number of steps, as #29973 did to every branch without it.
-  const action = '.github/actions/setup-playwright/action.yml';
-  const older = readFileSync(join(root, action), 'utf8');
-  const newer = `${older.trimEnd()}\n\n    - name: Step added on main\n      shell: bash\n      run: 'true'\n`;
+  const added = '.github/actions/setup-playwright/new-on-main.txt';
   const f = fixture(t, {
-    actions: true,
-    base: { [action]: newer },
+    base: { [ACTION]: 'one step\ntwo steps\n', [added]: 'main\n' },
     pr: { 'feature.mjs': 'export {};\n' },
   });
   assert.equal(f.result.status, 0, f.result.stderr);
-  const file = path => readFileSync(join(f.work, path), 'utf8');
-  const run = name => {
-    const result = spawnSync('bash', ['-ec', step(name).run], {
+  const action = () => readFileSync(join(f.work, ACTION), 'utf8');
+  const run = script => {
+    const result = spawnSync('bash', ['-ec', script], {
       cwd: f.work,
       encoding: 'utf8',
       env: { ...process.env, HEAD_SHA: f.head },
     });
     assert.equal(result.status, 0, result.stderr);
   };
-  const steps = text => load(text).runs.steps.length;
-  const copy = 'tmp/source-guard-actions/setup-playwright/action.yml';
+  // Both setups read the branch's own actions.
+  run(step(SETUP).run);
+  assert.equal(action(), 'one step\n');
+  assert.equal(existsSync(join(f.work, added)), false);
 
-  run('Keep a copy of the merged setup actions');
-  assert.equal(steps(file(copy)), steps(newer));
-  run("Put the branch's own files back before cleanup");
-  assert.equal(file(action), older);
-  assert.equal(steps(file(copy)), steps(newer));
+  // The lane judges the merged tree.
+  run(step(JUDGE).run);
+  assert.equal(action(), 'one step\ntwo steps\n');
+  assert.equal(existsSync(join(f.work, added)), true);
 
-  const at = name => unit.steps.findIndex(entry => entry.name === name);
-  const local = unit.steps
-    .slice(at(MERGE), at("Put the branch's own files back before cleanup"))
-    .map(entry => entry.uses)
-    .filter(uses => uses?.startsWith('./'));
-  assert.deepEqual(local, [
-    './tmp/source-guard-actions/setup-node-pnpm',
-    './tmp/source-guard-actions/setup-playwright',
-  ]);
-  assert.match(
-    step("Put the branch's own files back before cleanup").if,
-    /^always\(\)/
+  // Cleanup reads what the setups read, even after a failed lane.
+  run(step(RESTORE).run);
+  assert.equal(action(), 'one step\n');
+  assert.match(step(RESTORE).if, /^always\(\)/);
+  const order = [
+    MERGE,
+    SETUP,
+    'Setup Node.js and pnpm on the merged tree',
+    'Setup Playwright on the merged tree',
+    JUDGE,
+    RUN,
+    RESTORE,
+  ].map(name => unit.steps.findIndex(entry => entry.name === name));
+  assert.deepEqual(
+    order,
+    order.toSorted((a, b) => a - b)
   );
 });
