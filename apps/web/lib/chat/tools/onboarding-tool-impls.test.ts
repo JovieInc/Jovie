@@ -420,13 +420,7 @@ describe('confirmed artist field provenance', () => {
     expect(catalogMocks.fetchPreview).toHaveBeenCalledWith(id);
     expect(output.catalog).toEqual(catalog);
     expect(state.catalogPreview).toEqual(catalog);
-    await vi.waitFor(() =>
-      expect(catalogMocks.recordFunnelStep).toHaveBeenCalledWith({
-        funnel: 'artist_signup',
-        step: 'catalog_preview',
-        surface: 'onboarding',
-      })
-    );
+    expect(catalogMocks.recordFunnelStep).not.toHaveBeenCalled();
 
     const rehydrated = createOnboardingTurnState({
       sessionId: 'catalog-fixture',

@@ -36,6 +36,16 @@ describe('POST /api/journey/step', () => {
     hoisted.record.mockResolvedValue(undefined);
   });
 
+  it.each(['address_shown', 'save_shown', 'page_shown', 'show_asked'])(
+    'accepts %s',
+    async step => {
+      await post({ funnel: 'artist_signup', step });
+      expect(hoisted.record).toHaveBeenCalledWith(
+        expect.objectContaining({ step })
+      );
+    }
+  );
+
   it('records a valid client step', async () => {
     const response = await post({
       funnel: 'artist_signup',

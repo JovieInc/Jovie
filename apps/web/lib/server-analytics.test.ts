@@ -159,6 +159,22 @@ describe('server analytics contract', () => {
     );
   });
 
+  it.each(['address_shown', 'save_shown', 'page_shown', 'show_asked'])(
+    'allows setup step %s',
+    async step => {
+      await trackServerEvent('funnel_step', {
+        funnel_id: 'artist_signup',
+        step,
+        outcome: 'reached',
+      });
+      expect(mocks.values).toHaveBeenCalledWith(
+        expect.objectContaining({
+          properties: expect.objectContaining({ step }),
+        })
+      );
+    }
+  );
+
   it('keeps non-idempotent events independent of the identity index', async () => {
     await trackServerEvent('funnel_step', {
       funnel_id: 'artist_signup',

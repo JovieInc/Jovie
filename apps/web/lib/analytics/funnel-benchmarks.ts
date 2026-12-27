@@ -18,6 +18,7 @@ import type {
   FunnelReport,
   SummerFunnelResponse,
 } from '@/lib/analytics/signup-funnel.server';
+import { FUNNEL_BOTTLENECK_MIN_SAMPLE } from './signup-funnel';
 
 export const FUNNEL_BENCHMARKS_VERSION = 'funnel-benchmarks/v1';
 /** Same floor as the activation gate (n >= 30 accounts). */
@@ -167,7 +168,68 @@ export function compareStages(
   });
 }
 
+const setupSteps = [
+  'onboarding_started',
+  'catalog_preview',
+  'address_shown',
+  'save_shown',
+  'auth_success',
+  'page_shown',
+] as const;
+
+export function summarizeSetup(funnel: SummerFunnelResponse) {
+  const reports = [funnel.windows, funnel.unattributed?.windows].map(w =>
+    w?.['7d']?.funnels?.find(f => f.funnelId === 'artist_signup')
+  );
+  const screens = setupSteps.map(step => {
+    let count = 0;
+    const reasons = new Map<string, number>();
+    for (const report of reports) {
+      const row = report?.steps.find(s => s.step === step);
+      if (!row) continue;
+      count += row.count;
+      const auth =
+        step === 'save_shown'
+          ? report?.steps.find(s => s.step === 'auth_start')
+          : undefined;
+      for (const r of [...(row.topReasons ?? []), ...(auth?.topReasons ?? [])])
+        reasons.set(r.reason, (reasons.get(r.reason) ?? 0) + r.count);
+    }
+    const topReasons = [...reasons]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([reason, count]) => ({ reason, count }));
+    return { step, count, topReasons };
+  });
+  const pairs = screens.map((screen, i) => {
+    const next =
+      screen.step === 'catalog_preview'
+        ? undefined
+        : screens[i + (i === 0 ? 2 : 1)];
+    return {
+      ...screen,
+      next: next?.step ?? null,
+      share: next && screen.count ? next.count / screen.count : null,
+    };
+  });
+  const weakest = pairs
+    .filter(s => s.count >= FUNNEL_BOTTLENECK_MIN_SAMPLE && s.share !== null)
+    .sort((a, b) => (a.share ?? 0) - (b.share ?? 0))[0];
+  return {
+    unit: 'events' as const,
+    interpretation:
+      'Independent seven-day event totals, not matched people. Ratios can exceed 100% across window boundaries. Weakest compares event ratios only; it does not identify a journey bottleneck.',
+    window: '7d' as const,
+    screens: pairs,
+    weakest: weakest
+      ? { step: weakest.step, share: weakest.share }
+      : { step: null, reason: 'insufficient_sample' },
+    outcomes: funnel.setupOutcomes,
+  };
+}
+
 export interface FunnelBenchmarkReport {
+  readonly setup: ReturnType<typeof summarizeSetup>;
   readonly contractVersion: typeof FUNNEL_BENCHMARKS_VERSION;
   readonly observedAt: string;
   readonly window: '7d';
@@ -191,6 +253,7 @@ export function funnelBenchmarkReport(
     contractVersion: FUNNEL_BENCHMARKS_VERSION,
     observedAt: funnel.observedAt,
     window: '7d',
+    setup: summarizeSetup(funnel),
     stages,
     bindingStage: stages.find(s => s.verdict === 'below_benchmark')?.id ?? null,
   };

@@ -39,7 +39,11 @@ vi.mock('next/navigation', () => ({
 }));
 
 const trackFunnelStep = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/analytics/signup-funnel-client', () => ({ trackFunnelStep }));
+const trackSetupOnce = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/signup-funnel-client', () => ({
+  trackFunnelStep,
+  trackSetupOnce,
+}));
 
 vi.mock('@/lib/utils/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -251,6 +255,10 @@ describe('EmailCodeAuthForm', () => {
     });
     await submitCode('111111');
     await waitFor(() => expect(wrong).toHaveBeenCalledWith(true));
+    expect(trackSetupOnce).toHaveBeenCalledWith({
+      step: 'auth_start',
+      reason: 'wrong_code',
+    });
     await waitFor(() =>
       expect(screen.getByLabelText('Digit 1 of 6')).toHaveFocus()
     );
