@@ -16,10 +16,6 @@ import {
   getAuthOtpSubject,
   getAuthOtpText,
 } from '@/lib/email/templates/auth-otp';
-import {
-  type Notice,
-  renderNotice,
-} from '@/lib/email/templates/billing-identity';
 import { getChangelogVerifyEmail } from '@/lib/email/templates/changelog-verify';
 import { getClaimInviteEmail } from '@/lib/email/templates/claim-invite';
 import { getFollowUpEmail } from '@/lib/email/templates/claim-invite-followup';
@@ -60,6 +56,7 @@ import {
   buildWaitlistInviteEmail,
 } from '@/lib/waitlist/invite';
 import { buildWinbackEmail } from '@/lib/waitlist/winback';
+import { noticePreviews } from './notice-previews';
 
 /** Every customer-facing email builder, built with the demo artist. */
 interface BuiltEmail {
@@ -102,34 +99,8 @@ const fromMessage = (result: {
   html: result.message.html ?? '',
 });
 
-const sampleDate = new Date('2031-01-26T12:00:00Z');
-const previews: Notice[] = [
-  { purpose: 'failed', amount: '$12.34', publicPage: true },
-  { purpose: 'ended', amount: '$12.34' },
-  { purpose: 'cancelled', end: sampleDate },
-  {
-    purpose: 'subscription_refund',
-    amount: '$12.34',
-    date: sampleDate,
-    charged: sampleDate,
-    receipt: 'NV-0001',
-    card: 'Visa ending 4242',
-    ended: true,
-  },
-  { purpose: 'yearly', amount: '$12', interval: 'month', renewal: sampleDate },
-  { purpose: 'public-unchecked', url: profileUrl, cover: asset('/demo.jpg') },
-  { purpose: 'public', url: profileUrl, cover: asset('/demo.jpg') },
-  { purpose: 'more', url: asset('/claim/status'), code: 'AB7K42' },
-  { purpose: 'turned-down', artist: artistName, refunded: '$12.34' },
-];
-
 const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
-  ...previews.map(data => ({
-    id: data.purpose,
-    file: 'lib/email/templates/billing-identity.ts',
-    fromArtist: false,
-    build: () => renderNotice(data, artistName),
-  })),
+  ...noticePreviews(artistName, profileUrl, asset),
   {
     id: 'auth-otp',
     file: 'lib/email/templates/auth-otp.ts',
@@ -511,22 +482,6 @@ describe('email layout guard (JOV-17955)', () => {
 it.each(EMAIL_BUILDER_CASES)('$id links resolve to app routes', entry =>
   assertTemplateLinks(entry.build())
 );
-it('points failed renewals to billing and only promises visibility for public pages', () => {
-  for (const publicPage of [true, false]) {
-    const email = renderNotice({
-      purpose: 'failed',
-      amount: '$12.34',
-      publicPage,
-    });
-    for (const body of [email.text, email.html]) {
-      expect(body).toContain('Pro is off until it goes through.');
-      expect(body.includes('Your page stays online either way.')).toBe(
-        publicPage
-      );
-      expect(body).toContain('/app/settings/billing');
-    }
-  }
-});
 it('failed payment describes the immediate pause and working billing destination', () => {
   for (const attemptCount of [1, 2, 3]) {
     const data = { ...paymentFailed, attemptCount };

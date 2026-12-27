@@ -1,11 +1,5 @@
 import { mockReceipt } from './payment-effect-fakes';
 
-/**
- * Payment Handler Tests
- *
- * Tests for the PaymentHandler which processes
- * invoice.payment_succeeded and invoice.payment_failed webhook events.
- */
 vi.mock('@/lib/server-analytics', () => ({
   trackServerEvent: vi.fn(async () => ({
     ok: true as const,
