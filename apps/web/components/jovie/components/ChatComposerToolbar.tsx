@@ -10,6 +10,7 @@ import {
   CHAT_COMPOSER_SEND_ARIA_LABEL,
   CHAT_COMPOSER_STOP_ARIA_LABEL,
 } from '../chat-composer-copy';
+import { ComposerOAnchor } from './ChatInputLeadingSlot';
 import { TRANSITION_FAST } from './chat-motion';
 
 /**
@@ -162,11 +163,13 @@ export function ComposerAttachButton({
         {isProcessing ? (
           <Loader2 className='h-4 w-4 animate-spin' strokeWidth={2.25} />
         ) : (
-          <Plus
-            aria-hidden
-            className='composer-plus h-4 w-4'
-            strokeWidth={2.25}
-          />
+          <ComposerOAnchor>
+            <Plus
+              aria-hidden
+              className='composer-plus h-4 w-4'
+              strokeWidth={2.25}
+            />
+          </ComposerOAnchor>
         )}
       </Button>
     </SimpleTooltip>

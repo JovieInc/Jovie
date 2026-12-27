@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { useState } from 'react';
 import { fn } from 'storybook/test';
 import { ApprovalBar } from './ApprovalBar';
+import { failure, Queue } from './fixtures/queue';
 import { arabic, first, long, rtl, show } from './fixtures/reviews';
 export default {
   component: ApprovalBar,
@@ -15,29 +15,10 @@ type Story = StoryObj<typeof ApprovalBar>;
 export const Single: Story = {};
 export const Several: Story = {
   args: { items: [show, first] },
-  render: function Queue(args) {
-    const [items, setItems] = useState(args.items);
-    return (
-      <ApprovalBar
-        {...args}
-        items={items}
-        onDecision={async (item, choice, reason) => {
-          await args.onDecision(item, choice, reason);
-          setItems(rows => rows.filter(row => row.id !== item.id));
-        }}
-      />
-    );
-  },
+  render: Queue,
 };
 export const LongTitle: Story = { args: { items: [long] } };
 export const Concert: Story = { args: { items: [show] } };
-const failure = (message: string): Story => ({
-  args: {
-    onDecision: async () => {
-      throw new Error(message);
-    },
-  },
-});
 export const OfflineRetry = failure('Offline');
 export const ErrorSaving = failure('Save failed');
 export const PermissionDenied = failure('Permission denied');
