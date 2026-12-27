@@ -36,10 +36,7 @@ export function useReviewTime(sentAt?: string, initial?: Date) {
 export function ClaimHeading({
   title,
   body,
-}: {
-  readonly title: string;
-  readonly body: string;
-}) {
+}: Readonly<{ title: string; body: string }>) {
   return (
     <>
       <UpgradeHeading>{title}</UpgradeHeading>

@@ -51,14 +51,11 @@ const OperatorListsNav = dynamic(() =>
   import('./OperatorListsNav').then(module => module.OperatorListsNav)
 );
 
-// Only a creator with a claim downloads the claim card. Its own loading state
-// keeps the rest of the shell on screen while it arrives.
-const ClaimStatusLink = dynamic(
-  () =>
-    import('@/features/dashboard/molecules/ClaimStatusLink').then(
-      module => module.ClaimStatusLink
-    ),
-  { loading: () => null }
+// Only a creator with a claim downloads the claim card.
+const ClaimStatusLink = dynamic(() =>
+  import('@/features/dashboard/molecules/ClaimStatusLink').then(
+    module => module.ClaimStatusLink
+  )
 );
 
 // Settings-only search/profile/auth code is not initial operator route JS.

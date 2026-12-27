@@ -187,9 +187,7 @@ function usePaidCheckout({
 
 export function RequestBadge({
   source = 'claim_status',
-}: {
-  readonly source?: string;
-}) {
+}: Readonly<{ source?: string }>) {
   const [requestState, setRequestState] = useState<
     'idle' | 'submitting' | 'success' | 'error'
   >('idle');

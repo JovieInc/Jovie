@@ -46,9 +46,7 @@ export function ClaimStatusLink(props: Props) {
       return;
     let current = true;
     void readOwnRefundAction(profileId)
-      .then(value => {
-        if (current) setRefund(value);
-      })
+      .then(value => current && setRefund(value))
       .catch(() => {});
     return () => {
       current = false;
