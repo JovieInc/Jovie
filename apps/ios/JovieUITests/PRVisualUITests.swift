@@ -49,6 +49,8 @@ final class PRVisualUITests: XCTestCase {
       "The page did not finish loading.\n\(app.debugDescription)"
     )
     XCTAssertTrue(close.isHittable)
+    // The page reports ready a moment before it paints.
+    _ = app.webViews.staticTexts["Vela Juniper"].waitForExistence(timeout: 3)
     capture("pr-visual-profile-large-text", app: app)
   }
 
@@ -178,6 +180,8 @@ final class PRVisualUITests: XCTestCase {
     app.launch()
     XCTAssertTrue(app.staticTexts["Jovie can’t hear you"].waitForExistence(timeout: 8))
     XCTAssertTrue(app.buttons["open-settings"].isHittable)
+    let title = app.staticTexts["Jovie can’t hear you"].frame.midY / app.frame.height
+    XCTAssertEqual(title, 0.62, accuracy: 0.03)
     capture("pr-visual-microphone-off", app: app)
   }
 
