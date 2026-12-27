@@ -9,7 +9,7 @@ async function geometry(page: Page) {
         const bounds = row.getBoundingClientRect();
         const table = row.closest('table')!;
         const viewport = table.parentElement!.getBoundingClientRect();
-        if (Math.abs(bounds.height - 32) > 1)
+        if (Math.abs(bounds.height - 40) > 1)
           violations.push(`row height ${bounds.height}`);
         if (bounds.right > viewport.right + 1)
           violations.push(`row overflow ${bounds.right - viewport.right}`);
@@ -147,7 +147,7 @@ for (const story of ['dense-scan-with-inspector', 'virtualized-dense-scan']) {
       'A Deliberately Long Work Title'
     );
 
-    // Deliberate-red: the reported defect (36px art in a 24px content budget)
+    // Deliberate-red: the reported defect (36px art in a 32px content budget)
     // must trip the same geometry detector used for the real component.
     const art = first.locator('[data-testid^="library-media-thumbnail-"]');
     await art.evaluate(element => {
@@ -223,7 +223,7 @@ test('loading reserves the same dense row and title geometry', async ({
   });
   expect(layout.length).toBeGreaterThan(0);
   for (const row of layout) {
-    expect(Math.abs(row.height - 32)).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.height - 40)).toBeLessThanOrEqual(1);
     expect(row.cells).toHaveLength(5);
     for (const cell of row.cells) {
       expect(Math.abs(cell.leftDelta)).toBeLessThanOrEqual(1);
