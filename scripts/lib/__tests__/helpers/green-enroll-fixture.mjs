@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { stackApi } from './github-stack-api-fake.mjs';
+import {
+  recordDraftChange,
+  stackApi,
+  stackState,
+} from './github-stack-api-fake.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 export const workflow = load(
@@ -188,7 +192,7 @@ export async function fixture(
     statuses = [],
     mutationError = undefined,
     stackNumber = undefined,
-    unstackStatus = 204,
+    livePulls = {},
     readPark = undefined,
     failureReceipt = '',
     admissionRecoveryReceipt = '',
@@ -199,8 +203,7 @@ export async function fixture(
     beforeStatusResponse,
     labelRemovalError,
     afterStatusWrite,
-    // Jump ledger (formal model queue-jump-budget): statuses per commit, main's
-    // commits inside the window, and the commits just before it.
+    // Jump ledger (formal model queue-jump-budget): see readJumpLedger.
     statusesByRef,
     mainCommitsInWindow = [],
     mainCommitsBeforeWindow = [],
@@ -224,6 +227,7 @@ export async function fixture(
         },
       },
     }),
+    ...stackOptions
   } = {}
 ) {
   const mutations = [];
@@ -231,19 +235,17 @@ export async function fixture(
   const warnings = [];
   const notices = [];
   const statusWrites = [];
-  /** Statuses the fixture stored, newest first per ref (append-only, like GitHub). */
   const storedStatuses = [];
   const inventories = [];
   const gets = [];
   const mainReads = [];
   const labelRemovals = [];
-  const unstacks = [];
-  const stack = { number: stackNumber, unstackStatus, unstacks };
+  const stack = stackState({ stackNumber, ...stackOptions });
   const queueReads = [];
   const laneReads = [];
   const effects = {
     labelRemovals,
-    unstacks,
+    ...stack.effects,
     queueReads,
     laneReads,
     mainReads,
@@ -282,6 +284,7 @@ export async function fixture(
               ...candidate(params.pull_number),
               state: 'open',
               base: { ref: 'main' },
+              ...livePulls[params.pull_number],
             },
           };
         },
@@ -335,7 +338,6 @@ export async function fixture(
           );
         return [...written, ...base];
       }
-
       inventories.push(endpoint);
       if (endpoint === github.rest.repos.listPullRequestsAssociatedWithCommit) {
         assert.deepEqual(params, {
@@ -358,11 +360,11 @@ export async function fixture(
     },
     graphql: async (query, params) => {
       if (query.includes('query BlockedSourceChecks(')) {
-        assert.equal(params.headSha, sha);
+        assert.match(params.headSha, /^[a-f0-9]{40}$/);
         return {
           repository: {
             ref: { branchProtectionRule: null },
-            object: await readSourceEvidence(params.after),
+            object: await readSourceEvidence(params.after, params.headSha),
           },
         };
       }
@@ -371,7 +373,6 @@ export async function fixture(
         return { repository: { pullRequest: { ...params, body } } };
       }
       if (query.includes('query JumpLedgerCommits(')) {
-        // Newest first: the hour's commits, then the ones before the window.
         const fresh = new Date().toISOString();
         const entry = oid => ({ oid, committedDate: fresh });
         const inWindow = mainCommitsInWindow.map(c => entry(c.sha));
@@ -423,7 +424,6 @@ export async function fixture(
           },
         };
       }
-      // JOV-17672 lane snapshot: open PRs, then PRs closed in the last 24h.
       const laneConnection = nodes => ({
         pageInfo: { hasNextPage: false, endCursor: null },
         nodes: structuredClone(nodes),
@@ -451,10 +451,11 @@ export async function fixture(
             'Request failed due to following response errors:\n - This pull request is part of a stack and must be enqueued using the asynchronous merge REST API.'
           );
         }
-        if (mutationError) throw mutationError;
-        if (failMutation) throw new Error('head changed');
+        if (mutationError || failMutation)
+          throw mutationError ?? new Error('head changed');
         return { enqueuePullRequest: { mergeQueueEntry: { position: 1 } } };
       }
+      if (recordDraftChange(stack, query, params)) return {};
       assert.ok(query.includes('pullRequest(number: $number)'));
       assert.ok(!query.includes('pullRequests('));
       assert.ok(query.includes('labels(first: 100)'));

@@ -214,7 +214,8 @@ export function assertCurrentPullRequest(member, pr) {
   if (
     pr?.number !== member.number ||
     pr?.state !== 'open' ||
-    pr?.base?.ref !== 'main' ||
+    // A stacked member keeps its parent branch as base until the group merges.
+    (pr?.base?.ref !== 'main' && pr?.stack?.base?.ref !== 'main') ||
     !SHA_PATTERN.test(String(pr?.head?.sha ?? '')) ||
     typeof pr?.head?.repo?.fork !== 'boolean'
   ) {

@@ -95,6 +95,7 @@ export function capExemption({
   labels = [],
   branch = '',
   author = '',
+  stacked = false,
 } = {}) {
   const names = labelNames(labels);
   if (
@@ -112,6 +113,8 @@ export function capExemption({
   )
     return 'security';
   if (names.includes(REMEDIATION_LANE_LABEL)) return 'remediation-lane';
+  // A layer above a stack's root is one unit with that root, which was counted.
+  if (stacked) return 'stack-layer';
   if (names.includes(APPROVED_DESIGN_LABEL)) return 'approved-design';
   // Tim 2026-12-19: marketing-only PRs ship on their own lane and are not held
   // behind everything else (marketing-pr-lane.yml writes the label).
@@ -398,11 +401,16 @@ function readPr(number, runGh) {
     '--repo',
     CAP_REPOSITORY,
     '--json',
-    'number,title,body,labels,headRefName,author,isDraft,state',
+    'number,title,body,labels,headRefName,baseRefName,author,isDraft,state',
   ]);
   if (r.status !== 0) throw new Error(`open-pr-cap: cannot read PR #${number}`);
   const pr = JSON.parse(r.stdout);
-  return { ...pr, branch: pr.headRefName, author: pr.author?.login ?? '' };
+  return {
+    ...pr,
+    branch: pr.headRefName,
+    author: pr.author?.login ?? '',
+    stacked: (pr.baseRefName ?? 'main') !== 'main',
+  };
 }
 
 /** @param {string[]} [argv] @param {RunGh} [runGh] */

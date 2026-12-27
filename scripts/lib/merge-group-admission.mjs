@@ -60,7 +60,7 @@ const LIVE_QUEUE_QUERY = `query MergeGroupAdmissionLiveQueue(
           state
           headCommit{oid}
           baseCommit{oid}
-          pullRequest{number headRefOid baseRefName}
+          pullRequest{number headRefOid headRefName baseRefName}
         }
         pageInfo{hasNextPage endCursor}
       }
@@ -305,15 +305,12 @@ export function normalizeLiveQueueEntriesPage(
     );
   }
 
-  const repository = payload?.data?.repository;
-  if (!repository) {
-    fail(`live merge queue inventory omitted repository for ${branch}`);
+  const queue = payload?.data?.repository?.mergeQueue;
+  if (!queue) {
+    const cause = queue === null ? 'not configured' : 'missing from the answer';
+    fail(`live merge queue is ${cause} for ${branch}`);
   }
-  if (repository.mergeQueue === null) {
-    fail(`live merge queue is not configured for ${branch}`);
-  }
-
-  const connection = repository.mergeQueue?.entries;
+  const connection = queue.entries;
   if (
     !Array.isArray(connection?.nodes) ||
     typeof connection?.pageInfo?.hasNextPage !== 'boolean'
@@ -327,6 +324,8 @@ export function normalizeLiveQueueEntriesPage(
     fail(`live merge queue inventory omitted its cursor for ${branch}`);
   }
 
+  // A stacked entry targets the branch of the layer queued with it.
+  const heads = connection.nodes.map(node => node?.pullRequest?.headRefName);
   const entries = connection.nodes.map(node => {
     const prNumber = requirePositiveInteger(
       node?.pullRequest?.number,
@@ -340,7 +339,8 @@ export function normalizeLiveQueueEntriesPage(
     if (!LIVE_QUEUE_ENTRY_STATES.has(state)) {
       fail(`live merge queue state for PR #${prNumber} is unrecognized`);
     }
-    if (node?.pullRequest?.baseRefName !== branch) {
+    const base = node?.pullRequest?.baseRefName;
+    if (base !== branch && !(base && heads.includes(base))) {
       fail(`live merge queue base for PR #${prNumber} is not ${branch}`);
     }
     const headCommitOid = requireNullableSha(

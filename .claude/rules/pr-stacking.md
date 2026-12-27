@@ -82,9 +82,11 @@ branch as base, draft child, JOV-INV-020 body contract). Do not hand-roll
 stack. GitHub then runs every required check on each layer as if it targeted
 `main`, so all layers are tested at the same time instead of one landing apart.
 The link happens before the body edit that starts the checks; if GitHub refuses
-it, the layer still opens and is tested after its parent lands. When the root is
-green, green enroll drops the link and enqueues the root. A parked root keeps its
-link and stays out. Do not link by hand with `gh stack` or the GitHub UI.
+it, the layer still opens and is tested after its parent lands. Green layers enter
+the merge queue together with the root and land as one commit each; see
+[MERGE_QUEUE.md](../../.github/MERGE_QUEUE.md). A parked root or layer keeps its
+link and stays out. Do not link by hand with `gh stack` or the GitHub UI, and do
+not mark a child ready yourself.
 
 ```bash
 # Layer 1 — root on main (ships by itself once green; add --park to hold it)
@@ -104,7 +106,8 @@ The first `--stack-on` writes the root's integrator (its author) and deadline
 (seven days after it opened). Pass `--stack-integrator` and `--stack-deadline`
 on the root only to choose others.
 
-After the parent merges, **`pnpm pr:stack unstack --child <pr>`** (or wait for
+When a layer could not land with its root, the steps below apply. After the parent
+merges, **`pnpm pr:stack unstack --child <pr>`** (or wait for
 `Unstack Merged Parent`) retargets to `main`, rebases without parent commits, runs
 `pnpm preflight:changed`, and only then may green enroll when **PR Ready** is green
 on the new head.

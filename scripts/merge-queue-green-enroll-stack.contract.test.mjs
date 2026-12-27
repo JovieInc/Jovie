@@ -4,6 +4,7 @@ import {
   candidate,
   current,
   fixture,
+  greenSourceChecks,
   sha,
 } from './lib/__tests__/helpers/green-enroll-fixture.mjs';
 
@@ -156,5 +157,201 @@ test('JOV-17568: a PR whose park is removed enrolls normally', async () => {
       readPark: () => body,
     });
     assert.deepEqual(result.mutations, [enqueue]);
+  }
+});
+
+const layerSha = 'd'.repeat(40);
+const topSha = 'e'.repeat(40);
+const stackOf = (...shas) =>
+  [sha, ...shas].map((head, index) => ({ number: index + 1, sha: head }));
+const layerPr = (head, extra = {}) => ({
+  headRefOid: head,
+  baseRefName: 'feat/below',
+  isDraft: true,
+  mergeStateStatus: 'DRAFT',
+  commits: { nodes: [{ commit: { committedDate: new Date().toISOString() } }] },
+  ...extra,
+});
+const evidence =
+  (states = {}) =>
+  (_after, head) => ({
+    oid: head,
+    statusCheckRollup: {
+      contexts: {
+        nodes: greenSourceChecks.map(check =>
+          check.name === 'PR Ready' && states[head]
+            ? { ...check, ...states[head] }
+            : check
+        ),
+        totalCount: greenSourceChecks.length,
+        pageInfo: { hasNextPage: false },
+      },
+    },
+  });
+const accepted = [202, { status: 'pending', details: { uuid: 'u-1' } }];
+const queued = [200, { status: 'enqueued' }];
+const linked = (options = {}) =>
+  fixture({
+    stackNumber: 42,
+    stackLayers: stackOf(layerSha, topSha),
+    overrides: { 2: layerPr(layerSha), 3: layerPr(topSha) },
+    readSourceEvidence: evidence(),
+    env: { RECHECK_TOKEN: 'ghs_test' },
+    ...options,
+  });
+
+test('JOV-17568: a green stack enters the queue whole, once', async () => {
+  const result = await linked({ stackMerge: [accepted, queued] });
+  assert.deepEqual(result.mutations, [enqueue]);
+  assert.deepEqual(result.stackMerges, [
+    { path: 'pulls/3/merge-async', sha: topSha, merge_action: 'merge_queue' },
+    'pulls/3/merge-async/u-1',
+  ]);
+  assert.deepEqual(result.draftChanges, [
+    'PR_2:markPullRequestReady',
+    'PR_3:markPullRequestReady',
+  ]);
+  assert.deepEqual(result.unstacks, []);
+  assert.ok(
+    result.receipts.some(
+      row => row.decision === 'enqueued' && /layers=1,2,3/.test(row.reason)
+    )
+  );
+});
+
+test('JOV-17568: a refused stack returns to drafts and lands its root alone', async () => {
+  const result = await linked({
+    stackMerge: [
+      accepted,
+      [
+        200,
+        {
+          status: 'failed',
+          details: { message: 'Enqueuer is not authorized to merge.' },
+        },
+      ],
+    ],
+  });
+  assert.deepEqual(result.draftChanges, [
+    'PR_2:markPullRequestReady',
+    'PR_3:markPullRequestReady',
+    'PR_2:convertPullRequestToDraft',
+    'PR_3:convertPullRequestToDraft',
+  ]);
+  assert.deepEqual(result.unstacks, [42]);
+  assert.deepEqual(result.mutations, [enqueue, enqueue]);
+  assert.ok(result.notices.some(line => /not authorized to merge/.test(line)));
+});
+
+test('JOV-17568: an answer that never settles is not queued a second time', async () => {
+  const result = await linked({
+    stackMerge: [accepted, ...Array.from({ length: 40 }, () => accepted)],
+  });
+  assert.deepEqual(result.mutations, [enqueue]);
+  assert.deepEqual(result.unstacks, []);
+  assert.deepEqual(result.draftChanges.length, 2);
+});
+
+test('JOV-17568: a red layer stops the stack below it', async () => {
+  const result = await linked({
+    readSourceEvidence: evidence({ [topSha]: { conclusion: 'FAILURE' } }),
+    stackMerge: [queued],
+  });
+  assert.equal(result.stackMerges[0].path, 'pulls/2/merge-async');
+  assert.deepEqual(result.draftChanges, ['PR_2:markPullRequestReady']);
+});
+
+test('JOV-17568: held or parked layers never land with the stack', async () => {
+  const hold = {
+    labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: 'hold' }] },
+  };
+  for (const extra of [
+    hold,
+    { body: '<!-- jovie-auto-ready: park -->' },
+    { headRefOid: 'f'.repeat(40) },
+    { mergeable: 'CONFLICTING' },
+  ]) {
+    const result = await linked({
+      overrides: { 2: layerPr(layerSha, extra), 3: layerPr(topSha) },
+    });
+    assert.deepEqual(result.stackMerges, []);
+    assert.deepEqual(result.draftChanges, []);
+    assert.deepEqual(result.unstacks, [42]);
+    assert.deepEqual(result.mutations, [enqueue, enqueue]);
+  }
+});
+
+test('JOV-17568: running checks hold the stack together for an hour at most', async () => {
+  const running = evidence({
+    [layerSha]: { status: 'IN_PROGRESS', conclusion: null },
+  });
+  const waiting = await linked({ readSourceEvidence: running });
+  assert.deepEqual(waiting.mutations, [enqueue]);
+  assert.deepEqual(waiting.unstacks, []);
+  assert.ok(
+    waiting.receipts.some(row => row.reason.startsWith('stack-waiting:#2'))
+  );
+
+  const old = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+  const stuck = await linked({
+    readSourceEvidence: running,
+    overrides: {
+      2: layerPr(layerSha, {
+        commits: { nodes: [{ commit: { committedDate: old } }] },
+      }),
+      3: layerPr(topSha),
+    },
+  });
+  assert.deepEqual(stuck.unstacks, [42]);
+  assert.deepEqual(stuck.mutations, [enqueue, enqueue]);
+});
+
+test('JOV-17568: a green layer wakes its root', async () => {
+  const layer = {
+    base: { ref: 'feat/below' },
+    head: {
+      sha: topSha,
+      ref: 'feat/top',
+      repo: { full_name: 'JovieInc/Jovie' },
+    },
+    stack: { number: 42, base: { ref: 'main' } },
+  };
+  const checksDone = pull_requests => ({
+    eventName: 'workflow_run',
+    payload: {
+      workflow_run: {
+        event: 'pull_request',
+        conclusion: 'success',
+        head_sha: topSha,
+        head_branch: 'feat/top',
+        pull_requests,
+      },
+    },
+  });
+  const unnamed = checksDone([]);
+  unnamed.payload.workflow_run.head_sha = sha;
+  for (const wake of [
+    { env: { DISPATCH_PR_NUMBER: '3', RECHECK_TOKEN: 'ghs_test' } },
+    checksDone([{ number: 3, base: { ref: 'feat/below' } }]),
+    // GitHub sometimes leaves the pull request out of the event.
+    {
+      ...unnamed,
+      associatedPages: [
+        {
+          ...layer,
+          number: 3,
+          state: 'open',
+          head: { ...layer.head, sha },
+        },
+      ],
+    },
+  ]) {
+    const result = await linked({
+      ...wake,
+      livePulls: { 3: layer },
+      stackMerge: [queued],
+    });
+    assert.deepEqual(result.gets, [3, 1]);
+    assert.equal(result.stackMerges[0].path, 'pulls/3/merge-async');
   }
 });

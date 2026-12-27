@@ -603,9 +603,14 @@ the parent's squash-merged commits, then dispatches green enroll's per-PR path
 for it, so admission (green head, holds, draft) stays in the single queue
 writer. `QUEUE_FREEZE=1` stops that dispatch; the retarget and rebase still run.
 
-GitHub refuses to enqueue a PR that belongs to one of its native stacks. `pr:open --stack-on` creates that link so every layer is checked at the same time.
-When the root is green and unheld, green enroll removes the link and enqueues
-that root alone (JOV-17568).
+**A linked stack lands together (JOV-17568).** `pr:open --stack-on` links the
+layers, so every layer is checked at the same time. When the root is green, green
+enroll (`scripts/lib/stack-queue-landing.mjs`) puts it into the queue with every
+green, unheld layer above it, through GitHub's asynchronous merge endpoint. One
+commit lands per layer. A layer whose checks are still running holds the stack
+for at most an hour from its last push. A red, held, parked or conflicting layer
+stays behind with everything above it. When GitHub refuses the stack, green
+enroll returns the layers to draft, removes the link and enqueues the root alone.
 Green enroll never enqueues or unlinks a PR whose body has
 `<!-- jovie-auto-ready: park -->`, draft or not. It logs `held: park-marker`.
 

@@ -19,6 +19,16 @@ export async function restoreDraft(number, run = gh) {
     live.baseRefName.startsWith('integration/')
   )
     return;
+  // Green enroll readies a layer of a linked stack just before the whole stack
+  // enters the merge queue (stack-queue-landing.mjs). Redrafting it there would
+  // pull it back out. Such a layer lands on main, never in its parent's branch.
+  const stackBase = await run([
+    'api',
+    `repos/{owner}/{repo}/pulls/${number}`,
+    '--jq',
+    '.stack.base.ref // ""',
+  ]);
+  if (stackBase.trim() === 'main') return;
   await run(['pr', 'ready', number, '--undo']);
 }
 

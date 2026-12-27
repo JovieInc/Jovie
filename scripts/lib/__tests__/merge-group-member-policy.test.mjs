@@ -271,6 +271,14 @@ describe('merge-group member discovery', () => {
     };
 
     expect(() => assertCurrentPullRequest(member, current)).not.toThrow();
+    const layer = { ...current, base: { ref: 'feat/below' } };
+    expect(() => assertCurrentPullRequest(member, layer)).toThrow();
+    expect(() =>
+      assertCurrentPullRequest(member, {
+        ...layer,
+        stack: { number: 9, base: { ref: 'main' } },
+      })
+    ).not.toThrow();
     expect(() =>
       assertCurrentPullRequest(member, {
         ...current,

@@ -163,6 +163,10 @@ test('admits each named Golden Path and CI compounding head, and rejects a produ
     'golden-path'
   );
   assert.equal(
+    capExemption({ title: 'feat(web): layer 2', stacked: true }),
+    'stack-layer'
+  );
+  assert.equal(
     capExemption({
       title: 'feat(profiles): show the playlist',
       branch: 'feat/playlist-editor',

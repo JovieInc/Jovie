@@ -19,12 +19,14 @@ test('the trusted guard rechecks the live base and restores only open, ready sta
   assert.equal(job.steps[0].with.ref, 'refs/heads/main');
   assert.equal(job.steps.at(-1).run, 'node scripts/restore-stack-draft.mjs');
   const changed = [];
-  for (const [ref, draft, state] of [
+  for (const [ref, draft, state, stackBase = ''] of [
     ['main', false, 'open'],
     ['integration/loop/ui', false, 'open'],
     ['stack', true, 'open'],
     ['closed', false, 'closed'],
     ['feat/oql-2-intent-eval', false, 'open'],
+    ['linked-layer', false, 'open', 'main'],
+    ['linked-elsewhere', false, 'open', 'feat/other'],
   ]) {
     await restoreDraft('24138', async args => {
       if (args[1] === 'view')
@@ -33,12 +35,17 @@ test('the trusted guard rechecks the live base and restores only open, ready sta
           isDraft: draft,
           state: String(state).toUpperCase(),
         });
+      if (args[0] === 'api') {
+        assert.equal(args[1], 'repos/{owner}/{repo}/pulls/24138');
+        return `${stackBase}\n`;
+      }
       assert.deepEqual(args, ['pr', 'ready', '24138', '--undo']);
       changed.push(ref);
       return '';
     });
   }
-  assert.deepEqual(changed, ['feat/oql-2-intent-eval']);
+  // A layer green enroll readied for its stack's landing stays ready.
+  assert.deepEqual(changed, ['feat/oql-2-intent-eval', 'linked-elsewhere']);
 });
 
 test('an abandoned merge needs repair until its result ships, even by squash', () => {

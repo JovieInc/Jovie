@@ -270,6 +270,7 @@ jobs:
             scripts/lib/green-not-queued.mjs
             scripts/lib/auto-ready-provenance.mjs
             scripts/lib/writer-owned-pr-promotion.mjs
+            scripts/lib/stack-queue-landing.mjs
             .github/actions/prime-node-toolcache
           sparse-checkout-cone-mode: false
 
@@ -361,6 +362,23 @@ jobs:
             const homepagePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/homepage-picture-admission.mjs`
             ));
+            const stackLanding = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/stack-queue-landing.mjs`
+            ));
+            // One-attempt REST calls for GitHub's stack endpoints (JOV-17568).
+            const stackRest = async (method, path, body, allowed = []) => {
+              const { createGitHubClient } = await import(pathToFileURL(
+                `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
+              ));
+              const response = await createGitHubClient({ token: process.env.GIT_FETCH_TOKEN }).rest(
+                method, `repos/${context.repo.owner}/${context.repo.repo}/${path}`, body,
+                { priority: 'merge', timeoutMs: 10_000, maxAttempts: 1, maxWaitMs: 5_000 }
+              );
+              if (response.status >= 400 && !allowed.includes(response.status)) {
+                throw new Error(`${method} ${path} returned HTTP ${response.status}`);
+              }
+              return response;
+            };
             // The job token carries checks: read; the app token does not. The
             // app token reads a baseline commit's pull request. The API client
             // loads on the first homepage read, so a failed load admits.
@@ -527,6 +545,8 @@ jobs:
             } else {
               let numbers = [];
               const associatedByNumber = new Map();
+              // Pull requests a wake shows on another base: possible stack layers.
+              const offMain = new Set();
               // A merge-group head_sha is the synthetic queue commit. Keep
               // pulls.get on that path so the candidate carries the source head.
               let sourceHeadSha = '';
@@ -537,6 +557,9 @@ jobs:
               } else if (context.eventName === 'workflow_run') {
                 const run = context.payload.workflow_run || {};
                 numbers = (run.pull_requests || []).map(pr => pr.number).filter(validNumber);
+                for (const pr of run.pull_requests || []) {
+                  if (pr.base?.ref && pr.base.ref !== 'main') offMain.add(pr.number);
+                }
                 const receipt = process.env.FAILURE_HOLD_RECEIPT;
                 if (run.event === 'merge_group' && receipt) {
                   numbers = [failurePolicy.readFailureReceipt(receipt, `${owner}/${repo}`).prNumber];
@@ -564,12 +587,13 @@ jobs:
                   const associated = Array.isArray(pages) ? pages : [];
                   numbers = [];
                   for (const pr of associated) {
-                    if (!pr || pr.state !== 'open' || pr.base?.ref !== 'main') continue;
+                    if (!pr || pr.state !== 'open' || (pr.base?.ref !== 'main' && !pr.stack)) continue;
                     if (pr.head?.sha !== sourceHeadSha || pr.head?.ref !== run.head_branch) continue;
                     if (pr.head?.repo?.full_name !== `${owner}/${repo}`) continue;
                     if (!validNumber(pr.number) || associatedByNumber.has(pr.number)) continue;
                     numbers.push(pr.number);
-                    associatedByNumber.set(pr.number, pr);
+                    if (pr.base.ref !== 'main') offMain.add(pr.number);
+                    else associatedByNumber.set(pr.number, pr);
                   }
                 }
               }
@@ -586,7 +610,7 @@ jobs:
                   });
                   continue;
                 }
-                if (sourceHeadSha) {
+                if (sourceHeadSha && !offMain.has(number)) {
                   // GraphQL readPr is the admission proof and checks this SHA.
                   // The event already supplied it, so pulls.get is not a proof.
                   prs.push({
@@ -601,6 +625,16 @@ jobs:
                 }
                 const { data } = await github.rest.pulls.get({ owner, repo, pull_number: number });
                 if (data.state === 'open' && data.base.ref === 'main') prs.push(data);
+                // A layer above the root turned green or lost a hold: look at the root,
+                // which decides what the stack can land.
+                else if (data.state === 'open' && data.stack) {
+                  const rootNumber = await stackLanding.stackRootNumber({ rest: stackRest, stack: data.stack })
+                    .catch(error => core.warning(`#${number} stack unreadable: ${error.message}`));
+                  if (rootNumber && rootNumber !== number) {
+                    const root = (await github.rest.pulls.get({ owner, repo, pull_number: rootNumber })).data;
+                    if (root.state === 'open' && root.base.ref === 'main') prs.push(root);
+                  }
+                }
               }
             }
             core.info(`scanned=${prs.length}`);
@@ -652,6 +686,7 @@ jobs:
             const sourceCheckPageSize = 100;
             const sourceCheckCapacity = sourceCheckPageLimit * sourceCheckPageSize;
             const sourceCheckHeadroomWarned = new Set();
+            const requiredCheckFailures = new Set();
             const requiredChecksGreen = async headSha => {
               try {
                 const rules = await github.paginate('GET /repos/{owner}/{repo}/rules/branches/{branch}', {
@@ -753,14 +788,41 @@ jobs:
                   // A required name may be shared by a check run and a commit status.
                   return ['CheckRun', 'StatusContext'].every(kind => {
                     const results = matching.filter(check => check.kind === kind);
-                    return !results.length ||
-                      checkFailures(results, [{ context: requirement.context }], headSha).length === 0;
+                    const problems = results.length
+                      ? checkFailures(results, [{ context: requirement.context }], headSha) : [];
+                    if (problems.some(problem => /:(?:failure|timed_out|action_required|startup_failure|error)$/.test(problem))) {
+                      requiredCheckFailures.add(headSha);
+                    }
+                    return problems.length === 0;
                   });
                 });
               } catch (error) {
                 core.warning(`Required-check evidence unavailable for ${headSha}: ${error.message}`);
                 return false;
               }
+            };
+            // One layer above a stack's root, judged by the same rules as a root.
+            const inspectLayer = async ({ number, sha }) => {
+              const layer = await readPr(number);
+              const seen = (state, reason) => ({
+                state, reason, id: layer?.id, draft: layer?.isDraft === true,
+                pushedAt: layer?.commits.nodes[0]?.commit.committedDate,
+              });
+              if (!layer || layer.state !== 'OPEN' || layer.headRefOid !== sha) return seen('held', 'moved');
+              if (layer.isCrossRepository) return seen('held', 'cross-repository');
+              if (hasParkMarker(layer.body)) return seen('held', 'park-marker');
+              if (layer.labels.pageInfo.hasNextPage) return seen('held', 'labels-truncated');
+              const label = layer.labels.nodes.find(l => BLOCKING.has(l.name.toLowerCase()));
+              if (label) return seen('held', `blocking-label:${label.name}`);
+              if (layer.mergeable === 'CONFLICTING') return seen('held', 'conflict');
+              if (await requiredChecksGreen(sha)) {
+                const statuses = await github.paginate(github.rest.repos.listCommitStatusesForRef,
+                  { owner, repo, ref: sha, per_page: 100 });
+                const failure = failurePolicy.revisionFailureDisposition({ statuses,
+                  repository: `${owner}/${repo}`, currentMainSha: await readMainSha() });
+                return failure.action === 'allow' ? seen('ready', 'green') : seen('held', failure.reason);
+              }
+              return requiredCheckFailures.has(sha) ? seen('held', 'required-check-failed') : seen('pending', 'checks-running');
             };
             const queryPark = async number => (await github.graphql(`
                 query ParkMarker($owner: String!, $repo: String!, $number: Int!) {
@@ -1384,25 +1446,36 @@ jobs:
                   }`, { id: pr.id, oid: pr.headRefOid });
                 const r = await enqueue().catch(async error => {
                   // GitHub refuses a PR that belongs to one of its stacks (JOV-17568).
-                  // Base branches and draft children keep the order, so drop the link
-                  // and enqueue this root alone; children keep their parent base.
+                  // Land the root with every green layer above it. If GitHub or a
+                  // layer says no, drop the link and enqueue this root alone.
                   if (!/is part of a stack/i.test(String(error?.message))) throw error;
-                  const { createGitHubClient } = await import(pathToFileURL(
-                    `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
-                  ));
-                  const app = createGitHubClient({ token: process.env.GIT_FETCH_TOKEN });
-                  const rest = async (method, path) => {
-                    const response = await app.rest(method, `repos/${owner}/${repo}/${path}`, undefined, {
-                      priority: 'merge', timeoutMs: 10_000, maxAttempts: 1, maxWaitMs: 5_000,
-                    });
-                    if (response.status >= 400) throw new Error(`${method} ${path} returned HTTP ${response.status}`);
-                    return response;
-                  };
-                  const { stack } = (await rest('GET', `pulls/${pr.number}`)).json();
+                  const { stack } = (await stackRest('GET', `pulls/${pr.number}`)).json();
                   const fresh = await readCurrent();
                   if (heldByPark(fresh)) return null;
                   if (!stack?.number || !eligible(fresh) || fresh.id !== pr.id) throw error;
-                  await rest('POST', `stacks/${stack.number}/unstack`).catch(unlinkError => {
+                  const landing = await stackLanding.landStack({
+                    rest: stackRest, sleep, pollMs: retryMs, stackNumber: stack.number,
+                    root: { number: pr.number, sha: pr.headRefOid },
+                    inspect: inspectLayer,
+                    setDraft: (id, draft) => github.graphql(draft
+                      ? 'mutation($id: ID!) { convertPullRequestToDraft(input: { pullRequestId: $id }) { clientMutationId } }'
+                      : 'mutation($id: ID!) { markPullRequestReadyForReview(input: { pullRequestId: $id }) { clientMutationId } }',
+                    { id }),
+                  }).catch(landingError => ({ action: 'alone', detail: landingError.message, layers: [pr.number] }));
+                  const layers = landing.layers.map(number => `#${number}`).join(' ');
+                  if (landing.action === 'landed') {
+                    enqueued += landing.layers.length;
+                    core.notice(`ENQUEUED STACK ${stack.number}: ${layers} (${landing.detail})`);
+                    receipt(pr, 'enqueued', `stack=${stack.number};layers=${landing.layers.join(',')};${landing.detail}`);
+                    return null;
+                  }
+                  if (landing.action === 'waiting') {
+                    core.info(`#${pr.number} waits for its stack: ${landing.detail}`);
+                    receipt(pr, 'held', `stack-waiting:${landing.detail}`.slice(0, 200));
+                    return null;
+                  }
+                  core.notice(`#${pr.number} lands without its stack: ${landing.detail}`);
+                  await stackRest('POST', `stacks/${stack.number}/unstack`).catch(unlinkError => {
                     core.warning(`#${pr.number} stack link not removed: ${unlinkError.message}`);
                     throw error;
                   });
