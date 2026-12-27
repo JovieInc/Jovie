@@ -42,6 +42,11 @@
     }
   ],
   "allow": [
+    { "path": "apps/web/app/you/claim-you-copy.ts", "rules": { "writer-imperative": ["8fed7b8592079600"] }, "reason": "Claim page drawing, JOV-18097. Reader-facing copy (JOV-18245)." },
+    { "path": "apps/web/data/artistNotificationsCopy.ts", "rules": { "writer-imperative": ["2c1c09ecfa263ff8"] }, "reason": "Artist notifications drawing, JOV-18226. Reader-facing copy (JOV-18245)." },
+    { "path": "apps/web/data/preSaveCopy.ts", "rules": { "writer-imperative": ["eb099851c5b3ce92"] }, "reason": "Pre-save drawing, JOV-18238. Reader-facing copy (JOV-18245)." },
+    { "path": "apps/web/data/artistProfileCopy.ts", "rules": { "writer-imperative": ["3f8354d2fd9feedf"] }, "reason": "Artist profiles drawing, JOV-18237. Reader-facing copy (JOV-18245)." },
+    { "path": "apps/web/app/brand/page.tsx", "rules": { "writer-imperative": ["0581a70f528b0fea"] }, "reason": "Brand files drawing, JOV-18239. Reader-facing copy (JOV-18245)." },
     { "path": "apps/web/app/(dynamic)/playlists/page.tsx", "rules": { "coming-soon": ["63a6373720bb487a"] }, "reason": "Truthful unreleased music or unavailable capability state; never claims that a shipped offer is available." },
     { "path": "apps/web/app/(marketing)/blog/components/BlogRelatedPosts.tsx", "rules": { "writer-imperative": ["b4b02d9f43fff131"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },
     { "path": "apps/web/app/(marketing)/changelog/ChangelogEmailSignup.tsx", "rules": { "writer-imperative": ["9558701ea945b39a"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },
