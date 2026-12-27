@@ -10,7 +10,6 @@ import { usePreviewPanelState } from '@/app/app/(shell)/dashboard/PreviewPanelCo
 import { useComposerFocus } from '@/components/features/chat/Composer';
 import { EntitySidebarShell } from '@/components/molecules/drawer/EntitySidebarShell';
 import { SidebarCollapseButton } from '@/components/molecules/sidebar-collapse-button/SidebarCollapseButton';
-import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { UnifiedSidebar } from '@/components/organisms/UnifiedSidebar';
 import { RuntimeUpdateProvider } from '@/components/shell/RuntimeUpdateProvider';
@@ -29,6 +28,7 @@ import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import type { AppShellSection } from '@/types/app-shell';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
 import { AppShellFrame } from './AppShellFrame';
+import { CardFailureProvider } from './CardFailure';
 
 // Keep the operator registry and its overflow menu out of customer routes.
 // Retain server rendering so the operator bar is present on first paint.
@@ -330,7 +330,13 @@ function AuthShellInner({
 
   return (
     <RuntimeUpdateProvider>
-      <OPresenceProvider>
+      <CardFailureProvider
+        enabled={
+          section !== 'ov' &&
+          (pathname === '/app' || pathname.startsWith('/app/')) &&
+          pathname !== APP_ROUTES.SETTINGS_BILLING
+        }
+      >
         <div
           className='contents'
           onTouchStart={handleShellSwipeStart}
@@ -380,7 +386,7 @@ function AuthShellInner({
             composerFocusActive={isComposerFocused && !isMobile}
           />
         </div>
-      </OPresenceProvider>
+      </CardFailureProvider>
     </RuntimeUpdateProvider>
   );
 }
