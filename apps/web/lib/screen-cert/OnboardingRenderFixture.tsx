@@ -3,20 +3,21 @@
 import '@/styles/system-b-app.css';
 import type { UIMessage } from 'ai';
 import dynamic from 'next/dynamic';
+import { OnboardingLiveStep } from '@/components/features/onboarding/OnboardingLiveStep';
+import { OnboardingSessionBoundary } from '@/components/features/onboarding/OnboardingSessionBoundary';
 import { OnboardingShell } from '@/components/features/onboarding/OnboardingShell';
-import { WaitlistSpotifySearch } from '@/components/features/waitlist/WaitlistSpotifySearch';
-import { WaitlistSuccessView } from '@/components/features/waitlist/WaitlistSuccessView';
 import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
 import { DEMO_UPGRADE_PREVIEW } from '@/lib/billing/upgrade-preview';
 
-const OnboardingLiveStep = dynamic(() =>
-  import('@/components/features/onboarding/OnboardingLiveStep').then(
-    mod => mod.OnboardingLiveStep
+// Only the waitlist states show these, so the other states don't download them.
+const WaitlistSpotifySearch = dynamic(() =>
+  import('@/components/features/waitlist/WaitlistSpotifySearch').then(
+    module => module.WaitlistSpotifySearch
   )
 );
-const OnboardingSessionBoundary = dynamic(() =>
-  import('@/components/features/onboarding/OnboardingSessionBoundary').then(
-    mod => mod.OnboardingSessionBoundary
+const WaitlistSuccessView = dynamic(() =>
+  import('@/components/features/waitlist/WaitlistSuccessView').then(
+    module => module.WaitlistSuccessView
   )
 );
 

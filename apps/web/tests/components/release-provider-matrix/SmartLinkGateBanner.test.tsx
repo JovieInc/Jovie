@@ -89,13 +89,11 @@ describe('SmartLinkGateBanner', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('renders trial-aware unreleased copy referencing trial expiry', () => {
+  it('renders the trial upgrade action for upcoming releases', () => {
     setNudgeState('trial_late');
     render(<SmartLinkGateBanner mode='unreleased' unreleasedCount={2} />);
 
-    expect(
-      screen.getByText('2 upcoming releases after your trial')
-    ).toBeInTheDocument();
+    expect(screen.getByText('2 upcoming releases')).toBeInTheDocument();
     expect(screen.getByText('Lock in Jovie Pro')).toBeInTheDocument();
   });
 

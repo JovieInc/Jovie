@@ -2,7 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { z } from 'zod';
 import { APP_ROUTES, buildLibraryViewRoute } from '@/constants/routes';
-import { requireClaim } from '@/lib/billing/offer/claims';
+import { FREE_AFTER_PRO } from '@/lib/billing/offer/paywall';
 import { DEFAULT_ONBOARDING_RETURN_TO } from '@/lib/onboarding/return-to';
 import {
   certStep,
@@ -318,11 +318,11 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       importedReleaseTitle
     );
     await expect(page.getByTestId('onboarding-checkout-skip')).toHaveText(
-      'Not Now'
+      'Not now'
     );
     await certStep('onboarding', 'cone-free-ownership-understood', async () => {
       await expect(
-        page.getByText(requireClaim('price.free'), {
+        page.getByText(FREE_AFTER_PRO, {
           exact: true,
         })
       ).toBeVisible();

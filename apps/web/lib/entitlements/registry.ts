@@ -146,7 +146,6 @@ const PRO_LIMITS: PlanEntitlements['limits'] = {
 const PRO_FEATURES: readonly string[] = [
   'All Free features +',
   'Fan sends separately metered; paid sending unavailable',
-  'Pre-release & countdown pages',
   'Advanced analytics & geographic insights',
   'AI-powered insights',
   'Unlimited saved contacts',
@@ -222,6 +221,7 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
         'Vanity URLs',
         'Auto DSP detection & linking',
         'Manual release creation',
+        'Pre-release & countdown pages',
         'Public Jovie profile page',
         'Artist bio & social links',
         'Subscribe / follow page',
