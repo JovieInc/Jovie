@@ -44,3 +44,10 @@ export function buildAsset(
     ...overrides,
   };
 }
+
+export const releaseFileActions = [
+  { id: 'documents', label: 'Documents' },
+  { id: 'new-document', label: 'New Document' },
+  { id: 'import-thematic', label: 'Import Thematic CSV' },
+  { id: 'view-files', label: 'Files' },
+] as const;

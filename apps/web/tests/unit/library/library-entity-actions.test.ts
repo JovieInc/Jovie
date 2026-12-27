@@ -14,7 +14,7 @@ import {
   applyCacheScope,
   resetCacheIsolationForTests,
 } from '@/lib/queries/cache-isolation';
-import { buildAsset } from './release-action-fixture';
+import { buildAsset, releaseFileActions } from './release-action-fixture';
 
 function buildActions(
   asset: LibraryReleaseAsset,
@@ -40,19 +40,13 @@ describe('library entity actions', () => {
       action => action.id === 'files-documents'
     );
     expect(group?.label).toBe('Files & Documents');
-    expect(group?.children?.map(item => item.label)).toEqual([
-      'Documents',
-      'New Document',
-      'Import Thematic CSV',
-      'Files',
-    ]);
+    expect(group?.children?.map(item => item.label)).toEqual(
+      releaseFileActions.map(item => item.label)
+    );
     for (const child of group?.children ?? []) child.onExecute?.();
-    expect(onReleaseFileAction.mock.calls.flat()).toEqual([
-      'documents',
-      'new-document',
-      'import-thematic',
-      'view-files',
-    ]);
+    expect(onReleaseFileAction.mock.calls.flat()).toEqual(
+      releaseFileActions.map(item => item.id)
+    );
     expect(
       buildActions(buildAsset({ itemKind: 'merch' }), {
         onReleaseFileAction,
