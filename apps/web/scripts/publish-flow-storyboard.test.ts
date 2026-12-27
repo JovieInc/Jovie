@@ -20,6 +20,7 @@ let root: string;
 let shared: boolean;
 let publicImage: boolean;
 let content: string;
+let limited: boolean;
 
 async function transport(_url: string, init: RequestInit) {
   if (init.method === 'PUT') return new Response();
@@ -41,6 +42,7 @@ async function transport(_url: string, init: RequestInit) {
     });
   }
   if (query.includes('fileUpload')) {
+    if (limited) return new Response('{}', { status: 429 });
     return Response.json({
       data: {
         fileUpload: {
@@ -83,6 +85,7 @@ beforeEach(() => {
   );
   shared = false;
   publicImage = false;
+  limited = false;
   content = '';
 });
 
@@ -113,4 +116,12 @@ it('refuses the wrong deployment, shared issue or anonymously readable upload', 
   await expect(run()).rejects.toThrow('Private storyboard upload failed');
   expect(content).toBe('');
   expect(upsertLinearIssueByTitleFingerprint).not.toHaveBeenCalled();
+});
+
+it('names the frame and the reason when an upload is refused', async () => {
+  limited = true;
+  await expect(run()).rejects.toThrow(
+    'Private storyboard upload failed: shots_upload_sign_429 on frame 1 of 1'
+  );
+  expect(content).toBe('');
 });
