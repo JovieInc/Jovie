@@ -8,6 +8,7 @@ import { FounderReviewRecorder } from '@/components/features/opportunity-inbox/F
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { DrawerButton } from '@/components/molecules/drawer';
 import { EmptyState } from '@/components/molecules/EmptyState';
+import { openCurrentOvieInBrowser } from '@/lib/desktop/electron-bridge';
 import { decisionCardView } from '@/lib/ovie/decision-card-view';
 import { discussDecisionHref } from '@/lib/ovie/discuss-decision';
 import {
@@ -432,7 +433,13 @@ function cardStatus(
   failure: OvieInboxFailure | null
 ): DecisionCardStatus {
   return failure?.item.id === item.id
-    ? { kind: 'error', message: failure.message }
+    ? {
+        kind: 'error',
+        message: failure.message,
+        ...(failure.offerBrowser
+          ? { onOpenInBrowser: () => void openCurrentOvieInBrowser() }
+          : {}),
+      }
     : { kind: 'pending' };
 }
 

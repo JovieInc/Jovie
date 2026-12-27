@@ -5,6 +5,7 @@ import { decideClaimVerification } from '@/lib/claim/claim-verification-review.s
 import { captureError } from '@/lib/error-tracking';
 import { parseJsonBody } from '@/lib/http/parse-json';
 import { getOvieOperatorEntitlements } from '@/lib/ovie/privacy-lock/access';
+import { operatorForbiddenBody } from '@/lib/ovie/privacy-lock/step-up-denial';
 
 const ROUTE = '/api/admin/claim-verifications/[profileId]/decision';
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
@@ -30,7 +31,8 @@ export async function POST(
   const entitlements = await getOvieOperatorEntitlements();
   if (!entitlements.isAuthenticated)
     return json({ error: 'Unauthorized' }, 401);
-  if (!entitlements.isAdmin) return json({ error: 'Forbidden' }, 403);
+  if (!entitlements.isAdmin)
+    return json(operatorForbiddenBody(entitlements), 403);
 
   const { profileId } = await context.params;
   if (!UUID_PATTERN.test(profileId)) return json({ error: 'not_found' }, 404);

@@ -7,6 +7,7 @@ import { reviewDesignProposal } from '@/lib/agent-os/design-lab/review';
 import { DesignProposalReviewRequestSchema } from '@/lib/agent-os/design-lab/types';
 import { captureError } from '@/lib/error-tracking';
 import { getOvieOperatorEntitlements } from '@/lib/ovie/privacy-lock/access';
+import { PASSKEY_STEP_UP_REQUIRED } from '@/lib/ovie/privacy-lock/step-up-denial';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
@@ -41,7 +42,9 @@ export async function POST(
         {
           error:
             'Reverify with an admin Ovie account to review Taste Inbox proposals.',
-          code: 'ovie_taste_inbox_forbidden',
+          code: entitlements.passkeyStepUpRequired
+            ? PASSKEY_STEP_UP_REQUIRED.code
+            : 'ovie_taste_inbox_forbidden',
           action: 'reverify_admin',
         },
         { status: 403, headers: NO_STORE_HEADERS }

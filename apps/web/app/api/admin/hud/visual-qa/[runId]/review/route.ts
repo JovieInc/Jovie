@@ -17,6 +17,7 @@ import {
   getHermesDispatchAvailability,
 } from '@/lib/hermes/dispatch';
 import { getOvieOperatorEntitlements } from '@/lib/ovie/privacy-lock/access';
+import { operatorForbiddenBody } from '@/lib/ovie/privacy-lock/step-up-denial';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
@@ -140,10 +141,10 @@ export async function POST(
       );
     }
     if (!entitlements.isAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403, headers: NO_STORE_HEADERS }
-      );
+      return NextResponse.json(operatorForbiddenBody(entitlements), {
+        status: 403,
+        headers: NO_STORE_HEADERS,
+      });
     }
 
     const params = RunParamsSchema.parse(await context.params);

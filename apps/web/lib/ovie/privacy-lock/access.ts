@@ -6,6 +6,7 @@ import { isAdmin } from '@/lib/admin/roles';
 import { getFreshAuth } from '@/lib/auth/cached';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { assertOviePrivacyUnlocked, OviePrivacyLockError } from './server';
+import { PASSKEY_STEP_UP_REQUIRED } from './step-up-denial';
 export async function requireOvieApiAccess(options?: { privileged?: boolean }) {
   try {
     const auth = await getFreshAuth();
@@ -15,8 +16,8 @@ export async function requireOvieApiAccess(options?: { privileged?: boolean }) {
       throw new OviePrivacyLockError('FORBIDDEN', 'Admin access required.');
     if (options?.privileged && !(await hasRecentAdminMfaReverification(auth)))
       throw new OviePrivacyLockError(
-        'PASSKEY_STEP_UP_REQUIRED',
-        'Verify your passkey for this privileged action.'
+        PASSKEY_STEP_UP_REQUIRED.code,
+        PASSKEY_STEP_UP_REQUIRED.error
       );
     await assertOviePrivacyUnlocked({
       userId: auth.userId,
@@ -51,15 +52,18 @@ export async function getOvieOperatorEntitlements(options?: {
   const auth = await getFreshAuth();
   if (!auth.userId || !auth.sessionId || !(await isAdmin(auth.userId))) {
     const entitlements = await getCurrentUserEntitlements({ session: 'fresh' });
-    return { ...entitlements, isAdmin: false };
+    return { ...entitlements, isAdmin: false, passkeyStepUpRequired: false };
   }
   await assertOviePrivacyUnlocked({
     userId: auth.userId,
     sessionId: auth.sessionId,
   });
   const entitlements = await getCurrentUserEntitlements({ session: 'fresh' });
+  const allowed = options?.purpose === 'read' ? true : entitlements.isAdmin;
   return {
     ...entitlements,
-    isAdmin: options?.purpose === 'read' ? true : entitlements.isAdmin,
+    isAdmin: allowed,
+    // The role was proven above, so the only thing missing is the passkey.
+    passkeyStepUpRequired: !allowed,
   };
 }
