@@ -6,7 +6,7 @@ const [index] = process.argv.slice(2);
 const stories = Object.values(JSON.parse(readFileSync(index, 'utf8')).entries).filter(e => e.type === 'story');
 const step = Math.floor(stories.length / 60);
 const ids = stories.filter((_, i) => i % step === 0).slice(0, 60).map(s => s.id);
-const chrome = await chromium.launch(), blood = await chromium.connectOverCDP('http://127.0.0.1:9222');
+const chrome = await chromium.launch({ args: ['--font-render-hinting=none'] }), blood = await chromium.connectOverCDP('http://127.0.0.1:9222');
 const url = id => `http://127.0.0.1:6006/iframe.html?id=${id}&viewMode=story`;
 const open = async (b, id) => {
   const c = await b.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
