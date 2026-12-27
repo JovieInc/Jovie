@@ -1720,14 +1720,22 @@ jobs:
             echo "::error title=merge conflict with $BASE_REF::This PR conflicts with $BASE_REF in: ${conflicts:-unknown files}. Resolve the conflict (lane-fix-conflict); the merge queue tests the merged tree."
             exit 1
           fi
+      # At cleanup the runner reads each local action's file again. #29973 added
+      # a step to setup-playwright, so once the merge replaced that file, every
+      # older branch failed here after its tests passed ("Index was out of
+      # range"). Run the merged setups from a copy, and put the branch's own
+      # files back before cleanup.
+      - name: Keep a copy of the merged setup actions
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        run: node scripts/lib/source-guard-action-snapshot.mjs
       - name: Setup Node.js and pnpm on the merged tree
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
-        uses: ./.github/actions/setup-node-pnpm
+        uses: ./tmp/source-guard-actions/setup-node-pnpm
         with:
           save_package_cache: 'false'
       - name: Setup Playwright on the merged tree
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
-        uses: ./.github/actions/setup-playwright
+        uses: ./tmp/source-guard-actions/setup-playwright
       - name: Set up Python (structural regression tests)
         if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -1771,6 +1779,11 @@ jobs:
           selected="$(sed -n 's/^selected_lanes=//p' "$lane_dir/lanes.env")"
           CI_PRODUCT_LANES="${selected:-none}" TURBO_SCM_BASE="$BASE_SHA" \
             node scripts/ci-fast-lanes.mjs
+      - name: Put the branch's own files back before cleanup
+        if: always() && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git reset --hard --quiet "$HEAD_SHA"
       # The parity group overlaps three web tsc programs (~5.6 GB each cold)
       # on one 16 GB hosted runner. Started cold, runners were stopped
       # mid-typecheck ("The runner has received a shutdown signal", exit 143),
