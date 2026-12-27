@@ -319,3 +319,11 @@
     linear-gradient(172deg, transparent 18%, var(--haze) 42%, transparent 43%),
     linear-gradient(transparent 42%, var(--haze) 48%, transparent 85%);
 }
+@media (max-width: 639px) {
+  .story-search .story-wide:has(#search-ask) [data-surface] {
+    height: 248px;
+  }
+  .story-search .story-wide:has(#search-find) [data-surface] {
+    height: 166px;
+  }
+}
