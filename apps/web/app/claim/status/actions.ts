@@ -5,6 +5,7 @@ import { getOptionalAuth } from '@/lib/auth/cached';
 import { isProofPlace } from '@/lib/claim/artist-proof';
 import {
   issueArtistProofCode,
+  readArtistProof,
   sendArtistProof,
 } from '@/lib/claim/artist-proof.server';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
@@ -45,4 +46,20 @@ export async function sendProofAction(code: string, formData: FormData) {
       ? null
       : 'old_code';
   });
+}
+
+export async function readOwnRefundAction(profileId: string) {
+  const { userId } = await getOptionalAuth();
+  if (
+    !userId ||
+    !(await claimTokenAccessLimiter.limit('claim-status:' + userId)).success
+  )
+    return;
+  const proof = await readArtistProof(userId);
+  if (
+    proof?.profileId === profileId &&
+    proof.stage === 'not_confirmed' &&
+    proof.record.paidAt
+  )
+    return proof.refundStatus;
 }

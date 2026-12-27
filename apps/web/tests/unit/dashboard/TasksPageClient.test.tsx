@@ -19,6 +19,7 @@ import {
   mockTaskTwo,
 } from './tasks-page-client-fixtures';
 import {
+  checkWorkDraft,
   created,
   existingTasks,
   getRenderedTaskIds,
@@ -642,6 +643,11 @@ describe('TasksPageClient', () => {
       within(index())
         .queryAllByTestId(/^task-line-row-/)
         .map(row => row.dataset.testid?.replace('task-line-row-', ''));
+
+    it('saves the attached release only after Create', async () => {
+      mockCreateTask.mockResolvedValue(created);
+      await checkWorkDraft(() => render(shellPage()), mockCreateTask);
+    });
 
     it.each(['Enter', 'Create'] as const)(
       'opens a new task via %s and keeps it in the compact list across reload',

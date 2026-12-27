@@ -93,13 +93,13 @@ const confirmed = (who: typeof IVO, text = 'Keep the handle below.') =>
   }) as UIMessage;
 
 const onBackChange = vi.fn();
-const ui = () => (
+const ui = (signInHref: string | null = '/signin') => (
   <QueryClientProvider client={new QueryClient()}>
     <TooltipProvider>
       <OnboardingChat
         turnstileToken='token'
         turnstileStatus='verified'
-        signInHref='/signin'
+        signInHref={signInHref}
         onBackChange={onBackChange}
       />
     </TooltipProvider>
@@ -221,11 +221,27 @@ describe('OnboardingChat step 2 (JOV-17962)', () => {
   });
 
   it.each([OWNERSHIP_CONFLICT_LINE.text, ACCOUNT_ARTIST_CONFLICT_LINE.text])(
-    'stops at a claimed artist with the server’s words: %s',
+    'offers account access without exposing the server conflict: %s',
     words => {
       chat.messages = [picked(IVO), confirmed(IVO, words)];
-      render(ui());
-      expect(screen.getByRole('alert')).toHaveTextContent(words);
+      const view = render(ui());
+      expect(screen.getByRole('status').textContent).toBe(
+        `${IVO.name} is already on Jovie`
+      );
+      expect(screen.queryByText(words)).toBeNull();
+      expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute(
+        'href',
+        '/signin'
+      );
+      expect(screen.getByRole('button', { name: 'Not me' })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: 'That’s Me' })).toBeNull();
+
+      view.rerender(ui(null));
+      expect(screen.queryByRole('link', { name: 'Sign In' })).toBeNull();
+      expect(
+        screen.getByRole('button', { name: 'Switch Account' })
+      ).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Not me' })).toBeEnabled();
       expect(screen.queryByRole('button', { name: 'That’s Me' })).toBeNull();
     }
   );

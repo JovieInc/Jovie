@@ -1,5 +1,9 @@
+import { APP_ROUTES } from '@/constants/routes';
 import { isIndexableCapabilityPath } from '@/data/marketing/featureAvailability';
-import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing/routeManifest';
+import {
+  MARKETING_ROUTE_MANIFEST,
+  type RouteManifestEntry,
+} from '@/data/marketing/routeManifest';
 import { isOpaqueInternalProfileHandle } from '@/lib/profile/opaque-internal-profile-handle';
 import { isRenderFixturePathname } from '@/lib/render-fixture-policy';
 import { getSitemapExcludedPublicPaths } from '@/lib/seo/public-url-policy';
@@ -77,6 +81,17 @@ export function sitemapPathname(url: string): string {
     const normalized = url.split(/[?#]/u)[0]?.replace(/\/+$/, '') ?? '';
     return normalized === '' ? '/' : normalized;
   }
+}
+
+/** Resolve editorial publication before building the sitemap inventory. */
+export function publicationManifest(
+  hasEngineeringStories: boolean
+): readonly RouteManifestEntry[] {
+  return MARKETING_ROUTE_MANIFEST.map(entry =>
+    entry.url === APP_ROUTES.ENGINEERING && !hasEngineeringStories
+      ? { ...entry, noindex: true }
+      : entry
+  );
 }
 
 export function isSitemapIndexableMarketingRoute(

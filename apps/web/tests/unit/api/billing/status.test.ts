@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryRedis } from './memory-redis';
 
+const checkCard = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/billing/card-failed', () => ({ hasFailedCard: checkCard }));
 const mockAuth = vi.hoisted(() => vi.fn());
 const mockGetUserBillingInfo = vi.hoisted(() => vi.fn());
 const mockGetRedis = vi.hoisted(() => vi.fn());
@@ -43,31 +46,7 @@ vi.mock('@sentry/nextjs', async importOriginal => {
   };
 });
 
-vi.mock('@/lib/utils/logger', () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
-}));
-
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-
-/** In-memory Redis with the commands the route and the webhook use. */
-function memoryRedis() {
-  const store = new Map<string, unknown>();
-  return {
-    store,
-    get: vi.fn(async (key: string) => store.get(key) ?? null),
-    set: vi.fn(async (key: string, value: unknown) => {
-      store.set(key, value);
-      return 'OK';
-    }),
-    del: vi.fn(async (key: string) => (store.delete(key) ? 1 : 0)),
-    incr: vi.fn(async (key: string) => {
-      const next = Number(store.get(key) ?? 0) + 1;
-      store.set(key, next);
-      return next;
-    }),
-    expire: vi.fn(async () => 1),
-  };
-}
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -126,6 +105,28 @@ describe('GET /api/billing/status', () => {
     expect(mockAuth).toHaveBeenCalledWith({ session: 'fresh' });
   });
 
+  it('reports an unresolved decline without caching it', async () => {
+    mockAuth.mockResolvedValue({ userId: 'user_123' });
+    mockGetUserBillingInfo.mockResolvedValue({
+      success: true,
+      data: {
+        isPro: false,
+        plan: 'free',
+        stripeCustomerId: 'cus_123',
+        stripeSubscriptionId: null,
+      },
+    });
+    checkCard.mockResolvedValue(true);
+    const { GET } = await loadRouteModule();
+    const response = await GET();
+    expect(await response.json()).toMatchObject({
+      isPro: false,
+      cardFailed: true,
+    });
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(checkCard).toHaveBeenCalledWith('cus_123');
+  });
+
   it('returns billing status for authenticated user', async () => {
     mockAuth.mockResolvedValue({ userId: 'user_123' });
     mockGetUserBillingInfo.mockResolvedValue({
@@ -147,6 +148,9 @@ describe('GET /api/billing/status', () => {
     expect(data.plan).toBe('pro');
     expect(data.stripeCustomerId).toBe('cus_123');
     expect(data.stripeSubscriptionId).toBe('sub_123');
+    expect(response.headers.get('Cache-Control')).toBe(
+      'private, max-age=60, stale-while-revalidate=300'
+    );
   });
 
   it('returns 503 when billing lookup fails (not silent downgrade)', async () => {
@@ -165,41 +169,53 @@ describe('GET /api/billing/status', () => {
     expect(data.error).toBe('Billing service temporarily unavailable');
   });
 
-  it('returns cached billing status with stale flag when billing lookup fails', async () => {
-    mockAuth.mockResolvedValue({ userId: 'user_cached' });
-    mockGetUserBillingInfo.mockResolvedValue({
-      success: false,
-      error: 'stripe timeout',
-    });
+  it.each([
+    ['pro', true, 0, 'pro'],
+    ['free', false, 1, 'trial'],
+    ['trial', false, -1, 'free'],
+    ['pro', false, 0, 'free'],
+  ] as const)(
+    'rechecks cached %s (paid %s) on lookup failure',
+    async (plan, isPro, days, expected) => {
+      mockAuth.mockResolvedValue({ userId: 'user_cached' });
+      mockGetUserBillingInfo.mockResolvedValue({
+        success: false,
+        error: 'stripe timeout',
+      });
 
-    const mockRedis = memoryRedis();
-    mockRedis.store.set(
-      'billing:status:v1:user_cached',
-      JSON.stringify({
-        payload: {
-          isPro: true,
-          plan: 'pro',
-          stripeCustomerId: 'cus_cached',
-          stripeSubscriptionId: 'sub_cached',
-        },
-        cachedAt: new Date().toISOString(),
-        generation: 0,
-      })
-    );
-    mockGetRedis.mockReturnValue(mockRedis);
+      const mockRedis = memoryRedis();
+      mockRedis.store.set(
+        'billing:status:v1:user_cached',
+        JSON.stringify({
+          payload: {
+            isPro,
+            plan,
+            trialEndsAt: days
+              ? new Date(Date.now() + days * 86400000).toISOString()
+              : null,
+            stripeCustomerId: 'cus_cached',
+            stripeSubscriptionId: 'sub_cached',
+          },
+          cachedAt: new Date().toISOString(),
+          generation: 0,
+        })
+      );
+      mockGetRedis.mockReturnValue(mockRedis);
 
-    const { GET } = await loadRouteModule();
-    const response = await GET();
-    const data = await response.json();
+      const { GET } = await loadRouteModule();
+      const response = await GET();
 
-    expect(response.status).toBe(200);
-    expect(data._stale).toBe(true);
-    expect(data._staleReason).toBe('Payment service temporarily unavailable');
-    expect(data.isPro).toBe(true);
-    expect(data.plan).toBe('pro');
-    expect(data.stripeCustomerId).toBe('cus_cached');
-    expect(data.stripeSubscriptionId).toBe('sub_cached');
-  });
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        _stale: true,
+        _staleReason: 'Payment service temporarily unavailable',
+        isPro,
+        plan: expected,
+        stripeCustomerId: 'cus_cached',
+        stripeSubscriptionId: 'sub_cached',
+      });
+    }
+  );
 
   it('never serves a snapshot read before a webhook write that invalidated it', async () => {
     // The GET reads the Pro row; a cancellation webhook commits and
@@ -372,26 +388,6 @@ describe('GET /api/billing/status', () => {
     expect(data.plan).toBe('free');
   });
 
-  it('sets correct cache headers on success (private, 60s max-age)', async () => {
-    mockAuth.mockResolvedValue({ userId: 'user_cache' });
-    mockGetUserBillingInfo.mockResolvedValue({
-      success: true,
-      data: {
-        isPro: true,
-        plan: 'pro',
-        stripeCustomerId: 'cus_cache',
-        stripeSubscriptionId: 'sub_cache',
-      },
-    });
-
-    const { GET } = await loadRouteModule();
-    const response = await GET();
-
-    expect(response.headers.get('Cache-Control')).toBe(
-      'private, max-age=60, stale-while-revalidate=300'
-    );
-  });
-
   it('writes billing status to cache on success', async () => {
     mockAuth.mockResolvedValue({ userId: 'user_cache_write' });
     mockGetUserBillingInfo.mockResolvedValue({
@@ -473,6 +469,7 @@ describe('GET /api/billing/status', () => {
     // Should only contain the expected public fields
     expect(Object.keys(data).sort()).toEqual(
       [
+        'paidCapabilities',
         'isPro',
         'plan',
         'stripeCustomerId',

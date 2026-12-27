@@ -1,0 +1,26 @@
+@media (width < 1024px) {
+  /* The shell supplies 8px of the phone's 20px page inset. */
+  :global(.system-b-opportunity-inbox-page):has(.catalog) {
+    padding-inline: calc(20px - var(--app-shell-content-inset));
+    padding-bottom: 0;
+  }
+
+  /* The sticky field reserves its own height. Mask only the 40px above
+     it so scrolling content never shows through the bottom gutter. */
+  .catalog > form {
+    bottom: 0;
+    padding-block: 0 20px;
+    border-top: 40px solid transparent;
+    background-clip: padding-box;
+    background-color: var(--app-shell-content-surface);
+  }
+
+  .catalog > form::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 100%;
+    height: 40px;
+    pointer-events: none;
+    background-color: inherit;
+  }
+}

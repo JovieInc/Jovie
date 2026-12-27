@@ -7,8 +7,13 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { ContentMetricRow } from '@/components/molecules/ContentMetricRow';
+import {
+  CardFailureBar,
+  useAskBoxCardFailure,
+} from '@/components/organisms/CardFailureProvider';
 import { APP_ROUTES } from '@/constants/routes';
 import { formatReleaseDate } from '@/lib/discography/formatting';
+import styles from './HomeCatalogOverview.module.css';
 import type { HomeCatalog, HomeRow, HomeStat } from './home-catalog';
 
 const numberFormatter = new Intl.NumberFormat();
@@ -88,6 +93,7 @@ function HomeLast30Days({ stats }: { readonly stats: readonly HomeStat[] }) {
 /** The box to ask Jovie: every Home case ends with it, and it starts a chat. */
 export function HomeAskJovie() {
   const router = useRouter();
+  const cardFailed = useAskBoxCardFailure();
   const [message, setMessage] = useState('');
   const trimmed = message.trim();
 
@@ -97,10 +103,17 @@ export function HomeAskJovie() {
     router.push(chatHref(trimmed));
   };
 
+  if (cardFailed)
+    return (
+      <div className='sticky bottom-4 mt-auto pt-10'>
+        <CardFailureBar />
+      </div>
+    );
+
   return (
     <form
       onSubmit={submit}
-      className='sticky bottom-4 mt-auto pt-10'
+      className='sticky bottom-4 mt-auto pt-10 before:mask-t-from-0%'
       data-testid='home-ask-jovie'
     >
       <label htmlFor='home-ask-jovie-input' className='sr-only'>
@@ -147,7 +160,7 @@ export function HomeCatalogOverview({
   return (
     <section
       aria-labelledby='home-lead-heading'
-      className='mx-auto flex w-full max-w-xl flex-1 flex-col gap-10'
+      className={`${styles.catalog} mx-auto flex w-full max-w-xl flex-1 flex-col gap-10`}
       data-testid='opportunity-inbox-empty-state'
       data-home-setup='true'
       data-home-setup-state='complete'

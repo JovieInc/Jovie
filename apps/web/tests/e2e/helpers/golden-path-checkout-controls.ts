@@ -58,6 +58,7 @@ export async function completeCertifiedCheckoutControls(
         await expect(page.getByTestId('checkout-success-status')).toHaveCount(
           0
         );
+        await expectFreeTasksGate(page, origin);
       });
     } catch (error) {
       errors.push(error);
@@ -86,6 +87,7 @@ export async function completeCertifiedCheckoutControls(
           isPro: false,
           plan: 'free',
         });
+        await expectFreeTasksGate(page, origin);
       });
     } catch (error) {
       errors.push(error);

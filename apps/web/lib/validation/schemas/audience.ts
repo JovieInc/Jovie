@@ -69,6 +69,7 @@ export type ClickPayload = z.infer<typeof clickSchema>;
  * Pre-instantiated to avoid per-request Zod schema construction overhead.
  */
 export const visitSchema = z.object({
+  arrivalId: uuidSchema.optional(),
   /** Creator profile ID (required, UUID format) */
   profileId: uuidSchema,
   /** Client IP address for geo-tracking */

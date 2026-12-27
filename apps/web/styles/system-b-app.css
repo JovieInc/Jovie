@@ -70,31 +70,6 @@
 }
 
 /* Draft profile panel header (Pen R6As7U · SDt0M). */
-:where(.system-b-onboarding-draft-header) {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-height: var(--space-20);
-  justify-content: center;
-  padding: var(--space-3) var(--space-2);
-}
-
-:where(.system-b-onboarding-draft-title) {
-  color: var(--color-text-primary-token);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: normal;
-  line-height: 1.5;
-  text-wrap: balance;
-}
-
-:where(.system-b-onboarding-draft-lead) {
-  color: var(--color-text-secondary-token);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-}
-
 /*
  * /start claim chat transcript (Pen R6As7U · T68xUV). The onboarding thread
  * reads at 16px body with dark surface-2 user bubbles; the app chat keeps its
@@ -140,82 +115,12 @@
   line-height: 1.4;
 }
 
-/* 390 peek strip above the keyboard: fixed height, never pushes inputs.
-   Quiet identity caption — not a second card fighting the composer. */
-:where(.system-b-onboarding-profile-peek) {
-  max-height: 2.75rem;
-  overflow: hidden;
-}
-
-:where(.system-b-onboarding-profile-peek-inner) {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 2.5rem;
-  padding: var(--space-1) var(--space-0-5);
-  border: 0;
-  border-bottom: 1px solid
-    color-mix(in oklab, var(--app-shell-border) 55%, transparent);
-  border-radius: 0;
-  background: transparent;
-}
-
-:where(.system-b-onboarding-profile-peek-avatar) {
-  width: 1.75rem;
-  height: 1.75rem;
-  flex-shrink: 0;
-  border-radius: 9999px;
-  object-fit: cover;
-}
-
-:where(.system-b-onboarding-profile-peek-avatar-empty) {
-  background: var(--color-bg-surface-2);
-  border: 1px solid var(--color-border-subtle);
-}
-
-:where(.system-b-onboarding-profile-peek-copy) {
-  flex: 1;
-  min-width: 0;
-}
-
-:where(.system-b-onboarding-profile-peek-name) {
-  margin: 0;
-  color: var(--color-text-primary-token);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.2;
-}
-
-:where(.system-b-onboarding-profile-peek-meta) {
-  margin: 0;
-  color: var(--color-text-secondary-token);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-normal);
-  line-height: 1.2;
-}
-
-:where(.system-b-onboarding-profile-peek-handle) {
-  color: var(--color-text-secondary-token);
-}
-
-:where(.system-b-onboarding-profile-peek-meta-sep) {
-  /* Quaternary is decoration-only (no-quaternary-text); tertiary is the quiet floor. */
-  color: var(--color-text-tertiary-token);
-}
-
-:where(.system-b-onboarding-profile-peek-caption) {
-  color: var(--color-text-tertiary-token);
-  font-weight: var(--font-weight-normal);
-}
-
 /* JOV-7771: the whole composer and the intro heading stay on screen at any
-   text size. The step rail and the peek strip are extras, so they give their
-   room back when the /start column is short in rem: a 390x615 phone with
-   32px root text is only 19.2rem tall, and the rail alone pushed the send
-   button 45px past the fold. The column is a size container (its height
+   text size. The toolbar gives its room back when the /start column is short
+   in rem: a 390x615 phone with 32px root text is only 19.2rem tall. The column is a size container (its height
    comes from the shell, never from its content); rem in a container query
    follows the root font size, which a media query cannot see. 24rem keeps
-   both extras at 16px and 24px text and on tall phones with 32px text. */
+   the full toolbar at 16px and 24px text and on tall phones with 32px text. */
 .system-b-onboarding-frame {
   container: onboarding-frame / inline-size;
 }
@@ -382,7 +287,7 @@ button:is(:hover, :focus-visible, [data-state="open"])
   justify-content: center;
   height: min(9.875rem, max(5rem, 100dvh - 26rem));
   margin-top: clamp(1rem, 100dvh - 24rem, 5.875rem);
-  margin-bottom: clamp(1rem, 100dvh - 24rem, 6.125rem);
+  margin-bottom: clamp(1rem, 100dvh - 24rem, 3.25rem);
 }
 
 .system-b-onboarding-music-row {
@@ -410,6 +315,12 @@ button:is(:hover, :focus-visible, [data-state="open"])
 
 .system-b-onboarding-music-row[data-count="2"] > * {
   height: 90%;
+}
+
+@media (width < 40rem) {
+  .system-b-onboarding-music-row[data-count="2"] {
+    align-items: flex-end;
+  }
 }
 
 .system-b-onboarding-music-row[data-count="5"]
@@ -600,22 +511,6 @@ button:is(:hover, :focus-visible, [data-state="open"])
   --app-shell-content-surface: transparent;
 }
 
-.system-b-onboarding-preview-column {
-  display: none;
-}
-
-/* A rem-based container threshold leaves room for both panes at large text
-   sizes. A viewport breakpoint alone reserves an oversized preview column. */
-@container onboarding-frame (width >= 64rem) {
-  .system-b-onboarding-preview-column {
-    display: flex;
-  }
-
-  .system-b-onboarding-profile-peek {
-    display: none;
-  }
-}
-
 .system-b-onboarding-session {
   container: onboarding-session / size;
 }
@@ -628,53 +523,10 @@ button:is(:hover, :focus-visible, [data-state="open"])
 }
 
 @container onboarding-session (height < 24rem) {
-  .system-b-onboarding-profile-peek {
-    display: none;
-  }
-
   .system-b-onboarding-session-toolbar {
     min-height: var(--space-11);
     padding-block: 0;
   }
-}
-
-/* JOV-12045: the side rail's phone preview must fit the rail at rest. The
-   preview keeps the locked 402:874 screen aspect (JOV-7192, width-only
-   sizing), which is ~618px tall at its w-71 width and ran past the rail's
-   fold at the 1280x720 golden-path viewport, leaving the draft-profile card
-   cut at the bottom edge with no clean scroll position. The rail hero is a
-   size container; the phone shrinks only when the hero is short (45.9cqh
-   derives from the locked 402/874 ratio, one step under the exact fit) and
-   never grows past its w-71 width on tall viewports. Unlayered so the width
-   holds against the w-auto utility and PhoneFrame's base w-71. */
-.system-b-onboarding-rail-hero {
-  container-type: size;
-}
-
-.system-b-onboarding-rail-phone {
-  width: min(17.75rem, 45.9cqh);
-}
-
-/* Keep the full-width profile composition when the phone shrinks. Reflowing
-   its fixed-size identity and featured card into a narrower screen clips the
-   Listen now action even though the phone itself fits the rail. The screen
-   already owns the inline-size container; zoom scales content and hit areas
-   together without a measurement effect or a second preview implementation.
-   tan(atan2(width, full-width)) is the unitless width ratio, including in
-   browsers that do not yet support dividing two lengths in calc(). */
-.system-b-onboarding-rail-phone .mobile-web-screen > div {
-  zoom: min(1, tan(atan2(100cqi, 17.75rem)));
-}
-
-/* JOV-17936: the featured card leads with a full-width cover on the public
-   phone profile, which pushes Listen now under the rail phone's bottom edge.
-   The rail previews the first screen without scrolling, so the cover keeps
-   its square and shared left edge at a fixed preview size here. */
-.system-b-onboarding-rail-phone
-  .profile-mode-card[data-layout="lead"]
-  [data-slot="media"]
-  > * {
-  width: var(--space-32);
 }
 
 :where(.system-b-onboarding-empty-state) {
@@ -3323,72 +3175,72 @@ body:has([data-app-shell-frame="true"]) {
   }
 }
 
-:where(.system-b-chat-pitch-stack) {
+.system-b-chat-pitch-sheet {
   display: grid;
-  gap: var(--space-2);
-}
-
-:where(.system-b-chat-pitch-block) {
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
+  grid-template-rows: 1fr 0fr;
   background: var(--system-b-bg-surface-1);
-  padding: var(--space-2-5);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+  color: var(--color-text-primary-token);
+  font-size: var(--text-sm);
+  transition: grid-template-rows var(--duration-slow) ease-out;
 }
-
-:where(.system-b-chat-pitch-block-header) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-1-5);
+.system-b-chat-pitch-sheet[data-folded="true"] {
+  grid-template-rows: 0fr 1fr;
 }
-
-:where(.system-b-chat-pitch-block-label) {
+.system-b-chat-pitch-content {
+  min-height: 0;
   min-width: 0;
   overflow: hidden;
-  color: var(--color-text-secondary-token);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: clip;
+  overflow-clip-margin: var(--space-1);
 }
-
-:where(.system-b-chat-pitch-block-meta) {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-1-5);
+.system-b-chat-pitch-content[inert] {
+  visibility: hidden;
 }
-
+/* Each frame sets the type its field inherits, and draws the focus ring. */
+.system-b-chat-pitch-sheet .composite-field {
+  min-height: 0;
+  padding: 0;
+}
+.system-b-chat-pitch-sheet textarea {
+  display: block;
+  width: 100%;
+  field-sizing: content;
+  resize: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  transition: opacity var(--ds-motion-subtle-duration) ease-out;
+}
+.system-b-chat-pitch-sheet textarea:read-only {
+  opacity: 0.5;
+}
+.system-b-chat-pitch-title {
+  flex: 1 1 55%;
+  min-width: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-normal);
+}
+/* With no subject, the release names the pitch: a title, not a hint. */
+.system-b-chat-pitch-title textarea::placeholder {
+  color: inherit;
+  opacity: 1;
+}
 :where(.system-b-chat-pitch-block-text) {
+  width: 100%;
+  margin-block: var(--space-3) var(--space-5);
   overflow-wrap: anywhere;
   color: var(--color-text-primary-token);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
 }
-
-:where(.system-b-chat-pitch-block-text[data-clamped="true"]) {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-:where(.system-b-chat-pitch-toggle) {
-  margin-top: var(--space-1);
-  color: var(--color-accent);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
-  text-underline-offset: var(--space-0-5);
-}
-
-:where(.system-b-chat-pitch-toggle:hover) {
-  text-decoration-line: underline;
-}
-
-:where(.system-b-chat-pitch-copy-icon) {
-  width: calc(var(--space-3) + var(--space-0-5));
-  height: calc(var(--space-3) + var(--space-0-5));
+@media (prefers-reduced-motion: reduce) {
+  .system-b-chat-pitch-sheet,
+  .system-b-chat-pitch-sheet textarea {
+    transition: none;
+  }
 }
 
 :where(.system-b-chat-pitch-loading) {
@@ -3397,46 +3249,6 @@ body:has([data-app-shell-frame="true"]) {
   border-radius: var(--radius-lg);
   background: var(--system-b-bg-surface-0);
   padding: var(--space-2);
-}
-
-:where(.system-b-chat-pitch-loading-stack) {
-  position: relative;
-  display: grid;
-  gap: var(--space-2);
-}
-
-:where(.system-b-chat-pitch-loading-card) {
-  border-radius: var(--radius-lg);
-  background: var(--system-b-bg-surface-1);
-  padding: var(--space-3);
-}
-
-:where(.system-b-chat-pitch-loading-title),
-:where(.system-b-chat-pitch-loading-line),
-:where(.system-b-chat-pitch-loading-line-short) {
-  border-radius: var(--radius-full);
-  background: var(--system-b-bg-surface-2);
-}
-
-:where(.system-b-chat-pitch-loading-title) {
-  width: var(--space-20);
-  height: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-
-:where(.system-b-chat-pitch-loading-lines) {
-  display: grid;
-  gap: var(--space-1-5);
-}
-
-:where(.system-b-chat-pitch-loading-line) {
-  width: 100%;
-  height: var(--space-2-5);
-}
-
-:where(.system-b-chat-pitch-loading-line-short) {
-  width: 75%;
-  height: var(--space-2-5);
 }
 
 :where(.system-b-chat-pitch-error) {
@@ -3495,27 +3307,6 @@ body:has([data-app-shell-frame="true"]) {
   margin-top: var(--space-1-5);
   color: var(--color-text-secondary-token);
   font-size: var(--text-xs);
-}
-
-:where(.system-b-chat-pitch-full-draft-row) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--system-b-bg-surface-1);
-  padding-block: var(--space-2);
-  padding-inline: var(--space-2-5);
-}
-
-:where(.system-b-chat-pitch-full-draft-label) {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--color-text-secondary-token);
-  font-size: var(--text-2xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .system-b-copy-link-input {
@@ -3906,10 +3697,6 @@ body:has([data-app-shell-frame="true"]) {
   color: var(--color-text-tertiary-token);
   font-size: var(--text-3xs);
   font-variant-numeric: tabular-nums;
-}
-
-:where(.system-b-chat-pitch-count[data-over-limit="true"]) {
-  color: var(--color-error);
 }
 
 /* Hide scrolled-away thread content under a floating header row (JOV-7192).
@@ -4367,57 +4154,99 @@ body:has([data-app-shell-frame="true"]) {
   max-width: 100%;
 }
 
-:where(.system-b-chat-loading-indicator) {
+:where(.system-b-chat-working-line) {
   display: flex;
-  min-height: var(--system-b-chat-body-line-height);
-  width: 100%;
-  max-width: var(--system-b-chat-message-max-width);
   align-items: center;
-  font-size: var(--system-b-chat-body-size);
-  line-height: var(--system-b-chat-body-line-height);
+  gap: var(--space-2);
+  /* The steps toggle's height, so the line never grows when it settles. */
+  min-height: var(--space-6);
+  color: var(--system-b-chat-activity-meta-color);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-:where(.system-b-chat-typing-bubble) {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--system-b-chat-body-line-height);
+:where(.system-b-chat-working-line > svg) {
+  color: var(--color-text-primary-token);
 }
 
-:where(.system-b-chat-typing-dot) {
-  width: var(--space-1-5);
-  height: var(--space-1-5);
-  border-radius: var(--radius-full);
-  background: var(--color-text-tertiary-token);
-  animation: system-b-chat-typing-dot 1.05s var(--ease-in-out) infinite;
+:where(.system-b-chat-working-label) {
+  min-width: 0;
+  overflow: hidden;
 }
 
-:where(.system-b-chat-typing-dot:nth-child(2)) {
-  animation-delay: 0.15s;
+:where(.system-b-chat-working-clip) {
+  display: block;
+  position: relative;
 }
 
-:where(.system-b-chat-typing-dot:nth-child(3)) {
-  animation-delay: 0.3s;
+:where(.system-b-chat-working-clip .system-b-chat-activity-title) {
+  display: block;
+  width: max-content;
 }
 
-@keyframes system-b-chat-typing-dot {
-  0%,
-  80%,
-  100% {
-    opacity: 0.28;
-    transform: translateY(0);
+:where(.system-b-chat-working-line > button[aria-expanded="true"] svg) {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(.system-b-chat-working-label) {
+    transition: width var(--duration-slow) var(--ease-out);
   }
-  40% {
-    opacity: 1;
-    transform: translateY(-0.125rem);
+
+  :where(.system-b-chat-working-line > button svg) {
+    transition: transform var(--duration-subtle) var(--ease-out);
+  }
+
+  :where(
+    .system-b-chat-working-clip[data-previous] .system-b-chat-activity-title
+  ) {
+    animation: chat-step-enter var(--duration-slow) var(--ease-out);
+  }
+
+  :where(.system-b-chat-working-clip[data-previous])::before {
+    content: attr(data-previous) / "";
+    position: absolute;
+    inset: 0;
+    color: var(--system-b-chat-activity-color);
+    animation: chat-step-exit var(--duration-slow) var(--ease-out) both;
+  }
+
+  @media (forced-colors: none) {
+    .system-b-chat-working-line[data-busy="true"]
+      .system-b-chat-activity-title::after {
+      content: attr(data-light) / "";
+      position: absolute;
+      inset: 0;
+      color: var(--color-text-primary-token);
+      opacity: 0;
+      animation: chat-step-light var(--duration-o-turn) var(--ease-out);
+    }
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :where(.system-b-chat-typing-dot) {
-    animation: none;
-    opacity: 0.7;
-    transform: none;
+@keyframes chat-step-enter {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes chat-step-exit {
+  to {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes chat-step-light {
+  from {
+    clip-path: inset(0 100% 0 -30%);
+  }
+  50% {
+    opacity: 0.5;
+  }
+  to {
+    clip-path: inset(0 -30% 0 100%);
   }
 }
 
@@ -4546,7 +4375,7 @@ body:has([data-app-shell-frame="true"]) {
 :where(.system-b-chat-activity-feed) {
   width: 100%;
   max-width: var(--system-b-chat-message-content-max);
-  padding-left: var(--system-b-chat-activity-indent);
+
   color: var(--system-b-chat-activity-color);
   font-size: var(--system-b-chat-activity-size);
   font-weight: var(--system-b-chat-activity-weight);
@@ -4557,7 +4386,7 @@ body:has([data-app-shell-frame="true"]) {
   max-width: 100%;
 }
 
-:where(.system-b-chat-activity-feed > * + *) {
+:where(.system-b-chat-activity-row + .system-b-chat-activity-row) {
   margin-top: var(--system-b-chat-activity-gap);
 }
 
@@ -4567,73 +4396,13 @@ body:has([data-app-shell-frame="true"]) {
   width: 100%;
   align-items: flex-start;
   gap: var(--space-2);
-  /* Reserve vertical space so body/next-step text does not shift layout */
+
   min-height: calc(
     var(--system-b-chat-activity-line-height) +
     (var(--system-b-chat-activity-row-py) * 2)
   );
   padding-block: var(--system-b-chat-activity-row-py);
   color: var(--system-b-chat-activity-color);
-}
-
-:where(.system-b-chat-activity-timeline) {
-  position: absolute;
-  left: calc(var(--system-b-chat-activity-icon-size) / 2);
-  width: var(--space-px);
-  transform: translateX(-50%);
-  background: var(--system-b-chat-activity-timeline-color);
-}
-
-:where(.system-b-chat-activity-timeline[data-edge="first"]) {
-  top: calc(
-    var(--system-b-chat-activity-row-py) +
-    (var(--system-b-chat-activity-icon-size) / 2)
-  );
-  bottom: 0;
-}
-
-:where(.system-b-chat-activity-timeline[data-edge="last"]) {
-  top: 0;
-  bottom: calc(
-    100% -
-    (
-      var(--system-b-chat-activity-row-py) +
-      (var(--system-b-chat-activity-icon-size) / 2)
-    )
-  );
-}
-
-:where(.system-b-chat-activity-timeline[data-edge="middle"]) {
-  top: 0;
-  bottom: 0;
-}
-
-:where(.system-b-chat-activity-icon) {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  width: var(--system-b-chat-activity-icon-size);
-  height: var(--system-b-chat-activity-icon-size);
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  margin-top: var(--space-0-5);
-  border-radius: var(--radius-full);
-  background: var(--app-shell-content-surface);
-  color: var(--system-b-chat-activity-color);
-}
-
-:where(.system-b-chat-activity-icon[data-state="success"]) {
-  color: var(--color-success);
-}
-
-:where(.system-b-chat-activity-icon[data-state="error"]) {
-  color: var(--color-error);
-}
-
-:where(.system-b-chat-activity-icon svg) {
-  width: 100%;
-  height: 100%;
 }
 
 :where(.system-b-chat-activity-copy) {
@@ -4652,20 +4421,12 @@ body:has([data-app-shell-frame="true"]) {
   white-space: nowrap;
 }
 
-:where(.system-b-chat-activity-title[data-state="error"]) {
-  color: var(--color-error);
-}
-
 :where(.system-b-chat-activity-body) {
-  display: -webkit-box;
   margin-top: var(--space-0-5);
-  overflow: hidden;
   color: var(--system-b-chat-activity-meta-color);
-  font-size: var(--text-2xs);
-  font-weight: var(--system-b-chat-activity-weight);
+  font-size: var(--text-xs);
   line-height: var(--space-4);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 :where(.system-b-chat-activity-next) {
@@ -6814,4 +6575,60 @@ body:has([data-app-shell-frame="true"]) {
     > [data-testid="app-shell-right-rail"] {
     min-width: calc(360px + var(--app-shell-gap));
   }
+}
+
+/*
+ * First chat after setup: the customer's finished page, lit by their own
+ * photo. White type on a dark scene in both themes, so it reads as the page.
+ */
+.system-b-welcome-page {
+  width: 100%;
+}
+
+.system-b-welcome-page-preview {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+  border-radius: 20px;
+  color: var(--color-on-media);
+  background: var(--color-ink-on-media);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--color-on-media) 9%, transparent);
+}
+
+@media (min-width: 640px) {
+  .system-b-welcome-page-preview {
+    padding: var(--space-10);
+  }
+}
+
+.system-b-welcome-page-wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  opacity: 0.7;
+  mask:
+    url("/assets/profile/header-alpha-gradient.svg") center / 100% 100%
+    no-repeat;
+
+  & > div {
+    height: 100%;
+    filter: blur(56px);
+    transform: scale(1.6);
+  }
+
+  & :is([role="img"], img) {
+    border-radius: 0;
+  }
+}
+
+.system-b-welcome-page-slot {
+  aspect-ratio: 1;
+  /* The two lines under a cover, so nothing moves when the covers land. */
+  margin-bottom: 44px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--color-on-media) 8%, transparent);
 }

@@ -120,7 +120,7 @@ vi.mock('@/features/dashboard/organisms/DashboardHeader', () => ({
   ),
 }));
 
-vi.mock('@/features/dashboard/organisms/DashboardMobileTabs', () => ({
+vi.mock('@/features/dashboard/dashboard-nav/DashboardMobileTabs', () => ({
   DashboardMobileTabs: () => <nav aria-label='Dashboard Tabs'>Mobile Tabs</nav>,
 }));
 
@@ -341,7 +341,7 @@ describe('AuthShell canonical wiring', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('keeps customer and OV mobile navigation mutually exclusive', () => {
+  it('keeps customer and OV mobile navigation mutually exclusive', async () => {
     const { unmount } = renderAuthShell(true);
 
     expect(
@@ -358,7 +358,7 @@ describe('AuthShell canonical wiring', () => {
     renderOvAuthShell();
 
     expect(
-      screen.getByRole('navigation', { name: 'OV Mobile Navigation' })
+      await screen.findByRole('navigation', { name: 'OV Mobile Navigation' })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('navigation', { name: 'Dashboard Tabs' })

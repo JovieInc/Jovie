@@ -61,6 +61,10 @@ export class CheckoutSessionExpiredHandler implements WebhookHandler {
     const { event } = context;
     const session = event.data.object as Stripe.Checkout.Session;
 
+    if (session.metadata?.jovie_replaced === '1') {
+      return { success: true, skipped: true, reason: 'checkout_replaced' };
+    }
+
     const result = await attributeLeadCheckoutAbandonment({
       userIdentity: session.metadata?.clerk_user_id,
       stripeCustomerId: getCustomerId(session.customer),

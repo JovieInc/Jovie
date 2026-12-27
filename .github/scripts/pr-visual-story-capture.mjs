@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
 import { registerAudienceStoryRoutes } from './pr-visual-story-capture-audience.mjs';
+import { registerChatStoryRoutes } from './pr-visual-story-capture-chat.mjs';
 import {
   certConsumerStories,
   pageStories,
@@ -51,6 +52,7 @@ storyRoutes.set(
 );
 
 registerAudienceStoryRoutes(storyRoutes);
+registerChatStoryRoutes(storyRoutes);
 registerDesignReviewInboxStoryRoutes(storyRoutes);
 registerHudShipperStoryRoutes(storyRoutes);
 registerOvieHudInboxStoryRoutes(storyRoutes);

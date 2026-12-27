@@ -5,6 +5,7 @@ import {
   desc,
   sql as drizzleSql,
   eq,
+  getTableColumns,
   inArray,
   isNotNull,
   isNull,
@@ -63,6 +64,7 @@ export interface TrackSummary {
 
 // Types for release data with provider links
 export interface ReleaseWithProviders extends DiscogRelease {
+  discoveryPending?: boolean;
   providerLinks: ProviderLink[];
   artistNames?: string[];
   trackSummary?: TrackSummary;
@@ -544,7 +546,13 @@ export async function getReleasesForProfile(
   // Active is the default. Library's explicit Archived view opts into the
   // same soft-deleted rows so the canonical Restore action is reachable.
   const releases = await db
-    .select()
+    .select({
+      ...getTableColumns(discogReleases),
+      discoveryPending: drizzleSql<boolean>`exists (
+     select 1 from ingestion_jobs j where j.dedup_key='release_discovery:' || discog_releases.id::text
+     and j.status in ('pending','processing')
+    )`,
+    })
     .from(discogReleases)
     .where(and(...filters))
     // Deterministic ordering (JOV-6272): releaseDate alone is not unique, so
@@ -784,7 +792,7 @@ export async function upsertRelease(
         artworkUrl: input.artworkUrl ?? null,
         spotifyPopularity: input.spotifyPopularity ?? null,
         sourceType: input.sourceType ?? 'ingested',
-        metadata: input.metadata ?? {},
+        metadata: drizzleSql`jsonb_strip_nulls(jsonb_build_object('discoveryCheckedAt',${discogReleases.metadata}->'discoveryCheckedAt')) || ${JSON.stringify(input.metadata ?? {})}::jsonb`,
         updatedAt: now,
       },
     })

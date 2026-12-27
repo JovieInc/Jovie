@@ -1,3 +1,4 @@
+import './frequent-mail.fixture';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/cron/frequent/route';
 
@@ -7,6 +8,7 @@ const {
   mockDbSelect,
   mockDbInsert,
   mockProcessCampaigns,
+  mockAuditSubscriptionReceipts,
   mockCleanupExpiredSuppressions,
   mockProcessPendingEvents,
   mockScheduleReleaseNotifications,
@@ -40,6 +42,7 @@ const {
   mockDbSelect: vi.fn(),
   mockDbInsert: vi.fn(),
   mockProcessCampaigns: vi.fn(),
+  mockAuditSubscriptionReceipts: vi.fn(),
   mockCleanupExpiredSuppressions: vi.fn(),
   mockProcessPendingEvents: vi.fn(),
   mockScheduleReleaseNotifications: vi.fn(),
@@ -90,10 +93,6 @@ vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   settleSummerCards: mockApplySummerCardDefaults,
 }));
 vi.mock('@/lib/claim/claim-proof-reminder.server');
-vi.mock('@/lib/founder-welcome/server', () => ({
-  founderWelcomeJob: vi.fn(async () => ({ filed: 0 })),
-}));
-
 vi.mock(
   '@/lib/connectors/workflows/reconcile-orphaned-approved-actions',
   () => ({
@@ -120,6 +119,10 @@ vi.mock('@/lib/db', () => ({
 
 vi.mock('@/lib/email/campaigns/processor', () => ({
   processCampaigns: mockProcessCampaigns,
+}));
+
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  auditSubscriptionReceipts: mockAuditSubscriptionReceipts,
 }));
 
 vi.mock('@/lib/env-server', () => ({
@@ -160,10 +163,6 @@ vi.mock('@/lib/leads/outreach-batch', () => ({
 vi.mock('@/lib/leads/discovery', () => ({
   resetBudgetIfNeeded: mockResetBudgetIfNeeded,
   runDiscovery: vi.fn(),
-}));
-
-vi.mock('@/lib/leads/pipeline-logger', () => ({
-  pipelineWarn: vi.fn(),
 }));
 
 vi.mock('@/lib/leads/process-batch', () => ({
@@ -212,6 +211,7 @@ describe('GET /api/cron/frequent', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-03-24T10:15:00.000Z'));
 
+    mockAuditSubscriptionReceipts.mockResolvedValue({ reported: 0 });
     mockDbExecute.mockResolvedValue(undefined);
     const settingsLimit = vi
       .fn()
@@ -437,6 +437,11 @@ describe('GET /api/cron/frequent', () => {
         dismissed: 0,
         remainingPending: 0,
       },
+    });
+    expect(mockAuditSubscriptionReceipts).toHaveBeenCalledOnce();
+    expect(data.results.subscriptionReceipts).toEqual({
+      success: true,
+      data: { reported: 0 },
     });
     expect(data.results.scheduleNotifications.success).toBe(true);
     expect(data.results.sendNotifications.success).toBe(true);
