@@ -97,7 +97,8 @@ jobs:
         env:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
-        run: pnpm --filter @jovie/web exec node --conditions=react-server --import tsx scripts/sales-tax-proof.ts
+          RUN_STRIPE_TAX_PROOF: '1'
+        run: pnpm --filter @jovie/web exec vitest run tests/unit/billing/sales-tax-proof.test.ts
 
       # Stripe TEST account only: creates the offer's test price once when the
       # amount in plan-prices.ts moves, and fails before the long journey when

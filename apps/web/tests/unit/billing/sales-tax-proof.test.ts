@@ -1,12 +1,39 @@
+// @vitest-environment node
+
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type Stripe from 'stripe';
+import { expect, it, vi } from 'vitest';
 import { invoiceRevenue } from '@/lib/billing/invoice-amounts';
 import { env } from '@/lib/env-server';
 import { refundFirstMonthAndCancel } from '@/lib/stripe/claim-rejection-refund';
 import { stripe } from '@/lib/stripe/client';
 import { assertStripeTestAccount } from '@/lib/stripe/test-price-contract';
+
+vi.mock('@/lib/error-tracking', () => ({
+  captureCriticalError: vi.fn(),
+  captureError: vi.fn(),
+}));
+
+function requireSandbox(key: string | undefined, account: string | undefined) {
+  if (!key?.startsWith('sk_test_') || !account)
+    throw new Error('Stripe test credentials required');
+  return account;
+}
+
+it('rejects missing credentials and non-test keys before any request', () => {
+  expect(() => requireSandbox(undefined, 'test')).toThrow(
+    'Stripe test credentials required'
+  );
+  expect(() =>
+    requireSandbox(['sk', 'live', 'invalid'].join('_'), 'test')
+  ).toThrow('Stripe test credentials required');
+  expect(() => requireSandbox('sk_test_fixture', undefined)).toThrow(
+    'Stripe test credentials required'
+  );
+  expect(requireSandbox('sk_test_fixture', 'test')).toBe('test');
+});
 
 const la = {
   country: 'US',
@@ -232,14 +259,11 @@ async function exercise(
 }
 
 async function proof() {
-  assert(
-    env.STRIPE_SECRET_KEY?.startsWith('sk_test_') &&
-      process.env.STRIPE_TEST_ACCOUNT_ID
-  );
-  assertStripeTestAccount(
-    (await stripe.accounts.retrieve(null)).id,
+  const account = requireSandbox(
+    env.STRIPE_SECRET_KEY,
     process.env.STRIPE_TEST_ACCOUNT_ID
   );
+  assertStripeTestAccount((await stripe.accounts.retrieve(null)).id, account);
   step = 'test tax setup';
   const settings = await stripe.tax.settings.retrieve();
   assert.equal(settings.livemode, false);
@@ -313,7 +337,14 @@ async function proof() {
   step = 'California collection';
   assert(california.every(t => t && t > 0));
 }
-proof().catch(() => {
-  console.error('Stripe sandbox proof failed at', step);
-  process.exitCode = 1;
-});
+if (process.env.RUN_STRIPE_TAX_PROOF === '1') {
+  it('checks subscription tax in the pinned Stripe sandbox', async () => {
+    expect(process.env.GITHUB_EVENT_NAME).toBe('workflow_dispatch');
+    expect(process.env.GITHUB_REPOSITORY).toBe('JovieInc/Jovie');
+    try {
+      await proof();
+    } catch {
+      throw new Error('Stripe sandbox proof failed at ' + step);
+    }
+  }, 900000);
+}
