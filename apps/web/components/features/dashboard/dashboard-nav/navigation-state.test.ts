@@ -112,7 +112,6 @@ describe('isNavigationItemActive', () => {
       APP_ROUTES.LEGACY_DASHBOARD_LIBRARY,
       APP_ROUTES.RELEASES,
       APP_ROUTES.DASHBOARD_RELEASES,
-      APP_ROUTES.YOUTUBE_REVIVAL,
     ]) {
       expect(
         isNavigationItemActive(
@@ -121,6 +120,14 @@ describe('isNavigationItemActive', () => {
           new URLSearchParams()
         )
       ).toBe(true);
+    }
+    for (const route of [
+      APP_ROUTES.YOUTUBE_REVIVAL,
+      APP_ROUTES.SETTINGS_CONNECTORS,
+    ]) {
+      expect(
+        isNavigationItemActive(libraryNavItem, route, new URLSearchParams())
+      ).toBe(false);
     }
   });
 });

@@ -6,7 +6,6 @@ import { NuqsAdapter } from 'nuqs/adapters/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LibrarySurface } from '@/app/app/(shell)/library/LibrarySurface';
-import { APP_ROUTES } from '@/constants/routes';
 import {
   RightPanelProvider,
   useRightPanel,
@@ -90,13 +89,16 @@ function RightPanelOutlet() {
   return useRightPanel();
 }
 
-function renderLibrary(assets: readonly ReturnType<typeof buildAsset>[]) {
+function renderLibrary(
+  assets: readonly ReturnType<typeof buildAsset>[],
+  canSyncSpotify = false
+) {
   return render(
     <NuqsAdapter>
       <QueryClientProvider client={new QueryClient()}>
         <TooltipProvider>
           <RightPanelProvider>
-            <LibrarySurface assets={assets} />
+            <LibrarySurface assets={assets} canSyncSpotify={canSyncSpotify} />
             <RightPanelOutlet />
           </RightPanelProvider>
         </TooltipProvider>
@@ -116,22 +118,25 @@ describe('LibrarySurface toolbar: search, filters and the Add menu', () => {
     const emptyLibrary = renderLibrary([]);
 
     expect(
-      screen.getByRole('link', { name: 'YouTube Ledger' })
-    ).toHaveAttribute('href', APP_ROUTES.YOUTUBE_REVIVAL);
+      screen.queryByRole('link', { name: /YouTube/ })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Releases' })).toBeVisible();
 
     emptyLibrary.unmount();
-    renderLibrary([buildAsset()]);
+    const noImports = renderLibrary([buildAsset()]);
+    expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
+    noImports.unmount();
+    renderLibrary([buildAsset()], true);
 
-    // The populated toolbar keeps the ledger inside the Add menu, not as a
-    // standalone toolbar link.
     expect(
-      screen.queryByRole('link', { name: 'YouTube Ledger' })
+      screen.queryByRole('link', { name: /YouTube/ })
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add' }));
-    await user.click(screen.getByRole('menuitem', { name: 'YouTube Ledger' }));
-    expect(navigationMock.push).toHaveBeenCalledWith(
-      APP_ROUTES.YOUTUBE_REVIVAL
-    );
+    expect(screen.queryByRole('menuitem', { name: /YouTube/ })).toBeNull();
+    expect(
+      screen.getByRole('menuitem', { name: 'Sync from Spotify' })
+    ).toBeVisible();
+    expect(navigationMock.push).not.toHaveBeenCalled();
   });
 
   it('narrows Work rows with the toolbar search', async () => {

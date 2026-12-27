@@ -8,7 +8,6 @@ const LIBRARY_ROUTE_ROOTS = [
   APP_ROUTES.LEGACY_DASHBOARD_LIBRARY,
   APP_ROUTES.RELEASES,
   APP_ROUTES.DASHBOARD_RELEASES,
-  APP_ROUTES.YOUTUBE_REVIVAL,
 ] as const;
 
 const AUDIENCE_ROUTE_ROOTS = [
@@ -21,8 +20,8 @@ const AUDIENCE_ROUTE_ROOTS = [
 ] as const;
 
 /**
- * Work owns the canonical asset surface, release workspaces, and YouTube
- * ledger, including legacy aliases and nested release-task routes.
+ * Work owns the canonical asset surface and release workspaces, including
+ * legacy aliases and nested release-task routes.
  */
 export function isLibraryNavigationRoute(pathname: string): boolean {
   const normalizedPathname =

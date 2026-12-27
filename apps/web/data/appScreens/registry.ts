@@ -329,7 +329,6 @@ export const APP_SCREEN_SOURCES = [
   'apps/web/app/app/(shell)/tipping/page.tsx',
   'apps/web/app/app/(shell)/tour-dates/page.tsx',
   'apps/web/app/app/(shell)/tracks/page.tsx',
-  'apps/web/app/app/(shell)/youtube/page.tsx',
 ] as const;
 
 const LEGACY_PREFIXES = ['apps/web/app/app/(shell)/dashboard/'] as const;

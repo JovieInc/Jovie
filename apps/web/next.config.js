@@ -461,6 +461,10 @@ const nextConfig = {
       ...legacyReleaseRedirects,
       // Leave other shell aliases to App Router to preserve sign-in deep links.
       { source: '/app/dashboard/chat', destination: '/app/chat' },
+      {
+        source: '/app/youtube/:path*',
+        destination: '/app/settings/connectors',
+      },
       { source: '/app/settings', destination: '/app/settings/account' },
       {
         source: '/app/settings/artist-profile',

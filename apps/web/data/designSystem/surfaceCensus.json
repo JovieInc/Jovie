@@ -593,8 +593,7 @@
         "apps/web/app/app/(shell)/threads/page.tsx",
         "apps/web/app/app/(shell)/tipping/page.tsx",
         "apps/web/app/app/(shell)/tour-dates/page.tsx",
-        "apps/web/app/app/(shell)/tracks/page.tsx",
-        "apps/web/app/app/(shell)/youtube/page.tsx"
+        "apps/web/app/app/(shell)/tracks/page.tsx"
       ]
     },
     {

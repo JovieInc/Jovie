@@ -181,7 +181,7 @@ import {
 import { cn } from '@/lib/utils';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
 import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
-import { buildLibraryAddOptions, YouTubeLedgerLink } from './LibraryImportMenu';
+import { buildLibraryAddOptions } from './LibraryImportMenu';
 import {
   LIBRARY_ACTION_CELL_CLASS,
   LIBRARY_CATALOG_SKELETON_CONFIG,
@@ -1324,7 +1324,6 @@ function LibraryToolbar({
   isImportingYouTube = false,
   youtubeImportDisabled = false,
   onImportYouTube,
-  onOpenLedger,
   appliedFilters,
   onRemoveFilter,
   onClearFilters,
@@ -1357,7 +1356,6 @@ function LibraryToolbar({
   readonly isImportingYouTube?: boolean;
   readonly youtubeImportDisabled?: boolean;
   readonly onImportYouTube?: () => void;
-  readonly onOpenLedger: () => void;
   readonly appliedFilters: readonly PageToolbarAppliedFilter[];
   readonly onRemoveFilter: (id: string) => void;
   readonly onClearFilters: () => void;
@@ -1366,6 +1364,15 @@ function LibraryToolbar({
   // Match the toolbar's @5xl container breakpoint for the portaled menu.
   const toolbarWidth = useContainerWidth(toolbar, 1024);
   const compact = toolbarWidth < 1024;
+  const addOptions = buildLibraryAddOptions({
+    canSyncSpotify,
+    isSyncingSpotify,
+    onSyncSpotify,
+    youtubeConnected,
+    isImportingYouTube,
+    youtubeImportDisabled,
+    onImportYouTube,
+  });
   return (
     <PageToolbar
       ref={setToolbar}
@@ -1449,19 +1456,12 @@ function LibraryToolbar({
             param={LIBRARY_SEARCH_PARAM}
             className='@max-5xl/work:w-28 @max-2xl/work:flex-1'
           />
-          <PageToolbarAddMenu
-            label={isImportingYouTube ? 'Importing…' : 'Add'}
-            options={buildLibraryAddOptions({
-              canSyncSpotify,
-              isSyncingSpotify,
-              onSyncSpotify,
-              youtubeConnected,
-              isImportingYouTube,
-              youtubeImportDisabled,
-              onImportYouTube,
-              onOpenLedger,
-            })}
-          />
+          {addOptions.length > 0 && (
+            <PageToolbarAddMenu
+              label={isImportingYouTube ? 'Importing…' : 'Add'}
+              options={addOptions}
+            />
+          )}
         </>
       }
     />
@@ -1926,7 +1926,6 @@ function EmptyCatalog({
       toolbar={
         <PageToolbar
           start={<span className={PAGE_TOOLBAR_META_TEXT_CLASS}>0 items</span>}
-          end={<YouTubeLedgerLink />}
         />
       }
     >
@@ -3768,7 +3767,6 @@ export function LibrarySurface({
           isImportingYouTube={isImportingYouTube}
           youtubeImportDisabled={youtubeImportDisabled}
           onImportYouTube={onImportYouTube}
-          onOpenLedger={() => router.push(APP_ROUTES.YOUTUBE_REVIVAL)}
           appliedFilters={appliedFilters}
           onRemoveFilter={handleRemoveFilter}
           onClearFilters={handleClearFilters}

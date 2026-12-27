@@ -463,9 +463,11 @@ describe('CmdKPalette', () => {
       screen.queryByRole('option', { name: /YouTube/ })
     ).not.toBeInTheDocument();
     rerender(view(true));
-    expect(screen.getByRole('option', { name: /YouTube/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: /YouTube/ })
+    ).not.toBeInTheDocument();
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(pushMock).toHaveBeenCalledWith('/app/youtube');
+    expect(pushMock).not.toHaveBeenCalled();
     fireEvent.change(input, { target: { value: 'Jovie Did This' } });
     expect(
       screen.getByRole('option', { name: /Jovie Did This/ })

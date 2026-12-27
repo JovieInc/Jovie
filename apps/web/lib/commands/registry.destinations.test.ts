@@ -20,7 +20,13 @@ describe('command destinations', () => {
       youtubeWorkspaceNav: true,
       jovieWorkNav: true,
     });
-    expect(navHref('go-youtube', enabled)).toBe(APP_ROUTES.YOUTUBE_REVIVAL);
+    expect(navHref('go-youtube', enabled)).toBeUndefined();
+    expect(
+      enabled.some(
+        command =>
+          command.kind === 'nav' && command.href === APP_ROUTES.YOUTUBE_REVIVAL
+      )
+    ).toBe(false);
     expect(navHref('go-insights')).toBe(APP_ROUTES.INSIGHTS);
     expect(navHref('go-jovie-work', enabled)).toBe(APP_ROUTES.JOVIE_WORK);
     expect(navHref('go-tour-dates')).toBe(APP_ROUTES.TOUR_DATES);

@@ -79,7 +79,7 @@ export function YouTubeChannelPilotPanel({
 
   return (
     <AppShellContentPanel
-      frame='content-container'
+      frame='none'
       contentPadding='default'
       scroll='page'
       toolbar={toolbar}

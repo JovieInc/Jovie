@@ -120,7 +120,7 @@ describe('command registry navigation', () => {
       buildCommands({ youtubeWorkspaceNav: true, jovieWorkNav: true })
     ).map(command => command.id);
 
-    expect(ids).toContain('go-youtube');
+    expect(ids).not.toContain('go-youtube');
     expect(ids).toContain('go-jovie-work');
   });
 });

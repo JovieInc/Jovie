@@ -249,7 +249,6 @@
     "/app/tipping": "dynamic",
     "/app/tour-dates": "dynamic",
     "/app/tracks": "dynamic",
-    "/app/youtube": "dynamic",
     "/apple-app-site-association": "static",
     "/artist-notifications": "static html=146693",
     "/artist-profile": "static html=208381",

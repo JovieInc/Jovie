@@ -239,9 +239,6 @@ export interface CommandDiscoverability {
 export function buildCommands(
   discoverability: CommandDiscoverability = {}
 ): readonly Command[] {
-  const showYouTube =
-    discoverability.youtubeWorkspaceNav ??
-    isDiscoverabilityFlagEnabled('YOUTUBE_WORKSPACE_NAV');
   const showJovieWork =
     discoverability.jovieWorkNav ??
     isDiscoverabilityFlagEnabled('JOVIE_WORK_NAV');
@@ -392,17 +389,6 @@ export function buildCommands(
       APP_ROUTES.SETTINGS,
       { id: 'nav-settings', firstKey: 'g', secondKey: 's' }
     ),
-    ...(showYouTube
-      ? [
-          nav(
-            'go-youtube',
-            'YouTube',
-            'Channel ledger and revival queue.',
-            'Monitor',
-            APP_ROUTES.YOUTUBE_REVIVAL
-          ),
-        ]
-      : []),
     ...(showJovieWork
       ? [
           nav(

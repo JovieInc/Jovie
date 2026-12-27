@@ -88,7 +88,6 @@
     "/app/lyrics/[trackId]": 731,
     "/app/settings/payments": 731,
     "/app/settings/usage": 730,
-    "/app/youtube": 730,
     "/app/settings/referral": 728,
     "/app/contact": 727,
     "/app/dashboard": 727,

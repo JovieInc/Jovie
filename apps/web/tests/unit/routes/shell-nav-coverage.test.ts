@@ -102,8 +102,6 @@ const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
   '/app/jovie-work': 'Contextual autonomous work history reached from Home',
   '/app/lyrics/[trackId]':
     'Cinematic lyrics surface reached from the AudioBar lyrics button',
-  '/app/youtube':
-    'YouTube ledger workspace reached from the contextual Work toolbar action',
 };
 
 interface ShellPage {

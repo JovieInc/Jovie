@@ -18,15 +18,21 @@ vi.mock('../dashboard/releases/ReleaseCatalogPageClient', () => ({
     view,
     teleprompterTakes = [],
     teleprompterTakesPending = false,
+    onImportYouTube,
+    youtubeVideos = [],
   }: {
     readonly view: string;
     readonly teleprompterTakes?: readonly unknown[];
     readonly teleprompterTakesPending?: boolean;
+    readonly onImportYouTube?: () => void;
+    readonly youtubeVideos?: readonly unknown[];
   }) => (
     <div
       data-catalog-view={view}
       data-take-count={teleprompterTakes.length}
       data-takes-pending={String(teleprompterTakesPending)}
+      data-import-action={typeof onImportYouTube}
+      data-video-count={youtubeVideos.length}
     >
       Catalog panel
     </div>
@@ -59,6 +65,36 @@ describe('LibraryPageClient stages', () => {
     vi.clearAllMocks();
     search.value = '';
   });
+
+  it.each([true, false])(
+    'keeps saved videos but does not offer YouTube in Add (connected=%s)',
+    youtubeConnected => {
+      render(
+        <LibraryPageClient
+          creatorProfileId='profile-1'
+          merchCards={[]}
+          youtubeConnected={youtubeConnected}
+          youtubeVideos={[
+            {
+              id: 'saved',
+              videoId: 'video-1',
+              title: 'Saved video',
+              url: 'https://youtube.com/watch?v=video-1',
+              publishedAt: null,
+              durationSeconds: null,
+              contentType: 'music_video',
+              classificationConfidence: null,
+              thumbnailUrl: null,
+              releaseLink: { releaseId: 'release-1', isrc: null },
+            },
+          ]}
+        />
+      );
+      const catalog = screen.getByText('Catalog panel');
+      expect(catalog).toHaveAttribute('data-import-action', 'undefined');
+      expect(catalog).toHaveAttribute('data-video-count', '1');
+    }
+  );
 
   it('keeps catalog chrome on a single toolbar by omitting a competing stage row', () => {
     render(<LibraryPageClient creatorProfileId='profile-1' merchCards={[]} />);

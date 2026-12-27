@@ -94,11 +94,6 @@
     },
     "discoverabilityGatedNavigation": [
       {
-        "id": "go-youtube",
-        "kind": "nav",
-        "flag": "YOUTUBE_WORKSPACE_NAV"
-      },
-      {
         "id": "go-jovie-work",
         "kind": "nav",
         "flag": "JOVIE_WORK_NAV"

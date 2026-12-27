@@ -36,17 +36,11 @@ export function useCmdkData(
   open: boolean,
   operatorMode = false
 ) {
-  const youtubeWorkspaceNav = useAppFlag('YOUTUBE_WORKSPACE_NAV');
   const jovieWorkNav = useAppFlag('JOVIE_WORK_NAV');
   const doorVisibility = useDoorVisibility();
   const commands = useMemo<readonly Command[]>(
-    () =>
-      commandsForSurface(
-        'cmdk',
-        { youtubeWorkspaceNav, jovieWorkNav },
-        doorVisibility
-      ),
-    [youtubeWorkspaceNav, jovieWorkNav, doorVisibility]
+    () => commandsForSurface('cmdk', { jovieWorkNav }, doorVisibility),
+    [jovieWorkNav, doorVisibility]
   );
   const { data: chatCapabilities } = useChatCapabilitiesQuery({
     profileId,

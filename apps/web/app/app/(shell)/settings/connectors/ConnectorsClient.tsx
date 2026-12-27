@@ -168,18 +168,24 @@ export function ConnectorsClient({
       connector.status === 'connected' || connector.status === 'syncing'
   );
 
+  const visibleDefinitions = CONNECTOR_DEFINITIONS.filter(
+    definition =>
+      definition.id !== CONNECTOR_PROVIDERS.youtube ||
+      connectors[definition.id].available !== false
+  );
   const setupUnavailableBundles = [
     ...new Set(
-      CONNECTOR_DEFINITIONS.filter(
-        definition =>
-          connectors[definition.id].available === false &&
-          connectors[definition.id].reasonCode === 'deployment_setup'
-      ).map(definition => definition.oauthBundle)
+      visibleDefinitions
+        .filter(
+          definition =>
+            connectors[definition.id].available === false &&
+            connectors[definition.id].reasonCode === 'deployment_setup'
+        )
+        .map(definition => definition.oauthBundle)
     ),
   ];
   const setupUnavailableLabels = setupUnavailableBundles.flatMap(bundle => {
     if (bundle === 'google') return ['Gmail', 'Google Calendar'];
-    if (bundle === 'youtube') return ['YouTube'];
     if (bundle === 'spotify') return ['Spotify'];
     return [];
   });
@@ -218,7 +224,7 @@ export function ConnectorsClient({
           removes both.
         </p>
         <div className='divide-y divide-subtle'>
-          {CONNECTOR_DEFINITIONS.map(definition => {
+          {visibleDefinitions.map(definition => {
             const connector = connectors[definition.id];
             return (
               <ConnectorCard

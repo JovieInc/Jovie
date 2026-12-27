@@ -153,7 +153,10 @@ export function LibraryWorkRenderFixture() {
           <TooltipProvider>
             <RightPanelProvider>
               <div className='flex min-w-0 flex-1 flex-col'>
-                <LibrarySurface assets={LIBRARY_WORK_FIXTURE_ASSETS} />
+                <LibrarySurface
+                  assets={LIBRARY_WORK_FIXTURE_ASSETS}
+                  canSyncSpotify
+                />
               </div>
               <WorkInspectorSlot />
             </RightPanelProvider>
