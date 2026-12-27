@@ -1,7 +1,15 @@
 import { createRequire } from 'node:module';
 import { withScope } from '@sentry/nextjs';
 import type { ErrorEvent } from '@sentry/node';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from 'vitest';
 import {
   buildRevenueSpineFailure,
   captureRevenueSpineFailure,
@@ -181,6 +189,14 @@ describe('revenue spine delivery', () => {
     Sentry.getIsolationScope().setUser(null);
   });
 
+  it('requires a reporting owner at every capture site', () => {
+    type Input = Parameters<typeof captureRevenueSpineFailure>[0];
+    expectTypeOf<{
+      stage: 'webhook';
+      severity: 'blocked';
+    }>().not.toExtend<Input>();
+  });
+
   it('delivers every blocked idle timeout under its known RLS fingerprint', async () => {
     const error = new Error('Failed query: private SQL and parameters', {
       cause: Object.assign(new Error('private database details'), {
@@ -189,6 +205,7 @@ describe('revenue spine delivery', () => {
     });
     for (let occurrence = 0; occurrence < 2; occurrence++) {
       captureRevenueSpineFailure({
+        reportingOwner: 'db-session',
         stage: 'rls_setup',
         severity: 'blocked',
         userId: USER_A,
@@ -214,6 +231,7 @@ describe('revenue spine delivery', () => {
   it('preserves every occurrence while counting affected users separately', async () => {
     for (const userId of [USER_A, USER_A, USER_B, undefined]) {
       captureRevenueSpineFailure({
+        reportingOwner: 'checkout-route',
         stage: 'checkout',
         severity: 'blocked',
         failureCode: 'dependency_unavailable',
@@ -256,6 +274,7 @@ describe('revenue spine delivery', () => {
     }));
     for (const stage of REVENUE_SPINE_STAGES) {
       captureRevenueSpineFailure({
+        reportingOwner: 'webhook-route',
         stage,
         severity: 'degraded',
         userId: USER_A,
@@ -288,7 +307,11 @@ describe('revenue spine delivery', () => {
       throw new Error('sink failed');
     });
     expect(() =>
-      captureRevenueSpineFailure({ stage: 'webhook', severity: 'unknown' })
+      captureRevenueSpineFailure({
+        reportingOwner: 'webhook-route',
+        stage: 'webhook',
+        severity: 'unknown',
+      })
     ).not.toThrow();
   });
 });

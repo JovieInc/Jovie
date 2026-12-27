@@ -113,6 +113,7 @@ describe('Redis down on jov.ie', () => {
     ).resolves.toBe(session);
     expect(payable()).toEqual(['one']);
     expect(capture).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'checkout-route',
       stage: 'checkout',
       severity: 'degraded',
       failureCode: 'dependency_unavailable',
