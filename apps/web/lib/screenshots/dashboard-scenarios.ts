@@ -80,7 +80,7 @@ export const DASHBOARD_MARKETING_SCENARIOS: readonly ScreenshotScenarioSeed[] =
       route: '/demo/showcase/audience',
       waitFor: '[data-testid="audience-overview-growth"]',
       publicExportPath: 'audience-overview.png',
-      cropAboveSelector: 'section[data-testid="audience-overview"] + div',
+      cropAboveSelector: 'section:has(#audience-overview-count) + div',
     },
     {
       id: 'audience-overview-mobile',
@@ -89,7 +89,7 @@ export const DASHBOARD_MARKETING_SCENARIOS: readonly ScreenshotScenarioSeed[] =
       waitFor: '[data-testid="audience-overview-growth"]',
       viewport: 'mobile',
       publicExportPath: 'audience-overview-phone.png',
-      cropAboveSelector: 'section[data-testid="audience-overview"] + div',
+      cropAboveSelector: 'section:has(#audience-overview-count) + div',
     },
     {
       id: 'release-catalog-desktop',
