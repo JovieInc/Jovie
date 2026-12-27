@@ -11,7 +11,7 @@
  * from the workflow so the PR and queue lists cannot drift. A spec is
  * selected when the PR changes:
  *   - the spec file itself;
- *   - a story file whose title slug is the prefix of a story id the spec
+ *   - a story file, deleted ones included, whose title slug is the prefix of a story id the spec
  *     names (`'marketing-sections-marketingposterhero--overlong-headline'`);
  *   - a module that story file imports (relative, `@/` or `@jovie/ui`),
  *     one level deep;
@@ -92,6 +92,14 @@ function walk(directory, found = []) {
   return found;
 }
 
+/** A story file's meta title. Story args can carry a `title`; ours is a path. */
+export function storyTitle(source) {
+  const titles = [...source.matchAll(/\btitle:\s*(['"`])([^'"`]+)\1/g)].map(
+    match => match[2]
+  );
+  return titles.find(value => value.includes('/')) ?? titles[0];
+}
+
 /** Story files keyed by their title slug. */
 export function storyFilesBySlug(root = ROOT) {
   const bySlug = new Map();
@@ -99,13 +107,7 @@ export function storyFilesBySlug(root = ROOT) {
     const directory = join(root, storyRoot);
     if (!existsSync(directory)) continue;
     for (const file of walk(directory)) {
-      // Story args can carry a `title` too; the meta title is a path.
-      const titles = [
-        ...readFileSync(file, 'utf8').matchAll(
-          /\btitle:\s*(['"`])([^'"`]+)\1/g
-        ),
-      ].map(match => match[2]);
-      const title = titles.find(value => value.includes('/')) ?? titles[0];
+      const title = storyTitle(readFileSync(file, 'utf8'));
       if (!title) continue;
       const slug = storySlug(title);
       const files = bySlug.get(slug) ?? [];
@@ -149,11 +151,11 @@ export function storyKeys(storyFile, root = ROOT) {
 /**
  * Selected specs (relative to apps/web) for a list of changed repo paths.
  * @param {string[]} changed
- * @param {{ root?: string, ciYaml?: string, baseCiYaml?: string }} [options]
+ * @param {{ root?: string, ciYaml?: string, baseCiYaml?: string, deletedStories?: string[] }} [options]
  */
 export function selectStorybookSpecs(
   changed,
-  { root = ROOT, ciYaml, baseCiYaml } = {}
+  { root = ROOT, ciYaml, baseCiYaml, deletedStories = [] } = {}
 ) {
   const specs = queueStorybookSpecs(
     ciYaml ?? readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')
@@ -163,6 +165,9 @@ export function selectStorybookSpecs(
     ? new Set(queueStorybookSpecs(baseCiYaml))
     : null;
   const bySlug = storyFilesBySlug(root);
+  const deleted = new Set(
+    deletedStories.map(source => storySlug(storyTitle(source) ?? ''))
+  );
   return specs.filter(spec => {
     const specPath = join(WEB, spec);
     if (changedSet.has(specPath)) return true;
@@ -171,10 +176,12 @@ export function selectStorybookSpecs(
     if (queuedBefore && !queuedBefore.has(spec)) return true;
     for (const key of storyKeys(specPath, root))
       if (changedSet.has(key)) return true;
-    for (const prefix of storyIdPrefixes(readFileSync(absolute, 'utf8')))
+    for (const prefix of storyIdPrefixes(readFileSync(absolute, 'utf8'))) {
+      if (deleted.has(prefix)) return true;
       for (const storyFile of bySlug.get(prefix) ?? [])
         for (const key of storyKeys(storyFile, root))
           if (changedSet.has(key)) return true;
+    }
     return false;
   });
 }
@@ -193,14 +200,19 @@ function git(...args) {
 function selectFromGit() {
   const base = process.env.BASE_SHA;
   if (!base) throw new Error('BASE_SHA is required without changed paths');
-  const changed = git('diff', '--name-only', `${base}...HEAD`)
-    .split('\n')
-    .filter(Boolean);
+  const paths = (...flags) =>
+    git('diff', '--no-renames', '--name-only', ...flags, `${base}...HEAD`)
+      .split('\n')
+      .filter(Boolean);
+  const changed = paths();
+  const atBase = path => git('show', `${base}:${path}`);
   const ci = '.github/workflows/ci.yml';
-  return selectStorybookSpecs(
-    changed,
-    changed.includes(ci) ? { baseCiYaml: git('show', `${base}:${ci}`) } : {}
-  );
+  return selectStorybookSpecs(changed, {
+    baseCiYaml: changed.includes(ci) ? atBase(ci) : undefined,
+    deletedStories: paths('--diff-filter=D')
+      .filter(path => /\.stories\.[jt]sx?$/.test(path))
+      .map(atBase),
+  });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

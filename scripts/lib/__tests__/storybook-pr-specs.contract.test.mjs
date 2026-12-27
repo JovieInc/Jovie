@@ -205,6 +205,15 @@ describe('storybook PR spec selection (JOV-18056)', () => {
     );
   });
 
+  it('runs a spec on the pull request that deletes its story', () => {
+    assert.deepEqual(
+      selectStorybookSpecs(['apps/web/gone.stories.tsx'], {
+        deletedStories: ["const meta = { title: 'Shell/SidebarDockCards' };"],
+      }),
+      ['tests/e2e/storybook-rendered-rules.spec.ts']
+    );
+  });
+
   it('runs every Storybook browser test that is written', () => {
     const workflows = join(repoRoot, '.github/workflows');
     const elsewhere = readdirSync(workflows)
