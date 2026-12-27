@@ -300,10 +300,12 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
+    'ios-empty-work',
     'ios-library',
     'ios-library-item',
     'ios-library-no-catalog',
     'ios-library-photos',
+    'ios-search-miss',
     'ios-shell',
   ]);
   assert.equal(result.missingCoverage, undefined);
@@ -316,11 +318,21 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
   ]);
   assert.deepEqual(result.nativeScreens, [
+    'ios-empty-audience',
+    'ios-empty-calendar',
+    'ios-empty-inbox',
+    'ios-empty-work',
     'ios-entity-rail',
+    'ios-failed-calendar',
+    'ios-film-failed',
+    'ios-film-together',
     'ios-library-no-catalog',
+    'ios-locked',
+    'ios-microphone-off',
     'ios-public-profile',
     'ios-public-profile-large-text',
     'ios-public-profile-scrolled',
+    'ios-search-miss',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });
@@ -330,7 +342,11 @@ test('vlog collaboration changes require a capture of the invitation sheet', () 
     'apps/ios/Jovie/Features/AppShell/VlogCollaborationSheet.swift',
   ]);
   assert.equal(routing.shouldReview, true);
-  assert.deepEqual(routing.nativeScreens, ['ios-vlog-collaboration']);
+  assert.deepEqual(routing.nativeScreens, [
+    'ios-film-failed',
+    'ios-film-together',
+    'ios-vlog-collaboration',
+  ]);
   assert.deepEqual(routing.routes, []);
   assert.equal(routing.missingCoverage, undefined);
 });
@@ -407,7 +423,11 @@ test('Calendar changes select the native screenshot without a browser route', ()
   ]);
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
-  assert.deepEqual(result.nativeScreens, ['ios-calendar']);
+  assert.deepEqual(result.nativeScreens, [
+    'ios-calendar',
+    'ios-empty-calendar',
+    'ios-failed-calendar',
+  ]);
   assert.equal(result.missingCoverage, undefined);
 });
 

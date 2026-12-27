@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
+import { ApprovalSlot } from '@/components/jovie/approval/ApprovalSlot';
 import { ContentMetricRow } from '@/components/molecules/ContentMetricRow';
 import {
   CardFailureBar,
@@ -103,41 +104,42 @@ export function HomeAskJovie() {
     router.push(chatHref(trimmed));
   };
 
-  if (cardFailed)
-    return (
-      <div className='sticky bottom-4 mt-auto pt-10'>
-        <CardFailureBar />
-      </div>
-    );
-
   return (
-    <form
-      onSubmit={submit}
+    <div
       className='sticky bottom-4 mt-auto pt-10 before:mask-t-from-0%'
       data-testid='home-ask-jovie'
     >
-      <label htmlFor='home-ask-jovie-input' className='sr-only'>
-        Ask Jovie
-      </label>
-      <Input
-        id='home-ask-jovie-input'
-        inputSize='lg'
-        autoComplete='off'
-        placeholder='Ask Jovie anything'
-        value={message}
-        onChange={event => setMessage(event.target.value)}
-        trailing={
-          <Button
-            type='submit'
-            size='icon-sm'
-            variant='secondary'
-            aria-label='Send To Jovie'
-          >
-            <ArrowUp className='size-4' aria-hidden />
-          </Button>
-        }
-      />
-    </form>
+      {/* An approval waits while something is typed. */}
+      <ApprovalSlot busy={!!trimmed}>
+        {cardFailed ? (
+          <CardFailureBar />
+        ) : (
+          <form onSubmit={submit}>
+            <label htmlFor='home-ask-jovie-input' className='sr-only'>
+              Ask Jovie
+            </label>
+            <Input
+              id='home-ask-jovie-input'
+              inputSize='lg'
+              autoComplete='off'
+              placeholder='Ask Jovie anything'
+              value={message}
+              onChange={event => setMessage(event.target.value)}
+              trailing={
+                <Button
+                  type='submit'
+                  size='icon-sm'
+                  variant='secondary'
+                  aria-label='Send To Jovie'
+                >
+                  <ArrowUp className='size-4' aria-hidden />
+                </Button>
+              }
+            />
+          </form>
+        )}
+      </ApprovalSlot>
+    </div>
   );
 }
 

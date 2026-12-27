@@ -1,4 +1,5 @@
 import { APP_ROUTES } from '@/constants/routes';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { PRODUCTION_PUBLIC_ORIGIN } from '@/lib/outbound/claim-url';
 import type { StreamEmailRequest } from '../gateway/policy';
 import { isNote } from './purposes';
@@ -17,7 +18,7 @@ export function message(
   cardId?: string
 ): StreamEmailRequest {
   const paths = {
-    confirm: APP_ROUTES.CLAIM,
+    confirm: CLAIM_STATUS_HREF,
     checkout: APP_ROUTES.ONBOARDING_CHECKOUT,
     share: '/' + encodeURIComponent(data.handle),
     week: APP_ROUTES.INSIGHTS,

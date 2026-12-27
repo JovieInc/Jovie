@@ -48,7 +48,7 @@ final class PRVisualUITests: XCTestCase {
     XCTAssertTrue(collections.isSelected)
     XCTAssertFalse(app.buttons["library-home-catalog"].exists)
     XCTAssertFalse(app.staticTexts["Midnight Drive"].exists)
-    XCTAssertTrue(app.staticTexts["No collections yet."].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Bring in your work"].waitForExistence(timeout: 5))
     capture("pr-visual-library-no-catalog", app: app)
   }
 
@@ -104,6 +104,99 @@ final class PRVisualUITests: XCTestCase {
     XCTAssertTrue(home.waitForExistence(timeout: 5))
     XCTAssertTrue(home.isHittable)
     capture("pr-visual-shell", app: app)
+  }
+
+  func testCalendarEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-calendar", "-empty-calendar"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Nothing coming up"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["calendar-ask-jovie"].isHittable)
+    capture("pr-visual-empty-calendar", app: app)
+  }
+
+  func testCalendarFailure() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-calendar", "-failed-calendar"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Calendar didn’t load"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["calendar-retry"].isHittable)
+    capture("pr-visual-failed-calendar", app: app)
+  }
+
+  func testInboxEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-inbox", "-empty-inbox"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["That’s everything"].waitForExistence(timeout: 8))
+    capture("pr-visual-empty-inbox", app: app)
+  }
+
+  func testAudienceEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-audience", "-empty-audience"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Nobody yet"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["audience-open-card"].isHittable)
+    capture("pr-visual-empty-audience", app: app)
+  }
+
+  func testMicrophoneOff() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-microphone-off"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Jovie can’t hear you"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["open-settings"].isHittable)
+    capture("pr-visual-microphone-off", app: app)
+  }
+
+  func testLocked() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-locked"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Locked"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["biometric-unlock"].isHittable)
+    XCTAssertTrue(app.buttons["biometric-logout"].isHittable)
+    capture("pr-visual-locked", app: app)
+  }
+
+  func testFilmFailed() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-film-failed"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Couldn’t find them"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["film-retry"].isHittable)
+    XCTAssertTrue(app.buttons["film-settings"].isHittable)
+    capture("pr-visual-film-failed", app: app)
+  }
+
+  func testFilmTogether() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-film-together"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Film together"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["film-join"].isHittable)
+    capture("pr-visual-film-together", app: app)
+  }
+
+  func testWorkEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-library", "-empty-work"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Bring in your work"].waitForExistence(timeout: 8))
+    capture("pr-visual-empty-work", app: app)
+  }
+
+  func testSearchMiss() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-library", "-search-miss"]
+    app.launch()
+    let search = app.textFields["library-search"]
+    XCTAssertTrue(search.waitForExistence(timeout: 8))
+    search.tap()
+    search.typeText("fery")
+    XCTAssertTrue(app.staticTexts["Nothing matches “fery”"].waitForExistence(timeout: 8))
+    capture("pr-visual-search-miss", app: app)
   }
 
   func testSettings() {
