@@ -418,6 +418,7 @@ export interface SeoPageContext {
   /** Canonical production origin, e.g. `https://jov.ie`. */
   readonly siteOrigin: string;
   readonly inSitemap: boolean;
+  readonly requiresNoindex?: boolean;
   readonly robotsDisallowed?: boolean;
 }
 
@@ -588,7 +589,7 @@ export function auditTechnicalSeo(
       : check(
           'technical',
           'sitemap',
-          'warn',
+          context.requiresNoindex ? 'failed' : 'warn',
           'indexable page missing from sitemap',
           'Add the route to app/sitemap.ts or mark it noindex.'
         )

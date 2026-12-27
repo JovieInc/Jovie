@@ -72,6 +72,7 @@ export interface SeoSweepTarget {
   readonly manifestUrl: string;
   readonly recipeId: string | undefined;
   readonly inSitemap: boolean;
+  readonly requiresNoindex?: boolean;
   readonly family: GeoPageFamily;
   /** Per-record contract when the path is a routed page record (JOV-7283). */
   readonly recordContract?: PageRecordPageContract;
@@ -117,6 +118,7 @@ export function sweepTargets(
         manifestUrl: entry.url,
         recipeId: entry.recipeId,
         inSitemap: isSitemapIndexableMarketingRoute(entry),
+        ...(entry.noindex ? { requiresNoindex: true } : {}),
         family: geoFamilyFor(pathname, entry.recipeId),
         ...(recordContract ? { recordContract } : {}),
       });
@@ -411,7 +413,11 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
     } else {
       const base = certifyPage(
         { url, status: page.status, html: page.html },
-        { siteOrigin, inSitemap: target.inSitemap }
+        {
+          siteOrigin,
+          inSitemap: target.inSitemap,
+          requiresNoindex: target.requiresNoindex === true,
+        }
       );
       const head = heads.get(target.pathname) as ExtractedSeoHead;
       const geoContext = {
