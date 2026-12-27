@@ -8,6 +8,26 @@ const noReleaseLabel = 'No release';
 
 type ReleaseOption = { id: string; title: string };
 
+type ReleaseSelection = { releaseId: string | null } & (
+  | { documentId: string }
+  | { videoId: string }
+);
+
+// Only an explicit picker selection writes the association.
+async function saveReleaseSelection(selection: ReleaseSelection) {
+  const response = await fetch(
+    'videoId' in selection
+      ? '/api/library/relationships'
+      : '/api/library/documents/releases',
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(selection),
+    }
+  );
+  if (!response.ok) throw new Error('Could not save selection');
+}
+
 export function DocumentReleasePicker({
   documentId,
   autoLoad = false,
@@ -52,21 +72,11 @@ export function DocumentReleasePicker({
     setBusy(true);
     setError('');
     try {
-      const response = await fetch(
+      await saveReleaseSelection(
         video
-          ? '/api/library/relationships'
-          : '/api/library/documents/releases',
-        {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(
-            video
-              ? { videoId: documentId, releaseId: nextReleaseId }
-              : { documentId, releaseId: nextReleaseId }
-          ),
-        }
+          ? { videoId: documentId, releaseId: nextReleaseId }
+          : { documentId, releaseId: nextReleaseId }
       );
-      if (!response.ok) throw new Error('Could not save selection');
       onChange(nextReleaseId);
     } catch {
       setError('Could not change the release. Try again.');
