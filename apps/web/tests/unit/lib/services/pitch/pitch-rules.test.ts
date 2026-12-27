@@ -52,7 +52,7 @@ describe('gateReleasePitch: unresolved checklist', () => {
       body: null,
       omittedInvented: [],
       reason:
-        'Do not draft until the curator checklist is resolved. Ask for: 1–2 sentences on why this release exists.',
+        'Do not draft until the curator checklist is resolved. Ask for: 1-2 sentences on why this release exists.',
     });
   });
 
