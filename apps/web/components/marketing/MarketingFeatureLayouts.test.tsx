@@ -20,13 +20,14 @@ describe('Shared artist story', () => {
         <MarketingPhoneFrame>Product</MarketingPhoneFrame>
       </MarketingFeatureWide>
     );
-    expect(screen.getByRole('region', { name: 'Profile' })).toHaveTextContent(
-      'Product'
-    );
+    const region = screen.getByRole('region', { name: 'Profile' });
+    expect(region).not.toHaveAttribute('data-pen-section');
+    expect(region).toHaveTextContent('Product');
   });
   it('carries the artist verbatim without a handle or plan', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(<MarketingArtistClose />);
+    expect(container.querySelector('[data-pen-section]')).toBeNull();
     const form = screen.getByRole('form');
     const field = screen.getByRole<HTMLInputElement>('searchbox', {
       name: 'Start with your artist name.',

@@ -14,6 +14,17 @@ vi.mock('next/navigation', async importOriginal => ({
 }));
 
 describe('HomepageSpecSections', () => {
+  it('binds the six approved Pen sections in reading order', () => {
+    const { container } = render(
+      <HomepageSpecSections sections={DEFAULT_HOME_SPEC.sections} />
+    );
+    expect(
+      [...container.querySelectorAll('section[data-pen-section]')].map(
+        section => section.getAttribute('data-pen-section')
+      )
+    ).toEqual(['hero', 'library', 'links', 'audience', 'pricing', 'close']);
+  });
+
   function slottedSpec() {
     const spec = structuredClone(DEFAULT_HOME_SPEC);
     const [hero, split, gallery, cta] = spec.sections;
