@@ -39,8 +39,7 @@ export const CHAT_COMPOSER_SEND_ARIA_LABEL = 'Send message';
 export const CHAT_COMPOSER_STOP_ARIA_LABEL = 'Stop generating';
 
 /** Attach menu trigger accessible name. */
-export const CHAT_COMPOSER_ADD_FILES_LABEL = 'Add files';
-export const CHAT_COMPOSER_ATTACH_ARIA_LABEL = 'Add files and more';
+export const CHAT_COMPOSER_ATTACH_ARIA_LABEL = 'Attachment options';
 
 /** Shared palette action for the existing supported-audio upload path. */
 export const CHAT_COMPOSER_UPLOAD_AUDIO_LABEL = 'Upload audio';

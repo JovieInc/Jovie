@@ -118,9 +118,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .outgoing :global(.composer-plus) {
-    animation: fadeOut 130ms both;
-  }
   .outgoing,
   .stage[data-decision] .bar > * {
     animation: leave 110ms var(--standard) both;
@@ -153,7 +150,6 @@
   .slot[data-changing="true"] .composer {
     animation: compact 250ms var(--enter) reverse both;
   }
-  .slot[data-changing="true"] .composer :global(.composer-plus),
   .ask svg {
     animation: mark 200ms var(--enter) 370ms backwards;
   }

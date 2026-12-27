@@ -358,7 +358,7 @@ test.describe('two opportunity formats near the composer', () => {
         expect(row.height).toBeLessThanOrEqual(32);
         expect(composer.y - row.y - row.height).toBeGreaterThanOrEqual(0);
         expect(composer.y - row.y - row.height).toBeLessThanOrEqual(40);
-        await page.getByRole('button', { name: 'Add files and more' }).click();
+        await page.getByRole('button', { name: 'Attachment options' }).click();
         await expect(page.getByRole('menu')).toBeVisible();
         await expect(suggestion).toBeHidden();
         await page.keyboard.press('Escape');
@@ -414,10 +414,10 @@ test.describe('unified composer palette and dictation feedback', () => {
         const textarea = page.getByLabel('Chat Message Input');
         const surface = page.getByTestId('chat-composer-surface');
         await expect(textarea).toBeVisible();
-        await page.getByRole('button', { name: 'Add files and more' }).click();
+        await page.getByRole('button', { name: 'Attachment options' }).click();
         await expect(page.getByRole('listbox')).toBeVisible();
         const plusItems = await page.getByRole('option').allTextContents();
-        expect(plusItems[0]).toContain('Add files');
+        expect(plusItems[0]).toContain('Attach Files');
         const filter = page.getByLabel('Filter Commands And References');
         await expect(filter).toBeFocused();
         await testInfo.attach(`plus-${theme}-${width}.png`, {

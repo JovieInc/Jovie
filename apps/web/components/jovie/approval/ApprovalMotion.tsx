@@ -98,7 +98,9 @@ export function ApprovalMotion({
             setCompact(false);
             setChanging(true);
             requestAnimationFrame(() =>
-              root.current?.querySelector('textarea')?.focus()
+              root.current
+                ?.querySelector<HTMLElement>('textarea, input')
+                ?.focus()
             );
           }}
         />

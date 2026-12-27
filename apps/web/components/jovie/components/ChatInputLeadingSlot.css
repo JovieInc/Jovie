@@ -50,9 +50,3 @@
     animation: none;
   }
 }
-
-.composer-add:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-  border-radius: 50%;
-}

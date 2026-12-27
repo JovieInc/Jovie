@@ -390,7 +390,7 @@ describe('ChatInput', () => {
         <ChatInput {...baseProps} isLoading onFileAttach={vi.fn()} />
       )
     );
-    expect(getByRole('button', { name: /Add files and more/i })).toBeEnabled();
+    expect(getByRole('button', { name: /Attachment options/i })).toBeEnabled();
     expect(document.querySelector('[data-o-anchor]')).toBeNull();
   });
 
@@ -416,11 +416,11 @@ describe('ChatInput', () => {
     expect(textarea).toHaveFocus();
 
     // Click the plus button to open the attachment dropdown
-    await user.click(getByRole('button', { name: /Add files and more/i }));
+    await user.click(getByRole('button', { name: /Attachment options/i }));
 
     // Dropdown menu receives focus when opened (standard Radix behavior)
     expect(getByRole('listbox')).toBeInTheDocument();
-    expect(getByRole('option', { name: /Add files/i })).toBeInTheDocument();
+    expect(getByRole('option', { name: /Attach Files/i })).toBeInTheDocument();
     expect(screen.getByText('Attachments')).toBeInTheDocument();
     expect(
       screen.queryByText('Drop images anywhere in chat.')
@@ -433,7 +433,7 @@ describe('ChatInput', () => {
       withProviders(<ChatInput {...baseProps} onFileAttach={vi.fn()} />)
     );
 
-    const attachButton = getByRole('button', { name: /Add files and more/i });
+    const attachButton = getByRole('button', { name: /Attachment options/i });
     const sendButton = getByRole('button', { name: /send message/i });
 
     expect(attachButton.className).toContain('h-9');
@@ -558,7 +558,7 @@ describe('ChatInput', () => {
       outline: 'none',
     });
 
-    for (const buttonName of [/Add files and more/i, /send message/i]) {
+    for (const buttonName of [/Attachment options/i, /send message/i]) {
       expect(
         screen.getByRole('button', { name: buttonName }).className
       ).toMatch(/h-9 w-9/);
@@ -578,7 +578,7 @@ describe('ChatInput', () => {
     );
 
     const attachButton = screen.getByRole('button', {
-      name: /Add files and more/i,
+      name: /Attachment options/i,
     });
     const inlineField = screen.getByTestId('chat-input-inline-field');
 
@@ -897,7 +897,7 @@ describe('ChatInput', () => {
     });
     await user.click(dictationButton);
     await user.click(
-      screen.getByRole('button', { name: /Add files and more/i })
+      screen.getByRole('button', { name: /attachment options/i })
     );
 
     expect(screen.getByRole('listbox')).toBeInTheDocument();

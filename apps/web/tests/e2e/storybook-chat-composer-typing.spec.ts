@@ -90,7 +90,7 @@ test('release art follows the chip inset and the mark shares the attach row', as
     .locator('..')
     .boundingBox();
   const attach = await page
-    .getByRole('button', { name: 'Add files and more' })
+    .getByRole('button', { name: 'Attachment options' })
     .boundingBox();
   if (!logo || !slot || !attach) throw new Error('Missing composer controls');
   expect(slot).toMatchObject({ width: 32, height: 32 });

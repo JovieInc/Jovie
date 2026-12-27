@@ -42,6 +42,15 @@ it('compacts only a resting composer on downward scroll', () => {
   expect(screen.queryByRole('button')).toBeNull();
   vi.unstubAllGlobals();
 });
+it.each(['textarea', 'input'] as const)('reopens onto the %s', Field => {
+  render(<ApprovalMotion active={false} composer={<Field title='Ask' />} />);
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => run(0));
+  vi.stubGlobal('scrollY', 60);
+  fireEvent.scroll(document);
+  fireEvent.click(screen.getByRole('button', { name: 'Open Ask Jovie' }));
+  expect(screen.getByTitle('Ask')).toHaveFocus();
+  vi.unstubAllGlobals();
+});
 it('turns the O counterclockwise and keeps reduced motion free of transforms', () => {
   const css = readFileSync(
     'components/jovie/approval/ApprovalBar.module.css',

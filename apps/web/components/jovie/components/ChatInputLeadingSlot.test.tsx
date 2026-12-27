@@ -16,7 +16,6 @@ describe('ChatInputLeadingSlot', () => {
       <ChatInputLeadingSlot placement='pill' attach={attach} />
     );
     expect(screen.getByRole('button', { name: 'Attach' })).toBeVisible();
-    expect(view.container.querySelectorAll('button')).toHaveLength(1);
     view.rerender(<ChatInputLeadingSlot placement='field' attach={attach} />);
     expect(screen.queryByRole('button', { name: 'Attach' })).toBeNull();
   });

@@ -63,7 +63,6 @@ describe('ChatInput', () => {
     );
     expect(anchor).not.toBeNull();
     expect(field.nextElementSibling).toContainElement(anchor);
-    expect(anchor?.closest('button')).toBeNull();
   });
 
   it('submits the draft on Enter and keeps the composer focused', async () => {

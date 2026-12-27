@@ -35,7 +35,6 @@ import { useEntityRecents } from '@/lib/queries/useEntityRecents';
 import { cn } from '@/lib/utils';
 
 import {
-  CHAT_COMPOSER_ADD_FILES_LABEL,
   CHAT_COMPOSER_FORM_ARIA_LABEL,
   CHAT_COMPOSER_INPUT_ARIA_LABEL,
   CHAT_COMPOSER_UPLOAD_AUDIO_HINT,
@@ -645,7 +644,7 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
                 kind: 'action' as const,
                 action: {
                   id: 'attach-files',
-                  label: CHAT_COMPOSER_ADD_FILES_LABEL,
+                  label: 'Attach Files',
                   description: 'Drop or browse',
                   icon: Paperclip,
                   onSelect: () => {
@@ -1423,9 +1422,7 @@ function InputRow({
           )}
         >
           <div className='flex min-w-0 items-center gap-2'>
-            {useHeroPill || attachButton ? null : (
-              <ChatInputLeadingSlot placement='field' />
-            )}
+            {useHeroPill ? null : <ChatInputLeadingSlot placement='field' />}
             {useHeroPill ? null : attachButton}
           </div>
 
