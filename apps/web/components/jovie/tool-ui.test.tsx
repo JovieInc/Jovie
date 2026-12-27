@@ -46,6 +46,23 @@ describe('ToolPartsRenderer onboarding steps', () => {
     );
     expect(container).toHaveTextContent('');
   });
+
+  it('keeps the working line on "Thinking" while a setup step runs', () => {
+    render(
+      <ToolPartsRenderer
+        isStreaming
+        isThinking
+        variant='chat'
+        parts={[
+          toolEventToMessagePart(
+            buildRunningToolEvent('surface_library_opportunities')
+          ),
+        ]}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Thinking');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 });
 
 describe('ToolPartsRenderer ops data cards', () => {

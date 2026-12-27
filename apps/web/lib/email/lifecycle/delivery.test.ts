@@ -1,8 +1,17 @@
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { operatingRows } from '@/lib/db/ovie-operating-rows';
 import { getFirstWeekActivity } from '@/lib/db/queries/analytics';
+import { openRelease } from '../release-start';
 import type { Facts } from './rules';
 import { lifecycleJob, processOwner } from './server';
 
@@ -63,11 +72,55 @@ beforeAll(async () => {
   `);
 }, 60_000);
 afterAll(async () => client?.close());
+beforeEach(async () => {
+  vi.resetAllMocks();
+  await client.exec('DELETE FROM ovie_operating_kv');
+});
 afterEach(() => vi.useRealTimers());
+
+it('ignores sign-ups and fans from before the first run, and sends for the next ones', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const release = published + 2 * 3600000;
+  const before: Facts = {
+    ...owner,
+    live: false,
+    published: undefined,
+    code: 'ABC123',
+    finished: published,
+    firstFan: published,
+  };
+  candidates.mockResolvedValue([{ userId: owner.userId }]);
+  load.mockResolvedValue(before);
+  send.mockResolvedValue({ status: 'sent' });
+  vi.setSystemTime(release);
+  expect(await processOwner({ profileId: owner.profileId })).toBe(0);
+  expect(await lifecycleJob()).toEqual({ sent: 0 });
+  vi.setSystemTime(release + 3 * 3600000);
+  expect(await lifecycleJob()).toEqual({ sent: 0 });
+  // An earlier account stays out even when the fan is new.
+  load.mockResolvedValue({ ...before, firstFan: release + 1 });
+  expect(await processOwner({ profileId: owner.profileId })).toBe(0);
+  expect(send).not.toHaveBeenCalled();
+  const at = release + 1;
+  load.mockResolvedValue({
+    ...before,
+    started: at,
+    pageCreated: at,
+    finished: at,
+    firstFan: at,
+  });
+  expect(await lifecycleJob()).toEqual({ sent: 1 });
+  expect(await processOwner({ profileId: owner.profileId })).toBe(1);
+  expect(send.mock.calls.map(([mail]) => mail.purpose)).toEqual([
+    'confirm',
+    'fan',
+  ]);
+});
 
 it('releases a cancelled claim, serializes concurrent cron runs and keeps a separate first-fan claim', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   const ten = published + 3 * day + 2 * 3600000;
+  await openRelease(published);
   vi.setSystemTime(ten);
   candidates.mockResolvedValue([{ userId: owner.userId }]);
   load

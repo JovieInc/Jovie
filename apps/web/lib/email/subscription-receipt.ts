@@ -13,6 +13,7 @@ import {
   finishReceipt,
   receiptRecipient,
 } from './receipt-ledger';
+import { openRelease } from './release-start';
 import { getSubscriptionReceipt } from './templates/subscription-receipt';
 
 // Tim, Dec 26 2026, payment email only, paid invoices only.
@@ -95,10 +96,13 @@ export async function sendSubscriptionReceipt(
   await deliver(invoice, subscription, user, charge.card, false);
 }
 
-async function auditInvoice(invoice: Stripe.Invoice, now: number) {
+async function auditInvoice(
+  invoice: Stripe.Invoice,
+  now: number,
+  since: number
+) {
   const paid = (invoice.status_transitions?.paid_at ?? 0) * 1000;
-  if (!eligible(invoice) || now - paid < GRACE || now - paid > LOOKBACK)
-    return false;
+  if (!eligible(invoice) || paid < since || now - paid < GRACE) return false;
   const subscriptionId = extractSubscriptionIdFromInvoice(invoice);
   if (!subscriptionId) return false;
 
@@ -152,14 +156,15 @@ async function auditInvoice(invoice: Stripe.Invoice, now: number) {
 // Filtering invoice creation time would miss old invoices paid on recovery.
 export async function auditSubscriptionReceipts(now = Date.now()) {
   let reported = 0;
+  const since = Math.max(RELEASE, now - LOOKBACK, await openRelease(now));
   for await (const event of stripe.events.list({
     type: 'invoice.payment_succeeded',
-    created: { gte: Math.floor(Math.max(RELEASE, now - LOOKBACK) / 1000) },
+    created: { gte: Math.floor(since / 1000) },
     limit: 100,
   })) {
     const invoice = event.data.object as Stripe.Invoice;
     try {
-      if (await auditInvoice(invoice, now)) reported++;
+      if (await auditInvoice(invoice, now, since)) reported++;
     } catch {
       await captureCriticalError(
         'Unable to verify subscription receipt',
