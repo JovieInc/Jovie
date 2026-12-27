@@ -425,7 +425,6 @@ jobs:
                 after = cursor;
               }
               return nodes.map(node => ({
-                mergeQueueEntryId: node.id,
                 number: node.pullRequest.number,
                 position: node.position,
                 state: node.state,
@@ -1368,11 +1367,9 @@ jobs:
                   continue;
                 }
                 if (withJump && reenqueue?.step === 'dequeue-then-enqueue-with-jump') {
-                  const entry = queueEntries.find(item => item.number === pr.number);
-                  if (!entry?.mergeQueueEntryId) throw new Error(`#${pr.number} missing merge queue entry id`);
                   await github.graphql(
                     `mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}`,
-                    { id: entry.mergeQueueEntryId }
+                    { id: pr.id }
                   );
                   core.notice(`DEQUEUED #${pr.number} before compounding jump (stale position ${reenqueue.staleAt})`);
                 }
