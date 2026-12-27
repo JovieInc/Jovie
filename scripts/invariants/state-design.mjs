@@ -162,13 +162,19 @@ export function findUndesignedStates(path, source, designs) {
       (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) &&
       node.tagName.getText() === 'StateNotice'
     ) {
-      const state = node.attributes.properties.find(
-        p => ts.isJsxAttribute(p) && p.name.getText() === 'state'
-      )?.initializer;
-      if (state && ts.isStringLiteral(state) && !designs.has(state.text))
-        issues.push(
-          `${path}:${line(node)} names unknown design "${state.text}"`
-        );
+      for (const attribute of node.attributes.properties) {
+        if (!ts.isJsxAttribute(attribute)) continue;
+        const value = attribute.initializer;
+        if (
+          attribute.name.getText() === 'state' &&
+          value &&
+          ts.isStringLiteral(value) &&
+          !designs.has(value.text)
+        )
+          issues.push(
+            `${path}:${line(node)} names unknown design "${value.text}"`
+          );
+      }
     }
     ts.forEachChild(node, visit);
   };
