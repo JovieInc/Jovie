@@ -26,6 +26,7 @@ import {
   privateMatchFields,
 } from './claim-profile-settings';
 import { deriveClaimedOnboardingStateFromMessageRows } from './claimed-state';
+import { queuePrivateArtistLinks } from './private-artist-links.server';
 
 export { savePrivateCatalog };
 
@@ -314,6 +315,7 @@ async function runPrivateImport(input: OnboardingCatalogImportInput) {
     if (status === 'complete') await clearPrivateCaches(input);
     return { imported: 0, total: 0 };
   }
+  await queuePrivateArtistLinks(profileId, id);
   const artist = initial?.avatarUrl
     ? null
     : await import('@/lib/spotify').then(m => m.getSpotifyArtist(id));
