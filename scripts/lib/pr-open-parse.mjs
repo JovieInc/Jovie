@@ -3,6 +3,7 @@ import { parkFlagError } from './park-receipt.mjs';
 import { applyStackCliFlag } from './pr-open-stack.mjs';
 
 export function parsePrOpenArgv(argv) {
+  /** @type {Record<string, any>} */
   const a = { cmd: argv[0], labels: [], base: 'main', repo: process.cwd() };
   for (let i = 1; i < argv.length; i += 1) {
     const f = argv[i];

@@ -5,17 +5,15 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { hasParkMarker, shipIntent } from './lib/auto-ready-provenance.mjs';
+import { hasParkMarker } from './lib/auto-ready-provenance.mjs';
 import { capGate, capVia } from './lib/open-pr-cap.mjs';
-import { withParkReceipt } from './lib/park-receipt.mjs';
 import { createAndRecheck } from './lib/pr-open-create.mjs';
-import { markerOnlyBody } from './lib/pr-open-marker-only.mjs';
+import { markerOnlyBody, publicationBody } from './lib/pr-open-marker-only.mjs';
 import { parsePrOpenArgv as parse } from './lib/pr-open-parse.mjs';
 import {
   confirmStackParent,
   guardOpenPublication,
   maybeFinalizeStackChild,
-  stackPublicationBody,
 } from './lib/pr-open-stack.mjs';
 import { scrubPrText } from './lib/pr-prose.mjs';
 import {
@@ -723,13 +721,7 @@ export async function main(
     };
     const raw = () =>
       a.bodyFile ? readFileSync(a.bodyFile, 'utf8') : draftBody(input);
-    const body = scrubPrText(
-      withParkReceipt(
-        live ?? shipIntent(stackPublicationBody(raw(), a, pr), a, pr?.body),
-        a,
-        { prior: pr?.body }
-      )
-    );
+    const body = scrubPrText(publicationBody(live, raw, a, pr));
     const identity =
       a.number && !live ? targetErrors(body, a.number, true) : [];
     const needs = keepsBody ? [] : missingEvidence(input);

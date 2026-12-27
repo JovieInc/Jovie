@@ -2,7 +2,10 @@ import {
   hasParkMarker,
   ON_GREEN_MARKER,
   PARK_MARKER,
+  shipIntent,
 } from './auto-ready-provenance.mjs';
+import { withParkReceipt } from './park-receipt.mjs';
+import { stackPublicationBody } from './pr-open-stack.mjs';
 
 const SHIP_MARKER_LINE_RE =
   /^[ \t]*<!--\s*jovie-auto-ready:\s*(?:park|on-green)\s*-->[ \t]*$/gim;
@@ -61,4 +64,19 @@ export function markerOnlyBody(a, pr) {
       `ship-intent: PR #${a.number} has another park marker in its description, so --on-green would leave it parked; pass --body-file without it`
     );
   return next;
+}
+
+/**
+ * The body to publish: the live text, or a fresh one with its stack metadata
+ * and ship marker, plus the park receipt that marker needs.
+ * @param {string | undefined} live
+ * @param {() => string} raw
+ * @param {Record<string, any>} a
+ * @param {any} pr
+ * @returns {string}
+ */
+export function publicationBody(live, raw, a, pr) {
+  const body =
+    live ?? shipIntent(stackPublicationBody(raw(), a, pr), a, pr?.body);
+  return withParkReceipt(body, a, { prior: pr?.body });
 }

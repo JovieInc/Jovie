@@ -69,7 +69,11 @@ export function withoutParkReceipt(body) {
   );
 }
 
-/** What `--park` still needs before it may write a hold. */
+/**
+ * What `--park` still needs before it may write a hold.
+ * @param {{ park?: boolean, parkReason?: string, parkUntil?: string, parkAfter?: string }} flags
+ * @returns {string | undefined}
+ */
 export function parkFlagError({ park, parkReason, parkUntil, parkAfter }) {
   if (!park)
     return [parkReason, parkUntil, parkAfter].some(v => v !== undefined)
@@ -84,7 +88,13 @@ export function parkFlagError({ park, parkReason, parkUntil, parkAfter }) {
   return undefined;
 }
 
-/** The body with the park receipt its marker needs, and none without a park. */
+/**
+ * The body with the park receipt its marker needs, and none without a park.
+ * @param {string} body
+ * @param {{ park?: boolean, parkReason?: string, parkUntil?: string, parkAfter?: string }} a
+ * @param {{ env?: Record<string, string | undefined>, now?: number, prior?: string }} [options]
+ * @returns {string}
+ */
 export function withParkReceipt(
   body,
   a,
