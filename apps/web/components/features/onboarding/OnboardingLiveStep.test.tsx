@@ -111,6 +111,17 @@ describe('OnboardingLiveStep', () => {
     expect(page).not.toHaveTextContent('No information available yet.');
   });
 
+  it('keeps a cut-off name and address readable in full', async () => {
+    renderStep({ preview: { ...STORY_PREVIEW, releases: [] } });
+    const page = await screen.findByTestId('onboarding-live-page');
+    expect(page.querySelector(`[title="${displayName}"]`)).toHaveTextContent(
+      displayName ?? ''
+    );
+    expect(
+      page.querySelector(`[title="jov.ie/${username}"]`)
+    ).toHaveTextContent(`jov.ie/${username}`);
+  });
+
   it('says when the link was copied', () => {
     share.copied = true;
     renderStep();
