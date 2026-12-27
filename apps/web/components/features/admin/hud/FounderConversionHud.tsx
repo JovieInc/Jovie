@@ -63,8 +63,8 @@ export function FounderConversionHudSkeleton() {
       <div className='grid gap-4 sm:grid-cols-2'>
         {['mrr', 'velocity'].map(key => (
           <div key={key} className='rounded-(--radius-md) p-3.5'>
-            <div className='h-3 w-24 animate-pulse rounded bg-surface-1' />
-            <div className='mt-1.5 h-8 w-28 animate-pulse rounded bg-surface-1' />
+            <div className='h-3 w-24 skeleton rounded' />
+            <div className='mt-1.5 h-8 w-28 skeleton rounded' />
           </div>
         ))}
       </div>

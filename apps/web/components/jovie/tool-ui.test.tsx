@@ -274,12 +274,16 @@ it('groups pitch results for one song and reopens each saved service draft', asy
       },
     })
   );
-  render(<ToolPartsRenderer variant='chat' parts={parts} />);
+  const { container } = render(
+    <ToolPartsRenderer variant='chat' parts={parts} />
+  );
   const body = () => screen.getByRole('textbox', { name: 'Pitch' });
-  // The editor arrives in its own chunk.
+  // The editor arrives in its own chunk; one loading block holds its place.
+  expect(container.querySelectorAll('.skeleton')).toHaveLength(1);
   expect(await screen.findByRole('textbox', { name: 'Pitch' })).toHaveValue(
     'spotify'
   );
+  expect(container.querySelector('.skeleton')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Apple Music' }));
   expect(body()).toHaveValue('apple_music');
   expect(screen.getAllByRole('button', { name: 'Copy Pitch' })).toHaveLength(1);

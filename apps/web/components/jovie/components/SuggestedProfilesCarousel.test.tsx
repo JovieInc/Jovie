@@ -61,6 +61,7 @@ describe('SuggestedProfilesCarousel', () => {
     // ASR layout shift: loading must not return null; the suggestion slot
     // keeps the final card height so the composer never jumps.
     renderCarousel({ isLoading: true });
+    expect(document.querySelector('.skeleton')).toBeInTheDocument();
     expect(
       screen.getByTestId('suggested-profiles-loading')
     ).toBeInTheDocument();

@@ -9,6 +9,7 @@ import { resolveChatRelease } from '@/lib/chat/catalog-query';
 import { chatToolSchema } from '@/lib/chat/strict-schema';
 import { canUsePaidChatTools } from '@/lib/chat/tool-access';
 import { PERSISTED_TOOL_OUTPUT_MAX_BYTES } from '@/lib/chat/tool-output-cap';
+import { withoutDashes } from '@/lib/copy/outbound-floor';
 import { db } from '@/lib/db';
 import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
 import { checkGatesForUser } from '@/lib/flags/server';
@@ -195,7 +196,9 @@ export const POST = defineRoute(
         identity: { userId, sessionId: row.conversationId },
         instructions: rewriteInstructions(action, draft, release.title),
       });
-      const source = [subjectLine, body, release.title].join('\n');
+      const source = withoutDashes(
+        [subjectLine, body, release.title].join('\n')
+      );
       assertGroundedRewrite(source, pitch.body);
       if (pitch.subjectLine) assertGroundedRewrite(source, pitch.subjectLine);
       if (

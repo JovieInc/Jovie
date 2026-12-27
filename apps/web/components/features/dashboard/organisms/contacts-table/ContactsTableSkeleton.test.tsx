@@ -65,6 +65,7 @@ function tableGeometry(root: HTMLElement) {
 describe('ContactsTableSkeleton', () => {
   it('paints the contacts toolbar and the real column headers over skeleton rows', async () => {
     const { container } = render(<ContactsTableSkeleton />);
+    expect(container.querySelector('.skeleton.w-16')).toBeInTheDocument();
 
     const shell = screen.getByTestId('contacts-table-loading');
     expect(shell).toHaveAttribute('aria-busy', 'true');

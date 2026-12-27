@@ -149,7 +149,7 @@ describe('UsageMenuItem', () => {
     // The inline placeholder uses the fill that stays visible in light mode.
     expect(
       container.querySelector(
-        `.${ACCOUNT_LOADING_FILL.replace('/', '\\/')}.animate-pulse`
+        `.${ACCOUNT_LOADING_FILL.replace('/', '\\/')}.skeleton`
       )
     ).not.toBeNull();
     await expand();

@@ -465,7 +465,7 @@ export function LibraryFilesPanel({
               className='flex h-11 items-center gap-3 px-2 text-xs text-tertiary-token'
               data-testid='library-attach-uploading'
             >
-              <span className='h-8 w-8 shrink-0 animate-pulse rounded-md bg-surface-1' />
+              <span className='h-8 w-8 shrink-0 skeleton rounded-md' />
               <span className='min-w-0 flex-1 truncate'>
                 Attaching {uploadingArtworkName}…
               </span>

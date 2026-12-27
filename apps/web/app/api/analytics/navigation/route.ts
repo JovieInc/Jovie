@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin';
 import {
   getNavigationTelemetryBaseline,
@@ -13,10 +14,20 @@ import {
   createRateLimitHeaders,
   navigationTelemetryLimiter,
 } from '@/lib/rate-limit';
+import { trackServerEvent } from '@/lib/server-analytics';
 import {
   navigationTelemetryBatchSchema,
   navigationTelemetryPayloadSchema,
 } from '@/lib/tracking/navigation-telemetry-schema';
+
+const duration = z.number().nonnegative().max(86_400_000);
+const chatSpeed = z.strictObject({
+  chat_surface: z.enum(['web', 'mac']),
+  first_word_ms: duration.nullable(),
+  finished_ms: duration,
+  layout_shift: z.number().nonnegative().nullable(),
+  longest_frame_ms: duration,
+});
 
 const ROUTE = '/api/analytics/navigation';
 const MAX_BODY_BYTES = 8192;
@@ -55,6 +66,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     maxBodySize: MAX_BODY_BYTES,
   });
   if (!body.ok) return body.response;
+
+  const speed = chatSpeed.safeParse(body.data);
+  if (speed.success) {
+    const delivery = await trackServerEvent('chat_speed', speed.data);
+    return delivery.ok
+      ? new NextResponse(null, { status: 204 })
+      : unavailableResponse();
+  }
 
   const batch = navigationTelemetryBatchSchema.safeParse(body.data);
   let events;
