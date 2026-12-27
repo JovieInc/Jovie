@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/e2e/marketing-headings.baseline.json","semantic":"exact-match","reason":"Not migrated: JOV-7772 requires stale entries to fail as well as forbidding growth relative to the base."}
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import {
@@ -125,6 +126,14 @@ async function checkRoute(page: Page, route: string) {
   return findings;
 }
 
+test('marketing heading deliberate-red', async ({ page }) => {
+  await page.setContent(
+    '<main style="text-wrap:balance"><h1>First pair<br>Second pair<br>Third pair</h1><h2>First pair<br>Alone</h2></main>'
+  );
+  const items = await page.evaluate(measureHeadings);
+  expect(items.map(i => i.issues)).toEqual([[], []]);
+});
+
 test('marketing heading matrix', async ({ page, context }) => {
   const pending = await routes(page);
   const expected = readBaseline(baselinePath);
@@ -153,12 +162,4 @@ test('marketing heading matrix', async ({ page, context }) => {
   expect(actual.sort(), 'Remove stale entries and fix new failures').toEqual(
     expected
   );
-});
-
-test('marketing heading deliberate-red', async ({ page }) => {
-  await page.setContent(
-    '<main style="text-wrap:balance"><h1>First pair<br>Second pair<br>Third pair</h1><h2>First pair<br>Alone</h2></main>'
-  );
-  const items = await page.evaluate(measureHeadings);
-  expect(items.map(i => i.issues)).toEqual([[], []]);
 });

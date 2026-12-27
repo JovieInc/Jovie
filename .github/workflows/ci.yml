@@ -1625,15 +1625,15 @@ jobs:
       - name: Read heading allowances from the immutable comparison base
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || needs.ci-path-changes.outputs.path_diff_base_sha }}
         run: |
           set -euo pipefail
           [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
           root="repos/$GITHUB_REPOSITORY/contents/apps/web/tests/e2e"
-          names=$(gh api "$root?ref=$BASE_SHA" --jq '.[].name')
+          names=$(node packages/api-client/cli.ts gh --priority default -- api "$root?ref=$BASE_SHA" --jq '.[].name')
           file=marketing-headings.baseline.json
           if grep -Fxq "$file" <<< "$names"; then
-            gh api -H 'Accept: application/vnd.github.raw+json' "$root/$file?ref=$BASE_SHA" > "$RUNNER_TEMP/$file"
+            node packages/api-client/cli.ts gh --priority default -- api -H 'Accept: application/vnd.github.raw+json' "$root/$file?ref=$BASE_SHA" > "$RUNNER_TEMP/$file"
             echo "HEADING_BASELINE_BASE=$RUNNER_TEMP/$file" >> "$GITHUB_ENV"
           else
             # Only the migration from the retired two-route check can seed debt.
