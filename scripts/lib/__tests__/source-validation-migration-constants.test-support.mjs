@@ -37,33 +37,15 @@ export const QUEUE_TWIN_STEPS = [
   EVALS_TWIN,
   // JOV-17305: remaining rows' structural twin on the merged tree.
   'Merge the live base for structural parity',
-  'Keep a copy of the merged setup actions',
+  "Set up with the branch's own actions",
+  "Judge the merged tree's actions",
   'Setup Node.js and pnpm on the merged tree',
   'Setup Playwright on the merged tree',
   'Set up Python (structural regression tests)',
   'Install pytest (structural regression tests)',
   'Run structural ci-fast lane on the merged tree',
-  "Put the branch's own files back before cleanup",
+  "Put the branch's own actions back before cleanup",
 ];
-/** The base's steps with this name. The merged setups run from a copy of their
- * actions: source-structural-parity.contract.test.mjs says why.
- * @param {{ name?: string, uses?: string }[] | undefined} steps
- * @param {string} name
- */
-export const withMergedSetupCopy = (steps, name) =>
-  (steps ?? [])
-    .filter(step => step.name === name)
-    .map(step =>
-      /^Setup .* on the merged tree$/.test(name)
-        ? {
-            ...step,
-            uses: step.uses?.replace(
-              './.github/actions/',
-              './tmp/source-guard-actions/'
-            ),
-          }
-        : step
-    );
 export const QUEUE_TWIN_ROWS = ['ovie-typecheck', 'ovie-build', 'evals'].map(
   group => ({ shard: group, role: 'parity', parity_group: group })
 );
