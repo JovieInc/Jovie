@@ -167,6 +167,9 @@ describe('GET /api/billing/status', () => {
     expect(data.plan).toBe('pro');
     expect(data.stripeCustomerId).toBe('cus_123');
     expect(data.stripeSubscriptionId).toBe('sub_123');
+    expect(response.headers.get('Cache-Control')).toBe(
+      'private, max-age=60, stale-while-revalidate=300'
+    );
   });
 
   it('returns 503 when billing lookup fails (not silent downgrade)', async () => {
@@ -390,26 +393,6 @@ describe('GET /api/billing/status', () => {
 
     expect(data.isPro).toBe(false);
     expect(data.plan).toBe('free');
-  });
-
-  it('sets correct cache headers on success (private, 60s max-age)', async () => {
-    mockAuth.mockResolvedValue({ userId: 'user_cache' });
-    mockGetUserBillingInfo.mockResolvedValue({
-      success: true,
-      data: {
-        isPro: true,
-        plan: 'pro',
-        stripeCustomerId: 'cus_cache',
-        stripeSubscriptionId: 'sub_cache',
-      },
-    });
-
-    const { GET } = await loadRouteModule();
-    const response = await GET();
-
-    expect(response.headers.get('Cache-Control')).toBe(
-      'private, max-age=60, stale-while-revalidate=300'
-    );
   });
 
   it('writes billing status to cache on success', async () => {

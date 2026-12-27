@@ -11,17 +11,11 @@ import { PageComposerHost } from '@/components/organisms/o-presence/PageComposer
 import { useDesktopChatWorkState } from '@/lib/desktop/chat-work-state';
 import { composerPlaceholderForChatMode } from './chat-composer-copy';
 import {
-  CHAT_COMPOSER_DOCK_CLASSNAME,
-  CHAT_COMPOSER_SCROLL_FADE_CLASSNAME,
-  CHAT_COMPOSER_THREAD_SCROLL_PADDING_CLASSNAME,
   CHAT_CONTENT_SHELL_CLASSNAME,
-  CHAT_EMPTY_TOP_SPACING_OWNER,
-  CHAT_EMPTY_VIEWPORT_CLASSNAME,
   CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME,
 } from './chat-layout';
 import {
   ChatConversationComposerSkeleton,
-  ChatEmptyStateComposerRegion,
   ChatInput,
   ChatMessage,
   ChatMessageSkeleton,
@@ -302,10 +296,8 @@ export function ChatThreadMessages({
   const virtualItems = shouldVirtualizeMessages
     ? virtualizer.getVirtualItems()
     : [];
-  // TanStack Virtual reports nothing while outerSize is 0. A zero-size
-  // scrollport must stay on that path (jsdom, hidden surface). Once the
-  // scrollport has height and the virtualizer is still empty, mount the
-  // transcript so the latest reply is reachable.
+  // Only fall back to the full transcript when a visible scrollport
+  // outpaces the virtualizer. Hidden surfaces and jsdom report zero height.
   const virtualizerStuck =
     shouldVirtualizeMessages &&
     virtualItems.length === 0 &&
@@ -501,5 +493,5 @@ export {
   CHAT_COMPOSER_THREAD_SCROLL_PADDING_CLASSNAME,
   CHAT_EMPTY_TOP_SPACING_OWNER,
   CHAT_EMPTY_VIEWPORT_CLASSNAME,
-  ChatEmptyStateComposerRegion,
-};
+} from './chat-layout';
+export { ChatEmptyStateComposerRegion } from './components';
