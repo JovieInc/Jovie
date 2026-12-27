@@ -419,7 +419,7 @@ describe('remediation sweep selection', () => {
           registered: true,
           expiresAt: ago(-90 * DAY_MS),
           statuses: ['ok'],
-          nameservers: ['ns1.vercel-dns.com'],
+          nameservers: ['archer.ns.cloudflare.com', 'elisa.ns.cloudflare.com'],
         },
       ],
       vercelTokenPresent: true,
