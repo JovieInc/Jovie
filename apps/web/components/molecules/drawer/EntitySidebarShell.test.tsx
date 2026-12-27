@@ -26,6 +26,9 @@ describe('EntitySidebarShell', () => {
           isOpen
           ariaLabel='Contact'
           headerMode='minimal'
+          hideMinimalHeaderBar
+          showMobileDismissal
+          onClose={vi.fn()}
           scrollStrategy={scrollStrategy}
           entityHeader={<span>Name</span>}
           footer={<span>Save</span>}
@@ -35,6 +38,9 @@ describe('EntitySidebarShell', () => {
         </EntitySidebarShell>
       );
       const workspace = container.querySelector('[data-right-rail-workspace]');
+      expect(workspace).toContainElement(
+        screen.getByTestId('drawer-header-close')
+      );
       expect(workspace).toHaveClass('px-3', 'lg:px-4');
       expect(workspace).not.toHaveClass('lg:px-0');
       for (const text of ['Name', 'Details', 'Email', 'Save']) {

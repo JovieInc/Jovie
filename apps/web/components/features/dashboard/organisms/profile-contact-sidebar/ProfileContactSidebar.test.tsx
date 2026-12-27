@@ -515,7 +515,8 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
             vi.advanceTimersByTime(10_000);
           });
         }
-        const error = screen.getByRole('alert');
+        const rail = screen.getByTestId('profile-contact-sidebar-error');
+        const error = within(rail).getByRole('alert');
         expectFlatState(error);
         expect(
           within(error).getByRole('button', { name: 'Reload page' })
@@ -538,12 +539,9 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     expect(rail).toHaveAttribute('id', 'shell-artist-profile-rail');
     expect(rail).toHaveAttribute('data-close-handler', 'present');
     expect(rail).toHaveAttribute('data-mobile-dismissal', 'true');
-    expect(
-      screen.getByTestId('profile-contact-sidebar-skeleton')
-    ).toBeInTheDocument();
-    expect(
+    expect(rail).toContainElement(
       screen.getByTestId('profile-preview-summary-skeleton')
-    ).toBeInTheDocument();
+    );
     expect(screen.queryByTestId('profile-editor-skeleton')).toBeNull();
     expect(screen.queryByTestId('profile-contact-sidebar')).toBeNull();
   });
