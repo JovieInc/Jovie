@@ -16,8 +16,12 @@ describe.each([
     async index => {
       const id = '0123456789012345678901';
       const name = 'Ivo Lindqvist';
-      const search = vi.fn(async (_url: RequestInfo | URL) =>
-        Response.json([{ id, name, url: '', popularity: 0 }])
+      const fullQuery = '/api/spotify/search?q=Ivo%20Lindqvist&limit=6';
+      // A pause while typing can trigger a search for a partial name.
+      const search = vi.fn(async (url: RequestInfo | URL) =>
+        Response.json(
+          url === fullQuery ? [{ id, name, url: '', popularity: 0 }] : []
+        )
       );
       vi.stubGlobal('fetch', search);
       render(await Page());
@@ -25,9 +29,7 @@ describe.each([
         .setup()
         .type(screen.getAllByRole('searchbox')[index], name);
       const option = await screen.findByTestId('claim-artist-option');
-      expect(search.mock.calls[0]?.[0]).toContain(
-        '/api/spotify/search?q=Ivo%20Lindqvist'
-      );
+      expect(search.mock.calls.at(-1)?.[0]).toBe(fullQuery);
       const destination = new URL(
         option.getAttribute('href') ?? '',
         'https://jov.ie'

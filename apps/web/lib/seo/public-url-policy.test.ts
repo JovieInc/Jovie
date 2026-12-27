@@ -117,7 +117,7 @@ describe('public URL policy (GSC recovery)', () => {
     expect(excluded).not.toContain(APP_ROUTES.LEGAL_PRIVACY);
   });
 
-  it('matches next.config permanent aliases for the legal and auth hops', async () => {
+  it('matches next.config redirect destinations and permanence', async () => {
     const nextConfigModule = await import('../../next.config.js');
     const nextConfig = nextConfigModule.default ?? nextConfigModule;
     const redirects = await nextConfig.redirects();
@@ -134,7 +134,7 @@ describe('public URL policy (GSC recovery)', () => {
       ).toMatchObject({
         source: entry.path,
         destination: entry.destination,
-        permanent: true,
+        permanent: entry.status === 308,
       });
     }
   });
