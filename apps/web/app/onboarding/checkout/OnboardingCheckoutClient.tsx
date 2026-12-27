@@ -30,7 +30,6 @@ import { claim } from '@/lib/billing/offer/claims';
 import {
   getAnnualSavingsPercent,
   hasFirstWeekOrUpcoming,
-  paidScreen,
   paywall,
   paywallFor,
 } from '@/lib/billing/offer/paywall';
@@ -302,7 +301,7 @@ export function OnboardingCheckoutClient({
     return (
       <UpgradeConfirmation
         kind='success'
-        title={paidScreen.title}
+        title={paywall.onPlan}
         subtitle=''
         primary={{ label: paywall.continue, href: returnTo }}
       />

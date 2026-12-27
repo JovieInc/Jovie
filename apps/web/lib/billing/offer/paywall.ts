@@ -107,6 +107,7 @@ export function paywallFor({
 
 export const paywall = {
   name: pro.marketing.displayName,
+  onPlan: `You're on ${pro.marketing.displayName}.`,
   button: 'Get Jovie Pro',
   exit: 'Not now',
   opening: 'Opening Checkout…',
@@ -135,29 +136,6 @@ export const paywall = {
   releaseDate: (when: string) => `Out ${when}`,
 } as const;
 
-export const paidScreen = {
-  title: "You're on Jovie Pro.",
-  private: "Confirm it's you, and your page goes public.",
-  withEmails: 'Download your list, or get your badge next.',
-  noEmails: 'Get your badge next.',
-  open: 'Open Jovie',
-  steps: [
-    'Copy this line.',
-    'Paste it in one of these bios: Spotify, Instagram, X, TikTok, Facebook.',
-    'Tell us which one.',
-  ],
-  otherBios: 'Others need a link from your Spotify page.',
-  checking:
-    "A person checks within 24 hours. Keep the line up until Jovie shows you're confirmed.",
-} as const;
-export const sidebarCard = {
-  checking: "We're checking it's you.",
-  pageConfirmed: 'Confirmed. Your page is public.',
-  badgeConfirmed: 'Confirmed. Your badge is on.',
-  pageFailed: "We couldn't confirm it's you.",
-  refunded: 'First month refunded.',
-  bioFailed: "We couldn't confirm it's you. Check your bio line.",
-} as const;
 export function getAnnualSavingsPercent(
   monthlyAmount: number,
   annualAmount: number

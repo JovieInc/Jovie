@@ -23,7 +23,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { paidScreen, paywall, paywallFor } from '@/lib/billing/offer/paywall';
+import { paywall, paywallFor } from '@/lib/billing/offer/paywall';
 import { ARTIST_VISIBILITY_OFFER, PLAN_PRICES } from '@/lib/config/plan-prices';
 import {
   ENTITLEMENT_REGISTRY,
@@ -218,7 +218,7 @@ describe('revenue-surface contract (JOV-7809)', () => {
     expect(source).toContain('paywall.button');
     expect(paywall.name).toBe(ENTITLEMENT_REGISTRY.pro.marketing.displayName);
     expect(paywall.button).toContain(paywall.name);
-    expect(paidScreen.title).toContain(paywall.name);
+    expect(paywall.onPlan).toContain(paywall.name);
   });
 });
 
