@@ -1851,7 +1851,15 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && matrix.shard == '1/8'
         env:
           BASE_SHA: ${{ steps.scope.outputs.base }}
-        run: bash scripts/ci/check-vercel-build-inputs.sh
+        # A branch older than this check has no script to run. The merge queue
+        # tests it with main. Deleting the script still fails.
+        run: |
+          script=scripts/ci/check-vercel-build-inputs.sh
+          if [ ! -e "$script" ] && ! git cat-file -e "$BASE_SHA:$script" 2>/dev/null; then
+            echo "::notice::This branch is older than $script; nothing to check here."
+            exit 0
+          fi
+          bash "$script"
       - name: Run web unit tests related to the exact PR diff
         if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
         env:
