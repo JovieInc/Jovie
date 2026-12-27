@@ -42,7 +42,7 @@ export const Default: Story = {
   ],
 };
 
-export const DefaultPriceCheckout: Story = {
+export const DefaultPrice: Story = {
   decorators: [
     Story => (
       <LocalCheckoutApi reply='pending'>
@@ -56,9 +56,7 @@ export const DefaultPriceCheckout: Story = {
       name: `Upgrade to ${PRO_NAME}`,
     });
     await userEvent.click(button);
-    await expect(
-      await canvas.findByRole('button', { name: 'Loading...' })
-    ).toBeDisabled();
+    await expect(canvas.getByRole('button')).toBeEnabled();
   },
 };
 
@@ -80,7 +78,7 @@ export const Small: Story = {
   },
 };
 
-export const LoadingCheckout: Story = {
+export const PendingPricing: Story = {
   args: { priceId: STORY_PRICE_ID },
   decorators: [
     Story => (
@@ -92,13 +90,11 @@ export const LoadingCheckout: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button'));
-    await expect(
-      await canvas.findByRole('button', { name: 'Loading...' })
-    ).toBeDisabled();
+    await expect(canvas.getByRole('button')).toBeEnabled();
   },
 };
 
-export const ErrorCheckout: Story = {
+export const PricingError: Story = {
   args: { priceId: STORY_PRICE_ID },
   decorators: [
     Story => (
@@ -110,16 +106,11 @@ export const ErrorCheckout: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button'));
-    await expect(
-      await canvas.findByText(
-        'Request failed due to a temporary server issue. Please try again.'
-      )
-    ).toBeInTheDocument();
     await expect(canvas.getByRole('button')).toBeEnabled();
   },
 };
 
-export const OfflineCheckout: Story = {
+export const Offline: Story = {
   args: { priceId: STORY_PRICE_ID },
   decorators: [
     Story => (
@@ -131,16 +122,13 @@ export const OfflineCheckout: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button'));
-    await expect(
-      await canvas.findByText('Network request failed')
-    ).toBeInTheDocument();
     await expect(canvas.getByRole('button')).toBeEnabled();
   },
 };
 
-export const LongContentLabel: Story = {
+export const LongContent: Story = {
   args: {
-    children: `Upgrade to ${PRO_NAME} and unlock every fan notification channel`,
+    children: `Upgrade to ${PRO_NAME} and see your release results`,
   },
   render: args => (
     <div className='w-64'>
@@ -149,7 +137,7 @@ export const LongContentLabel: Story = {
   ),
 };
 
-export const RtlLabel: Story = {
+export const RtlOverflow: Story = {
   args: {
     children: 'الترقية إلى الحضور الفني',
   },

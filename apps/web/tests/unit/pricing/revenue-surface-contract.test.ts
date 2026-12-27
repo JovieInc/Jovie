@@ -23,6 +23,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { paidScreen, paywall } from '@/lib/billing/offer/paywall';
 import { ARTIST_VISIBILITY_OFFER, PLAN_PRICES } from '@/lib/config/plan-prices';
 import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
 
@@ -138,7 +139,7 @@ describe('revenue-surface contract (JOV-7809)', () => {
           ).not.toMatch(pattern);
         }
         expect(source).toMatch(
-          /entitlements\/registry|billing\/offer-truth|config\/plan-prices/
+          /entitlements\/registry|billing\/offer-truth|billing\/offer\/paywall|config\/plan-prices/
         );
       });
 
@@ -164,14 +165,12 @@ describe('revenue-surface contract (JOV-7809)', () => {
 
       if (contract.hasUpgradeCta) {
         it('renders a primary upgrade CTA bound to a checkout/upgrade handler', () => {
-          // A shared label helper counts only when its source carries the price.
-          const ctaSource = /checkoutStartLabel\(price\)/.test(source)
-            ? readFileSync(
-                resolve(appRoot, 'app/onboarding/checkout/checkout-copy.ts'),
-                'utf8'
-              )
-            : source;
-          expect(ctaSource).toMatch(/(?:Upgrade to|Start for) \$/);
+          if (source.includes('paywall.button')) {
+            expect(source).toContain('onClick={handleCheckout}');
+            expect(source).toContain('paywall.terms(price, interval)');
+          } else {
+            expect(source).toMatch(/(?:Upgrade to|Start for) \$/);
+          }
         });
       }
 
@@ -180,7 +179,14 @@ describe('revenue-surface contract (JOV-7809)', () => {
           // The preview must be fed by the actual profile: either the
           // profile props themselves or the shared artist-page preview,
           // which renders the live page template from the loaded profile.
-          if (!/UpgradeProfilePreview/.test(source)) {
+          if (/OfferPreview/.test(source)) {
+            const preview = readFileSync(
+              resolve(appRoot, 'app/onboarding/checkout/OfferPreview.tsx'),
+              'utf8'
+            );
+            expect(preview).toMatch(/previewArtistName\(artist\)/);
+            expect(preview).toMatch(/artist.avatarUrl/);
+          } else if (!/UpgradeProfilePreview/.test(source)) {
             expect(source).toMatch(/displayName/);
             expect(source).toMatch(/avatarUrl/);
           }
@@ -204,12 +210,10 @@ describe('revenue-surface contract (JOV-7809)', () => {
       resolve(appRoot, 'app/onboarding/checkout/OnboardingCheckoutClient.tsx'),
       'utf8'
     );
-    // No divergent name branches: both upsell and paid-intent paths must read
-    // the same canonical display name.
-    expect(source).toContain(
-      'const planName = getEntitlements(plan).marketing.displayName;'
-    );
-    const nameReads = source.match(/\bplanName\b/g) ?? [];
-    expect(nameReads.length).toBeGreaterThanOrEqual(3);
+    expect(source).toContain('paywall.name');
+    expect(source).toContain('paywall.button');
+    expect(paywall.name).toBe(ENTITLEMENT_REGISTRY.pro.marketing.displayName);
+    expect(paywall.button).toContain(paywall.name);
+    expect(paidScreen.title).toContain(paywall.name);
   });
 });

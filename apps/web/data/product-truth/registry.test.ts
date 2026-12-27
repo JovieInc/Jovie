@@ -193,7 +193,10 @@ describe('featureAvailability projection', () => {
       .filter(([, definition]) => 'marketing' in definition)
       .map(([id]) => id);
     expect(Object.keys(MARKETING_FEATURE_CAPABILITIES)).toEqual(marketingIds);
-    expect(getCapabilityRecord('fan-crm')).toBeNull();
+    expect(getCapabilityRecord('fan-crm')?.supportedJobs).toEqual([
+      'Export eligible subscriber emails',
+    ]);
+    expect(getCapabilityRecord('automatic-links')).toBeNull();
   });
 
   it('keeps registry state and marketing fields on the projected record', () => {

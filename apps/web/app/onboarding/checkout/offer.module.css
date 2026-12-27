@@ -1,0 +1,72 @@
+.card {
+  padding: 18px 20px 16px;
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      ellipse 85% 65% at 0% 0%,
+      color-mix(in srgb, var(--color-accent-blue) 47%, transparent),
+      transparent
+    ),
+    var(--color-bg-surface-1);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 7%),
+    0 30px 80px rgb(0 0 0 / 50%);
+}
+.phone {
+  width: min(300px, 100%);
+  min-height: 246px;
+  padding: 38px 20px 4px;
+  text-align: left;
+  margin-bottom: -4px;
+  border-radius: 27px 27px 0 0;
+  background:
+    radial-gradient(
+      ellipse 150% 95% at 20% 0%,
+      color-mix(in srgb, var(--color-accent-blue) 38%, transparent),
+      transparent
+    ),
+    var(--color-bg-page);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 48rem) {
+  .card {
+    padding: 26px 28px 24px;
+  }
+  .phone {
+    width: min(422px, 48%);
+    min-height: 650px;
+    padding: 54px 28px;
+    border-radius: 38px 38px 0 0;
+    mask-image: linear-gradient(var(--color-accent-blue) 86%, transparent);
+  }
+}
+
+.price {
+  font-size: 2.125rem;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 48rem) {
+  .price {
+    font-size: 2.75rem;
+  }
+}
+
+.offer {
+  max-width: 25rem;
+}
+.avatar,
+.cover {
+  width: 35%;
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 0.75rem;
+}
+.avatar {
+  border-radius: 50%;
+}

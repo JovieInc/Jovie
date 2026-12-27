@@ -16,6 +16,7 @@ import {
 import { getCachedAuth } from '@/lib/auth/cached';
 import {
   checkoutChatThreadId,
+  isAppUpgradeReturn,
   normalizeUpgradeReturnTo,
 } from '@/lib/billing/artist-presence-upgrade';
 import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
@@ -396,7 +397,9 @@ export async function POST(request: NextRequest) {
       // An unpublished profile cannot open the signed-in app shell yet.
       // The billing receipt confirms payment independently of profile access.
       successUrl = billingReceiptUrl;
-      cancelUrl = `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
+      cancelUrl = isAppUpgradeReturn(rawReturnTo)
+        ? `${baseUrl}${upgradeReturnTo}`
+        : `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
     } else if (checkoutSource === 'in_app') {
       // Navigation is not payment proof: the destination's existing entitlement
       // checks remain authoritative, including while a webhook is pending.

@@ -136,7 +136,7 @@
       "id": "upgrade.checkout.own-page",
       "step": "upgrade",
       "route": "/onboarding/checkout",
-      "source": "apps/web/components/organisms/billing/UpgradeProfilePreview.tsx",
+      "source": "apps/web/lib/billing/offer/paywall.ts",
       "copy": "'s page at jov.ie/",
       "nature": "outcome",
       "evidenceClass": "computed",
@@ -144,15 +144,48 @@
       "detail": "computed slot assembled-profile: Jovie built a profile from the visitor’s own data."
     },
     {
-      "id": "upgrade.checkout.pre-release-pages",
+      "id": "upgrade.checkout.emails",
       "step": "upgrade",
       "route": "/onboarding/checkout",
-      "source": "apps/web/app/onboarding/checkout/checkout-copy.ts",
-      "copy": "Countdown pages before every release",
+      "source": "apps/web/lib/billing/offer/paywall.ts",
+      "copy": "Your fans' emails, to keep",
       "nature": "capability",
       "evidenceClass": null,
       "status": "admissible",
-      "detail": "certified: release-launch"
+      "detail": "certified: fan-crm"
+    },
+    {
+      "id": "upgrade.checkout.taps",
+      "step": "upgrade",
+      "route": "/onboarding/checkout",
+      "source": "apps/web/lib/billing/offer/paywall.ts",
+      "copy": "Which music app people tap",
+      "nature": "capability",
+      "evidenceClass": null,
+      "status": "admissible",
+      "detail": "certified: analytics"
+    },
+    {
+      "id": "upgrade.checkout.badge",
+      "step": "upgrade",
+      "route": "/onboarding/checkout",
+      "source": "apps/web/lib/billing/offer/paywall.ts",
+      "copy": "A verified badge",
+      "nature": "capability",
+      "evidenceClass": null,
+      "status": "admissible",
+      "detail": "certified: verified-badge"
+    },
+    {
+      "id": "upgrade.checkout.messages",
+      "step": "upgrade",
+      "route": "/onboarding/checkout",
+      "source": "apps/web/lib/billing/offer/paywall.ts",
+      "copy": "{pro} AI chat messages a week",
+      "nature": "capability",
+      "evidenceClass": null,
+      "status": "admissible",
+      "detail": "certified: ai-assistant"
     },
     {
       "id": "pricing.pro.note",
@@ -184,7 +217,7 @@
     "none": 0
   },
   "statusCounts": {
-    "admissible": 15,
+    "admissible": 18,
     "proof-gap": 0,
     "uncertified-capability": 0,
     "invented-number": 0,
