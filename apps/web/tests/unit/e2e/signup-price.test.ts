@@ -7,6 +7,7 @@ import {
 import { PRO_AMOUNT_CENTS } from '@/tests/e2e/helpers/pro-offer';
 import {
   expectedProCentsForSignupDay,
+  proAmountForSignupDay,
   requireChargedPrice,
 } from '@/tests/e2e/helpers/signup-price';
 
@@ -34,6 +35,11 @@ describe('the price a checkout walk expects', () => {
     expect(expectedProCentsForSignupDay('2026-10-20')).toBe(1200);
     expect(expectedProCentsForSignupDay('2026-12-24')).toBe(1200);
     expect(expectedProCentsForSignupDay('2026-12-25')).toBe(2000);
+  });
+
+  it('writes the price the way checkout shows it', () => {
+    expect(proAmountForSignupDay('2026-12-24')).toBe('$12');
+    expect(proAmountForSignupDay('2026-12-25')).toBe('$20');
   });
 
   it('charges an artist who joins on the current offer the listed price', () => {
