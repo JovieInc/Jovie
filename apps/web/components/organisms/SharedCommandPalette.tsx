@@ -294,11 +294,7 @@ export function PaletteList({
           <div
             key={section.id}
             data-palette-section={section.id}
-            className={cn(
-              variant === 'cmdk' &&
-                sectionIdx > 0 &&
-                'mt-2 border-t border-[color-mix(in_oklab,var(--app-shell-frame-seam)_72%,transparent)] pt-1'
-            )}
+            className={cn(variant === 'cmdk' && sectionIdx > 0 && 'mt-2 pt-1')}
           >
             <div
               className={cn(

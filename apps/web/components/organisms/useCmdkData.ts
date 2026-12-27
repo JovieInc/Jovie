@@ -6,7 +6,7 @@
  * CmdKPalette so the component file stays inside its size budget.
  */
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useDoorVisibility } from '@/lib/availability/AvailabilitySnapshotProvider';
 import { filterSkillsHidingBrokenAlbumArt } from '@/lib/chat/album-art-capability';
 import type { EntityRef } from '@/lib/commands/entities';
@@ -30,12 +30,28 @@ import {
 } from '../jovie/components/entity-mappers';
 import { buildRegistrySections } from './SharedCommandPalette';
 
+const SEARCH_TIMEOUT_MS = 10_000;
+function subscribeConnectivity(update: () => void) {
+  window.addEventListener('online', update);
+  window.addEventListener('offline', update);
+  return () => {
+    window.removeEventListener('online', update);
+    window.removeEventListener('offline', update);
+  };
+}
+
 export function useCmdkData(
   profileId: string,
   query: string,
   open: boolean,
   operatorMode = false
 ) {
+  const offline = useSyncExternalStore(
+    subscribeConnectivity,
+    () => navigator.onLine === false,
+    () => false
+  );
+  const enabled = open && !operatorMode && !offline;
   const youtubeWorkspaceNav = useAppFlag('YOUTUBE_WORKSPACE_NAV');
   const jovieWorkNav = useAppFlag('JOVIE_WORK_NAV');
   const doorVisibility = useDoorVisibility();
@@ -50,7 +66,7 @@ export function useCmdkData(
   );
   const { data: chatCapabilities } = useChatCapabilitiesQuery({
     profileId,
-    enabled: open,
+    enabled,
   });
   const skills = useMemo(
     () =>
@@ -65,7 +81,10 @@ export function useCmdkData(
     [commands]
   );
 
-  const releases = useReleasesQuery(profileId, { enabled: open });
+  const releases = useReleasesQuery(profileId, {
+    enabled,
+    timeoutMs: SEARCH_TIMEOUT_MS,
+  });
   const releaseData = releases.data;
   const releaseEntities = useMemo<EntityRef[]>(
     () =>
@@ -81,16 +100,19 @@ export function useCmdkData(
     [releaseData, query]
   );
 
-  const artistSearch = useArtistSearchQuery({ limit: 8, minQueryLength: 1 });
+  const artistSearch = useArtistSearchQuery({
+    limit: 8,
+    minQueryLength: 1,
+    lookupPolicy: { timeout: SEARCH_TIMEOUT_MS, retries: 0 },
+  });
   const artistSearchSearch = artistSearch.search;
   const artistSearchClear = artistSearch.clear;
   useEffect(() => {
-    if (!open) return;
-    artistSearchSearch(query);
-  }, [query, artistSearchSearch, open]);
-  useEffect(() => {
-    if (!open) artistSearchClear();
-  }, [open, artistSearchClear]);
+    // Only clear the remote request. The palette owns the user's draft.
+    // Re-enabling the queries on reconnect searches the latest draft.
+    if (enabled) artistSearchSearch(query);
+    else artistSearchClear();
+  }, [query, artistSearchSearch, artistSearchClear, enabled]);
   const artistEntities = useMemo<EntityRef[]>(
     () =>
       artistSearch.results
@@ -128,15 +150,11 @@ export function useCmdkData(
     }
   };
 
-  // The operator palette runs no customer queries; their error or pending
-  // state must never leak into it ("Some results could not load", JOV-9020).
-  if (operatorMode) {
-    return {
-      sections,
-      isSearching: false,
-      hasSearchError: false,
-      retrySearch,
-    };
-  }
-  return { sections, isSearching, hasSearchError, retrySearch };
+  return {
+    sections,
+    isSearching: enabled && isSearching,
+    hasSearchError: enabled && hasSearchError,
+    isOffline: open && !operatorMode && offline,
+    retrySearch,
+  };
 }
