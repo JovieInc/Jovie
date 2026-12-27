@@ -1,11 +1,11 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ARTWORK_FIT_CLASSNAME } from '@/components/atoms/ArtworkFrame';
 import { useReleaseAwareNow } from '@/hooks/useReleaseAwareNow';
 import { buildSmartLinkPath } from '@/lib/discography/utils';
+import { ProfileExampleLink } from './ProfileIllustration';
 import { featuredArtLoadHints } from './pac/featured-art-hints';
 import {
   formatShelfReleaseMeta,
@@ -117,7 +117,7 @@ export function ProfileFeaturedShelf({
             )}
           </p>
         </div>
-        <Link
+        <ProfileExampleLink
           href={href}
           prefetch={renderMode === 'preview' ? false : null}
           aria-label={
@@ -127,7 +127,7 @@ export function ProfileFeaturedShelf({
           data-testid='profile-featured-shelf-listen'
         >
           {upcoming ? 'Get Updates' : 'Listen'}
-        </Link>
+        </ProfileExampleLink>
       </div>
     </section>
   );
