@@ -3,7 +3,7 @@
 import { Button } from '@jovie/ui';
 import { Check } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ClaimTerms } from '@/app/claim/ClaimTerms';
 import { recordOnboardingUpgradeOfferDecision } from '@/app/onboarding/actions/upgrade-offer';
 import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
@@ -26,6 +26,7 @@ import {
   isAppUpgradeReturn,
   normalizeUpgradeReturnTo,
 } from '@/lib/billing/artist-presence-upgrade';
+import { claim } from '@/lib/billing/offer/claims';
 import {
   getAnnualSavingsPercent,
   hasFirstWeekOrUpcoming,
@@ -56,6 +57,7 @@ interface OnboardingCheckoutClientProps {
   readonly spotifyFollowers: number | null;
   readonly isDefaultUpsell: boolean;
   readonly profileLive?: boolean;
+  readonly trialDaysRemaining?: number | null;
   readonly proofPending?: boolean;
   /** Already paying for this plan: say so instead of selling it again. */
   readonly alreadyOnPlan?: boolean;
@@ -76,7 +78,7 @@ function BillingIntervalSelector({
 }: BillingIntervalSelectorProps) {
   const option = (active: boolean) =>
     cn(
-      'relative inline-flex min-h-7 cursor-pointer items-center rounded-full px-3 text-xs transition-colors focus-within:ring-2 focus-within:ring-(--color-focus-ring)',
+      'relative inline-flex min-h-11 cursor-pointer items-center rounded-full px-3 text-xs transition-colors focus-within:ring-2 focus-within:ring-(--color-focus-ring)',
       active
         ? 'bg-surface-2 text-primary-token'
         : 'text-tertiary-token hover:text-secondary-token'
@@ -118,6 +120,7 @@ export function OnboardingCheckoutClient({
   spotifyFollowers,
   isDefaultUpsell,
   profileLive,
+  trialDaysRemaining = null,
   proofPending = false,
   alreadyOnPlan = false,
   initialNow,
@@ -161,14 +164,19 @@ export function OnboardingCheckoutClient({
       ? formatAmount(currentAmount)
       : formatAmountNoCents(currentAmount);
   const terms = paywall.terms(price, interval);
+  const trialTerms =
+    trialDaysRemaining === null ? null : claim('billing.upgrade_during_trial');
   const target = searchParams.get('returnTo');
   const returnTo =
     searchParams.get('source') === 'intent' && isAppUpgradeReturn(target)
       ? normalizeUpgradeReturnTo(target)
       : normalizeOnboardingReturnTo(target);
 
+  const shown = useRef(false);
+  const skipping = useRef(false);
   useEffect(() => {
-    if (alreadyOnPlan) return;
+    if (alreadyOnPlan || shown.current) return;
+    shown.current = true;
     track('onboarding_checkout_shown', {
       plan,
       has_spotify: !!spotifyFollowers,
@@ -194,7 +202,10 @@ export function OnboardingCheckoutClient({
 
   useEffect(() => {
     const resume = (event: PageTransitionEvent) => {
-      if (event.persisted) setIsLoading(false);
+      if (event.persisted) {
+        skipping.current = false;
+        setIsLoading(false);
+      }
     };
     globalThis.addEventListener('pageshow', resume);
     return () => globalThis.removeEventListener('pageshow', resume);
@@ -264,6 +275,8 @@ export function OnboardingCheckoutClient({
   }
 
   async function handleSkip() {
+    if (skipping.current) return;
+    skipping.current = true;
     track('onboarding_checkout_skipped', {
       plan,
       version,
@@ -373,6 +386,14 @@ export function OnboardingCheckoutClient({
                 >
                   {terms}
                 </p>
+                {trialTerms ? (
+                  <p
+                    className='mt-1 text-center text-pretty text-xs leading-5 text-secondary-token'
+                    data-testid='onboarding-checkout-trial'
+                  >
+                    {trialTerms}
+                  </p>
+                ) : null}
               </>
             ) : (
               <p role='alert' className='mt-4 text-pretty'>

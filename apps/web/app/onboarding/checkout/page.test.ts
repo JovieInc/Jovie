@@ -46,7 +46,10 @@ vi.mock('@/lib/onboarding/upgrade-offer', () => ({
   hasOnboardingUpgradeOfferState: mocks.hasOfferState,
   recordOnboardingUpgradeOfferEvent: mocks.recordOfferEvent,
   recordOnboardingCheckoutShown: mocks.recordCheckoutShown,
-  isAlreadyOnUpgradePlan: mocks.alreadyOnPlan,
+  getUpgradePlanState: async () => ({
+    alreadyOnPlan: await mocks.alreadyOnPlan(),
+    trialDaysRemaining: null,
+  }),
 }));
 
 import * as checkoutClaim from '@/lib/claim/checkout-claim-state.server';

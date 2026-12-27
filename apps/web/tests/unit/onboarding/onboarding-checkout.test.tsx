@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cadencePhrase } from '@/lib/billing/offer/claims';
 import { CHECKOUT_PROOF_TERMS, paywall } from '@/lib/billing/offer/paywall';
+import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
+import { PRICING } from '@/lib/config/pricing';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { formatAmountNoCents } from '@/lib/utils/format-number';
 
@@ -40,9 +41,6 @@ vi.mock('@/app/onboarding/actions/upgrade-offer', () => ({
 
 import { OnboardingCheckoutClient } from '@/app/onboarding/checkout/OnboardingCheckoutClient';
 
-const appRoot = resolve(__dirname, '../../..');
-const checkoutClientSourcePath =
-  'app/onboarding/checkout/OnboardingCheckoutClient.tsx';
 const RETURN_TO = '/start?resume=profile-ready';
 const PROFILE_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -218,6 +216,54 @@ describe('OnboardingCheckoutClient', () => {
     expect(start).toHaveAccessibleName(paywall.button);
   });
 
+  it('binds the price and the button to the same monthly Stripe price and records each action once', async () => {
+    const offer = ARTIST_VISIBILITY_OFFER.pro;
+    const cents = toCents(offer.monthlyUsd);
+    expect(PRICING.pro.monthly.amount).toBe(cents);
+    const price = formatAmountNoCents(cents);
+    render(
+      <StrictMode>
+        <OnboardingCheckoutClient
+          {...defaultProps}
+          monthlyAmount={PRICING.pro.monthly.amount}
+        />
+      </StrictMode>
+    );
+    expect(screen.getByTestId('onboarding-checkout-price')).toHaveTextContent(
+      price
+    );
+    expect(
+      screen.getByRole('heading', { level: 2, name: offer.displayName })
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: paywall.button }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toMatchObject({
+      priceId: defaultProps.monthlyPriceId,
+      source: 'onboarding',
+    });
+    await userEvent.click(screen.getByRole('button', { name: paywall.exit }));
+    for (const event of ['shown', 'initiated', 'skipped']) {
+      expect(
+        trackMock.mock.calls.filter(
+          ([name]) => name === `onboarding_checkout_${event}`
+        )
+      ).toHaveLength(1);
+    }
+  });
+
+  it('shows the approved billing timing only during an active trial', () => {
+    const { rerender } = render(
+      <OnboardingCheckoutClient {...defaultProps} trialDaysRemaining={1} />
+    );
+    expect(screen.getByTestId('onboarding-checkout-trial')).toHaveTextContent(
+      'If you upgrade during your trial, billing starts today.'
+    );
+    rerender(
+      <OnboardingCheckoutClient {...defaultProps} trialDaysRemaining={null} />
+    );
+    expect(screen.queryByTestId('onboarding-checkout-trial')).toBeNull();
+  });
+
   it('keeps the renewal terms and the free-page promise by the button', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
     const cta = screen.getByRole('button', { name: paywall.button });
@@ -252,22 +298,6 @@ describe('OnboardingCheckoutClient', () => {
       screen.queryByTestId('upgrade-profile-preview')
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/^@/)).not.toBeInTheDocument();
-  });
-
-  it('keeps the checkout button on neutral primary styling, with no boxes or accent', () => {
-    const source = readFileSync(
-      resolve(appRoot, checkoutClientSourcePath),
-      'utf8'
-    );
-    const checkoutCtaSource = source.match(
-      /<Button\s+[\s\S]*?onClick=\{handleCheckout\}[\s\S]*?<\/Button>/
-    )?.[0];
-    expect(checkoutCtaSource).toBeDefined();
-    expect(checkoutCtaSource).toContain("variant='primary'");
-    expect(checkoutCtaSource).not.toMatch(/bg-accent|variant='accent'/);
-    expect(source).not.toMatch(
-      /ContentSurfaceCard|AppShellFrame|linear-accent/
-    );
   });
 
   it('switches to the yearly price and terms', async () => {

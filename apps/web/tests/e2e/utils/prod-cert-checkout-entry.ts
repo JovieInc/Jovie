@@ -2,7 +2,9 @@ import { expect, type Page } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { cadencePhrase } from '@/lib/billing/offer/claims';
 import { paywall } from '@/lib/billing/offer/paywall';
+import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
+import { formatAmountNoCents } from '@/lib/utils/format-number';
 import { assertExactNavigationUrl } from '../../helpers/vercel-preview';
 import { SMOKE_TIMEOUTS, waitForHydration } from './smoke-test-utils';
 
@@ -14,7 +16,7 @@ import { SMOKE_TIMEOUTS, waitForHydration } from './smoke-test-utils';
  * Uses `source=intent&plan=pro&interval=month` so organic-offer once-per-artist
  * and live-profile gates do not redirect away, asserts landing on the exact
  * registered `/onboarding/checkout` screen, verifies the registry-derived plan
- * name heading, the monthly price with its monthly wording, and an enabled
+ * name, the monthly price with its monthly wording, and an enabled
  * start button carrying that price, all from the values the page renders with
  * (OnboardingCheckoutClient's unit test checks the same), without error copy,
  * and stops before creating a Stripe Checkout session.
@@ -42,11 +44,33 @@ export async function assertProdCertCheckoutEntry(
   await waitForHydration(page);
 
   const planDisplayName = getPlanDisplayName('pro');
-  await expect(
-    page.getByRole('heading', { level: 2, name: planDisplayName, exact: true })
-  ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
+  const amount = formatAmountNoCents(
+    toCents(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd)
+  );
+  // Main probes the previous build during promotion. Check both complete
+  // layouts, including the plan, amount, cadence and enabled checkout CTA.
+  const previousPlan = page.getByTestId('onboarding-checkout-plan');
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
+  const isPreviousLayout = (await previousPlan.count()) > 0;
+  if (isPreviousLayout) {
+    await expect(previousPlan).toBeVisible();
+    await expect(previousPlan).toHaveText(planDisplayName);
+    await expect(heading).toHaveAccessibleName(
+      `${amount} ${cadencePhrase('month')}`
+    );
+  } else {
+    await expect(
+      page.getByRole('heading', {
+        level: 2,
+        name: planDisplayName,
+        exact: true,
+      })
+    ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
+  }
 
   const price = page.getByTestId('onboarding-checkout-price');
+  await expect(price).toHaveText(amount);
   await expect(price).toHaveText(/^\$\d[\d,]*(\.\d{2})?$/, {
     timeout: SMOKE_TIMEOUTS.VISIBILITY,
   });
@@ -59,7 +83,9 @@ export async function assertProdCertCheckoutEntry(
     timeout: SMOKE_TIMEOUTS.VISIBILITY,
   });
   await expect(startButton).toBeEnabled();
-  await expect(startButton).toHaveAccessibleName(paywall.button);
+  await expect(startButton).toHaveAccessibleName(
+    isPreviousLayout ? `Start for ${amount}` : paywall.button
+  );
 
   const checkoutText = (
     await page.locator('main').first().innerText()

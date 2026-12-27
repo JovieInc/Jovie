@@ -107,19 +107,18 @@ function showConfirmedPlan(plan: string, query?: string) {
   mockValidatedSessionPlan(plan);
 }
 
-describe('CheckoutSuccessPage — plan headline resolution', () => {
-  beforeEach(() => {
-    fetchMock.mockReset();
-    pageMock.mockReset();
-    trackMock.mockReset();
-    useBillingStatusQueryMock.mockReset();
-    searchParamsMock.mockReset();
-    searchParamsMock.mockReturnValue(new URLSearchParams());
-  });
+beforeEach(() => {
+  fetchMock.mockReset();
+  pageMock.mockReset();
+  trackMock.mockReset();
+  useBillingStatusQueryMock.mockReset();
+  searchParamsMock.mockReset();
+  searchParamsMock.mockReturnValue(new URLSearchParams());
+});
 
+describe('CheckoutSuccessPage — plan headline resolution', () => {
   it('shows "You\'re on Jovie Pro" when the checkout session validates pro', async () => {
-    setSearchParams('session_id=cs_test&plan_id=pro');
-    mockValidatedSessionPlan('pro');
+    showConfirmedPlan('pro');
     mockBilling(null);
     render(<CheckoutSuccessPage />);
     expect(
@@ -127,6 +126,28 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
         name: /you're on jovie pro/i,
       })
     ).toBeInTheDocument();
+  });
+
+  it('opens the artist page after sign-up even with a stale conversation', async () => {
+    setSearchParams('source=onboarding&session_id=cs_test');
+    mockValidatedSessionPlan('pro', true, {
+      returnChatThreadId: 'e2346d43-612a-4adc-8771-8bff98aa33c4',
+    });
+    mockBilling('pro');
+    render(
+      <CheckoutSuccessPage
+        nextStep={{
+          kind: 'page',
+          label: 'Open Page',
+          href: '/artist',
+          pageHref: '/artist',
+        }}
+      />
+    );
+    expect(
+      await screen.findByRole('link', { name: 'Open Page' })
+    ).toHaveAttribute('href', '/artist');
+    expect(screen.queryByRole('link', { name: /conversation/i })).toBeNull();
   });
 
   it('links the confirmed buyer to the conversation supplied by the receipt', async () => {
@@ -287,15 +308,6 @@ const PREVIEW = {
 } as const;
 
 describe('CheckoutSuccessPage — what the plan turned on', () => {
-  beforeEach(() => {
-    fetchMock.mockReset();
-    pageMock.mockReset();
-    trackMock.mockReset();
-    useBillingStatusQueryMock.mockReset();
-    searchParamsMock.mockReset();
-    searchParamsMock.mockReturnValue(new URLSearchParams());
-  });
-
   it('names only what Jovie Pro turns on today', async () => {
     showConfirmedPlan('pro');
     mockBilling('pro');
@@ -335,15 +347,6 @@ describe('CheckoutSuccessPage — what the plan turned on', () => {
 });
 
 describe('CheckoutSuccessPage — next step and verification', () => {
-  beforeEach(() => {
-    fetchMock.mockReset();
-    pageMock.mockReset();
-    trackMock.mockReset();
-    useBillingStatusQueryMock.mockReset();
-    searchParamsMock.mockReset();
-    searchParamsMock.mockReturnValue(new URLSearchParams());
-  });
-
   it('opens the countdown page when a release is coming, with the page second', async () => {
     showConfirmedPlan('pro');
     mockBilling('pro');
@@ -455,13 +458,6 @@ describe('CheckoutSuccessPage — next step and verification', () => {
 });
 
 describe('CheckoutSuccessClient — accessible in every state', () => {
-  beforeEach(() => {
-    fetchMock.mockReset();
-    useBillingStatusQueryMock.mockReset();
-    searchParamsMock.mockReset();
-    searchParamsMock.mockReturnValue(new URLSearchParams());
-  });
-
   it('is accessible while confirming', async () => {
     setSearchParams('session_id=cs_test');
     fetchMock.mockReturnValue(new Promise(() => undefined));

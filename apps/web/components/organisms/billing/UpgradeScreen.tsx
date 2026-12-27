@@ -66,7 +66,7 @@ export function UpgradeScreen({
       {preview ? (
         <ErrorBoundary fallback={null}>
           <Suspense fallback={null}>
-            <div className='mt-8 flex w-full max-w-xs flex-1 flex-col sm:mt-10'>
+            <div className='mt-8 flex w-full flex-1 flex-col items-center sm:mt-10'>
               {preview}
             </div>
           </Suspense>

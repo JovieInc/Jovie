@@ -20,7 +20,7 @@ export function ClaimTerms({
       {checkout ? paywall.privateTerms : PROOF_PENDING_TERMS}{' '}
       <Link
         href={CLAIM_STATUS_HREF}
-        className='text-primary-token underline underline-offset-2'
+        className='inline-flex min-h-11 items-center text-primary-token underline underline-offset-2'
       >
         {checkout ? paywall.explanation : 'See how to confirm it’s you'}
       </Link>
