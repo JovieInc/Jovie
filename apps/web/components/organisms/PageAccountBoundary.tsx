@@ -12,8 +12,8 @@ import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import { useUserSafe } from '@/hooks/useJovieAuth';
 import { authClient } from '@/lib/auth/client';
 import {
+  forgetTypedText,
   getPageAccountChange,
-  keepTypedText,
   observePageAccount,
   observeSessionUser,
   openPageAccount,
@@ -43,7 +43,7 @@ export function PageAccountBoundary({
   useIsomorphicLayoutEffect(() => {
     observePageAccount(accountId);
   }, [accountId]);
-  useIsomorphicLayoutEffect(() => keepTypedText, []);
+  useIsomorphicLayoutEffect(() => forgetTypedText, []);
 
   const { user } = useUserSafe();
   const liveUserId = user?.id ?? null;
@@ -122,6 +122,8 @@ export function PageAccountNotice({
   readonly change: PageAccountChange;
 }) {
   const { title, message, action } = noticeCopy(change);
+  const unsavedText =
+    change.reason === 'artist-changed' ? change.unsavedText : null;
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>(
     'idle'
   );
@@ -157,13 +159,13 @@ export function PageAccountNotice({
           >
             {action}
           </Button>
-          {change.unsavedText ? (
+          {unsavedText ? (
             <Button
               variant='secondary'
               size='sm'
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(change.unsavedText ?? '');
+                  await navigator.clipboard.writeText(unsavedText);
                   setCopyState('copied');
                 } catch {
                   setCopyState('failed');

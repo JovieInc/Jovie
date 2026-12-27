@@ -111,9 +111,7 @@ test('a write from the old tab is refused and explained', async ({
 
   const notice = page.getByTestId(NOTICE);
   await expect(notice).toContainText("your last change wasn't saved");
-  await expect(
-    notice.getByRole('button', { name: 'Copy Unsaved Text' })
-  ).toBeVisible();
+  await expect(notice.getByRole('button', { name: /Copy/ })).toHaveCount(0);
   await expect(page.getByLabel('New Task Name')).toHaveCount(0);
 
   await other.setViewportSize({ width: 1280, height: 844 });
@@ -136,12 +134,7 @@ test('returning to the old tab clears it and says why', async ({
   const notice = page.getByTestId(NOTICE);
   await expect(notice).toContainText("You're signed in to a different account");
   await expect(page.getByLabel('New Task Name')).toHaveCount(0);
-
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await notice.getByRole('button', { name: 'Copy Unsaved Text' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    'Unsaved words'
-  );
+  await expect(notice.getByRole('button', { name: /Copy/ })).toHaveCount(0);
 
   await notice
     .getByRole('button', { name: 'Continue With This Account' })

@@ -7,12 +7,20 @@ import {
   type PageAccountRefusal,
 } from './page-account-contract';
 
-export interface PageAccountChange {
-  readonly reason: PageAccountRefusal;
-  readonly refused: boolean;
-  /** Text typed into the page that the change removed from the screen. */
-  readonly unsavedText: string | null;
-}
+/**
+ * Only an artist change carries typed text: the server has confirmed the same
+ * account. Any other change could hand it to a different person.
+ */
+export type PageAccountChange =
+  | {
+      readonly reason: 'artist-changed';
+      readonly refused: boolean;
+      readonly unsavedText: string | null;
+    }
+  | {
+      readonly reason: Exclude<PageAccountRefusal, 'artist-changed'>;
+      readonly refused: boolean;
+    };
 
 interface PageAccount {
   readonly accountId: string;
@@ -22,7 +30,6 @@ interface PageAccount {
 let pageAccount: PageAccount | null = null;
 let pageArtistId: string | null = null;
 let change: PageAccountChange | null = null;
-let keptText: string | null = null;
 let installed = false;
 const typedFields = new Set<HTMLElement>();
 const listeners = new Set<() => void>();
@@ -34,7 +41,7 @@ export function openPageAccount(next: PageAccount): void {
   pageAccount = next;
   pageArtistId = null;
   change = null;
-  keptText = null;
+  typedFields.clear();
   install();
 }
 
@@ -45,12 +52,8 @@ export function observePageAccount(accountId: string): void {
   }
 }
 
-/**
- * Signing out in any tab removes the page before the next person signs in.
- * Call while the page is still in the document.
- */
-export function keepTypedText(): void {
-  keptText = collectTypedText() ?? keptText;
+/** Signing out removes the page, and what was typed must not outlive it. */
+export function forgetTypedText(): void {
   typedFields.clear();
 }
 
@@ -73,9 +76,7 @@ export function subscribePageAccountChange(listener: () => void): () => void {
 /** The same person signing in again keeps the same user id, so it is no change. */
 export function observeSessionUser(sessionUserId: string | null): void {
   if (!sessionUserId || !pageAccount?.sessionUserId) return;
-  if (sessionUserId === pageAccount.sessionUserId) {
-    keptText = null;
-  } else {
+  if (sessionUserId !== pageAccount.sessionUserId) {
     reportPageAccountChange('account-changed', false);
   }
 }
@@ -84,12 +85,14 @@ function reportPageAccountChange(
   reason: PageAccountRefusal,
   refused: boolean
 ): void {
-  if (change && (change.refused || !refused)) return;
-  change = {
-    reason,
-    refused,
-    unsavedText: change?.unsavedText ?? collectTypedText() ?? keptText,
-  };
+  // Another account always wins, so an artist notice cannot keep its text.
+  if (change && reason !== 'account-changed') return;
+  const lostWrite = refused || change?.refused === true;
+  if (change?.reason === reason && change.refused === lostWrite) return;
+  change =
+    reason === 'artist-changed'
+      ? { reason, refused: lostWrite, unsavedText: collectTypedText() }
+      : { reason, refused: lostWrite };
   typedFields.clear();
   for (const listener of listeners) listener();
 }

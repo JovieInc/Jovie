@@ -48,16 +48,6 @@ export async function getReleaseTaskSummary(
   return new Map();
 }
 
-export async function recomputeTaskDueDates(
-  ..._args: unknown[]
-): Promise<void> {}
-
-export async function getReleaseSelectionExplanation(
-  ..._args: unknown[]
-): Promise<{ ctx: null; explanation: [] }> {
-  return { ctx: null, explanation: [] };
-}
-
 export async function listReleaseSkillClusters(): Promise<unknown[]> {
   return [];
 }

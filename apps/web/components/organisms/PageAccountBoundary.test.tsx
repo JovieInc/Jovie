@@ -60,6 +60,20 @@ const sendAction = () =>
 const refusal = (reason: string) =>
   new Response(`1:E{"digest":"JOVIE_PAGE_ACCOUNT;${reason}"}`, { status: 500 });
 
+async function expectNoTypedText() {
+  const { getPageAccountChange } = await import(
+    '@/lib/auth/page-account.client'
+  );
+  expect(getPageAccountChange()).not.toBeNull();
+  expect(JSON.stringify(getPageAccountChange())).not.toContain('Unsaved words');
+  expect(screen.queryByRole('button', { name: /Copy/ })).toBeNull();
+}
+
+const typeText = () =>
+  fireEvent.input(screen.getByLabelText('Task'), {
+    target: { value: 'Unsaved words' },
+  });
+
 describe('PageAccountBoundary', () => {
   beforeEach(() => {
     mocks.user = null;
@@ -92,9 +106,7 @@ describe('PageAccountBoundary', () => {
 
   it('clears the page on focus when someone else has signed in', async () => {
     await openTab();
-    fireEvent.input(screen.getByLabelText('Task'), {
-      target: { value: 'Unsaved words' },
-    });
+    typeText();
     mocks.getSession.mockResolvedValue({ data: { user: { id: 'user-b' } } });
     fireEvent.focus(window);
 
@@ -102,9 +114,7 @@ describe('PageAccountBoundary', () => {
       await screen.findByText("You're signed in to a different account")
     ).toBeVisible();
     expect(screen.queryByText('Private to A')).toBeNull();
-    expect(
-      screen.getByRole('button', { name: 'Copy Unsaved Text' })
-    ).toBeVisible();
+    await expectNoTypedText();
   });
 
   it.each([
@@ -134,18 +144,47 @@ describe('PageAccountBoundary', () => {
     expect(screen.queryByText('Private to A')).toBeNull();
   });
 
-  it('keeps typed text when sign-out removes the page before the switch', async () => {
+  it('drops typed text when sign-out removes the page before the switch', async () => {
     const tab = await openTab();
-    fireEvent.input(screen.getByLabelText('Task'), {
-      target: { value: 'Unsaved words' },
-    });
+    typeText();
     tab.close();
     mocks.user = { id: 'user-b' };
     tab.reopen();
+    await expectNoTypedText();
+    expect(screen.queryByText('Private to A')).toBeNull();
+  });
+
+  it.each(['account-changed', 'page-account-missing'])(
+    'drops typed text when a write is refused with %s',
+    async reason => {
+      await openTab();
+      typeText();
+      mocks.send.mockResolvedValueOnce(refusal(reason));
+      await act(async () => {
+        await sendAction();
+      });
+      await expectNoTypedText();
+    }
+  );
+
+  it('offers typed text after an artist change until someone else signs in', async () => {
+    await openTab();
+    typeText();
+    mocks.send.mockResolvedValueOnce(refusal('artist-changed'));
+    await act(async () => {
+      await sendAction();
+    });
     expect(
       screen.getByRole('button', { name: 'Copy Unsaved Text' })
     ).toBeVisible();
-    expect(screen.queryByText('Private to A')).toBeNull();
+
+    mocks.getSession.mockResolvedValue({ data: { user: { id: 'user-b' } } });
+    fireEvent.focus(window);
+    expect(
+      await screen.findByText("You're signed in to a different account")
+    ).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent("wasn't saved");
+    await expectNoTypedText();
   });
 
   it('opens normally after signing in to another account in this tab', async () => {
@@ -172,16 +211,12 @@ describe('PageAccountBoundary', () => {
   });
 
   it.each([
-    'account-changed',
-    'artist-changed',
-    'page-account-missing',
-  ] as const)('is accessible when it explains %s', async reason => {
+    { reason: 'account-changed', refused: true },
+    { reason: 'artist-changed', refused: true, unsavedText: 'Unsaved words' },
+    { reason: 'page-account-missing', refused: true },
+  ] as const)('is accessible when it explains $reason', async change => {
     const { PageAccountNotice } = await import('./PageAccountBoundary');
-    const { container } = render(
-      <PageAccountNotice
-        change={{ reason, refused: true, unsavedText: 'Unsaved words' }}
-      />
-    );
+    const { container } = render(<PageAccountNotice change={change} />);
     await expectNoA11yViolations(container);
   });
 
@@ -195,8 +230,8 @@ describe('PageAccountBoundary', () => {
     render(
       <PageAccountNotice
         change={{
-          reason: 'account-changed',
-          refused: false,
+          reason: 'artist-changed',
+          refused: true,
           unsavedText: 'Unsaved words',
         }}
       />
