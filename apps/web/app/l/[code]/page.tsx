@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { NextRequest } from 'next/server';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
 import { BASE_URL } from '@/constants/app';
@@ -23,11 +23,13 @@ import {
   loadCreditProfiles,
   scheduleSmartLinkArtistCredits,
 } from '@/lib/smart-link-mvp/artist-credits.server';
+import { claimedReleasePath } from '@/lib/smart-link-mvp/claimed-release';
+import { isLinkCreatorDevice } from '@/lib/smart-link-mvp/creator-cookie';
 import { jovieLinkMetadata } from '@/lib/smart-link-mvp/page-metadata';
 import {
   findSmartLinkByCode,
   findSmartLinkPageByCode,
-  recordSmartLinkClick,
+  recordSmartLinkArrival,
 } from '@/lib/smart-link-mvp/store';
 import { detectBot } from '@/lib/utils/bot-detection';
 import { extractClientIP } from '@/lib/utils/ip-extraction';
@@ -37,6 +39,9 @@ export const dynamic = 'force-dynamic';
 const CODE_PATTERN = /^[a-z2-9]{8}$/;
 
 interface PageProps {
+  readonly searchParams?: Promise<
+    Record<string, string | string[] | undefined>
+  >;
   readonly params: Promise<{ code: string }>;
 }
 
@@ -80,17 +85,21 @@ function orderedProviders(
     });
 }
 
-export default async function JovieLinkPage({ params }: PageProps) {
+export default async function JovieLinkPage({
+  params,
+  searchParams,
+}: PageProps) {
   const { code } = await params;
   if (!CODE_PATTERN.test(code)) notFound();
   const link = await findSmartLinkPageByCode(code);
   if (!link || link.providers.length === 0) notFound();
 
   const requestHeaders = await headers();
-  const detection = detectBot(
-    new NextRequest(`${BASE_URL}/l/${code}`, { headers: requestHeaders }),
-    `/l/${code}`
-  );
+  const request = new NextRequest(`${BASE_URL}/l/${code}`, {
+    headers: requestHeaders,
+  });
+  const detection = detectBot(request, `/l/${code}`);
+  let smartLinkViewId: string | undefined;
   const crawler = isSmartLinkCrawler(detection);
   if (!crawler) {
     const rateLimit = allowIfRateLimitBackendDegraded(
@@ -98,12 +107,9 @@ export default async function JovieLinkPage({ params }: PageProps) {
       { route: '/l/[code]', operation: 'smart_link_click' }
     );
     if (rateLimit?.success) {
-      await recordSmartLinkClick(code);
-      await trackServerEvent('smart_link_clicked', {
-        smartLinkCode: code,
-        kind: link.kind,
-        unclaimed: true,
-      });
+      await recordSmartLinkArrival(code);
+      const view = await trackServerEvent('smart_link_viewed', { code });
+      if (view.ok && view.eventId) smartLinkViewId = view.eventId;
     }
   }
 
@@ -114,11 +120,28 @@ export default async function JovieLinkPage({ params }: PageProps) {
   if (shouldRefreshArtistCredits(link, profiles.size, Date.now())) {
     scheduleSmartLinkArtistCredits(code);
   }
+  const destination = await claimedReleasePath(link, profiles).catch(
+    () => null
+  );
+  if (destination) {
+    const tags = new URLSearchParams();
+    for (const [key, value] of Object.entries((await searchParams) ?? {})) {
+      if (
+        /^utm_(source|medium|campaign|term|content|id)$/.test(key) &&
+        typeof value === 'string'
+      )
+        tags.set(key, value);
+    }
+    const query = tags.size ? '?' + tags.toString() : '';
+    const fragment = smartLinkViewId ? '#link-view=' + smartLinkViewId : '';
+    redirect(destination + query + fragment);
+  }
   const handles = new Map(
     [...profiles].map(([spotifyId, profile]) => [spotifyId, profile.handle])
   );
   const byline = bylineForLink(credits, handles, link.artistName);
   const lead = byline[0] ?? { name: link.artistName ?? '', handle: null };
+  const claimMenuHref = `/l/${code}/claim`;
   const leadProfile = credits?.[0] ? profiles.get(credits[0].spotifyId) : null;
 
   return (
@@ -134,13 +157,17 @@ export default async function JovieLinkPage({ params }: PageProps) {
         avatarUrl: null,
       }}
       primaryArtists={byline.length > 1 ? byline : undefined}
+      claimMenuHref={claimMenuHref}
       claimBanner={
-        leadProfile && !leadProfile.isClaimed
+        leadProfile &&
+        !leadProfile.isClaimed &&
+        isLinkCreatorDevice(code, request.cookies)
           ? {
               profileId: leadProfile.profileId,
+              linkCode: code,
               username: leadProfile.handle,
               // Several credited artists: let each pick their own profile.
-              claimHref: byline.length > 1 ? `/l/${code}/claim` : undefined,
+              claimHref: byline.length > 1 ? claimMenuHref : undefined,
             }
           : null
       }
@@ -149,6 +176,7 @@ export default async function JovieLinkPage({ params }: PageProps) {
         contentType: link.kind === 'artist' ? 'release' : 'track',
         contentId: code,
         smartLinkSlug: code,
+        smartLinkViewId,
       }}
     />
   );

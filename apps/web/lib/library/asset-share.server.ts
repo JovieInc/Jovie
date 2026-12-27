@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { LibraryItemKind } from '@/app/app/(shell)/library/library-data';
 import { db } from '@/lib/db';
@@ -79,35 +79,58 @@ export async function getLibraryAssetShareMapForProfile(
   creatorProfileId: string,
   artistHandle: string
 ): Promise<ReadonlyMap<string, LibraryAssetShareViewModel>> {
-  const rows = await db
-    .select()
-    .from(libraryAssetShareSettings)
-    .where(eq(libraryAssetShareSettings.creatorProfileId, creatorProfileId));
-
-  return new Map(
-    rows.map(row => [
-      row.assetId,
-      rowToViewModel(
-        row,
+  const rows = await selectShareRows().where(
+    eq(libraryAssetShareSettings.creatorProfileId, creatorProfileId)
+  );
+  const merch = rows
+    .filter(({ row }) => row.itemKind === 'merch')
+    .map(({ row }) => row.assetId);
+  const open = merch.length
+    ? await (await import('./merch-access.server')).openMerchIds(
         artistHandle,
-        undefined,
-        row.itemKind as LibraryItemKind
-      ),
+        merch
+      )
+    : new Set<string>();
+  return new Map(
+    rows.map(({ row, slug }) => [
+      row.assetId,
+      {
+        ...rowToViewModel(
+          row,
+          artistHandle,
+          slug ? '/' + artistHandle + '/' + slug : undefined
+        ),
+        ...(row.itemKind === 'merch'
+          ? { openToEveryone: open.has(row.assetId) }
+          : {}),
+      },
     ])
   );
 }
 
-/**
- * Find a share row that already occupies one of this asset's unique slots.
- * Prefers the (creator, assetId) match; falls back to (creator, shareSlug)
- * because release slugs derive from the smart-link path, not the assetId — two
- * opens (or an unstable assetId across sessions) can collide on the slug index.
- */
-async function findExistingShareRow(input: {
-  readonly creatorProfileId: string;
-  readonly assetId: string;
-  readonly shareSlug: string;
-}): Promise<typeof libraryAssetShareSettings.$inferSelect | null> {
+function selectShareRows() {
+  return db
+    .select({ row: libraryAssetShareSettings, slug: discogReleases.slug })
+    .from(libraryAssetShareSettings)
+    .leftJoin(
+      discogReleases,
+      and(
+        eq(libraryAssetShareSettings.itemKind, 'release'),
+        eq(
+          discogReleases.creatorProfileId,
+          libraryAssetShareSettings.creatorProfileId
+        ),
+        eq(
+          libraryAssetShareSettings.assetId,
+          drizzleSql`${discogReleases.id}::text`
+        ),
+        isNull(discogReleases.deletedAt)
+      )
+    );
+}
+
+// A slug is a routing alias, never proof of ownership of another item's token.
+async function findExistingShareRow(input: LibraryAssetShareEnsureInput) {
   const [byAsset] = await db
     .select()
     .from(libraryAssetShareSettings)
@@ -119,85 +142,33 @@ async function findExistingShareRow(input: {
     )
     .limit(1);
 
-  if (byAsset) return byAsset;
-
-  const [bySlug] = await db
-    .select()
-    .from(libraryAssetShareSettings)
-    .where(
-      and(
-        eq(libraryAssetShareSettings.creatorProfileId, input.creatorProfileId),
-        eq(libraryAssetShareSettings.shareSlug, input.shareSlug)
-      )
-    )
-    .limit(1);
-
-  return bySlug ?? null;
+  return byAsset ?? null;
 }
 
 export async function ensureLibraryAssetShareSettings(
   input: LibraryAssetShareEnsureInput
 ): Promise<LibraryAssetShareViewModel> {
-  const shareSlug = deriveLibraryAssetShareSlug({
-    assetId: input.assetId,
-    itemKind: input.itemKind,
-    title: input.title,
-    smartLinkPath: input.smartLinkPath,
-  });
-
-  const existing = await findExistingShareRow({
-    creatorProfileId: input.creatorProfileId,
-    assetId: input.assetId,
-    shareSlug,
-  });
-
-  if (existing) {
-    return rowToViewModel(
-      existing,
-      input.artistHandle,
-      input.smartLinkPath,
-      input.itemKind
-    );
+  const slug = deriveLibraryAssetShareSlug(input);
+  let row = await findExistingShareRow(input);
+  for (let attempt = 0; !row && attempt < 3; attempt++) {
+    const [created] = await db
+      .insert(libraryAssetShareSettings)
+      .values({
+        creatorProfileId: input.creatorProfileId,
+        assetId: input.assetId,
+        itemKind: input.itemKind,
+        visibility: DEFAULT_LIBRARY_ASSET_VISIBILITY,
+        shareSlug: attempt === 0 ? slug : slug + '-' + crypto.randomUUID(),
+        accessToken: generateLibraryAssetShareToken(),
+      })
+      .onConflictDoNothing()
+      .returning();
+    row = created ?? (await findExistingShareRow(input));
   }
-
-  // ON CONFLICT DO NOTHING covers both unique indexes (creator+asset and
-  // creator+slug) so a concurrent first-open race or a slug collision returns
-  // the pre-existing row instead of throwing a 500.
-  const [created] = await db
-    .insert(libraryAssetShareSettings)
-    .values({
-      creatorProfileId: input.creatorProfileId,
-      assetId: input.assetId,
-      itemKind: input.itemKind,
-      visibility: DEFAULT_LIBRARY_ASSET_VISIBILITY,
-      shareSlug,
-      accessToken: generateLibraryAssetShareToken(),
-    })
-    .onConflictDoNothing()
-    .returning();
-
-  if (created) {
-    return rowToViewModel(
-      created,
-      input.artistHandle,
-      input.smartLinkPath,
-      input.itemKind
-    );
-  }
-
-  // Insert hit a unique constraint — re-read the row that won the race.
-  const settled = await findExistingShareRow({
-    creatorProfileId: input.creatorProfileId,
-    assetId: input.assetId,
-    shareSlug,
-  });
-
-  if (!settled) {
+  if (!row || row.itemKind !== input.itemKind)
     throw new Error('Failed to ensure library asset share settings');
-  }
-
   return rowToViewModel(
-    settled,
+    row,
     input.artistHandle,
     input.smartLinkPath,
     input.itemKind
@@ -213,10 +184,7 @@ export async function updateLibraryAssetShareVisibility(input: {
   readonly title: string;
   readonly smartLinkPath?: string;
 }): Promise<LibraryAssetShareViewModel> {
-  // ensure() may resolve a pre-existing row whose stored assetId differs from
-  // input.assetId (slug collision / unstable assetId), so filter the update by
-  // the resolved row's assetId rather than the caller-supplied one.
-  const ensured = await ensureLibraryAssetShareSettings({
+  await ensureLibraryAssetShareSettings({
     creatorProfileId: input.creatorProfileId,
     assetId: input.assetId,
     itemKind: input.itemKind,
@@ -234,7 +202,7 @@ export async function updateLibraryAssetShareVisibility(input: {
     .where(
       and(
         eq(libraryAssetShareSettings.creatorProfileId, input.creatorProfileId),
-        eq(libraryAssetShareSettings.assetId, ensured.assetId)
+        eq(libraryAssetShareSettings.assetId, input.assetId)
       )
     )
     .returning();
@@ -259,10 +227,7 @@ export async function revokeLibraryAssetShareToken(input: {
   readonly title: string;
   readonly smartLinkPath?: string;
 }): Promise<LibraryAssetShareViewModel> {
-  // Filter the update by the resolved row's assetId (see note in
-  // updateLibraryAssetShareVisibility) so a slug-collided / unstable assetId
-  // still revokes the existing token instead of matching zero rows.
-  const ensured = await ensureLibraryAssetShareSettings({
+  await ensureLibraryAssetShareSettings({
     creatorProfileId: input.creatorProfileId,
     assetId: input.assetId,
     itemKind: input.itemKind,
@@ -275,13 +240,18 @@ export async function revokeLibraryAssetShareToken(input: {
     .update(libraryAssetShareSettings)
     .set({
       accessToken: generateLibraryAssetShareToken(),
+      // Rotate and revoke the legacy /a/ grant in the same write. A new
+      // token must never revive an address the artist just reset.
+      ...(input.itemKind === 'release' || input.itemKind === 'merch'
+        ? { visibility: 'private' as const }
+        : {}),
       tokenRevokedAt: null,
       updatedAt: new Date(),
     })
     .where(
       and(
         eq(libraryAssetShareSettings.creatorProfileId, input.creatorProfileId),
-        eq(libraryAssetShareSettings.assetId, ensured.assetId)
+        eq(libraryAssetShareSettings.assetId, input.assetId)
       )
     )
     .returning();
@@ -303,9 +273,7 @@ export async function getLibraryAssetShareForAsset(input: {
   readonly assetId: string;
   readonly artistHandle: string;
 }): Promise<LibraryAssetShareViewModel | null> {
-  const [row] = await db
-    .select()
-    .from(libraryAssetShareSettings)
+  const [result] = await selectShareRows()
     .where(
       and(
         eq(libraryAssetShareSettings.creatorProfileId, input.creatorProfileId),
@@ -314,13 +282,12 @@ export async function getLibraryAssetShareForAsset(input: {
     )
     .limit(1);
 
-  if (!row) return null;
+  if (!result) return null;
 
   return rowToViewModel(
-    row,
+    result.row,
     input.artistHandle,
-    undefined,
-    row.itemKind as LibraryItemKind
+    result.slug ? `/${input.artistHandle}/${result.slug}` : undefined
   );
 }
 

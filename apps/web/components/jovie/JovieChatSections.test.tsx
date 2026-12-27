@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatInput } from '@/components/jovie/components/ChatInput';
 import { resetGestureBudget } from '@/components/organisms/o-presence/floating-composer';
 import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { getDesktopWorkState } from '@/lib/desktop/session-work-state';
 import { CHAT_EMPTY_SAMPLE_STORAGE_KEY } from './chat-empty-starters';
 import {
@@ -165,8 +166,7 @@ describe('ChatInlineError', () => {
       <ChatInlineError
         chatError={{
           type: 'rate_limit',
-          message:
-            'You have reached your weekly AI message limit. Upgrade to Artist Presence for 70 messages per week.',
+          message: `You have reached your weekly AI message limit. Upgrade to ${PRO_NAME} for 70 messages per week.`,
         }}
         onRetry={vi.fn()}
         isLoading={false}

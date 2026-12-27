@@ -1,0 +1,14 @@
+{
+  "schema": "jovie.marketing-image/v1",
+  "kind": "demo-artist-art",
+  "subject": "abstract",
+  "demo": true,
+  "source": "derived",
+  "derivedFrom": "img/demo-artists/ivo-lindqvist/night-ferry.webp",
+  "generator": "apps/web/scripts/demo-artists/render-hero-backdrops.py",
+  "lens": {
+    "disc_per_phone_width": 0.295,
+    "display_per_phone_width": 2.9767
+  },
+  "note": "Out-of-focus backdrop of the demo page's own picture. Disc blur in linear light; no tint or grade."
+}

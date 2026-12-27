@@ -22,12 +22,12 @@ export const LoadingContacts: Story = {
     const rows = canvasElement.querySelectorAll('tbody tr');
     await expect(rows).toHaveLength(20);
     for (const row of rows) {
-      await expect(row.getBoundingClientRect().height).toBeCloseTo(44, 0);
+      await expect(row.getBoundingClientRect().height).toBeCloseTo(40, 0);
     }
   },
 };
 
-/** At phone width the table keeps its min width and scrolls sideways. */
+/** Phone rows reserve the identity, role and actions. */
 export const LoadingNarrow: Story = {
   parameters: { viewport: { defaultViewport: 'mobile1' } },
 };

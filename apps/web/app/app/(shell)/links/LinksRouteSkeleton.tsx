@@ -4,7 +4,7 @@ import {
   TableHead,
   TableRoot,
 } from '@/components/organisms/table/molecules/SemanticTable';
-import { borders, presets } from '@/components/organisms/table/table.styles';
+import { presets } from '@/components/organisms/table/table.styles';
 import { WorkspacePage } from '@/components/organisms/WorkspacePage';
 import { cn } from '@/lib/utils';
 
@@ -75,7 +75,7 @@ export function LinksRouteSkeleton() {
             </TableHead>
             <TableBody>
               {LINKS_SKELETON_ROW_KEYS.map(rowKey => (
-                <tr key={rowKey} className={cn(presets.tableRow, borders.cell)}>
+                <tr key={rowKey} className={presets.tableRow}>
                   {LINKS_TABLE_HEADERS.map(header => (
                     <td key={header.name} className={presets.tableCell}>
                       <span

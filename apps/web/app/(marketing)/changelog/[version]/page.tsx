@@ -31,7 +31,10 @@ import {
   buildArticleSchema,
   buildBreadcrumbSchema,
 } from '@/lib/constants/schemas';
-import { applyCustomerChangelogEditorialToRelease } from '@/lib/customer-changelog';
+import {
+  applyCustomerChangelogEditorialToRelease,
+  projectCustomerChangelog,
+} from '@/lib/customer-changelog';
 import { documentTitle } from '@/lib/seo/document-title';
 import '../changelog-editorial.css';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
@@ -214,6 +217,7 @@ export default async function ChangelogReleasePage({
   const canonical = `${BASE_URL}/changelog/${encodeURIComponent(version)}`;
   // Undated releases get breadcrumbs only: Article requires datePublished.
   const label = changelogVersionLabel(version);
+  const title = projectCustomerChangelog([source])[0]?.title ?? label;
   const articleSchema = release.date
     ? buildArticleSchema({
         headline: `${APP_NAME} ${label}`,
@@ -263,8 +267,7 @@ export default async function ChangelogReleasePage({
 
           <div className='mt-8 flex flex-wrap items-center gap-5'>
             <h1 className='changelog-version-identity line-clamp-2 font-mono text-primary-token'>
-              {/* ui-casing-allow: semantic version or date-key string */}
-              {changelogVersionLabel(release.version)}
+              {title}
             </h1>
             <div className='flex flex-col items-start gap-2'>
               {isLatest && (

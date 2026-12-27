@@ -99,7 +99,7 @@ describe('HomepageV2Pricing', () => {
       screen.getByRole('heading', { name: HOMEPAGE_V2_COPY.pricing.headline })
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Jovie profiles are free forever\. Artist Presence is/)
+      screen.getByText(/Jovie profiles are free forever\. Jovie Pro is/)
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

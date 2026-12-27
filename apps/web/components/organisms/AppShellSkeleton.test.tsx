@@ -1,10 +1,28 @@
 import { render } from '@testing-library/react';
+import { Suspense } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { expectFlatState } from '@/tests/utils/flat-state';
 import { AppShellSkeleton } from './AppShellSkeleton';
 
 describe('AppShellSkeleton', () => {
+  it('keeps a late audio tray inside the loading screen’s own boundary', () => {
+    function PendingTray(): never {
+      throw new Promise(() => {});
+    }
+
+    const html = renderToString(
+      <Suspense fallback={<p>Outer fallback</p>}>
+        <AppShellSkeleton audioPlayer={<PendingTray />} />
+      </Suspense>
+    );
+
+    expect(html).toContain('Loading your workspace…');
+    expect(html).not.toContain('Outer fallback');
+    expect(html).not.toContain('data-app-shell-placeholder');
+  });
+
   it('renders the default sidebar and header skeleton', () => {
     const { container } = render(<AppShellSkeleton />);
 
@@ -27,13 +45,13 @@ describe('AppShellSkeleton', () => {
   });
 
   it.each(['jovie', 'ov'] as const)(
-    'reserves the live icon rail width for collapsed %s shells',
+    'reserves zero width for collapsed %s shells',
     brandVariant => {
       const { container } = render(
         <AppShellSkeleton sidebarCollapsed brandVariant={brandVariant} />
       );
       const sidebar = container.querySelector('.bg-sidebar');
-      expect(sidebar).toHaveStyle({ width: '52px' });
+      expect(sidebar).toHaveStyle({ width: '0px' });
       expect(sidebar?.querySelector('[style*="width:"]')).toBeNull();
       expect(
         container.querySelector('[data-app-shell-content-column]')

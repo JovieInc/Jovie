@@ -71,11 +71,7 @@ export function dashboardNavMock() {
       readonly canSwitchWorkspaces?: boolean;
     }) => {
       dashboardNavPropsMock({ headerOwnsInbox, penRail });
-      return (
-        <div data-testid='dashboard-nav'>
-          {penRail ? <button type='button'>Search Sidebar</button> : children}
-        </div>
-      );
+      return <div data-testid='dashboard-nav'>{children}</div>;
     },
   };
 }

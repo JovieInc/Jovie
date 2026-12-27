@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { signedOutResponse } from '@/app/api/dashboard/signed-out-response';
 import {
   getDashboardDataFresh,
   getProfileSocialLinks,
@@ -47,16 +48,12 @@ export async function GET() {
       headers: NO_STORE_HEADERS,
     });
   } catch (error) {
+    const signedOut = signedOutResponse(error);
+    if (signedOut) return signedOut;
+
     await captureError('Failed to fetch monetization summary', error, {
       route: '/api/dashboard/monetization-summary',
     });
-
-    if (error instanceof Error && error.message === 'Unauthorized') {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401, headers: NO_STORE_HEADERS }
-      );
-    }
 
     return NextResponse.json(
       { error: 'Failed to fetch monetization summary' },

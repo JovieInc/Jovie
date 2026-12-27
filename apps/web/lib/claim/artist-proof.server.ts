@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
+import type { ClaimRefundStatus } from '@/lib/stripe/claim-rejection-refund';
 import {
   type ArtistProofStage,
   activeProofCode,
@@ -27,6 +28,7 @@ export interface ArtistProof {
   readonly handle: string;
   readonly record: ClaimVerificationRecord;
   readonly stage: ArtistProofStage;
+  readonly refundStatus?: ClaimRefundStatus | undefined;
 }
 
 /** The signed-in artist's own claim: the undecided one first, then the newest. */
@@ -48,13 +50,24 @@ export async function readArtistProof(
   });
   const undecided = ({ record }: ArtistProof) =>
     Number(record.status === 'pending_verification');
-  return (
-    claims.sort(
-      (a, b) =>
-        undecided(b) - undecided(a) ||
-        b.record.requestedAt.localeCompare(a.record.requestedAt)
-    )[0] ?? null
-  );
+  const claim = claims.sort(
+    (a, b) =>
+      undecided(b) - undecided(a) ||
+      b.record.requestedAt.localeCompare(a.record.requestedAt)
+  )[0];
+  const refundId = claim?.record.refundId;
+  if (claim?.stage === 'not_confirmed' && refundId) {
+    const { readClaimRefundStatus } = await import(
+      '@/lib/stripe/claim-rejection-refund'
+    );
+    const refundStatus = await readClaimRefundStatus(refundId);
+    const record =
+      refundStatus === 'succeeded'
+        ? claim.record
+        : { ...claim.record, refundId: null };
+    return { ...claim, record, refundStatus };
+  }
+  return claim ?? null;
 }
 
 type ProofChange = (

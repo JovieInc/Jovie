@@ -26,7 +26,6 @@ export const VISUAL_SNAPSHOT_SPECS = Object.freeze([
   'apps/web/tests/e2e/auth-visual.spec.ts',
   'apps/web/tests/e2e/chat-visual.spec.ts',
   'apps/web/tests/e2e/admin-visual-regression.spec.ts',
-  'apps/web/tests/e2e/storybook-elevation.spec.ts',
 ]);
 
 const STATIC_SCREENSHOT_NAME = /toHaveScreenshot\(\s*(['"`])([^$'"`\n]+)\1/g;
@@ -322,15 +321,16 @@ export function assertVisualCompareWorkflowContract({
       'actions/download-artifact@',
       VISUAL_COMPARE_BUILD_ARTIFACT,
       '.github/scripts/guard-playwright-artifacts.mjs',
-      'playwright test tests/e2e/visual-regression.spec.ts',
+      '.github/scripts/ci/build-picture-before.sh',
+      'PICTURE_CHECK_BASE_SHA: ${{ github.event.merge_group.base_sha }}',
+      'playwright test tests/e2e/picture-check.spec.ts',
       '--project=chromium',
-      '--grep homepage',
     ];
     if (
       renderedHomepageContract.some(fragment => !homepageJob.includes(fragment))
     ) {
       issues.push(
-        'homepage visual compare must render and compare the Playwright homepage snapshots'
+        'homepage visual compare must build the base and judge both renders with the picture check'
       );
     }
   }

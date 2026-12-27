@@ -21,7 +21,6 @@ import {
   TOOLBAR_MENU_HEADER_CLASS,
   TOOLBAR_MENU_ITEM_CLASS,
   TOOLBAR_MENU_SEPARATOR_CLASS,
-  TOOLBAR_MENU_SUB_TRIGGER_CLASS,
   ToolbarMenuRow,
 } from '@/components/molecules/menus/ToolbarMenuPrimitives';
 import {
@@ -163,10 +162,7 @@ function TableFilterSubmenu<T extends string>({
 }>) {
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger
-        inset={false}
-        className={TOOLBAR_MENU_SUB_TRIGGER_CLASS}
-      >
+      <DropdownMenuSubTrigger inset={false}>
         <ToolbarMenuRow
           leadingVisual={
             <Icon
@@ -177,7 +173,7 @@ function TableFilterSubmenu<T extends string>({
           label={category.label}
           trailingVisual={
             category.selectedIds.length > 0 ? (
-              <span className='inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-[color-mix(in_oklab,var(--app-shell-frame-seam)_44%,transparent)] bg-[color-mix(in_oklab,var(--linear-bg-surface-1)_30%,transparent)] px-1 text-3xs tabular-nums text-tertiary-token'>
+              <span className='tabular-nums text-tertiary-token'>
                 {category.selectedIds.length}
               </span>
             ) : null
@@ -250,10 +246,7 @@ export function TableFilterDropdown<T extends string = string>({
         align={align}
         sideOffset={4}
         data-menu-surface='toolbar'
-        className={cn(
-          TOOLBAR_MENU_CONTENT_CLASS,
-          'flex min-w-60 max-w-[calc(100vw-16px)] flex-col'
-        )}
+        className={cn('flex min-w-60 max-w-[calc(100vw-16px)] flex-col')}
       >
         {categories.length === 0 ? (
           // dead-end-ok: empty-state announcement row, not a user control

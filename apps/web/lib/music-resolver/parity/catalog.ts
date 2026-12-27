@@ -6,6 +6,7 @@ import {
   CHARTMETRIC_SCORE_BLOCKER,
   FRESHNESS_BLOCKER,
   METERING_BLOCKER,
+  MUSICBRAINZ_DATA_LICENSE_URL,
   MUSICFETCH_AGGREGATOR_BLOCKER,
   MUSICFETCH_DOCS_URL,
   MUSICFETCH_DOCUMENTED_SERVICES,
@@ -44,6 +45,7 @@ export const REQUIRED_LOCAL_PASS_IDS = [
   'jovie:upstream-error-not-success',
   'jovie:ambiguous-remix-not-success',
   'jovie:musicfetch-dormant-not-renewal',
+  'jovie:musicbrainz-cc0-isrc-cache',
 ] as const;
 
 function probeEntry(
@@ -173,6 +175,13 @@ export function buildCatalog(): readonly CatalogEntry[] {
       'Remix-only search stays a choice',
       MUSICFETCH_DOCS_URL,
       'ambiguous-remix-not-success'
+    ),
+    probeEntry(
+      'jovie:musicbrainz-cc0-isrc-cache',
+      'jovie',
+      'MusicBrainz ISRC recording cache is a CC0 core-data copy',
+      MUSICBRAINZ_DATA_LICENSE_URL,
+      'musicbrainz-cc0-isrc-cache'
     ),
     probeEntry(
       'jovie:musicfetch-dormant-not-renewal',

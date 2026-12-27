@@ -351,7 +351,7 @@ function LinkInspector({
       data-testid='links-inspector'
     >
       <div
-        className='flex flex-col gap-4 px-3 pb-3 text-sm'
+        className='flex flex-col gap-4 pb-3 text-sm'
         data-testid={`links-inspector-tab-${activeTab}`}
       >
         {activeTab === 'page' ? <LinkInspectorPageTab row={row} /> : null}

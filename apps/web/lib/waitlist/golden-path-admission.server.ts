@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { and, desc, eq, inArray } from 'drizzle-orm';
+import { reportAdmissionState } from '@/lib/acquisition/admission-repair.server';
 import { signupAdmissionVerdict } from '@/lib/acquisition/eligibility';
 import { readCachedAcquisitionEligibility } from '@/lib/acquisition/eligibility.server';
 import {
@@ -12,7 +13,7 @@ import {
   isRecordBlockingPublication,
   readClaimVerification,
 } from '@/lib/claim/claim-verification';
-import { db } from '@/lib/db';
+import { type DbOrTransaction, db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { waitlistAuditLogs } from '@/lib/db/schema/waitlist';
@@ -31,6 +32,7 @@ import {
 import { getWaitlistSettings } from '@/lib/waitlist/settings';
 import { countOpenBugReports } from '@/lib/waitlist/support-load.server';
 import { decideSupportLoadCapacity } from '@/lib/waitlist/support-load-capacity';
+import { readStagingSignupVerdict } from './staging-signup-verdict.server';
 
 const THROTTLE_CACHE_MS = 60_000;
 let throttleCache: {
@@ -50,6 +52,8 @@ async function readVerdict(
   waitForChecks: boolean
 ): Promise<GoldenPathVerdict | null> {
   try {
+    const staging = await readStagingSignupVerdict();
+    if (staging !== undefined) return staging;
     const report = waitForChecks
       ? await readEligibilityForSignup()
       : await readCachedAcquisitionEligibility();
@@ -137,6 +141,8 @@ export async function readGoldenPathTurnContext(
     readCapacityHold(),
     readLearningsHold(),
   ]);
+  reportAdmissionState('capacity', capacityHold ? [capacityHold] : []);
+  reportAdmissionState('learnings', learningsHold ? [learningsHold] : []);
   const dayIsFull = capacityHold === 'hold_capacity_full';
   return {
     verdict,
@@ -191,9 +197,10 @@ export async function decideGoldenPathAdmissionForArtist(
  * needs proof, including reasons added later.
  */
 export async function requiresProofBeforePublic(
-  appUserId: string
+  appUserId: string,
+  reader: DbOrTransaction = db
 ): Promise<boolean> {
-  const profiles = await db
+  const profiles = await reader
     .select({ settings: creatorProfiles.settings })
     .from(creatorProfiles)
     .where(eq(creatorProfiles.userId, appUserId))
@@ -205,7 +212,7 @@ export async function requiresProofBeforePublic(
     return records.some(record => isRecordBlockingPublication(record));
   }
 
-  const [adminApproval] = await db
+  const [adminApproval] = await reader
     .select({ id: waitlistAuditLogs.id })
     .from(users)
     .innerJoin(

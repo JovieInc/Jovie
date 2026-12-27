@@ -6,10 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DspStatusEntry } from '@/components/atoms/DspBadge';
 import type { ProviderKey } from '@/lib/discography/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import {
-  RELEASE_PANEL_INSET_X,
-  ReleaseEntityHeader,
-} from './ReleaseSidebarSections';
+import { ReleaseEntityHeader } from './ReleaseSidebarSections';
 import type { Release } from './types';
 
 vi.mock('@/components/atoms/Icon', () => ({
@@ -182,6 +179,7 @@ describe('ReleaseSidebarSections', () => {
     render(
       <ReleaseEntityHeader
         release={mockRelease}
+        footer={<span>Footer</span>}
         artistName='Example Artist'
         providerConfig={providerConfig}
         canUploadArtwork={false}
@@ -196,6 +194,9 @@ describe('ReleaseSidebarSections', () => {
     );
 
     expect(screen.getByTestId('release-header-card')).toBeTruthy();
+    expect(screen.getByText('Footer').parentElement).not.toHaveClass(
+      'border-t'
+    );
     expect(screen.getByText('Midnight Drive')).toBeTruthy();
   });
 
@@ -309,7 +310,8 @@ describe('ReleaseSidebarSections', () => {
 
     // Title block and meta strip sit on the panel's one shared inset.
     const metaStrip = screen.getByTestId('release-header-meta-strip');
-    expect(metaStrip.parentElement).toHaveClass(RELEASE_PANEL_INSET_X, 'pt-3');
+    expect(metaStrip.parentElement).toHaveClass('pt-3');
+    expect(metaStrip.parentElement?.className).not.toMatch(/\bpx-/);
     expect(metaStrip.parentElement).toContainElement(
       screen.getByTestId('entity-header')
     );

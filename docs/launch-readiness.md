@@ -6,20 +6,23 @@ Last audited: 2026-10-24. Owner of the audit: the golden-path blocking stream (l
 
 ## When the Golden Path gates production
 
-Pre-MVP, the complete end-to-end Golden Path is report-only while it has no
-accepted working production baseline. Record failed and unavailable runs and
-use them to drive repairs. When the release range calls for journey evidence,
-unreadable artifacts appear in the promotion decision as an uncommissioned
-qualification. Release identity must still be
-bound to the deployed and candidate SHAs. Independently required correctness, auth, billing,
-security, migration, and runtime checks still block releases.
+Every production promotion requires a passing staging walk (surface,
+signup-shell and claim-checkout) bound to the staging deployment. The latest
+Golden Path attempt on main for the exact candidate SHA must supply passing
+real-auth and Stripe test receipts. Live price comparisons can fail while the
+previous price is still served. These report separately. The controller rejects
+missing, timed-out, red and bypassed evidence, including on repair releases.
+The release reporter uses the same Golden Path incident as the main run.
 
-The complete Golden Path starts blocking relevant production promotions once
-the first working end-to-end production flow is accepted and recorded in the
-[commissioning policy](../.github/ci-harness/golden-path-commissioning.json).
-Acceptance requires staging, combined journey, and production walk evidence
-for the same commit, plus the production deployment identity, verifier, and
-acceptance time. A single green CI run cannot commission the gate.
+During a provider outage the live build stays in place. Merging a repair
+still starts a new main journey. Ship the repair only after it passes on
+its own SHA and staging passes. If a required provider is still unavailable,
+wait for recovery, rerun the full journey on the exact main commit, refresh
+staging if needed and retry the controller. There is no manual override.
+
+The separate [production acceptance record](../.github/ci-harness/golden-path-commissioning.json)
+requires staging, combined journey and live verification for one build. A
+green main run alone cannot supply that production record.
 
 See the [company truth](../canon/TRUTH.md#how-we-operate) for the governing rule.
 
@@ -61,7 +64,7 @@ release decisions.
 | --- | --- | --- | --- |
 | 1 Find Jovie | Unchanged | Unchanged | Unchanged |
 | 2 Sign up / sign in | Blocking journey, **pending**: #23056 (draft, see below) | Promotion gate (see 3). Post-deploy auth smoke unchanged | Unchanged |
-| 3 Claim profile | Blocking journey, **pending** #23056: real Better Auth sign-up, onboarding, handle claim, profile edit, link save, merge-group `PR Ready` only | Post-deploy auth smoke asserts the claimed profile and its public page (#23033, merged). The pre-promotion journey gate now demands exact-SHA Golden Path evidence for any range touching auth, billing, public UI, proxy or database (#23073, open) | Unchanged |
+| 3 Claim profile | Blocking journey, **pending** #23056: real Better Auth sign-up, onboarding, handle claim, profile edit, link save, merge-group `PR Ready` only | Post-deploy auth smoke asserts the claimed profile and its public page (#23033, merged). The pre-promotion journey gate now demands exact-SHA Golden Path evidence for every promotion | Unchanged |
 | 4 Profile and release pages | Blocking journey, **pending** #23056 (creates a release, opens its smart link and the signed-out profile) | Production and staged canary open every release linked from `/tim` and fail on non-200, Coming soon or a missing title: **blocks promote** (#23049, merged) | Synthetic monitor plus #23030 (legacy slugs, clean 404; draft until #23027 and #23029 are live) |
 | 5 Fan subscribe | Not blocking yet (proof branch only) | Not covered | #23030 adds a subscribe probe to the monitor |
 | 6 Artist sees follower in dashboard | Not blocking yet (proof branch only) | Not covered | Not covered |
@@ -76,7 +79,7 @@ Steps 5 and 6 are the open gaps. The blocking journey ends at checkout; it does 
 
 The path is launch-ready when all of these hold. These criteria describe the
 launch bar. During pre-MVP releases, the complete journey follows the
-[report-only production policy](#when-the-golden-path-gates-production).
+[production policy](#when-the-golden-path-gates-production).
 
 1. **Every step has a blocking check at merge and at release.** Each of the six steps above has at least one check in the merge-group `PR Ready` and one in the release path, and the controller promotes or rolls back on its result. A check that is dispatch-only, `continue-on-error`, path-selected away, or warn-only does not count.
 2. **Every blocking check has a deliberate-red proof.** A recorded run (or test) in which the regression is injected and the gate fails. The proof is linked from the PR that introduced the gate.

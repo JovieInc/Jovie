@@ -18,6 +18,7 @@ import {
   useRightPanel,
 } from '@/contexts/RightPanelContext';
 import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
+import type { ProviderKey } from '@/lib/discography/types';
 
 /**
  * ReleaseProviderMatrix Component Tests
@@ -202,20 +203,32 @@ vi.mock(
   '@/features/dashboard/organisms/release-provider-matrix/ReleaseTable',
   () => ({
     ReleaseTable: ({
+      rowMode,
+      onTrackClick,
       releases,
       onEdit,
       canGenerateAlbumArt,
       onGenerateAlbumArt,
     }: {
+      rowMode?: string;
+      onTrackClick?: (track: { id: string; releaseId: string }) => void;
       releases: Array<{ id: string; title?: string }>;
       onEdit?: (release: { id: string; title?: string }) => void;
       canGenerateAlbumArt?: boolean;
       onGenerateAlbumArt?: (release: { id: string; title?: string }) => void;
     }) => (
-      <div data-testid='release-table'>
+      <div data-testid='release-table' data-mode={rowMode}>
         ids:{releases.map(release => release.id).join(',')}
         {releases.map(release => (
           <React.Fragment key={release.id}>
+            <button
+              type='button'
+              onClick={() =>
+                onTrackClick?.({ id: 'one', releaseId: release.id })
+              }
+            >
+              track-{release.id}
+            </button>
             <button
               type='button'
               data-testid={`edit-release-${release.id}`}
@@ -341,7 +354,6 @@ vi.mock(
   () => ({
     useReleaseTablePreferences: () => ({
       columnVisibility: {},
-      rowHeight: 'default',
       availableColumns: [],
       onColumnVisibilityChange: vi.fn(),
       resetToDefaults: vi.fn(),
@@ -384,7 +396,9 @@ vi.mock('@/components/organisms/release-sidebar', () => ({
         </button>
       </div>
     ) : null,
-  TrackSidebar: () => null,
+  TrackSidebar: ({ futureAccessBlocked }: { futureAccessBlocked: boolean }) => (
+    <div>{futureAccessBlocked ? 'Track closed' : 'Track available'}</div>
+  ),
 }));
 
 interface QueryErrorBoundaryProps {
@@ -436,15 +450,11 @@ vi.mock(
               data-testid='mock-add-release-sidebar'
               onClick={() =>
                 onCreated({
-                  profileId: 'profile-1',
-                  id: 'created-release',
+                  ...makeRelease('created-release'),
                   title: 'Created Release',
                   slug: 'created-release',
                   smartLinkPath: '/artist/created-release',
                   providers: [],
-                  releaseType: 'single',
-                  isExplicit: false,
-                  totalTracks: 1,
                 })
               }
             >
@@ -511,6 +521,7 @@ function makeRelease(id = 'release-1') {
   return {
     id,
     profileId: 'profile-1',
+    status: 'released' as const,
     title: `Test Release ${id}`,
     slug: `test-release-${id}`,
     smartLinkPath: `/r/test-release-${id}`,
@@ -549,18 +560,16 @@ const providerConfig = {
   anghami: { label: 'Anghami', accent: '#8B00FF' },
   boomplay: { label: 'Boomplay', accent: '#FF6600' },
   iheartradio: { label: 'iHeartRadio', accent: '#C6002B' },
-} as Record<import('@/lib/discography/types').ProviderKey, ProviderConfigEntry>;
+} as Record<ProviderKey, ProviderConfigEntry>;
 
-const primaryProviders = [
-  'spotify',
-  'apple_music',
-] as import('@/lib/discography/types').ProviderKey[];
+const primaryProviders = ['spotify', 'apple_music'] as ProviderKey[];
 
 describe('ReleaseProviderMatrix', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     capturedOnArtworkUploaded = null;
     mockUsePlanGate.mockReturnValue({
+      isLoading: false,
       smartLinksLimit: null,
       isPro: true,
       canCreateManualReleases: true,
@@ -613,7 +622,7 @@ describe('ReleaseProviderMatrix', () => {
           spotifyConnected={true}
         />
       );
-      expect(screen.getByTestId('release-table')).toBeInTheDocument();
+      expect(screen.getByTestId('release-table').dataset.mode).toBe('compact');
       expect(screen.getByTestId('release-subheader')).toBeInTheDocument();
       expect(screen.getByTestId('release-table-shell')).toBeInTheDocument();
     });
@@ -923,6 +932,28 @@ describe('ReleaseProviderMatrix', () => {
       );
     });
 
+    it('denies early track access', async ({ onTestFinished }) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-01T00:00:00Z'));
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      mockUsePlanGate.mockReturnValue({
+        ...mockUsePlanGate(),
+        canAccessFutureReleases: false,
+      });
+      const release = { ...makeRelease('future'), releaseDate: '2026-03-02' };
+      renderWithProviders(
+        <ReleaseProviderMatrix
+          releases={[release]}
+          providerConfig={providerConfig}
+          primaryProviders={primaryProviders}
+          spotifyConnected
+        />
+      );
+      fireEvent.click(screen.getByText('track-future'));
+      expect(await screen.findByText('Track closed')).toBeVisible();
+    });
     it('shows the upgrade prompt for free users after creating a release', async () => {
       mockUsePlanGate.mockReturnValue({
         isLoading: false,

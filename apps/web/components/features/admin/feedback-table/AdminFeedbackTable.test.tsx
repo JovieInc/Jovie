@@ -112,6 +112,14 @@ describe('AdminFeedbackTable', () => {
         )
       ).toBeInTheDocument()
     );
+    expect(
+      screen
+        .getByTestId('right-panel')
+        .querySelector('[data-right-rail-workspace]')
+    ).toHaveClass('px-3');
+    expect(screen.getByTestId('entity-header').parentElement).toHaveClass(
+      'py-3.5'
+    );
   });
 
   it('copies the feedback as Markdown from the toolbar button', async () => {

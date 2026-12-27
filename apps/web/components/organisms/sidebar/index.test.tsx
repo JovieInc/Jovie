@@ -33,7 +33,7 @@ function SidebarStateProbe() {
 function ComposedSidebar({ defaultOpen = true }) {
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <Sidebar collapsible='icon'>
+      <Sidebar collapsible='offcanvas'>
         <SidebarHeader>Jovie</SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
@@ -79,7 +79,7 @@ describe('sidebar module barrel', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('collapses to the icon rail from the trigger and stays axe-clean', async () => {
+  it('hides the entire sidebar from the trigger and stays axe-clean', async () => {
     const user = userEvent.setup();
     const { container } = render(<ComposedSidebar />);
 

@@ -112,6 +112,8 @@ export const ServerEnvSchema = z.object({
   RESEND_REPLY_TO_EMAIL: z.string().email().optional(),
   // Svix secrets (optionally `whsec_`-prefixed base64). A value that is not
   // canonical base64 decodes short and silently weakens signature checks.
+  INBOX_DELIVERY_DOMAIN: z.enum(['inbound.jov.ie', 'notify.jov.ie']).optional(),
+  AUTH_OTP_DELIVERY_ENABLED: z.enum(['true', 'false']).optional(),
   RESEND_WEBHOOK_SECRET: base64WebhookSecretSchema.optional(),
   RESEND_INBOUND_WEBHOOK_SECRET: base64WebhookSecretSchema.optional(),
   // Read-capable key for received-email bodies (RESEND_API_KEY is send-only).
@@ -568,6 +570,8 @@ export const ENV_KEYS = [
   'RESEND_API_KEY',
   'RESEND_FROM_EMAIL',
   'RESEND_REPLY_TO_EMAIL',
+  'INBOX_DELIVERY_DOMAIN',
+  'AUTH_OTP_DELIVERY_ENABLED',
   'RESEND_WEBHOOK_SECRET',
   'RESEND_INBOUND_WEBHOOK_SECRET',
   'RESEND_RECEIVING_API_KEY',
@@ -597,13 +601,7 @@ export const ENV_KEYS = [
   'JOVIE_IOS_APNS_PRIVATE_KEY',
   'JOVIE_IOS_APNS_TOPIC',
   'BANDSINTOWN_APP_ID',
-  'BLOB_READ_WRITE_TOKEN',
-  'BLOB_STORE_ID',
-  'BLOB_WEBHOOK_PUBLIC_KEY',
-  'TELEPROMPTER_R2_ENDPOINT',
-  'TELEPROMPTER_R2_BUCKET',
-  'TELEPROMPTER_R2_ACCESS_KEY_ID',
-  'TELEPROMPTER_R2_SECRET_ACCESS_KEY',
+  ...storageServerEnvSchema.keyof().options,
   'SUMMER_BOTTLENECK_PRODUCER_SIGNING_PRIVATE_KEY',
   'SUMMER_BOTTLENECK_PRODUCER_SIGNING_KEY_ID',
   'OVIE_SUMMER_FOUNDER_APP_USER_ID',

@@ -101,7 +101,7 @@ function RailPropertyList({
   readonly properties: readonly EntityRailProperty[];
 }) {
   return (
-    <div data-slot='entity-rail-properties' className='space-y-1 px-3'>
+    <div data-slot='entity-rail-properties' className='space-y-1'>
       {properties.map(property => (
         <div
           key={property.label}
@@ -188,7 +188,6 @@ export function EntityRail({
       {activityItems && activityItems.length > 0 ? (
         <div className='space-y-1'>
           <EntityRailActivityFeed
-            className='px-3'
             items={activityItems.slice(0, ACTIVITY_PREVIEW_LIMIT)}
           />
           {hasActivityTab ? (
@@ -267,7 +266,7 @@ export function EntityRail({
       {isEmpty ? null : activeTabId === ENTITY_RAIL_OVERVIEW_TAB_ID ? (
         overviewBody
       ) : activeTabId === 'activity' && !children ? (
-        <EntityRailActivityFeed className='px-3' items={activityItems ?? []} />
+        <EntityRailActivityFeed items={activityItems ?? []} />
       ) : (
         children
       )}

@@ -58,6 +58,22 @@ export const authClient = createAuthClient({
     typeof window === 'undefined'
       ? absolutePublicUrl(process.env.NEXT_PUBLIC_BETTER_AUTH_URL)
       : undefined,
+  // The hydrated auth guard must agree with the server about revocation.
+  // Keep the normal session cache everywhere outside the auth entry pages.
+  fetchOptions: {
+    onRequest(context) {
+      if (
+        typeof window === 'undefined' ||
+        !['/signin', '/signup'].includes(window.location.pathname)
+      )
+        return;
+      const url = new URL(context.url, window.location.origin);
+      if (url.pathname === '/api/auth/get-session') {
+        url.searchParams.set('disableCookieCache', 'true');
+        context.url = url;
+      }
+    },
+  },
   plugins: [
     emailOTPClient(),
     // Admin step-up factor (JOV-4806).

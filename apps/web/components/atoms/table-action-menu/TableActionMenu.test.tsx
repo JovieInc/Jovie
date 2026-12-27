@@ -30,6 +30,7 @@ describe('TableActionMenu', () => {
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     expect(screen.getByRole('separator')).toBeInTheDocument();
     await expectNoA11yViolations(screen.getByRole('menu'));
+    expect(await screen.findByRole('menu')).toHaveClass('p-1');
     await user.click(screen.getByRole('menuitem', { name: 'Copy Title' }));
 
     expect(onCopy).toHaveBeenCalledOnce();

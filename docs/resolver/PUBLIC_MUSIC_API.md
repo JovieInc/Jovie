@@ -30,14 +30,17 @@ projections apply; this endpoint adds no source fields.
 `resolved`, `no_match` and `ambiguous` return HTTP 200 with the domain object
 directly. Results include links and provenance, real candidates and available
 MusicBrainz metadata. Missing identifiers remain null. A partial answer stays
-`resolved`. `degraded`, when present, names a source whose links did not arrive.
-A recording id already read stays in `mbid`. Reasons:
-`musicbrainz` with `unavailable` (the lookup failed without a timeout or a 429,
-including HTTP 503), `timeout` (the lookup exceeded its budget), or
-`rate_limited` (HTTP 429 from MusicBrainz or the one-request-per-second limiter;
-a closed quota store still throws 429, so it is `rate_limited`). Absence of `degraded` means
-no source reported a failure. It does not change `status`, `kind`, `links`, or
-`candidates`. The existing aggregate
+`resolved`. `degraded`, when present, names a source whose lookup failed.
+Sources are `apple_music`, `deezer`, `musicbrainz`, and `spotify`. A clean
+no-match is an omitted link, not a `degraded` entry. A recording id already
+read stays in `mbid`. Reasons: `unavailable` (the lookup failed without a
+timeout or a 429, including HTTP 503), `timeout` (the lookup exceeded its
+budget), `rate_limited` (HTTP 429, including MusicBrainz's
+one-request-per-second limiter; a closed MusicBrainz quota store still throws
+429, so it is `rate_limited`, not a cached copy), or `stale` (a retained
+MusicBrainz ISRC recording served because the live read failed for another
+reason). Absence of `degraded` means no source reported a
+failure. It does not change `status`, `kind`, `links`, or `candidates`. The existing aggregate
 confidence is a heuristic, not calibrated assurance. Public artist metadata is
 limited to core identity fields; release groups and expanded social relationships
 are unavailable. These provider IDs are not persisted canonical entity IDs;

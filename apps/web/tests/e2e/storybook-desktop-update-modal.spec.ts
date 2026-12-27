@@ -13,15 +13,7 @@ test.describe('Desktop update typography', () => {
         );
         const dialog = page.getByRole('dialog');
         await expect(dialog).toBeVisible();
-        // Storybook does not mount next/font's root layout. Load the same
-        // bundled variable face so this checks real glyphs, not a fallback.
         await page.evaluate(async desktop => {
-          const font = new FontFace(
-            'Inter Variable',
-            'url(/fonts/Inter-Latin.woff2)',
-            { weight: '100 900' }
-          );
-          document.fonts.add(await font.load());
           if (desktop)
             document.documentElement.dataset.desktopRuntime = 'electron';
           await document.fonts.ready;
@@ -35,6 +27,11 @@ test.describe('Desktop update typography', () => {
           probe.remove();
           return {
             canonicalFace,
+            loadedInter: [...document.fonts].some(
+              font =>
+                font.family.includes('Inter Variable') &&
+                font.status === 'loaded'
+            ),
             text: Array.from(element.querySelectorAll('h2, p, button')).map(
               node => {
                 const style = getComputedStyle(node);
@@ -46,6 +43,8 @@ test.describe('Desktop update typography', () => {
             ),
           };
         });
+        expect(typography.loadedInter).toBe(true);
+        expect(typography.canonicalFace).toMatch(/^["']?Inter Variable/);
         for (const text of typography.text) {
           expect(text.face).toBe(typography.canonicalFace);
           expect(text.features).toContain('"cv01"');

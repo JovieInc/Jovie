@@ -10,6 +10,7 @@ const hoisted = vi.hoisted(() => ({
 
 vi.mock('@/lib/db', () => ({
   db: {
+    execute: vi.fn().mockResolvedValue(undefined),
     update: vi.fn().mockReturnValue({
       set: vi.fn().mockReturnValue({ where: hoisted.where }),
     }),
@@ -137,5 +138,6 @@ describe('handleSubscriberFieldUpdate session binding', () => {
 
     expect(response.status).toBe(200);
     expect(db.update).toHaveBeenCalledTimes(1);
+    expect(db.execute).toHaveBeenCalledTimes(1);
   });
 });

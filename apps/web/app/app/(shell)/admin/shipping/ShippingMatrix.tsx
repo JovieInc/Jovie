@@ -241,7 +241,7 @@ function ShippingRowRailHeader({ row }: Readonly<{ row: MatrixRow }>) {
       />
     );
   return (
-    <div className='px-3 pt-3'>
+    <div className='pt-3'>
       <EntityHeader
         thumbnail={
           <EntityHeaderThumbnail
@@ -317,7 +317,7 @@ function ShippingRowRailContent({ row }: Readonly<{ row: MatrixRow }>) {
       </DrawerSection>
       {row.failingChecks.length > 0 ? (
         <DrawerSection title='Failing checks' sectionKind='details'>
-          <ul className='space-y-1 px-1 text-xs text-error'>
+          <ul className='space-y-1 text-xs text-error'>
             {row.failingChecks.map(name => (
               <li key={name} className='truncate' title={name}>
                 {name}
@@ -360,7 +360,7 @@ function ShippingRowRailContent({ row }: Readonly<{ row: MatrixRow }>) {
           />
         ) : null}
         {!row.prUrl && !row.linearUrl ? (
-          <p className='px-1 text-xs text-tertiary-token'>
+          <p className='text-xs text-tertiary-token'>
             No external evidence links for this item.
           </p>
         ) : null}

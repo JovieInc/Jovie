@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { UpdateProbe } from '@/tests/utils/RuntimeUpdateProbe';
 import { RuntimeUpdateProvider } from './RuntimeUpdateProvider';
 
 const state = vi.hoisted(() => ({
@@ -43,6 +44,7 @@ describe('RuntimeUpdateProvider certificate', () => {
     const { container } = render(
       <RuntimeUpdateProvider>
         <main>Shell content</main>
+        {state.desktop && <UpdateProbe />}
       </RuntimeUpdateProvider>
     );
     expect(screen.getByText('Shell content')).toBeInTheDocument();
@@ -57,8 +59,10 @@ describe('RuntimeUpdateProvider certificate', () => {
     const { container } = render(
       <RuntimeUpdateProvider>
         <main>Shell content</main>
+        {state.desktop && <UpdateProbe />}
       </RuntimeUpdateProvider>
     );
+    expect(screen.queryByTestId('runtime-update-pill')).not.toBeInTheDocument();
     await user.click(
       screen.getByRole('button', { name: 'Restart Jovie to update' })
     );
@@ -77,8 +81,10 @@ describe('RuntimeUpdateProvider certificate', () => {
     render(
       <RuntimeUpdateProvider>
         <main>Shell content</main>
+        {state.desktop && <UpdateProbe />}
       </RuntimeUpdateProvider>
     );
+    expect(screen.queryByTestId('runtime-update-pill')).not.toBeInTheDocument();
     await user.click(
       screen.getByRole('button', { name: 'Restart Jovie to update' })
     );
@@ -95,6 +101,7 @@ describe('RuntimeUpdateProvider certificate', () => {
     const { container } = render(
       <RuntimeUpdateProvider>
         <main>Shell content</main>
+        {state.desktop && <UpdateProbe />}
       </RuntimeUpdateProvider>
     );
     const button = screen.getByRole('button', {

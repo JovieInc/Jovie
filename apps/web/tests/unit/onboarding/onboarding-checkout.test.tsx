@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { cloneElement, isValidElement, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -96,7 +96,7 @@ import { OnboardingCheckoutClient } from '@/app/onboarding/checkout/OnboardingCh
 const appRoot = resolve(__dirname, '../../..');
 const checkoutClientSourcePath =
   'app/onboarding/checkout/OnboardingCheckoutClient.tsx';
-const RETURN_TO = '/app/chat?from=onboarding&panel=profile';
+const RETURN_TO = '/start?resume=profile-ready';
 const PROFILE_ID = '11111111-1111-4111-8111-111111111111';
 
 const PREVIEW = {
@@ -154,18 +154,20 @@ describe('OnboardingCheckoutClient', () => {
     });
   });
 
-  it('leads with the plan, the price, three lines and one button', () => {
+  it('leads with the plan, the price, two lines and one button', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Artist Presence' })
+      screen.getByRole('heading', { level: 1, name: 'Jovie Pro' })
     ).toBeInTheDocument();
     expect(screen.getByText('$12')).toBeInTheDocument();
     expect(screen.getByText('a month')).toBeInTheDocument();
     const lines = screen.getByTestId('onboarding-checkout-offer-lines');
-    expect(lines.querySelectorAll('li')).toHaveLength(3);
+    expect(lines.querySelectorAll('li')).toHaveLength(2);
     expect(lines).toHaveTextContent('Countdown pages before every release');
-    expect(lines).toHaveTextContent('180 days of numbers, down to the city');
+    expect(lines).toHaveTextContent(
+      "A verified badge, once our team checks it's you"
+    );
     expect(
       screen.getByRole('button', { name: 'Start for $12' })
     ).toBeInTheDocument();
@@ -339,6 +341,20 @@ describe('OnboardingCheckoutClient', () => {
     const busy = screen.getByRole('button', { name: 'Opening Checkout…' });
     expect(busy).toBeDisabled();
     expect(busy).toHaveAttribute('aria-busy', 'true');
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(screen.getByTestId('onboarding-checkout-start')).toBeEnabled();
+    expect(screen.getByTestId('onboarding-checkout-skip')).toBeEnabled();
+  });
+
+  it('returns an expired session to the same offer after sign-in', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue({ ok: false, status: 401 });
+    render(<OnboardingCheckoutClient {...defaultProps} />);
+    await user.click(screen.getByTestId('onboarding-checkout-start'));
+    expect(hrefState.current).toBe(
+      '/signin?redirect_url=%2Fonboarding%2Fcheckout'
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('clears paid intent and moves on to the normalized free path from Not Now', async () => {
@@ -420,7 +436,7 @@ describe('OnboardingCheckoutClient', () => {
   it('says the artist is already on the plan instead of selling it', () => {
     render(<OnboardingCheckoutClient {...defaultProps} alreadyOnPlan />);
     expect(
-      screen.getByRole('heading', { name: "You're on Artist Presence" })
+      screen.getByRole('heading', { name: "You're on Jovie Pro" })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute(
       'href',

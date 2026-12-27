@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SpotifyArtistResult } from '@/lib/contracts/api';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -86,6 +87,24 @@ describe('OnboardingWhoStep', () => {
     vi.clearAllMocks();
   });
 
+  it.each(['Björk', 'Ivo Lindqvist', 'Earth, Wind & Fire'])(
+    'searches for %s from the homepage',
+    name => {
+      history.replaceState(
+        null,
+        '',
+        '/start?' + new URLSearchParams({ artist_name: name })
+      );
+      try {
+        renderStep();
+        expect(screen.getByRole('combobox')).toHaveValue(name);
+        expect(search.search).toHaveBeenCalledWith(name);
+      } finally {
+        history.replaceState(null, '', '/');
+      }
+    }
+  );
+
   it('asks the question as the headline and Return picks the first match', async () => {
     const user = userEvent.setup();
     search.query = 'Ivo Lindqvist';
@@ -165,6 +184,20 @@ describe('OnboardingWhoStep', () => {
     expect(input).toHaveFocus();
   });
 
+  it('lets Return start the typed page without selecting a near miss', async () => {
+    search.query = 'Nora Vale';
+    search.results = [artist('wrong', 'Nora Vane')];
+    const { onStartFromScratch, onSelectArtist } = renderStep({
+      initialQuery: search.query,
+    });
+    expect(
+      screen.getByRole('button', { name: /Nora Vale.*new here/i })
+    ).toBeVisible();
+    await userEvent.keyboard('{Enter}');
+    expect(onStartFromScratch).toHaveBeenCalledExactlyOnceWith('Nora Vale');
+    expect(onSelectArtist).not.toHaveBeenCalled();
+  });
+
   it('says when nobody matches and keeps the way out', async () => {
     const user = userEvent.setup();
     search.query = 'zzqx';
@@ -198,6 +231,7 @@ describe('OnboardingWhoStep', () => {
       'Spotify search is having trouble'
     );
     await user.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(screen.getByRole('combobox')).toHaveValue('Ivo');
     expect(search.searchImmediate).toHaveBeenCalledWith('Ivo');
     expect(
       screen.getByRole('button', { name: WHO_STEP_SCRATCH_LABEL })
@@ -241,6 +275,31 @@ describe('OnboardingWhoStep', () => {
     search.results = [artist('6NLCrvXmf6RbVFcGObWEqj', 'فيروز')];
     renderStep({ initialQuery: 'فيروز' });
     expect(screen.getByText('فيروز')).toHaveAttribute('dir', 'auto');
+  });
+
+  it('keeps a link pasted before hydration and submits it with Continue', async () => {
+    const user = userEvent.setup();
+    const onSubmitLink = vi.fn();
+    const step = (
+      <OnboardingWhoStep
+        onSelectArtist={vi.fn()}
+        onStartFromScratch={vi.fn()}
+        onSubmitLink={onSubmitLink}
+      />
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(step);
+    document.body.append(container);
+    const input = container.querySelector('input');
+    if (!input) throw new Error('Missing server-rendered artist field');
+    input.value = IVO.url;
+
+    render(step, { container, hydrate: true });
+
+    expect(screen.getByRole('combobox')).toHaveValue(IVO.url);
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(onSubmitLink).toHaveBeenCalledExactlyOnceWith(IVO.url);
+    expect(search.search).not.toHaveBeenCalled();
   });
 
   it('takes a pasted Spotify artist link on Return without searching it', async () => {

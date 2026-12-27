@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import { PRODUCT_ONTOLOGY } from '@/data/productOntology';
@@ -7,6 +7,7 @@ import {
   resolveShellSidebarFollowUpNavigation,
 } from '@/lib/app-shell/sidebar-ia';
 import {
+  electronRuntimeMock,
   renderUnifiedSidebar,
   resetUnifiedSidebarTestState,
   userButtonPropsMock,
@@ -69,9 +70,10 @@ describe('UnifiedSidebar operator navigation', () => {
     expect(
       screen.getByRole('navigation', { name: 'OV Navigation' })
     ).toBeInTheDocument();
+    // One search, the sidebar's first row, shared with Jovie (JOV-16959).
     expect(
-      screen.queryByRole('button', { name: 'Search Sidebar' })
-    ).not.toBeInTheDocument();
+      document.querySelector('[data-sidebar-search-row="global"]')
+    ).toContainElement(screen.getByRole('button', { name: 'Search Sidebar' }));
     expect(
       screen.getByRole('button', { name: 'Tim White account' })
     ).toHaveAttribute('data-sidebar-account', '');
@@ -158,7 +160,8 @@ describe('UnifiedSidebar operator navigation', () => {
     expect(operatorNavigation).not.toContainElement(lists);
   });
 
-  it('keeps operator list actions available in the icon rail', () => {
+  it('restores named operator actions when reopening the hidden sidebar', async () => {
+    electronRuntimeMock.isElectronRuntime = false;
     renderUnifiedSidebar({
       pathname: APP_ROUTES.ADMIN_OPS,
       section: 'ov',
@@ -166,6 +169,16 @@ describe('UnifiedSidebar operator navigation', () => {
       sidebarDefaultOpen: false,
     });
 
-    expect(screen.getByRole('button', { name: 'New List' })).toBeVisible();
+    const lists = await screen.findByTestId('operator-lists-nav');
+    expect(lists.closest('#shell-left-rail')).toHaveAttribute('inert');
+    expect(screen.queryByRole('button', { name: 'New List' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    const create = screen.getByRole('button', { name: 'New List' });
+    expect(create).toBeVisible();
+    fireEvent.click(create);
+    expect(
+      screen.getByRole('textbox', { name: 'New List Name' })
+    ).toHaveFocus();
   });
 });

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * JOV-INV-012 exception: the Pen identity header composition (80px portrait,
+ * JOV-INV-012 exception: the Pen identity header composition (96px public phone portrait,
  * name, handle, Listen action and socials above one mode card) is a founder
  * design invariant (identity/brand permanence, Tim 2026-09-26), not an
  * experiment arm. It supersedes the 34svh cover-photo hero control.
@@ -15,7 +15,7 @@ export const PUBLIC_MOBILE_HERO_LAYOUT_OPTIMIZATION_EXCEPTION = {
   kind: 'non-optimizable',
   invariant: 'JOV-INV-012',
   justification:
-    'The Pen identity header (80px portrait, name, handle, Listen action, socials) is the founder-approved public-mobile identity composition. It replaces the 34svh cover-photo hero as the control; it does not introduce a variant.',
+    'The approved public phone layout uses a 96px portrait. Embedded previews retain 80px. Both use the same identity header and exposure.',
   variantIdentity:
     'public-profile-compact-hero:identity-header-80px:control-v2',
   exposure:
@@ -113,17 +113,17 @@ describe('ProfileCompactSurface identity header layout', () => {
     );
   });
 
-  it('keeps the portrait art untouched: 80px circle, no overlay but the verified glyph', () => {
+  it('keeps the verified portrait at 96px on public phones and 80px elsewhere', () => {
     const header = readFileSync(PROFILE_IDENTITY_HEADER, 'utf8');
 
     expect(header).toContain('EntityHeaderThumbnail');
     expect(header).toContain("variant='person'");
-    expect(header).toContain('size={80}');
+    expect(header).toContain('size={publicPhone ? 96 : 80}');
     expect(header).toContain('verified={isVerified}');
     expect(header).not.toMatch(/gradient|backdrop-blur|bg-black\//);
   });
 
-  it('keeps every identity control on a 44px hit area with a 28px Listen face', () => {
+  it('keeps 44px hit areas and the default 28px action outside the public phone layout', () => {
     const header = readFileSync(PROFILE_IDENTITY_HEADER, 'utf8');
 
     expect(header).toContain(
@@ -172,7 +172,11 @@ describe('ProfileCompactSurface identity header layout', () => {
       "data-profile-home-mode={isHomeMode ? 'true' : undefined}"
     );
     expect(overflowSourceContents).toContain(
-      'setOverflowMode(surface.scrollHeight > surface.clientHeight + 1)'
+      'if (surface.scrollHeight > surface.clientHeight + 1) return true;'
+    );
+    // JOV-18075: an identity and tab strip that fill the region also count.
+    expect(overflowSourceContents).toContain(
+      'setOverflowMode(contentOverflows(surface))'
     );
     expect(overflowSourceContents).toContain('overflowProbeFrameRef');
     expect(contents).toMatch(
@@ -212,7 +216,7 @@ describe('ProfileCompactSurface identity header layout', () => {
       /:where\(\.profile-tab-strip\) \{[^}]*position:\s*sticky;/
     );
     expect(surface).toMatch(
-      /<ProfileIdentityHeader[\s\S]{0,1600}\/>\s*\{showTabStrip \? \(\s*<BottomTabBar/
+      /<ProfileIdentityHeader[\s\S]{0,1600}\/>\s*\{usesPanes \? \(\s*<ProfileTabPanes[\s\S]{0,200}renderTabBar=\{renderTabBar\}/
     );
     expect(surface).toContain('data-render-mode={renderMode}');
   });

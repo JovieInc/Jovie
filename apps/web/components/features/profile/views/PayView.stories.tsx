@@ -70,7 +70,7 @@ export const CardCheckoutAvailable: Story = {
   play: async ({ canvas }) => {
     await expect(
       await canvas.findByRole('button', {
-        name: 'Pay $10 with Apple Pay / Card',
+        name: 'Pay $10',
       })
     ).toBeVisible();
   },

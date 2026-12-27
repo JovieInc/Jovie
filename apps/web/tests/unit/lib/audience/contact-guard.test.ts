@@ -30,6 +30,10 @@ const RAW_SQL_READ =
   /\b(?:FROM|JOIN)\s+(?:notification_subscriptions|audience_members|tip_audience|pre_save_tokens|tips)\b/i;
 
 export const ALLOWLIST: Readonly<Record<string, string>> = {
+  'lib/audience/fan-identity.ts':
+    'contact existence check for sign-up only, returns no contact data',
+  'lib/audience/member-scope.ts':
+    'anonymous visitor predicates only check nulls, return no contact data',
   'app/api/audience/opt-in/route.ts':
     'subject-facing opt-in handler acting on the visitor own token',
   'app/api/audience/unsubscribe/route.ts':
@@ -121,6 +125,20 @@ describe('contact gate guard', () => {
   it('no server reader of audience contact columns skips the share gate call', () => {
     expect(findUngatedContactReaders(loadRepoFiles())).toEqual([]);
   });
+
+  it.each(['fan-identity', 'member-scope'])(
+    'limits %s to existence checks on stored contacts',
+    moduleName => {
+      const source = readFileSync(
+        join(ROOT, 'lib/audience', moduleName + '.ts'),
+        'utf8'
+      );
+      expect(source).not.toMatch(/\.select\(|\bRETURNING\b/i);
+      const reads = source.match(/SELECT [^\n]*?FROM audience_members/gi) ?? [];
+      expect(reads).toHaveLength(1);
+      expect(reads[0]).toMatch(/SELECT 1 FROM audience_members$/);
+    }
+  );
 
   it('deliberate red: an ungated reader is flagged', () => {
     const bad: GuardFile = {

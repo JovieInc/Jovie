@@ -11,6 +11,7 @@ import {
   buildClaimVerificationRequest,
   type ClaimVerificationRecord,
 } from '@/lib/claim/claim-verification';
+import type { ClaimRefundStatus } from '@/lib/stripe/claim-rejection-refund';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ClaimStatusScreen } from './ClaimStatusScreen';
 
@@ -35,8 +36,10 @@ const show = (
   record: ClaimVerificationRecord | null,
   {
     now = NOW,
+    waitingForSpotify = false,
     error = null as 'old_code' | null,
     sendProofAction = vi.fn(),
+    refundStatus = undefined as ClaimRefundStatus | undefined,
   } = {}
 ) =>
   render(
@@ -47,9 +50,11 @@ const show = (
           handle: 'mid',
           record,
           stage: artistProofStage(record)!,
+          refundStatus,
         }
       }
       now={now}
+      waitingForSpotify={waitingForSpotify}
       error={error}
       getCodeAction={vi.fn()}
       sendProofAction={sendProofAction}
@@ -120,13 +125,19 @@ describe('ClaimStatusScreen', () => {
     expect(page()).toContain('Replace the old code with this one');
   });
 
-  it('mentions a refund only when there was one', () => {
-    const { unmount } = show({ ...sent, status: 'rejected' });
-    expect(page()).not.toContain('refunded');
-    unmount();
-    show({ ...sent, status: 'rejected', refundId: 're_1' });
-    expect(page()).toContain('refunded your first month');
-  });
+  it.each(['succeeded', 'pending', 'failed', null, undefined] as const)(
+    'shows the Stripe refund result for %s',
+    refundStatus => {
+      show({ ...sent, status: 'rejected' }, { refundStatus });
+      expect(page()?.includes('refunded your first month')).toBe(
+        refundStatus === 'succeeded'
+      );
+      expect(page()?.includes('Your refund is on its way.')).toBe(
+        refundStatus === 'pending'
+      );
+      expect(screen.getByRole('link', { name: 'Email Support' })).toBeVisible();
+    }
+  );
 
   it('mentions the bio text only to artists who sent it', () => {
     const { unmount } = show({ ...sent, status: 'verified' });
@@ -134,6 +145,20 @@ describe('ClaimStatusScreen', () => {
     unmount();
     show({ ...asked, status: 'verified' });
     expect(page()).not.toContain('take the text out');
+  });
+
+  it('waits for Spotify without requesting proof or releasing the page', () => {
+    show(null, { waitingForSpotify: true });
+    expect(page()).toContain('Your page stays private');
+    expect(screen.getByRole('link', { name: 'Check Again' })).toHaveAttribute(
+      'href',
+      '/claim?state=status'
+    );
+    expect(screen.queryByTestId('proof-text')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
   });
 
   it('has nothing to ask without a claim, and shows errors', () => {

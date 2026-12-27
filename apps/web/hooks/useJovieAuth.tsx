@@ -4,6 +4,8 @@ import {
   createContext,
   type ReactNode,
   useContext,
+  useDeferredValue,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -161,6 +163,24 @@ interface JovieAuthContextValue {
 const JovieAuthContext = createContext<JovieAuthContextValue | null>(null);
 
 /**
+ * True only for the first session result that confirms the user the server
+ * already rendered this page for. Signed-out and different-account results are
+ * never a confirmation.
+ */
+function confirmsServerUser(
+  shown: JovieAuthContextValue,
+  live: JovieAuthContextValue,
+  serverUserId: string | null
+): boolean {
+  return (
+    serverUserId !== null &&
+    (!shown.auth.isLoaded || shown.auth.bootstrapSessionPending === true) &&
+    live.auth.sessionId !== null &&
+    live.auth.userId === serverUserId
+  );
+}
+
+/**
  * Live provider: subscribes to the Better Auth session ONCE and fans the
  * derived user/auth/session slices out via context. Mounts wherever
  * ClerkProvider + ClerkSafeValuesProvider mount today (client-flip commit).
@@ -168,6 +188,7 @@ const JovieAuthContext = createContext<JovieAuthContextValue | null>(null);
 export function JovieAuthValuesProvider({
   children,
   initialUser = null,
+  serverUserId,
 }: {
   readonly children: ReactNode;
   /**
@@ -176,6 +197,8 @@ export function JovieAuthValuesProvider({
    * skeleton with no button while that request is pending.
    */
   readonly initialUser?: BetterAuthSessionUser | null;
+  /** Streamed id of the user the server rendered this page for. */
+  readonly serverUserId?: Promise<string | null>;
 }) {
   const { data, isPending } = authClient.useSession();
   const [sessionSettled, setSessionSettled] = useState(
@@ -187,8 +210,24 @@ export function JovieAuthValuesProvider({
   const bootstrapSessionPending = Boolean(
     initialUser && isPending && !sessionSettled && !data?.user
   );
+  const [streamedUserId, setStreamedUserId] = useState<string | null>(null);
+  useEffect(() => {
+    // Once the session has settled its value is out; a late id must not hold
+    // back what consumers already read.
+    if (!isPending) return;
+    let current = true;
+    serverUserId?.then(
+      id => {
+        if (current) setStreamedUserId(id);
+      },
+      () => undefined
+    );
+    return () => {
+      current = false;
+    };
+  }, [serverUserId, isPending]);
 
-  const value = useMemo<JovieAuthContextValue>(() => {
+  const live = useMemo<JovieAuthContextValue>(() => {
     // Clerk's isLoaded meant "Clerk JS finished booting"; the Better Auth
     // equivalent is "the initial session fetch settled". Refetches keep
     // isLoaded true (isRefetching is deliberately ignored) so consumers
@@ -221,6 +260,19 @@ export function JovieAuthValuesProvider({
       canRenderAuthUi: true,
     };
   }, [data, initialUser, isPending, bootstrapSessionPending]);
+
+  // An urgent context change above a Suspense boundary that has not hydrated
+  // makes React replace the server-rendered page with its fallback. When the
+  // session only confirms that page's user, publish it as a deferred update so
+  // React hydrates the page first. Every other change is published at once.
+  const deferred = useDeferredValue(live);
+  const value = confirmsServerUser(
+    deferred,
+    live,
+    streamedUserId ?? initialUser?.id ?? null
+  )
+    ? deferred
+    : live;
 
   return (
     <JovieAuthContext.Provider value={value}>

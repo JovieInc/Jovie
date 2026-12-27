@@ -213,7 +213,7 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
         artist: {
           name: 'Ivo Lindqvist',
           handle: 'jovie-screen-fixture',
-          avatarUrl: '/img/demo-artists/ivo-lindqvist/avatar.webp',
+          avatarUrl: '/img/demo-artists/ivo-lindqvist/white-building.webp',
         },
         tracking: {
           contentType: 'release',

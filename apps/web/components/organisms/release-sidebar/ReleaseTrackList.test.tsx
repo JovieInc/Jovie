@@ -49,7 +49,13 @@ describe('ReleaseTrackList certification', () => {
       })
     );
     expect(onTrackClick).toHaveBeenCalledWith(
-      expect.objectContaining({ id: track.id, title: track.title })
+      expect.objectContaining({
+        id: track.id,
+        title: track.title,
+        profileId: release.profileId,
+        releaseId: release.id,
+        smartLinkPath: track.smartLinkPath,
+      })
     );
     await expectNoA11yViolations(container);
   });

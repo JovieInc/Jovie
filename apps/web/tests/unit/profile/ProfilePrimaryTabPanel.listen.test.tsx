@@ -9,8 +9,8 @@ const { releasesViewMock } = vi.hoisted(() => ({
   releasesViewMock: vi.fn(),
 }));
 
-vi.mock('@/features/profile/views/ReleasesView', () => ({
-  ReleasesView: (props: { readonly artistId: string }) => {
+vi.mock('@/features/profile/views/ProfileSongRows', () => ({
+  ProfileSongRows: (props: { readonly artistId: string }) => {
     releasesViewMock(props);
     return (
       <div data-artist-id={props.artistId} data-testid='mock-releases-view'>
@@ -108,8 +108,10 @@ describe('ProfilePrimaryTabPanel listen mode', () => {
     );
 
     const releases = screen.getByTestId('profile-primary-tab-releases');
-    expect(releases.className).toContain('-mx-(--page-pad)');
-    expect(releases.className).not.toContain('-mx-4');
+    expect(releases.className).not.toContain('-mx-(--page-pad)');
+    expect(screen.getByRole('heading', { name: 'Music' })).toHaveClass(
+      'sr-only'
+    );
     expect(screen.getByTestId('mock-releases-view')).toBeVisible();
     expect(screen.getByTestId('mock-releases-view')).toHaveAttribute(
       'data-artist-id',
@@ -224,7 +226,7 @@ describe('ProfilePrimaryTabPanel listen mode', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('keeps the preview music CTA at 28px inside a 44px target', () => {
+  it('keeps the preview music CTA at 32px inside a 44px target', () => {
     render(
       <ProfilePrimaryTabPanel
         mode='listen'
@@ -243,7 +245,7 @@ describe('ProfilePrimaryTabPanel listen mode', () => {
     const alertsCta = screen.getByRole('button', {
       name: 'Turn On Music Alerts',
     });
-    expect(alertsCta).toHaveClass('h-auto', 'min-h-7');
+    expect(alertsCta).toHaveClass('h-auto', 'min-h-8');
     expect(alertsCta).toHaveClass(
       'before:h-full',
       'before:min-h-11',

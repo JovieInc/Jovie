@@ -1,3 +1,4 @@
+import { browserKey } from '@/lib/audience/browser-key';
 /**
  * Promo Download OTP Verify
  *
@@ -200,7 +201,8 @@ export async function POST(
         download.creatorProfileId,
         parsed.data.email,
         ip,
-        ua
+        ua,
+        browserKey(request, download.creatorProfileId)
       )
     );
 

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "changelog",
   "sources": ["apps/web/app/(marketing)/changelog/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

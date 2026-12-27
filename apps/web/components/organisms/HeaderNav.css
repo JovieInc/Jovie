@@ -16,6 +16,10 @@
  * or design-system.css.
  */
 
+body:has(> [data-auth-modal-shell]) .header-nav--docked {
+  z-index: var(--z-index-banner) !important;
+}
+
 .artist-profiles-home-header[data-presentation="homepage-embedded"] nav {
   --homepage-embedded-gutter: clamp(var(--space-5), 2.2vw, var(--space-8));
   width: min(

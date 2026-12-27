@@ -107,6 +107,12 @@ describe('daily changelog writer runs its content checks before pushing (JOV-131
     'check-customer-changelog-editorial.mjs'
   );
 
+  it('checks draft text with the route detector before it can write a release', () => {
+    const check = writer.indexOf('await inspectDigestCopy(');
+    expect(check).toBeGreaterThan(writer.indexOf("plan.status === 'publish'"));
+    expect(check).toBeLessThan(changelogWrite);
+  });
+
   it('spawns the canonical editorial check inside the publish --write path', () => {
     expect(publishGuard).toBeGreaterThan(-1);
     expect(editorialCheck).toBeGreaterThan(publishGuard);

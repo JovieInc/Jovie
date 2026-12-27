@@ -104,7 +104,7 @@ workspace is certified. **Then:** promote that path only, leave others web.
 | --- | --- |
 | Native Mac cutover date | Complete stage-3 chat path + stage-4 signing/parity receipts on real Mac hardware |
 | Native iOS Insights or YouTube | ≥3 distinct paid creators weekly-active on that workspace from iOS with measured Safari drop-off |
-| Native IAP for Artist Presence | App Store policy change or measured Safari billing failure rate impacting activation |
+| Native IAP for Jovie Pro | App Store policy change or measured Safari billing failure rate impacting activation |
 | Native public-profile player | iOS-WebKit-specific playback defects dominating support with a parity plan |
 | LYB web coach surface | Explicit product decision + trust-boundary eval suite green on that client |
 

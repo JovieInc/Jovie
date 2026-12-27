@@ -36,6 +36,16 @@ export const MUSICFETCH_DOCUMENTED_SERVICES = [
   'youtube-music',
 ] as const;
 
+/**
+ * MusicBrainz core data, including recording ids and url relationships, is
+ * CC0. Caching an ISRC read is a local copy of that core data. Cover art and
+ * other non-core datasets are not this grant.
+ */
+export const MUSICBRAINZ_DATA_LICENSE_URL =
+  'https://musicbrainz.org/doc/About/Data_License';
+export const MUSICBRAINZ_DATABASE_DOC_URL =
+  'https://musicbrainz.org/doc/MusicBrainz_Database';
+
 export const MUSICFETCH_DOCS_URL = 'https://musicfetch.io/docs';
 export const MUSICFETCH_TERMS_URL = 'https://musicfetch.io/terms';
 export const CHARTMETRIC_DOCS_URL = 'https://apidocs.chartmetric.com/llms.txt';

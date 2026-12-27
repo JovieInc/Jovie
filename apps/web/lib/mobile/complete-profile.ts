@@ -1,3 +1,4 @@
+import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 import 'server-only';
 
 import { desc, eq } from 'drizzle-orm';
@@ -133,6 +134,12 @@ export async function completeMobileProfile(
       }
 
       const now = new Date();
+      const publication = await publicationForEdit({
+        current: existingProfile,
+        displayName: validated.displayName,
+        userId: user.id,
+        tx,
+      });
       let profileId: string;
 
       if (existingProfile) {
@@ -142,7 +149,7 @@ export async function completeMobileProfile(
             claimedAt: existingProfile.claimedAt ?? now,
             displayName: validated.displayName,
             isClaimed: true,
-            isPublic: true,
+            ...publication,
             onboardingCompletedAt: existingProfile.onboardingCompletedAt ?? now,
             updatedAt: now,
             username: validated.username,
@@ -160,7 +167,7 @@ export async function completeMobileProfile(
             displayName: validated.displayName,
             ingestionStatus: 'idle',
             isClaimed: true,
-            isPublic: true,
+            ...publication,
             onboardingCompletedAt: now,
             settings: {},
             theme: {},

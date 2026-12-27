@@ -6,6 +6,7 @@ import {
 } from './profile-admission-layout';
 import { expectedPublicProfileLayout } from './profile-desktop-surface';
 import { registerProfileFeaturedArtAdmissionTests } from './profile-featured-art-admission';
+import { registerProfileFeaturedShelfCaseTests } from './profile-featured-shelf-cases.test';
 import { auditPublicProfileLayout } from './public-profile-layout-invariant';
 import { installPublicRouteMocks } from './public-surface-helpers';
 
@@ -107,4 +108,5 @@ export function registerProfileOverviewColumnTests() {
 
   // Mobile home: tabs above a cover-led featured card (JOV-17936).
   registerProfileFeaturedArtAdmissionTests();
+  registerProfileFeaturedShelfCaseTests();
 }

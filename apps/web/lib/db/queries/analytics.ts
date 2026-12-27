@@ -59,7 +59,12 @@ import type {
   DashboardAnalyticsView,
   TourDateAnalyticsData,
 } from '@/types/analytics';
-import { type JsonArray, parseJsonArray } from './analytics-row-mapping';
+import {
+  type JsonArray,
+  mapWeeklyReleaseClicks,
+  parseJsonArray,
+  type WeeklyReleaseClickRow,
+} from './analytics-row-mapping';
 
 type AggregateValue = string | number | null;
 
@@ -546,6 +551,13 @@ export async function recordClickEvent(
   return event;
 }
 
+export function releaseClickRows(profileId: string, releaseId: string) {
+  return drizzleSql`select created_at, metadata, link_type, is_bot from ${clickEvents}
+    where ${clickEvents.creatorProfileId} = ${profileId}
+      and ${clickEvents.metadata} ->> 'contentId' = ${releaseId}
+      and ${clickEvents.metadata} ->> 'contentType' = 'release'`;
+}
+
 /** Per-release smart-link clicks for the trailing 7 UTC days (oldest first,
  * zero-filled). Releases with no events are absent: callers hide the sparkline. */
 export async function getWeeklyReleaseClickSeries(
@@ -554,11 +566,7 @@ export async function getWeeklyReleaseClickSeries(
   const startDay = new Date(Date.now() - 6 * 86_400_000)
     .toISOString()
     .slice(0, 10);
-  const result = await db.execute<{
-    release_id: string;
-    day: number | string;
-    clicks: string | number;
-  }>(
+  const result = await db.execute<WeeklyReleaseClickRow>(
     drizzleSql`
       select
         ${clickEvents.metadata} ->> 'contentId' as release_id,
@@ -573,15 +581,7 @@ export async function getWeeklyReleaseClickSeries(
       group by release_id, day
     `
   );
-  const series = new Map<string, number[]>();
-  for (const row of result.rows ?? []) {
-    const day = Number(row.day);
-    if (!row.release_id || day < 0 || day > 6) continue;
-    const days = series.get(row.release_id) ?? new Array<number>(7).fill(0);
-    days[day] = Number(row.clicks);
-    series.set(row.release_id, days);
-  }
-  return series;
+  return mapWeeklyReleaseClicks(result.rows ?? []);
 }
 
 /** Weekly click totals (the releases-list weekly metric), summed from the series. */
@@ -683,15 +683,18 @@ export async function listConsentedSmsRecipientPhones(
     .filter((phone): phone is string => Boolean(phone));
 }
 
-/** Export candidates on the caller's authorized RLS transaction; retain revoked
- * duplicates so consent chronology is resolved before exporting any email. */
+export const hasConfirmedSubscriber =
+  () => drizzleSql`exists (select 1 from ${notificationSubscriptions}
+  where ${notificationSubscriptions.creatorProfileId} = ${creatorProfiles.id}
+    and ${notificationSubscriptions.confirmedAt} is not null
+    and ${notificationSubscriptions.unsubscribedAt} is null)`;
+
+/** Preserve revoked duplicates for consent chronology on the authorized RLS transaction. */
 export async function listEmailSubscriberExportCandidates(
   tx: DbOrTransaction,
   profileId: string,
   selectedIds?: string[]
 ) {
-  // Resolve selected identities within this profile, then load their latest
-  // state including revoked duplicates before intersecting immutable IDs.
   const selected = selectedIds
     ? await tx
         .select({ email: notificationSubscriptions.email })
@@ -704,18 +707,11 @@ export async function listEmailSubscriberExportCandidates(
           )
         )
     : null;
-  const selectedEmails = selected
-    ? [
-        ...new Set(
-          selected.flatMap(row =>
-            row.email ? [row.email.trim().toLowerCase()] : []
-          )
-        ),
-      ]
-    : null;
-  if (selectedEmails?.length === 0) {
-    return [];
-  }
+  const emails = selected?.flatMap(({ email }) =>
+    email ? [email.trim().toLowerCase()] : []
+  );
+  const selectedEmails = emails ? [...new Set(emails)] : null;
+  if (selectedEmails?.length === 0) return [];
   return tx
     .select({
       id: notificationSubscriptions.id,

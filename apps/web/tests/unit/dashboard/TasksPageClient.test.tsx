@@ -4,7 +4,12 @@ import { TooltipProvider } from '@jovie/ui';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  QueryProvider,
+  resetBrowserQueryClientForTests,
+} from '@/components/providers/QueryProvider';
 import { APP_ROUTES } from '@/constants/routes';
+import { TASK_BOARD_STATUSES } from '@/lib/tasks/task-board';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
 import {
   mockHelperTask,
@@ -13,7 +18,16 @@ import {
   mockTask,
   mockTaskTwo,
 } from './tasks-page-client-fixtures';
-import { ShellIndexHarness } from './tasks-shell-index-harness';
+import {
+  created,
+  existingTasks,
+  getRenderedTaskIds,
+  getRowMenuItems,
+  openTask,
+  queryTaskRow,
+  ShellIndexHarness,
+  submitDraft,
+} from './tasks-shell-index-harness';
 
 const {
   mockRouterPush,
@@ -85,6 +99,7 @@ vi.mock('@/components/organisms/RichTextEditor', async () => {
 });
 
 vi.mock('@jovie/ui', async () => {
+  const { radioMocks } = await import('./tasks-page-client-mocks');
   const actual = await vi.importActual<typeof import('@jovie/ui')>('@jovie/ui');
 
   return {
@@ -142,6 +157,7 @@ vi.mock('@jovie/ui', async () => {
     DropdownMenuSeparator: (props: React.HTMLAttributes<HTMLHRElement>) => (
       <hr {...props} />
     ),
+    ...radioMocks,
     DropdownMenuItem: ({
       children,
       className,
@@ -159,13 +175,20 @@ vi.mock('@jovie/ui', async () => {
   };
 });
 
-const mockCreateTask = vi.fn();
+const { mockCreateTask, mockUseCreate } = vi.hoisted(() => ({
+  mockCreateTask: vi.fn(),
+  mockUseCreate: vi.fn(),
+}));
+vi.mock('@/app/app/(shell)/dashboard/tasks/task-actions', () => ({
+  createTask: mockCreateTask,
+}));
 const mockDeleteTask = vi.fn();
 const mockUpdateTask = vi.fn();
 const mockUpdateTaskAsync = vi.fn();
 const mockMoveTask = vi.fn();
 let mockIsXlUp = true;
 let mockIs2xlUp = true;
+let mockWaitingCount: number | undefined;
 let mockTasksData: TaskView[] = [mockTask, mockTaskTwo];
 let mockListQueryData: TaskView[] | undefined | null = null;
 let mockListQueryIsLoading = false;
@@ -191,16 +214,8 @@ const mockRefetchTaskBoard = vi.fn();
 function createMockTaskBoardResult(
   tasks: ReadonlyArray<TaskView>
 ): TaskBoardResult {
-  const statuses: TaskStatus[] = [
-    'backlog',
-    'todo',
-    'in_progress',
-    'done',
-    'cancelled',
-  ];
-
   return {
-    columns: statuses.map(status => {
+    columns: TASK_BOARD_STATUSES.map(status => {
       const columnTasks = tasks.filter(task => task.status === status);
       return {
         status,
@@ -213,48 +228,6 @@ function createMockTaskBoardResult(
   };
 }
 
-function queryTaskRow(taskId: string) {
-  return screen.queryByTestId(`task-line-row-${taskId}`);
-}
-
-function revealTaskRow(task: TaskView) {
-  if (queryTaskRow(task.id)) return;
-  const doneToggle = screen.queryByRole('button', { name: /^\d+ Done$/ });
-  if (doneToggle && doneToggle.getAttribute('aria-expanded') !== 'true') {
-    fireEvent.click(doneToggle);
-  }
-}
-
-function openTask(task: TaskView = mockTaskTwo) {
-  revealTaskRow(task);
-  const row = queryTaskRow(task.id);
-  if (!row) throw new Error(`Task row ${task.id} is not rendered`);
-  act(() => {
-    fireEvent.click(within(row).getAllByRole('button')[0]!);
-  });
-}
-
-function getRenderedTaskIds() {
-  return screen
-    .queryAllByTestId(/^task-line-row-/)
-    .map(row => row.dataset.testid?.replace('task-line-row-', ''));
-}
-
-function getRowMenuItems(task: TaskView) {
-  revealTaskRow(task);
-  const row = queryTaskRow(task.id);
-  if (!row) return [];
-  return within(row)
-    .queryAllByRole('button')
-    .filter(button => button.dataset.menuItemId)
-    .map(button => ({
-      id: button.dataset.menuItemId,
-      label: button.textContent ?? '',
-      destructive: button.dataset.destructive === 'true',
-      onClick: () => fireEvent.click(button),
-    }));
-}
-
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   DashboardDataContext: {
     Provider: ({ children }: { children: React.ReactNode }) => children,
@@ -262,6 +235,7 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
     displayName: 'DashboardDataContext',
   },
   useDashboardData: () => ({
+    inboxNavigation: { pendingCount: mockWaitingCount },
     selectedProfile: {
       id: 'profile-1',
       display_name: 'Tim White',
@@ -367,10 +341,7 @@ vi.mock('@/lib/queries/useTasksQuery', () => ({
 }));
 
 vi.mock('@/lib/queries/useTaskMutations', () => ({
-  useCreateTaskMutation: () => ({
-    mutateAsync: mockCreateTask,
-    isPending: false,
-  }),
+  useCreateTaskMutation: mockUseCreate,
   useDeleteTaskMutation: () => ({
     mutate: mockDeleteTask,
     mutateAsync: mockDeleteTask,
@@ -502,10 +473,6 @@ vi.mock('@/components/atoms/table-action-menu/TableActionMenu', () => ({
   ),
 }));
 
-vi.mock('@/components/organisms/release-sidebar', () => ({
-  ReleaseSidebar: () => null,
-}));
-
 import { preloadRichTextEditor } from '@/components/organisms/RichTextEditor.lazy';
 import { HeaderSearchSurfaceFromContext } from '@/components/shell/HeaderSearchSurfaceFromContext';
 import {
@@ -582,6 +549,7 @@ describe('TasksPageClient', () => {
     vi.useFakeTimers();
     editorTestState.real = false;
     mockCreateTask.mockReset();
+    mockUseCreate.mockReturnValue({ isPending: false });
     mockDeleteTask.mockReset();
     mockUpdateTask.mockReset();
     mockUpdateTaskAsync.mockReset().mockResolvedValue(undefined);
@@ -601,6 +569,7 @@ describe('TasksPageClient', () => {
     mockUnifiedTable.mockReset();
     mockIsXlUp = true;
     mockIs2xlUp = true;
+    mockWaitingCount = undefined;
     mockTasksData = [mockTask, mockTaskTwo];
     mockListQueryData = null;
     mockListQueryIsLoading = false;
@@ -615,6 +584,7 @@ describe('TasksPageClient', () => {
   });
 
   afterEach(() => {
+    sessionStorage.removeItem('tasks:last-created:profile-1');
     vi.clearAllTimers();
     vi.useRealTimers();
   });
@@ -651,10 +621,19 @@ describe('TasksPageClient', () => {
 
   describe('sidebar index always on (JOV-17988, Dec 24)', () => {
     const openSidebar = { state: 'open', isMobile: false } as const;
+    beforeEach(async () => {
+      const real = await vi.importActual<
+        typeof import('@/lib/queries/useTaskMutations')
+      >('@/lib/queries/useTaskMutations');
+      mockUseCreate.mockImplementation(real.useCreateTaskMutation);
+    });
+    afterEach(resetBrowserQueryClientForTests);
     const shellPage = () => (
-      <ShellIndexHarness sidebar={openSidebar}>
-        <TasksPageClient />
-      </ShellIndexHarness>
+      <QueryProvider>
+        <ShellIndexHarness sidebar={openSidebar}>
+          <TasksPageClient />
+        </ShellIndexHarness>
+      </QueryProvider>
     );
     const index = () => screen.getByTestId('shell-index');
     const documentTitle = () =>
@@ -663,6 +642,103 @@ describe('TasksPageClient', () => {
       within(index())
         .queryAllByTestId(/^task-line-row-/)
         .map(row => row.dataset.testid?.replace('task-line-row-', ''));
+
+    it.each(['Enter', 'Create'] as const)(
+      'opens a new task via %s and keeps it in the compact list across reload',
+      async method => {
+        mockTasksData = [...existingTasks];
+        mockCreateTask.mockImplementation(async () => {
+          mockTasksData = [...mockTasksData, created];
+          return created;
+        });
+        const view = render(shellPage());
+        await submitDraft(method);
+        expect(mockCreateTask).toHaveBeenCalledExactlyOnceWith({
+          title: created.title,
+        });
+        expect(screen.getByLabelText('Task Title')).toHaveValue(created.title);
+        expect(indexRowIds()).toContain(created.id);
+        expect(indexRowIds()).toHaveLength(8);
+        expect(
+          screen.getByRole('button', { name: 'Show All 12' })
+        ).toBeVisible();
+        view.unmount();
+        render(shellPage());
+        expect(indexRowIds()).toContain(created.id);
+        expect(indexRowIds()).toHaveLength(8);
+      }
+    );
+
+    it.each(['DSP', 'tour'])(
+      'reveals the created row under filter %s while the list refreshes',
+      async query => {
+        mockCreateTask.mockResolvedValue(created);
+        render(shellPage());
+        const filter = within(index()).getByLabelText('Filter Tasks');
+        fireEvent.change(filter, { target: { value: query } });
+        await submitDraft('Create');
+        expect(filter).toHaveValue(query === 'tour' ? query : '');
+        expect(indexRowIds()).toContain(created.id);
+        expect(screen.getByLabelText('Task Title')).toHaveValue(created.title);
+      }
+    );
+
+    it('protects unsaved edits and retains the create draft', async () => {
+      render(shellPage());
+      fireEvent.change(screen.getByLabelText('Task Title'), {
+        target: { value: 'Still editing' },
+      });
+      await submitDraft('Enter');
+      expect(mockCreateTask).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Task Title')).toHaveValue('Still editing');
+      expect(screen.getByLabelText('New Task Name')).toHaveValue(created.title);
+      expect(mockToastError).toHaveBeenCalledWith(
+        'Wait for this task to save before opening another task.'
+      );
+    });
+
+    it('protects edits made while create is in flight', async () => {
+      const pending = Promise.withResolvers<TaskView>();
+      mockCreateTask.mockReturnValue(pending.promise);
+      render(shellPage());
+      await submitDraft('Create');
+      fireEvent.change(screen.getByLabelText('Task Title'), {
+        target: { value: 'Still editing' },
+      });
+      await act(async () => pending.resolve(created));
+      expect(screen.getByLabelText('Task Title')).toHaveValue('Still editing');
+      expect(indexRowIds()).toContain(created.id);
+    });
+
+    it.each(['Enter', 'Create'] as const)(
+      'retains the draft and selection on failed %s, then retries once',
+      async method => {
+        mockCreateTask
+          .mockRejectedValueOnce(new Error('offline'))
+          .mockResolvedValueOnce(created);
+        render(shellPage());
+        const before = indexRowIds();
+        await submitDraft(method);
+        expect(mockToastError).toHaveBeenCalledTimes(1);
+        expect(mockToastError).toHaveBeenCalledWith("Couldn't create task");
+        expect(indexRowIds()).toEqual(before);
+        expect(screen.getByLabelText('New Task Name')).toHaveValue(
+          created.title
+        );
+        expect(screen.getByLabelText('Task Title')).toHaveValue(
+          mockTaskTwo.title
+        );
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+        });
+        expect(mockCreateTask).toHaveBeenCalledTimes(2);
+        expect(mockCreateTask).toHaveBeenLastCalledWith({
+          title: created.title,
+        });
+        expect(screen.getByLabelText('Task Title')).toHaveValue(created.title);
+        expect(mockToastError).toHaveBeenCalledTimes(1);
+      }
+    );
 
     it('opens the first task as the document with the list in the sidebar and no Back', () => {
       mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
@@ -802,11 +878,15 @@ describe('TasksPageClient', () => {
     );
   });
 
-  it('keeps the assignee chip on a board with both assignees', () => {
+  it('keeps the shared count and assignee chip on a board with both assignees', () => {
     mockViewMode = 'board';
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
+    mockWaitingCount = 1;
     renderPage();
+
+    const header = screen.getByTestId('tasks-workspace-subheader');
+    expect(within(header).getByText('1 Open Task')).toBeInTheDocument();
 
     expect(screen.getByTestId('tasks-board')).toHaveAttribute(
       'data-show-assignee-chip',
@@ -1868,17 +1948,18 @@ describe('TasksPageClient', () => {
   it('renders task property menus with shared menu contracts and selected rows', () => {
     renderPage();
 
-    const surface = document.querySelector('[data-menu-surface="toolbar"]');
-    expect(surface).toBeTruthy();
-
-    const menuRows = Array.from(
-      (surface as HTMLElement).querySelectorAll('[data-menu-row]')
-    );
-
-    expect(menuRows.length).toBeGreaterThan(0);
-    expect(menuRows.some(row => row.textContent?.includes('In Progress'))).toBe(
-      true
-    );
+    openTask();
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: 'In Progress' })
+    ).toBeInTheDocument();
+    const selected = screen.getAllByRole('menuitemradio', {
+      name: 'In Progress',
+      checked: true,
+    });
+    for (const item of selected) {
+      expect(item).toBeDisabled();
+      expect(item.closest('[data-menu-surface="toolbar"]')).toBeTruthy();
+    }
   });
 
   it('adds a destructive delete action to the task context menu', () => {

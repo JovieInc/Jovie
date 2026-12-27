@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { MENU_ITEM_BASE } from '@jovie/ui/lib/dropdown-styles';
 import { describe, expect, it } from 'vitest';
 
 const sourcePath = join(
@@ -49,9 +50,14 @@ describe('DisplayMenuDropdown System B style guard', () => {
   it('keeps switch row feedback layout-stable while focus belongs to the switch', () => {
     const source = readFileSync(sourcePath, 'utf8');
 
-    expect(source).toContain('transition-[background-color]');
-    expect(source).toContain('hover:bg-surface-1');
-    expect(source).toContain('focus-within:bg-surface-1');
+    expect(source).toMatch(
+      /cn\(\s*MENU_ITEM_BASE,\s*'justify-between focus-within:bg-surface-hover'/
+    );
+    expect(MENU_ITEM_BASE).toContain('hover:bg-surface-hover');
+    expect(MENU_ITEM_BASE).not.toMatch(
+      /(?:hover|focus-visible):(?:p[xy]?|m[xy]?|h|w|border|scale)-/
+    );
+    expect(source).not.toContain('transition-[background-color]');
     expect(source).not.toContain(
       'focus-visible:ring-1 focus-visible:ring-ring'
     );

@@ -40,6 +40,7 @@ describe('ContactIcons', () => {
         .getByRole('link')
         .querySelector('svg');
       expect(svg).toHaveAttribute('aria-hidden', 'true');
+      if (type === 'email') expect(svg).toHaveClass('size-5');
       return Array.from(svg?.querySelectorAll('path') ?? [])
         .map(path => path.getAttribute('d'))
         .join('|');

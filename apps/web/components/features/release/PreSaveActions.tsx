@@ -24,7 +24,11 @@ export function PreSaveActions({
       </div>
 
       {/* Inline notification signup — same component as artist profiles */}
-      <ProfileInlineNotificationsCTA artist={artistData} />
+      <ProfileInlineNotificationsCTA
+        artist={artistData}
+        presentation='drawer'
+        flowCopy='join-list'
+      />
     </div>
   );
 }

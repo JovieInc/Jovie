@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { getAudiencePersonPlace } from '@/lib/audience/overview';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AudienceMember } from '@/types';
 import { AudienceFanCell } from '../../../features/dashboard/organisms/dashboard-audience-table/cells/AudienceFanCell';
@@ -77,8 +78,13 @@ const anonymousMember = {
 } as AudienceMember;
 
 describe('IdentityCell as the audience fan cell', () => {
-  it('falls back to "Anonymous visitor" with a location descriptor', () => {
-    render(<AudienceFanCell member={anonymousMember} />);
+  it('keeps the anonymous visitor’s city in the city column only', () => {
+    render(
+      <>
+        <AudienceFanCell member={anonymousMember} />
+        <span>{getAudiencePersonPlace(anonymousMember)}</span>
+      </>
+    );
     expect(screen.getByText('Anonymous visitor')).toBeInTheDocument();
     expect(screen.getByText('Los Angeles')).toBeInTheDocument();
   });

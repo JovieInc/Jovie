@@ -57,6 +57,7 @@ import {
   PRESERVE_SOURCE_GENERATION,
   RESTORE_SOURCE_GENERATION,
 } from './source-validation-source-generation.test-support.mjs';
+import { storybookSelectorRetained } from './source-validation-storybook-selector.test-support.mjs';
 import {
   isPlaywrightWarmMovedToContracts,
   normalizeDiskReadStep,
@@ -151,9 +152,35 @@ export function assertOriginalJobsRetained(current, baseline) {
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   withLockfileSourceProof(baseline.jobs.deterministic.steps);
+  // A base that predates the pending-artist walk gains exactly this one step.
+  const baselineSteps = baseline.jobs.deterministic.steps;
+  const dashboard = 'Verify pending artist dashboard in Chromium';
+  if (!baselineSteps.some(step => step.name === dashboard)) {
+    const recovery = baselineSteps.findIndex(
+      step => step.name === 'Verify onboarding recovery browser behavior'
+    );
+    assert.ok(recovery > 0);
+    const pendingArtistStep = {
+      name: dashboard,
+      if: "(matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')",
+      'timeout-minutes': 5,
+      shell: 'bash',
+      env: { BASE_BRANCH: '${{ github.base_ref }}' },
+      run: [
+        'set -euo pipefail',
+        'changed_files="$(git diff --no-renames --name-only "origin/$BASE_BRANCH...HEAD")"',
+        'if grep -qE \'^apps/web/(lib/auth/|app/app/\\(shell\\)/|lib/onboarding/|scripts/pending-dashboard\\.|tests/e2e/helpers/golden-path-pending-dashboard\\.|lib/e2e/test-artist-visibility\\.)\' <<< "$changed_files"; then',
+        '  env -i HOME="$HOME" PATH="$PATH" CI=true PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-}" bash apps/web/scripts/pending-dashboard.sh',
+        'fi',
+        '',
+      ].join('\n'),
+    };
+    baselineSteps.splice(recovery, 0, pendingArtistStep);
+  }
   const linear = 'Require a Linear issue reference from trusted base';
   const extension = 'Verify changed Chrome extension';
   const hermeticity = 'Guard script tests against ambient GitHub inputs';
+  const tokens = 'Check desktop System B tokens';
   const deterministicSteps = new Set([
     linear,
     extension,
@@ -165,6 +192,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     DOCS_FIRST,
     'Agent first-attempt invariants (advisory)',
     DESKTOP_BUNDLE_BUDGET,
+    tokens,
   ]);
   assertReferencePackStep(current.jobs.deterministic);
   const hermeticityStep = current.jobs.deterministic.steps?.find(
@@ -184,6 +212,16 @@ export function assertOriginalJobsRetained(current, baseline) {
     /node scripts\/ci-test-hermeticity\.mjs --base "\$SOURCE_EVENT_BASE"/
   );
   assertDesktopBundleBudget(current.jobs.deterministic);
+  assert.deepEqual(
+    current.jobs.deterministic.steps.filter(step => step.name === tokens),
+    [
+      {
+        name: tokens,
+        if: "matrix.lane == 'types' && steps.product-lanes.outputs.run_macos == 'true'",
+        run: 'pnpm --filter @jovie/desktop run test:system-b-tokens',
+      },
+    ]
+  );
   const owned = new Set([
     ...deterministicSteps,
     MQ_PARITY_TOOLS,
@@ -304,15 +342,7 @@ export function assertOriginalJobsRetained(current, baseline) {
         assert.deepEqual({ ...added[0], env }, { ...kept[0], env: original });
         continue;
       }
-      // The Storybook selector runs from the trusted base (JOV-18056).
-      if (name === STORYBOOK_PR_STEPS[0] && id === 'a11y') {
-        const { run, ...rest } = added[0] ?? {};
-        const { run: _baseRun, ...baseRest } = kept[0] ?? {};
-        assert.deepEqual(rest, baseRest, `${id}: ${name}`);
-        assert.match(String(run), /cp "\$base_selector" "\$selector"/);
-        assert.match(String(run), /trap 'rm -f "\$selector"' EXIT/);
-        continue;
-      }
+      if (storybookSelectorRetained(id, name, added[0], kept[0])) continue;
       // Late PW warm gains web=true; compare after normalizing if.
       if (name === SETUP_PLAYWRIGHT_AFTER_UNITS && id === 'unit') {
         assert.deepEqual(

@@ -15,6 +15,18 @@ import {
   isSubmenu,
 } from './common-dropdown-types';
 
+// Only siblings share a check column. A selectable submenu owns its own column.
+export function menuHasSelection(
+  items: readonly CommonDropdownItem[]
+): boolean {
+  return items.some(item => {
+    if (isActionItem(item))
+      return item.selected !== undefined || item.state === 'active';
+    if (isActionRow(item)) return menuHasSelection(item.items);
+    return isCheckboxItem(item) || isRadioGroup(item);
+  });
+}
+
 function getItemLabelText(item: CommonDropdownItem): string {
   if (isActionItem(item) || isCheckboxItem(item)) {
     return [item.label, item.description].filter(Boolean).join(' ');

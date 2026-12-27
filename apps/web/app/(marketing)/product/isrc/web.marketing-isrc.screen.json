@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-isrc",
   "sources": ["apps/web/app/(marketing)/product/isrc/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "marketing"
 }

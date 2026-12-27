@@ -38,12 +38,22 @@ export async function decideFounderAlert({
   }
   const cutoff = new Date(now).getTime() - REMINDER_WINDOW_MS;
   try {
-    const runs = parseCollection(
-      await ghApi(
-        `repos/${repository}/actions/workflows/production-continuity.yml/runs?status=completed&per_page=20`
-      ),
-      'workflow_runs'
+    // Reusable jobs appear under the caller's run and have a job prefix.
+    const histories = await Promise.all(
+      ['production-continuity', 'production-continuity-release'].map(
+        async file =>
+          parseCollection(
+            await ghApi(
+              `repos/${repository}/actions/workflows/${file}.yml/runs?status=completed&per_page=20`
+            ),
+            'workflow_runs'
+          )
+      )
     );
+    const runs = histories
+      .flat()
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      .slice(0, 20);
     for (const run of runs) {
       const createdAt = Date.parse(run?.created_at);
       if (!Number.isInteger(run?.id) || !Number.isFinite(createdAt)) continue;
@@ -57,7 +67,8 @@ export async function decideFounderAlert({
       const expectedName = `Notify production on-call (${incidentKey})`;
       const acknowledged = jobs.some(
         job =>
-          job?.name === expectedName &&
+          (job?.name === expectedName ||
+            job?.name === `continuity / ${expectedName}`) &&
           job.steps?.some(
             step =>
               step?.name === 'Deliver immediate founder alert' &&

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
+import { expect } from 'storybook/test';
 import { BUTTON_SIZE_NAMES, BUTTON_VARIANT_NAMES, Button } from './button';
 import type { ButtonActionState } from './button-contract';
 
@@ -459,5 +460,40 @@ export const AllVariants: Story = {
   ),
   parameters: {
     layout: 'fullscreen',
+  },
+};
+
+export const IconLabelSpacing: Story = {
+  render: () => (
+    <div className='grid grid-cols-2 gap-3'>
+      {BUTTON_SIZE_NAMES.map(size => {
+        const content = (
+          <>
+            <svg width='6' height='6' aria-hidden>
+              <circle cx='3' cy='3' r='3' fill='currentColor' />
+            </svg>
+            <span>Go</span>
+          </>
+        );
+        return (
+          <div key={size} className='contents'>
+            <Button size={size}>{content}</Button>
+            <Button size={size} asChild>
+              <a href='#spacing'>{content}</a>
+            </Button>
+          </div>
+        );
+      })}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const gaps = Array.from(canvasElement.querySelectorAll('svg'), icon => {
+      const label = icon.nextElementSibling;
+      if (!label) throw new Error('Missing button label');
+      return (
+        label.getBoundingClientRect().left - icon.getBoundingClientRect().right
+      );
+    });
+    await expect(gaps).toEqual(BUTTON_SIZE_NAMES.flatMap(() => [6, 6]));
   },
 };

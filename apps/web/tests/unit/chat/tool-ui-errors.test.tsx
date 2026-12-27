@@ -29,7 +29,7 @@ describe('ToolPartsRenderer tool failure presentation', () => {
     expect(row.getAttribute('data-tool-state')).toBe('failed');
     expect(row).toHaveAttribute('data-operation-status', 'failed');
     expect(row).toHaveTextContent(
-      'Retouch is not provisioned for this account.'
+      'This capability has not been provisioned for your account yet.'
     );
     expect(row).toHaveTextContent(/Ask Jovie for a manual workaround/i);
   });

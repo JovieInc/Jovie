@@ -11,14 +11,18 @@ import {
   STRUCTURAL_FAILURE_STEP,
 } from './lib/merge-group-ahead-attribution.mjs';
 import {
+  blockingJobs,
   ciFastRemainingLog,
+  failureAnnotations,
+  failureSteps,
+  jobLogReader,
   readAheadGroup,
   readStructuralSource,
 } from './lib/merge-group-evidence-read.mjs';
 import {
   holdDequeueReason,
   notifyUnqueuedHold,
-  ownerNoticeForRun,
+  readOwnerNotice,
   recordDequeueReason,
   recordHoldNotice,
 } from './lib/merge-group-hold-notice.mjs';
@@ -353,13 +357,14 @@ export function fetchTimeoutEvidence(run, jobs, readAnnotations) {
   return messages.join('\n');
 }
 
-/** @param {{ conclusion?: string, failedSteps?: string[], annotationText?: string, changedFiles?: string[], admissionText?: string, fetchTimeoutText?: string }} [input] */
+/** @param {{ conclusion?: string, failedSteps?: string[], annotationText?: string, changedFiles?: string[], admissionText?: string, blocker?: string, fetchTimeoutText?: string }} [input] */
 export function classifyMergeGroupFailure({
   conclusion,
   failedSteps = [],
   annotationText = '',
   changedFiles,
   admissionText = '',
+  blocker,
   fetchTimeoutText = '',
 } = {}) {
   if (!MERGE_GROUP_FAILURE_CONCLUSIONS.has(conclusion)) {
@@ -369,6 +374,8 @@ export function classifyMergeGroupFailure({
     ? [...new Set(failedSteps.filter(step => typeof step === 'string'))]
     : [];
   if (conclusion === 'failure' || conclusion === 'action_required') {
+    if (blocker === 'unknown') return 'unclassified';
+    if (blocker === 'transport') return 'transient-infrastructure';
     // The group's own diff made a workflow unloadable; only the source fixes it.
     if (steps.includes(WORKFLOW_LOAD_STEP)) return 'deterministic-source';
     if (
@@ -419,8 +426,8 @@ export function classifyMergeGroupFailure({
       return 'transient-infrastructure';
     }
     if (
-      steps.length > 0 &&
-      !steps.every(step => INFRASTRUCTURE_STEP.test(step))
+      blocker === 'unproven' ||
+      (steps.length > 0 && !steps.every(step => INFRASTRUCTURE_STEP.test(step)))
     ) {
       return 'unclassified';
     }
@@ -1059,7 +1066,7 @@ export function aheadEntryUnproven({
 // Dequeue denial is non-fatal: this token cannot call dequeuePullRequest, and
 // GitHub already removes the PR when the merge_group run fails.
 /**
- * @param {{ repository: string, run: object, timeline: object[], failedSteps?: string[], statuses?: object[], annotationText?: string, changedFiles?: string[], mainSha?: string, admissionText?: string, fetchTimeoutText?: string, aheadGroup?: AheadGroup, structuralSource?: { path: string, line: number } | null, ownerNotice?: { job?: string, line?: string } | null }} input
+ * @param {{ repository: string, run: object, timeline: object[], failedSteps?: string[], statuses?: object[], annotationText?: string, changedFiles?: string[], mainSha?: string, admissionText?: string, blocker?: string, fetchTimeoutText?: string, aheadGroup?: AheadGroup, structuralSource?: { path: string, line: number } | null, ownerNotice?: { job?: string, line?: string } | null }} input
  * @param {{ writeStatus: Function, readPullRequest: Function, dequeuePullRequest: Function, disableAutoMerge: Function, recordDequeue?: Function, recordHold?: Function }} io
  */
 export async function applyMergeGroupFailure(
@@ -1073,6 +1080,7 @@ export async function applyMergeGroupFailure(
     changedFiles,
     mainSha,
     admissionText = '',
+    blocker,
     fetchTimeoutText = '',
     aheadGroup,
     structuralSource,
@@ -1095,6 +1103,7 @@ export async function applyMergeGroupFailure(
     annotationText,
     changedFiles,
     admissionText,
+    blocker,
     fetchTimeoutText,
   });
   const groupHeadSha = String(run.head_sha).toLowerCase();
@@ -1252,6 +1261,18 @@ export async function applyMergeGroupFailure(
     });
   }
 
+  // Preserve native merge intent. Enrollment consumes the same bounded
+  // infrastructure receipt without a poison notice or dequeue.
+  if (blocker === 'transport')
+    return {
+      ...receipt,
+      failureNumber,
+      statusWritten: !duplicate,
+      retryDisposition: 'one-queue-authority-retry',
+      dequeued: false,
+      autoMergeDisabled: false,
+      holdNotified: false,
+    };
   let groupEjected = false;
   if (failedSteps?.includes?.(WORKFLOW_LOAD_STEP)) {
     await writeStatus({
@@ -1487,44 +1508,17 @@ function readPullRequest(repository, prNumber) {
   return pr;
 }
 
-// Failure annotations of the jobs whose admission step failed. Unreadable
-// evidence returns '' and leaves the failure to the source classes.
-function admissionEvidence(repository, jobs) {
-  const failedJobs = jobs.filter(
-    job =>
-      Array.isArray(job?.steps) &&
-      job.steps.some(
-        step => step?.name === ADMISSION_STEP && step?.conclusion === 'failure'
-      )
-  );
-  const messages = [];
-  for (const job of failedJobs) {
-    const checkRunId = String(job.check_run_url ?? '').match(
-      /\/check-runs\/([1-9][0-9]*)$/
-    )?.[1];
-    if (!checkRunId) return '';
-    try {
-      const notes = restPages(
-        `repos/${repository}/check-runs/${checkRunId}/annotations`
-      ).filter(note => note?.annotation_level === 'failure');
-      if (notes.some(note => typeof note.message !== 'string')) return '';
-      messages.push(...notes.map(note => note.message));
-    } catch {
-      return '';
-    }
-  }
-  return messages.join('\n');
+function jobAnnotations(repository, job) {
+  const id = String(job.check_run_url ?? '').match(
+    /\/check-runs\/([1-9][0-9]*)$/
+  )?.[1];
+  if (!id) throw new Error('check-run identity unavailable');
+  return restPages(`repos/${repository}/check-runs/${id}/annotations`);
 }
 
-function instructionContractEvidence(repository, run, jobs, baseSha) {
-  const failedJobs = jobs.filter(
-    job =>
-      Array.isArray(job?.steps) &&
-      job.steps.some(
-        step =>
-          step?.name === INSTRUCTION_CONTRACT_STEP &&
-          step?.conclusion === 'failure'
-      )
+function instructionContractEvidence(repository, run, jobs, baseSha, readLog) {
+  const failedJobs = jobs.filter(job =>
+    failureSteps([job]).includes(INSTRUCTION_CONTRACT_STEP)
   );
   if (failedJobs.length === 0) return {};
   const messages = [];
@@ -1532,13 +1526,7 @@ function instructionContractEvidence(repository, run, jobs, baseSha) {
     if (!Number.isSafeInteger(job.id) || job.id < 1) return {};
     let errors;
     try {
-      const checkRunId = String(job.check_run_url ?? '').match(
-        /\/check-runs\/([1-9][0-9]*)$/
-      )?.[1];
-      if (!checkRunId) throw new Error('check-run identity unavailable');
-      const notes = restPages(
-        `repos/${repository}/check-runs/${checkRunId}/annotations`
-      );
+      const notes = jobAnnotations(repository, job);
       if (
         notes.some(
           note =>
@@ -1554,18 +1542,7 @@ function instructionContractEvidence(repository, run, jobs, baseSha) {
     }
     if (!errors?.length) {
       try {
-        errors = instructionErrorsFromLog(
-          gh([
-            'run',
-            'view',
-            String(run.id),
-            '--repo',
-            repository,
-            '--job',
-            String(job.id),
-            '--log',
-          ])
-        );
+        errors = instructionErrorsFromLog(readLog(job.id));
       } catch {
         // Missing logs leave the failure unclassified.
       }
@@ -1737,16 +1714,21 @@ async function main(argv) {
   }
   const front = validateRun(run, repository);
   const timeline = readTimeline(repository, front.prNumber);
-  const jobs = restPages(
+  const all = restPages(
     `repos/${repository}/actions/runs/${run.id}/jobs?filter=latest`
   );
-  const failedSteps = jobs.flatMap(job =>
-    Array.isArray(job.steps)
-      ? job.steps
-          .filter(step => step?.conclusion === 'failure')
-          .map(step => step.name)
-      : []
-  );
+  const readLog = jobLogReader(repository, run, gh);
+  const selection =
+    run.workflow_id === CI_WORKFLOW_ID &&
+    ['failure', 'action_required'].includes(run.conclusion)
+      ? blockingJobs(all, readLog)
+      : { jobs: all };
+  if (selection.skip)
+    return void process.stdout.write(
+      '{"skipped":true,"reason":"pr-ready-passed"}\n'
+    );
+  const { jobs, blocker } = selection;
+  const failedSteps = failureSteps(jobs);
   if (!isHeldWorkflowFailure(run, failedSteps)) {
     // Other PR Size Guard failures keep their existing handling: no hold.
     process.stdout.write(
@@ -1758,21 +1740,13 @@ async function main(argv) {
     repository,
     run,
     jobs,
-    front.baseSha
+    front.baseSha,
+    readLog
   );
-  const admissionText = failedSteps.includes(ADMISSION_STEP)
-    ? admissionEvidence(repository, jobs)
-    : '';
+  const annotations = job => jobAnnotations(repository, job);
+  const admissionText = failureAnnotations(jobs, ADMISSION_STEP, annotations);
   const fetchTimeoutText = failedSteps.includes(FETCH_STEP)
-    ? fetchTimeoutEvidence(run, jobs, job => {
-        const checkRunId = String(job.check_run_url ?? '').match(
-          /\/check-runs\/([1-9][0-9]*)$/
-        )?.[1];
-        if (!checkRunId) throw new Error('check-run identity unavailable');
-        return restPages(
-          `repos/${repository}/check-runs/${checkRunId}/annotations`
-        );
-      })
+    ? fetchTimeoutEvidence(run, jobs, annotations)
     : '';
   const preview = classifyMergeGroupFailure({
     conclusion: run.conclusion,
@@ -1780,6 +1754,7 @@ async function main(argv) {
     annotationText: evidence.annotationText,
     changedFiles: evidence.changedFiles,
     admissionText,
+    blocker,
     fetchTimeoutText,
   });
   const notOwn = [...NON_ATTRIBUTABLE_CLASSES, TRANSIENT_ADMISSION_CLASS];
@@ -1819,6 +1794,7 @@ async function main(argv) {
       changedFiles: evidence.changedFiles,
       mainSha,
       admissionText,
+      blocker,
       fetchTimeoutText,
       aheadGroup: withAheadAttribution(
         repository,
@@ -1836,7 +1812,18 @@ async function main(argv) {
             ghJson
           )
         : undefined,
-      ownerNotice: ownerNoticeForRun(jobs, run, repository, gh),
+      ownerNotice:
+        blocker === 'unknown'
+          ? {
+              job: 'unknown',
+              line: 'Could not identify which job blocked PR Ready.',
+            }
+          : readOwnerNotice(
+              selection.causes ?? jobs,
+              failedSteps.includes(INSTRUCTION_CONTRACT_STEP)
+                ? () => evidence.annotationText ?? ''
+                : readLog
+            ),
     },
     {
       writeStatus,

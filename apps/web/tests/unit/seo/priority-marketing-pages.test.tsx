@@ -8,6 +8,7 @@ import PricingPage, {
 } from '@/app/(marketing)/pricing/page';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
+import { ARTIST_VISIBILITY_OFFER } from '@/lib/config/plan-prices';
 import { applyRootTitleTemplate } from '@/lib/seo/document-title';
 
 vi.mock(
@@ -84,7 +85,7 @@ describe('priority marketing page crawler contracts', () => {
         }),
         expect.objectContaining({
           offers: expect.objectContaining({
-            price: '12',
+            price: String(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd),
             availability: 'https://schema.org/InStock',
           }),
         }),

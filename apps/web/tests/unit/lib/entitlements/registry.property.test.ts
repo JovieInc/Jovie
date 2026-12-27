@@ -225,7 +225,7 @@ describe('entitlement resolution (property)', () => {
         }
       })
     );
-    expect(toCents(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd)).toBe(1200);
+    expect(toCents(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd)).toBe(2000);
     expect(ARTIST_VISIBILITY_OFFER.pro.currency).toBe('usd');
     expect(ARTIST_VISIBILITY_OFFER.pro.interval).toBe('month');
   });

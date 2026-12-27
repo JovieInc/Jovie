@@ -28,7 +28,7 @@ export const DEMO_ARTIST_PUBLIC_HANDLE = 'artist';
 export const DEMO_ARTIST_COVERS = {
   nightFerry: `${IVO_ART}/night-ferry.webp`,
   paperSatellites: `${IVO_ART}/paper-satellites.webp`,
-  slowWeather: `${IVO_ART}/slow-weather.webp`,
+  slowWeather: `${IVO_ART}/rainy-window.webp`,
   firstFrost: `${IVO_ART}/first-frost.webp`,
   glassCoast: `${IVO_ART}/glass-coast.webp`,
   lowSun: `${IVO_ART}/low-sun.webp`,
@@ -41,6 +41,21 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** `YYYY-MM-DD`, counted in whole days from today (UTC). */
 export function demoDateFromToday(days: number, now = Date.now()): string {
   return new Date(now + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+const FRIDAY = 5;
+
+/**
+ * A release date counted from today, moved forward to the next Friday (UTC),
+ * so counted releases land on the global release day.
+ */
+export function demoReleaseDateFromToday(
+  days: number,
+  now = Date.now()
+): string {
+  const counted = new Date(now + days * DAY_MS);
+  const daysToFriday = (FRIDAY - counted.getUTCDay() + 7) % 7;
+  return demoDateFromToday(days + daysToFriday, now);
 }
 
 function searchUrls(
@@ -176,7 +191,7 @@ export const DEMO_ARTIST_RELEASES: readonly DemoPersonaRelease[] = [
     id: 'ivo-paper-satellites',
     title: 'Paper Satellites',
     slug: 'paper-satellites',
-    releaseDate: demoDateFromToday(18),
+    releaseDate: demoReleaseDateFromToday(18),
     artworkUrl: DEMO_ARTIST_COVERS.paperSatellites,
     durationMs: 232000,
     serial: '0115',
@@ -321,7 +336,7 @@ export const DEMO_ARTIST_RELEASES: readonly DemoPersonaRelease[] = [
     id: 'ivo-harbour-static',
     title: 'Harbour Static',
     slug: 'harbour-static',
-    releaseDate: demoDateFromToday(46),
+    releaseDate: demoReleaseDateFromToday(46),
     artworkUrl: DEMO_ARTIST_COVERS.paperSatellites,
     durationMs: 239000,
     serial: '0207',
@@ -332,7 +347,7 @@ export const DEMO_ARTIST_RELEASES: readonly DemoPersonaRelease[] = [
     id: 'ivo-tidewater',
     title: 'Tidewater',
     slug: 'tidewater',
-    releaseDate: demoDateFromToday(74),
+    releaseDate: demoReleaseDateFromToday(74),
     artworkUrl: DEMO_ARTIST_COVERS.glassCoast,
     durationMs: 256000,
     serial: '0307',

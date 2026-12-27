@@ -11,7 +11,10 @@ import {
 } from './lib/changelog-filter-rules.mjs';
 import { publicationEditorialFindings } from './lib/customer-changelog-editorial.mjs';
 import { collectCustomerCandidates } from './lib/daily-changelog-collector.mjs';
-import { lintDailyDigestStories } from './lib/daily-changelog-copy-gate.mjs';
+import {
+  inspectDigestCopy,
+  lintDailyDigestStories,
+} from './lib/daily-changelog-copy-gate.mjs';
 import {
   checkPublicationBinding,
   isTrustedControllerRun,
@@ -202,11 +205,12 @@ const plan = planDailyPublication({
 });
 // Check the planned receipt before opening a release PR, using the same
 // overlay contract as source CI without changing any approved customer copy.
+const overlay = JSON.parse(
+  readFileSync('apps/web/data/customer-changelog-editorial.json', 'utf8')
+);
 const editorialFindings = publicationEditorialFindings({
   content: plan.content,
-  overlay: JSON.parse(
-    readFileSync('apps/web/data/customer-changelog-editorial.json', 'utf8')
-  ),
+  overlay,
   migrations: JSON.parse(
     readFileSync(
       'apps/web/data/customer-changelog-permalink-migrations.json',
@@ -239,6 +243,22 @@ if (copyFindings.length > 0) {
 // every story about to publish must pass the deterministic writing rules for
 // its audience (artists vs developers) with zero runtime LLM dependency.
 if (plan.status === 'publish' && plan.result?.stories?.length) {
+  const { chromium } = await import('@playwright/test');
+  const browser = await chromium.launch({ env: {} });
+  try {
+    const findings = await inspectDigestCopy(
+      await browser.newPage(),
+      plan.result.stories,
+      overlay.entries
+    );
+    if (findings.length) {
+      throw new Error(
+        `Changelog copy rejected: ${findings.map(f => f.message).join(' ')} Reword the source note.`
+      );
+    }
+  } finally {
+    await browser.close();
+  }
   const evaluated = plan.result.stories.map(story => {
     const summary = String(story?.summary ?? '').trim();
     const split = splitHeadline(summary);

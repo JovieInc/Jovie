@@ -18,6 +18,8 @@
 /* ASR-041: apply metric colour to data marks only. */
 :root {
   --metric-followers: var(--color-accent-blue-text);
+  --metric-audience-line: #6cc0ee;
+  --metric-audience-fill: #2f9bd6;
   --metric-streams: var(--color-success-text);
   --metric-revenue: var(--color-accent-purple-text);
   --metric-clicks: var(--color-accent-pink-text);
@@ -63,6 +65,18 @@
   --profile-shell-max-width: 430px;
   /* Featured card column from md up; matches the 400px desktop cover. */
   --profile-featured-max-width: 400px;
+  /* Phone featured shelf (JOV-17949): 148px cover, 20px inset, 40px Listen. */
+  --profile-shelf-cover-size: 148px;
+  --profile-shelf-cover-radius: 12px;
+  --profile-shelf-inset: 20px;
+  --profile-shelf-title-size: 1.375rem;
+  --profile-shelf-title-long-size: 1.1875rem;
+  --profile-shelf-meta-size: 0.875rem;
+  --profile-shelf-listen-height: 40px;
+  --profile-shelf-listen-bg: #f2f2f3;
+  --profile-song-row-min-height: 58px;
+  --profile-song-title-size: 1rem;
+  --profile-song-type-size: 0.8125rem;
   --profile-desktop-max-width: 1280px;
   --profile-desktop-min-height: 720px;
   --profile-shell-header-max-width: 38rem;
@@ -154,6 +168,12 @@
     var(--app-shell-sidebar-inset) +
     var(--app-shell-sidebar-icon-size) +
     var(--app-shell-sidebar-icon-gap)
+  );
+  /* Text that starts on the icon column's centre line (the shell seam). */
+  --app-shell-sidebar-seam-inset: calc(
+    var(--app-shell-sidebar-inset) +
+    var(--app-shell-sidebar-icon-size) /
+    2
   );
   --app-shell-sidebar-nav-grid: var(--app-shell-sidebar-icon-size)
     minmax(0, 1fr) minmax(0, auto);
@@ -332,6 +352,11 @@
   /* Near white for light mode */
 }
 
+[data-testid="upgrade-profile-preview"]
+  [data-testid="profile-primary-tab-releases"] {
+  margin-inline: 0;
+}
+
 .profile-viewport {
   --page-pad: clamp(16px, 4vw, 32px);
   --cover-height: clamp(220px, 34svh, 400px);
@@ -362,11 +387,7 @@
     );
   --profile-stage-glow-a: rgba(255, 255, 255, 0.1);
   --profile-stage-glow-b: rgba(38, 42, 54, 0.42);
-  /* Cover-lit accent hairline (JOV-14241); overridden by profileAccent CSS vars. */
-  --profile-cover-accent-line: rgba(17, 175, 255, 0.55);
-  /* Layout shell stage layers (PublicProfileLayoutShell). Declared here, on
-     the shell's own element, so --profile-stage-glow-a resolves against the
-     artist accent the shell sets inline. */
+  --profile-cover-accent-line: var(--profile-pearl-border);
   --profile-stage-ambient-glow: radial-gradient(
     circle at 50% 30%,
     var(--profile-stage-glow-a, rgba(255, 255, 255, 0.18)),
@@ -523,6 +544,14 @@
   height: min(780px, calc(100dvh - 48px));
   min-height: 0;
   flex: 1 1 auto;
+}
+
+/* Keep Music's service list in view on tall screens. Smaller windows
+   retain the existing scrollable pane. */
+.public-profile-layout-desktop-shell:has(
+  [data-testid="profile-listen-desktop-grid"]
+) {
+  height: calc(100dvh - 48px);
 }
 
 /* A React element can render null. Only rendered banner content participates
@@ -738,10 +767,11 @@
 /* Large catalogs render every row for crawlers and find-in-page, but only the
    rows near the viewport pay for style, layout and paint. The containment sits
    on the link itself so its own focus ring is not clipped. The placeholder is
-   the row's 44px cover, so row height does not change when a row is skipped. */
+   the content box, so exclude the padding added by the row itself. */
 .profile-release-row {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 2.75rem;
+  contain-intrinsic-block-size: auto
+    calc(var(--profile-song-row-min-height) - 2 * var(--space-2));
 }
 
 :where(.profile-content-scroll-region) {
@@ -845,6 +875,15 @@
    tertiary to the muted gray; this class puts the light token back. */
 .bg-paper {
   --color-text-tertiary-token: var(--color-text-tertiary-on-light);
+}
+
+/* Keep the first header icon centered while extending its hit area to the grid. */
+@media (width < 40rem) {
+  [data-shell-primary-action] button[data-size="icon"]:first-child {
+    --header-grid-remainder: mod(100vw, var(--app-shell-toolbar-gap));
+    min-width: calc(var(--space-9) + var(--header-grid-remainder));
+    padding-inline-start: var(--header-grid-remainder);
+  }
 }
 
 /* JOV-3209: hide the consent card while a profile mobile flow is open. */
@@ -2221,8 +2260,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Popover/dropdown shadow — ring + deep depth for dark backgrounds.
      JOV-1780: ring opacity lifted 0.06 → 0.12 so menus/popovers have a
      crisp edge against the app shell in dark mode. */
-  --shadow-popover:
-    0 0 0 1px rgba(255, 255, 255, 0.12), 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.45);
   --shadow-button-inset:
     rgba(0, 0, 0, 0) 0px 8px 2px 0px,
     rgba(0, 0, 0, 0.01) 0px 5px 2px 0px,
@@ -2361,13 +2399,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --color-header-text-link-hover: color-mix(in oklab, #fff 90%, transparent);
 }
 
-/* Public-profile tab strip (JOV-17936): in the page under the identity
-   header, above the first card, sticky at the top of the scroll region. Flat
-   material only: one solid scrim so content scrolling under it stays
-   readable, no sheen, rim or bevel (buttons never fake 3D). */
-/* Sticks under the floating top chrome (back, share, menu): its top inset
-   plus the 44px controls. While stuck, a scrim of the same material fills
-   the band above the strip so content never shows behind the chrome. */
+/* Keep navigation in the scroll flow until it reaches the compact name. */
 :where(.profile-tab-strip) {
   --profile-tab-strip-top: calc(
     max(env(safe-area-inset-top), var(--space-4)) +
@@ -2384,27 +2416,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   transition: background-color var(--duration-subtle) var(--ease-subtle);
 }
 
-/* Stuck: one flat scrim, no divider line. */
-:where(.profile-tab-strip[data-stuck="true"]) {
-  background: var(--profile-tab-strip-bg);
-}
-
-:where(.profile-tab-strip)::before {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  left: 0;
-  height: var(--profile-tab-strip-top);
-  background: inherit;
-  content: "";
-  opacity: 0;
-  pointer-events: none;
-}
-
-:where(.profile-tab-strip[data-stuck="true"])::before {
-  opacity: 1;
-}
-
 :where(.profile-tab-strip__probe) {
   position: absolute;
   top: calc(var(--space-px) * -2);
@@ -2414,41 +2425,39 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   pointer-events: none;
 }
 
-:where(.profile-tab-strip__grid) {
-  height: var(--space-11);
+/* Opaque fallback for browsers without backdrop filters. */
+.profile-tabs {
+  height: 48px;
+  padding-inline: 4px;
+  border-radius: 24px;
+  background: rgb(20 21 24);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 11%),
+    0 6px 18px rgb(0 0 0 / 34%);
 }
 
-:where(.profile-tab-strip__item) {
-  z-index: 1;
+.profile-tabs button {
+  color: rgb(255 255 255 / 78%);
   -webkit-tap-highlight-color: transparent;
 }
 
-/* One short 2px underline marks the active destination. The indicator is
-   one column wide; BottomTabBar drives its translateX with a spring, and the
-   line is centred in it. No pill and no box behind the icon. */
-:where(.profile-tab-strip__lens) {
+.profile-tabs button.profile-tabs-active {
+  color: var(--color-on-media);
+}
+
+.profile-tabs-capsule {
   position: absolute;
-  z-index: 0;
-  bottom: 0;
+  top: 4px;
   left: 0;
-  display: flex;
-  justify-content: center;
-  height: var(--space-0-5);
+  height: 40px;
+  border-radius: 20px;
   pointer-events: none;
-  transform-origin: 50% 50%;
-  will-change: transform;
+  background: rgb(255 255 255 / 15%);
   transition: opacity var(--duration-subtle) var(--ease-subtle);
+  transition-property: opacity, transform;
 }
 
-:where(.profile-tab-strip__lens)::after {
-  width: var(--space-5);
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: var(--color-on-media);
-  content: "";
-}
-
-:where(.profile-tab-strip__lens[data-visible="false"]) {
+.profile-tabs-capsule[data-visible="false"] {
   opacity: 0;
 }
 
@@ -2589,10 +2598,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 /* Safari/Media Queries 5 plus a deterministic manual hook for testability and
    clients that expose the OS preference outside CSS. */
 @media (prefers-reduced-transparency: reduce) {
-  :where(.profile-tab-strip[data-stuck="true"]) {
-    background: var(--profile-dock-solid-bg);
-  }
-
   :where(.profile-glass-pill) {
     background: var(--profile-dock-active-bg);
     box-shadow: inset 0 0 0 var(--space-px) var(--profile-dock-solid-border);
@@ -2609,11 +2614,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   }
 }
 
-:root[data-reduced-transparency="true"] .profile-tab-strip[data-stuck="true"],
-:root.high-contrast .profile-tab-strip[data-stuck="true"] {
-  background: var(--profile-dock-solid-bg);
-}
-
 :root[data-reduced-transparency="true"] .profile-glass-pill,
 :root.high-contrast .profile-glass-pill {
   background: var(--profile-dock-solid-bg);
@@ -2627,10 +2627,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 }
 
 @media (prefers-contrast: more) {
-  :where(.profile-tab-strip[data-stuck="true"]) {
-    background: var(--profile-dock-solid-bg);
-  }
-
   :where(.profile-glass-pill) {
     background: var(--profile-dock-active-bg);
     box-shadow: inset 0 0 0 var(--space-px) var(--profile-dock-solid-border);
@@ -2655,9 +2651,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     display: none;
   }
 
-  :where(.profile-tab-strip__lens)::after {
-    background: Highlight;
-    forced-color-adjust: none;
+  .profile-tabs-capsule {
+    display: none;
   }
 
   :where(.profile-tab-strip__item) {
@@ -2695,7 +2690,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   :where(
     .profile-tab-strip,
     .profile-tab-strip__item,
-    .profile-tab-strip__lens
+    .profile-tabs-capsule,
+    .profile-compact-artist
   ) {
     transition: none;
   }
@@ -3211,6 +3207,13 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
    SPACING SYSTEM (8px grid)
    ============================================ */
 :root {
+  /* Menu row inset + search icon + label gap. */
+  --menu-search-text-start: calc(
+    var(--space-2-5) +
+    var(--space-4) +
+    var(--space-2)
+  );
+
   --space-0: 0;
   --space-px: 1px;
   --space-0-5: 0.125rem;
@@ -4446,4 +4449,465 @@ html:not(.dark) .smart-link-powered-by {
 /* Generated text keeps visual shortcut hints out of the link's DOM label. */
 [data-app-shell-frame] [data-shortcut-label]::before {
   content: attr(data-shortcut-label);
+}
+
+/* Phone featured shelf (JOV-17949). Measurements at 390 wide. */
+.profile-featured-shelf {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: min(var(--space-5), 5.8%);
+  row-gap: var(--space-3);
+  padding-inline: max(0px, calc(var(--profile-shelf-inset) - var(--page-pad)));
+}
+
+.profile-featured-shelf[data-artwork="none"] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.profile-featured-shelf-cover {
+  display: flex;
+  width: var(--profile-shelf-cover-size);
+  height: var(--profile-shelf-cover-size);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--profile-shelf-cover-radius);
+}
+
+.profile-featured-shelf-cover img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.profile-featured-shelf-copy {
+  display: flex;
+  /* Let enlarged text reflow below the cover instead of squeezing the title. */
+  min-width: min(100%, 7rem);
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.profile-featured-shelf-title {
+  margin: 0;
+  color: var(--color-on-media);
+  font-size: var(--profile-shelf-title-size);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.profile-featured-shelf-title[data-long="true"] {
+  font-size: var(--profile-shelf-title-long-size);
+}
+
+.profile-featured-shelf-meta {
+  margin: 0;
+  color: color-mix(in srgb, var(--color-on-media) 65%, transparent);
+  margin-top: var(--space-1);
+  font-size: var(--profile-shelf-meta-size);
+  line-height: 1.3;
+}
+
+.profile-featured-shelf-listen {
+  display: inline-flex;
+  min-height: var(--profile-shelf-listen-height);
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--profile-shelf-listen-bg);
+  color: var(--profile-stage-bg);
+  padding-inline: var(--space-5);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  position: relative;
+}
+
+.profile-featured-shelf[data-artwork="none"] .profile-featured-shelf-listen {
+  width: 100%;
+}
+
+.profile-featured-shelf-listen::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
+}
+
+.profile-song-rows {
+  min-width: 0;
+  padding-inline: max(0px, calc(var(--profile-shelf-inset) - var(--page-pad)));
+}
+
+.profile-song-row {
+  display: flex;
+  min-height: var(--profile-song-row-min-height);
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+[data-public-phone]
+  [data-testid="profile-about-contacts"]
+  li
+  > a
+  > span:first-child,
+.profile-song-row-title {
+  margin: 0;
+  color: var(--color-on-media);
+  font-size: var(--profile-song-title-size);
+  font-weight: 400;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+[data-public-phone] [data-testid="profile-about-contacts"] li > a > span + span,
+.profile-song-row-type,
+.profile-song-row-year {
+  margin: 0;
+  color: color-mix(in srgb, var(--color-on-media) 65%, transparent);
+  font-size: var(--profile-song-type-size);
+  line-height: 1.3;
+}
+
+.profile-song-row-year {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+/* The public phone header scrolls away with the portrait. */
+@media (max-width: 767px) {
+  .profile-viewport:not(.profile-viewport--embedded)
+    .profile-cover-accent-line {
+    display: none;
+  }
+
+  .profile-phone-identity {
+    position: relative;
+    isolation: isolate;
+    padding-bottom: 44px;
+
+    &:not(:has(+ .profile-tab-strip)) {
+      padding-bottom: 26px;
+    }
+
+    padding-top: max(env(safe-area-inset-top), 56px);
+
+    & [data-testid="profile-identity-link"] {
+      color: var(--color-on-media);
+      font-size: 1.75rem;
+    }
+
+    & [data-testid="profile-identity-handle"] {
+      color: color-mix(in srgb, var(--color-on-media) 85%, transparent);
+    }
+
+    & [data-testid="profile-identity-actions"] {
+      margin-top: var(--space-5);
+      padding-inline: max(
+        0px,
+        calc(var(--profile-shelf-inset) - var(--page-pad))
+      );
+      gap: 10px;
+    }
+
+    & [data-testid="profile-identity-social-row"] {
+      flex: none;
+      margin-inline-end: -2px;
+      & svg {
+        width: var(--space-4);
+        height: var(--space-4);
+      }
+      gap: var(--space-2);
+    }
+
+    /* Preserve 44px targets. The inset faces leave 12px between circles. */
+    & .profile-glass-pill,
+    & [data-testid="profile-identity-social-row"] a {
+      color: var(--color-on-media);
+      border-radius: 9999px;
+      background: color-mix(in srgb, var(--color-on-media) 12%, transparent);
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    & .profile-glass-pill {
+      height: 40px;
+    }
+
+    & [data-testid="profile-identity-social-row"] a {
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+  }
+
+  .profile-compact-artist {
+    font-weight: 600;
+  }
+
+  /* Geometry must be present before matchMedia and hydration. */
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    [data-testid="profile-home-rail"] {
+    gap: 22px;
+  }
+
+  /* Keep the sticky navigation underneath the independent header controls. */
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-content-column {
+    z-index: auto;
+  }
+
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-cover-chrome
+    button {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-cover-chrome {
+    padding-top: calc(env(safe-area-inset-top) + 6px);
+    padding-bottom: 6px;
+  }
+
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-compact-artist {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-tab-strip {
+    --profile-tab-strip-top: 0px;
+    height: 48px;
+    padding: 0 var(--profile-shelf-inset);
+  }
+
+  [data-presentation="standalone"][data-render-mode="interactive"] {
+    --profile-glass-alpha: 0.42;
+    --profile-glass-filter: blur(12px) saturate(1.7);
+    --profile-dock-motion: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  [data-presentation="standalone"][data-render-mode="interactive"][data-dock] {
+    --profile-glass-alpha: 0.5;
+    /* Limit luminance over a white cover, including under the active capsule. */
+    --profile-glass-filter: blur(12px) saturate(1.7) brightness(0.52);
+
+    & .profile-phone-backdrop {
+      visibility: hidden;
+    }
+
+    & .profile-compact-artist {
+      visibility: visible;
+      pointer-events: auto;
+      opacity: 1;
+    }
+
+    & .profile-tab-strip {
+      padding-inline: 0;
+    }
+
+    & .profile-tabs {
+      position: relative;
+      border-radius: 0;
+      box-shadow: none;
+      height: calc(56px + env(safe-area-inset-top));
+      padding-inline: min(68px, calc(50% - 88px));
+    }
+
+    & .profile-tab-strip__grid {
+      transform: translateY(calc(4px + env(safe-area-inset-top)));
+    }
+
+    & .profile-tabs::after,
+    &[data-dock="single"] .profile-cover-chrome::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 1px;
+      background:
+        url("/assets/profile/dock-hairline.svg") center / 100% 100% no-repeat;
+    }
+  }
+
+  [data-presentation="standalone"][data-render-mode="interactive"]:is(
+      [data-dock="down"],
+      [data-dock="single"]
+    )
+    [data-testid="profile-header-share"] {
+    display: none;
+  }
+
+  [data-presentation="standalone"][data-render-mode="interactive"][data-dock="down"] {
+    & .profile-compact-artist {
+      flex: 0 0 44px;
+      padding-inline: 4px 8px;
+    }
+    & .profile-compact-artist > :first-child {
+      transform: translateX(-2px) scale(0.875);
+    }
+    & .profile-compact-artist > span:last-child {
+      display: none;
+    }
+    & .profile-tabs-capsule {
+      top: 6px;
+      height: 36px;
+      clip-path: inset(0 5.75px round 18px);
+    }
+  }
+
+  [data-presentation="standalone"][data-render-mode="interactive"][data-dock="up"] {
+    & .profile-tabs {
+      height: calc(104px + env(safe-area-inset-top));
+      padding-inline: 31px;
+    }
+
+    & .profile-tab-strip__grid {
+      transform: translateY(calc(52px + env(safe-area-inset-top)));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-presentation="standalone"][data-render-mode="interactive"]
+      .profile-tab-strip__grid,
+    [data-presentation="standalone"][data-render-mode="interactive"]
+      .profile-tabs-capsule,
+    [data-presentation="standalone"][data-render-mode="interactive"]
+      .profile-compact-artist {
+      transition:
+        transform var(--profile-dock-motion),
+        opacity var(--profile-dock-motion);
+    }
+  }
+
+  [data-presentation="standalone"][data-render-mode="interactive"][data-dock="single"]
+    .profile-cover-chrome {
+    background: rgb(20 21 24);
+  }
+
+  @supports (backdrop-filter: blur(1px)) or
+    (-webkit-backdrop-filter: blur(1px)) {
+    :root:not(.high-contrast, [data-reduced-transparency="true"])
+      [data-presentation="standalone"][data-render-mode="interactive"] {
+      & .profile-tabs,
+      &[data-dock="single"] .profile-cover-chrome {
+        background: rgb(20 21 24 / var(--profile-glass-alpha));
+        -webkit-backdrop-filter: var(--profile-glass-filter);
+        backdrop-filter: var(--profile-glass-filter);
+      }
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more),
+    (forced-colors: active) {
+    [data-presentation="standalone"][data-render-mode="interactive"],
+    [data-presentation="standalone"][data-render-mode="interactive"][data-dock] {
+      --profile-glass-alpha: 1;
+      --profile-glass-filter: none;
+    }
+  }
+
+  [data-presentation="standalone"][data-render-mode="interactive"]
+    .profile-tab-strip
+    + * {
+    padding-top: 22px;
+  }
+
+  @media (max-height: 650px) {
+    .profile-phone-identity:has(+ .profile-tab-strip) {
+      padding-bottom: var(--space-2);
+
+      & [data-testid="profile-identity-actions"] {
+        margin-top: var(--space-2);
+      }
+    }
+  }
+
+  .profile-head-shade::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      url("/assets/profile/header-alpha-gradient.svg") center / 100% 100%
+      no-repeat;
+  }
+
+  /* Keep the name readable even over white artwork. */
+  .profile-phone-backdrop {
+    pointer-events: none;
+    position: absolute;
+    inset: 0 calc(-1 * var(--page-pad)) auto;
+    transform: translateZ(0);
+    height: 460px;
+    z-index: -1;
+    overflow: hidden;
+    background: var(--profile-stage-bg);
+
+    & :is([role="img"], img) {
+      border-radius: 0;
+    }
+
+    & > div {
+      filter: blur(32px);
+      transform: scale(1.4);
+      opacity: 0.62;
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  [data-public-phone] {
+    & div[data-testid="profile-primary-tab-about"] {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+      padding: 0 max(0px, calc(var(--profile-shelf-inset) - var(--page-pad)));
+
+      /* The artist-specific screen reader label remains in AboutSection. */
+      & > :first-child {
+        display: none;
+      }
+    }
+
+    & .profile-genre {
+      border: none;
+      background: color-mix(in srgb, var(--color-on-media) 10%, transparent);
+      color: color-mix(in srgb, var(--color-on-media) 80%, transparent);
+    }
+
+    & [data-testid="profile-about-contacts"] {
+      & ul {
+        gap: 0;
+      }
+      & li > a {
+        display: flex;
+        gap: 0;
+        min-height: var(--profile-song-row-min-height);
+      }
+    }
+
+    & [data-testid="profile-jovie-branding"] {
+      padding-top: var(--space-8);
+      & a {
+        color: color-mix(in srgb, var(--color-on-media) 65%, transparent);
+      }
+    }
+  }
 }

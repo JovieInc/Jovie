@@ -709,7 +709,7 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
         ':fixture-password@open.spotify.com/artist/4Uwpa6zW3zzCSQvooQNksm',
       ].join(''),
     },
-    { input: 'Title', kind: 'track' },
+    { input: 'isrc:GB-ARL-93-0013X', kind: 'track' },
   ])(
     'rejects invalid music resolution arguments before any external read: %j',
     async args => {

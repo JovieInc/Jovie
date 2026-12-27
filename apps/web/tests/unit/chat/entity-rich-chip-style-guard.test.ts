@@ -106,7 +106,7 @@ describe('entity rich chip System B style guard', () => {
 
     expect(popoverSource).toContain('system-b-entity-chip-trigger');
     expect(popoverSource).toContain("from '@jovie/ui'");
-    expect(popoverSource).toContain("size='bare'");
+    expect(popoverSource).toContain("className='w-68'");
     expect(popoverSource).not.toContain(
       'border-0 bg-transparent p-0 shadow-none'
     );

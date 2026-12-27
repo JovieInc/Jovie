@@ -1,19 +1,5 @@
 import { APP_ROUTES } from '@/constants/routes';
 
-/** Deterministic values for the live builder on /product/utm-links. */
-export const UTM_LINKS_FIXTURE = {
-  baseUrl: 'https://jov.ie/you',
-  values: {
-    utm_source: 'newsletter',
-    utm_medium: 'email',
-    utm_campaign: 'slow-weather',
-    utm_content: 'header',
-  },
-} as const;
-
-export const UTM_LINKS_RESULT_URL =
-  'https://jov.ie/you?utm_source=newsletter&utm_medium=email&utm_campaign=slow-weather&utm_content=header';
-
 export const UTM_LINKS_COPY = {
   seo: {
     title: 'UTM links',

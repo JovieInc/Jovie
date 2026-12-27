@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { hasParkMarker, shipIntent } from './lib/auto-ready-provenance.mjs';
 import { capGate, capVia } from './lib/open-pr-cap.mjs';
 import { createAndRecheck } from './lib/pr-open-create.mjs';
+import { markerOnlyBody } from './lib/pr-open-marker-only.mjs';
 import { parsePrOpenArgv as parse } from './lib/pr-open-parse.mjs';
 import {
   confirmStackParent,
@@ -675,8 +676,10 @@ export async function main(
         ...a.labels,
       ]),
     ];
+    const live = markerOnlyBody(a, pr);
+    const keepsBody = Boolean(a.bodyFile || live);
     let derived = {};
-    if (pr && !a.bodyFile) {
+    if (pr && !keepsBody) {
       try {
         derived = await deriveEvidence(
           a.repo,
@@ -717,14 +720,14 @@ export async function main(
           ? `${title}\n\nChanges: ${commonDirectories(files.map(f => f.filename)).join(', ')}.`
           : subjects.join('; ') || undefined),
     };
-    const raw = a.bodyFile
-      ? readFileSync(a.bodyFile, 'utf8')
-      : draftBody(input);
+    const raw = () =>
+      a.bodyFile ? readFileSync(a.bodyFile, 'utf8') : draftBody(input);
     const body = scrubPrText(
-      shipIntent(stackPublicationBody(raw, a, pr), a, pr?.body)
+      live ?? shipIntent(stackPublicationBody(raw(), a, pr), a, pr?.body)
     );
-    const identity = a.number ? targetErrors(body, a.number, true) : [];
-    const needs = a.bodyFile ? [] : missingEvidence(input);
+    const identity =
+      a.number && !live ? targetErrors(body, a.number, true) : [];
+    const needs = keepsBody ? [] : missingEvidence(input);
     if (needs.length)
       diagnose(
         `Please supply the remaining evidence in one pass:\n${needs.map(n => `- ${n}`).join('\n')}`

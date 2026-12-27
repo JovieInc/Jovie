@@ -1,0 +1,157 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Summer
+# necessary-trust-boundary: Manual main-only staging proof or a bounded jov.ie walk using a fresh lease per job, guarded pictures only. No caller-supplied target, identity or command.
+# removal-trigger: Remove when the signed-in release design review is complete.
+name: Staging release pictures
+
+on:
+  workflow_dispatch:
+    inputs:
+      journey:
+        description: Only the first customer walk opens Checkout. No journey pays.
+        required: true
+        type: choice
+        default: staging-releases
+        options: [staging-releases, live-first-customer, live-countdown]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-release-pictures
+  cancel-in-progress: false
+
+jobs:
+  pictures:
+    if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        width: ${{ fromJSON(inputs.journey == 'live-first-customer' && '[390,1440]' || inputs.journey == 'live-countdown' && '[390]' || '[1470]') }}
+    environment: ${{ (inputs.journey == 'live-first-customer' || inputs.journey == 'live-countdown') && 'Production – jovie' || 'Preview – jovie' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BASE_URL: https://staging.jov.ie
+      PLAYWRIGHT_TEST_BASE_URL: https://staging.jov.ie
+      EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: https://staging.jov.ie
+      EXPECTED_VERCEL_ENVIRONMENT: preview
+      PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+      PLAYWRIGHT_ARTIFACT_PATHS: ${{ inputs.journey == 'live-countdown' && 'apps/web/test-results/countdown/{countdown-390,countdown-1440}.png' || inputs.journey == 'live-first-customer' && 'apps/web/test-results/first-customer/*.png' || 'apps/web/test-results/release-pictures/{panel-menu-1470,release-details-1470,row-menu-1470,unreleased-access-1470,unreleased-access-390,visitor-private-390,visitor-public-390}.png' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-doppler
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: ./.github/actions/setup-playwright
+      - name: Bind staging to a build with both release changes
+        if: inputs.journey == 'staging-releases'
+        run: |
+          set -euo pipefail
+          build=$(curl -fsS --max-time 20 "$BASE_URL/api/health/build-info")
+          sha=$(jq -er 'select(.environment=="preview") | .commitSha' <<<"$build")
+          deployment=$(jq -er '.deploymentId' <<<"$build")
+          [[ "$sha" =~ ^[a-f0-9]{40}$ && "$deployment" =~ ^dpl_[A-Za-z0-9]+$ ]]
+          git merge-base --is-ancestor 289588cdc12ad5c1c01e2928f35de00cc289fa12 "$sha"
+          git merge-base --is-ancestor 367a9a63de274a41e371cac86130b28bb6cd2ef9 "$sha"
+          echo "EXPECTED_COMMIT_SHA=$sha" >> "$GITHUB_ENV"
+          echo "PROD_CERT_DEPLOYMENT_ID=$deployment" >> "$GITHUB_ENV"
+          echo "Staging build $sha ($deployment)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Capture the test artist and verify restoration
+        if: inputs.journey == 'staging-releases'
+        working-directory: apps/web
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          STAGING_DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
+          PLAYWRIGHT_DYNAMIC_SECRETS_FILE: ${{ runner.temp }}/playwright-dynamic-cookie-values
+        run: |
+          set -euo pipefail
+          doppler run --project jovie-web --config prd \
+            --only-secrets=CRON_SECRET,DATABASE_URL --no-fallback -- env -u DOPPLER_TOKEN \
+            node --import tsx scripts/run-staging-canary.ts -- \
+              node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+                pnpm exec playwright test --config=playwright.release-pictures.config.ts
+      - name: Reject a moved staging alias
+        if: inputs.journey == 'staging-releases'
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 20 "$BASE_URL/api/health/build-info" |
+            jq -e '.environment=="preview" and .commitSha==env.EXPECTED_COMMIT_SHA and .deploymentId==env.PROD_CERT_DEPLOYMENT_ID'
+      - name: Verify the live build contains Audience
+        if: inputs.journey == 'live-first-customer'
+        run: |
+          set -euo pipefail
+          info=$(curl -fsS --max-time 20 https://jov.ie/api/health/build-info)
+          sha=$(jq -er 'select(.environment=="production") | .commitSha' <<<"$info")
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          git merge-base --is-ancestor 426dd2e7317ec01cd04ca8b9fbf1360ef12bab35 "$sha"
+          echo "EXPECTED_COMMIT_SHA=$sha" >> "$GITHUB_ENV"
+          echo "jov.ie at $sha" >> "$GITHUB_STEP_SUMMARY"
+      - name: Walk from the homepage to live Stripe without paying
+        if: inputs.journey == 'live-first-customer'
+        id: customer
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          CUSTOMER_WIDTH: ${{ matrix.width }}
+          PLAYWRIGHT_DYNAMIC_SECRETS_FILE: ${{ runner.temp }}/playwright-dynamic-cookie-values
+        run: |
+          set -euo pipefail
+          doppler run --project jovie-web --config prd \
+            --only-secrets=DATABASE_URL,CRON_SECRET,BETTER_AUTH_SECRET \
+            --no-fallback -- env -u DOPPLER_TOKEN \
+              node .github/scripts/guard-playwright-artifacts.mjs --run -- \
+              node scripts/golden-path-walk/run-signup-admission.mjs
+      - name: Reject a moved production alias
+        if: ${{ !cancelled() && steps.customer.outcome != 'skipped' && inputs.journey == 'live-first-customer' }}
+        id: live
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 20 https://jov.ie/api/health/build-info |
+            jq -e '.environment=="production" and .commitSha==env.EXPECTED_COMMIT_SHA'
+      - name: Verify the live build includes the countdown date
+        if: inputs.journey == 'live-countdown'
+        run: |
+          set -euo pipefail
+          sha=$(curl -fs --max-time 20 https://jov.ie/api/health/build-info |
+            jq -er 'select(.environment=="production") | .commitSha')
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          git show "$sha:apps/web/components/features/release/ReleaseCountdown.tsx" | grep -F '<time' >/dev/null
+          echo "EXPECTED_COMMIT_SHA=$sha" >> "$GITHUB_ENV"
+      - name: Check the same trial release signed out on mobile and desktop
+        if: inputs.journey == 'live-countdown'
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          PLAYWRIGHT_DYNAMIC_SECRETS_FILE: ${{ runner.temp }}/playwright-dynamic-cookie-values
+        run: |
+          set -euo pipefail
+          if ! doppler run --project jovie-web --config prd \
+            --only-secrets=DATABASE_URL,CRON_SECRET,BETTER_AUTH_SECRET \
+            --no-fallback -- env -u DOPPLER_TOKEN \
+              node .github/scripts/guard-playwright-artifacts.mjs --run -- \
+              node scripts/golden-path-walk/countdown.mjs >/dev/null 2>&1; then
+            echo '::error::Countdown proof failed. See the last checkpoint in the summary.'
+            exit 1
+          fi
+          curl -fs --max-time 20 https://jov.ie/api/health/build-info |
+            jq -e '.environment=="production" and .commitSha==env.EXPECTED_COMMIT_SHA' >/dev/null
+      - uses: ./.github/actions/upload-safe-playwright-artifact
+        if: success() && inputs.journey == 'live-countdown'
+        with:
+          name: live-countdown-mobile-and-desktop
+          path: ${{ env.PLAYWRIGHT_ARTIFACT_PATHS }}
+          allow-images: 'true'
+          public-images: 'true'
+          if-no-files-found: error
+      - uses: ./.github/actions/upload-safe-playwright-artifact
+        if: ${{ !cancelled() && (steps.live.outcome == 'success' || (success() && inputs.journey == 'staging-releases')) }}
+        with:
+          name: ${{ inputs.journey }}-${{ matrix.width }}-${{ env.EXPECTED_COMMIT_SHA }}
+          path: ${{ env.PLAYWRIGHT_ARTIFACT_PATHS }}
+          allow-images: 'true'
+          public-images: 'true'
+          if-no-files-found: error

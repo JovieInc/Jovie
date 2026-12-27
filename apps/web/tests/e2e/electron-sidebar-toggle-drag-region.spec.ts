@@ -91,9 +91,9 @@ test('collapsed sidebar toggle stays clickable on headed routes (Home) and Setti
           .poll(() =>
             page
               .locator('[data-electron-titlebar="true"]')
-              .getAttribute('data-electron-collapsed-rail')
+              .getAttribute('data-main-header-inset')
           )
-          .toBe(expanded === 'false' ? 'icon' : null);
+          .toBe(expanded === 'false' ? 'true' : null);
         await expect(page.locator('#shell-left-rail')).toHaveAttribute(
           'data-rail-phase',
           expanded === 'true' ? 'open' : 'closed'

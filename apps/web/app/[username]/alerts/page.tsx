@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AlertGrowthLanding } from '@/components/features/alerts/AlertGrowthLanding';
 import { APP_NAME, BASE_URL } from '@/constants/app';
+import { isFanSmsAvailable } from '@/lib/notifications/fan-sms.server';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
 import { toPublicArtist } from '@/lib/profile/public-profile-settings';
 import { getProfileAndLinks } from '../_lib/public-profile-loader';
@@ -21,12 +22,12 @@ export async function generateMetadata({
   const { username } = await params;
   const result = await getProfileAndLinks(username);
   if (!result.profile) {
-    return { title: `Get release alerts — ${APP_NAME}` };
+    return { title: `Join the list · ${APP_NAME}` };
   }
 
   const artistName = result.profile.display_name ?? result.profile.username;
-  const title = `Get release alerts from ${artistName}`;
-  const description = `New music, tour dates, and major announcements from ${artistName}, the moment they launch. Opt out anytime.`;
+  const title = `Join ${artistName}'s list`;
+  const description = `Sign up to join ${artistName}'s list. Opt out anytime.`;
   const canonical = `${BASE_URL}/${result.profile.username}/alerts`;
 
   return {
@@ -66,7 +67,10 @@ export default async function AlertsPage({ params }: AlertsPageProps) {
   // shell renders synchronously above the form.
   return (
     <Suspense fallback={null}>
-      <AlertGrowthLanding artist={artist} />
+      <AlertGrowthLanding
+        artist={artist}
+        smsEnabled={isFanSmsAvailable(result.creatorIsPro, 'US')}
+      />
     </Suspense>
   );
 }

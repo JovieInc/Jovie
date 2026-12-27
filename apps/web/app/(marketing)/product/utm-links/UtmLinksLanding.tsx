@@ -1,6 +1,6 @@
 import { UTM_LINKS_COPY } from '@/data/utmLinksCopy';
 import { ProductFeatureLanding } from '../ProductFeatureLanding';
-import { UtmLinksBuilder } from './UtmLinksBuilder';
+import { ShareMenuShowcase } from './ShareMenuShowcase';
 
 export function UtmLinksLanding() {
   return (
@@ -10,7 +10,7 @@ export function UtmLinksLanding() {
       owner='apps/web/app/(marketing)/product/utm-links/UtmLinksLanding.tsx'
       copy={UTM_LINKS_COPY}
     >
-      <UtmLinksBuilder />
+      <ShareMenuShowcase />
     </ProductFeatureLanding>
   );
 }

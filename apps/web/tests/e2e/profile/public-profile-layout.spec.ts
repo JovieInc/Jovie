@@ -139,13 +139,11 @@ async function prepareProfileAdmissionFixture(
 
 async function saveApprovalScreenshot(page: Page, viewport: LayoutViewport) {
   if (!APPROVAL_SCREENSHOTS) return;
-
   await page.screenshot({
     path: path.join(APPROVAL_SCREENSHOT_DIR, `${viewport.id}.png`),
     fullPage: false,
   });
 }
-
 async function collectLayoutMetrics(page: Page) {
   return page.evaluate(() => {
     const viewportWidth = window.innerWidth;
@@ -693,15 +691,15 @@ test.describe('Public profile /tim layout hardening @regression', () => {
       )
       .toBe('scroll');
 
-    const pac = page.getByTestId('profile-pac');
+    const pac = page.getByTestId('profile-featured-shelf');
     const action = pac.getByRole('link', { name: /^(Play|Listen)/i }).first();
-    await expect(pac, '200% fixture primary card is required').toHaveCount(1);
+    await expect(pac, '200% fixture featured shelf is required').toHaveCount(1);
     await expect(action, '200% fixture primary CTA is required').toHaveCount(1);
     await expect(action).toHaveAttribute('href', /^\//);
 
     await page.evaluate(() => {
       const link = document.querySelector<HTMLElement>(
-        '[data-testid="profile-pac"] a[href]'
+        '[data-testid="profile-featured-shelf-listen"]'
       );
       if (!link) throw new Error('200% fixture primary CTA is missing');
       const pageWindow = window as typeof window & {
@@ -737,8 +735,8 @@ test.describe('Public profile /tim layout hardening @regression', () => {
           height: rect.height,
         };
       };
-      const action = read('[data-testid="profile-pac"] a[href]');
-      const pac = read('[data-testid="profile-pac"]');
+      const action = read('[data-testid="profile-featured-shelf-listen"]');
+      const pac = read('[data-testid="profile-featured-shelf"]');
       const dock = read('[data-testid="profile-tab-bar"]');
       const scrollHost =
         document.querySelector<HTMLElement>('.profile-viewport');
@@ -777,7 +775,9 @@ test.describe('Public profile /tim layout hardening @regression', () => {
         pacIsAboveDock,
         active:
           document.activeElement ===
-          document.querySelector('[data-testid="profile-pac"] a[href]'),
+          document.querySelector(
+            '[data-testid="profile-featured-shelf-listen"]'
+          ),
         documentScrollTop: window.scrollY,
         documentScrollHeight: document.documentElement.scrollHeight,
         viewportScrollTop: scrollHost?.scrollTop ?? null,
@@ -963,7 +963,8 @@ test.describe('Public profile /tim layout hardening @regression', () => {
       ).not.toBeNull();
       expect(metrics.shell?.left ?? 0).toBeGreaterThanOrEqual(-1);
       expect(metrics.shell?.right ?? 0).toBeLessThanOrEqual(viewport.width + 1);
-      // The compact profile leads with the 80px identity portrait; the
+      const portraitSize = viewport.width < 768 ? 96 : 80;
+      // The compact profile leads with the identity portrait; the
       // desktop shell (when shipped) keeps its independent 240px composition
       // floor.
       if (!viewport.isMobile && metrics.desktopCover) {
@@ -994,12 +995,12 @@ test.describe('Public profile /tim layout hardening @regression', () => {
         }
 
         expect(
-          Math.abs(media.width - 80),
-          `${viewport.id} portrait should be 80px`
+          Math.abs(media.width - portraitSize),
+          `${viewport.id} portrait should be ${portraitSize}px`
         ).toBeLessThanOrEqual(1);
         expect(
-          Math.abs(media.height - 80),
-          `${viewport.id} portrait should be 80px`
+          Math.abs(media.height - portraitSize),
+          `${viewport.id} portrait should be ${portraitSize}px`
         ).toBeLessThanOrEqual(1);
         expectTabsBetweenIdentityAndRail(
           metrics,

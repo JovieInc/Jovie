@@ -1,5 +1,6 @@
 import {
   CONTACTS_CAPTURE_ROUTE,
+  hasPrimaryPeopleRowGeometry,
   measurePrimaryPeopleRows,
 } from './pr-visual-contacts-capture.mjs';
 import {
@@ -113,13 +114,10 @@ export function hasPeopleCaptureState(route, observed, viewport) {
       observed.rowCount > 0
     );
   }
-  return (
-    observed.rowMode === 'list' &&
-    Array.isArray(observed.rowHeights) &&
-    observed.rowHeights.length > 0 &&
-    observed.rowHeights.every(
-      height => Number.isFinite(height) && Math.abs(height - 44) <= 1
-    )
+  return hasPrimaryPeopleRowGeometry(
+    observed.rowMode,
+    observed.rowHeights,
+    viewport
   );
 }
 
@@ -213,7 +211,7 @@ export async function preparePeopleCapture(
     };
   }
   const table = root.getByRole('table').filter({ visible: true }).first();
-  const geometry = await measurePrimaryPeopleRows(table, timeout);
+  const geometry = await measurePrimaryPeopleRows(table, timeout, viewport);
   return { state: STATES.get(route), ...geometry };
 }
 
@@ -232,5 +230,5 @@ export function applyPeopleCaptureOutcome(
   Object.assign(observed, peopleState, { requiredState: peopleState.state });
   result.assertion.expectedOutcome = insights
     ? 'Contacts Insights shows the measured analytics and rankings from its isolated, synthetic seven-day fixture.'
-    : 'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
+    : 'Actual populated or loading people rows render at 40px on desktop and 48px in phone lists.';
 }

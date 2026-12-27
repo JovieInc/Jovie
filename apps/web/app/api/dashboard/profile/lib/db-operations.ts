@@ -19,6 +19,7 @@ import {
   mergeProfileTheme,
   type ProfileThemeRecord,
 } from '@/lib/profile/profile-theme';
+import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 import { NO_STORE_HEADERS } from './constants';
 
 export interface UpdateProfileRecordsParams {
@@ -154,6 +155,12 @@ export async function updateProfileRecords({
     .select({
       id: creatorProfiles.id,
       usernameNormalized: creatorProfiles.usernameNormalized,
+      userId: creatorProfiles.userId,
+      spotifyId: creatorProfiles.spotifyId,
+      spotifyFollowers: creatorProfiles.spotifyFollowers,
+      displayName: creatorProfiles.displayName,
+      creatorType: creatorProfiles.creatorType,
+      isPublic: creatorProfiles.isPublic,
       settings: creatorProfiles.settings,
       ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
       theme: creatorProfiles.theme,
@@ -248,18 +255,36 @@ export async function updateProfileRecords({
     );
   }
 
+  const { isPublic, ...fields } = dbProfileUpdates;
+  const visibility = await publicationForEdit({
+    current: existingProfile,
+    tx,
+    settings: mergedSettings,
+    ownerRequest: access.ownerUserId === appUserId,
+    displayName:
+      typeof fields.displayName === 'string' ? fields.displayName : undefined,
+    editOnly: isPublic !== true,
+  });
+  if (isPublic === true && visibility.isPublic === false) {
+    return NextResponse.json(
+      { error: 'Profile publication requires verification' },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
   const ownerChoice =
     access.ownerUserId === appUserId &&
     typeof dbProfileUpdates.isPublic === 'boolean'
       ? dbProfileUpdates.isPublic
       : undefined;
   const finalProfileUpdates = {
-    ...dbProfileUpdates,
+    ...fields,
+    ...(isPublic === false ? { isPublic: false } : {}),
     ownerPublicationChoice: ownerChoice,
     ...(usernameUpdate
       ? { username: usernameUpdate, usernameNormalized: usernameUpdate }
       : {}),
     ...(mergedSettings === undefined ? {} : { settings: mergedSettings }),
+    ...visibility,
     ...(finalTheme === undefined ? {} : { theme: finalTheme }),
   };
 

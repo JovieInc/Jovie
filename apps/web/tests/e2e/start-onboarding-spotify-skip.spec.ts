@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { expect, test } from './setup';
+import { assertOnboardingFirstReply } from './utils/onboarding-first-reply';
 import { waitForHydration } from './utils/smoke-test-utils';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -164,7 +165,7 @@ test.describe('canonical /start Spotify skip (JOV-14240)', () => {
 
     const skipResponse = page.waitForResponse('**/api/chat');
     await step.getByTestId('onboarding-who-scratch').click();
-    await skipResponse;
+    await assertOnboardingFirstReply(page, await skipResponse);
 
     await expect(step).toHaveCount(0);
     await expect(
