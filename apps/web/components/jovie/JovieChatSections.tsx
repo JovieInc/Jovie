@@ -314,9 +314,6 @@ export function ChatThreadMessages({
     onFollowUp
   );
   const renderMessage = (message: ChatThreadMessage, index: number) => {
-    const isThinking =
-      message.role === 'assistant' && message.status === 'pending';
-
     return (
       <div key={message.id} className='pb-4'>
         {message.modelRotationNotice ? (
@@ -328,7 +325,9 @@ export function ChatThreadMessages({
           parts={message.parts}
           sourceFacts={sourceFacts.get(message.id)}
           isStreaming={isStreaming && index === lastAssistantIndex}
-          isThinking={isThinking}
+          isThinking={
+            message.role === 'assistant' && message.status === 'pending'
+          }
           retryPrompt={promptForTurn(messages, index)}
           onRetryTurn={onFollowUp}
           avatarUrl={message.role === 'user' ? avatarUrl : undefined}
