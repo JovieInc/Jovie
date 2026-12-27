@@ -1695,6 +1695,7 @@
   "tests/unit/lib/analytics/data-retention-subscriptions.test.ts",
   "tests/unit/lib/analytics/self-exclusion.test.ts",
   "tests/unit/lib/analytics/signup-replay-budget.test.ts",
+  "tests/unit/lib/analytics/youtube-retention.test.ts",
   "tests/unit/lib/api/with-dashboard-route.test.ts",
   "tests/unit/lib/artwork-fallback.test.ts",
   "tests/unit/lib/audience/activity-grammar.test.ts",

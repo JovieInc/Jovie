@@ -1,0 +1,43 @@
+import 'server-only';
+
+import { and, eq, lte, type SQL } from 'drizzle-orm';
+import type { PgTable } from 'drizzle-orm/pg-core';
+import { artistDailySnapshots as artist } from '@/lib/db/schema/artist-daily-snapshots';
+import { trackDailySnapshots as track } from '@/lib/db/schema/track-daily-snapshots';
+import { env } from '@/lib/env-server';
+import { getRedisClient } from '@/lib/rate-limit/redis-limiter';
+import { batchDelete } from './retention-batch';
+
+const REPORT_KEY = 'retention:youtube-snapshots:production:v1';
+
+export interface YouTubeRetentionResult {
+  countsOnly: boolean;
+  artistSnapshots: number;
+  trackSnapshots: number;
+}
+
+export async function runYouTubeRetention(
+  countRows: (table: PgTable, condition: SQL) => Promise<number>
+): Promise<YouTubeRetentionResult> {
+  const production = (env.VERCEL_ENV ?? env.NODE_ENV) === 'production';
+  const redis = production ? getRedisClient() : null;
+  if (production && !redis) {
+    throw new Error('YouTube retention receipt unavailable');
+  }
+  const countsOnly = redis ? (await redis.get(REPORT_KEY)) === null : false;
+  const cutoff = new Date(Date.now() - 28 * 86_400_000);
+  const apply = countsOnly ? countRows : batchDelete;
+  const artistSnapshots = await apply(
+    artist,
+    and(eq(artist.source, 'youtube'), lte(artist.fetchedAt, cutoff))!
+  );
+  const trackSnapshots = await apply(
+    track,
+    and(eq(track.source, 'youtube_views'), lte(track.fetchedAt, cutoff))!
+  );
+  const result = { countsOnly, artistSnapshots, trackSnapshots };
+  if (redis && countsOnly && (await redis.set(REPORT_KEY, result)) !== 'OK') {
+    throw new Error('YouTube retention report was not recorded');
+  }
+  return result;
+}

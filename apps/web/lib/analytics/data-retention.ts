@@ -324,14 +324,24 @@ async function cleanupExpiredEmailSuppressions(
     : batchDelete(emailSuppressions, condition);
 }
 
-/**
- * Run the full data retention cleanup.
- * Deletes all analytics data older than the configured retention period.
- */
-export async function runDataRetentionCleanup(options?: {
+type RetentionOptions = {
   retentionDays?: number;
   dryRun?: boolean;
-}): Promise<RetentionCleanupResult> {
+};
+
+export function runDataRetentionCleanup(options: {
+  youtubeOnly: true;
+}): Promise<import('./youtube-retention').YouTubeRetentionResult>;
+export function runDataRetentionCleanup(
+  options?: RetentionOptions
+): Promise<RetentionCleanupResult>;
+export async function runDataRetentionCleanup(
+  options?: RetentionOptions | { youtubeOnly: true }
+) {
+  if (options && 'youtubeOnly' in options) {
+    const { runYouTubeRetention } = await import('./youtube-retention');
+    return runYouTubeRetention(countRows);
+  }
   const startTime = Date.now();
   const retentionDays = options?.retentionDays ?? getRetentionDays();
   const cutoffDate = getRetentionCutoffDate(retentionDays);
