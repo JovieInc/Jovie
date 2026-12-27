@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
 import { track } from '@/lib/analytics';
@@ -123,6 +123,8 @@ export function useOnboardingClaim(
 ): ClaimStatus {
   const { isLoaded, isSignedIn } = useAuthSafe();
   const router = useRouter();
+  // Router identity changes must not restart an in-flight claim.
+  const navigate = useEffectEvent((href: string) => router.replace(href));
   const [status, setStatus] = useState<ClaimStatus>('idle');
   const completedTriggersRef = useRef<Set<number>>(new Set());
   const inflightTriggersRef = useRef<Set<number>>(new Set());
@@ -255,7 +257,7 @@ export function useOnboardingClaim(
       if (onHeldSupport && body.heldAction) {
         markTriggerCompleted();
         if (body.heldAction === 'resume') {
-          router.replace(`${APP_ROUTES.START}?resume=${HELD_SETUP_RESUME}`);
+          navigate(`${APP_ROUTES.START}?resume=${HELD_SETUP_RESUME}`);
         } else {
           onHeldSupport();
         }
@@ -285,7 +287,7 @@ export function useOnboardingClaim(
             duration_ms: Date.now() - startedAt,
           });
           clearPostKeepEnrichmentNotes();
-          router.replace(APP_ROUTES.WAITLIST);
+          navigate(APP_ROUTES.WAITLIST);
           return;
         }
         if (body.profile?.profileId) {
@@ -300,7 +302,7 @@ export function useOnboardingClaim(
         // A completed interview still needs the checkout step after a free
         // email fallback. Only paid selections use the explicit offer URL.
         const offer = getPlanIntentRecord();
-        router.replace(
+        navigate(
           offer && isPaidIntent(offer.plan)
             ? buildAuthOfferContinueUrl(offer)
             : APP_ROUTES.ONBOARDING_CHECKOUT
@@ -356,15 +358,7 @@ export function useOnboardingClaim(
         inflightTriggers.delete(claimTrigger);
       }
     };
-    // `router` is intentionally excluded from deps. useRouter() returns a
-    // stable singleton in Next.js App Router — including it would cause
-    // spurious effect re-runs only in test environments where the mock
-    // returns a new object reference on every call. The `inflightTriggersRef`
-    // guard already prevents duplicate requests if the effect does re-run.
-    // The router closure value is always current for the navigate-on-claim
-    // path because navigation only happens after a successful fetch response,
-    // long after any router reference churn would have settled.
-  }, [claimTrigger, enabled, isLoaded, isSignedIn, onHeldSupport]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [claimTrigger, enabled, isLoaded, isSignedIn, onHeldSupport]);
 
   return status;
 }
