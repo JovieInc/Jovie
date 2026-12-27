@@ -510,10 +510,10 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
     });
   }
   const start = new URL(APP_ROUTES.START, page.url());
-  await page
-    .getByRole('link', { name: 'Claim your profile', exact: true })
-    .and(page.getByTestId('homepage-primary-cta'))
-    .click();
+  const cta = page.getByTestId('homepage-primary-cta');
+  await expect(cta).toHaveRole('link');
+  await expect(cta).toHaveAccessibleName('Claim your profile');
+  await page.getByTestId('homepage-primary-cta').click();
   await expect(page).toHaveURL(start.href);
   if (!isPreviewCertification()) {
     await expect
