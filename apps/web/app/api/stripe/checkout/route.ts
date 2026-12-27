@@ -1,7 +1,4 @@
-/**
- * Stripe Checkout Session API
- * Creates checkout sessions for subscription purchases
- */
+/** Stripe Checkout Session API: creates sessions for subscription purchases. */
 
 import { createHash } from 'node:crypto';
 import * as Sentry from '@sentry/nextjs';
@@ -18,7 +15,6 @@ import {
   checkoutChatThreadId,
   normalizeUpgradeReturnTo,
 } from '@/lib/billing/artist-presence-upgrade';
-
 import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
 import {
   CLAIM_FLOW_COOKIE,
