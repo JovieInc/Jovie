@@ -4,7 +4,7 @@ import { cadencePhrase } from '@/lib/billing/offer/claims';
 import { paywall } from '@/lib/billing/offer/paywall';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { assertExactNavigationUrl } from '../../helpers/vercel-preview';
-import { proAmountForSignupDay, readSignupDay } from '../helpers/signup-price';
+import { proAmountForSignupDay, readPriceDay } from '../helpers/signup-price';
 import { SMOKE_TIMEOUTS, waitForHydration } from './smoke-test-utils';
 
 /**
@@ -21,8 +21,8 @@ import { SMOKE_TIMEOUTS, waitForHydration } from './smoke-test-utils';
  * and stops before creating a Stripe Checkout session.
  *
  * Artists keep the price of the day they signed up, so the expected amount
- * comes from `accountEmail`'s own signup day: the returning creator joined
- * before Pro cost $20, a fresh user pays today's price.
+ * comes from `accountEmail`'s own record: the returning creator joined before
+ * Pro cost $20, a fresh user pays today's price.
  */
 export async function assertProdCertCheckoutEntry(
   page: Page,
@@ -48,9 +48,9 @@ export async function assertProdCertCheckoutEntry(
   await waitForHydration(page);
 
   const planDisplayName = getPlanDisplayName('pro');
-  const signupDay = await readSignupDay(accountEmail.trim().toLowerCase());
-  const amount = proAmountForSignupDay(signupDay);
-  console.log(`[signup-price] signed up ${signupDay}, expects ${amount}`);
+  const priceDay = await readPriceDay(accountEmail.trim().toLowerCase());
+  const amount = proAmountForSignupDay(priceDay);
+  console.log(`[signup-price] keeps the price of ${priceDay}, ${amount}`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({
     timeout: SMOKE_TIMEOUTS.VISIBILITY,
   });

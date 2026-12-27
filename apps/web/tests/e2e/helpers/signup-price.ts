@@ -37,6 +37,25 @@ export function proAmountForSignupDay(signupDay: string): string {
   return formatAmountNoCents(expectedProCentsForSignupDay(signupDay));
 }
 
+/**
+ * The day whose price an account keeps. That is its signup day, except for an
+ * account older than the first recorded price: the product keeps those at the
+ * price of the day it first recorded one for them (lib/billing/README.md).
+ */
+export function priceDayFor(
+  signupDay: string,
+  recordedDay: string | null
+): string {
+  const [{ from: firstPriceDay }] = PRO_CENTS_BY_SIGNUP_DAY;
+  if (signupDay >= firstPriceDay) return signupDay;
+  if (!recordedDay) {
+    throw new Error(
+      `An account from ${signupDay} predates the first price and has none recorded`
+    );
+  }
+  return recordedDay;
+}
+
 /** Reads one account's signup day from the database the walked surface uses. */
 export async function readSignupDay(email: string): Promise<string> {
   const databaseUrl = process.env.DATABASE_URL?.trim();
@@ -51,6 +70,22 @@ export async function readSignupDay(email: string): Promise<string> {
     throw new Error(`Expected one walk account, found ${rows.length}`);
   }
   return day;
+}
+
+/** Reads the day whose price one account keeps, for accounts of any age. */
+export async function readPriceDay(email: string): Promise<string> {
+  const signupDay = await readSignupDay(email);
+  const rows = await neon(process.env.DATABASE_URL?.trim() ?? '')`
+    SELECT to_char(price_locks.locked_at, 'YYYY-MM-DD') AS day
+    FROM price_locks
+    JOIN users ON users.id = price_locks.user_id
+    WHERE users.email = ${email}
+  `;
+  const recordedDay = rows[0]?.day;
+  return priceDayFor(
+    signupDay,
+    typeof recordedDay === 'string' ? recordedDay : null
+  );
 }
 
 /** The monthly price the signed-in account is quoted in the app. */
