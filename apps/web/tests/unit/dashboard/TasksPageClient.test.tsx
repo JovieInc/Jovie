@@ -1421,12 +1421,33 @@ describe('TasksPageClient', () => {
     });
     await act(async () => vi.advanceTimersByTime(500));
 
-    expect(screen.getByText('Not saved')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(
+      screen.getByText("Didn't save. It's still here.")
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save Again' }));
     await act(async () => vi.advanceTimersByTime(500));
 
     expect(mockUpdateTaskAsync).toHaveBeenCalledTimes(2);
     expect(screen.getByText('Saved')).toBeInTheDocument();
+  });
+
+  it('retries a failed draft once on reconnect and stays quiet if that fails', async () => {
+    mockUpdateTaskAsync
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('still offline'));
+    renderPage();
+    openTask();
+    editTaskTitle('Keep this draft');
+    await act(async () => vi.advanceTimersByTime(500));
+    expectTaskTitle('Keep this draft');
+    expect(screen.getByRole('button', { name: 'Save Again' })).toBeVisible();
+    for (let i = 0; i < 2; i++) {
+      fireEvent(window, new Event('online'));
+      await act(async () => vi.advanceTimersByTime(500));
+    }
+    expect(mockUpdateTaskAsync).toHaveBeenCalledTimes(2);
+    expectTaskTitle('Keep this draft');
+    expect(mockToastError).not.toHaveBeenCalled();
   });
 
   it('does not mark a newer edit saved when an older request finishes', async () => {
@@ -1560,7 +1581,9 @@ describe('TasksPageClient', () => {
     expect(screen.getByLabelText('Task Description')).toHaveValue(
       'Synthetic failed draft'
     );
-    expect(screen.getByText('Not saved')).toBeInTheDocument();
+    expect(
+      screen.getByText("Didn't save. It's still here.")
+    ).toBeInTheDocument();
     expect(mockUpdateTaskAsync).toHaveBeenCalledOnce();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByLabelText('Task Description')).toHaveValue(
@@ -1623,22 +1646,55 @@ describe('TasksPageClient', () => {
 
     expectTaskTitle('Unsaved metadata-safe title');
 
-    expect(
-      screen.getByText('Conflict · reload task changes')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Changed on another device')).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', { name: 'Emit unchanged editor update' })
     );
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(
-      screen.getByText('Conflict · reload task changes')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Changed on another device')).toBeInTheDocument();
     expectTaskTitle('Unsaved metadata-safe title');
     act(() => vi.advanceTimersByTime(500));
     expect(mockUpdateTaskAsync).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    fireEvent.click(screen.getByRole('button', { name: 'See Theirs' }));
     expectTaskTitle('Remote task title');
+    fireEvent.keyDown(titleEditor, { key: 'z', ctrlKey: true });
+    expectTaskTitle('Unsaved metadata-safe title');
+    fireEvent.click(screen.getByRole('button', { name: 'See Theirs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expectTaskTitle('Unsaved metadata-safe title');
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  it('keeps the latest local description against the version the user saw', async () => {
+    const view = renderPage();
+    openTask();
+    const body = screen.getByLabelText('Task Description');
+    fireEvent.change(body, { target: { value: 'Local draft' } });
+    mockTasksData = [
+      { ...mockTaskTwo, description: 'Remote text', mutationVersion: 8 },
+      mockTask,
+    ];
+    rerenderPage(view);
+    fireEvent.change(body, { target: { value: 'Final local text' } });
+    fireEvent(window, new Event('online'));
+    await act(async () => vi.advanceTimersByTime(500));
+    expect(mockUpdateTaskAsync).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'See Theirs' }));
+    expect(body).toHaveValue('Remote text');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(body).toHaveValue('Final local text');
+    fireEvent.click(screen.getByRole('button', { name: 'Keep Mine' }));
+    await act(async () => vi.advanceTimersByTime(500));
+    expect(mockUpdateTaskAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          description: 'Final local text',
+          expectedMutationVersion: 8,
+        }),
+      })
+    );
+    expect(mockToastError).not.toHaveBeenCalled();
   });
 
   it('advances the editor version only after its own metadata update succeeds', () => {
@@ -2200,14 +2256,18 @@ describe('TasksPageClient', () => {
     await act(async () => {
       vi.advanceTimersByTime(500);
     });
-    expect(screen.getByText('Not saved')).toBeInTheDocument();
+    expect(
+      screen.getByText("Didn't save. It's still here.")
+    ).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', { name: 'Emit unchanged editor update' })
     );
     act(() => {
       vi.advanceTimersByTime(500);
     });
-    expect(screen.getByText('Not saved')).toBeInTheDocument();
+    expect(
+      screen.getByText("Didn't save. It's still here.")
+    ).toBeInTheDocument();
     expect(mockUpdateTaskAsync).toHaveBeenCalledOnce();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByLabelText('Task Description')).toHaveValue(

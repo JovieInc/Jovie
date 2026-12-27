@@ -316,6 +316,9 @@ function TaskDocumentPanel({
   onDescriptionChange,
   onRetrySave,
   onResolveConflict,
+  onKeepMine,
+  onUndo,
+  editedTitle,
   onClose,
   onOpenRelease,
   onUpdateStatus,
@@ -334,6 +337,9 @@ function TaskDocumentPanel({
   onDescriptionChange: (change: RichTextEditorChange) => void;
   onRetrySave: () => void;
   onResolveConflict: () => void;
+  onKeepMine: () => void;
+  onUndo?: () => void;
+  editedTitle: boolean;
   /** Back to the full list; absent while the list lives in the sidebar. */
   onClose?: () => void;
   onOpenRelease: (task: TaskView) => void;
@@ -390,6 +396,45 @@ function TaskDocumentPanel({
     child => child.parentTaskId === task.id && child.status !== 'cancelled'
   );
 
+  // TODO: Switch to StateNotice shape="panel" when claude/project-thread-8q1put lands.
+  const conflict = saveStatus === 'conflict';
+  const actionClass =
+    'min-h-10 shrink-0 rounded-md px-1 font-medium hover:text-primary-token';
+  const notice =
+    conflict || saveStatus === 'error' || onUndo ? (
+      <div className='flex w-full flex-wrap items-center gap-x-2 text-app text-secondary-token'>
+        <span role='status' className='mr-auto'>
+          {conflict
+            ? 'Changed on another device'
+            : onUndo
+              ? 'Showing their version'
+              : "Didn't save. It's still here."}
+        </span>
+        {conflict ? (
+          <>
+            <button type='button' className={actionClass} onClick={onKeepMine}>
+              Keep Mine
+            </button>
+            <button
+              type='button'
+              className='min-h-10 rounded-md text-tertiary-token hover:text-secondary-token'
+              onClick={onResolveConflict}
+            >
+              See Theirs
+            </button>
+          </>
+        ) : (
+          <button
+            type='button'
+            className={actionClass}
+            onClick={onUndo ?? onRetrySave}
+          >
+            {onUndo ? 'Undo' : 'Save Again'}
+          </button>
+        )}
+      </div>
+    ) : null;
+
   return (
     <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
       <div
@@ -398,6 +443,18 @@ function TaskDocumentPanel({
       >
         <article
           {...documentFields}
+          onKeyDownCapture={event => {
+            if (
+              onUndo &&
+              (event.metaKey || event.ctrlKey) &&
+              !event.shiftKey &&
+              event.key.toLowerCase() === 'z'
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              onUndo();
+            }
+          }}
           aria-label={title || task.title}
           className={cn(
             documentFields.className,
@@ -432,6 +489,7 @@ function TaskDocumentPanel({
           >
             {primaryAction.label}
           </Button>
+          {editedTitle && notice}
           <div className='w-full flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary-token sm:gap-x-5'>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -548,33 +606,13 @@ function TaskDocumentPanel({
                   ? 'Saving…'
                   : saveStatus === 'saved'
                     ? 'Saved'
-                    : saveStatus === 'error'
-                      ? 'Not saved'
-                      : saveStatus === 'conflict'
-                        ? 'Conflict · reload task changes'
-                        : saveStatus === 'dirty'
-                          ? 'Edited'
-                          : undefined
+                    : saveStatus === 'dirty'
+                      ? 'Edited'
+                      : undefined
               }
-              statusTone={
-                saveStatus === 'saving'
-                  ? 'pending'
-                  : saveStatus === 'saved'
-                    ? 'success'
-                    : saveStatus === 'error'
-                      ? 'error'
-                      : saveStatus === 'conflict'
-                        ? 'error'
-                        : 'neutral'
-              }
-              statusAction={
-                saveStatus === 'error'
-                  ? { label: 'Retry', onClick: onRetrySave }
-                  : saveStatus === 'conflict'
-                    ? { label: 'Reload', onClick: onResolveConflict }
-                    : undefined
-              }
+              statusTone={saveStatus === 'saving' ? 'pending' : 'neutral'}
             />
+            {!editedTitle && notice}
             {showDescriptionHelper && descriptionHelper ? (
               <TaskDescriptionHelper
                 helper={descriptionHelper}
@@ -851,6 +889,22 @@ export function TasksPageClient() {
     ReadonlySet<string>
   >(() => new Set());
   const [editorTaskId, setEditorTaskId] = useState<string | null>(null);
+  const [editedTitle, setEditedTitle] = useState(false);
+  const [undoDraft, setUndoDraft] = useState<{
+    title: string;
+    description: string;
+    content: RichTextDocument;
+  } | null>(null);
+  const retriedOnReconnect = useRef(false);
+  useEffect(() => {
+    if (editorSaveStatus !== 'error' || retriedOnReconnect.current) return;
+    const retry = () => {
+      retriedOnReconnect.current = true;
+      setEditorSaveStatus('dirty');
+    };
+    window.addEventListener('online', retry, { once: true });
+    return () => window.removeEventListener('online', retry);
+  }, [editorSaveStatus]);
   const editorRevisionRef = useRef(0);
   const editorSaveRequestRef = useRef(0);
   const editorExpectedMutationVersionRef = useRef<number | null>(null);
@@ -1228,6 +1282,8 @@ export function TasksPageClient() {
 
   useEffect(() => {
     if (selectedTaskEditorId === editorTaskId) return;
+    setUndoDraft(null);
+    retriedOnReconnect.current = false;
     editorSaveRequestRef.current += 1;
     if (!selectedTaskEditorId) {
       setEditorTitle('');
@@ -1268,7 +1324,10 @@ export function TasksPageClient() {
         editorSaveStatus !== 'idle' &&
         editorSaveStatus !== 'saved'
       ) {
-        toast.error('Wait for this task to save before opening another task.');
+        if (editorSaveStatus !== 'conflict' && editorSaveStatus !== 'error')
+          toast.error(
+            'Wait for this task to save before opening another task.'
+          );
         return;
       }
       setHeaderMode(current => (current === 'create' ? 'default' : current));
@@ -1286,7 +1345,10 @@ export function TasksPageClient() {
         editorSaveStatus !== 'idle' &&
         editorSaveStatus !== 'saved'
       ) {
-        toast.error('Wait for this task to save before opening another task.');
+        if (editorSaveStatus !== 'conflict' && editorSaveStatus !== 'error')
+          toast.error(
+            'Wait for this task to save before opening another task.'
+          );
         return;
       }
       setHeaderMode(current => (current === 'create' ? 'default' : current));
@@ -1302,7 +1364,8 @@ export function TasksPageClient() {
 
   const closeTaskDocument = useCallback(() => {
     if (editorSaveStatus !== 'idle' && editorSaveStatus !== 'saved') {
-      toast.error('Wait for this task to save before closing it.');
+      if (editorSaveStatus !== 'conflict' && editorSaveStatus !== 'error')
+        toast.error('Wait for this task to save before closing it.');
       return;
     }
     const closingTaskId = selectedTaskId;
@@ -1576,7 +1639,6 @@ export function TasksPageClient() {
           setEditorSaveStatus(
             editorRevisionRef.current === revisionAtSchedule ? 'error' : 'dirty'
           );
-          toast.error("Couldn't update task");
         }
       );
     }, 450);
@@ -1768,7 +1830,8 @@ export function TasksPageClient() {
     }
 
     if (editorSaveStatus !== 'idle' && editorSaveStatus !== 'saved') {
-      toast.error('Wait for this task to save before opening another task.');
+      if (editorSaveStatus !== 'conflict' && editorSaveStatus !== 'error')
+        toast.error('Wait for this task to save before opening another task.');
       return;
     }
     createTaskMutation.mutate(
@@ -1861,11 +1924,32 @@ export function TasksPageClient() {
             : selectedTaskEditorContent
         }
         saveStatus={editorSaveStatus}
+        editedTitle={editedTitle}
+        onKeepMine={() => {
+          editorExpectedMutationVersionRef.current =
+            selectedTask.mutationVersion ?? null;
+          retriedOnReconnect.current = false;
+          setEditorSaveStatus('dirty');
+        }}
+        onUndo={
+          undoDraft
+            ? () => {
+                setEditorTitle(undoDraft.title);
+                setEditorDescription(undoDraft.description);
+                setEditorDescriptionContent(undoDraft.content);
+                setUndoDraft(null);
+                setEditorSaveStatus('conflict');
+              }
+            : undefined
+        }
         onTitleChange={value => {
           if (value === editorTitle) return;
           editorRevisionRef.current += 1;
+          setUndoDraft(null);
+          retriedOnReconnect.current = false;
+          setEditedTitle(true);
           setEditorTitle(value);
-          setEditorSaveStatus('dirty');
+          if (editorSaveStatus !== 'conflict') setEditorSaveStatus('dirty');
         }}
         onDescriptionChange={change => {
           if (
@@ -1876,12 +1960,24 @@ export function TasksPageClient() {
             return;
           }
           editorRevisionRef.current += 1;
+          setUndoDraft(null);
+          retriedOnReconnect.current = false;
+          setEditedTitle(false);
           setEditorDescription(change.plainText);
           setEditorDescriptionContent(change.content);
+          if (editorSaveStatus !== 'conflict') setEditorSaveStatus('dirty');
+        }}
+        onRetrySave={() => {
+          retriedOnReconnect.current = false;
           setEditorSaveStatus('dirty');
         }}
-        onRetrySave={() => setEditorSaveStatus('dirty')}
         onResolveConflict={() => {
+          setUndoDraft({
+            title: editorTitle,
+            description: editorDescription,
+            content: editorDescriptionContent,
+          });
+          document.getElementById(TASK_DOCUMENT_TITLE_ID)?.focus();
           setEditorTitle(selectedTaskEditorTitle);
           setEditorDescription(selectedTaskEditorDescription);
           setEditorDescriptionContent(selectedTaskEditorContent);
