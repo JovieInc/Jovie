@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { JovieSignOutOptions } from '@/hooks/useJovieAuth';
 import { track } from '@/lib/analytics';
-import { upgradeOfferHref } from '@/lib/billing/artist-presence-upgrade';
+import { upgradeOfferHref } from '@/lib/billing/upgrade-return';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { env } from '@/lib/env-client';
 import { useNotifications } from '@/lib/hooks/useNotifications';
