@@ -1,11 +1,12 @@
 #!/usr/bin/env tsx
 
-import { spawn, spawnSync } from 'node:child_process';
+import { type ChildProcess, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import type { DevTestAuthPersona } from '@/lib/auth/dev-test-auth-types';
+import { spawnOwned, stopOwned } from '../../../scripts/lib/owned-process.mjs';
 import {
   getPerfBatchById,
   getPerfBatchManifest,
@@ -406,7 +407,7 @@ function retryBlockedPerfBatch(state: PerfQueueState, batchId: string) {
   );
 }
 
-async function waitForServer(baseUrl: string, child: ReturnType<typeof spawn>) {
+async function waitForServer(baseUrl: string, child: ChildProcess) {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
@@ -441,16 +442,20 @@ async function startStandaloneServer(port: number) {
   }
 
   const baseUrl = `http://127.0.0.1:${port}`;
-  const child = spawn('doppler', ['run', '--', 'node', standaloneServerPath], {
-    cwd: repoRoot,
-    env: {
-      ...process.env,
-      HOSTNAME: '127.0.0.1',
-      PORT: String(port),
-      E2E_USE_TEST_AUTH_BYPASS: '1',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  const child = spawnOwned(
+    'doppler',
+    ['run', '--', 'node', standaloneServerPath],
+    {
+      cwd: repoRoot,
+      env: {
+        ...process.env,
+        HOSTNAME: '127.0.0.1',
+        PORT: String(port),
+        E2E_USE_TEST_AUTH_BYPASS: '1',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }
+  );
 
   try {
     await waitForServer(baseUrl, child);
@@ -461,20 +466,8 @@ async function startStandaloneServer(port: number) {
   return { baseUrl, child };
 }
 
-async function stopStandaloneServer(child: ReturnType<typeof spawn>) {
-  if (child.exitCode !== null) {
-    return;
-  }
-
-  child.kill('SIGTERM');
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) {
-      return;
-    }
-    await new Promise(resolvePromise => setTimeout(resolvePromise, 250));
-  }
-  child.kill('SIGKILL');
+async function stopStandaloneServer(child: ChildProcess) {
+  await stopOwned(child, { graceMs: 10_000 });
 }
 
 function bootstrapAuthState(baseUrl: string, persona: DevTestAuthPersona) {

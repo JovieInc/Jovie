@@ -1,10 +1,11 @@
 #!/usr/bin/env tsx
 
-import { spawn, spawnSync } from 'node:child_process';
+import { type ChildProcess, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnOwned, stopOwned } from '../../../scripts/lib/owned-process.mjs';
 import {
   type GuardSummary,
   runPerformanceBudgetsGuard,
@@ -186,7 +187,7 @@ async function findFreePort() {
   });
 }
 
-async function waitForServer(baseUrl: string, child: ReturnType<typeof spawn>) {
+async function waitForServer(baseUrl: string, child: ChildProcess) {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
@@ -258,7 +259,7 @@ async function startServer(baseUrl: string, artifactDir: string) {
   }
 
   const launch = buildStandaloneServerLaunch(baseUrl);
-  const child = spawn('doppler', launch.args, {
+  const child = spawnOwned('doppler', launch.args, {
     cwd: repoRoot,
     env: launch.env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -280,21 +281,8 @@ async function startServer(baseUrl: string, artifactDir: string) {
   return child;
 }
 
-async function stopServer(child: ReturnType<typeof spawn>) {
-  if (child.exitCode !== null) {
-    return;
-  }
-
-  child.kill('SIGTERM');
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) {
-      return;
-    }
-    await new Promise(resolvePromise => setTimeout(resolvePromise, 250));
-  }
-
-  child.kill('SIGKILL');
+async function stopServer(child: ChildProcess) {
+  await stopOwned(child, { graceMs: 10_000 });
 }
 
 function writeSummaryArtifact(

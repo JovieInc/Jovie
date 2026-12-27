@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { type ChildProcess, spawnSync } from 'node:child_process';
 import {
   existsSync,
   readdirSync,
@@ -9,6 +9,7 @@ import {
 import { createServer } from 'node:net';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnOwned, stopOwned } from '../../../scripts/lib/owned-process.mjs';
 import {
   type BudgetGuardSummaryLike,
   buildDashboardBudgetGuardArgs,
@@ -81,7 +82,7 @@ export function writeJsonFile(filePath: string, value: unknown) {
   writeFileSync(filePath, JSON.stringify(value, null, 2) + '\n');
 }
 
-async function waitForServer(baseUrl: string, child: ReturnType<typeof spawn>) {
+async function waitForServer(baseUrl: string, child: ChildProcess) {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
@@ -191,18 +192,22 @@ async function startServer(baseUrl: string, artifactDir: string) {
     );
   }
 
-  const child = spawn('doppler', ['run', '--', 'node', standaloneServerPath], {
-    cwd: repoRoot,
-    env: {
-      ...process.env,
-      HOSTNAME: hostname,
-      PORT: String(port),
-      // Enable test auth bypass so authenticated routes can be measured
-      // using the signed Better Auth state produced by perf:auth.
-      E2E_USE_TEST_AUTH_BYPASS: '1',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  const child = spawnOwned(
+    'doppler',
+    ['run', '--', 'node', standaloneServerPath],
+    {
+      cwd: repoRoot,
+      env: {
+        ...process.env,
+        HOSTNAME: hostname,
+        PORT: String(port),
+        // Enable test auth bypass so authenticated routes can be measured
+        // using the signed Better Auth state produced by perf:auth.
+        E2E_USE_TEST_AUTH_BYPASS: '1',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }
+  );
 
   const append = (chunk: Buffer | string) => {
     writeFileSync(logPath, String(chunk), { flag: 'a' });
@@ -220,21 +225,8 @@ async function startServer(baseUrl: string, artifactDir: string) {
   return child;
 }
 
-async function stopServer(child: ReturnType<typeof spawn>) {
-  if (child.exitCode !== null) {
-    return;
-  }
-
-  child.kill('SIGTERM');
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) {
-      return;
-    }
-    await new Promise(resolvePromise => setTimeout(resolvePromise, 250));
-  }
-
-  child.kill('SIGKILL');
+async function stopServer(child: ChildProcess) {
+  await stopOwned(child, { graceMs: 10_000 });
 }
 
 function buildProject() {

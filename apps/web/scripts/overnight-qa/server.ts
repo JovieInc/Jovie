@@ -1,8 +1,12 @@
-import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { closeSync, openSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
+import {
+  spawnOwned,
+  stopOwned,
+} from '../../../../scripts/lib/owned-process.mjs';
 import { OVERNIGHT_WEB_ROOT } from './paths';
 import type { ManagedServer } from './types';
 
@@ -30,10 +34,7 @@ export async function findFreePort() {
   });
 }
 
-async function waitForServer(
-  baseUrl: string,
-  server: ReturnType<typeof spawn>
-) {
+async function waitForServer(baseUrl: string, server: ChildProcess) {
   const deadline = Date.now() + 180_000;
 
   while (Date.now() < deadline) {
@@ -102,10 +103,10 @@ export async function startManagedDevServer(
   await mkdir(dirname(stdoutPath), { recursive: true });
   const logDescriptors = openServerLogDescriptors(stdoutPath, stderrPath);
 
-  let server: ReturnType<typeof spawn> | null = null;
+  let server: ChildProcess | null = null;
 
   try {
-    server = spawn(
+    server = spawnOwned(
       'doppler',
       [
         'run',
@@ -131,7 +132,7 @@ export async function startManagedDevServer(
           NEXT_PUBLIC_E2E_MODE: '1',
           NEXT_DISABLE_TOOLBAR: '1',
         },
-        stdio: logDescriptors.stdio,
+        stdio: [...logDescriptors.stdio],
       }
     );
   } finally {
@@ -142,13 +143,7 @@ export async function startManagedDevServer(
   try {
     await waitForServer(baseUrl, server);
   } catch (error) {
-    if (server.exitCode === null) {
-      server.kill('SIGTERM');
-      await new Promise(resolvePromise => setTimeout(resolvePromise, 1_000));
-      if (server.exitCode === null) {
-        server.kill('SIGKILL');
-      }
-    }
+    await stopOwned(server);
     throw error;
   }
 
@@ -157,16 +152,6 @@ export async function startManagedDevServer(
     baseUrl,
     stdoutPath,
     stderrPath,
-    stop: async () => {
-      if (server.exitCode !== null) {
-        return;
-      }
-
-      server.kill('SIGTERM');
-      await new Promise(resolvePromise => setTimeout(resolvePromise, 1_000));
-      if (server.exitCode === null) {
-        server.kill('SIGKILL');
-      }
-    },
+    stop: () => stopOwned(server),
   };
 }
