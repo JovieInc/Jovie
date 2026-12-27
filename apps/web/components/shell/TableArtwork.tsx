@@ -5,6 +5,7 @@ import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState } from 'react';
 import { ArtworkFallbackTile } from '@/components/atoms/ArtworkFallbackTile';
 import { ArtworkFrame } from '@/components/atoms/ArtworkFrame';
+import { isProxiableDspDomain } from '@/lib/utils/dsp-images';
 import { muteArtwork } from './muted-artwork';
 import styles from './TableArtwork.module.css';
 
@@ -59,7 +60,9 @@ function Cover({ src, title, size }: Props) {
         className='h-full w-full object-contain'
         width={size ?? 48}
         height={size ?? 48}
-        unoptimized
+        // Music services store 640px and larger originals, about 100KB per row
+        // served direct. Ask for the drawn size, and go direct if that fails.
+        unoptimized={mode === 'gray' || !isProxiableDspDomain(src)}
         loading='lazy'
         onLoad={event => setImage(event.currentTarget)}
         // Some CDNs allow display but deny canvas access. Keep the original usable.

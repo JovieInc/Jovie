@@ -348,6 +348,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       has_blocker: ${{ steps.drift.outputs.has_blocker }}
+      alert: ${{ steps.drift.outputs.alert }}
     permissions:
       actions: read
       checks: read
@@ -375,10 +376,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Tells the repair queue about a stopped release on its first failure, and
+  # closes the issue when production has moved past it. A finished production
+  # release always runs this: that is when an open blocker can end.
   dedupe-drift-blocker:
-    name: Persist report-only production blocker receipt
+    name: Report production blockers to the repair queue
     needs: observe-drift
-    if: ${{ needs.observe-drift.result == 'success' && needs.observe-drift.outputs.has_blocker == 'true' }}
+    if: >-
+      ${{ needs.observe-drift.result == 'success' &&
+      (needs.observe-drift.outputs.has_blocker == 'true' ||
+      needs.observe-drift.outputs.alert == 'true' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Production Controller' && github.event.workflow_run.conclusion == 'success')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     concurrency:
@@ -420,13 +428,37 @@ jobs:
             entry="$(unzip -Z1 "$RUNNER_TEMP/drift-state/previous.zip" | grep -Fx 'production-drift-blockers.json')"
             unzip -p "$RUNNER_TEMP/drift-state/previous.zip" "$entry" > "$RUNNER_TEMP/drift-state/previous.json"
           fi
-      - name: Keep the first receipt unless its cause changed
+      - name: Keep the first receipt unless its cause changed, and plan the reports
         id: dedupe
         env:
           PREVIOUS_FILE: ${{ runner.temp }}/drift-state/previous.json
           OBSERVATION_FILE: ${{ runner.temp }}/drift-observation/production-drift.json
           STATE_FILE: ${{ runner.temp }}/drift-state/production-drift-blockers.json
+          REPORTS_FILE: ${{ runner.temp }}/drift-state/reports.json
         run: node .github/scripts/production-drift-dedupe.mjs
+      # Before the state is saved: a report that could not be filed is planned
+      # again by the next release event instead of being lost.
+      - name: File or resolve the repair issues
+        if: ${{ steps.dedupe.outputs.reports != '0' }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          REMEDIATION_MODE: monitor
+          REPORTS_FILE: ${{ runner.temp }}/drift-state/reports.json
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          count="$(jq 'length' "$REPORTS_FILE")"
+          for ((i = 0; i < count; i++)); do
+            field() { jq -r --argjson i "$i" ".[\$i].$1" "$REPORTS_FILE"; }
+            run_url="$(field runUrl)"
+            REMEDIATION_CONCLUSION="$(field conclusion)" \
+              REMEDIATION_FINGERPRINT="$(field fingerprint)" \
+              REMEDIATION_SOURCE="$(field source)" \
+              REMEDIATION_DETAIL="$(field detail)" \
+              REMEDIATION_RUN_URL="${run_url:-$RUN_URL}" \
+              node scripts/remediation-signal-intake.mjs
+          done
       - name: Preserve deduplicated blocker state
         if: ${{ steps.dedupe.outputs.changed == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -86,6 +86,7 @@
       "entity": "release",
       "module": "apps/web/lib/chat/release-writes.ts",
       "exports": [
+        "markOwnedReleaseChecked",
         "updateOwnedReleaseMetadata",
         "updateOwnedReleaseGeneratedPitches",
         "mergeOwnedArtworkMetadata"

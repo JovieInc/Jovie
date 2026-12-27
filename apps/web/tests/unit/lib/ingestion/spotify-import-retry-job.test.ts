@@ -105,10 +105,7 @@ describe('processSpotifyImportRetryJob', () => {
       creatorProfileId: 'profile-1',
       spotifyArtistId: 'artist-1',
     });
-    expect(hoisted.enqueueMusicFetchEnrichmentJobMock).toHaveBeenCalledWith({
-      creatorProfileId: 'profile-1',
-      spotifyUrl: 'https://open.spotify.com/artist/artist-1',
-    });
+    expect(hoisted.enqueueMusicFetchEnrichmentJobMock).not.toHaveBeenCalled();
   });
 
   it('keeps the import result when a follow-up fails', async () => {

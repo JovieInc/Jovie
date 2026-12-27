@@ -76,6 +76,19 @@ describe('Ovie optional privacy and independent action authorization', () => {
       (await getOvieOperatorEntitlements({ session: 'cookie' })).isAdmin
     ).toBe(false);
   });
+  it('says when an operator is only missing the passkey, and never otherwise', async () => {
+    expect((await getOvieOperatorEntitlements()).passkeyStepUpRequired).toBe(
+      true
+    );
+    expect(
+      (await getOvieOperatorEntitlements({ purpose: 'read' }))
+        .passkeyStepUpRequired
+    ).toBe(false);
+    m.role.mockResolvedValue(false);
+    expect((await getOvieOperatorEntitlements()).passkeyStepUpRequired).toBe(
+      false
+    );
+  });
   it('explicit read scope unblocks optional browsing while preserving identity', async () => {
     const ent = await getOvieOperatorEntitlements({ purpose: 'read' });
     expect(ent.isAdmin).toBe(true);

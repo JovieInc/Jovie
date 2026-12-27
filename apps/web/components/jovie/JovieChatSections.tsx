@@ -42,6 +42,8 @@ import { isWeeklyPlanLimitError } from './utils';
 
 interface ChatComposerSurfaceProps {
   readonly chatInputProps: ChatInputProps;
+  /** The first chat after setup, before they have written anything. */
+  readonly isWelcome?: boolean;
   readonly chatMode?: 'ov';
   readonly showThreadView: boolean;
   /**
@@ -108,6 +110,7 @@ export function ChatDraftWorkState({
 export function ChatComposerSurface({
   chatInputProps,
   chatMode,
+  isWelcome,
   showThreadView,
   suppressUsageAlert = false,
   isRateLimited,
@@ -184,7 +187,7 @@ export function ChatComposerSurface({
       >
         <ChatInput
           {...chatInputProps}
-          placeholder={composerPlaceholderForChatMode(chatMode)}
+          placeholder={composerPlaceholderForChatMode(chatMode, isWelcome)}
           variant={showThreadView ? 'compact' : 'hero'}
         />
       </PageComposerHost>

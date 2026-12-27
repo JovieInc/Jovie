@@ -97,7 +97,7 @@ describe('@critical SubscriptionHandler - Deleted', () => {
     );
   });
 
-  it('sends a Slack cancellation notification on subscription deleted', async () => {
+  it('does not duplicate the founder cancellation on Slack', async () => {
     const context: WebhookContext = {
       event: {
         id: 'evt_deleted_slack',
@@ -121,9 +121,7 @@ describe('@critical SubscriptionHandler - Deleted', () => {
     const result = await handler.handle(context);
 
     expect(result.success).toBe(true);
-    await vi.waitFor(() => {
-      expect(mockNotifySlackCancellation).toHaveBeenCalledWith('A user');
-    });
+    expect(mockNotifySlackCancellation).not.toHaveBeenCalled();
   });
 
   it('does not send a Slack cancellation notification for skipped stale events', async () => {

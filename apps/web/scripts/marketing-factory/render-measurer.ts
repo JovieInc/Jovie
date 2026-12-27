@@ -10,13 +10,17 @@
  * `credentials-unavailable`, never a fixture number.
  */
 
-import { type ChildProcess, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from '@playwright/test';
 import type { z } from 'zod';
 import { CLS_INTERACTION_BUDGET } from '../../../../scripts/invariants/screen-certification.mjs';
+import {
+  spawnOwned,
+  stopOwned,
+} from '../../../../scripts/lib/owned-process.mjs';
 import type { FactoryRenderCaptureSchema } from '../../data/marketing/factory/spine';
 import {
   inspectRouteDom,
@@ -216,19 +220,6 @@ export interface ServedBuild {
   stop(): Promise<void>;
 }
 
-function killTree(child: ChildProcess): Promise<void> {
-  return new Promise(resolve => {
-    if (child.exitCode !== null || child.pid === undefined) return resolve();
-    child.once('exit', () => resolve());
-    try {
-      // Detached, so the negative pid reaches next's worker processes too.
-      process.kill(-child.pid, 'SIGTERM');
-    } catch {
-      resolve();
-    }
-  });
-}
-
 function runToExit(
   command: string,
   args: string[],
@@ -259,10 +250,10 @@ export async function serveProductionBuild(options: {
   if (!options.skipBuild) {
     await runToExit('pnpm', ['run', 'build'], options.appDir, env);
   }
-  const server = spawn(
+  const server = spawnOwned(
     'pnpm',
     ['exec', 'next', 'start', '-p', String(options.port)],
-    { cwd: options.appDir, stdio: 'ignore', detached: true, env }
+    { cwd: options.appDir, stdio: 'ignore', env }
   );
   const baseUrl = `http://127.0.0.1:${options.port}`;
   const deadline = Date.now() + (options.readyTimeoutMs ?? 60_000);
@@ -270,12 +261,12 @@ export async function serveProductionBuild(options: {
     if (server.exitCode !== null) break;
     try {
       await fetch(baseUrl, { method: 'HEAD' });
-      return { baseUrl, stop: () => killTree(server) };
+      return { baseUrl, stop: () => stopOwned(server) };
     } catch {
       await new Promise(resolve => setTimeout(resolve, 500));
     }
   }
-  await killTree(server);
+  await stopOwned(server);
   throw new Error(`next start on :${options.port} never became ready`);
 }
 

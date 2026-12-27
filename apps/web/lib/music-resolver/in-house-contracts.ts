@@ -165,6 +165,8 @@ export interface CatalogTrack {
 }
 
 export interface CatalogAlbum {
+  readonly trackCount?: number;
+  readonly isCompilation?: boolean;
   readonly provider: string;
   readonly title: string;
   readonly artist: string;

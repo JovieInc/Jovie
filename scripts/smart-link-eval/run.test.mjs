@@ -12,9 +12,12 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { needsRebuild } from './build-corpus.mjs';
 import { buildContractResponses, idFromUrl } from './contract.mjs';
-import { musicBrainzRefusals } from './provider-retry.mjs';
+import {
+  musicBrainzRefusals,
+  recordingRegressions,
+} from './provider-retry.mjs';
 import { minimizeResponse, providerForHost, replayKey } from './replay.mjs';
-import { ENGINE_SOURCES, recordingRegressions } from './run.mjs';
+import { ENGINE_SOURCES } from './run.mjs';
 import {
   compareToBaseline,
   judgeCase,
@@ -294,6 +297,12 @@ describe('replay storage', () => {
       })
     );
     assert.equal(deezer.duration, 213);
+    assert.deepEqual(
+      minimizeResponse('https://api.deezer.com/search?q=Hello&limit=8', {
+        error: { type: 'Exception', message: 'Quota limit exceeded', code: 4 },
+      }),
+      { error: { type: 'Exception', code: 4 } }
+    );
     const apple = /** @type {{ results: Array<Record<string, unknown>> }} */ (
       minimizeResponse('https://itunes.apple.com/lookup?id=1&entity=song', {
         results: [

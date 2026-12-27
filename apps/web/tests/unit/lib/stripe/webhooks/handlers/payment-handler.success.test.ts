@@ -1,3 +1,5 @@
+import { mockReceipt as receipt } from './payment-effect-fakes';
+
 /**
  * Payment Handler Tests - Payment Succeeded
  *
@@ -130,6 +132,7 @@ describe('@critical PaymentHandler - payment succeeded', () => {
             customer: 'cus_123',
             subscription: 'sub_123',
             amount_due: 19900,
+            livemode: true,
             amount_paid: 19900,
             currency: 'usd',
             attempt_count: 1,
@@ -143,6 +146,11 @@ describe('@critical PaymentHandler - payment succeeded', () => {
     const result = await handler.handle(context);
 
     expect(result.success).toBe(true);
+    expect(receipt).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'in_123' }),
+      mockSubscription,
+      'app_user_test'
+    );
     expect(result.skipped).toBeFalsy();
     expect(mockStripeSubscriptionsRetrieve).toHaveBeenCalledWith('sub_123');
     expect(mockUpdateUserBillingStatus).toHaveBeenCalledWith(
