@@ -13,7 +13,8 @@ vi.mock('@/lib/ai/telemetry', () => ({
   buildAiTelemetry: vi.fn(() => ({})),
 }));
 
-vi.mock('@/lib/services/pitch/prompts', () => ({
+vi.mock('@/lib/services/pitch/prompts', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/services/pitch/prompts')>()),
   buildSystemPrompt: vi.fn(() => 'system'),
   buildUserPrompt: vi.fn(() => 'user'),
   buildPitchDraftSystemPrompt: vi.fn(() => 'system'),

@@ -1,5 +1,8 @@
 import { expect, type Locator, test } from '@playwright/test';
-import { configureShellNavigation } from './utils/shell-navigation';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
 
 configureShellNavigation();
 
@@ -53,12 +56,17 @@ for (const theme of ['light', 'dark']) {
     await page
       .getByRole('button', { name: 'Collapse sidebar', exact: true })
       .click();
-    await expect
-      .poll(() =>
-        work.evaluate(element => element.getBoundingClientRect().width)
-      )
-      .toBe(40);
-    expect(await readRowStyle(chat)).toEqual(await readRowStyle(work));
-    await expect(chat.getByText('Chat')).toBeHidden();
+    // An unpinned sidebar hides completely: no icon rail stays behind.
+    await expect(page.locator('#shell-left-rail')).toHaveAttribute('inert', '');
+    await expect(work).toBeHidden();
+    await expect(chat).toBeHidden();
+
+    await page
+      .getByRole('button', { name: 'Expand sidebar', exact: true })
+      .click();
+    await expect(chat).toBeVisible();
+    await waitForShellLayout(page);
+    expect(await readRowStyle(work)).toEqual(expanded);
+    expect(await readRowStyle(chat)).toEqual(expanded);
   });
 }

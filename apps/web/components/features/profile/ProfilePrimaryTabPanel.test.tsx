@@ -293,3 +293,21 @@ describe('ProfilePrimaryTabPanel', () => {
     );
   });
 });
+
+it('previews new music alerts without offering other topics', () => {
+  renderPanel({
+    mode: 'subscribe',
+    renderMode: 'preview',
+    isSubscribed: true,
+    previewNotificationsState: {
+      kind: 'status',
+      tone: 'success',
+      label: 'Alerts On',
+    },
+  });
+  expect(screen.getByText('Alerts On')).toBeVisible();
+  expect(
+    screen.getByText('You’ll get a short email when new music is out.')
+  ).toBeVisible();
+  expect(screen.queryByRole('switch')).toBeNull();
+});

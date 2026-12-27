@@ -27,6 +27,7 @@ import type { BillingAuditEventType } from '@/lib/stripe/customer-sync/types';
 import { cancelSubscriptionNow } from '@/lib/stripe/subscription-cancel';
 import { logger } from '@/lib/utils/logger';
 
+import { ownerNotFoundError } from '../reconciliation';
 import type {
   HandlerResult,
   SupportedEventType,
@@ -34,7 +35,6 @@ import type {
   WebhookHandler,
 } from '../types';
 import {
-  extractStripeObjectId,
   extractSubscriptionIdFromInvoice,
   getCustomerId,
   getUserIdFromStripeCustomer,
@@ -42,6 +42,7 @@ import {
   isFullyRefundedCharge,
   isLatestSubscriptionInvoice,
 } from '../utils';
+import { resolveCharge, resolveInvoice } from './charge-lookup';
 
 const CANCELABLE_STATUSES = new Set<Stripe.Subscription.Status>([
   'active',
@@ -49,6 +50,11 @@ const CANCELABLE_STATUSES = new Set<Stripe.Subscription.Status>([
   'past_due',
   'unpaid',
   'incomplete',
+]);
+
+const ENDED_STATUSES = new Set<Stripe.Subscription.Status>([
+  'canceled',
+  'incomplete_expired',
 ]);
 
 export class StripeWriteBlockedError extends Error {
@@ -147,7 +153,7 @@ export class ChargeHandler implements WebhookHandler {
     stripeEventTimestamp: Date,
     stripeWritesAllowed: boolean
   ): Promise<HandlerResult> {
-    const charge = await this.resolveCharge(dispute.charge);
+    const charge = await resolveCharge(dispute.charge);
     if (!charge) {
       return {
         success: true,
@@ -195,7 +201,7 @@ export class ChargeHandler implements WebhookHandler {
       extraMetadata,
     } = options;
 
-    const invoice = await this.resolveInvoice(charge);
+    const invoice = await resolveInvoice(charge);
     if (!invoice) {
       return {
         success: true,
@@ -301,6 +307,20 @@ export class ChargeHandler implements WebhookHandler {
       },
     });
 
+    if (result.userNotFound) {
+      throw ownerNotFoundError(`Failed to downgrade user: ${result.error}`, {
+        invoiceId: invoice.id,
+        subscriptionId,
+        customerId: customerId ?? null,
+        chargeId: charge.id,
+        userId,
+        // Money is back and nothing can bill again, so no one has to act.
+        refundSettled:
+          eventType === 'charge_refunded' &&
+          ENDED_STATUSES.has(subscription.status),
+      });
+    }
+
     if (!result.success && !result.skipped) {
       await captureCriticalError(
         'Failed to downgrade user after charge reversal',
@@ -394,91 +414,6 @@ export class ChargeHandler implements WebhookHandler {
     }
   }
 
-  private async resolveCharge(
-    chargeField: Stripe.Dispute['charge']
-  ): Promise<Stripe.Charge | null> {
-    if (
-      chargeField &&
-      typeof chargeField === 'object' &&
-      'object' in chargeField &&
-      chargeField.object === 'charge'
-    ) {
-      return chargeField;
-    }
-
-    const chargeId = extractStripeObjectId(chargeField);
-    if (!chargeId) {
-      return null;
-    }
-
-    return stripe.charges.retrieve(chargeId);
-  }
-
-  /**
-   * Older webhook payloads carry Charge.invoice / PaymentIntent.invoice.
-   * On the pinned API (2026-08-26.dahlia) both are gone, and the only link
-   * from a payment to its invoice is an InvoicePayment, so fall back to it.
-   * Without that fallback no refund resolves its invoice (verified in Stripe
-   * test mode 2026-09-27) and refunds never revoke Pro.
-   */
-  private async resolveInvoice(
-    charge: Stripe.Charge
-  ): Promise<Stripe.Invoice | null> {
-    const fromCharge = await this.coerceInvoice(Reflect.get(charge, 'invoice'));
-    if (fromCharge) {
-      return fromCharge;
-    }
-
-    const paymentIntentId = extractStripeObjectId(charge.payment_intent);
-    if (!paymentIntentId) {
-      return null;
-    }
-
-    const paymentIntent =
-      typeof charge.payment_intent === 'object' && charge.payment_intent
-        ? charge.payment_intent
-        : await stripe.paymentIntents.retrieve(paymentIntentId);
-
-    const fromPaymentIntent = await this.coerceInvoice(
-      Reflect.get(paymentIntent, 'invoice')
-    );
-    if (fromPaymentIntent) {
-      return fromPaymentIntent;
-    }
-
-    const payments = await stripe.invoicePayments.list({
-      payment: { type: 'payment_intent', payment_intent: paymentIntentId },
-      limit: 1,
-    });
-    return this.coerceInvoice(payments.data[0]?.invoice);
-  }
-
-  private async coerceInvoice(
-    invoiceField: unknown
-  ): Promise<Stripe.Invoice | null> {
-    if (!invoiceField) {
-      return null;
-    }
-
-    if (
-      typeof invoiceField === 'object' &&
-      invoiceField !== null &&
-      'object' in invoiceField &&
-      invoiceField.object === 'invoice' &&
-      'id' in invoiceField &&
-      typeof invoiceField.id === 'string'
-    ) {
-      return invoiceField as Stripe.Invoice;
-    }
-
-    const invoiceId = extractStripeObjectId(invoiceField);
-    if (!invoiceId) {
-      return null;
-    }
-
-    return stripe.invoices.retrieve(invoiceId);
-  }
-
   private async extractUserId(
     subscription: Stripe.Subscription,
     charge: Stripe.Charge,
@@ -524,7 +459,4 @@ export class ChargeHandler implements WebhookHandler {
   }
 }
 
-/**
- * Singleton instance of the ChargeHandler.
- */
 export const chargeHandler = new ChargeHandler();

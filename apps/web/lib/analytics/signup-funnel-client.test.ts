@@ -99,6 +99,16 @@ describe('signup funnel client', () => {
     ]);
   });
 
+  it('counts a tap on a song page apart from the profile', () => {
+    forwardAnalyticsEventToFunnel('alert_cta_click', {
+      flow_origin: 'subscribe',
+      source: 'release_page',
+    });
+    expect(sent()).toEqual([
+      { funnel: 'fan_subscribe', step: 'cta_click', surface: 'release' },
+    ]);
+  });
+
   it('fires first_value once, and only after a claim in this browser', () => {
     consumeSignupFirstValue();
     expect(postJsonBeacon).not.toHaveBeenCalled();

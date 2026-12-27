@@ -419,14 +419,15 @@ export async function GET(request: Request) {
     async () => reconcileOrphanedAcceptedActions(20)
   );
 
-  // 8.5 YouTube library refresh — JOV-5136. Real provider wiring lands with
-  //     JOV-3189 (YouTube OAuth connector); with provider: null this is a
-  //     no-op until channels exist.
   results.youtubeLibraryRefresh = await runSubJob(
     'youtubeLibraryRefresh',
     async () => {
+      const { refreshPublicUploads } = await import(
+        '@/lib/youtube-library/public-uploads'
+      );
+      const queued = await refreshPublicUploads();
       const refreshResult = await runScheduledRefreshes({ provider: null });
-      return refreshResult as unknown as Record<string, unknown>;
+      return { ...refreshResult, queued };
     }
   );
 

@@ -46,11 +46,8 @@ function Audience() {
   );
 }
 
+// Paid benefits only: free pages already have the countdown and its sign-up.
 const benefits = [
-  [
-    'A countdown page before each release',
-    'People join your list while they wait',
-  ],
   ['The first week of every release', HOMEPAGE_EDITORIAL_COPY.musicApps],
   ['A verified badge', 'Once we’ve checked it’s you'],
 ] as const;

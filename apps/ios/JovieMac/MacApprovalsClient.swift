@@ -1,25 +1,8 @@
+import JovieKit
 import Foundation
 
 struct MacApprovalsClient: Sendable {
-  private struct Envelope: Decodable {
-    let contract: String
-    let workspace: MobileWorkspaceMode
-    let pendingCount: Int
-    let items: [Item]
-  }
-
-  private struct Item: Decodable {
-    let contract: String
-    let id: String
-    let workspace: MobileWorkspaceMode
-    let state: String
-    let revision: String
-    let title: String
-    let recommendation: String
-    let protectedScreenshotPath: String?
-    let hasProtectedDesignFrame: Bool?
-    let availableDecisions: [MacApprovalDecision]?
-  }
+  private typealias Envelope = ApprovalEnvelope<MobileWorkspaceMode, MacApprovalDecision>
 
   private struct DecisionBody: Encodable {
     let decision: MacApprovalDecision

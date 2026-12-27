@@ -3,6 +3,7 @@ export const NATIVE_UI_FILE =
 
 // These files compose or feed the two Mac approval views.
 const MAC_APPROVAL_FILES = [
+  'apps/ios/Packages/JovieKit/Sources/JovieKit/ApprovalEnvelope.swift',
   'apps/ios/Jovie/App/AppState+FirstValueLanding.swift',
   'apps/ios/Jovie/App/AppState.swift',
   'apps/ios/Jovie/App/Configuration.swift',
@@ -25,6 +26,20 @@ const MAC_APPROVAL_FILES = [
 ];
 const MAC_APPROVAL_VISUAL_TEST =
   'MacApprovalPreviewTests/testNativeViewsRenderAtWideSizesAcrossQueueStates';
+
+const AUDIENCE_FILES = [
+  'Audience/AudienceHighlightsView.swift',
+  'DesignSystem/JovieTheme.swift',
+  'App/LaunchFixtures.swift',
+  'App/RootView.swift',
+  'Core/MobileAudienceHighlightsResponse.swift',
+  'AppShell/AppShellView.swift',
+];
+const AUDIENCE_TESTS = [
+  'apps/ios/JovieTests/MobileAudienceHighlightsResponseTests.swift',
+  'apps/ios/JovieUITests/JovieUITests.swift',
+  'apps/ios/JovieUITests/PRVisualUITests.swift',
+];
 
 const PROFILE_FILES = [
   'Dashboard/PublicProfileBrowserView.swift',
@@ -71,6 +86,30 @@ export const nativeVisualSurfaces = {
     ],
     test: 'LoginUITests/testLoginRestingScreenOffersEveryMethod',
     attachment: 'login-rest',
+  },
+  'ios-audience': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceNumbers',
+    attachment: 'pr-visual-audience',
+  },
+  'ios-audience-loading': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceLoading',
+    attachment: 'pr-visual-audience-loading',
+  },
+  'ios-audience-large-text': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceLargeText',
+    attachment: 'pr-visual-audience-large-text',
+  },
+  'ios-audience-loading-large-text': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceLargeText',
+    attachment: 'pr-visual-audience-loading-large-text',
   },
   'ios-public-profile': {
     files: PROFILE_FILES,
@@ -210,6 +249,52 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testLibraryWithoutCatalog',
     attachment: 'pr-visual-library-no-catalog',
   },
+  ...Object.fromEntries(
+    ['ask', 'small', 'approval', 'undo', 'listening', 'question'].flatMap(
+      state =>
+        ['375', '402', 'largest']
+          .filter(size => state !== 'approval' || size !== '402')
+          .map(size => [
+            `ios-shared-bar-${state}-${size}`,
+            {
+              files: ['DesignSystem/JovieBar.swift'],
+              test: 'SharedBarUITests/testSharedBarStates',
+              attachment: `shared-bar-${state}-${size}`,
+            },
+          ])
+    )
+  ),
+  'ios-approval-flow': {
+    files: [
+      'App/RootView.swift',
+      'App/LaunchFixtures.swift',
+      'AppShell/ApprovalShell.swift',
+      'Chat/ApprovalStore.swift',
+      'Chat/PhoneApprovalClient.swift',
+      'Chat/ChatApprovalBar.swift',
+      'Chat/MobileChatView.swift',
+      'apps/ios/JovieTests/ApprovalStoreTests.swift',
+      'apps/ios/JovieUITests/SharedBarUITests.swift',
+      'apps/ios/Packages/JovieKit/Sources/JovieKit/ApprovalEnvelope.swift',
+    ],
+    test: 'SharedBarUITests/testApproveUndoSwipeNextAndEmpty',
+    attachment: 'shared-bar-empty',
+  },
+  'ios-shared-bar': {
+    files: [
+      'App/LaunchFixtures.swift',
+      'Chat/ChatComposerBar.swift',
+      'Chat/MobileChatMessageViews.swift',
+      'Chat/MobileChatView.swift',
+      'DesignSystem/JovieBar.swift',
+      'DesignSystem/JovieTheme.swift',
+      'apps/ios/JovieTests/AppShellChatFirstTests.swift',
+      'apps/ios/JovieUITests/JovieUITests.swift',
+      'apps/ios/JovieUITests/SharedBarUITests.swift',
+    ],
+    test: 'SharedBarUITests/testSharedBarStates',
+    attachment: 'shared-bar-approval-402',
+  },
   'ios-chat-video': {
     files: [
       'Chat/MobileChatView.swift',
@@ -276,6 +361,7 @@ export function nativeVisualSurfacesForFile(file) {
     const surface = nativeVisualSurfaces[screen];
     if (file === '.github/scripts/pr-visual-native-capture.mjs')
       return screen === 'ios-shell' || surface.platform === 'macos';
+    if (surface.files.includes(file)) return true;
     if (surface.platform === 'macos' || file.startsWith('apps/ios/Packages/'))
       return surface.files.includes(file);
     return (
