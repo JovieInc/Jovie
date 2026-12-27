@@ -38,6 +38,15 @@ function renderHeader(
 }
 
 describe('ProfileIdentityHeader', () => {
+  it('uses the plain primary link instead of a listening action', () => {
+    renderHeader({ primaryLink: { href: '/support', label: 'Get Help' } });
+    expect(screen.getByRole('link', { name: 'Get Help' })).toHaveAttribute(
+      'href',
+      '/support'
+    );
+    expect(screen.queryByText('Listen')).toBeNull();
+    expect(screen.queryByText('Virtual')).toBeNull();
+  });
   it.each(['down', 'up', 'single'])(
     'reserves the compact slot for native back when docked %s',
     dock => {
