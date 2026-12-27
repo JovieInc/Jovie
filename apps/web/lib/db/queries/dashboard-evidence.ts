@@ -46,7 +46,7 @@ export function dashboardEvidence({
   const evidenceWindow = resolveEvidenceWindow(now, rangeStart);
 
   const viewsLimitationDetail = hasDailyProfileViews
-    ? 'Older daily totals can include unmarked automation because the buckets have no visitor identifiers. Profile views come from a date-bucketed source; the window lower bound is the start date (UTC), so values are not intraday-precise.'
+    ? 'Profile views come from a date-bucketed source; the window lower bound is the start date (UTC), so values are not intraday-precise.'
     : 'Daily profile views source is missing; profile_views cannot be measured and the reported value is NOT a measured zero.';
 
   const metricReceipts: MetricReceipt[] = [
