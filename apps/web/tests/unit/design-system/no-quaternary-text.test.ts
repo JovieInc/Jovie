@@ -68,7 +68,6 @@ const PENDING_SIBLING_PR_B: readonly string[] = [
   'apps/web/components/features/auth/atoms/AuthFooterLink.tsx',
   'apps/web/components/features/dashboard/atoms/LinkPill.tsx',
   'apps/web/components/features/dashboard/molecules/DspMatchCard.tsx',
-  'apps/web/components/features/dashboard/organisms/AnalyticsRankedList.tsx',
   'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
   'apps/web/components/features/dashboard/organisms/dashboard-audience-table/utils/column-renderers.tsx',
   'apps/web/components/features/dashboard/organisms/dsp-presence/DspPresenceSummary.tsx',

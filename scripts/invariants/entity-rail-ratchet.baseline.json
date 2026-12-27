@@ -23,7 +23,6 @@
   "shell:apps/web/components/features/admin/layout/AdminDetailRail.tsx": 1,
   "shell:apps/web/components/features/admin/outbound/OutboundRail.tsx": 1,
   "panel:apps/web/components/features/admin/outbound/OutboundWorkspace.tsx": 1,
-  "shell:apps/web/components/features/dashboard/organisms/AnalyticsSidebar.tsx": 1,
   "panel:apps/web/components/features/dashboard/organisms/PreviewDataHydrator.tsx": 1,
   "panel:apps/web/components/features/dashboard/organisms/SettingsContactsSection.tsx": 1,
   "custom:apps/web/components/features/dashboard/organisms/audience-member-sidebar/AudienceMemberSidebar.tsx": 1,

@@ -36,7 +36,6 @@ const meta = {
     range: '30d',
     onRangeChange: fn(),
     activeTab: 'links',
-    onActiveTabChange: fn(),
     testId: 'storybook-analytics-sidebar-states',
     tabbedCardTestId: 'storybook-analytics-tabbed-card-states',
   },
