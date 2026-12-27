@@ -160,6 +160,16 @@ describe('PublicProfileFixture', () => {
     );
   });
 
+  it('renders a featured release plus forty songs for the scroll recording', () => {
+    render(<PublicProfileFixture demoArtist releases='forty' />);
+    expect(
+      screen
+        .getByTestId('profile-template')
+        .getAttribute('data-release-titles')
+        ?.split('|')
+    ).toHaveLength(41);
+  });
+
   it('loads the shared demo artist for featured-shelf admission cases', () => {
     render(<PublicProfileFixture demoArtist />);
     expect(

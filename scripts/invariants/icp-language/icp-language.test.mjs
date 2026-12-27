@@ -196,7 +196,7 @@ test('the homepage is ICP agnostic like every general page (Tim, 2026-11-29)', (
     assert.equal(entry.path.includes('components/homepage'), false, entry.path);
     assert.equal(/data\/homepage/.test(entry.path), false, entry.path);
   }
-  // The H1, its subhead and the page title carry no ICP term at all.
+  // The approved subhead is locked verbatim. The title and H1 stay general.
   const copy = readFileSync(
     join(REPO_ROOT, 'apps/web/data/homepageEditorialCopy.ts'),
     'utf8'
@@ -204,7 +204,13 @@ test('the homepage is ICP agnostic like every general page (Tim, 2026-11-29)', (
   for (const key of ['headline', 'subhead', 'title']) {
     const line = copy.match(new RegExp(`\\b${key}:\\s*'([^']+)'`))?.[1];
     assert.ok(line, key);
-    assert.deepEqual(matchTerms(line, config.terms), [], `${key}: ${line}`);
+    if (key === 'subhead')
+      assert.equal(
+        line,
+        'Your music, shows and links on one page, made from your Spotify.'
+      );
+    else
+      assert.deepEqual(matchTerms(line, config.terms), [], `${key}: ${line}`);
   }
 });
 
@@ -253,4 +259,14 @@ test('allowed product phrases are not audience terms; the rest of the line is', 
     violationsInSource(mixed, file, config).ids.map(id => id.split(':')[0]),
     ['artist']
   );
+});
+
+test('JOV-17979 locks phrases to the homepage record and rejects additions', () => {
+  const file = 'apps/web/data/homepageEditorialCopy.ts';
+  const title = 'Share your music with one link.';
+  const hits = (copy, path = file) =>
+    violationsInSource(JSON.stringify(copy), path, loadConfig()).ids;
+  assert.deepEqual(hits(title), []);
+  assert.ok(hits(title + ' More music.').length);
+  assert.ok(hits(title, 'apps/web/data/companyIdentity.ts').length);
 });
