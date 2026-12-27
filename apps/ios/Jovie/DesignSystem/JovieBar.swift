@@ -8,6 +8,11 @@ enum JovieBarState: Equatable {
   case listening(Double)
   case question(String, String, String, String, String)
 
+  func isUndo(at time: Date) -> Bool {
+    if case .undo(_, _, let deadline) = self { return deadline > time }
+    return false
+  }
+
   var name: String {
     switch self {
     case .ask: "ask"
@@ -38,9 +43,6 @@ struct JovieBar<Ask: View>: View {
   @State private var expanded = true
   @State private var iconVisible = true
   @State private var shown: JovieBarState?
-  @ScaledMetric(relativeTo: .body) private var titleSize = 15.0
-  @ScaledMetric(relativeTo: .caption) private var detailSize = 13.0
-  @ScaledMetric(relativeTo: .subheadline) private var buttonSize = 14.0
 
   private var current: JovieBarState {
     if let shown, shown.name != state.name { return shown }
@@ -52,7 +54,7 @@ struct JovieBar<Ask: View>: View {
       .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
       .opacity(visible ? 1 : 0)
       .offset(x: calm || visible || current.name != "approval" ? 0 :
-        (previous?.name == "undo" ? -14 : 14))
+        (previous?.isUndo(at: start) == true ? -14 : 14))
       .background {
         Rectangle().fill(.ultraThinMaterial)
           .overlay(JovieColor.dock.opacity(0.88))
@@ -91,7 +93,7 @@ struct JovieBar<Ask: View>: View {
           shown = state
           if !calm {
             let delay = state.name == "undo" ? 340 : old.name == "listening" ? 750 :
-              state.name == "listening" ? 510 : old.name == "undo" ? 170 : 0
+              state.name == "listening" ? 510 : old.isUndo(at: start) ? 170 : 0
             try await Task.sleep(for: .milliseconds(delay))
             try Task.checkCancellation()
           }
@@ -147,7 +149,7 @@ struct JovieBar<Ask: View>: View {
         Image(systemName: icon).frame(width: 44, height: 44)
       }
     case .undo(let title, let yes, let deadline):
-      TimelineView(.periodic(from: .now, by: 1)) { clock in
+      TimelineView(.periodic(from: deadline.addingTimeInterval(-4), by: 1)) { clock in
         let seconds = max(0, Int(ceil(deadline.timeIntervalSince(clock.date))))
         let fact = yes ? "Sends in \(seconds) second" + (seconds == 1 ? "" : "s") : "Nothing goes out"
         row(title, seconds == 0 ? "Sending…" : fact, quiet: seconds == 0 ? nil : "Undo", pill: nil) {
@@ -168,7 +170,8 @@ struct JovieBar<Ask: View>: View {
     case .listening(let level):
       HStack(spacing: 2) {
         Button(action: secondary) {
-          Image(systemName: "xmark").frame(width: 44, height: 44)
+          Image(systemName: "xmark").dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .frame(width: 44, height: 44)
         }.accessibilityLabel("Cancel")
         Canvas { context, bounds in
           for i in -8...8 {
@@ -192,11 +195,13 @@ struct JovieBar<Ask: View>: View {
       AnyLayout(HStackLayout(spacing: 6))
     return layout {
       HStack(spacing: 2) {
-        mark().scaleEffect(iconVisible ? 1 : 0.5).opacity(iconVisible ? 1 : 0)
+        // The mark keeps its 44 pt slot while the words grow.
+        mark().dynamicTypeSize(...DynamicTypeSize.accessibility1)
+          .scaleEffect(iconVisible ? 1 : 0.5).opacity(iconVisible ? 1 : 0)
         VStack(alignment: .leading, spacing: 0) {
-          Text(title).font(JovieFont.body(size: large ? titleSize : 15, weight: .medium))
+          Text(title).font(JovieFont.body(size: 15, weight: .medium))
             .frame(minHeight: 20)
-          Text(detail).font(JovieFont.body(size: large ? detailSize : 13))
+          Text(detail).font(JovieFont.body(size: 13))
             .foregroundStyle(JovieColor.textSecondary).frame(minHeight: 17)
         }.lineLimit(large ? nil : 1).fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -217,7 +222,7 @@ struct JovieBar<Ask: View>: View {
 
   private func action(_ label: String, filled: Bool) -> some View {
     Button(action: filled ? primary : secondary) {
-      Text(label).font(JovieFont.body(size: size.isAccessibilitySize ? buttonSize : 14, weight: .medium))
+      Text(label).font(JovieFont.body(size: 14, weight: .medium)).fixedSize()
         .foregroundStyle(filled ? JovieColor.textInverse : JovieColor.textPrimary)
         .opacity(expanded ? 1 : 0)
         .animation(calm ? nil : JovieMotion.subtle.delay(expanded ? (filled ? 0.09 : 0.15) : 0),
@@ -232,6 +237,19 @@ struct JovieBar<Ask: View>: View {
         }
         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }
+  }
+}
+
+/// Keeps a sliding page inside the sides and top. A bar docked at the bottom
+/// still fills the space around the home indicator, down to the screen's edge.
+struct ShellContentClip: Shape {
+  var isElevated = false
+
+  func path(in rect: CGRect) -> Path {
+    if isElevated {
+      return RoundedRectangle(cornerRadius: JovieRadius.xLarge, style: .continuous).path(in: rect)
+    }
+    return Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height + 100))
   }
 }
 
@@ -315,10 +333,16 @@ private struct BarTransition: View {
           context.fill(Path(roundedRect: rect, cornerRadius: 17),
                        with: .color(yes ? white : JovieColor.dockReject))
           return
-        } else if from.name == "undo" {
+        } else if from.name == "undo" && !from.isUndo(at: start) {
+          let close = ease(0, 130)
+          mark.radius = 8 * (1 - close)
+          mark.length = 1
+          context.opacity = 1 - phase(100, 30)
+        } else if case .undo(_, _, let deadline) = from {
           let fill = ease(0, 300)
           mark.turn = fill
-          mark.length = (0.25 + 0.75 * fill) * (1 - phase(300, 210))
+          let left = min(1, max(0, deadline.timeIntervalSince(start) / 4))
+          mark.length = (left + (1 - left) * fill) * (1 - phase(300, 210))
           mark.width = 2 + 4 * fill
         } else if to.name == "listening" || from.name == "listening" {
           let opening = to.name == "listening"

@@ -148,8 +148,9 @@ final class JovieUITests: XCTestCase {
     XCTAssertFalse(app.buttons["public-profile-browser-forward"].exists)
     XCTAssertFalse(app.buttons["public-profile-browser-reload"].exists)
     // Use the local ready marker because WKWebView text is unreliable in XCTest.
+    // The first web view on a fresh simulator took up to 11 seconds to start in CI.
     XCTAssertTrue(
-      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 3),
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 20),
       "Embedded public-profile content did not finish loading.\n\(app.debugDescription)"
     )
     attachScreenshot(named: "public-profile-browser", app: app)
@@ -179,7 +180,7 @@ final class JovieUITests: XCTestCase {
     )
     app.buttons["Retry"].tap()
     XCTAssertTrue(
-      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 5),
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 20),
       "Retry did not recover the embedded browser.\n\(app.debugDescription)"
     )
   }
