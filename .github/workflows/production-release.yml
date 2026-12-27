@@ -1840,6 +1840,8 @@ jobs:
   # pre-MVP E2E flow reports failures until its production guarantee is explicitly
   # commissioned. The gate below remains the admission authority; health,
   # deployment identity and all independent correctness gates remain blocking.
+  # A walk that did not pass turns this job red: production refuses that build
+  # (#29942), so staging must say so instead of finishing green with a warning.
   staging-golden-path-walk:
     name: Golden Path walk on staging (exact SHA)
     needs: [deploy-staging, alias-staging]
@@ -1903,14 +1905,13 @@ jobs:
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
         run: |
-          # Preserve the real failed walk in its receipt. Admission is decided
-          # by the policy gate, so an uncommissioned journey cannot make the
-          # reusable staging workflow fail before that gate can decide.
+          # Hold the exit code until the outcome is recorded and uploaded. The
+          # last step of this job turns it red; the policy gate still decides.
           walk_exit=0
           bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/run-staging-golden-path-walk.sh" || walk_exit=$?
           echo "exit_code=$walk_exit" >> "$GITHUB_OUTPUT"
           if [ "$walk_exit" -ne 0 ]; then
-            echo "::warning::Golden Path walk failed (exit $walk_exit); the recorded failure is evaluated by the staging admission gate."
+            echo "Golden Path walk failed (exit $walk_exit); recording it before this job fails."
           fi
       - name: Record walk outcome
         id: record
@@ -1964,6 +1965,15 @@ jobs:
           path: ${{ runner.temp }}/golden-path-walk.json
           if-no-files-found: ignore
           retention-days: 30
+      - name: Fail the job when the walk did not pass
+        if: ${{ always() && steps.record.outputs.state != 'passed' && steps.record.outputs.state != 'superseded' }}
+        env:
+          WALK_STATE: ${{ steps.record.outputs.state }}
+          FAILING_STEP: ${{ steps.record.outputs.failing_step }}
+          UNAVAILABLE_REASON: ${{ steps.record.outputs.unavailable_reason }}
+        run: |
+          echo "::error title=Staging walk did not pass::The Golden Path walk is ${WALK_STATE:-failed} at step '${FAILING_STEP:-walk-job-infrastructure}'${UNAVAILABLE_REASON:+ ($UNAVAILABLE_REASON)}. Production will not take this build."
+          exit 1
 
   # Decides pass | uncommissioned | superseded | bypass | blocked; keeps the Linear
   # repair issue honest, and records the audit trail. Red only when blocked.

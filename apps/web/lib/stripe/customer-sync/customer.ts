@@ -14,7 +14,9 @@ import { users } from '@/lib/db/schema/auth';
 import { billingAuditLog } from '@/lib/db/schema/billing';
 import { captureCriticalError, captureWarning } from '@/lib/error-tracking';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
+import type { CheckoutOptions } from '../checkout-sessions';
 import { getOrCreateCustomer, stripe } from '../client';
+import { isTransientStripeError } from '../retry';
 import { fetchUserBillingDataByAppId } from './queries';
 import { BILLING_FIELDS_CUSTOMER } from './types';
 
@@ -64,11 +66,14 @@ async function isMatchingLegacyClerkIdentity(
  */
 async function validateExistingStripeCustomer(
   stripeCustomerId: string,
-  appUserId: string
+  appUserId: string,
+  options?: CheckoutOptions
 ): Promise<string | null> {
   let existing: Awaited<ReturnType<typeof stripe.customers.retrieve>>;
   try {
-    existing = await stripe.customers.retrieve(stripeCustomerId);
+    existing = options
+      ? await stripe.customers.retrieve(stripeCustomerId, {}, options())
+      : await stripe.customers.retrieve(stripeCustomerId);
   } catch (error) {
     if (!isStripeResourceMissingError(error)) {
       throw error;
@@ -120,13 +125,17 @@ async function validateExistingStripeCustomer(
 
   if (existingClerkUserId !== appUserId) {
     try {
-      await stripe.customers.update(customer.id, {
-        metadata: {
-          ...customer.metadata,
-          clerk_user_id: appUserId,
-          created_via: 'jovie_app',
+      await stripe.customers.update(
+        customer.id,
+        {
+          metadata: {
+            ...customer.metadata,
+            clerk_user_id: appUserId,
+            created_via: 'jovie_app',
+          },
         },
-      });
+        ...(options ? [options()] : [])
+      );
     } catch (error) {
       await captureWarning(
         'Failed to upgrade Stripe customer identity metadata',
@@ -164,7 +173,7 @@ async function validateExistingStripeCustomer(
  *   });
  * }
  */
-export async function ensureStripeCustomer(): Promise<{
+export async function ensureStripeCustomer(options?: CheckoutOptions): Promise<{
   success: boolean;
   customerId?: string;
   error?: string;
@@ -203,7 +212,8 @@ export async function ensureStripeCustomer(): Promise<{
       if (userData.stripeCustomerId) {
         const validCustomerId = await validateExistingStripeCustomer(
           userData.stripeCustomerId,
-          appUserId
+          appUserId,
+          options
         );
         if (validCustomerId) {
           return { success: true, customerId: validCustomerId };
@@ -213,7 +223,9 @@ export async function ensureStripeCustomer(): Promise<{
       // Create a new Stripe customer
       const customer = await getOrCreateCustomer(
         appUserId,
-        userData.email || ''
+        userData.email || '',
+        undefined,
+        options
       );
 
       candidateCustomerId = customer.id;
@@ -264,7 +276,7 @@ export async function ensureStripeCustomer(): Promise<{
         });
         const winnerId = winner.success && winner.data?.stripeCustomerId;
         const validWinnerId = winnerId
-          ? await validateExistingStripeCustomer(winnerId, appUserId)
+          ? await validateExistingStripeCustomer(winnerId, appUserId, options)
           : null;
         if (!validWinnerId) {
           throw new Error(
@@ -289,6 +301,7 @@ export async function ensureStripeCustomer(): Promise<{
       return { success: true, customerId: customer.id };
     });
   } catch (error) {
+    if (options && isTransientStripeError(error)) throw error;
     captureRevenueSpineFailure({
       stage: 'stripe_sync',
       severity: 'blocked',

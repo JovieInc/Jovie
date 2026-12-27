@@ -7,6 +7,7 @@ import {
   FOOTER_LINK_BUDGET,
   SITE_CHROME_KIND,
   type SiteChrome,
+  toResolvedSiteChrome,
 } from './site-chrome';
 
 const clone = (): SiteChrome => structuredClone(DEFAULT_SITE_CHROME);
@@ -28,6 +29,22 @@ describe('site-chrome content kind', () => {
     expect(columns).toHaveLength(3);
     expect(total).toBeGreaterThanOrEqual(FOOTER_LINK_BUDGET.min);
     expect(total).toBeLessThanOrEqual(FOOTER_LINK_BUDGET.max);
+  });
+
+  it('removes Pre-save from previously published footer columns', () => {
+    const chrome = clone();
+    chrome.footer.columns[0]!.links.push({
+      id: 'pre-save',
+      label: 'Pre-save',
+      href: '/product/pre-save',
+    });
+    const { footerColumns } = toResolvedSiteChrome(chrome);
+    expect(footerColumns).toEqual(
+      toResolvedSiteChrome(DEFAULT_SITE_CHROME).footerColumns
+    );
+    expect(
+      footerColumns.flatMap(column => column.links.map(link => link.href))
+    ).not.toContain('/product/pre-save');
   });
 
   it('rejects an unknown key', () => {

@@ -26,6 +26,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
+  loaders: [
+    async () => {
+      await import('@/features/profile/ProfileSurfacePreview');
+      return {};
+    },
+  ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(

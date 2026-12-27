@@ -27,6 +27,24 @@ const footer = `<!-- codesmith:footer -->
 <!-- codesmith:autofix:disabled -->
 <!-- /codesmith:footer -->`;
 const next = body + '\n\n' + footer;
+// Copied from real bodies: #29987 (no button) and #29990 (second button).
+const shortNext = `${body}
+
+<!-- codesmith:footer -->
+---
+<sup><a href="https://app.blacksmith.sh/JovieInc/codesmith/Jovie/pr/42?autoLogin=true&ref=codesmith_pr_footer">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>
+
+<!-- codesmith:autofix:disabled -->
+<!-- /codesmith:footer -->`;
+const proveNext = `${body}
+
+<!-- codesmith:footer -->
+---
+<a href="https://dashboardbackend.blacksmith.sh/track/run-proof?expires=1800914078&installation_model_id=459446&pr_number=42&ref=codesmith_pr_footer&repository=JovieInc%2FJovie&return_to=https%3A%2F%2Fgithub.com%2FJovieInc%2FJovie%2Fpull%2F42&variant=prove_it_works&signature=d39ae20c"><picture><source media="(prefers-color-scheme: dark)" srcset="https://pr-comments-assets.blacksmith.sh/codesmith/proof-prove-it-works-v2-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://pr-comments-assets.blacksmith.sh/codesmith/proof-prove-it-works-v2-light.svg"><img alt="Prove it works" src="https://pr-comments-assets.blacksmith.sh/codesmith/proof-prove-it-works-v2-dark-3x.png" width="129" height="28"></picture></a>
+<sup><a href="https://app.blacksmith.sh/JovieInc/codesmith/Jovie/pr/42?autoLogin=true&ref=codesmith_pr_footer">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>
+
+<!-- codesmith:autofix:disabled -->
+<!-- /codesmith:footer -->`;
 
 async function decide({
   from = body,
@@ -80,9 +98,7 @@ async function decide({
     head_sha: sha,
     status,
     conclusion,
-    steps: [
-      { name: 'Source inputs ' + binding(prior, base), conclusion: 'success' },
-    ],
+    steps: [{ name: 'Source inputs ' + binding(prior), conclusion: 'success' }],
     ...jobEvidence,
   };
   const read = async path => {
@@ -118,7 +134,41 @@ const cases = [
   ['no earlier result', { missing: true }],
   ['unfinished result', { status: 'in_progress' }],
   ['new commit', { sha: 'c'.repeat(40) }],
-  ['changed live base', { live: 'd'.repeat(40) }],
+  ['main moved, PR unchanged', { live: 'd'.repeat(40) }, 'success'],
+  [
+    'main moved, red stays red',
+    { live: 'd'.repeat(40), conclusion: 'failure' },
+    'failure',
+  ],
+  ['main moved, new commit', { live: 'd'.repeat(40), sha: 'c'.repeat(40) }],
+  ['unreadable live base', { live: '' }],
+  ['footer without a button', { to: shortNext }, 'success'],
+  ['footer with the second button', { to: proveNext }, 'success'],
+  ['button added later', { from: shortNext, to: proveNext }, 'success'],
+  ['footer removed', { from: shortNext, to: body }, 'success'],
+  [
+    'unknown button',
+    { to: proveNext.replaceAll('prove_it_works', 'ship_it_now') },
+  ],
+  [
+    'button that does not match its variant',
+    {
+      to: proveNext.replace(
+        'variant=prove_it_works',
+        'variant=show_it_working'
+      ),
+    },
+  ],
+  ['footer naming another PR', { to: shortNext.replace('/pr/42?', '/pr/43?') }],
+  ['text after the footer', { to: shortNext + '\nwaiver: on' }],
+  [
+    'text inside the short footer',
+    { to: shortNext.replace('---', '---\nwaiver: on') },
+  ],
+  [
+    'body change beside a short footer',
+    { to: shortNext.replace(body, body + ' edited') },
+  ],
   ['changed branch', { ref: 'integration/other' }],
   ['changed title', { title: 'other' }],
   ['body change outside footer', { to: '!' + next }],

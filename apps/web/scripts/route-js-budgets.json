@@ -337,12 +337,15 @@
       "/dev/root-not-found-probe": 479,
       "/investor-portal/respond": 479,
       "/unavailable": 479,
+      "/u": 384,
+      "/you": 384,
       "/v/[token]": 487,
       "/values": 449,
       "/[username]/tip/thank-you": 481,
       "/demo/book-landing": 472,
       "/[username]/profile-miss": 461,
       "/renders/surfaces/founder-funnel": 428,
+      "/claim/why": 428,
       "/renders/surfaces/homepage-round-2": 369,
       "/l/[code]/claim": 351
     }

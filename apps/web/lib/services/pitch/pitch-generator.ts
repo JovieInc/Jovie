@@ -144,7 +144,7 @@ export async function generatePitchDraft(params: {
   });
 
   const subjectLine = object.subjectLine?.trim() || null;
-  const body = truncateToLimit(object.body.trim(), destination.characterLimit);
+  const body = object.body.trim();
 
   // Copy floor (canon/VOICE.md): the draft persists on the release and ships
   // in the customer's voice; refuse to produce floor-breaking copy.

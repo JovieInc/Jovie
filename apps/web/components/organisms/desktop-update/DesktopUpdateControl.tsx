@@ -67,7 +67,9 @@ export function describeDesktopUpdateControl(
     case 'downloading':
       return {
         ...DOWNLOAD,
-        label: `Downloading ${Math.round(state.percent)}%`,
+        // The bar under the line carries the amount: with a percent the line is
+        // wider than the rail leaves beside the button.
+        label: 'Downloading…',
         announcement: 'Downloading update',
         busy: true,
         primary: false,
@@ -162,7 +164,7 @@ export function DesktopUpdateControl({
       <div className='relative flex h-full min-w-0 flex-1 items-center'>
         <p className='min-w-0 flex-1 text-xs text-secondary-token'>
           {/* Keyed by state, not by label: a new state fades in once, and
-              percent ticks update in place without replaying the fade. */}
+              progress ticks update in place without replaying the fade. */}
           <span
             key={state.kind}
             data-part='status'

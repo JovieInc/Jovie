@@ -10,6 +10,9 @@ describe('UpgradeScreenSkeleton', () => {
       const { container } = render(<UpgradeScreenSkeleton variant={variant} />);
       expect(screen.getByTestId('upgrade-screen-skeleton')).toBeInTheDocument();
       expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
+      expect(screen.getByRole('main')).toContainElement(
+        screen.getByRole('status', { name: 'Loading' })
+      );
       expect(container.querySelector('h1')).toBeNull();
       expect(container.querySelector('.rounded-t-3xl')).toBeNull();
       await expectNoA11yViolations(container);

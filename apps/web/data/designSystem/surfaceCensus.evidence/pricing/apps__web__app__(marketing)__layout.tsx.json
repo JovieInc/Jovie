@@ -1,6 +1,6 @@
 {
   "file": "apps/web/app/(marketing)/layout.tsx",
-  "sha256": "fca72403f44c332f38aea24c822c01295f080beee60376369f2803cf7e7b9bb2",
-  "at": "2026-12-09T06:02:22.065Z",
-  "ref": "apps/web/app/(marketing)/layout.tsx,apps/web/components/site/PublicPageShell.tsx"
+  "sha256": "2c40f6579d1bd1e812e00a538468d7e92897371d40bf2940abb689fde42a5834",
+  "at": "2026-12-27T09:33:36.377Z",
+  "ref": "JOV-18186: Removed the inactive email signup mount. Checked /pricing in dark Chromium at 390 and 1440 on fe557eba5a: heading, Pro card and footer render, no signup or overflow. Public shell and marketing placement suites passed."
 }

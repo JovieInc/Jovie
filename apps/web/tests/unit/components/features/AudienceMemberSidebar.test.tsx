@@ -5,6 +5,8 @@ import { Copy } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AudienceMemberSidebar } from '@/features/dashboard/organisms/audience-member-sidebar/AudienceMemberSidebar';
+import { AudienceLastCell } from '@/features/dashboard/organisms/dashboard-audience-table/cells/AudienceLastCell';
+import { describeAudienceLastAction } from '@/lib/audience/overview';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AudienceMember } from '@/types';
 
@@ -110,6 +112,37 @@ const audienceActionItems: CommonDropdownItem[] = [
 ];
 
 describe('AudienceMemberSidebar', () => {
+  it('shows a song link without claiming zero visits in the row or panel', () => {
+    const fan: AudienceMember = {
+      ...member,
+      displayName: 'Kit Example',
+      email: null,
+      visits: 0,
+      latestActions: Array.from({ length: 3 }, () => ({
+        label: 'Checked out a track',
+        eventType: 'content_checked_out',
+        objectType: 'track',
+        platform: 'spotify',
+        objectLabel: 'paper-moons',
+      })),
+    };
+    const { container } = render(
+      <>
+        <section>
+          <strong>{fan.displayName}</strong>
+          <span>{describeAudienceLastAction(fan.latestActions[0])}</span>
+          <AudienceLastCell member={fan} />
+        </section>
+        <AudienceMemberSidebar member={fan} isOpen onClose={() => undefined} />
+      </>
+    );
+    expect(container.innerHTML).not.toContain('0 visits');
+    expect(screen.getByTestId('entity-header-details-row')).toHaveTextContent(
+      'Opened a song link'
+    );
+    expect(screen.getByText('Opened a song link')).toBeInTheDocument();
+  });
+
   it('renders the canonical audience header with the member title', async () => {
     const { container } = render(
       <AudienceMemberSidebar member={member} isOpen onClose={() => undefined} />

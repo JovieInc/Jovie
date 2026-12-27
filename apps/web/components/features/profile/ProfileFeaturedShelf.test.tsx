@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProfileFeaturedShelf } from './ProfileFeaturedShelf';
+import { ProfileIllustration } from './ProfileIllustration';
 
 const RELEASE = {
   title: 'Night Ferry',
@@ -12,6 +13,17 @@ const RELEASE = {
 } as const;
 
 describe('ProfileFeaturedShelf', () => {
+  it('shows a release without a destination in an illustration', () => {
+    render(
+      <ProfileIllustration value>
+        <ProfileFeaturedShelf
+          artistHandle='artist'
+          release={{ ...RELEASE, releaseDate: null }}
+        />
+      </ProfileIllustration>
+    );
+    expect(screen.getByText('Listen').closest('a')).toBeNull();
+  });
   it.each([
     ['tomorrow', '2026-12-26T00:00:00Z', 'Get Updates'],
     ['today', '2026-12-25T23:59:00Z', 'Listen'],

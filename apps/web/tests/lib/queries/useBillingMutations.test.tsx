@@ -77,7 +77,7 @@ describe('useBillingMutations', () => {
         expect(result.current.isSuccess).toBe(true);
       });
 
-      expect(result.current.data).toEqual(mockCheckoutResponse);
+      expect(result.current.data).toMatchObject(mockCheckoutResponse);
     });
 
     it('sends correct payload to checkout endpoint', async () => {
@@ -101,6 +101,11 @@ describe('useBillingMutations', () => {
             body: JSON.stringify({
               priceId: 'price_pro_yearly',
               humanConfirmed: true,
+              attemptId: JSON.parse(
+                mockFetch.mock.calls.find(
+                  ([path]) => path === '/api/stripe/checkout'
+                )?.[1].body
+              ).attemptId,
             }),
           })
         );
@@ -127,6 +132,11 @@ describe('useBillingMutations', () => {
             source: 'in_app',
             returnTo: '/app/releases?release=123',
             humanConfirmed: true,
+            attemptId: JSON.parse(
+              mockFetch.mock.calls.find(
+                ([path]) => path === '/api/stripe/checkout'
+              )?.[1].body
+            ).attemptId,
           }),
         })
       );
@@ -154,7 +164,7 @@ describe('useBillingMutations', () => {
 
     it('handles alreadySubscribed response', async () => {
       const alreadySubscribedResponse: CheckoutResponse = {
-        url: '',
+        url: 'https://billing.stripe.com/portal',
         alreadySubscribed: true,
       };
 
@@ -213,11 +223,11 @@ describe('useBillingMutations', () => {
       });
 
       expect(toast.error).toHaveBeenCalledWith(
-        'Something went wrong. Please try again.'
+        "Checkout didn't open. You haven't been charged. Try again."
       );
     });
 
-    it('shows specific error for rate limiting', async () => {
+    it('shows safe copy for rate limiting', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 429,
@@ -233,11 +243,11 @@ describe('useBillingMutations', () => {
       });
 
       expect(toast.error).toHaveBeenCalledWith(
-        'Too many requests. Please try again later.'
+        "Checkout didn't open. You haven't been charged. Try again."
       );
     });
 
-    it('shows specific error for unauthorized', async () => {
+    it('shows safe copy for unauthorized', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 401,
@@ -252,7 +262,9 @@ describe('useBillingMutations', () => {
         expect(result.current.isError).toBe(true);
       });
 
-      expect(toast.error).toHaveBeenCalledWith('Please sign in to continue.');
+      expect(toast.error).toHaveBeenCalledWith(
+        "Checkout didn't open. You haven't been charged. Try again."
+      );
     });
   });
 

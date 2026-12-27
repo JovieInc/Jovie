@@ -18,10 +18,15 @@ type State = {
   view: View;
   receipt?: string;
   token?: string;
+  email?: string;
+  already?: boolean;
+  canShare?: boolean;
+  inSheet?: boolean;
   resend?: Resend;
   resendAt?: number;
 };
 const pending = new Map<string, State>();
+export const fanLinkOpened = 'jovie:fan-link-opened';
 const changed = 'jovie:fan-confirmation';
 const key = (artist: string) => `fan-confirmation:${artist}`;
 
@@ -38,11 +43,14 @@ function save(artist: string, state?: State) {
 export function rememberSignup(
   artist: string,
   result: NotificationSubscribeResponse,
-  resend: Resend
+  resend: Resend,
+  sheetEmail?: string
 ) {
   save(artist, {
+    email: sheetEmail,
+    inSheet: Boolean(sheetEmail),
     view: result.emailDispatched ? 'pending' : 'failed',
-    receipt: result.confirmationReceipt,
+    receipt: result.emailDispatched ? result.confirmationReceipt : undefined,
     resend,
     resendAt: Date.now() + 30000,
   });
@@ -78,7 +86,13 @@ async function confirmLink(artist: string, entry: State) {
   try {
     const result = await check(artist, entry.token, 'confirm');
     if (pending.get(artist) === saving)
-      save(artist, { view: result.state, receipt: result.receipt });
+      save(artist, {
+        view: result.state,
+        receipt: result.receipt,
+        already: result.already,
+        email: result.email,
+        canShare: result.canShare,
+      });
   } catch {
     if (pending.get(artist) === saving)
       save(artist, { ...entry, view: 'retry' });
@@ -105,23 +119,20 @@ export function useFanConfirmation(artist: string) {
         ('prerendering' in document && document.prerendering)
       )
         return;
-      if (entry?.view === 'confirm') {
-        if (
-          document.visibilityState !== 'visible' ||
-          window.self !== window.top
-        ) {
-          save(artist, { ...entry, view: 'retry' });
-          return;
-        }
-        return confirmLink(artist, entry);
-      }
-      if (!entry?.receipt || entry.view === 'sending') return;
+      // Visibility is never consent. Only poll the initiating browser's receipt.
+      if (entry?.view !== 'pending' && entry?.view !== 'failed') return;
+      if (!entry.receipt) return;
       try {
         const result = await check(artist, entry.receipt, 'status');
         if (pending.get(artist) !== entry) return;
         if (result.state === 'invalid') save(artist);
         else if (result.state === 'confirmed')
-          save(artist, { view: 'confirmed', receipt: entry.receipt });
+          save(artist, {
+            view: 'confirmed',
+            receipt: entry.receipt,
+            email: entry.email,
+            inSheet: entry.inSheet,
+          });
       } catch {}
     };
     const readLink = () => {
@@ -129,6 +140,7 @@ export function useFanConfirmation(artist: string) {
       if (!token) return false;
       forgetFanLink();
       if (pending.get(artist)?.token === token) return false;
+      window.dispatchEvent(new Event(fanLinkOpened));
       save(artist, { view: 'confirm', token });
       return true;
     };
@@ -164,7 +176,15 @@ export function useFanConfirmation(artist: string) {
   }, [state?.resendAt]);
 
   async function confirm() {
-    if (state?.view === 'retry') await confirmLink(artist, state);
+    if (
+      (state?.view === 'confirm' || state?.view === 'retry') &&
+      !document.hidden &&
+      document.visibilityState === 'visible' &&
+      window.self === window.top &&
+      !('prerendering' in document && document.prerendering)
+    ) {
+      await confirmLink(artist, state);
+    }
   }
   async function resend() {
     if (
@@ -193,6 +213,10 @@ export function useFanConfirmation(artist: string) {
   }
   return {
     view: state?.view,
+    email: state?.email,
+    canShare: state?.canShare,
+    already: state?.already,
+    inSheet: state?.inSheet,
     confirm,
     resend: state?.resend && ready ? resend : undefined,
     dismiss: () => save(artist),

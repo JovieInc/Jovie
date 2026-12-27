@@ -64,6 +64,7 @@ describe('outcome-coverage CLI fail-closed scoreboard', () => {
   });
 
   const cliDeps = (overrides = {}) => ({
+    switchesFn: () => new Map(),
     readFile: file => validFiles[file] ?? null,
     buildManifestFn: () => testManifest(),
     resolveBaseFn: () => ({ sha: 'base', mergeBase: true }),

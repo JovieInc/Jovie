@@ -52,14 +52,14 @@ import type {
   TourDateAnalyticsData,
 } from '@/types/analytics';
 import {
+  type AggregateValue,
+  type DashboardAggregateRow,
   type JsonArray,
   mapWeeklyReleaseClicks,
   parseJsonArray,
   type WeeklyReleaseClickRow,
 } from './analytics-row-mapping';
 import { dashboardEvidence } from './dashboard-evidence';
-
-type AggregateValue = string | number | null;
 
 export async function getUserDashboardAnalytics(
   clerkUserId: string,
@@ -133,35 +133,7 @@ export async function getDashboardAnalyticsForProfile(
       `analytics:dashboard:${creatorProfile.id}:${range}:${view}:${METRICS_CONTRACT_VERSION}`,
       () =>
         dashboardQuery(async () => {
-          type AggRow = {
-            top_cities: JsonArray<{ city: string | null; count: number }>;
-            top_countries: JsonArray<{
-              country: string | null;
-              count: number;
-            }>;
-            top_referrers: JsonArray<{
-              referrer: string | null;
-              count: number;
-            }>;
-            top_operating_systems: JsonArray<{ os: string; count: number }>;
-            total_views: AggregateValue;
-            unique_views: AggregateValue;
-            unique_users: AggregateValue;
-            total_clicks: AggregateValue;
-            spotify_clicks: AggregateValue;
-            social_clicks: AggregateValue;
-            tip_link_visits: AggregateValue;
-            recent_clicks: AggregateValue;
-            listen_clicks: AggregateValue;
-            subscribers: AggregateValue;
-            identified_users: AggregateValue;
-            top_links: JsonArray<{
-              id: string | null;
-              url: string | null;
-              clicks: number;
-            }>;
-          };
-          const result = await db.execute<AggRow>(
+          const result = await db.execute<DashboardAggregateRow>(
             drizzleSql`
             with base_events as (
               select created_at, link_id, link_type, city, country, referrer, os
@@ -829,4 +801,33 @@ export async function getProfileViewDays(
     if (age >= 0 && age < days) counts[days - 1 - age] += views;
   }
   return counts;
+}
+
+/** First-ever confirmation and the seven-day totals use the same eligibility
+ * filter. A fan who joined before the window must not trigger another first. */
+export async function getFirstWeekActivity(
+  profileId: string,
+  published: number | undefined,
+  now: Date
+) {
+  const start = sqlTimestamp(new Date(published ?? 0));
+  const end = sqlTimestamp(
+    new Date(Math.min(+now, (published ?? 0) + 7 * 86400000))
+  );
+  const fans = notificationSubscriptions;
+  const clicks = clickEvents;
+  type Activity = { first: string | null; fans: number; taps: number };
+  const result = await db.execute<Activity>(drizzleSql`
+    select extract(epoch from min(${fans.confirmedAt})) * 1000 as first,
+      count(*) filter (where ${fans.confirmedAt} >= ${start} and ${fans.confirmedAt} < ${end})::int as fans,
+      (select count(*)::int from ${clicks}
+        where ${clicks.creatorProfileId} = ${profileId} and ${clicks.linkType} = 'listen'
+          and ${clicks.isBot} = false and ${clicks.createdAt} >= ${start} and ${clicks.createdAt} < ${end}) as taps
+    from ${fans}
+    where ${fans.creatorProfileId} = ${profileId} and ${fans.confirmedAt} <= ${sqlTimestamp(now)}
+      and coalesce(${fans.source}, '') not in ('import','imported','csv','manual')
+  `);
+  const { first, fans: total, taps } = result.rows[0];
+  const firstFan = first === null ? undefined : Number(first);
+  return { firstFan, fans: total, taps };
 }

@@ -61,7 +61,7 @@ describe('section.pricing variant contract', () => {
     );
   });
 
-  it('binds /pricing to recommended and keeps retired /new free of rendered pricing sections', () => {
+  it('binds /pricing to its single offer and keeps retired /new free of rendered pricing sections', () => {
     expect(pricingBinding('/pricing')).toMatchObject({
       componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
       variantId: 'tier-cards-recommended',
@@ -81,9 +81,9 @@ describe('section.pricing variant contract', () => {
     const homepagePricing = readSource(
       'components/marketing/homepage-v2/HomepageV2Ctas.tsx'
     );
-    expect(pricingRoute).toContain('<PricingRecipeBody');
-    expect(pricingRoute).toContain("variant='tier-cards-recommended'");
-    expect(pricingRoute).toContain("contactPlans='line'");
+    expect(pricingRoute).toContain('<LockedPlanPrice');
+    expect(pricingRoute).toContain("getPublicPriceClaim('pro')");
+    expect(pricingRoute).not.toContain('<MarketingPricingPlans');
     expect(pricingBody).toContain(
       "data-marketing-variant='tier-cards-recommended'"
     );
@@ -91,7 +91,7 @@ describe('section.pricing variant contract', () => {
     expect(homepagePricing).toContain("variant='tier-cards-recommended'");
   });
 
-  it('resolves pricing to recommended and keeps pricing out of the selected identity homepage', () => {
+  it('resolves pricing to recommended and shows the offer before the homepage close', () => {
     const sharedBrief = {
       businessObjective: 'Convert visitors to start',
       targetAudience: 'general' as const,
@@ -114,8 +114,8 @@ describe('section.pricing variant contract', () => {
     ).toBe('tier-cards-recommended');
     expect(homepage.recipeId).toBe('homepage');
     expect(
-      homepage.sections.some(section => section.sectionId === 'pricing')
-    ).toBe(false);
+      homepage.sections.map(section => section.sectionId).slice(-2)
+    ).toEqual(['pricing', 'cta']);
   });
 
   it('keeps the canonical section and pricing-recipe stories on the recommended variant', () => {
@@ -169,7 +169,7 @@ describe('section.pricing variant contract', () => {
     expect(renderer).not.toMatch(/\banimation\b|\btransition\b/);
   });
 
-  it('keeps route, story, and registry pricing bindings on the canonical renderer', () => {
+  it('keeps the live release story distinct from the reusable tier-card recipe', () => {
     const registry = MARKETING_SECTION_REGISTRY.find(
       entry => entry.id === 'section.pricing'
     );
@@ -184,8 +184,8 @@ describe('section.pricing variant contract', () => {
     expect(registry?.source).toBe(
       'components/features/pricing/MarketingPricingPlans'
     );
-    expect(route).toContain('<PricingRecipeBody');
-    expect(route).toContain(PRICING_ROUTE_PLANS);
+    expect(route).toContain('<ReleaseResultsBreakdown');
+    expect(route).toContain('<ImageryStage');
     expect(pricingBody).toContain(
       "data-marketing-variant='tier-cards-recommended'"
     );

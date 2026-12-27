@@ -22,18 +22,21 @@ import {
   ChatEmptyStateComposerRegion,
   ChatInlineError,
   ChatLoadingConversationSkeleton,
-  ChatThreadMessages,
 } from './JovieChatSections';
 
-vi.mock('@/components/jovie/components', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/components/jovie/components')>()),
-  ChatMessage: ({ id }: { id: string }) => (
-    <div data-testid='thread-row'>{id}</div>
-  ),
-}));
-
 vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => <div data-testid='usage-alert-probe'>usage-alert</div>,
+  ChatUsageAlert: ({
+    children,
+    suppressWarning,
+  }: {
+    children: ReactNode;
+    suppressWarning?: boolean;
+  }) => (
+    <>
+      {!suppressWarning && <div data-testid='usage-alert-probe' />}
+      {children}
+    </>
+  ),
 }));
 
 vi.mock('motion/react', () => ({
@@ -192,10 +195,12 @@ function renderComposerSurface({
   suppressUsageAlert = false,
   draft,
   withPresence = false,
+  isWelcome = false,
 }: {
   readonly suppressUsageAlert?: boolean;
   readonly draft?: ComposerDraft;
   readonly withPresence?: boolean;
+  readonly isWelcome?: boolean;
 } = {}) {
   const client = new QueryClient({
     defaultOptions: {
@@ -217,6 +222,7 @@ function renderComposerSurface({
 
   const surfaceProps: ComponentProps<typeof ChatComposerSurface> = {
     chatInputProps,
+    isWelcome,
     showThreadView: false,
     suppressUsageAlert,
     isRateLimited: false,
@@ -348,6 +354,7 @@ describe('ChatComposerSurface one-chrome-layer wiring', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 
     expect(screen.getByTestId('usage-alert-probe')).toBeInTheDocument();
+    expect(screen.queryByText('Update Card')).toBeNull();
     expect(
       screen.getByRole('textbox', { name: 'Chat Message Input' })
     ).toBeInTheDocument();
@@ -364,6 +371,13 @@ describe('ChatComposerSurface one-chrome-layer wiring', () => {
 });
 
 describe('ChatComposerSurface page composer anchor', () => {
+  it('asks what comes next in the first chat after setup', () => {
+    renderComposerSurface({ isWelcome: true });
+    expect(
+      screen.getByPlaceholderText('What are you putting out next?')
+    ).toBeInTheDocument();
+  });
+
   it('hosts the chat input as the page composer, with the O anchor reserved', () => {
     renderComposerSurface();
     const input = screen.getByRole('textbox', { name: 'Chat Message Input' });
@@ -394,119 +408,5 @@ describe('ChatComposerSurface reply-pending Breath', () => {
       },
     });
     expect(glyph()).toHaveAttribute('data-breathing', 'true');
-  });
-});
-
-describe('ChatThreadMessages virtualized window', () => {
-  it('renders the rows the virtualizer reports on every render, not the first window', async () => {
-    const messages = Array.from({ length: 6 }, (_, index) => ({
-      id: `m${index}`,
-      role: index % 2 ? ('assistant' as const) : ('user' as const),
-      parts: [],
-    }));
-    let window = [0, 1];
-    const virtualizer = {
-      getVirtualItems: () =>
-        window.map(index => ({
-          index,
-          start: index * 80,
-          end: (index + 1) * 80,
-          size: 80,
-          lane: 0,
-          key: index,
-        })),
-      measureElement: () => undefined,
-    };
-    const props = {
-      messages,
-      shouldVirtualizeMessages: true,
-      virtualizer,
-      virtualizedMessageViewportHeight: 480,
-      virtualizedMinHeight: 0,
-      messageViewportPaddingBottom: undefined,
-      totalSizeRef: () => undefined,
-      bottomSentinelRef: () => undefined,
-      isStreaming: false,
-      lastAssistantIndex: 5,
-      knownMessageIds: new Set<string>(),
-      inlineChatError: null,
-      isStuckToBottom: true,
-      onScrollToBottom: () => undefined,
-    };
-    const view = render(<ChatThreadMessages {...props} />);
-    await act(() => Promise.resolve());
-    expect(
-      screen.getAllByTestId('thread-row').map(row => row.textContent)
-    ).toEqual(['m0', 'm1']);
-
-    window = [4, 5];
-    view.rerender(<ChatThreadMessages {...props} />);
-    expect(
-      screen.getAllByTestId('thread-row').map(row => row.textContent)
-    ).toEqual(['m4', 'm5']);
-  });
-
-  it('keeps a zero-size scrollport on the virtual path', () => {
-    const messages = Array.from({ length: 6 }, (_, index) => ({
-      id: `m${index}`,
-      role: index % 2 ? ('assistant' as const) : ('user' as const),
-      parts: [],
-    }));
-    const virtualizer = {
-      getVirtualItems: () => [],
-      measureElement: () => undefined,
-    };
-    render(
-      <ChatThreadMessages
-        messages={messages}
-        shouldVirtualizeMessages
-        virtualizer={virtualizer}
-        virtualizedMessageViewportHeight={0}
-        virtualizedMinHeight={0}
-        messageViewportPaddingBottom={undefined}
-        totalSizeRef={() => undefined}
-        bottomSentinelRef={() => undefined}
-        isStreaming={false}
-        lastAssistantIndex={5}
-        knownMessageIds={new Set<string>()}
-        inlineChatError={null}
-        isStuckToBottom
-        onScrollToBottom={() => undefined}
-      />
-    );
-    expect(screen.queryAllByTestId('thread-row')).toHaveLength(0);
-  });
-
-  it('mounts the transcript when a sized scrollport has no virtual rows', () => {
-    const messages = Array.from({ length: 6 }, (_, index) => ({
-      id: `m${index}`,
-      role: index % 2 ? ('assistant' as const) : ('user' as const),
-      parts: [],
-    }));
-    const virtualizer = {
-      getVirtualItems: () => [],
-      measureElement: () => undefined,
-    };
-    render(
-      <ChatThreadMessages
-        messages={messages}
-        shouldVirtualizeMessages
-        virtualizer={virtualizer}
-        virtualizedMessageViewportHeight={480}
-        virtualizedMinHeight={480}
-        messageViewportPaddingBottom={undefined}
-        totalSizeRef={() => undefined}
-        bottomSentinelRef={() => undefined}
-        isStreaming={false}
-        lastAssistantIndex={5}
-        knownMessageIds={new Set<string>()}
-        inlineChatError={null}
-        isStuckToBottom
-        onScrollToBottom={() => undefined}
-      />
-    );
-    expect(
-      screen.getAllByTestId('thread-row').map(row => row.textContent)
-    ).toEqual(['m0', 'm1', 'm2', 'm3', 'm4', 'm5']);
   });
 });

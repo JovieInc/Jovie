@@ -5,10 +5,15 @@ vi.mock('server-only', () => ({}));
 
 const hoisted = vi.hoisted(() => ({
   selectQueue: [] as unknown[][],
-  subscriber: null as { subscriptionId: string; priceId: string | null } | null,
+  subscriber: null as {
+    createdAt?: Date;
+    subscriptionId: string | null;
+    priceId: string | null;
+  } | null,
   inserted: [] as Record<string, unknown>[],
   captureError: vi.fn().mockResolvedValue(undefined),
   mapping: vi.fn(),
+  monthly: 'current',
 }));
 
 // A tiny chainable fake: every select() pops the next queued result, every
@@ -50,9 +55,12 @@ vi.mock('@/lib/db', () => ({ db: makeClient() }));
 vi.mock('@/lib/error-tracking', () => ({
   captureError: hoisted.captureError,
 }));
+vi.mock('@/lib/stripe/price-id-mapping', () => ({
+  SUPERSEDED_PRO_PRICE_IDS: { original: 'current' },
+}));
 vi.mock('@/lib/stripe/price-ids', () => ({
   getStripePriceIds: () => ({
-    artistVisibilityProMonthly: 'price_12',
+    artistVisibilityProMonthly: hoisted.monthly,
     proAnnual: 'price_annual',
   }),
 }));
@@ -65,6 +73,7 @@ const {
   ensurePriceLockForUser,
   ensurePriceLockForUserSafely,
   getPriceLockForUser,
+  getCheckoutAmountForUser,
   resolveCheckoutPriceForUser,
   snapshotFromSubscriptionPriceId,
 } = await import('./price-lock.server');
@@ -90,6 +99,7 @@ beforeEach(() => {
   hoisted.selectQueue.length = 0;
   hoisted.inserted.length = 0;
   hoisted.subscriber = null;
+  hoisted.monthly = ROW.stripePriceIdMonthly;
   hoisted.captureError.mockClear();
   hoisted.mapping.mockReset();
 });
@@ -186,11 +196,9 @@ describe('ensurePriceLockForUser', () => {
       interval: 'month',
       legacy: true,
     });
-    const { decision } = await resolveCheckoutPriceForUser(
-      'user_1',
-      'price_thumbnail'
-    );
-    expect(decision).toEqual({ kind: 'list', priceId: 'price_thumbnail' });
+    await expect(
+      resolveCheckoutPriceForUser(ROW.userId, 'retired')
+    ).rejects.toThrow(/locked price/);
   });
 
   it('throws when the insert did not persist (checkout then fails closed)', async () => {
@@ -304,4 +312,96 @@ describe('resolveCheckoutPriceForUser', () => {
     expect(hoisted.inserted[0].source).toBe('checkout');
     expect(decision.kind).toBe('locked');
   });
+});
+
+it('alerts once and refuses a lock without a billable price', async () => {
+  hoisted.selectQueue.push([{ ...ROW, stripePriceIdMonthly: null }]);
+  hoisted.mapping.mockReturnValue({ plan: 'pro', interval: 'month' });
+  await expect(getCheckoutAmountForUser(ROW.userId, 'current')).rejects.toThrow(
+    /locked price/
+  );
+  expect(hoisted.captureError).toHaveBeenCalledTimes(1);
+});
+it('quotes the signup amount after a list change', async () => {
+  hoisted.selectQueue.push([ROW]);
+  hoisted.mapping.mockReturnValue({
+    plan: 'pro',
+    interval: 'month',
+    amount: 2000,
+  });
+  expect(await getCheckoutAmountForUser(ROW.userId, 'current')).toEqual({
+    amountCents: ROW.monthlyAmountCents,
+    currency: 'usd',
+    interval: 'month',
+  });
+});
+
+it('recovers the signup version before writing a delayed first lock', async () => {
+  hoisted.subscriber = {
+    createdAt: ROW.lockedAt,
+    subscriptionId: null,
+    priceId: null,
+  };
+  hoisted.monthly = 'current';
+  hoisted.mapping.mockReturnValue({
+    plan: 'pro',
+    amount: ROW.monthlyAmountCents,
+    currency: 'usd',
+    interval: 'month',
+  });
+  hoisted.selectQueue.push([], [ROW]);
+  await ensurePriceLockForUser(ROW.userId, 'first_view');
+  expect(hoisted.inserted[0]).toMatchObject({
+    priceVersionId: ROW.priceVersionId,
+    stripePriceIdMonthly: 'original',
+  });
+});
+it('refuses an unknown retirement lineage without inserting the new list price', async () => {
+  hoisted.subscriber = {
+    createdAt: ROW.lockedAt,
+    subscriptionId: null,
+    priceId: null,
+  };
+  hoisted.selectQueue.push([]);
+  await expect(
+    resolveCheckoutPriceForUser(ROW.userId, 'current')
+  ).rejects.toThrow(/locked price/);
+  expect(hoisted.inserted).toHaveLength(0);
+  expect(hoisted.captureError).toHaveBeenCalledTimes(1);
+});
+it('refuses a persisted late lock without rewriting it', async () => {
+  hoisted.selectQueue.push(
+    [
+      {
+        ...ROW,
+        priceVersionId: CURRENT_PRICE_VERSION_ID,
+        monthlyAmountCents: 2000,
+        stripePriceIdMonthly: 'current',
+        source: 'first_view',
+      },
+    ],
+    [{ createdAt: ROW.lockedAt }]
+  );
+  hoisted.mapping.mockReturnValue({
+    plan: 'pro',
+    amount: 2000,
+    interval: 'month',
+  });
+  await expect(
+    resolveCheckoutPriceForUser(ROW.userId, 'current')
+  ).rejects.toThrow(/locked price/);
+  expect(hoisted.inserted).toHaveLength(0);
+  expect(hoisted.captureError).toHaveBeenCalledTimes(1);
+});
+it('refuses the current price mistakenly stored against a signup amount', async () => {
+  hoisted.selectQueue.push([{ ...ROW, stripePriceIdMonthly: 'current' }]);
+  hoisted.mapping.mockReturnValue({
+    plan: 'pro',
+    amount: 2000,
+    interval: 'month',
+  });
+  await expect(
+    resolveCheckoutPriceForUser(ROW.userId, 'current')
+  ).rejects.toThrow(/locked price/);
+  expect(hoisted.captureError).toHaveBeenCalledTimes(1);
 });

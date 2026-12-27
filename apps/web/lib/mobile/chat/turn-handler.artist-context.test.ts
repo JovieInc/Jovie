@@ -252,6 +252,7 @@ describe('handleMobileChatTurn artist-context seam', () => {
     });
     hoisted.reserveChatTurn.mockResolvedValue({
       outcome: 'reserved',
+      earlierTurns: [{ id: 's', role: 'assistant', parts: [] }],
       conversationId: 'conv_1',
       turn: { id: 'turn_1' },
     });
@@ -259,9 +260,6 @@ describe('handleMobileChatTurn artist-context seam', () => {
     hoisted.checkAiChatRateLimitForPlan.mockResolvedValue({ success: true });
     hoisted.classifyIntent.mockReturnValue({ category: 'unknown' });
     hoisted.isDeterministicIntent.mockReturnValue(false);
-    hoisted.getMobileConversationDetail.mockResolvedValue({
-      messages: [],
-    });
     hoisted.fetchReleasesForChat.mockResolvedValue([]);
     hoisted.executeChatTurn.mockResolvedValue({
       streamResult: {
@@ -294,6 +292,7 @@ describe('handleMobileChatTurn artist-context seam', () => {
         username: 'tim',
       },
       resolvedProfileId: PROFILE_ID,
+      uiMessages: [{ id: 's' }, { role: 'user' }],
     });
     expect(hoisted.persistTerminalAssistantMessage).not.toHaveBeenCalledWith(
       expect.objectContaining({

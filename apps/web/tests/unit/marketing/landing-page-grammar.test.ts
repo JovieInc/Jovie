@@ -168,6 +168,8 @@ describe('certified landing-page grammar', () => {
       'hero',
       'feature-split',
       'product-gallery',
+      'capture',
+      'pricing',
       'cta',
     ]);
     expect(LANDING_PAGE_HOMEPAGE_LOCK.primaryAction).toBe('Find me');
@@ -210,7 +212,7 @@ describe('certified landing-page grammar', () => {
   });
 
   it('exposes canonical route and content-slot lookups', () => {
-    expect(getLandingPageRouteType('homepage').sectionJobs).toHaveLength(4);
+    expect(getLandingPageRouteType('homepage').sectionJobs).toHaveLength(6);
     expect(getLandingPageSlots('hero')).toEqual(
       expect.arrayContaining(['headline', 'primaryCta'])
     );

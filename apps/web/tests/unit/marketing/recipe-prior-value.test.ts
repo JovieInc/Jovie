@@ -81,6 +81,8 @@ describe('semantic prior value requirements', () => {
       'hero',
       'feature-split',
       'product-gallery',
+      'capture',
+      'pricing',
       'cta',
     ]);
     for (const [index, sectionId] of sectionIds.entries()) {
