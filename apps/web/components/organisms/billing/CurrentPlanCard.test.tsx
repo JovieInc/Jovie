@@ -26,6 +26,8 @@ describe('CurrentPlanCard', () => {
     const heading = screen.getByRole('heading', { level: 2 });
     expect(heading).toHaveTextContent(/Plan$/);
     expect(screen.getByText('Active')).toBeInTheDocument();
+    // Fans' emails belong to the artist on every plan, so no plan sells them.
+    expect(container).not.toHaveTextContent(/subscriber|export|download/i);
     await expectNoA11yViolations(container);
   });
 
@@ -73,6 +75,7 @@ describe('CurrentPlanCard', () => {
       />
     );
     expect(container).toHaveTextContent(/release results/i);
+    expect(container).not.toHaveTextContent(/subscriber|export|download/i);
     expect(container).not.toHaveTextContent(/release (emails|notifications)/i);
   });
 

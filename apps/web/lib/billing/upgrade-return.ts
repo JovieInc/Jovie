@@ -1,8 +1,6 @@
 import { APP_ROUTES } from '@/constants/routes';
 import { sanitizeRedirectUrl } from '@/lib/auth/constants';
 
-// Addresses only, no prices: the account menu loads this on every app page.
-
 const CHAT_THREAD_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,16 +28,6 @@ export function normalizeUpgradeReturnTo(raw: unknown): string {
   )
     return APP_ROUTES.DASHBOARD;
   return parsed.pathname + parsed.search;
-}
-
-export function upgradeOfferHref(path: string): string {
-  const query = new URLSearchParams({
-    source: 'intent',
-    plan: 'pro',
-    interval: 'month',
-    returnTo: normalizeUpgradeReturnTo(path),
-  });
-  return `${APP_ROUTES.ONBOARDING_CHECKOUT}?${query}`;
 }
 
 /** Preserve onboarding resume URLs while allowing signed-in upgrade destinations. */
