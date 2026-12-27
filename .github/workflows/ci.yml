@@ -1517,7 +1517,7 @@ jobs:
           # Serve where the build's NEXT_PUBLIC_APP_URL/BETTER_AUTH_URL point.
           PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/homepage-visual-server.log" 2>&1 &
           SERVER_PID=$!
-          PORT=3232 node "$RUNNER_TEMP/picture-before/apps/web/server.js" > "$RUNNER_TEMP/picture-before-server.log" 2>&1 &
+          PORT=3232 node .next/picture-before/apps/web/server.js > "$RUNNER_TEMP/picture-before-server.log" 2>&1 &
           BEFORE_PID=$!
           SERVER_READY=false
           for _attempt in $(seq 1 30); do
@@ -2219,7 +2219,7 @@ jobs:
           SMART_LINK_STORYBOOK_PATTERN='^apps/web/(components/features/release/(SmartLinkShell|MusicServiceDial|ActionDial)(\.stories|\.test)?\.tsx|components/organisms/public-surface/PublicSurface(Shell|Stage)(\.stories|\.test)?\.tsx|components/organisms/ReleaseLandingPage\.stories\.tsx|app/r/\[slug\]/ReleaseLandingPage\.tsx|app/globals\.css|styles/design-system\.css|tests/e2e/storybook-smart-link-reachability\.spec\.ts)$'
           # Account menu, What's new banner and sidebar footer: light/dark,
           # desktop/mobile captures land in the browser evidence.
-          ACCOUNT_SURFACE_STORYBOOK_PATTERN='^(packages/ui/(atoms/inset-panel(\.stories)?\.tsx|lib/inset-panel-styles\.ts)|apps/web/(components/organisms/user-button/(UserButton|UsageMenuItem)(\.stories)?\.tsx|components/organisms/user-button/account-loading-fill\.ts|components/organisms/sidebar-identity-group/SidebarIdentityGroup\.tsx|components/shell/SidebarDock(Cards)?(\.stories)?\.tsx|tests/e2e/storybook-account-surface\.spec\.ts))$'
+          ACCOUNT_SURFACE_STORYBOOK_PATTERN='^(packages/ui/(atoms/inset-panel(\.stories)?\.tsx|lib/inset-panel-styles\.ts)|apps/web/(components/organisms/user-button/(UserButton|UsageMenuItem)(\.stories)?\.tsx|components/organisms/user-button/account-loading-fill\.ts|components/organisms/sidebar-identity-group/SidebarIdentityGroup\.tsx|components/shell/SidebarDock(Cards)?(\.stories)?\.tsx|components/jovie/(tool-ui|components/ChatPresenceArtifactCard)(\.stories)?\.tsx|tests/e2e/(storybook-(account-surface|rendered-rules)\.spec\.ts|rendered-rules\.baseline\.json)))$'
           # Overlay primitives, their layer tokens, and the
           # collision harness re-prove stacking, focus, and viewport fit.
           OVERLAY_STORYBOOK_PATTERN='^(packages/ui/atoms/(dialog|alert-dialog|sheet|popover|dropdown-menu|context-menu|select|tooltip)\.tsx|packages/ui/lib/(overlay-styles|overlay-focus|dropdown-styles|utils)\.ts|apps/web/styles/tailwind-foundation\.css|apps/web/\.storybook/stories/overlay-collisions\.stories\.tsx|apps/web/tests/e2e/storybook-overlay-collisions\.spec\.ts)$'
