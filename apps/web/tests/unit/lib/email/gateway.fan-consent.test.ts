@@ -45,7 +45,7 @@ import { GatewayEmailProvider } from '@/lib/notifications/providers/gateway';
 const to = ['synthetic', 'example.invalid'].join('@');
 const message = {
   stream: 'transactional',
-  purpose: 'release-day',
+  purpose: 'fan-subscription-confirmed',
   fanArtistId: 'artist',
   consent: 'opt-in',
   to,
@@ -95,11 +95,10 @@ describe('fan consent at the last shared send boundary', () => {
       status: 'skipped',
     });
     expect(await sendEmail(message)).toMatchObject({ success: false });
-    for (const purpose of [
-      'release-day',
-      'fan-subscription-confirmed',
-      'new-sender',
-    ]) {
+    expect(
+      await sendStreamEmail({ ...release, purpose: 'release-day' })
+    ).toMatchObject({ code: 'stream-closed' });
+    for (const purpose of ['fan-subscription-confirmed', 'new-sender']) {
       expect(await sendStreamEmail({ ...release, purpose })).toMatchObject({
         code: 'fan-not-confirmed',
       });

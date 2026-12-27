@@ -44,10 +44,8 @@ export async function verifyReleaseRecipient(request: StreamEmailRequest) {
     .from(subs)
     .where(
       and(
-        eq(subs.id, identity.subscriberId),
+        signedSubscription(identity.subscriberId, email),
         eq(subs.creatorProfileId, fanArtistId),
-        eq(subs.channel, 'email'),
-        drizzleSql`lower(${subs.email}) = ${email}`,
         lte(subs.confirmedAt, new Date()),
         isNull(subs.unsubscribedAt),
         drizzleSql`(${subs.artistEmailOptOutAt} is null or ${subs.artistEmailOptInAt} > ${subs.artistEmailOptOutAt})`,
@@ -55,4 +53,12 @@ export async function verifyReleaseRecipient(request: StreamEmailRequest) {
       )
     );
   return Boolean(active);
+}
+
+export function signedSubscription(id: string, email: string) {
+  return and(
+    eq(subs.id, id),
+    eq(subs.channel, 'email'),
+    drizzleSql`lower(${subs.email}) = ${email.toLowerCase()}`
+  );
 }

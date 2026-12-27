@@ -11,11 +11,10 @@
  * Sets unsubscribedAt instead of deleting the row (soft delete for compliance).
  */
 
-import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
-
 import { db } from '@/lib/db';
 import { notificationSubscriptions } from '@/lib/db/schema/analytics';
+import { signedSubscription } from '@/lib/email/gateway/release-recipient';
 import { verifyOneClickUnsubscribeToken } from '@/lib/email/one-click-unsubscribe-token';
 import { logger } from '@/lib/utils/logger';
 
@@ -42,13 +41,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const result = await db
       .update(notificationSubscriptions)
       .set({ unsubscribedAt: new Date() })
-      .where(
-        and(
-          eq(notificationSubscriptions.id, subscriberId),
-          eq(notificationSubscriptions.channel, 'email'),
-          drizzleSql`lower(${notificationSubscriptions.email}) = ${email.toLowerCase()}`
-        )
-      )
+      .where(signedSubscription(subscriberId, email))
       .returning({ id: notificationSubscriptions.id });
 
     if (result.length === 0) {
