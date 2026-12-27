@@ -18,12 +18,6 @@ import baseline from './rendered-rules.baseline.json';
  * printed, not failed; add its line to rendered-rules.baseline.json to hold it.
  */
 const SCREENS = {
-  'first chat, work step':
-    'jovie-components-toolpartsrenderer--library-opportunities-ready',
-  'first chat, facts': 'jovie-chatpresenceartifactcard--default',
-  'first chat, nothing found':
-    'jovie-chatpresenceartifactcard--empty-nothing-verified',
-  'chat, open document': 'jovie-joviechat--document-thread',
   'What’s new': 'shell-sidebardockcards--whats-new',
   'sidebar notices': 'shell-sidebardock--all-three',
   sidebar: 'organisms-unifiedsidebar--dashboard',

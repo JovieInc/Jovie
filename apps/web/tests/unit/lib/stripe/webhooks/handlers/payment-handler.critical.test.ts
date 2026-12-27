@@ -1,11 +1,5 @@
 import { mockReceipt } from './payment-effect-fakes';
 
-/**
- * Payment Handler Tests
- *
- * Tests for the PaymentHandler which processes
- * invoice.payment_succeeded and invoice.payment_failed webhook events.
- */
 vi.mock('@/lib/server-analytics', () => ({
   trackServerEvent: vi.fn(async () => ({
     ok: true as const,
@@ -35,7 +29,6 @@ const {
   mockRecordCommission,
   mockSendPaymentFailedEmail,
   mockShouldSendDunningEmail,
-  mockLoggerWarn,
 } = vi.hoisted(() => ({
   mockStripeSubscriptionsRetrieve: vi.fn(),
   mockGetUserIdFromStripeCustomer: vi.fn(),
@@ -48,7 +41,6 @@ const {
   mockRecordCommission: vi.fn(),
   mockSendPaymentFailedEmail: vi.fn(),
   mockShouldSendDunningEmail: vi.fn(),
-  mockLoggerWarn: vi.fn(),
 }));
 
 vi.mock('@/lib/stripe/client', () => ({
@@ -95,13 +87,15 @@ vi.mock('@/lib/stripe/dunning', () => ({
   shouldSendDunningEmail: mockShouldSendDunningEmail,
 }));
 
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    warn: mockLoggerWarn,
-    info: vi.fn(),
-    error: vi.fn(),
-    debug: vi.fn(),
-  },
+import { logger } from '@/lib/utils/logger';
+
+vi.mock('@/lib/email/notices.server', () => ({
+  routePaymentFailure: (
+    _user: string,
+    _invoice: Stripe.Invoice,
+    _at: Date,
+    legacy: () => Promise<void>
+  ) => legacy(),
 }));
 
 // Import after mocks are set up
@@ -736,6 +730,7 @@ describe('@critical PaymentHandler', () => {
           data: {
             object: {
               id: 'in_dunning',
+              livemode: true,
               amount_paid: 0,
               amount_due: 2999,
               currency: 'usd',
@@ -784,6 +779,7 @@ describe('@critical PaymentHandler', () => {
           data: {
             object: {
               id: 'in_no_dun',
+              livemode: true,
               amount_paid: 0,
               amount_due: 1999,
               currency: 'usd',
@@ -1207,6 +1203,9 @@ describe('@critical PaymentHandler', () => {
         stripeEventTimestamp: new Date(),
       };
 
+      const mockLoggerWarn = vi
+        .spyOn(logger, 'warn')
+        .mockImplementation(() => {});
       // Should not throw - commission errors are swallowed
       const result = await handler.handle(context);
 
@@ -1217,6 +1216,7 @@ describe('@critical PaymentHandler', () => {
           error: 'Commission DB error',
         })
       );
+      mockLoggerWarn.mockRestore();
     });
   });
 

@@ -1,7 +1,11 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { ReleaseCountdown } from './ReleaseCountdown';
+import { getCompactCountdownSegments as fromCompact } from './CompactCountdown';
+import {
+  getCompactCountdownSegments,
+  ReleaseCountdown,
+} from './ReleaseCountdown';
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 const router = { refresh };
@@ -33,6 +37,10 @@ describe('ReleaseCountdown', () => {
     expect(date).toHaveAttribute('datetime', '2031-05-01');
     expect(screen.getByText('14')).toBeVisible();
     expect(screen.getByText('8')).toBeVisible();
+  });
+
+  it('keeps exporting the compact segments from the shared CompactCountdown', () => {
+    expect(getCompactCountdownSegments).toBe(fromCompact);
   });
 
   it('renders a year token for a distant release in compact mode', () => {

@@ -172,6 +172,24 @@ export const RefreshingResultsLight: Story = {
   ],
 };
 
+/** A sparse result: the artist has a name and no follower count yet. */
+export const Partial: Story = {
+  beforeEach: answer([
+    {
+      id: 'story-partial',
+      name: 'Neon Harbor',
+      url: '',
+      popularity: 0,
+    },
+  ]),
+  play: async ({ canvasElement }) => {
+    const canvas = await search(canvasElement, 'Neon');
+    await expect(
+      await canvas.findByTestId('claim-artist-option')
+    ).toHaveTextContent('Neon Harbor');
+  },
+};
+
 /** Spotify knows no artist by that name. */
 export const EmptyResults: Story = {
   beforeEach: answer([]),
