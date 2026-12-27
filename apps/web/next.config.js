@@ -69,7 +69,6 @@ const nextConfig = {
   // Allow both so Next dev accepts asset/server-action requests from either host.
   allowedDevOrigins: ['localhost', '127.0.0.1', '::1', '[::1]'],
   devIndicators: false,
-  // Transpile workspace packages for proper module resolution
   transpilePackages: ['@jovie/ui'],
   turbopack: {
     // tsconfig.json paths resolve @/*. A resolveAlias entry for it causes
@@ -777,8 +776,6 @@ const nextConfig = {
       dynamic: 30, // Cache dynamic RSC responses for 30s
       static: 300, // Cache static RSC responses for 5 min
     },
-    // Disable optimizeCss to avoid critters dependency issues
-    // optimizeCss: true,
     // lucide-react, @headlessui/react and recharts are optimized by default
     // (Next 16 optimizePackageImports docs); list only the extras.
     optimizePackageImports: [
