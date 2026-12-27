@@ -14,10 +14,16 @@ final class PRVisualUITests: XCTestCase {
     ])
     let open = app.buttons["Open Public Profile"]
     XCTAssertTrue(open.waitForExistence(timeout: 8))
-    if !open.isHittable { app.swipeUp() }
+    // At the largest text the button can sit under the docked bar.
+    if !open.isHittable || open.frame.maxY > app.frame.maxY - 160 { app.swipeUp() }
     open.tap()
-    XCTAssertTrue(app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 8))
-    XCTAssertTrue(app.buttons["public-profile-browser-close"].isHittable)
+    let close = app.buttons["public-profile-browser-close"]
+    XCTAssertTrue(close.waitForExistence(timeout: 8), "The page did not open.\n\(app.debugDescription)")
+    XCTAssertTrue(
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 8),
+      "The page did not finish loading.\n\(app.debugDescription)"
+    )
+    XCTAssertTrue(close.isHittable)
     capture("pr-visual-profile-large-text", app: app)
   }
 
