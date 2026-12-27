@@ -22,7 +22,7 @@ const origin = 'https://studio.example.invalid';
 const portrait =
   'data:image/svg+xml,' +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#28314e"/><circle cx="32" cy="32" r="21" fill="#f6b384"/></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="midnightblue"/><circle cx="32" cy="32" r="21" fill="peachpuff"/></svg>'
   );
 
 // Create fresh records per render so mutating a test cannot change another case.

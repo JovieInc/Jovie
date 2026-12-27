@@ -44,6 +44,7 @@
   "app/onboarding/checkout/page.test.ts",
   "app/openapi.json/route.test.ts",
   "app/r/[slug]/page.test.ts",
+  "components/features/admin/admin-rail-fixtures.test.ts",
   "components/features/dashboard/",
   "components/features/opportunity-inbox/home-catalog.test.ts",
   "components/features/profile/",
