@@ -1,3 +1,4 @@
+import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -17,7 +18,7 @@ vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
 import { GET } from './route';
 
 const request = () =>
-  new Request('https://jov.ie/api/internal/ovie/inbox-waiting', {
+  new NextRequest('https://jov.ie/api/internal/ovie/inbox-waiting', {
     headers: { authorization: 'Bearer token' },
   });
 
