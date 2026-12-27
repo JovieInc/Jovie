@@ -412,25 +412,35 @@ function TaskDocumentPanel({
         </span>
         {conflict ? (
           <>
-            <button type='button' className={actionClass} onClick={onKeepMine}>
-              Keep Mine
-            </button>
-            <button
+            <Button
+              size='sm'
+              variant='tertiary'
               type='button'
-              className='min-h-10 rounded-md text-tertiary-token hover:text-secondary-token'
+              className={actionClass}
+              onClick={onKeepMine}
+            >
+              Keep Mine
+            </Button>
+            <Button
+              size='sm'
+              variant='tertiary'
+              type='button'
+              className='min-h-10 rounded-md px-1 text-tertiary-token hover:text-secondary-token'
               onClick={onResolveConflict}
             >
               See Theirs
-            </button>
+            </Button>
           </>
         ) : (
-          <button
+          <Button
+            size='sm'
+            variant='tertiary'
             type='button'
             className={actionClass}
             onClick={onUndo ?? onRetrySave}
           >
             {onUndo ? 'Undo' : 'Save Again'}
-          </button>
+          </Button>
         )}
       </div>
     ) : null;

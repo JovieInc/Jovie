@@ -20,8 +20,11 @@ import {
   mockTaskTwo,
 } from './tasks-page-client-fixtures';
 import {
+  chooseUrgentPriority,
   created,
+  editTaskTitle,
   existingTasks,
+  expectTaskTitle,
   getRenderedTaskIds,
   getRowMenuItems,
   openTask,
@@ -144,23 +147,6 @@ const mockSetViewMode = vi.fn((viewMode: 'board' | 'list') => {
 const mockRefetchTasks = vi.fn();
 const mockRefetchRelease = vi.fn();
 const mockRefetchTaskBoard = vi.fn();
-
-function chooseUrgentPriority() {
-  const menu = within(screen.getByTestId('task-document-pane')).getByTestId(
-    'task-row-action-menu'
-  );
-  fireEvent.click(within(menu).getByRole('button', { name: 'Urgent' }));
-}
-
-function expectTaskTitle(title: string) {
-  expect(screen.getByLabelText('Task Title').textContent).toBe(title);
-}
-
-function editTaskTitle(textContent: string) {
-  fireEvent.input(screen.getByLabelText('Task Title'), {
-    target: { textContent },
-  });
-}
 
 vi.mock('@/lib/queries/usePlanGate', () => ({
   usePlanGate: () => ({ canAccessTasksWorkspace: true, isLoading: false }),

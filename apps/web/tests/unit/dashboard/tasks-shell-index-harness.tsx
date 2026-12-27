@@ -2,7 +2,7 @@ import { TooltipProvider } from '@jovie/ui';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import {
   SidebarContext,
   type SidebarContextValue,
@@ -130,4 +130,21 @@ export function getRowMenuItems(task: TaskView) {
       destructive: button.dataset.destructive === 'true',
       onClick: () => fireEvent.click(button),
     }));
+}
+
+export function chooseUrgentPriority() {
+  const menu = within(screen.getByTestId('task-document-pane')).getByTestId(
+    'task-row-action-menu'
+  );
+  fireEvent.click(within(menu).getByRole('button', { name: 'Urgent' }));
+}
+
+export function expectTaskTitle(title: string) {
+  expect(screen.getByLabelText('Task Title').textContent).toBe(title);
+}
+
+export function editTaskTitle(textContent: string) {
+  fireEvent.input(screen.getByLabelText('Task Title'), {
+    target: { textContent },
+  });
 }
