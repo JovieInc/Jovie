@@ -53,6 +53,7 @@ import {
 import { ONBOARDING_SYSTEM_PROMPT } from '@/lib/chat/prompts/onboarding';
 import { resolveChatPromptRegistryEntry } from '@/lib/chat/prompts/registry';
 import { isReplyChunk, type StreamErrorInfo } from '@/lib/chat/reply-started';
+import { modelHistory } from '@/lib/chat/spotify-model-boundary';
 import {
   joinSystemPromptParts,
   type SystemPromptParts,
@@ -431,7 +432,9 @@ export async function executeChatTurn(
   // Approved context is sufficient for the pilot; never replay tools or approvals.
   const modelMessages: ModelMessage[] = writingPilot
     ? [{ role: 'user', content: 'Write the approved response.' }]
-    : pruneStaleToolHistory(await convertToModelMessages(uiMessages));
+    : pruneStaleToolHistory(
+        await convertToModelMessages(modelHistory(uiMessages))
+      );
 
   // `forceLightModel` is the runtime lever (Statsig `ai_chat_force_light`)
   // that degrades the entire chat surface to the light model during a

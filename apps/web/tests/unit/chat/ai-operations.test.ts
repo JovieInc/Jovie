@@ -78,7 +78,10 @@ describe('buildSystemPrompt', () => {
 
     it('includes streaming stats', () => {
       const prompt = buildSystemPrompt(mockArtistContext, [...mockReleases]);
-      expect(prompt).toContain('12,500');
+      expect(prompt).not.toMatch(/12,?500/);
+      expect(prompt).toContain(
+        'Do not quote or estimate Spotify follower counts'
+      );
       expect(prompt).not.toContain('Spotify Popularity:');
     });
 
@@ -310,7 +313,10 @@ describe('createProfileEditTool (mocked tool invocation)', () => {
 // ---------------------------------------------------------------------------
 
 describe('buildArtistBioDraft', () => {
-  const baseInput: ArtistBioWriterInput = {
+  const baseInput: ArtistBioWriterInput & {
+    spotifyFollowers: number;
+    spotifyPopularity: number;
+  } = {
     artistName: 'Luna Waves',
     existingBio: 'Ambient electronic producer from Portland.',
     genres: ['ambient', 'electronic'],
@@ -347,8 +353,9 @@ describe('buildArtistBioDraft', () => {
 
   it('includes follower count in facts', () => {
     const result = buildArtistBioDraft(baseInput);
-    expect(result.facts).toEqual(
-      expect.arrayContaining([expect.stringContaining('12,500')])
+    expect(result.facts).toContain('Jovie profile: 3,200 views');
+    expect(JSON.stringify(result.facts)).not.toMatch(
+      /12,?500|followers|popularity/i
     );
   });
 
@@ -364,33 +371,37 @@ describe('buildArtistBioDraft', () => {
     it('uses high-tier language for 100k+ followers', () => {
       const result = buildArtistBioDraft({
         ...baseInput,
-        spotifyFollowers: 150000,
+        ...{ spotifyFollowers: 150000 },
       });
-      expect(result.draft).toContain('global scale');
+      expect(result).toEqual(buildArtistBioDraft(baseInput));
+      expect(result.draft).not.toMatch(/global scale|150,?000/);
     });
 
     it('uses mid-tier language for 10k-100k followers', () => {
       const result = buildArtistBioDraft({
         ...baseInput,
-        spotifyFollowers: 25000,
+        ...{ spotifyFollowers: 25000 },
       });
-      expect(result.draft).toContain('beyond discovery');
+      expect(result).toEqual(buildArtistBioDraft(baseInput));
+      expect(result.draft).not.toMatch(/beyond discovery|25,?000/);
     });
 
     it('uses growth language for small follower count', () => {
       const result = buildArtistBioDraft({
         ...baseInput,
-        spotifyFollowers: 500,
+        ...{ spotifyFollowers: 500 },
       });
-      expect(result.draft).toContain('building audience traction');
+      expect(result).toEqual(buildArtistBioDraft(baseInput));
+      expect(result.draft).not.toMatch(/building audience traction|500/);
     });
 
     it('uses generic growth language when followers is null', () => {
       const result = buildArtistBioDraft({
         ...baseInput,
-        spotifyFollowers: null,
+        ...{ spotifyFollowers: null },
       });
-      expect(result.draft).toContain('focused growth chapter');
+      expect(result).toEqual(buildArtistBioDraft(baseInput));
+      expect(result.draft).not.toContain('focused growth chapter');
     });
   });
 
@@ -401,7 +412,8 @@ describe('buildArtistBioDraft', () => {
         releaseCount: 0,
         notableReleases: [],
       });
-      expect(result.draft).toContain('early stage');
+      expect(result.draft).not.toMatch(/early stage|new material|catalog/);
+      expect(result.facts).toContain('Catalog size: 0 releases');
     });
 
     it('handles releases with no notable titles', () => {
@@ -428,7 +440,8 @@ describe('buildArtistBioDraft', () => {
         ...baseInput,
         existingBio: null,
       });
-      expect(result.draft).not.toContain('positioning emphasizes');
+      expect(result.draft).not.toContain('describes their work');
+      expect(result.draft).toMatch(/^Luna Waves's Jovie profile/);
     });
 
     it('handles empty genres array', () => {
@@ -436,7 +449,12 @@ describe('buildArtistBioDraft', () => {
         ...baseInput,
         genres: [],
       });
-      expect(result.draft).toContain('contemporary pop discipline');
+      expect(result.draft).not.toMatch(
+        /contemporary pop discipline|makes .* music/
+      );
+      expect(result.draft).toContain(
+        'Ambient electronic producer from Portland.'
+      );
     });
 
     it('truncates long existing bio in draft', () => {
@@ -446,7 +464,8 @@ describe('buildArtistBioDraft', () => {
         existingBio: longBio,
       });
       // Bio excerpt should be capped at 180 chars
-      const bioMatch = result.draft.match(/positioning emphasizes: "(.+?)"/);
+      const bioMatch = result.draft.match(/describes their work: "(.+?)"/);
+      expect(bioMatch?.[1]).toBe(`${'x'.repeat(180)}…`);
       if (bioMatch) {
         // 180 chars + ellipsis
         expect(bioMatch[1].length).toBeLessThanOrEqual(181);
@@ -463,7 +482,8 @@ describe('buildArtistBioDraft', () => {
         ...baseInput,
         profileViews: 0,
       });
-      expect(result.draft).toContain('early phase');
+      expect(result.draft).not.toMatch(/early phase|profile has received/);
+      expect(result.draft).toContain('Luna Waves');
     });
 
     it('shows correct linked platform status in facts', () => {

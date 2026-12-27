@@ -513,6 +513,62 @@ describe('POST /api/chat guard wiring', () => {
     }
   );
 
+  it('keeps Spotify artist and release metrics out of the bio tool', async () => {
+    const { fetchReleaseCatalogForChat } = await import('@/lib/chat/releases');
+    const { buildArtistBioDraft } = await import('@/lib/ai/artist-bio-writer');
+    vi.mocked(buildArtistBioDraft).mockImplementationOnce(
+      (
+        await vi.importActual<typeof import('@/lib/ai/artist-bio-writer')>(
+          '@/lib/ai/artist-bio-writer'
+        )
+      ).buildArtistBioDraft
+    );
+    vi.mocked(fetchReleaseCatalogForChat).mockResolvedValueOnce({
+      status: 'ok',
+      total: 1,
+      releases: [
+        {
+          id: 'release',
+          title: 'Synthetic Sunrise',
+          releaseType: 'single',
+          releaseDate: null,
+          artworkUrl: null,
+          spotifyPopularity: 87,
+          totalTracks: 1,
+          canvasStatus: 'not_set',
+          metadata: null,
+        },
+      ],
+    });
+    hoisted.getSessionContextMock.mockResolvedValueOnce({
+      user: { id: 'u' },
+      profile: { id: PROFILE_ID },
+    });
+    hoisted.fetchArtistContextMock.mockResolvedValueOnce({
+      ...ARTIST_CONTEXT,
+      displayName: 'Synthetic Orchard',
+      spotifyFollowers: 7_654_321,
+      spotifyPopularity: 93,
+    });
+    hoisted.executeChatTurnMock.mockResolvedValueOnce({
+      streamResult: { toUIMessageStreamResponse: () => new Response() },
+    });
+    await POST(
+      chatRequest(validBody({ messages: userMessages('Write my bio') }))
+    );
+    const { tools } = hoisted.executeChatTurnMock.mock.calls[0][0];
+    const result = await tools.writeWorldClassBio.execute({});
+    expect(result).toMatchObject({
+      success: true,
+      releaseContext: [{ title: 'Synthetic Sunrise' }],
+    });
+    expect(
+      JSON.stringify([vi.mocked(buildArtistBioDraft).mock.calls, result])
+    ).not.toMatch(
+      /spotifyFollowers|spotifyPopularity|7,?654,?321|\b(?:93|87)\b/
+    );
+  });
+
   it('answers a bare "yes" with the saved question in front of it', async () => {
     const session = { user: { id: 'u' }, profile: { id: PROFILE_ID } };
     hoisted.getSessionContextMock.mockResolvedValueOnce(session);

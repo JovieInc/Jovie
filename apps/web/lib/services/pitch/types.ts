@@ -46,8 +46,6 @@ export interface PitchInput {
     genres: string[] | null;
     location: string | null;
     activeSinceYear: number | null;
-    spotifyFollowers: number | null;
-    spotifyPopularity: number | null;
     careerHighlights: string | null;
     targetPlaylists: string[] | null;
   };
