@@ -11,7 +11,6 @@ const SIGNUP_PAGES = new Set([
   '/artist-profile',
   '/artist-profiles',
   '/artist-notifications',
-  '/pricing',
   '/pay',
   '/developers',
   '/launch',

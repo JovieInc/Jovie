@@ -52,7 +52,7 @@ describe('MarketingEmailSignup placement', () => {
     }
   );
   it('tells an already-subscribed visitor they receive product updates', () => {
-    route.pathname = '/pricing';
+    route.pathname = '/about';
     render(<MarketingEmailSignup broadcastAvailable />);
     expect(screen.getByTestId('signup')).toHaveAttribute(
       'data-subscribed-description',
@@ -60,7 +60,7 @@ describe('MarketingEmailSignup placement', () => {
     );
   });
   it('renders a compact footer strip without the oversized card wrapper', () => {
-    route.pathname = '/pricing';
+    route.pathname = '/about';
     const { container } = render(<MarketingEmailSignup broadcastAvailable />);
     const wrapper = container.firstElementChild;
     expect(wrapper).toHaveClass('public-container');
@@ -79,7 +79,6 @@ describe('MarketingEmailSignup placement', () => {
     '/changelog/a-release',
     '/about',
     '/support',
-    '/pricing',
     '/pay',
     '/artist-profiles',
     '/developers',
@@ -102,6 +101,7 @@ describe('MarketingEmailSignup placement', () => {
   });
   it.each([
     null,
+    '/pricing',
     '/changelog',
     '/engineering/preview',
     '/engineering/preview/article',

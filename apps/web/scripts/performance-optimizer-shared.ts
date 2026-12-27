@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   readdirSync,
@@ -9,6 +9,10 @@ import {
 import { createServer } from 'node:net';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  spawnOwned as spawn,
+  stopOwned as stopServer,
+} from '../../../scripts/lib/owned-process.mjs';
 import {
   type BudgetGuardSummaryLike,
   buildDashboardBudgetGuardArgs,
@@ -218,23 +222,6 @@ async function startServer(baseUrl: string, artifactDir: string) {
     throw error;
   }
   return child;
-}
-
-async function stopServer(child: ReturnType<typeof spawn>) {
-  if (child.exitCode !== null) {
-    return;
-  }
-
-  child.kill('SIGTERM');
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) {
-      return;
-    }
-    await new Promise(resolvePromise => setTimeout(resolvePromise, 250));
-  }
-
-  child.kill('SIGKILL');
 }
 
 function buildProject() {
