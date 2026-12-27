@@ -348,6 +348,7 @@ describe('ChatComposerSurface one-chrome-layer wiring', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 
     expect(screen.getByTestId('usage-alert-probe')).toBeInTheDocument();
+    expect(screen.queryByText('Update Card')).toBeNull();
     expect(
       screen.getByRole('textbox', { name: 'Chat Message Input' })
     ).toBeInTheDocument();

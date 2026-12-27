@@ -23,6 +23,10 @@ const mocks = vi.hoisted(() => ({
   isMobile: false,
 }));
 
+vi.mock('@/lib/queries', () => ({
+  useBillingStatusQuery: () => ({ data: { cardFailed: true } }),
+  usePortalMutation: () => ({}),
+}));
 vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,
   useSearchParams: () => new URLSearchParams(),
@@ -177,6 +181,14 @@ function Shell({
 }
 
 describe('AuthShell', () => {
+  it('keeps the failed payment in the plan row on Billing', () => {
+    mocks.pathname = '/app/library';
+    const view = render(<Shell />);
+    expect(screen.getByText('Your card didn’t go through')).toBeVisible();
+    mocks.pathname = APP_ROUTES.SETTINGS_BILLING;
+    view.rerender(<Shell />);
+    expect(screen.queryByText('Update Card')).toBeNull();
+  });
   afterEach(() => {
     mocks.pathname = '/';
   });
