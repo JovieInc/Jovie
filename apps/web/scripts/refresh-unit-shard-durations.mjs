@@ -23,7 +23,7 @@ const API = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY || 'Jo
 const MASK = '***';
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 const FILE_LINE =
-  /^(?:\S+Z\s+)?\s*[✓×]\s+(?:\w+\s+)?(\S+\.(?:test|spec)\.[cm]?[jt]sx?)\s+\([\d*]+ tests?[^)]*\)\s*(?:([\d*]+)ms)?/u;
+  /^(?:\S+Z\s+)?\s*[✓×]\s+(?:[\w-]+\s+)?(\S+\.(?:test|spec)\.[cm]?[jt]sx?)\s+\([\d*]+ tests?[^)]*\)\s*(?:([\d*]+)ms)?/u;
 // The quarantine retry step reuses the reporter; stop before it.
 const QUARANTINE_STEP =
   /##\[group\]Run .*--pool=forks --maxWorkers=\d+ --retry=/u;

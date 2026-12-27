@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { signedOutResponse } from '@/app/api/dashboard/signed-out-response';
 import { isCanonicalUuid } from '@/lib/auth/profile-access';
 import { requireAuth, withDbSession } from '@/lib/auth/session';
 import { isUniqueViolation } from '@/lib/db/errors';
@@ -71,19 +72,14 @@ export async function GET() {
       );
     });
   } catch (error) {
+    const signedOut = signedOutResponse(error);
+    if (signedOut) return signedOut;
+
     logger.error('Error fetching profile:', error);
-    if (!(error instanceof Error && error.message === 'Unauthorized')) {
-      await captureError('Profile fetch failed', error, {
-        route: '/api/dashboard/profile',
-        method: 'GET',
-      });
-    }
-    if (error instanceof Error && error.message === 'Unauthorized') {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401, headers: NO_STORE_HEADERS }
-      );
-    }
+    await captureError('Profile fetch failed', error, {
+      route: '/api/dashboard/profile',
+      method: 'GET',
+    });
     return NextResponse.json(
       { error: 'Unable to load your profile right now.' },
       { status: 500, headers: NO_STORE_HEADERS }

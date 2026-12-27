@@ -309,7 +309,7 @@ read_missed_snapshot() {
   # discovery bound, but read at most 20 records per call. No partial snapshot
   # reaches cohort selection if any page fails. Inventory reads run three
   # times an hour (at most 30 pages/hr) instead of on every CI completion.
-  # Only the agent draft subset gets live reads; a normal rejection costs
+  # Only drafts get live reads; a normal rejection costs
   # one state read and at most one check-list read.
   local owner="${REPO%%/*}" name="${REPO#*/}"
   local cursor="" page snapshot='[]' batch

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { isCountedOrigin } from '@/lib/analytics/counted-origin';
 import {
   SIGNUP_FUNNEL_IDS,
   SIGNUP_FUNNEL_MAX_TIMING_MS,
@@ -50,6 +51,7 @@ const accepted = () =>
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   if (detectBot(request, '/api/journey/step').isBot) return accepted();
+  if (!isCountedOrigin(request)) return accepted();
 
   const rateLimit = await trackingIpVisitsLimiter.limit(
     `journey:${getClientIP(request)}`

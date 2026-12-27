@@ -1,10 +1,37 @@
-// Existing dead-man clock, at most eight exact attempt job lookups on its one
-// job-qualified registry entry per check. Keep the existing quota recovery.
+// At most eight attempt lookups for a job-qualified heartbeat, and one
+// for a broken streak. Both use the existing GitHub quota recovery.
 import { githubReadFailure, readGithubJson } from './github-json-read.mjs';
 
 const MAX_JOB_RUNS = 8;
 const JOB_PAGE = 100;
 const workflowStart = run => run?.run_started_at ?? run?.created_at;
+
+async function attemptJobs(receipt, run, context) {
+  const { apiUrl } = context;
+  if (
+    !Number.isSafeInteger(run?.id) ||
+    run.id < 1 ||
+    !Number.isSafeInteger(run.run_attempt) ||
+    run.run_attempt < 1
+  ) {
+    return { ok: false, reason: 'github-run-attempt-unreadable' };
+  }
+  const jobs = await readGithubJson(
+    `${apiUrl}/repos/${receipt.repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=${JOB_PAGE}`,
+    context
+  );
+  if (!jobs.ok) return githubReadFailure(jobs);
+  const list = jobs.body?.jobs;
+  if (
+    !Array.isArray(list) ||
+    jobs.body.total_count !== list.length ||
+    list.length > JOB_PAGE
+  ) {
+    return { ok: false, reason: 'github-attempt-jobs-incomplete' };
+  }
+
+  return { ok: true, list };
+}
 
 /**
  * A completed workflow can be green when the heartbeat never ran, or red
@@ -33,27 +60,9 @@ export async function observeGithubWorkflowJob(
     .slice(0, MAX_JOB_RUNS);
 
   for (const run of runs) {
-    if (
-      !Number.isSafeInteger(run?.id) ||
-      run.id < 1 ||
-      !Number.isSafeInteger(run.run_attempt) ||
-      run.run_attempt < 1
-    ) {
-      return { ok: false, reason: 'github-run-attempt-unreadable' };
-    }
-    const jobs = await readGithubJson(
-      `${apiUrl}/repos/${receipt.repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=${JOB_PAGE}`,
-      context
-    );
-    if (!jobs.ok) return githubReadFailure(jobs);
-    const list = jobs.body?.jobs;
-    if (
-      !Array.isArray(list) ||
-      jobs.body.total_count !== list.length ||
-      list.length > JOB_PAGE
-    ) {
-      return { ok: false, reason: 'github-attempt-jobs-incomplete' };
-    }
+    const result = await attemptJobs(receipt, run, context);
+    if (!result.ok) return result;
+    const { list } = result;
     const matching = list.filter(job => job?.name === receipt.job);
     if (matching.length !== 1)
       return { ok: false, reason: 'github-heartbeat-job-unreadable' };
@@ -111,8 +120,8 @@ export async function observeGithubWorkflowJob(
 
 /**
  * A conclusive success among the latest runs disproves a failure streak.
- * Use execution start as the conservative proof clock. Completion metadata
- * can be updated after the execution, and reading history cannot refresh it.
+ * Keep streak order by start, but measure silence from the last job in that
+ * completed attempt. Workflow updated_at can change after execution.
  * @returns {Promise<{ok: boolean, reason?: string, deferred?: boolean, lastProofAt?: string, quotaEvidence?: object, recoveryEvidence?: object}>}
  */
 export async function observeWorkflowFailureStreak(
@@ -153,9 +162,38 @@ export async function observeWorkflowFailureStreak(
   if (unreliable)
     return { ok: false, reason: 'github-failure-streak-clock-unreadable' };
   if (newest.some(run => run.conclusion === 'success')) {
+    const run = newest[0];
+    const result = await attemptJobs(receipt, run, {
+      apiUrl,
+      fetchImpl,
+      token,
+      nowMs,
+    });
+    if (!result.ok) return result;
+    let lastEnd = 0;
+    for (const job of result.list) {
+      if (job?.conclusion === 'skipped' || job?.conclusion === 'cancelled')
+        continue;
+      const start = Date.parse(job?.started_at);
+      const end = Date.parse(job?.completed_at);
+      if (
+        job?.status !== 'completed' ||
+        !job.conclusion ||
+        job.run_id !== run.id ||
+        job.run_attempt !== run.run_attempt ||
+        !Number.isFinite(start) ||
+        !Number.isFinite(end) ||
+        start < Date.parse(workflowStart(run)) ||
+        end < start ||
+        end > Date.parse(run.updated_at)
+      )
+        return { ok: false, reason: 'github-terminal-job-unreadable' };
+      lastEnd = Math.max(lastEnd, end);
+    }
+    if (!lastEnd) return { ok: false, reason: 'github-terminal-job-missing' };
     return {
       ok: true,
-      lastProofAt: workflowStart(newest[0]),
+      lastProofAt: new Date(lastEnd).toISOString(),
       reason: 'no-failure-streak',
     };
   }

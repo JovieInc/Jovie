@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { ARTIST_VISIBILITY_OFFER } from '@/lib/config/plan-prices';
 import {
   certifyCanonicalArtistSite,
   classifyDeployedRevision,
@@ -100,7 +101,9 @@ describe('canonical artist-site certification CLI adapter', () => {
     const pro = certificate.checks.find(
       check => check.id === 'pro_handoff_199'
     );
-    expect(pro?.detail).toContain('$12 monthly Pro handoff');
+    expect(pro?.detail).toContain(
+      `$${ARTIST_VISIBILITY_OFFER.pro.monthlyUsd} monthly Pro handoff`
+    );
     expect(pro?.detail).not.toContain('$199');
     expect(certificate.evidenceIntegrityFailures).toEqual([]);
   });

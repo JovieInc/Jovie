@@ -2,16 +2,20 @@
 // api-budget: github-user-core 300/hr - existing on-demand publication/read calls, at most 30 per update
 // api-budget: github-user-graphql 100/hr - existing on-demand publication metadata, at most 20 per update
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { section } from '../pr-fleet-rules.mjs';
-import { hasGreenSourceHold } from './auto-ready-green-drafts.mjs';
+import {
+  hasGreenSourceHold,
+  withVerifiedDraftPush,
+} from './auto-ready-green-drafts.mjs';
 import {
   hasControlledProofMarker,
   hasParkMarker,
 } from './auto-ready-provenance.mjs';
 import { classifyCiRisk, loadCiHarnessManifest } from './ci-harness.mjs';
+import { withRestFallback } from './gh-pr-rest.mjs';
 import { isRepairPr } from './preflight-changed.mjs';
 
 /** Called only after all body/diff gates pass. Reuse the existing repair reserve for
@@ -78,7 +82,7 @@ export function recordPublication(row) {
 }
 
 /** @type {(cwd: string, args: string[], options?: object) => {status: number|null, stdout: string, stderr: string, error?: Error}} */
-export const runGithub = (
+const runGithubDirect = (
   cwd,
   args,
   { once = false, priority = 'default', ...opts } = {}
@@ -96,6 +100,16 @@ export const runGithub = (
     ],
     { cwd, encoding: 'utf8', ...opts }
   );
+
+/**
+ * The shared GitHub CLI runner. A pull-request subcommand that GitHub refuses because GraphQL is
+ * unavailable in this session runs its REST plan instead (gh-pr-rest.mjs); every
+ * other result is returned unchanged.
+ * @type {(cwd: string, args: string[], options?: object) => {status: number|null, stdout: string, stderr: string, error?: Error}}
+ */
+export const runGithub = withRestFallback(runGithubDirect, {
+  readFile: file => readFileSync(file, 'utf8'),
+});
 
 /** Publish only the intended branch and prove the exact remote head before PR creation. */
 export function publishHead(git, a) {
@@ -250,6 +264,57 @@ export function holdParked(github, a, log, repository = 'JovieInc/Jovie') {
     `parked #${target}: ${steps.join(', ') || 'already a draft with auto-merge off'}`
   );
   return 0;
+}
+
+const CONVERSION_QUERY =
+  'query($number:Int!){repository(owner:"JovieInc",name:"Jovie"){pullRequest(number:$number){isDraft headRefOid headRefName timelineItems(last:1,itemTypes:[CONVERT_TO_DRAFT_EVENT]){nodes{... on ConvertToDraftEvent{createdAt}}}}}}';
+
+/**
+ * True when a draft conversion, such as the one `--park` makes, is newer than the last
+ * push. The green-source controller holds such a draft until a push or a ready, whatever
+ * its body says, so `--on-green` has to mark it ready itself.
+ */
+export function heldByConversion(
+  github,
+  a,
+  log,
+  repository = 'JovieInc/Jovie'
+) {
+  const read = args => {
+    const r = github(a.repo, ['api', ...args]);
+    if (r.status !== 0)
+      throw new Error(
+        `on-green: the body is saved but the draft state is unreadable: ${(r.stderr || r.stdout || 'request failed').toString().trim()}`
+      );
+    return JSON.parse(r.stdout);
+  };
+  const pr = read([
+    'graphql',
+    '-f',
+    `query=${CONVERSION_QUERY}`,
+    '-F',
+    `number=${a.number}`,
+  ]).data?.repository?.pullRequest;
+  const parkedAt = pr?.timelineItems.nodes[0]?.createdAt;
+  if (!pr?.isDraft || !parkedAt) return false;
+  const held = withVerifiedDraftPush({
+    state: {
+      head: pr.headRefOid,
+      branch: pr.headRefName,
+      parkedAt,
+      parkedDraft: true,
+    },
+    suites: read([
+      `repos/${repository}/commits/${pr.headRefOid}/check-suites?per_page=100`,
+    ]),
+    repository,
+    prNumber: Number(a.number),
+  }).parkedDraft;
+  if (held)
+    log(
+      `#${a.number} was converted to a draft after its last push, which green checks never release. Marking it ready.`
+    );
+  return held;
 }
 
 /** Over the open-PR limit: open as a draft that ships on green, or refuse (JOV-17728). */

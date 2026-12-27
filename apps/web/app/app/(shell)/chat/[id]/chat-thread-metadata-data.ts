@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { cache } from 'react';
 import { getSessionContext } from '@/lib/auth/session';
 import { sanitizeConversationTitle } from '@/lib/chat/title';
@@ -26,6 +26,7 @@ async function readChatThreadTitle(
       .where(
         and(
           eq(chatConversations.id, conversationId),
+          isNull(chatConversations.sessionId),
           eq(chatConversations.userId, user.id)
         )
       )

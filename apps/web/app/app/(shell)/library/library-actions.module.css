@@ -1,0 +1,7 @@
+/* Touch users need the row menu even before selecting the work. */
+@media (hover: none), (pointer: coarse) {
+  .actions > * {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

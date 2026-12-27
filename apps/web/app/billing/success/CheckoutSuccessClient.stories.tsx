@@ -23,7 +23,9 @@ export const ErrorNoCheckoutSession: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole('heading', { name: 'Checkout not confirmed' })
+      canvas.getByRole('heading', {
+        name: "We couldn't check your payment yet",
+      })
     ).toBeVisible();
     await expect(
       canvas.queryByTestId('upgrade-profile-preview')

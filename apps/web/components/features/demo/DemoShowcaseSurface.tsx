@@ -10,12 +10,12 @@ import {
 } from '@/app/app/(shell)/dashboard/releases/config';
 import { OnboardingExperienceShell } from '@/components/features/onboarding/OnboardingExperienceShell';
 import { AppShellContentPanel } from '@/components/organisms/AppShellContentPanel';
-import { AudienceOverview } from '@/features/dashboard/audience/AudienceOverview';
-import { makeAudienceOverview } from '@/features/dashboard/audience/AudienceOverview.fixtures';
+import { audienceDemoProps } from '@/features/dashboard/audience/AudienceOverview.fixtures';
 import { DashboardPay } from '@/features/dashboard/dashboard-pay';
 import { InsightsPanelView } from '@/features/dashboard/insights/InsightsPanel';
 import { EarningsTab } from '@/features/dashboard/organisms/EarningsTab';
 import { GroupedLinksManager } from '@/features/dashboard/organisms/GroupedLinksManager';
+import { LazyDashboardAudienceClient } from '@/features/dashboard/organisms/LazyDashboardAudienceClient';
 import { convertDbLinkToDetected } from '@/features/dashboard/organisms/links/utils/link-transformers';
 import { OnboardingDspStep } from '@/features/dashboard/organisms/onboarding/OnboardingDspStep';
 import { OnboardingHandleStep } from '@/features/dashboard/organisms/onboarding/OnboardingHandleStep';
@@ -229,7 +229,7 @@ export function DemoShowcaseSurface({
             data-testid='demo-showcase-audience'
           >
             <div className='min-h-0 flex-1'>
-              <AudienceOverview {...makeAudienceOverview(1204, 312, 86)} />
+              <LazyDashboardAudienceClient {...audienceDemoProps()} />
             </div>
           </AppShellContentPanel>
         </DemoAuthShell>

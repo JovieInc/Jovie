@@ -261,7 +261,6 @@ function inferLane(route: string): Lane {
   if (
     route.startsWith('/account') ||
     route.startsWith('/billing') ||
-    route.startsWith('/artist-selection') ||
     route.startsWith('/claim/') ||
     route.startsWith('/onboarding') ||
     route.startsWith('/waitlist') ||
@@ -291,7 +290,6 @@ function inferPersona(route: string): Persona {
     route.startsWith('/app') ||
     route.startsWith('/account') ||
     route.startsWith('/billing') ||
-    route.startsWith('/artist-selection') ||
     route.startsWith('/onboarding')
   ) {
     return 'creator';

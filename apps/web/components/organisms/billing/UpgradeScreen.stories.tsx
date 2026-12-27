@@ -1,5 +1,8 @@
+import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
+import { expect, within } from 'storybook/test';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { UpgradeProfilePreview } from './UpgradeProfilePreview';
 import { UpgradeScreen } from './UpgradeScreen';
 import { STORY_PREVIEW } from './upgrade-story-fixtures';
@@ -26,6 +29,12 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const WithBackAndPreview: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId('upgrade-profile-preview')
+    ).toBeVisible();
+  },
   args: {
     back: (
       <button type='button' className='text-xs text-tertiary-token'>
@@ -33,6 +42,20 @@ export const WithBackAndPreview: Story = {
       </button>
     ),
     preview: <UpgradeProfilePreview preview={STORY_PREVIEW} />,
+  },
+};
+
+// Loading, failure and offline all leave the action column in place.
+export const LoadingPreview: Story = {
+  args: { preview: null, children: <Button type='button'>Continue</Button> },
+};
+export const ErrorPreview: Story = {
+  args: { preview: null, children: <Button type='button'>Try Again</Button> },
+};
+export const OfflinePreview: Story = {
+  args: {
+    preview: null,
+    children: <p>Check again before you pay a second time</p>,
   },
 };
 
@@ -51,9 +74,7 @@ export const LongContent: Story = {
     children: (
       <>
         <h1 className='text-2xl font-medium tracking-tight text-primary-token'>
-          {
-            "You're on Artist Presence, Ivo Lindqvist and the Midnight Harbour Lights Orchestra"
-          }
+          {`You're on ${PRO_NAME}, Ivo Lindqvist and the Midnight Harbour Lights Orchestra`}
         </h1>
         <p className='mt-2 text-sm text-secondary-token'>
           A much longer supporting line that wraps across several lines on a

@@ -130,7 +130,7 @@ export const Empty: Story = {
   },
 };
 
-/** Primary 44px rows: quiet status, no row numbers, no empty columns. */
+/** Canonical 40px rows: quiet status, no row numbers, no empty columns. */
 export const Populated: Story = {
   args: {
     mode: 'members',
@@ -149,7 +149,7 @@ export const Populated: Story = {
     const rows = canvasElement.querySelectorAll('tbody tr[data-index]');
     await expect(rows).toHaveLength(POPULATED_ROWS.length);
     for (const row of rows) {
-      await expect(row.getBoundingClientRect().height).toBeCloseTo(44, 0);
+      await expect(row.getBoundingClientRect().height).toBeCloseTo(40, 0);
     }
   },
 };

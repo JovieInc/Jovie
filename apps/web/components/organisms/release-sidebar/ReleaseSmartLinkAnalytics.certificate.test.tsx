@@ -9,12 +9,20 @@ import type { Release, ReleaseSidebarAnalytics } from './types';
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('@/components/feedback', () => ({ toast: toastMock }));
 
+vi.mock('@/lib/library/asset-share/client-mutations', () => ({
+  requestLibraryAssetShareMutation: vi.fn(async () => ({
+    assetId: 'release-1',
+    openToEveryone: true,
+  })),
+}));
+
 const release: Release = {
   profileId: 'profile-ivo',
   id: 'release-1',
   title: 'Night Ferry',
   artistNames: ['Ivo Lindqvist'],
   status: 'released',
+  isPublicLink: true,
   slug: 'night-ferry',
   smartLinkPath: '/artist/night-ferry',
   providers: [],
@@ -64,6 +72,36 @@ describe('ReleaseSmartLinkAnalytics certificate', () => {
       expect(toastMock.success).toHaveBeenCalledWith('Smart link copied')
     );
     writeText.mockRestore();
+  });
+
+  it('copies a private address only to the clipboard and hides tracking', async () => {
+    const { requestLibraryAssetShareMutation } = await import(
+      '@/lib/library/asset-share/client-mutations'
+    );
+    const user = userEvent.setup();
+    const key = 'invented-test-value';
+    vi.mocked(requestLibraryAssetShareMutation).mockResolvedValueOnce({
+      assetId: release.id,
+      openToEveryone: false,
+      accessToken: key,
+    } as Awaited<ReturnType<typeof requestLibraryAssetShareMutation>>);
+    const { container } = render(
+      <ReleaseSmartLinkAnalytics
+        release={{ ...release, isPublicLink: false }}
+        analyticsOverride={ready}
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Share Smart Link' })
+    ).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Copy smart link' }));
+    await waitFor(async () =>
+      expect(await navigator.clipboard.readText()).toBe(
+        smartLinkUrl + '?key=' + key
+      )
+    );
+    expect(container.innerHTML).not.toContain(key);
+    expect(container.innerHTML).not.toContain('?key=');
   });
 
   it('opens the smart link in a new tab', async () => {

@@ -217,17 +217,25 @@ async function getFunnelDiagnostics(
   start: Date,
   end: Date
 ): Promise<ArtistOfferFunnelDiagnostics> {
-  // Same normalization as landingPathname(): drop origin, query and trailing /.
+  // Same normalization as canonicalOfferLandingPath(): drop origin, query and
+  // trailing slash, lowercase, and fold /you and /u onto /claim so one visit
+  // through either alias counts once as an offer landing (JOV-18074).
   // Offer paths contain no commas, so one text parameter carries the list.
   const landingResult = await db.execute(drizzleSql`
     WITH landing AS (
-      SELECT coalesce(nullif(rtrim(regexp_replace(regexp_replace(
-               coalesce(first_touch ->> 'landingPath', ''),
-               '^https?://[^/]+', '', 'i'), '[?#].*$', ''), '/'), ''), '/') AS path
-      FROM acquisition_journeys
-      WHERE captured_at >= ${start} AND captured_at < ${end}
-        AND consent_revoked_at IS NULL
-        AND ${realJourney()}
+      SELECT CASE
+               WHEN path IN ('/you', '/u') THEN '/claim'
+               ELSE path
+             END AS path
+      FROM (
+        SELECT lower(coalesce(nullif(rtrim(regexp_replace(regexp_replace(
+                 coalesce(first_touch ->> 'landingPath', ''),
+                 '^https?://[^/]+', '', 'i'), '[?#].*$', ''), '/'), ''), '/')) AS path
+        FROM acquisition_journeys
+        WHERE captured_at >= ${start} AND captured_at < ${end}
+          AND consent_revoked_at IS NULL
+          AND ${realJourney()}
+      ) normalized
     )
     SELECT count(*) FILTER (WHERE path = ANY(string_to_array(${OFFER_LANDING_PATHS.join(',')}, ',')))::int AS offer,
            count(*) FILTER (WHERE NOT (path = ANY(string_to_array(${OFFER_LANDING_PATHS.join(',')}, ','))))::int AS other

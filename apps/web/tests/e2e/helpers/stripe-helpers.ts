@@ -5,6 +5,7 @@
 import type { APIResponse, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import Stripe from 'stripe';
+import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 import {
   assertArtistVisibilityStripeTestPrice,
   assertStripeTestAccount,
@@ -36,6 +37,7 @@ export interface CheckoutSessionResult {
 }
 
 export interface CheckoutSessionContext {
+  proofTermsShown?: boolean;
   source?: 'onboarding' | 'youtube_thumbnails';
   returnTo?: string;
   claimId?: string;
@@ -465,4 +467,11 @@ export async function interceptTrackingRoutes(page: Page) {
   await page.route('**/api/track', route =>
     route.fulfill({ status: 200, body: '{}' })
   );
+}
+
+export async function showPendingArtistTerms(page: Page) {
+  await page.goto('/onboarding/checkout?plan=pro&source=intent');
+  const terms = page.getByTestId('checkout-go-live-terms');
+  await expect(terms).toBeVisible();
+  await expect(terms).toContainText(PROOF_PENDING_TERMS);
 }

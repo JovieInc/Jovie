@@ -7,5 +7,8 @@
     "a11y",
     "frontend-rules",
     "forced-caps"
-  ]
+  ],
+  "waivers": {
+    "empty": "The page renders one hidden release; it owns no collection that can be empty. Its quiet state without a countdown or sign-up is the Minimal story."
+  }
 }

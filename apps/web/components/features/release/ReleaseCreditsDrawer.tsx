@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import type { ProfileSurfacePresentation } from '@/features/profile/contracts';
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
+import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
 
 interface ReleaseCreditsDrawerProps {
   readonly open: boolean;
@@ -47,18 +48,18 @@ export function ReleaseCreditsDrawer({
             >
               {toSentenceCase(group.label)}
             </h3>
-            <ul className='mt-2 space-y-1.5'>
+            <ul className='mt-2'>
               {group.entries.map(entry => (
                 <li key={`${entry.role}-${entry.artistId}-${entry.name}`}>
                   {entry.handle ? (
                     <Link
                       href={`/${entry.handle}`}
-                      className='text-sm font-[470] text-on-media/88 transition-colors hover:text-on-media'
+                      className={PROFILE_DRAWER_MENU_ITEM_CLASS}
                     >
                       {entry.name}
                     </Link>
                   ) : (
-                    <span className='text-sm font-[470] text-on-media/88'>
+                    <span className={PROFILE_DRAWER_MENU_ITEM_CLASS}>
                       {entry.name}
                     </span>
                   )}

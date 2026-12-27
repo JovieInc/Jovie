@@ -19,11 +19,7 @@ const AUDIENCE_FULL_LIST_PARAMS = [
   'panel',
 ] as const;
 
-/**
- * The Audience tab opens on the overview (people and growth). `list=all`,
- * or any table filter, sort or panel param, opens the full audience table so
- * historic deep links keep landing on the table.
- */
+/** Legacy table links default to all people. A bare Audience URL starts on Identified. */
 export function shouldShowAudienceFullList(
   searchParams: Readonly<Record<string, string | string[] | undefined>>
 ): boolean {

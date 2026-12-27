@@ -50,7 +50,7 @@ export const PAGE_TOOLBAR_TAB_ACTIVE_CLASS = 'bg-surface-1 text-primary-token';
 
 export const PAGE_TOOLBAR_BACK_LINK_CLASS = cn(
   PAGE_TOOLBAR_ACTION_BUTTON_CLASS,
-  'min-w-0 max-w-full gap-1.5 max-sm:w-7 max-sm:px-0'
+  'min-w-0 max-w-full max-sm:w-7 max-sm:px-0'
 );
 
 export const PAGE_TOOLBAR_BACK_LINK_LABEL_CLASS =
@@ -103,6 +103,7 @@ interface PageToolbarSlots {
 }
 
 interface PageToolbarProps extends PageToolbarSlots {
+  readonly ref?: ComponentProps<'div'>['ref'];
   /** Legacy free-form left side. New toolbars use the slots instead. */
   readonly start?: ReactNode;
   /** Legacy free-form right side. New toolbars use the slots instead. */
@@ -128,6 +129,7 @@ function joinGroups(
 }
 
 export function PageToolbar({
+  ref,
   start: legacyStart,
   end: legacyEnd,
   tabs,
@@ -167,6 +169,7 @@ export function PageToolbar({
     ) : null);
   return (
     <div
+      ref={ref}
       data-testid={testId}
       data-top-divider={topDivider ? 'true' : undefined}
       className={cn(

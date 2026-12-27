@@ -37,8 +37,20 @@ vi.mock('./ReleaseNotificationsProvider', () => ({
 }));
 
 vi.mock('@/features/profile/artist-notifications-cta', () => ({
-  ProfileInlineNotificationsCTA: () => (
-    <div data-testid='profile-inline-cta'>Turn on notifications</div>
+  ProfileInlineNotificationsCTA: ({
+    presentation,
+    flowCopy,
+  }: {
+    presentation?: string;
+    flowCopy?: string;
+  }) => (
+    <div
+      data-testid='profile-inline-cta'
+      data-presentation={presentation}
+      data-flow-copy={flowCopy}
+    >
+      Turn on notifications
+    </div>
   ),
 }));
 
@@ -108,6 +120,14 @@ describe('ScheduledReleasePage', () => {
     );
     expect(screen.getByTestId('profile-inline-cta')).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('opens the sign-up in the floating drawer with join-the-list words', () => {
+    render(<ScheduledReleasePage {...props()} />);
+
+    const cta = screen.getByTestId('profile-inline-cta');
+    expect(cta).toHaveAttribute('data-presentation', 'drawer');
+    expect(cta).toHaveAttribute('data-flow-copy', 'join-list');
   });
 
   it('opens sharing from the design-system Share trigger', async () => {

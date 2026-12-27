@@ -208,3 +208,25 @@ export async function scoreTrackSearch(
     ],
   };
 }
+
+// Some Apple storefronts omit an ISRC hit. Only fill that gap when a
+// duration-checked search independently identifies the exact Spotify edition.
+export async function missingAppleTrack(
+  direct: CatalogTrack,
+  sources: InHouseSources,
+  territory: string
+) {
+  if (direct.provider !== 'spotify' || !direct.isrc || !direct.durationMs)
+    return [];
+  const hits = await sources
+    .searchTracks(direct.artist, direct.title, territory)
+    .catch(() => []);
+  const match = assessTrackSearch(direct, hits);
+  if (match.isrc !== direct.isrc || !match.anchor) return [];
+  return match.tracks.filter(
+    hit =>
+      hit.provider === 'apple_music' &&
+      trackEvidenceAgrees(direct, direct, hit) &&
+      hasNameAndDurationAgreement(direct, direct, hit)
+  );
+}

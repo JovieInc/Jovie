@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { isCountedOrigin } from '@/lib/analytics/counted-origin';
 import { shouldExcludeSelfByHandle } from '@/lib/analytics/self-exclusion';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { captureError } from '@/lib/error-tracking';
@@ -52,6 +53,13 @@ export async function POST(request: NextRequest) {
     const botResult = detectBot(request, '/api/profile/view');
     if (botResult.isBot) {
       recordAnonymousBotMetric(botResult, 'profile_view');
+      return NextResponse.json(
+        { success: true, filtered: true },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    if (!isCountedOrigin(request)) {
       return NextResponse.json(
         { success: true, filtered: true },
         { headers: NO_STORE_HEADERS }

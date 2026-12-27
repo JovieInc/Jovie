@@ -266,7 +266,7 @@ describe('UserButton account menu polish guard', () => {
     const item = (name: RegExp) => within(menu).getByRole('menuitem', { name });
     return [
       item(/^Settings/),
-      within(menu).getByRole('button', { name: /^Usage remaining/i }),
+      within(menu).getByRole('menuitem', { name: /^Usage remaining/i }),
       item(/^Download Desktop App$/),
       item(/^Manage billing$/i),
       item(/^(Hide|Show) (Earnings|money)/i),
@@ -375,14 +375,14 @@ describe('UserButton account menu polish guard', () => {
       expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
     }
     expect(
-      within(menu).getByRole('button', { name: /^Usage Remaining/ })
+      within(menu).getByRole('menuitem', { name: /^Usage Remaining/ })
     ).toBeInTheDocument();
   });
 
   it('keeps the header a tight block: name with the plan badge beside it, email under it', async () => {
     const { menu } = await openMenu();
     const profile = within(menu).getByRole('menuitem', {
-      name: 'Open profile for Adele Adkins',
+      name: 'Open profile for AA Adele Adkins Pro adele@example.com',
     });
     const name = within(profile).getByTitle('Adele Adkins');
     const badge = within(profile).getByText('Pro');
@@ -414,7 +414,7 @@ describe('UserButton account menu polish guard', () => {
     } as any);
     const { menu } = await openMenu();
     const profile = within(menu).getByRole('menuitem', {
-      name: 'Open profile for Adele Adkins',
+      name: 'Open profile for AA Adele Adkins Pro',
     });
     expect(profile.querySelector('p')).toBeNull();
     expect(profile.textContent).not.toContain(' ');

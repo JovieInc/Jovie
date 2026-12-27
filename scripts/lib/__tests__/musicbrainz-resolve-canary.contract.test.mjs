@@ -46,6 +46,14 @@ describe('musicbrainz resolve canary', () => {
         degraded: [{ source: 'musicbrainz', reason: 'timeout' }],
       })
     ).toBeNull();
+    expect(
+      musicBrainzSilentDrop({
+        status: 'resolved',
+        mbid: null,
+        links: [spotify],
+        degraded: [{ source: 'musicbrainz', reason: 'stale' }],
+      })
+    ).toBeNull();
   });
 
   it('ignores a non-resolved answer', () => {

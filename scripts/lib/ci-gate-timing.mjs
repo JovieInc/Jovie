@@ -1,10 +1,10 @@
-// api-budget: github-app-core 120/hr - one Shipping SLO collection per day, up to 30 runs x 2 job pages x 2 gate cohorts
+// api-budget: github-app-core 120/hr - one Shipping SLO collection per day, at most 120 job pages across both gate cohorts
 import { computePercentile } from './ci-duration-ratchet.mjs';
 import { attemptJobsPath, CAPS } from './ci-timing-github.mjs';
 
 export const CI_GATE_TIMING_BASIS = 'pr-ready-first-attempt/v1';
 const DAY_MS = 86_400_000;
-const SAMPLE_LIMIT = 30;
+const INITIAL_SAMPLE = 30;
 const MIN_SAMPLE = 20;
 const MAX_JOB_PAGES = 2;
 const READY_JOB = 'PR Ready';
@@ -72,6 +72,15 @@ async function readGate(run, fetchJson) {
       if (jobs.length >= total || result.jobs.length < CAPS.jobsPerPage) break;
     }
     if (jobs.length !== total) return { ...row, outcome: 'missing' };
+    // A cancelled first run with an explicitly empty jobs page never
+    // started a gate. A later attempt cannot establish that for attempt 1.
+    if (
+      total === 0 &&
+      run.run_attempt === attempt &&
+      run.status === 'completed' &&
+      run.conclusion === 'cancelled'
+    )
+      return { ...row, outcome: 'cancelled' };
     const gate = jobs.filter(job => job?.name === READY_JOB);
     if (gate.length === 0 && run.status !== 'completed')
       return { ...row, outcome: 'unfinished' };
@@ -105,23 +114,57 @@ export async function collectCiGateEvidence(
   { now = Date.now() } = {}
 ) {
   const cohorts = {};
-  for (const event of Object.keys(CI_GATE_COHORTS)) {
-    const runs = selectRuns(runsByEvent[event], event, now - 7 * DAY_MS, now);
-    const selected = runs.slice(0, SAMPLE_LIMIT);
-    const observations = [];
-    for (let index = 0; index < selected.length; index += 4) {
-      const batch = selected.slice(index, index + 4);
-      observations.push(
-        ...(await Promise.all(batch.map(run => readGate(run, fetchJson))))
-      );
-    }
-    cohorts[event] = { availableRuns: runs.length, observations };
-  }
-  return {
+  const evidence = {
     basis: CI_GATE_TIMING_BASIS,
     collectedAt: new Date(now).toISOString(),
     cohorts,
   };
+  const events = Object.keys(CI_GATE_COHORTS);
+  const inventory = {};
+  // Both cohorts get their full initial sample before spending unused
+  // second-page capacity. Reserve two pages per concurrent lookup.
+  let pages = INITIAL_SAMPLE * MAX_JOB_PAGES * events.length;
+  const readPage = path => {
+    pages--;
+    return fetchJson(path);
+  };
+  const batch = runs => Promise.all(runs.map(run => readGate(run, readPage)));
+  for (const event of events) {
+    const runs = selectRuns(runsByEvent[event], event, now - 7 * DAY_MS, now);
+    inventory[event] = runs;
+    const initial = runs.slice(0, INITIAL_SAMPLE);
+    const observations = [];
+    for (let i = 0; i < initial.length; i += 4) {
+      observations.push(...(await batch(initial.slice(i, i + 4))));
+    }
+    cohorts[event] = { availableRuns: runs.length, observations };
+  }
+  // Retry a failed read once against the same first attempt. Never replace
+  // missing evidence with a different run or count the retry twice.
+  for (const event of events) {
+    const { observations } = cohorts[event];
+    for (const [i, row] of observations.entries()) {
+      if (row.outcome === 'unavailable' && pages >= MAX_JOB_PAGES)
+        observations[i] = await readGate(inventory[event][i], readPage);
+    }
+  }
+  // Extend thin cohorts round-robin, newest first, retaining every outcome.
+  while (pages >= MAX_JOB_PAGES) {
+    const summary = summarizeCiGateEvidence(evidence, now);
+    let extended = false;
+    for (const event of events) {
+      if (summary[event].coverage !== 'insufficient') continue;
+      const { observations } = cohorts[event];
+      const offset = observations.length;
+      const count = Math.min(4, Math.floor(pages / MAX_JOB_PAGES));
+      const next = inventory[event].slice(offset, offset + count);
+      if (!next.length) continue;
+      observations.push(...(await batch(next)));
+      extended = true;
+    }
+    if (!extended) break;
+  }
+  return evidence;
 }
 
 /** The percentiles describe successful gates; outcomes count every sampled run. */

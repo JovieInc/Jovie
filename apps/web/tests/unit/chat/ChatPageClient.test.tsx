@@ -4,6 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatPageClient } from '@/app/app/(shell)/chat/ChatPageClient';
 import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import {
+  PreviewPanelProvider,
+  usePreviewPanelData,
+  usePreviewPanelState,
+} from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   FounderDoorProvider,
@@ -166,16 +171,18 @@ vi.mock(
       >();
     return {
       ...actual,
-      usePreviewPanelData: () => ({
-        previewData: null,
-        setPreviewData: mockSetPreviewData,
-      }),
-      usePreviewPanelState: () => ({
-        isOpen: mockPreviewPanelState.isOpen,
-        open: mockOpenPreviewPanel,
-        close: mockClosePreviewPanel,
-        toggle: mockTogglePreviewPanel,
-      }),
+      usePreviewPanelData: () =>
+        actual.usePreviewPanelContext() ?? {
+          previewData: null,
+          setPreviewData: mockSetPreviewData,
+        },
+      usePreviewPanelState: () =>
+        actual.usePreviewPanelContext() ?? {
+          isOpen: mockPreviewPanelState.isOpen,
+          open: mockOpenPreviewPanel,
+          close: mockClosePreviewPanel,
+          toggle: mockTogglePreviewPanel,
+        },
     };
   }
 );
@@ -203,6 +210,48 @@ function renderChatPage(conversationId?: string, isFirstSession?: boolean) {
         conversationId={conversationId}
         isFirstSession={isFirstSession}
       />
+    </DashboardDataProvider>
+  );
+}
+
+function releaseConversation() {
+  return (
+    <DashboardDataProvider value={baseDashboardData}>
+      <ChatPageClient
+        conversationId='conv-123'
+        initialConversationTitle='Release Planning Conversation'
+      />
+    </DashboardDataProvider>
+  );
+}
+
+function chatWithData(data: DashboardData = baseDashboardData) {
+  return (
+    <DashboardDataProvider value={data}>
+      <ChatPageClient />
+    </DashboardDataProvider>
+  );
+}
+
+function ProfileRail() {
+  const { isOpen, open } = usePreviewPanelState();
+  const { previewData } = usePreviewPanelData();
+  return isOpen ? (
+    <aside>{previewData?.displayName ?? 'Loading profile'}</aside>
+  ) : (
+    <button type='button' onClick={open}>
+      Open profile
+    </button>
+  );
+}
+
+function workOrChat(scope: 'app-shell' | 'chat') {
+  return (
+    <DashboardDataProvider value={baseDashboardData}>
+      <PreviewPanelProvider scope={scope}>
+        {scope === 'chat' ? <ChatPageClient /> : 'Work'}
+        <ProfileRail />
+      </PreviewPanelProvider>
     </DashboardDataProvider>
   );
 }
@@ -314,14 +363,7 @@ describe('ChatPageClient', () => {
   });
 
   it('seeds the header badge from the server thread title on mount', () => {
-    fastRender(
-      <DashboardDataProvider value={baseDashboardData}>
-        <ChatPageClient
-          conversationId='conv-123'
-          initialConversationTitle='Release Planning Conversation'
-        />
-      </DashboardDataProvider>
-    );
+    fastRender(releaseConversation());
 
     expect(mockSetHeaderBadge).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -333,23 +375,9 @@ describe('ChatPageClient', () => {
   });
 
   it('preserves the existing title when header actions rerender', () => {
-    const { rerender } = fastRender(
-      <DashboardDataProvider value={baseDashboardData}>
-        <ChatPageClient
-          conversationId='conv-123'
-          initialConversationTitle='Release Planning Conversation'
-        />
-      </DashboardDataProvider>
-    );
+    const { rerender } = fastRender(releaseConversation());
 
-    rerender(
-      <DashboardDataProvider value={baseDashboardData}>
-        <ChatPageClient
-          conversationId='conv-123'
-          initialConversationTitle='Release Planning Conversation'
-        />
-      </DashboardDataProvider>
-    );
+    rerender(releaseConversation());
 
     expect(mockSetHeaderBadge).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -362,14 +390,7 @@ describe('ChatPageClient', () => {
   });
 
   it('updates the title for another conversation and shows New Chat for a new chat', () => {
-    const { rerender } = fastRender(
-      <DashboardDataProvider value={baseDashboardData}>
-        <ChatPageClient
-          conversationId='conv-123'
-          initialConversationTitle='Release Planning Conversation'
-        />
-      </DashboardDataProvider>
-    );
+    const { rerender } = fastRender(releaseConversation());
 
     rerender(
       <DashboardDataProvider value={baseDashboardData}>
@@ -387,11 +408,7 @@ describe('ChatPageClient', () => {
     );
     expect(document.title).toBe('Artwork Conversation | Jovie');
 
-    rerender(
-      <DashboardDataProvider value={baseDashboardData}>
-        <ChatPageClient />
-      </DashboardDataProvider>
-    );
+    rerender(chatWithData(baseDashboardData));
 
     expect(mockSetHeaderBadge.mock.lastCall?.[0]?.props.title).toBeNull();
     expect(mockSetHeaderActions).toHaveBeenLastCalledWith(null);
@@ -437,14 +454,7 @@ describe('ChatPageClient', () => {
   });
 
   it('preserves the server title when an existing chat briefly reports null', async () => {
-    fastRender(
-      <DashboardDataProvider value={baseDashboardData}>
-        <ChatPageClient
-          conversationId='conv-123'
-          initialConversationTitle='Release Planning Conversation'
-        />
-      </DashboardDataProvider>
-    );
+    fastRender(releaseConversation());
     expect(capturedOnTitleChange).toBeDefined();
 
     capturedOnTitleChange!(null);
@@ -492,23 +502,27 @@ describe('ChatPageClient', () => {
     expect(headerActions).toBeNull();
   });
 
+  it('shows the profile when opened after moving from Work to Chat with cached links', () => {
+    const { rerender } = fastRender(workOrChat('app-shell'));
+    rerender(workOrChat('chat'));
+    fireEvent.click(screen.getByRole('button', { name: 'Open profile' }));
+    expect(screen.getByRole('complementary')).toHaveTextContent('Test Artist');
+  });
+
   it('registers the preview and hydrates only when its profile changes', () => {
     const mode = vi.spyOn(env, 'IS_E2E', 'get').mockReturnValue(true);
     mockSearchParams = new URLSearchParams('panel=profile');
     mockPreviewPanelState.isOpen = true;
-    const chat = (data: DashboardData) => (
-      <DashboardDataProvider value={data}>
-        <ChatPageClient />
-      </DashboardDataProvider>
-    );
     const hydrated = () => mockSetPreviewData.mock.calls.at(-1)?.[0]?.(null);
     try {
-      const { rerender } = fastRender(chat(dashboardDataWithoutProfile));
+      const { rerender } = fastRender(
+        chatWithData(dashboardDataWithoutProfile)
+      );
       expect(hydrated()).toMatchObject({ username: 'e2e-chat-smoke' });
       mockSetPreviewData.mockClear();
-      rerender(chat(dashboardDataWithoutProfile));
+      rerender(chatWithData(dashboardDataWithoutProfile));
       expect(mockSetPreviewData).not.toHaveBeenCalled();
-      rerender(chat(baseDashboardData));
+      rerender(chatWithData(baseDashboardData));
       expect(hydrated()).toMatchObject({ username: 'testartist' });
       expect(hasRegisteredRightPanel()).toBe(true);
     } finally {
@@ -548,11 +562,7 @@ describe('ChatPageClient', () => {
     expect(mockOpenPreviewPanel).toHaveBeenCalledTimes(1);
 
     mockPreviewPanelState.isOpen = true;
-    rerender(
-      <DashboardDataProvider value={baseDashboardData}>
-        <ChatPageClient />
-      </DashboardDataProvider>
-    );
+    rerender(chatWithData(baseDashboardData));
 
     expect(hasRegisteredRightPanel()).toBe(true);
   });
@@ -585,11 +595,7 @@ describe('ChatPageClient', () => {
   });
 
   it('shows retry state when no profile data is available', () => {
-    const { container } = fastRender(
-      <DashboardDataProvider value={dashboardDataWithoutProfile}>
-        <ChatPageClient />
-      </DashboardDataProvider>
-    );
+    const { container } = fastRender(chatWithData(dashboardDataWithoutProfile));
 
     // Should show retry state, not JovieChat
     expect(container.querySelector('[data-testid="jovie-chat"]')).toBeNull();
@@ -613,9 +619,7 @@ describe('ChatPageClient', () => {
     };
 
     const { getByTestId, container } = fastRender(
-      <DashboardDataProvider value={dataWithoutSelection}>
-        <ChatPageClient />
-      </DashboardDataProvider>
+      chatWithData(dataWithoutSelection)
     );
 
     const chat = getByTestId('jovie-chat');
@@ -638,11 +642,7 @@ describe('ChatPageClient', () => {
       },
     };
 
-    const { container } = fastRender(
-      <DashboardDataProvider value={dataWithoutProfile}>
-        <ChatPageClient />
-      </DashboardDataProvider>
-    );
+    const { container } = fastRender(chatWithData(dataWithoutProfile));
 
     expect(container.textContent).toContain(
       'We hit a problem loading your profile. Please retry in a moment.'

@@ -3,6 +3,7 @@ import { worktreeMetadata } from './scripts/playwright-worktree';
 import { DESKTOP_SMOKE_SPECS } from './tests/e2e/smoke-manifest';
 import {
   E2E_DEFAULT_GEO_HEADERS,
+  syntheticTrafficHeaders,
   vercelAutomationHeaders,
 } from './tests/e2e/utils/vercel-automation-headers';
 import { resolveWebServerWarmupProfile } from './tests/e2e/utils/warmup-profile';
@@ -88,6 +89,7 @@ export default defineConfig({
     actionTimeout: 20_000,
     extraHTTPHeaders: {
       ...vercelAutomation.headers,
+      ...syntheticTrafficHeaders(baseURL),
       ...E2E_DEFAULT_GEO_HEADERS,
     },
     storageState: { cookies: [], origins: [] },

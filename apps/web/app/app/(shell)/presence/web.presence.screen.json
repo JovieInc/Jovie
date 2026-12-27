@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "presence",
   "sources": ["apps/web/app/app/(shell)/presence/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

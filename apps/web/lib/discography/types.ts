@@ -99,6 +99,8 @@ import type { CanvasStatus } from '@/lib/services/canvas/types';
 export type { CanvasStatus } from '@/lib/services/canvas/types';
 
 export interface ReleaseViewModel {
+  /** Only public addresses can be shared with tracking parameters. */
+  isPublicLink?: boolean;
   profileId: string;
   id: string;
   title: string;

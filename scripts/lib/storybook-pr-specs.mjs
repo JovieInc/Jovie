@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WEB = 'apps/web';
-const STORY_ROOTS = ['apps/web', 'packages/ui'];
+const STORY_ROOTS = ['apps/web', 'apps/web/.storybook/stories', 'packages/ui'];
 const EXTENSIONS = [
   '',
   '.tsx',

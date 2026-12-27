@@ -14,8 +14,10 @@ import './MarketingFeatureHero.css';
  * - phone: a phone-sized product, such as a smart link, beside the copy.
  * - panel: a compact product panel, such as a field or a list, beside it.
  * - wide: a full app screen, under centred copy.
+ * - route: words centred, then the link, the phone, and the places
+ *   (JOV-17951). Live pages keep phone, panel, or wide.
  */
-export type MarketingFeatureHeroKind = 'phone' | 'panel' | 'wide';
+export type MarketingFeatureHeroKind = 'phone' | 'panel' | 'wide' | 'route';
 
 /**
  * Both side kinds are the F-layout hero with the live product as its aha
@@ -44,20 +46,37 @@ export interface MarketingFeatureHeroProps {
   readonly children: ReactNode;
   /** Quiet content after the hero, such as the rest of the page copy. */
   readonly footer?: ReactNode;
+  /**
+   * Side kinds only: a <MarketingFeatureHeroBackdrop> in place of the soft
+   * light. A slot, so pages without one never load its image code.
+   */
+  readonly backdrop?: ReactElement;
+  /** Route kind only: the smart-link pill or address. */
+  readonly routeLink?: ReactNode;
+  /** Route kind only: where the link can send a listener. */
+  readonly routePlaces?: ReactNode;
 }
 
 function HeroMedia({
   kind,
   mediaTestId,
+  backdrop,
   children,
 }: Readonly<{
-  kind: Exclude<MarketingFeatureHeroKind, 'wide'>;
+  kind: Exclude<MarketingFeatureHeroKind, 'wide' | 'route'>;
   mediaTestId: string;
+  backdrop?: ReactElement;
   children: ReactNode;
 }>) {
+  const background = backdrop ?? (
+    <div aria-hidden='true' className='marketing-feature-hero__light' />
+  );
   return (
-    <div className='marketing-feature-hero__media'>
-      <div aria-hidden='true' className='marketing-feature-hero__light' />
+    <div
+      className='marketing-feature-hero__media'
+      data-hero-media={mediaTestId}
+    >
+      {kind === 'phone' && background}
       {kind === 'phone' ? (
         <div className='marketing-feature-hero__phone'>
           <MobileWebScreen testId={mediaTestId}>{children}</MobileWebScreen>
@@ -70,6 +89,9 @@ function HeroMedia({
           {children}
         </div>
       )}
+      {/* After the panel so its closing tag has arrived before the light
+          paints and the temporary height reservation is released. */}
+      {kind === 'panel' && background}
     </div>
   );
 }
@@ -92,8 +114,11 @@ export function MarketingFeatureHero({
   stageFit,
   children,
   footer,
+  backdrop,
+  routeLink,
+  routePlaces,
 }: Readonly<MarketingFeatureHeroProps>) {
-  if (kind === 'wide') {
+  if (kind === 'wide' || kind === 'route') {
     return (
       <MarketingCenteredStageHero
         headingId={headingId}
@@ -105,6 +130,10 @@ export function MarketingFeatureHero({
         stageTestId={mediaTestId}
         stageFit={stageFit}
         footer={footer}
+        opening={kind === 'route' ? 'route' : 'stage'}
+        routeLink={routeLink}
+        routePlaces={routePlaces}
+        mediaTestId={mediaTestId}
       >
         {children}
       </MarketingCenteredStageHero>
@@ -135,7 +164,7 @@ export function MarketingFeatureHero({
             quietLink={quietLink}
           />
         </div>
-        <HeroMedia kind={kind} mediaTestId={mediaTestId}>
+        <HeroMedia kind={kind} mediaTestId={mediaTestId} backdrop={backdrop}>
           {children}
         </HeroMedia>
       </MarketingHero>

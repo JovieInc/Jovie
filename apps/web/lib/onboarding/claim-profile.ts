@@ -1,9 +1,14 @@
+import { resolveSignupArtist } from '@/lib/onboarding/signup-artist.server';
+import { profilePublication } from '@/lib/profile/publication';
 import 'server-only';
 
 import { and, desc, sql as drizzleSql, eq } from 'drizzle-orm';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { withDbSessionTx } from '@/lib/auth/session';
-import { requiresClaimVerification } from '@/lib/claim/claim-verification';
+import {
+  readClaimVerification,
+  requiresClaimVerification,
+} from '@/lib/claim/claim-verification';
 import {
   getClaimVerificationReach,
   requestClaimVerification,
@@ -25,11 +30,17 @@ import { captureError } from '@/lib/error-tracking';
 import { isHandleUniqueViolation } from '@/lib/errors/onboarding';
 import { isMusicfetchVendorUnavailable } from '@/lib/musicfetch/errors';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
-import { scheduleOnboardingCatalogImport } from '@/lib/onboarding/catalog-import.server';
+import {
+  savePrivateCatalog,
+  scheduleOnboardingCatalogImport,
+} from '@/lib/onboarding/catalog-import.server';
 import {
   buildImportedProfileFields,
   buildOnboardingSettings,
   type HeldClaimVerification,
+  pendingPrivateArtist,
+  privateCatalog,
+  privateMatchFields,
 } from '@/lib/onboarding/claim-profile-settings';
 import { recordClaimedStage } from '@/lib/onboarding/claim-side-effects';
 import {
@@ -64,9 +75,8 @@ export interface MaterializeClaimedOnboardingProfileInput {
   readonly ipAddress: string | null;
   readonly userAgent: string | null;
   /**
-   * 'unproven' (default) claims the profile but keeps it private until the
-   * claimant proves they control the artist identity (Tim, 2026-11-02); with
-   * no artist identity there is nothing to prove and the page is ordinary.
+   * 'unproven' uses server reach to decide visibility. The owner has
+   * access without receiving an artist identity or a verification badge.
    * 'public' is only for claims an operator already vouched for. 'reserved'
    * holds the handle on a hidden, unclaimed profile so a pending waitlist
    * decision still protects jov.ie/<handle> until approval flips it public.
@@ -79,6 +89,7 @@ export interface MaterializeClaimedOnboardingProfileInput {
 export interface MaterializeClaimedOnboardingProfileResult {
   readonly profileId: string | null;
   readonly handle: string | null;
+  readonly proofPending?: boolean;
   readonly status: 'created' | 'updated' | 'skipped';
 }
 
@@ -119,26 +130,13 @@ async function reserveFallbackProfileHandle(
   );
 }
 
-/**
- * Claim integrity: a high-reach artist from the transcript is not attached to
- * the new profile. The profile materializes from the handle alone and the
- * artist becomes a verification request (lib/claim/claim-verification.ts).
- */
+/** Keep high-reach artists in the proof request until verified. */
 async function holdHighReachArtistForVerification(
-  state: ClaimedOnboardingState,
-  options: { readonly forceHold?: boolean } = {}
-): Promise<{
-  readonly state: ClaimedOnboardingState;
-  readonly verification: HeldClaimVerification | null;
-}> {
+  state: ClaimedOnboardingState
+) {
   const artist = state.artist;
   if (!artist) return { state, verification: null };
-  const reach = requiresClaimVerification(artist.followers)
-    ? artist.followers
-    : options.forceHold
-      ? // Unknown reach still holds the identity (fail closed).
-        (artist.followers ?? 0)
-      : await getClaimVerificationReach(artist.id);
+  const reach = await getClaimVerificationReach(artist.id);
   if (reach === null) return { state, verification: null };
   return {
     state: { ...state, artist: null },
@@ -184,7 +182,7 @@ interface PersistClaimedProfileInput {
   readonly now: Date;
   readonly spotifyFields: Record<string, unknown>;
   readonly reserved: boolean;
-  /** Admitted but unproven: claimed and managed by the owner, never public. */
+  /** Self-service admission without an ownership badge. */
   readonly unproven: boolean;
   readonly waitlistEntryId: string | null;
 }
@@ -207,6 +205,14 @@ async function persistClaimedProfileRow({
   status: 'created' | 'updated';
   isPublic: boolean | null;
 }> {
+  const publication = await profilePublication({
+    current: existingProfile,
+    settings,
+    userId,
+    tx,
+    eligible: !reserved,
+    proofRequired: unproven,
+  });
   if (existingProfile) {
     const [updated] = await tx
       .update(creatorProfiles)
@@ -222,13 +228,7 @@ async function persistClaimedProfileRow({
         ...(reserved
           ? {}
           : {
-              // Unproven never publishes; it also never un-publishes a page
-              // that proof already made public.
-              ...(unproven || existingProfile.ownerPublicationChoice === true
-                ? {}
-                : {
-                    isPublic: existingProfile.ownerPublicationChoice !== false,
-                  }),
+              ...publication,
               isClaimed: true,
               claimedAt: existingProfile.claimedAt ?? now,
               onboardingCompletedAt:
@@ -267,7 +267,7 @@ async function persistClaimedProfileRow({
       username: handle,
       usernameNormalized: handle,
       displayName,
-      isPublic: !reserved && !unproven,
+      ...publication,
       isClaimed: !reserved,
       claimedAt: reserved ? null : now,
       onboardingCompletedAt: reserved ? null : now,
@@ -290,6 +290,7 @@ async function persistClaimedProfileRow({
 }
 
 async function persistClaimedProfileWithHandleRetry({
+  matchedArtist,
   userId,
   state,
   verification,
@@ -302,6 +303,7 @@ async function persistClaimedProfileWithHandleRetry({
 }: {
   readonly userId: string;
   readonly state: ClaimedOnboardingState;
+  readonly matchedArtist: ClaimedOnboardingState['artist'];
   readonly verification: HeldClaimVerification | null;
   readonly conversationId: string;
   readonly now: Date;
@@ -312,6 +314,8 @@ async function persistClaimedProfileWithHandleRetry({
 }): Promise<{
   profileId: string;
   handle: string;
+  startPrivateImport: boolean;
+  resumeVerifiedImport: boolean;
   status: 'created' | 'updated';
   isPublic: boolean | null;
 }> {
@@ -362,7 +366,34 @@ async function persistClaimedProfileWithHandleRetry({
               existingProfile?.id ?? null
             );
           }
-          return persistClaimedProfileRow({
+          const settings = buildOnboardingSettings(
+            existingProfile?.settings,
+            state,
+            conversationId,
+            now,
+            verification,
+            unproven
+          );
+          const startPrivateImport = Boolean(
+            matchedArtist &&
+              !existingProfile?.isPublic &&
+              !existingProfile?.spotifyId &&
+              !privateCatalog(settings) &&
+              pendingPrivateArtist(settings)?.spotifyArtistId ===
+                matchedArtist.id
+          );
+          const fields =
+            startPrivateImport && matchedArtist
+              ? privateMatchFields(existingProfile, matchedArtist)
+              : null;
+          if (fields && matchedArtist)
+            settings.privateCatalog = {
+              artistId: matchedArtist.id,
+              startedAt: now.getTime(),
+              status: 'pending',
+              fields,
+            };
+          const persisted = await persistClaimedProfileRow({
             creatorType: state.profileDraft?.activeRole
               ? state.profileDraft.activeRole === 'artist'
                 ? 'artist'
@@ -375,32 +406,46 @@ async function persistClaimedProfileWithHandleRetry({
             handle,
             existingProfile,
             displayName:
+              fields?.displayName ??
               state.artist?.name ??
-              (unproven &&
-              verification &&
-              !requiresClaimVerification(verification.reach)
-                ? verification.artistName
-                : null) ??
+              state.scratchName ??
               existingProfile?.displayName ??
               handle,
-            settings: buildOnboardingSettings(
-              existingProfile?.settings,
-              state,
-              conversationId,
-              now,
-              verification,
-              unproven
-            ),
+            settings,
             now,
-            spotifyFields: buildImportedProfileFields({
-              existingProfile,
-              state,
-              musicFetch,
-            }),
+            spotifyFields:
+              fields ??
+              buildImportedProfileFields({
+                existingProfile,
+                state,
+                musicFetch,
+              }),
             reserved,
             unproven,
             waitlistEntryId,
           });
+          if (startPrivateImport && matchedArtist) {
+            await savePrivateCatalog(
+              tx,
+              persisted.profileId,
+              matchedArtist.id,
+              state.catalogPreview?.releases ?? [],
+              state.socialLinks,
+              handle
+            );
+          }
+          // High reach removes the artist from state even on a retry. Only
+          // resume an identity already linked by the operator under this lock.
+          const proof = readClaimVerification(existingProfile?.settings);
+          const resumeVerifiedImport = Boolean(
+            !reserved &&
+              persisted.isPublic &&
+              verification &&
+              proof?.status === 'verified' &&
+              proof.spotifyArtistId === verification.spotifyArtistId &&
+              existingProfile?.spotifyId === verification.spotifyArtistId
+          );
+          return { ...persisted, startPrivateImport, resumeVerifiedImport };
         },
         { clerkUserId: userId }
       );
@@ -479,10 +524,14 @@ async function materializeProfile({
     .where(eq(chatMessages.conversationId, conversationId))
     .orderBy(chatMessages.createdAt);
 
-  const { state, verification } = await holdHighReachArtistForVerification(
-    deriveClaimedOnboardingStateFromMessageRows(messageRows),
-    { forceHold: requestedUnproven }
-  );
+  const match = deriveClaimedOnboardingStateFromMessageRows(messageRows);
+  const { state, verification, matchedArtist } =
+    requestedUnproven || reserved
+      ? await resolveSignupArtist(match)
+      : {
+          ...(await holdHighReachArtistForVerification(match)),
+          matchedArtist: null,
+        };
   const unproven = requestedUnproven && verification !== null;
   if (!state.artist && !state.handle && !verification) {
     return { profileId: null, handle: null, status: 'skipped' };
@@ -490,30 +539,52 @@ async function materializeProfile({
 
   const now = new Date();
   const musicFetch = await fetchMusicFetchProfile(state);
-  const { profileId, handle, status, isPublic } =
-    await persistClaimedProfileWithHandleRetry({
-      userId: verifiedUserId,
-      state,
-      verification,
-      conversationId,
-      now,
-      musicFetch,
-      reserved,
-      unproven,
-      waitlistEntryId,
-    });
+  const {
+    profileId,
+    handle,
+    status,
+    isPublic,
+    startPrivateImport,
+    resumeVerifiedImport,
+  } = await persistClaimedProfileWithHandleRetry({
+    matchedArtist,
+    userId: verifiedUserId,
+    state,
+    verification,
+    conversationId,
+    now,
+    musicFetch,
+    reserved,
+    unproven: requestedUnproven || reserved,
+    waitlistEntryId,
+  });
 
-  // JOV-9758: import catalog for attached identities; held identities import on approval.
-  if (state.artist?.id && profileId) {
+  const importArtist =
+    startPrivateImport || resumeVerifiedImport ? match.artist : state.artist;
+  if (importArtist && profileId) {
     scheduleOnboardingCatalogImport({
       profileId,
-      spotifyArtistId: state.artist.id,
-      spotifyArtistUrl: state.artist.url,
+      spotifyArtistId: importArtist.id,
+      spotifyArtistUrl: importArtist.url,
+      ...(startPrivateImport ? { privateMatch: true } : {}),
       userId: verifiedUserId,
     });
   }
 
-  if (verification) {
+  if (requestedUnproven) {
+    const { invalidateProfileCache } = await import('@/lib/cache/profile');
+    await invalidateProfileCache(handle, null, {
+      privacyChanged: true,
+      retryOnEdgeFailure: true,
+    });
+  }
+  if (
+    !reserved &&
+    verification &&
+    (!unproven ||
+      verification.reach < 0 ||
+      requiresClaimVerification(verification.reach))
+  ) {
     await requestClaimVerification({
       profileId,
       spotifyArtistId: verification.spotifyArtistId,
@@ -599,7 +670,7 @@ async function materializeProfile({
       status,
       visibility: reserved
         ? 'reserved'
-        : unproven
+        : unproven && !isPublic
           ? 'unproven'
           : isPublic === false
             ? 'private'
@@ -624,5 +695,12 @@ async function materializeProfile({
     await recordClaimedStage();
   }
 
-  return { profileId, handle, status };
+  return {
+    profileId,
+    handle,
+    status,
+    ...(requestedUnproven && verification && !isPublic
+      ? { proofPending: true }
+      : {}),
+  };
 }

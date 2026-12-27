@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
+import { expect, fn, within } from 'storybook/test';
 import { COUNTRY_OPTIONS } from '@/features/profile/notifications';
 import { ProfileMobileNotificationsFlow } from './ProfileMobileNotificationsFlow';
 
@@ -72,6 +72,18 @@ type Story = StoryObj<typeof ProfileMobileNotificationsFlow>;
 // Open stories set html[data-profile-flow-open] so the consent card yields
 // for the duration of the flow (JOV-3209). Closed leaves the card in place.
 export const Email: Story = {};
+
+export const EmailOnly: Story = {
+  args: { smsEnabled: false, channel: 'sms' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByLabelText('Email Address')).toBeVisible();
+    await expect(canvas.queryByText('Switch to SMS')).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByLabelText('Phone Number')
+    ).not.toBeInTheDocument();
+  },
+};
 
 export const Closed: Story = {
   args: { open: false },

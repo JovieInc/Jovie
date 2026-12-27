@@ -87,9 +87,13 @@ test('company size guard rejects growth introduced only by merging main', () => 
     const combined = spawnSync(
       process.execPath,
       [COMPANY_SIZE_GUARD, '--base-ref', 'main', '--combined-only'],
-      { cwd, encoding: 'utf8' }
+      { cwd, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } }
     );
     assert.equal(combined.status, 1, combined.stderr);
+    assert.match(
+      combined.stdout,
+      /^::error title=size-500 combined tree::merged tree: source\.mjs: 501 lines/m
+    );
     assert.match(
       combined.stderr,
       /size-500: merged tree: source\.mjs: 501 lines/

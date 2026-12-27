@@ -36,6 +36,8 @@ const segmentControlVariants = cva('inline-flex items-center rounded-full', {
   variants: {
     variant: {
       default: 'gap-1 border border-subtle bg-surface-1 shadow-none',
+      drawer:
+        'gap-0.5 border border-(--app-shell-border)/70 bg-surface-0 shadow-none',
       ghost: 'border-transparent bg-transparent shadow-none',
       'linear-pill': linearPillSurfaceClassName,
     },
@@ -67,6 +69,8 @@ const segmentTriggerVariants = cva(
     variants: {
       variant: {
         default: 'font-medium tracking-normal',
+        drawer:
+          'border-0 font-medium tracking-tight hover:text-primary-token data-[state=active]:bg-surface-3 aria-checked:bg-surface-3',
         ghost: 'font-medium tracking-normal',
         'linear-pill': cn(
           linearPillLabelClassName,

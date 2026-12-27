@@ -230,7 +230,7 @@ test.describe('right-rail × composer interaction', () => {
 
   // F (profile-menu → UTM Builder dialog) was retired: the chat rail renders
   // ProfileContactSidebar read-only and neither `Profile Actions` nor
-  // UtmBuilderDialog has a production importer, so the path is unreachable.
+  // UtmBuilderDialog is removed (JOV-17951), so the path is unreachable.
   // Dialog/overlay recovery is covered by chat-composer-right-rail.spec.ts
   // (tests 3 and 5).
 });

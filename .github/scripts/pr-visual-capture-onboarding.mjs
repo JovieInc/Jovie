@@ -1,5 +1,6 @@
 export const ONBOARDING_CAPTURE_ROUTES = [
   'address',
+  'live',
   'music',
   'picker',
   'recovery',
@@ -57,6 +58,8 @@ const COMPONENTS = new Set([
   'OnboardingAddressStep',
   'onboardingAddressStepTurn',
   'useOnboardingAddressStep',
+  // JOV-17962: step 4, the finished page.
+  'OnboardingLiveStep',
   'onboardingChatTransport',
   'onboardingChatTurnState',
   'onboardingWhoStepTurn',
@@ -255,22 +258,43 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
     await visible(
       step.getByRole('button', { name: 'Continue', disabled: false })
     );
+  } else if (state.endsWith('live')) {
+    await visible(page.getByRole('heading', { name: 'Your page is live' }));
+    await visible(page.getByRole('button', { name: 'Share It' }));
+    await visible(
+      page
+        .getByTestId('onboarding-live-page')
+        .getByText('Ivo Lindqvist')
+        .first()
+    );
   } else if (state.endsWith('recovery')) {
     await visible(
       page.getByRole('heading', {
-        name: 'Your conversation could not be restored.',
-      })
-    );
-    for (const name of ['Try Again', 'Log Out'])
-      await visible(page.getByRole('button', { name }));
-    await visible(page.getByRole('link', { name: 'Open Jovie' }));
-  } else if (state.includes('waitlist')) {
-    await visible(
-      page.getByRole('heading', {
-        name: 'Your handle is reserved. You’re on the waitlist.',
+        name: 'Let’s pick up where you left off',
         exact: true,
       })
     );
+    await visible(
+      page.getByText('We couldn’t load your last step', { exact: true })
+    );
+    for (const name of ['Try Again', 'Start Over'])
+      await visible(page.getByRole('button', { name, exact: true }));
+    if (
+      (await page.getByRole('link', { name: 'Open Jovie' }).count()) ||
+      (await page.getByRole('button', { name: 'Log Out' }).count())
+    ) {
+      throw new Error('Recovery showed unverified account actions');
+    }
+  } else if (state.includes('waitlist')) {
+    await visible(
+      page.getByRole('heading', {
+        name: 'Your address is saved',
+        exact: true,
+      })
+    );
+    await visible(page.getByText('jov.ie/alexrivers', { exact: true }));
+    for (const name of ['Check Again', 'Sign Out'])
+      await visible(page.getByRole('button', { name, exact: true }));
   }
   if (state.includes('picker')) {
     await visible(page.getByTestId('onboarding-who-scratch'));

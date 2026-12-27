@@ -4,7 +4,7 @@ export default function ErrorPageLoading() {
   return (
     <main id='main-content'>
       <AuthPageSkeleton
-        formTitle='Account setup error'
+        formTitle="Your account isn't ready"
         showFooterPrompt={false}
       />
     </main>

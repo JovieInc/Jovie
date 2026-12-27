@@ -1,5 +1,6 @@
 import { resolveNewAccountClass } from '@/lib/accounts/internal-account';
 import { readRequestAccountClassHeader } from '@/lib/accounts/request-account-class.server';
+import { profilePublication } from '@/lib/profile/publication';
 import 'server-only';
 
 import { and, sql as drizzleSql, eq, isNull, ne, or } from 'drizzle-orm';
@@ -32,6 +33,10 @@ interface ClaimTargetProfile {
   readonly usernameNormalized: string;
   readonly displayName: string | null;
   readonly settings: Record<string, unknown> | null;
+  readonly isPublic: boolean | null;
+  readonly spotifyId: string | null;
+  readonly spotifyFollowers: number | null;
+  readonly ownerPublicationChoice: boolean | null;
   readonly isClaimed: boolean | null;
   readonly claimedAt: Date | null;
   readonly onboardingCompletedAt: Date | null;
@@ -50,6 +55,10 @@ async function getClaimTargetProfile(
       usernameNormalized: creatorProfiles.usernameNormalized,
       displayName: creatorProfiles.displayName,
       settings: creatorProfiles.settings,
+      isPublic: creatorProfiles.isPublic,
+      spotifyId: creatorProfiles.spotifyId,
+      spotifyFollowers: creatorProfiles.spotifyFollowers,
+      ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
       isClaimed: creatorProfiles.isClaimed,
       claimedAt: creatorProfiles.claimedAt,
       onboardingCompletedAt: creatorProfiles.onboardingCompletedAt,
@@ -273,7 +282,11 @@ export async function reservePrebuiltProfileForUser(
     .set({
       userId: params.userId,
       displayName: params.displayName,
-      isPublic: true,
+      ...(await profilePublication({
+        current: profile,
+        userId: params.userId,
+        tx,
+      })),
       updatedAt: new Date(),
     })
     .where(
@@ -386,7 +399,13 @@ export async function claimPrebuiltProfileForUser(
       userId: params.userId,
       displayName: params.displayName,
       isClaimed: true,
-      ...(params.publish === false ? {} : { isPublic: true }),
+      ...(params.publish === false
+        ? {}
+        : await profilePublication({
+            current: profile,
+            userId: params.userId,
+            tx,
+          })),
       claimedAt: profile.claimedAt ?? now,
       onboardingCompletedAt: params.finalizeOnboarding
         ? (profile.onboardingCompletedAt ?? now)

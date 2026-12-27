@@ -22,6 +22,38 @@ describe('LaunchPage', () => {
 
     expect(heading).toHaveClass('system-b-launch-hero-title', 'text-balance');
     expect(heading).toHaveClass('marketing-h1-max-two-lines');
+    expect(
+      screen.getByText(
+        'Import Spotify, create smart links for every release, and give listeners a place to sign up.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('One clear next step')).toBeInTheDocument();
+    const audienceHeading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Your audience, counted.',
+    });
+    expect(audienceHeading).toBeInTheDocument();
+    expect(
+      audienceHeading.querySelector('span.inline-block')?.textContent
+    ).toBe('audience, counted.');
+    expect(
+      screen.getByText(
+        'The Audience screen shows how many people you have and how many joined in the last 30 days.'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Your own photo, name and links')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Third-party branding in the way')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/turn listeners into fans you own/i)
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Owned fan conversion')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Know every fan by name.')
+    ).not.toBeInTheDocument();
     expect(screen.queryByText('7M')).not.toBeInTheDocument();
   });
 
@@ -32,8 +64,10 @@ describe('LaunchPage', () => {
       'img'
     );
 
-    expect(srcOf(image)).toContain(captureFile('template-profile-live-mobile'));
-    expect(image).toHaveAccessibleName(/Jovie profile/);
+    expect(srcOf(image)).toContain(
+      captureFile('demo-artist-profile-release-mobile')
+    );
+    expect(image).toHaveAccessibleName(/Ivo Lindqvist's Jovie profile/);
     expect(
       screen.queryByRole('figure', {
         name: 'Profile Preview Showing Adaptive CTA Behavior',

@@ -9,6 +9,7 @@ import {
 } from './pr-visual-auth-capture.mjs';
 import {
   BLOG_ARTICLE_CAPTURE_ROUTE,
+  blogAuthorPrefetch,
   navigateBlogArticleCapture,
 } from './pr-visual-blog-article-capture.mjs';
 import { installAccountCapture } from './pr-visual-capture-account.mjs';
@@ -214,9 +215,11 @@ try {
       await installAccountCapture(page, route, baseUrl);
       await installOnboardingCapture(page, route);
       if (storyId) await watchCaptureStory(page, storyId);
+      const prefetch = blogAuthorPrefetch(page, route, baseUrl);
       page.on('console', message => {
         if (
           message.type() === 'error' &&
+          !prefetch.consumeConsoleError(message) &&
           !(eyes && message.text().includes('ERR_BLOCKED_BY_CLIENT')) &&
           !isExpectedNotFoundConsoleError(
             route,
@@ -234,7 +237,9 @@ try {
         runtimeFailures.push({ type: 'page-error', message: error.message })
       );
       page.on('response', response => {
-        if (response.status() >= 500)
+        if (prefetch.record(response))
+          observed.authorPrefetchStatus = response.status();
+        else if (response.status() >= 500)
           runtimeFailures.push({
             type: 'http-5xx',
             status: response.status(),

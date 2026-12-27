@@ -28,6 +28,7 @@ import { usePreviewPanelState } from '@/app/app/(shell)/dashboard/PreviewPanelCo
 import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { ReleaseTaskChecklist } from '@/components/features/dashboard/release-tasks/ReleaseTaskChecklist';
 import { CompactReleasePlanUpgradeCard } from '@/components/features/dashboard/tasks/TasksUpgradeInterstitial';
+import { formatLongDate as formatLongReleaseDate } from '@/components/jovie/components/entity-mappers';
 import {
   DrawerSection,
   EntityHeader,
@@ -539,7 +540,7 @@ function ChatEntityLoading({ message }: Readonly<{ message: string }>) {
       sectionKind='facts'
       title='Details'
       collapsible={false}
-      surface='card'
+      surface='plain'
     >
       <div role='status'>
         <span className='sr-only'>{message}</span>
@@ -566,7 +567,7 @@ function ChatEntityUnavailable({
       sectionKind='details'
       title='Details'
       collapsible={false}
-      surface='card'
+      surface='plain'
     >
       <div role='status'>
         {isOffline
@@ -600,7 +601,7 @@ function ChatReleaseEntityPanel({
   const { canAccessTasksWorkspace, isLoading: isTasksWorkspaceGateLoading } =
     usePlanGate();
   const [showTasksUpgrade, setShowTasksUpgrade] = useState(true);
-  const releaseDate = formatReleaseDate(release?.releaseDate);
+  const releaseDate = formatLongReleaseDate(release?.releaseDate);
   const visibleProviders = release?.providers.filter(provider => provider.url);
   const hasMedia =
     Boolean(release?.previewUrl) || Boolean(visibleProviders?.length);
@@ -692,7 +693,7 @@ function ChatReleaseEntityPanel({
               sectionKind='facts'
               title='Details'
               collapsible={false}
-              surface='card'
+              surface='plain'
             >
               <div className='flex flex-wrap gap-1'>
                 <Link
@@ -718,7 +719,7 @@ function ChatReleaseEntityPanel({
                 sectionKind='links'
                 title='Links & media'
                 collapsible={false}
-                surface='card'
+                surface='plain'
               >
                 <div className='space-y-3'>
                   {release.previewUrl ? (
@@ -771,7 +772,7 @@ function ChatReleaseEntityPanel({
                 sectionKind='status'
                 title='Tasks'
                 collapsible={false}
-                surface='card'
+                surface='plain'
               >
                 {isTasksWorkspaceGateLoading ? (
                   <div
@@ -808,7 +809,7 @@ function ChatReleaseEntityPanel({
                 sectionKind='details'
                 title='Chat context'
                 collapsible={false}
-                surface='card'
+                surface='plain'
               >
                 <div className='system-b-chat-entity-note-card'>
                   <span className='block truncate font-semibold text-primary-token'>
@@ -923,7 +924,7 @@ function ChatContactEntityPanelLoader({
             sectionKind='links'
             title='Contact'
             collapsible={false}
-            surface='card'
+            surface='plain'
           >
             <div className='system-b-chat-contact-details'>
               {!contact.email && !contact.phone ? (
@@ -956,7 +957,7 @@ function ChatContactEntityPanelLoader({
               sectionKind='details'
               title='Details'
               collapsible={false}
-              surface='card'
+              surface='plain'
             >
               <span className='system-b-chat-contact-copy block'>
                 {contact.territories.join(', ')}
@@ -1051,7 +1052,7 @@ function ChatTourDateEntityPanelLoader({
             sectionKind='links'
             title='Tickets'
             collapsible={false}
-            surface='card'
+            surface='plain'
           >
             {event.ticketUrl ? (
               <a
@@ -1073,7 +1074,7 @@ function ChatTourDateEntityPanelLoader({
             sectionKind='details'
             title='Details'
             collapsible={false}
-            surface='card'
+            surface='plain'
           >
             <div className='space-y-1 text-secondary-token'>
               {event.venue && event.venue !== title ? (

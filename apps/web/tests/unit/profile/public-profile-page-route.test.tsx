@@ -325,7 +325,7 @@ describe('public profile page route behavior (JOV-5778)', () => {
     expect(html).toContain('data-utilities="phone-and-ask"');
     expect(notFoundMock).not.toHaveBeenCalled();
     expect(permanentRedirectMock).not.toHaveBeenCalled();
-    expect(getProfileAndLinksMock).toHaveBeenCalledWith('testartist');
+    expect(getProfileAndLinksMock).toHaveBeenCalledWith('testartist', 'direct');
   });
 
   it('does not opt into profile utilities in public no-auth smoke mode', async () => {
@@ -454,7 +454,7 @@ describe('public profile page route behavior (JOV-5778)', () => {
   it('passes the claimed handle through to the loader unchanged', async () => {
     await renderArtistPageContent('TestArtist');
 
-    expect(getProfileAndLinksMock).toHaveBeenCalledWith('TestArtist');
+    expect(getProfileAndLinksMock).toHaveBeenCalledWith('TestArtist', 'direct');
   });
 
   it('schedules collaborator reconciliation after a successful render', async () => {

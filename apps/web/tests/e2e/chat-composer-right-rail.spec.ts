@@ -30,8 +30,8 @@
  *   affordances are not reachable in the current chat rail: the rail renders
  *   `ProfileContactSidebar` in read-only view mode (the editing rail is
  *   retired from chat — see the `onEditProfile` legacy callback in
- *   ProfileContactSidebarSections.tsx), and `UtmBuilderDialog` has no
- *   production importer. This spec covers every panel/copy state the rail
+ *   ProfileContactSidebarSections.tsx), and `UtmBuilderDialog` is
+ *   removed (JOV-17951). This spec covers every panel/copy state the rail
  *   actually exposes; the stale `Profile Actions` → `UTM Builder` path in
  *   chat-rail-composer-interaction.spec.ts test F predates that retirement.
  *

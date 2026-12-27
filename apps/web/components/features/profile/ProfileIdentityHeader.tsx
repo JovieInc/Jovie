@@ -1,7 +1,9 @@
+'use client';
+
 import { PlainButton } from '@jovie/ui';
 import { Bell, Check } from 'lucide-react';
 import Link from 'next/link';
-import { type MouseEvent, ViewTransition } from 'react';
+import { type MouseEvent, useEffect, useRef, ViewTransition } from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
 import { HOSTNAME } from '@/constants/domains';
@@ -17,11 +19,88 @@ import {
 } from '@/lib/utils/public-url';
 import type { LegacySocialLink } from '@/types/db';
 
+// Reserve the left side throughout the scroll so the actions never move.
+export function CompactArtistIdentity({
+  name,
+  imageUrl,
+}: Pick<ProfileIdentityHeaderProps, 'name' | 'imageUrl'>) {
+  const identity = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const node = identity.current;
+    const bar = node?.closest('header');
+    const root = bar?.closest<HTMLElement>('[data-public-phone]');
+    const scroller = root?.querySelector('.profile-content-scroll-region');
+    const title = scroller?.querySelector(
+      '[data-testid="profile-identity-link"]'
+    );
+    if (
+      !root ||
+      !bar ||
+      !scroller ||
+      !title ||
+      scroller.querySelector('.profile-tab-strip')
+    )
+      return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (
+          !entry.isIntersecting &&
+          entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0)
+        ) {
+          root.dataset.dock = 'single';
+        } else {
+          delete root.dataset.dock;
+        }
+      },
+      { root: scroller, rootMargin: `-${bar.offsetHeight}px 0px 0px` }
+    );
+    observer.observe(title);
+    return () => {
+      observer.disconnect();
+      delete root.dataset.dock;
+    };
+  }, []);
+  return (
+    <PlainButton
+      type='button'
+      aria-label={`Back to top, ${name}`}
+      onClick={event => {
+        event.currentTarget
+          .closest('[data-public-phone]')
+          ?.querySelector('.profile-content-scroll-region')
+          ?.scrollTo({
+            top: 0,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+              .matches
+              ? 'instant'
+              : 'smooth',
+          });
+      }}
+      ref={identity}
+      className='profile-compact-artist flex h-11 min-w-0 flex-1 items-center gap-3 pl-1 pr-3 text-base text-on-media'
+      data-testid='profile-compact-artist'
+    >
+      <EntityHeaderThumbnail
+        variant='person'
+        name={name}
+        alt=''
+        src={imageUrl}
+        size={32}
+        sizes='32px'
+        className='size-8 shrink-0'
+      />
+      <span className='truncate'>{name}</span>
+    </PlainButton>
+  );
+}
+
 /**
- * Jovie profile identity header (Pen y1PaMa / VpRf5 / MvmY2 / p0Jia): an
- * 80px portrait with a small verified check glyph, the name, the jov.ie
+ * Jovie profile identity header (Pen y1PaMa / VpRf5 / MvmY2 / p0Jia): a
+ * portrait with a small verified check glyph, the name, the jov.ie
  * handle, then one row with the flat frosted primary action and the social
- * icons. Every control keeps a 44px hit area; the pill face is 28px.
+ * icons. Every control keeps a 44px hit area; the pill face is 40px on public phones.
  *
  * Primary action (Tim, 2026-09-26): "Get Updates" opens the fan subscribe
  * flow whenever the profile accepts fans. There is no secondary Listen
@@ -51,6 +130,7 @@ export interface ProfileIdentityHeaderProps {
   /** Priority-load the portrait when it is the page's first image. */
   readonly imagePriority?: boolean;
   readonly className?: string;
+  readonly publicPhone?: boolean;
 }
 
 const PILL_FACE_CLASS_NAME =
@@ -87,6 +167,7 @@ export function ProfileIdentityHeader({
   headingAs: Heading = 'h1',
   headingTestId,
   imagePriority = false,
+  publicPhone = false,
   className,
 }: Readonly<ProfileIdentityHeaderProps>) {
   const renderedSocialLinks = socialLinks.flatMap(link => {
@@ -97,7 +178,11 @@ export function ProfileIdentityHeader({
 
   return (
     <div
-      className={cn('flex flex-col items-center text-center', className)}
+      className={cn(
+        'flex flex-col items-center text-center',
+        publicPhone && 'profile-phone-identity',
+        className
+      )}
       data-testid='profile-identity-header'
     >
       <ViewTransition
@@ -110,17 +195,36 @@ export function ProfileIdentityHeader({
           name={name}
           alt=''
           src={imageUrl}
-          size={80}
+          size={publicPhone ? 96 : 80}
           priority={imagePriority}
-          // 80px on phones; the desktop composition shows it at 160px, so ask
-          // for a >= 320px source (2x) there. Phones keep the 80px request.
-          sizes='(min-width: 1024px) 320px, 80px'
+          sizes={
+            publicPhone
+              ? '(max-width: 767px) 96px, (min-width: 1024px) 320px, 80px'
+              : '(min-width: 1024px) 320px, 80px'
+          }
           verified={isVerified}
-          className='h-20 w-20'
+          className={
+            publicPhone ? 'size-24 md:max-h-20 md:max-w-20' : 'h-20 w-20'
+          }
           data-testid='profile-identity-portrait'
         />
       </ViewTransition>
 
+      {publicPhone && imageUrl ? (
+        <div
+          className='profile-phone-backdrop profile-head-shade md:hidden'
+          aria-hidden='true'
+        >
+          <EntityHeaderThumbnail
+            variant='person'
+            src={imageUrl}
+            alt=''
+            size={96}
+            sizes='96px'
+            className='min-h-full min-w-full'
+          />
+        </div>
+      ) : null}
       <ViewTransition
         name={artistTitleTransitionName(handle)}
         share='jovie-morph'

@@ -6,5 +6,6 @@
     "apps/web/app/app/money/page.tsx",
     "apps/web/app/app/money/layout.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

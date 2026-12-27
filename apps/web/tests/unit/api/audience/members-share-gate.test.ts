@@ -89,6 +89,7 @@ const sub = (
   email,
   phone,
   optInAt: optIn ? new Date(optIn) : null,
+  confirmedAt: new Date('2025-12-01'),
   optOutAt: null,
   unsubscribedAt: unsub ? new Date(unsub) : null,
 });

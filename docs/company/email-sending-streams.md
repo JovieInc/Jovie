@@ -60,6 +60,24 @@ Verified at the provider: `EMAIL_STREAM_{TRANSACTIONAL,LIFECYCLE,FOUNDER,BROADCA
 Every decision logs one `email_gateway_send` line (stream, purpose, outcome,
 code, ms) and every send carries Resend tags `stream` and `purpose`.
 
+## Cloudflare first, Resend as backup
+
+`apps/web/lib/email/gateway/cloudflare-transport.ts` is off until `CLOUDFLARE_EMAIL_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` both exist. Then Cloudflare sends first and Resend is
+the backup (`apps/web/lib/email/gateway/fallback-transport.ts`). Removing the token puts every
+email back on Resend.
+
+- The backup sends only when Cloudflare proved it did not: a documented error,
+  a refused token or quota, or a connection that never opened.
+- After a timeout or an unclear answer nothing is sent again, because the API
+  takes no idempotency key and a person could get two codes.
+- A suppressed, invalid or bounced recipient is never tried on the backup.
+- A backup send logs `provider` and `primaryError` and reports to Sentry.
+
+Do not set the token until Cloudflare delivery events reach
+`notification_delivery_log` and the sign-in code ledger. Both read Resend
+webhooks only today, so Cloudflare bounces would go unseen.
+
 ## Enforcement in CI
 
 `node scripts/external-api-guard.mjs` (Source Validation and
@@ -67,7 +85,8 @@ code, ms) and every send carries Resend tags `stream` and `purpose`.
 
 - `mail-sdk`: importing `resend`, nodemailer, SendGrid, Postmark, Mailgun, SES,
   Brevo, Mandrill, MailerSend, Loops, emailjs; `new Resend(`; Python `smtplib`.
-- `mail-host`: a URL for a mail provider API (`api.resend.com`, `api.instantly.ai`, ...).
+- `mail-host`: a URL for a mail provider API (`api.resend.com`, `api.instantly.ai`, ...),
+  or Cloudflare's `/email/sending/send` path.
 - `smtp`: `smtp://` URLs, `smtp.<host>` literals, `createTransport(`, `smtplib.SMTP(`.
 - `hardcoded-from`: a literal sender address (`from: 'x@y'`, `fromEmail = 'x@y'`).
 - `send-without-stream`: `sendEmail` / `sendStreamEmail` without `stream`, or

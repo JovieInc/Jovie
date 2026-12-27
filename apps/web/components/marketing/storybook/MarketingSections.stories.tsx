@@ -507,6 +507,10 @@ export const contentProse: Story = {
     </SectionFrame>
   ),
 };
+export const featureLayout: Story = {
+  name: 'feature-layout',
+  render: () => <WipSectionPlaceholder sectionId='feature-layout' />,
+};
 
 export const blogFeed: Story = {
   name: 'blog-feed',

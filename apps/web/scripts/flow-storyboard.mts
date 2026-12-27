@@ -1,12 +1,14 @@
 export const branches = [
   ['landing', '/', 'home'],
-  ['new-empty', '/start', 'composer'],
+  // JOV-17962 (#29644) opens /start on the full-page artist search.
+  ['new-empty', '/start', 'who'],
   ['catalog', '/start', 'preview'],
   ['claim-handle', '/start', 'claim'],
   ['signup', '/signup', 'auth'],
   ['provider-error', '/signup', 'recovery'],
   ['free-signup', '/signup', 'auth'],
   ['first-offer', '/onboarding/checkout', 'offer'],
+  ['page-live', '/start', 'live'],
   ['free-library', '/app/library', 'releases'],
   ['explicit-upgrade', '/onboarding/checkout', 'offer'],
   ['fan-release', '/:artist/:release', 'listen'],

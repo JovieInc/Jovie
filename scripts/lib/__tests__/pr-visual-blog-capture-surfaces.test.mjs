@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { navigateBlogArticleCapture } from '../../../.github/scripts/pr-visual-blog-article-capture.mjs';
+import {
+  blogAuthorPrefetch,
+  navigateBlogArticleCapture,
+} from '../../../.github/scripts/pr-visual-blog-article-capture.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 
 describe('blog article capture routing', () => {
@@ -96,6 +99,104 @@ describe('blog article capture routing', () => {
         8
       ),
       /Blog article capture redirected/
+    );
+  });
+});
+
+describe('blog article author prefetch', () => {
+  const base = 'http://127.0.0.1:3100';
+  const article = '/blog/the-friday-problem';
+  const author = '/tim?_rsc=fixture';
+  const frame = {};
+  const page = { mainFrame: () => frame, url: () => base + article };
+  const prefetch = () => blogAuthorPrefetch(page, article, base);
+  const response = (path = author, overrides = {}) => ({
+    url: () => new URL(path, base).href,
+    status: () => 503,
+    request: () => ({
+      method: () => 'GET',
+      resourceType: () => 'fetch',
+      isNavigationRequest: () => false,
+      redirectedFrom: () => null,
+      frame: () => frame,
+      headers: () => ({ rsc: '1', 'next-router-prefetch': '1' }),
+      ...overrides,
+    }),
+  });
+  const message = (path = author) => ({
+    text: () =>
+      'Failed to load resource: the server responded with a status of 503 (Service Unavailable)',
+    location: () => ({ url: base + path }),
+  });
+
+  it('pairs only the speculative author 503 with its own browser error', () => {
+    const observer = prefetch();
+    assert.equal(observer.consumeConsoleError(message()), false);
+    assert.equal(observer.record(response()), true);
+    assert.equal(
+      observer.consumeConsoleError(message('/tim?_rsc=clicked')),
+      false
+    );
+    assert.equal(
+      observer.consumeConsoleError({
+        ...message(),
+        text: () => 'Uncaught TypeError',
+      }),
+      false
+    );
+    assert.equal(observer.consumeConsoleError(message()), true);
+    assert.equal(observer.consumeConsoleError(message()), false);
+  });
+
+  it('keeps a clicked author link blocking, including client navigation with _rsc', () => {
+    const observer = prefetch();
+    assert.equal(
+      observer.record(response(author, { headers: () => ({ rsc: '1' }) })),
+      false
+    );
+    assert.equal(
+      observer.record(
+        response('/tim', {
+          resourceType: () => 'document',
+          isNavigationRequest: () => true,
+        })
+      ),
+      false
+    );
+    assert.equal(observer.consumeConsoleError(message()), false);
+  });
+
+  it('keeps the document, same-route data, assets and unattributed failures blocking', () => {
+    const observer = prefetch();
+    for (const path of [
+      article,
+      article + '?_rsc=data',
+      '/_next/static/article.js',
+      '/api/data?_rsc=id',
+      'https://other.example' + author,
+    ]) {
+      assert.equal(observer.record(response(path)), false, path);
+    }
+    assert.equal(
+      observer.record(response(author, { frame: () => ({}) })),
+      false
+    );
+    assert.equal(
+      observer.record(response(author, { redirectedFrom: () => ({}) })),
+      false
+    );
+    assert.equal(
+      observer.record(response(author, { resourceType: () => 'image' })),
+      false
+    );
+    assert.equal(observer.record({ ...response(), status: () => 500 }), false);
+    assert.equal(
+      observer.record({ ...response(), request: () => null }),
+      false
+    );
+    assert.equal(
+      blogAuthorPrefetch(page, '/blog', base).record(response()),
+      false
     );
   });
 });

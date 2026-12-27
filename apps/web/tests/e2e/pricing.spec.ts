@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { permittedLogoAssetIds } from '@/data/product-truth/logo-permissions';
 import { wcag22AaAxeOptions } from '@/lib/a11y-gates/wcag-standard.cjs';
+import { PRO_CTA, PRO_NAME, PRO_PRICE } from './helpers/pro-offer';
 import { expect, test } from './setup';
 import { SMOKE_TIMEOUTS, waitForHydration } from './utils/smoke-test-utils';
 
@@ -88,10 +89,8 @@ test.describe('Pricing Page', () => {
   });
 
   test('displays pricing plans correctly', async ({ page }) => {
-    // Check page title
     await expect(page).toHaveTitle(/Pricing|Jovie/);
 
-    // Check main heading
     await expect(page.locator('h1')).toHaveText('Pricing');
     await expect(
       page.getByRole('heading', {
@@ -107,13 +106,13 @@ test.describe('Pricing Page', () => {
       '$0'
     );
     await expect(page.getByTestId('marketing-pricing-plan-pro')).toContainText(
-      'Artist Presence'
+      PRO_NAME
     );
     await expect(page.getByTestId('marketing-pricing-plan-pro')).toContainText(
       'Self-serve'
     );
     await expect(page.getByTestId('marketing-pricing-plan-pro')).toContainText(
-      'Start Artist Presence, $12/mo'
+      PRO_CTA
     );
     await expect(page.locator('.marketing-pricing-plan-card')).toHaveCount(2);
     await expect(
@@ -228,10 +227,10 @@ test.describe('Pricing Page', () => {
               .getByRole('cell')
           ).toHaveText('Not included');
           await assertReadableCells();
-          await pick('a', /Artist Presence/);
+          await pick(PRO_NAME.charAt(0).toLowerCase(), new RegExp(PRO_NAME));
           await expect(
-            table.getByRole('columnheader', { name: /Artist Presence/ })
-          ).toContainText('$12/mo');
+            table.getByRole('columnheader', { name: new RegExp(PRO_NAME) })
+          ).toContainText(PRO_PRICE);
           await expect(
             table
               .getByRole('rowheader', { name: 'Audience email capture' })
@@ -250,11 +249,11 @@ test.describe('Pricing Page', () => {
           await selector.press('Tab');
           const closingAction = page
             .getByTestId('marketing-section-cta')
-            .getByRole('link', { name: 'Start Artist Presence, $12/mo' });
+            .getByRole('link', { name: PRO_CTA });
           await expect(closingAction).toBeFocused();
           await expect(closingAction).toHaveAttribute(
             'href',
-            '/claim?plan=pro'
+            '/start?plan=pro&interval=month'
           );
           await page.keyboard.press('Shift+Tab');
           await expect(selector).toBeFocused();
@@ -281,14 +280,14 @@ test.describe('Pricing Page', () => {
           await expect(closingAction).toBeFocused();
           await expect(closingAction).toHaveAttribute(
             'href',
-            '/claim?plan=pro'
+            '/start?plan=pro&interval=month'
           );
           await page.keyboard.press('Shift+Tab');
           await expect(selector).toBeFocused();
-          await pick('a', /Artist Presence/);
+          await pick(PRO_NAME.charAt(0).toLowerCase(), new RegExp(PRO_NAME));
           await expect(
-            table.getByRole('columnheader', { name: /Artist Presence/ })
-          ).toContainText('$12/mo');
+            table.getByRole('columnheader', { name: new RegExp(PRO_NAME) })
+          ).toContainText(PRO_PRICE);
           await expect(
             table
               .getByRole('rowheader', { name: 'Audience email capture' })
@@ -308,7 +307,7 @@ test.describe('Pricing Page', () => {
           await expect(closingAction).toBeFocused();
           await expect(closingAction).toHaveAttribute(
             'href',
-            '/claim?plan=pro'
+            '/start?plan=pro&interval=month'
           );
         } else {
           await expect(chart.getByRole('combobox')).toHaveCount(0);
@@ -316,8 +315,8 @@ test.describe('Pricing Page', () => {
             table.getByRole('columnheader', { name: /Free/ })
           ).toContainText('$0');
           await expect(
-            table.getByRole('columnheader', { name: /Artist Presence/ })
-          ).toContainText('$12/mo');
+            table.getByRole('columnheader', { name: new RegExp(PRO_NAME) })
+          ).toContainText(PRO_PRICE);
         }
         if (width === 320) {
           const accessibility = await new AxeBuilder({ page })
@@ -397,9 +396,9 @@ test.describe('Pricing Page', () => {
     );
     await expect(
       page.getByTestId('marketing-pricing-plan-pro').getByRole('link', {
-        name: 'Start Artist Presence, $12/mo',
+        name: PRO_CTA,
       })
-    ).toHaveAttribute('href', '/claim?plan=pro');
+    ).toHaveAttribute('href', '/start?plan=pro&interval=month');
     await expect(
       page.getByTestId('marketing-pricing-roster-contact').getByRole('link', {
         name: 'Contact us.',

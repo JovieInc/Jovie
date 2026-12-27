@@ -38,16 +38,16 @@ export const EmptyPicture: Story = {
 /** Long content: a headline and sentence that wrap. */
 export const LongContent: Story = {
   args: {
-    headline: 'Every listener hears about every release, automatically.',
-    body: 'Notifications go out for new music, nearby shows and every moment worth a return visit, without a campaign to write or a list to export.',
+    headline: 'Every listener who opens your profile has one place to sign up.',
+    body: 'Listeners enter an email address, confirm it with a six-digit code, and join the audience you see in Jovie next to everyone who signed up before them.',
   },
 };
 
 /** Right-to-left: Arabic copy in an Arabic document direction. */
 export const RtlArabic: Story = {
   args: {
-    headline: 'تصل إلى المستمعين تلقائيًا.',
-    body: 'إشعارات للموسيقى الجديدة والحفلات القريبة.',
+    headline: 'المستمعون يسجلون في صفحتك.',
+    body: 'بريد إلكتروني واحد ورمز للتأكيد.',
   },
   decorators: [
     Story => (

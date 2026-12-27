@@ -5,6 +5,10 @@
  */
 
 import type { CreatorPixel, PixelEvent } from '@/lib/db/schema/pixels';
+import {
+  toRecordedAddress,
+  toRecordedReferrer,
+} from '@/lib/privacy/recorded-address';
 
 /**
  * Result of a forwarding attempt to a single platform.
@@ -131,8 +135,12 @@ export function normalizeEvent(event: PixelEvent): NormalizedEvent {
     eventId: event.id,
     eventType: event.eventType as NormalizedEvent['eventType'],
     eventTime: Math.floor(event.createdAt.getTime() / 1000),
-    sourceUrl: (eventData?.pageUrl as string) || '',
-    referrer: (eventData?.referrer as string) || undefined,
+    // Rows stored before addresses were cleaned can still be retried.
+    sourceUrl:
+      toRecordedAddress(eventData?.pageUrl as string | undefined, {
+        keepAdClickIds: true,
+      }) ?? '',
+    referrer: toRecordedReferrer(eventData?.referrer as string | undefined),
     clientIp: event.clientIp || undefined,
     ipHash: event.ipHash || '',
     userAgent: event.userAgent || undefined,

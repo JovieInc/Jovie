@@ -116,6 +116,7 @@ export const AppShellFrame = memo(function AppShellFrame({
           data-testid='app-shell-sidebar-mount'
           className={cn(
             'flex h-full min-h-0 min-w-0 shrink-0 flex-col overflow-x-clip',
+            styles.sidebarMount,
             SHELL_RAIL_ALLOCATION
           )}
         >
@@ -126,7 +127,8 @@ export const AppShellFrame = memo(function AppShellFrame({
           data-app-shell-content-column='true'
           className={cn(
             'flex min-h-0 min-w-0 flex-1 flex-col',
-            SHELL_RAIL_MAIN_PLANE
+            // Electron yields its controls inset (margin) alongside the rail.
+            SHELL_RAIL_ALLOCATION
           )}
         >
           <div

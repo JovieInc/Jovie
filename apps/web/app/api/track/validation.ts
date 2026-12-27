@@ -1,3 +1,4 @@
+import { visitUtmParams } from '@/lib/tracking/visit-utm';
 import type { LinkType } from '@/types/db';
 
 // Valid link types enum for validation
@@ -31,13 +32,7 @@ export interface ValidatedTrackRequest {
   linkId?: string;
   source?: 'qr' | 'link' | 'redirect' | 'preferred_dsp' | 'sounds';
   context?: TrackClickContext;
-  utmParams?: {
-    utm_source?: string;
-    utm_medium?: string;
-    utm_campaign?: string;
-    utm_term?: string;
-    utm_content?: string;
-  };
+  utmParams?: Record<string, string>;
 }
 
 export interface TrackClickContext {
@@ -45,38 +40,9 @@ export interface TrackClickContext {
   contentId?: string;
   provider?: string;
   smartLinkSlug?: string;
+  smartLinkPath?: string;
   tipAmount?: number;
   tipAmountCents?: number;
-}
-
-function normalizeOptionalString(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}
-
-function normalizeUtmParams(
-  utmParams: unknown
-): ValidatedTrackRequest['utmParams'] | undefined {
-  if (typeof utmParams !== 'object' || utmParams === null) {
-    return undefined;
-  }
-
-  const params = utmParams as Record<string, unknown>;
-
-  const normalized = {
-    utm_source: normalizeOptionalString(params.utm_source),
-    utm_medium: normalizeOptionalString(params.utm_medium),
-    utm_campaign: normalizeOptionalString(params.utm_campaign),
-    utm_term: normalizeOptionalString(params.utm_term),
-    utm_content: normalizeOptionalString(params.utm_content),
-  };
-
-  if (!Object.values(normalized).some(Boolean)) {
-    return undefined;
-  }
-
-  return normalized;
 }
 
 /**
@@ -220,6 +186,13 @@ function normalizeContext(context: unknown): TrackClickContext | undefined {
   }
 
   if (
+    typeof raw.smartLinkPath === 'string' &&
+    raw.smartLinkPath.startsWith('/')
+  ) {
+    normalized.smartLinkPath = raw.smartLinkPath.split(/[?#]/, 1)[0];
+  }
+
+  if (
     typeof raw.tipAmountCents === 'number' &&
     Number.isFinite(raw.tipAmountCents)
   ) {
@@ -282,7 +255,10 @@ export function validateTrackRequest(
       linkId,
       source: normalizeSource(source),
       context: normalizeContext(context),
-      utmParams: normalizeUtmParams(utmParams),
+      utmParams:
+        utmParams && typeof utmParams === 'object'
+          ? visitUtmParams(Object.entries(utmParams))
+          : undefined,
     },
   };
 }

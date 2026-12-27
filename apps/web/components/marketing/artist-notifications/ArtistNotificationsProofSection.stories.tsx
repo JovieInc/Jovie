@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
+import { getProductShot } from '@/lib/screenshots/product-shots';
+import { ArtistNotificationsPicture } from './ArtistNotificationsPicture';
 import { ArtistNotificationsProofSection } from './ArtistNotificationsProofSection';
-import { ArtistNotificationsReleaseEmail } from './ArtistNotificationsReleaseEmail';
 
 const meta = {
   title: 'Marketing/Artist Notifications/ArtistNotificationsProofSection',
@@ -10,14 +11,22 @@ const meta = {
     layout: 'fullscreen',
   },
   args: {
-    headline: ARTIST_NOTIFICATIONS_COPY.reactivation.headline,
-    body: ARTIST_NOTIFICATIONS_COPY.reactivation.subhead,
-    sectionOccurrence: 'release-email',
-    children: <ArtistNotificationsReleaseEmail />,
+    headline: ARTIST_NOTIFICATIONS_COPY.capture.headline,
+    body: ARTIST_NOTIFICATIONS_COPY.capture.subhead,
+    sectionOccurrence: 'audience-growth',
+    children: (
+      <div className='an-screen'>
+        <ArtistNotificationsPicture
+          shot={getProductShot('notifications-audience')}
+          sizes='92vw'
+          className='an-screen__img'
+        />
+      </div>
+    ),
   },
 } satisfies Meta<typeof ArtistNotificationsProofSection>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const ReleaseEmail: Story = {};
+export const AudienceGrowth: Story = {};

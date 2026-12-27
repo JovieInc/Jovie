@@ -51,6 +51,24 @@ describe('recordFunnelStep', () => {
     });
   });
 
+  it('records only coarse browser context alongside the confirmed step', async () => {
+    await recordFunnelStep({
+      funnel: 'fan_subscribe',
+      step: 'confirmed',
+      device: 'Android',
+      inAppBrowser: true,
+    });
+    expect(mocks.trackServerEvent).toHaveBeenCalledWith('funnel_step', {
+      funnel_id: 'fan_subscribe',
+      step: 'confirmed',
+      device: 'Android',
+      in_app_browser: true,
+      cohort: 'unattributed',
+      outcome: 'reached',
+      surface: 'server',
+    });
+  });
+
   it('records sane step timings and drops hostile ones', async () => {
     await recordFunnelStep({
       funnel: 'artist_signup',
@@ -119,6 +137,7 @@ describe('buildSummerFunnelResponse', () => {
         row('fan_subscribe', 'cta_click', 100, 20),
         row('fan_subscribe', 'contact_submitted', 80, 10),
         row('fan_subscribe', 'subscribed', 60, 5),
+        row('fan_subscribe', 'confirmed', 48, 4),
       ],
       NOW
     );
@@ -146,8 +165,9 @@ describe('buildSummerFunnelResponse', () => {
       [100, 0.1],
       [80, 0.8],
       [60, 0.75],
+      [48, 0.8],
     ]);
-    expect(fan?.overallConversion).toBe(0.06);
+    expect(fan?.overallConversion).toBe(0.048);
     expect(fan?.bottleneck).toEqual({
       step: 'cta_click',
       previousStep: 'profile_view',
@@ -157,7 +177,7 @@ describe('buildSummerFunnelResponse', () => {
     const fan24h = response.windows['24h'].funnels.find(
       funnel => funnel.funnelId === 'fan_subscribe'
     );
-    expect(fan24h?.steps.map(step => step.count)).toEqual([200, 20, 10, 5]);
+    expect(fan24h?.steps.map(step => step.count)).toEqual([200, 20, 10, 5, 4]);
   });
 
   it('counts errors and drop-offs apart from reached, with top reasons', () => {

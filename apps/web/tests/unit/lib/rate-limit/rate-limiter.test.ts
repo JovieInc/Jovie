@@ -721,7 +721,7 @@ describe('rate-limiter.ts', () => {
     });
 
     it.each([Number.NaN, 0, Date.now() - 1, 9e15])(
-      'does not invent a reset for invalid timestamps: %s',
+      'does not invent a reset for invalid timestamps (case %#)',
       async reset => {
         mockRedisLimiter.getRemaining.mockResolvedValue({
           limit: 10,

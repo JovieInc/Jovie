@@ -160,6 +160,27 @@ describe('PublicProfileFixture', () => {
     );
   });
 
+  it('renders a featured release plus forty songs for the scroll recording', () => {
+    render(<PublicProfileFixture demoArtist releases='forty' />);
+    expect(
+      screen
+        .getByTestId('profile-template')
+        .getAttribute('data-release-titles')
+        ?.split('|')
+    ).toHaveLength(41);
+  });
+
+  it('loads the shared demo artist for featured-shelf admission cases', () => {
+    render(<PublicProfileFixture demoArtist />);
+    expect(
+      screen.getByRole('heading', { name: 'Ivo Lindqvist' })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('profile-template')).toHaveAttribute(
+      'data-latest-release',
+      'true'
+    );
+  });
+
   it('exercises the maximum-name and claimed neighbors', () => {
     render(<PublicProfileFixture longName state='claimed' />);
 

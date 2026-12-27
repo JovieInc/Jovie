@@ -81,7 +81,7 @@ describe('analytics settings anatomy', () => {
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(screen.getByText('Traffic Quality Filtering')).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     );
     expect(checkout.mutate).toHaveBeenCalledExactlyOnceWith(
       {

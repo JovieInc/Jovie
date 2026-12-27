@@ -2,7 +2,7 @@
 'use client';
 
 import { IconButton } from '@jovie/ui';
-import { ArrowRight, ChevronLeft, MoreHorizontal } from 'lucide-react';
+import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import {
   type MouseEvent,
@@ -14,7 +14,6 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { ShareLinkButton } from '@/components/features/share/ShareLinkButton';
-import { FooterBranding } from '@/components/molecules/FooterBranding';
 import { BASE_URL } from '@/constants/app';
 import { useArtistContacts } from '@/features/profile/artist-contacts-button/useArtistContacts';
 import type {
@@ -25,12 +24,18 @@ import type {
   ProfileSurfacePresentation,
 } from '@/features/profile/contracts';
 import { BottomTabBar } from '@/features/profile/nav/BottomTabBar';
+import { compactCatalogContentTabs } from '@/features/profile/nav/visible-profile-tabs';
+import { ProfileCompactCredit } from '@/features/profile/ProfileCompactCredit';
 import { ProfileHomeRail } from '@/features/profile/ProfileHomeRail';
-import { ProfileIdentityHeader } from '@/features/profile/ProfileIdentityHeader';
+import {
+  CompactArtistIdentity,
+  ProfileIdentityHeader,
+} from '@/features/profile/ProfileIdentityHeader';
 import type { ProfilePrimaryActionCardRelease } from '@/features/profile/ProfilePrimaryActionCard';
 import { ProfilePrimaryTabPanel } from '@/features/profile/ProfilePrimaryTabPanel';
+import { ProfileTabPanes } from '@/features/profile/ProfileTabPanes';
 import type { DrawerView } from '@/features/profile/ProfileUnifiedDrawer';
-import { ProofClaimCtaLink } from '@/features/profile/ProofClaimCtaLink';
+import { newestReleaseFirst } from '@/features/profile/profile-featured-shelf-copy';
 import {
   getPublicProfileHistoryServerSnapshot,
   getPublicProfileHistorySnapshot,
@@ -41,6 +46,8 @@ import { getProfileModeDefinition } from '@/features/profile/registry';
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { shouldShowTabBackChevron } from '@/features/profile/sibling-tabs';
+import { ProfileEventRows } from '@/features/profile/TourModePanel';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import type { UserLocation } from '@/hooks/useUserLocation';
 import { track } from '@/lib/analytics';
@@ -143,23 +150,6 @@ function toHomeLatestRelease(
       publicReleaseId: release.id,
     },
   };
-}
-
-function getNewestPublicRelease(
-  releases: readonly PublicRelease[]
-): PublicRelease | null {
-  return (
-    [...releases].sort((left, right) => {
-      const leftTime = left.releaseDate
-        ? new Date(left.releaseDate).getTime()
-        : Number.NEGATIVE_INFINITY;
-      const rightTime = right.releaseDate
-        ? new Date(right.releaseDate).getTime()
-        : Number.NEGATIVE_INFINITY;
-
-      return rightTime - leftTime;
-    })[0] ?? null
-  );
 }
 
 interface ProfileCompactSurfaceProps {
@@ -376,17 +366,26 @@ export function ProfileCompactSurface({
     drawerOpen: isDrawerOverlayActive,
     drawerView,
   });
-  const activePrimaryTab =
-    !allowFanCapture && requestedPrimaryTab === 'subscribe'
+  const hasTourDates = tourDates.length > 0;
+  const offeredPrimaryTab =
+    (!allowFanCapture && requestedPrimaryTab === 'subscribe') ||
+    (requestedPrimaryTab === 'tour' && !hasTourDates)
       ? 'profile'
       : requestedPrimaryTab;
-  const hasTourDates = tourDates.length > 0;
-  // JOV-14241: useCanonicalProfileMode owns the URL rewrite; render Home.
+  const standalone =
+    presentation === 'standalone' && renderMode === 'interactive';
+  const publicPhone = useBreakpointDown('md') && standalone;
+  const hasHome = releases.length > 0 || Boolean(latestRelease);
   const activeVisiblePrimaryTab =
-    (!allowFanCapture && activePrimaryTab === 'subscribe') ||
-    (activePrimaryTab === 'tour' && !hasTourDates)
-      ? 'profile'
-      : activePrimaryTab;
+    !hasHome &&
+    (offeredPrimaryTab === 'profile' ||
+      (offeredPrimaryTab === 'listen' && !catalogLoadFailed))
+      ? catalogLoadFailed
+        ? 'listen'
+        : hasTourDates
+          ? 'tour'
+          : 'about'
+      : offeredPrimaryTab;
   const currentAnalyticsTab = mapPrimaryTabToAnalyticsTab(
     activeVisiblePrimaryTab
   );
@@ -423,7 +422,6 @@ export function ProfileCompactSurface({
     isReturnVisit: false,
     isInteractive: renderMode === 'interactive',
   });
-  const showTabStrip = showBottomNav && renderMode !== 'preview';
   const isPreviewEmbedded =
     renderMode === 'preview' && presentation === 'embedded';
   const shouldUseOverflowScroll = useProfileMobileOverflow({
@@ -484,14 +482,19 @@ export function ProfileCompactSurface({
       }),
     [artist.handle, artist.name, resolvedHeroImageUrl]
   );
-  const hasTip = surfaceState.hasTip;
-  const hasReleases = surfaceState.hasReleases;
-  const hasMusicDestination =
-    mergedDSPs.length > 0 ||
-    releases.length > 0 ||
-    Boolean(latestRelease) ||
-    Boolean(featuredPlaylistFallback) ||
-    catalogLoadFailed;
+  const contentTabs = compactCatalogContentTabs({
+    hasTourDates,
+    hasCatalogReleases: hasHome,
+    catalogLoadFailed,
+  });
+  const hasMusicDestination = hasHome || catalogLoadFailed;
+  const showTabStrip =
+    showBottomNav &&
+    renderMode === 'interactive' &&
+    (!publicPhone || hasMusicDestination || hasTourDates);
+  const usesPanes =
+    showTabStrip &&
+    (isHomeMode || contentTabs.some(tab => tab === activeVisiblePrimaryTab));
   const IdentityHeading =
     renderMode === 'preview' || !renderSemanticHeading ? 'p' : 'h1';
   const isMenuActive =
@@ -509,10 +512,7 @@ export function ProfileCompactSurface({
     forceHidden: hideBackButton || isNotificationsFlowOpen,
   });
 
-  // A pending reveal buffered before the hero CTA mounts is satisfied by the
-  // subscribe tab itself (its inline capture flow opens on mount). Clear it
-  // once the subscribe tab is active so returning home does not unexpectedly
-  // re-open the overlay.
+  // The inline subscribe flow consumes any pending reveal on mount.
   useEffect(() => {
     if (activeVisiblePrimaryTab === 'subscribe') {
       pendingNotificationsOpenRef.current = false;
@@ -625,12 +625,8 @@ export function ProfileCompactSurface({
   const shouldRenderInteractiveOverlays =
     renderMode === 'interactive' && renderInteractiveOverlays && canGetUpdates;
   const homeLatestRelease =
-    latestRelease ?? toHomeLatestRelease(getNewestPublicRelease(releases));
-  const hasListenDestination =
-    mergedDSPs.length > 0 || Boolean(homeLatestRelease) || releases.length > 0;
-  // Founder accent rotation across the mode cards. The featured Listen card
-  // shows artwork (release art or the profile photo), so it anchors the
-  // rotation and the other mode cards continue from it.
+    latestRelease ??
+    toHomeLatestRelease([...releases].sort(newestReleaseFirst)[0]);
   const hasListenArtwork = Boolean(
     homeLatestRelease?.artworkUrl ||
       releases.some(release => release.artworkUrl) ||
@@ -646,7 +642,98 @@ export function ProfileCompactSurface({
   const homeProfileSettings = homeLatestRelease
     ? { ...profileSettings, showOldReleases: true }
     : profileSettings;
-
+  const renderTabBar = (
+    activeTab: ProfilePrimaryTab,
+    onTabSelect: (tab: ProfilePrimaryTab) => void
+  ) => (
+    <BottomTabBar
+      activeTab={activeTab}
+      hasTourDates={hasTourDates}
+      hasMusic={hasMusicDestination}
+      hasHome={hasHome}
+      showAlerts={allowFanCapture}
+      isMenuOpen={isMenuActive}
+      onTabSelect={onTabSelect}
+    />
+  );
+  const renderTabPanel = (
+    mode: Exclude<typeof activeVisiblePrimaryTab, 'profile'>,
+    featuredSlug?: string | null
+  ) => {
+    if (mode === 'tour' && publicPhone && !hasMusicDestination) {
+      return <ProfileEventRows artist={artist} tourDates={tourDates} />;
+    }
+    if (
+      mode === 'listen' &&
+      featuredSlug &&
+      releases.every(release => release.slug === featuredSlug)
+    )
+      return null;
+    return (
+      <ProfilePrimaryTabPanel
+        mode={mode}
+        renderMode={renderMode}
+        artist={artist}
+        notificationsPortalContainer={notificationsPortalContainer ?? undefined}
+        dsps={mergedDSPs}
+        enableDynamicEngagement={enableDynamicEngagement}
+        subscribeTwoStep={subscribeTwoStep}
+        alertOptInVariant={alertOptInVariant}
+        visitorAssignmentResolved={visitorAssignmentResolved}
+        isSubscribed={isSubscribed}
+        contentPrefs={contentPrefs}
+        onTogglePref={onTogglePref}
+        onUnsubscribe={onUnsubscribe}
+        isUnsubscribing={isUnsubscribing}
+        genres={genres}
+        pressPhotos={pressPhotos}
+        allowPhotoDownloads={allowPhotoDownloads}
+        contacts={availableContacts}
+        creditSegments={creditSegments}
+        tourDates={tourDates}
+        releases={releases}
+        featuredSlug={featuredSlug}
+        catalogLoadFailed={catalogLoadFailed}
+        alertSourceContext={defaultNotificationSourceContext}
+        previewNotificationsState={previewNotificationsState}
+        onFlowClosed={returnToProfileAfterNotifications}
+        onSubscriptionActivated={handleSubscriptionActivated}
+        modeCardAccents={modeCardAccents}
+      />
+    );
+  };
+  const creditInPane = usesPanes && !proofClaimCta;
+  const credit =
+    renderMode === 'preview' ? null : (
+      <ProfileCompactCredit
+        artistHandle={artist.handle}
+        proofClaimCta={proofClaimCta}
+        hideJovieBranding={hideJovieBranding}
+      />
+    );
+  const homeRail = (
+    <ProfileHomeRail
+      artist={artist}
+      latestRelease={homeLatestRelease}
+      profileSettings={homeProfileSettings}
+      tourDates={tourDates}
+      hasPlayableDestinations={mergedDSPs.length > 0}
+      captureEnabled={allowFanCapture}
+      renderMode={renderMode}
+      isSubscribed={homeAlertsSubscribed}
+      profilePacAssignment={profilePacAssignment}
+      viewerLocation={viewerLocation}
+      resolveNearbyTour={resolveNearbyTour}
+      merchCards={merchCards}
+      releases={releases}
+      hasTip={surfaceState.hasTip}
+      pacArtPriority={!resolvedHeroImageUrl}
+      featuredAccent={modeCardAccents.listen}
+      renderTrailing={
+        usesPanes ? slug => renderTabPanel(contentTabs[0], slug) : undefined
+      }
+    />
+  );
   return (
     <div
       className='relative h-full w-full'
@@ -658,7 +745,7 @@ export function ProfileCompactSurface({
         shouldUseOverflowScroll ? 'scroll' : undefined
       }
       data-tab-bar-arm={profilePacAssignment.tabBar}
-      data-tab-bar-visible={showBottomNav ? 'true' : 'false'}
+      data-tab-bar-visible={showTabStrip ? 'true' : 'false'}
     >
       <div
         ref={setNotificationsPortalContainer}
@@ -666,15 +753,13 @@ export function ProfileCompactSurface({
         data-testid='profile-compact-surface'
         data-mode={activeVisiblePrimaryTab}
         data-presentation={presentation}
+        data-public-phone={publicPhone || undefined}
         data-render-mode={renderMode}
         data-profile-overflow-mode={
           shouldUseOverflowScroll ? 'scroll' : undefined
         }
       >
         <div className='pointer-events-none absolute inset-0 bg-(image:--profile-compact-sheen)' />
-
-        {/* Top chrome floats over the identity header (Pen y1PaMa): back or
-            spacer on the left, the overflow menu on the right. */}
         <header
           className={cn(
             'profile-cover-chrome pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-4',
@@ -699,10 +784,17 @@ export function ProfileCompactSurface({
                   <ChevronLeft className='h-5 w-5' />
                 </IconButton>
               </div>
+            ) : null}
+            {publicPhone ? (
+              <CompactArtistIdentity
+                name={artist.name}
+                imageUrl={resolvedHeroImageUrl}
+              />
             ) : (
-              <div className='h-11 w-11 shrink-0' aria-hidden='true' />
+              !showBackChevron && (
+                <div className='h-11 w-11 shrink-0' aria-hidden='true' />
+              )
             )}
-
             {hideMoreMenu ? (
               <div className='h-11 w-11 shrink-0' aria-hidden='true' />
             ) : (
@@ -730,16 +822,12 @@ export function ProfileCompactSurface({
                   ariaLabel='Menu'
                   aria-haspopup='dialog'
                 >
-                  {/* The drawer is an overflow menu (Share / Pay / Contact), so
-                      the trigger wears the overflow ellipsis — never a brand
-                      mark or gear. */}
                   <MoreHorizontal className='h-5 w-5' />
                 </IconButton>
               </div>
             )}
           </div>
         </header>
-
         <div
           className={cn(
             'profile-content-column relative z-10 flex min-h-0 flex-1 flex-col px-(--page-pad)',
@@ -765,37 +853,17 @@ export function ProfileCompactSurface({
               onSubscriptionActivated={handleSubscriptionActivated}
             />
           ) : null}
-
           {allowFanCapture && showSubscriptionConfirmedBanner ? (
             <SubscriptionConfirmedBanner />
           ) : null}
-
           <div
             className={cn(
-              // md+ the document scrolls (globals.css unlock), so the pane
-              // must chain overscroll to the page; contain trapped the wheel
-              // at the pane's edges (JOV-7412). Mobile keeps contain — the
-              // document is locked there anyway.
               'profile-content-scroll-region overflow-y-auto overscroll-contain md:overscroll-auto',
-              // Home and Music bleed this scrollport to the shell edge. With
-              // overflow-y-auto, overflow-x computes to auto (CSS Overflow 3),
-              // so the region clips at its own padding box. The parent column
-              // already pads by --page-pad, which puts that clip under the
-              // side padding. Home keeps the bleed so the single editorial
-              // card clips at the surface edge (JOV-3377, JOV-7123). Music
-              // uses the same bleed so the
-              // release rows stay inside the inset, and locks the cross axis
-              // so a vertical drag cannot pan the leftover overflow (JOV-6573).
-              (isHomeMode || isMusicMode) && '-mx-(--page-pad) px-(--page-pad)',
-              isMusicMode && 'min-w-0 overflow-x-clip touch-pan-y',
+              (publicPhone || isHomeMode || isMusicMode || usesPanes) &&
+                '-mx-(--page-pad) min-w-0 overflow-x-clip px-(--page-pad) touch-pan-y',
               'min-h-0 flex-1',
               isHomeMode && 'profile-home-content-scroll',
-              // Home mode: the scroll region becomes a flex column so the
-              // home rail can flex into the full remaining height
-              // (percentage heights fail against flexed parents).
-              isHomeMode && 'flex flex-col',
-              // Bottom safe inset only: the tab strip lives in this region,
-              // under the identity header, so nothing floats over it.
+              (isHomeMode || (publicPhone && isMusicMode)) && 'flex flex-col',
               CONTENT_SAFE_AREA_BOTTOM_PADDING,
               !isHomeMode &&
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70'
@@ -804,6 +872,7 @@ export function ProfileCompactSurface({
             tabIndex={isHomeMode ? undefined : 0}
           >
             <ProfileIdentityHeader
+              publicPhone={standalone}
               name={artist.name}
               handle={artist.handle}
               imageUrl={resolvedHeroImageUrl}
@@ -816,7 +885,7 @@ export function ProfileCompactSurface({
                 canGetUpdates ? handleGetUpdatesClick : undefined
               }
               isSubscribed={homeAlertsSubscribed}
-              hasListenDestination={hasListenDestination}
+              hasListenDestination={mergedDSPs.length > 0 || hasHome}
               socialLinks={visibleSocialLinks}
               onSocialClick={handleSocialClick}
               headingAs={IdentityHeading}
@@ -831,113 +900,36 @@ export function ProfileCompactSurface({
                   : 'pt-[max(env(safe-area-inset-top),16px)]'
               )}
             />
-            {showTabStrip ? (
-              <BottomTabBar
-                activeTab={visibleNavTab}
-                hasTourDates={hasTourDates}
-                hasMusic={hasMusicDestination}
-                showAlerts={allowFanCapture}
-                isMenuOpen={isMenuActive}
-                onTabSelect={handleTabSelect}
-              />
-            ) : null}
-            {isHomeMode ? (
-              <ProfileHomeRail
-                artist={artist}
-                latestRelease={homeLatestRelease}
-                profileSettings={homeProfileSettings}
-                tourDates={tourDates}
-                hasPlayableDestinations={mergedDSPs.length > 0}
-                captureEnabled={allowFanCapture}
-                renderMode={renderMode}
-                isSubscribed={homeAlertsSubscribed}
-                profilePacAssignment={profilePacAssignment}
-                viewerLocation={viewerLocation}
-                resolveNearbyTour={resolveNearbyTour}
-                merchCards={merchCards}
-                releases={releases}
-                hasTip={hasTip}
-                pacArtPriority={!resolvedHeroImageUrl}
-                featuredAccent={modeCardAccents.listen}
+            {usesPanes ? (
+              <ProfileTabPanes
+                tabs={contentTabs}
+                hasHome={hasHome}
+                activeTab={activeVisiblePrimaryTab}
+                onTabChange={handleTabSelect}
+                renderTabBar={renderTabBar}
+                footer={creditInPane && credit}
+                renderPane={(tab, index) =>
+                  hasHome && index === 0 ? homeRail : renderTabPanel(tab)
+                }
               />
             ) : (
-              <ProfilePrimaryTabPanel
-                mode={activeVisiblePrimaryTab}
-                renderMode={renderMode}
-                artist={artist}
-                notificationsPortalContainer={
-                  notificationsPortalContainer ?? undefined
-                }
-                dsps={mergedDSPs}
-                enableDynamicEngagement={enableDynamicEngagement}
-                subscribeTwoStep={subscribeTwoStep}
-                alertOptInVariant={alertOptInVariant}
-                visitorAssignmentResolved={visitorAssignmentResolved}
-                isSubscribed={isSubscribed}
-                contentPrefs={contentPrefs}
-                onTogglePref={onTogglePref}
-                onUnsubscribe={onUnsubscribe}
-                isUnsubscribing={isUnsubscribing}
-                genres={genres}
-                pressPhotos={pressPhotos}
-                allowPhotoDownloads={allowPhotoDownloads}
-                contacts={availableContacts}
-                creditSegments={creditSegments}
-                tourDates={tourDates}
-                releases={releases}
-                catalogLoadFailed={catalogLoadFailed}
-                alertSourceContext={defaultNotificationSourceContext}
-                previewNotificationsState={previewNotificationsState}
-                onFlowClosed={returnToProfileAfterNotifications}
-                onSubscriptionActivated={handleSubscriptionActivated}
-                modeCardAccents={modeCardAccents}
-              />
+              <>
+                {showTabStrip
+                  ? renderTabBar(visibleNavTab, handleTabSelect)
+                  : null}
+                {isHomeMode && hasHome
+                  ? homeRail
+                  : renderTabPanel(
+                      activeVisiblePrimaryTab === 'profile'
+                        ? 'about'
+                        : activeVisiblePrimaryTab
+                    )}
+              </>
             )}
-            {proofClaimCta && renderMode !== 'preview' ? (
-              /* JOV-17925: one Jovie credit. Proof profiles carry the claim
-                 line, which is the credit; the free-tier mark is not repeated
-                 under it. */
-              <div
-                className='flex justify-center pb-4 pt-2'
-                data-testid='profile-proof-claim-bar'
-              >
-                <ProofClaimCtaLink
-                  href={proofClaimCta.href}
-                  label={proofClaimCta.label}
-                  ariaLabel={`jov.ie/you ${proofClaimCta.label}`}
-                  testId='profile-proof-claim-bar-cta'
-                  className='inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-on-media/62 transition-colors duration-subtle hover:text-on-media focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70'
-                >
-                  <span>
-                    <span className='text-on-media/55'>jov.ie/</span>you
-                  </span>{' '}
-                  <span className='inline-flex items-center gap-1 text-on-media'>
-                    {proofClaimCta.label}
-                    <ArrowRight className='size-3.5' aria-hidden='true' />
-                  </span>
-                </ProofClaimCtaLink>
-              </div>
-            ) : !hideJovieBranding && renderMode !== 'preview' ? (
-              /* JOV-8777: free public profiles carry the Jovie mark so the
-                 free tier has real branding for the paid removal upgrade to
-                 take away. Opt-outs (previews, demos) pass hideJovieBranding. */
-              <div
-                className='flex justify-center pb-4 pt-2'
-                data-testid='profile-jovie-branding'
-              >
-                <FooterBranding
-                  artistHandle={artist.handle}
-                  variant='linear'
-                  showCTA={false}
-                  size='sm'
-                  mark='brand'
-                />
-              </div>
-            ) : null}
+            {!creditInPane && credit}
           </div>
         </div>
       </div>
-
       {renderMode !== 'preview' && renderInteractiveOverlays ? (
         <ProfileUnifiedDrawerSlot
           open={drawerOpen}
@@ -958,10 +950,10 @@ export function ProfileCompactSurface({
           isUnsubscribing={isUnsubscribing}
           enableDynamicEngagement={enableDynamicEngagement}
           subscribeTwoStep={subscribeTwoStep}
-          hasTip={hasTip}
+          hasTip={surfaceState.hasTip}
           hasContacts={hasContacts}
           hasTourDates={hasTourDates}
-          hasReleases={hasReleases}
+          hasReleases={surfaceState.hasReleases}
           genres={genres}
           pressPhotos={pressPhotos}
           allowPhotoDownloads={allowPhotoDownloads}

@@ -50,6 +50,7 @@ export class SpotifyImportStillFailingError extends IngestionRetryLaterError {
 export const spotifyImportRetryPayloadSchema = z.object({
   creatorProfileId: z.string().min(1),
   spotifyArtistId: z.string().min(1),
+  privateUserId: z.string().min(1).optional(),
   dedupKey: z.string().optional(),
 });
 

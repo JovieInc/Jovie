@@ -1243,9 +1243,19 @@ const MAIN_RED_EJECT_PLUMBING_TESTS = [
   ...AFFECTED_TEST_SELECTOR_TESTS,
 ];
 
+// Data files under lib keep the full suite: product code may read them.
+const isWebLibNarrowable = file =>
+  file === 'apps/web/tests/node-environment-files.json' ||
+  /^apps\/web\/lib\/.+\.[cm]?[jt]sx?$/u.test(file);
+
 export function buildAffectedTestPlan(changedFiles, options) {
   const files = unique(changedFiles.filter(Boolean));
   const plan = planAffectedTests(files, options);
+  // The rest of the diff must not need the full suite on its own.
+  if (plan.webLibNarrowing) {
+    const rest = files.filter(file => !isWebLibNarrowable(file));
+    plan.webLibNarrowing = buildAffectedTestPlan(rest, options).mode !== 'full';
+  }
   const affected = test =>
     files.some(file => DERIVED_SCRIPT_CONTRACTS.inputs.get(test).has(file));
   const node = DERIVED_SCRIPT_CONTRACTS.node.filter(affected);
@@ -1304,6 +1314,7 @@ export function buildAffectedTestPlan(changedFiles, options) {
     nodeTests: [],
     nodeTestArgs: [],
     retouchPromptCoverage: false,
+    webLibNarrowing: false,
     ...plan,
     censusValidation: touchesCensus(files),
     ...(touchesCensus(files) &&
@@ -2642,8 +2653,7 @@ function planAffectedTests(
       triggering.every(file => AFFECTED_TEST_SELECTOR_MANIFEST.has(file))
     );
   };
-  const hasUncoveredSource =
-    uncoveredSourceFiles.length > 0 ||
+  const hasUnboundedControlChange =
     (mergeQueueControllerInputCount > 0 &&
       !isBoundedMergeQueueControllerChange &&
       !isExactScannerLoadRepairPrimary &&
@@ -2679,6 +2689,8 @@ function planAffectedTests(
       !selectorPairIsTheOnlyManifestHit(LAYOUT_GUARD_CONTRACT_MANIFEST)) ||
     (hasIncompleteNeonAttemptArtifactRepair &&
       !selectorPairIsTheOnlyManifestHit(NEON_ATTEMPT_ARTIFACT_MANIFEST));
+  const hasUncoveredSource =
+    uncoveredSourceFiles.length > 0 || hasUnboundedControlChange;
   const hasSelectedTests =
     selectedTests.length > 0 ||
     rootVitestTests.length > 0 ||
@@ -2730,6 +2742,12 @@ function planAffectedTests(
     pythonTests,
     pythonUnittestTests,
     scriptVitestTests,
+    // The CLI may replace the full web suite with the narrower lib set.
+    ...(uncoveredSourceFiles.length > 0 &&
+    !hasUnboundedControlChange &&
+    uncoveredSourceFiles.every(isWebLibNarrowable)
+      ? { webLibNarrowing: true }
+      : {}),
   };
 }
 
@@ -3156,7 +3174,11 @@ export function buildSelectedTestCommands(
   return commands;
 }
 
-export function buildFullSuiteCommands(maxWorkers, shardCount = 8) {
+export function buildFullSuiteCommands(
+  maxWorkers,
+  shardCount = 8,
+  webTests = []
+) {
   const commands = Array.from({ length: shardCount }, (_, index) => [
     'pnpm',
     [
@@ -3180,6 +3202,7 @@ export function buildFullSuiteCommands(maxWorkers, shardCount = 8) {
       '12000',
       '--hookTimeout',
       '12000',
+      ...webTests.map(file => file.replace(/^apps\/web\//, '')),
     ],
   ]);
   return [
@@ -3346,12 +3369,39 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   if (plan.mode === 'none') process.exit(0);
   if (plan.mode === 'full') {
+    let webTests;
+    // An explicit file list need not match the diff the import graph reads.
+    if (plan.webLibNarrowing && !explicitFiles) {
+      try {
+        const { selectWebLibTests } = await import(
+          './lib/web-lib-affected-tests.mjs'
+        );
+        webTests = selectWebLibTests({
+          root: REPO_ROOT,
+          base,
+          files,
+          env: buildVerificationEnv(),
+        });
+        console.log(
+          `[affected-tests] web lib change: running ${webTests.length} selected web test file(s) instead of the full suite`
+        );
+      } catch (error) {
+        console.log(
+          `[affected-tests] web lib selection failed; running the full suite: ${error.message}`
+        );
+      }
+    }
     // A single Vitest process retains enough module/reporting state across the
     // 2k-file web suite to trigger host memory pressure near teardown. Keep
     // deterministic, bounded-memory shards, but schedule a small bounded set
     // concurrently so a complete fail-closed suite does not serialize all 8.
     const fullStatus = await runCommands(
-      buildFullSuiteCommands(maxWorkers),
+      buildFullSuiteCommands(
+        maxWorkers,
+        // Keep a narrowed run's shards no larger than the full suite's.
+        webTests ? Math.ceil(webTests.length / 850) : undefined,
+        webTests
+      ),
       shardConcurrency,
       {
         timeoutMs: shardTimeoutMs,

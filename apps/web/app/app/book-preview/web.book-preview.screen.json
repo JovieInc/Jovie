@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "book-preview",
   "sources": ["apps/web/app/app/book-preview/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

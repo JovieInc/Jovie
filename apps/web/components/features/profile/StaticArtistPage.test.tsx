@@ -7,6 +7,7 @@ import { StaticArtistPage } from './StaticArtistPage';
 
 vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
   ProfileCompactTemplate: ({
+    smsEnabled,
     catalogLoadFailed,
     proofClaim,
     claimFooterHref,
@@ -15,6 +16,7 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     creditSegments,
     showPreviewLabel,
   }: {
+    readonly smsEnabled?: boolean;
     readonly catalogLoadFailed?: boolean;
     readonly proofClaim?: boolean;
     readonly claimFooterHref?: string | null;
@@ -25,6 +27,7 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
   }) => (
     <div
       data-testid='mock-compact-template'
+      data-sms={String(smsEnabled)}
       data-phone-handle={use(ProfilePhoneTransferContext)}
       data-catalog-load-failed={catalogLoadFailed ? 'true' : 'false'}
       data-proof-claim={proofClaim ? 'true' : 'false'}
@@ -40,6 +43,28 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
 }));
 
 describe('StaticArtistPage', () => {
+  it.each([false, true])(
+    'passes the server SMS decision independently of engagement: %s',
+    smsEnabled => {
+      render(
+        <StaticArtistPage
+          mode='profile'
+          artist={PROFILE_STORY_ARTIST}
+          socialLinks={[]}
+          contacts={[]}
+          subtitle='Artist profile'
+          showBackButton={false}
+          enableDynamicEngagement
+          smsEnabled={smsEnabled}
+        />
+      );
+      expect(screen.getByTestId('mock-compact-template')).toHaveAttribute(
+        'data-sms',
+        String(smsEnabled)
+      );
+    }
+  );
+
   it.each(['full-public', 'compact-preview'] as const)(
     'scopes public utilities only in the full public presentation (%s)',
     presentation => {

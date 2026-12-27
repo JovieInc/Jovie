@@ -27,7 +27,7 @@ import {
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { StaticListenInterface } from '@/features/profile/StaticListenInterface';
 import { TourDrawerContent } from '@/features/profile/TourModePanel';
-import { ReleasesView } from '@/features/profile/views/ReleasesView';
+import { ProfileSongRows } from '@/features/profile/views/ProfileSongRows';
 import type { AvailableDSP } from '@/lib/dsp';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
@@ -46,8 +46,7 @@ import type { PressPhoto } from '@/types/press-photos';
 const PANEL_CLASS_NAME =
   'rounded-(--profile-card-radius) border border-[color:var(--profile-panel-border)] bg-[color:var(--profile-content-bg)] p-5 shadow-(--profile-panel-shadow) backdrop-blur-2xl';
 const OTP_SLOT_KEYS = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
-// Cancels the Music scrollport's --page-pad so full-bleed rows meet the
-// shell edge. A fixed -mx-4 undershoots that padding and gets clipped.
+// Empty and streaming panels supply their own inset. Song rows share the shelf inset.
 const MUSIC_BLEED_CLASS_NAME = '-mx-(--page-pad) min-w-0 pb-2';
 
 interface ProfilePrimaryTabPanelProps {
@@ -59,11 +58,7 @@ interface ProfilePrimaryTabPanelProps {
   readonly enableDynamicEngagement?: boolean;
   readonly subscribeTwoStep?: boolean;
   readonly alertOptInVariant?: ProfileAlertOptInVariant;
-  /**
-   * False while the per-user experiment assignment is still resolving. The
-   * subscribe CTA stays a skeleton until this is true so the assigned
-   * variant is fixed before the capture control can render or take clicks.
-   */
+  /** Keep the CTA inert until its variant is assigned. */
   readonly visitorAssignmentResolved?: boolean;
   readonly isSubscribed: boolean;
   readonly contentPrefs: Record<NotificationContentType, boolean>;
@@ -76,6 +71,7 @@ interface ProfilePrimaryTabPanelProps {
   readonly contacts?: readonly PublicContact[];
   readonly creditSegments?: readonly EntityMentionSegment[];
   readonly tourDates?: readonly TourDateViewModel[];
+  readonly featuredSlug?: string | null;
   readonly releases?: readonly PublicRelease[];
   readonly catalogLoadFailed?: boolean;
   readonly alertSourceContext?: NotificationSourceContext;
@@ -387,6 +383,7 @@ export function ProfilePrimaryTabPanel({
   contacts = [],
   creditSegments,
   tourDates = [],
+  featuredSlug,
   releases = [],
   catalogLoadFailed = false,
   alertSourceContext,
@@ -449,22 +446,17 @@ export function ProfilePrimaryTabPanel({
     if (musicSurface.kind === 'catalog') {
       return (
         <div
-          className={cn(MUSIC_BLEED_CLASS_NAME, 'space-y-4')}
+          className='min-w-0 pb-2'
           data-testid='profile-primary-tab-releases'
         >
-          <div>
-            <div className='px-4 pb-2 pt-3'>
-              <h2 className='text-balance text-xl font-semibold leading-none tracking-[-0.014em] text-on-media dark:text-on-media'>
-                Music
-              </h2>
-            </div>
-            <ReleasesView
-              releases={musicSurface.visibleReleases}
-              artistId={artist.id}
-              artistHandle={artist.handle}
-              artistName={artist.name}
-            />
-          </div>
+          <h2 className='sr-only'>Music</h2>
+          <ProfileSongRows
+            artistName={artist.name}
+            featuredSlug={featuredSlug}
+            releases={releases}
+            artistId={artist.id}
+            artistHandle={artist.handle}
+          />
         </div>
       );
     }

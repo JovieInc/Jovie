@@ -107,11 +107,15 @@ describe('library right-rail System B structural compliance', () => {
   });
 
   it('edits approval status inline in Details without a native select', () => {
-    expect(surface).toContain("label='Approval Status'");
+    expect(surface).toContain("label: 'Approval Status'");
+    expect(surface).toContain("label='Approval'");
+    expect(surface).toContain("className='sr-only'>Approval Status:</span>");
     expect(surface).toContain('ApprovalStatusEditor');
     expect(surface).not.toMatch(/<DrawerSection[^>]*title='Approval'/);
     expect(surface).not.toMatch(/<select[^>]*library-approval-status-select/);
-    expect(surface).toContain('TOOLBAR_MENU_CONTENT_CLASS');
+    expect(surface).toContain(
+      '<DropdownMenuRadioGroup value={asset.approvalStatus}>'
+    );
   });
 
   it('folds Release + Approval into one glyph and edits Approval once in Details (#10384 / JOV-3333)', () => {
@@ -123,7 +127,18 @@ describe('library right-rail System B structural compliance', () => {
     // Filter rail + pill matching still expose approval as a filter axis.
     // JOV-8792: the unmounted header-search adapter was the only
     // `allowedFields` list that named approval. Views must not bring it back.
-    expect(surface).toContain("label='Approval Status'");
+    expect(surface).toMatch(
+      /label: 'Approval Status',\s+options: approvalStatuses\.map/
+    );
+    expect(surface).toContain(
+      'approvalStatuses: toggleSet(filters.approvalStatuses, status)'
+    );
+    expect(surface).toContain('...facets,');
+    expect(surface).toContain(
+      '<FilterSection key={group.label} label={group.label}>'
+    );
+    expect(surface).toContain('<CommonDropdown');
+    expect(surface).toContain('onCheckedChange: option.onClick');
     expect(surface).toContain("case 'approval':");
     expect(surface).toMatch(/case 'approval':[\s\S]*?asset\.approvalStatus/);
     expect(surface).not.toContain('allowedFields:');

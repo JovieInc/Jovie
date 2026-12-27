@@ -82,6 +82,20 @@ describe('normalizeEvent', () => {
     expect(normalized.tipMethod).toBe('stripe');
   });
 
+  it('forwards no private code from a row stored before addresses were cleaned', () => {
+    const normalized = normalizeEvent(
+      makePixelEvent({
+        eventData: {
+          pageUrl: 'https://jov.ie/artist?token=Zx9PrivateCode42&gclid=click',
+          referrer: 'https://jov.ie/drop/Zx9PrivateCode42',
+        },
+      })
+    );
+
+    expect(normalized.sourceUrl).toBe('https://jov.ie/artist?gclid=click');
+    expect(normalized.referrer).toBe('https://jov.ie/');
+  });
+
   it('handles missing eventData gracefully', () => {
     const event = makePixelEvent({ eventData: null as unknown as undefined });
     const normalized = normalizeEvent(event);

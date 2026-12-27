@@ -34,7 +34,7 @@ Use platform-specific tools like Spotify Canvas for visual storytelling, Artist 
 
 ## Engagement and Fan Development
 
-Focus on converting casual listeners into active fans through strategic engagement campaigns. Run pre-save campaigns that capture email addresses and drive platform follows. The lifetime value of a platform follower far exceeds single-stream metrics because followers receive your new releases in their personalized playlists automatically.
+Focus on converting casual listeners into active fans through strategic engagement campaigns. Before each release, run a countdown page that collects email addresses. The lifetime value of a platform follower far exceeds single-stream metrics because followers receive your new releases in their personalized playlists automatically.
 
 Monitor engagement metrics beyond stream counts. Track save rates, playlist additions, completion rates, and skip rates to understand how deeply your music resonates. High save rates indicate strong fan connection, while completion rates show whether tracks maintain listener attention. Use this data to inform future release decisions and identify which songs deserve promotional focus.
 

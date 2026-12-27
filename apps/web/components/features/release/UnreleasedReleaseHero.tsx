@@ -1,5 +1,6 @@
 // @coverage-via apps/web/tests/unit/release/release-artist-link.test.tsx
 'use client';
+import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
 
 /**
  * UnreleasedReleaseHero Component
@@ -18,7 +19,6 @@ import {
   SMART_LINK_HERO_ARTIST_CLASS,
   SMART_LINK_HERO_TITLE_CLASS,
   SMART_LINK_MENU_ICON_CLASS,
-  SMART_LINK_MENU_ITEM_CLASS,
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
 import { PublicShareActionList } from '@/features/share/PublicShareMenu';
@@ -114,8 +114,7 @@ export function UnreleasedReleaseHero({
         {/* Content — countdown + notification signup */}
         <div className='relative z-10 flex min-h-0 flex-1 flex-col px-5 pt-3'>
           <p className='sr-only'>
-            {release.title} by {artist.name} is not out yet. Get notified when
-            it launches.
+            {release.title} by {artist.name} is not out yet.
           </p>
           <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide'>
             <PreSaveActions
@@ -138,10 +137,10 @@ export function UnreleasedReleaseHero({
         onOpenChange={setMenuOpen}
         title='Menu'
       >
-        <div className='flex flex-col gap-0.5'>
+        <div className='flex flex-col'>
           <PlainButton
             type='button'
-            className={SMART_LINK_MENU_ITEM_CLASS}
+            className={PROFILE_DRAWER_MENU_ITEM_CLASS}
             onClick={() => {
               setMenuOpen(false);
               setShareOpen(true);

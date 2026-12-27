@@ -1546,7 +1546,6 @@ export async function POST(req: Request) {
 
     const sessionContext = await getSessionContext({
       clerkUserId: userId,
-      requireProfile: true,
     });
 
     if (

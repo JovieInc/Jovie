@@ -15,7 +15,7 @@ import {
 import { measureWebVitals } from './utils/performance-test-utils';
 
 /**
- * Layout-shift budget for the $12 claim screens (perf class).
+ * Layout-shift budget for the Pro claim screens (perf class).
  *
  * One spec asserts one class (docs/ON_CALL_PROCESS.md): the functional
  * journey lives in claim-checkout.spec.ts and this file holds only the
@@ -60,7 +60,7 @@ test.describe('Claim checkout layout budget', () => {
       maxRedirects: 0,
     });
     expect(start.status()).toBe(307);
-    await page.goto('/claim', { waitUntil: 'domcontentloaded' });
+    await page.goto('/claim?claim=1', { waitUntil: 'domcontentloaded' });
     await expectStableLayout(page, '/claim');
   });
 
@@ -81,7 +81,7 @@ test.describe('Claim checkout layout budget', () => {
       DEFAULT_DEV_TEST_AUTH_EMAILS.creator
     );
 
-    await page.goto('/claim', { waitUntil: 'domcontentloaded' });
+    await page.goto('/claim?claim=1', { waitUntil: 'domcontentloaded' });
     const { sessionId } = await createCheckoutSession(page, priceId, {
       source: 'onboarding',
       returnTo: '/chat?from=onboarding',

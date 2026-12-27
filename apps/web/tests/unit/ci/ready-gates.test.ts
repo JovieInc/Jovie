@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load as parseYaml } from 'js-yaml';
@@ -12,7 +12,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 type Job = {
   if?: string;
   needs?: string[];
-  steps: { name?: string; run?: string }[];
+  steps: { id?: string; name?: string; if?: string; run?: string }[];
 };
 const repoRoot = resolve(import.meta.dirname, '../../../../..');
 const ci = parseYaml(
@@ -40,10 +40,8 @@ const defaultResults: Record<string, string> = {
   'ci-blog-content': 'skipped',
 };
 
-function runReady(jobId: string, scenario: Scenario = {}) {
-  const job = ci.jobs[jobId];
-  const script = (job?.steps ?? []).map(step => step.run ?? '').join('\n');
-  const rendered = script.replace(
+function renderExpressions(script: string, scenario: Scenario) {
+  return script.replace(
     /\$\{\{\s*([^}]+?)\s*\}\}/g,
     (_match, expression: string) => {
       const result = expression.match(/^needs\.([\w-]+)\.result$/);
@@ -65,14 +63,55 @@ function runReady(jobId: string, scenario: Scenario = {}) {
       return '';
     }
   );
-  return spawnSync('bash', ['-c', rendered], {
-    encoding: 'utf8',
-    env: {
-      PATH: process.env.PATH ?? '',
-      GITHUB_STEP_SUMMARY: join(summaryDir, `${jobId}.md`),
-      NODE_ENV: 'test',
-    },
-  });
+}
+
+function outputMap(text: string) {
+  return Object.fromEntries(
+    text
+      .split('\n')
+      .map(line => line.split('='))
+      .filter(parts => parts[0])
+      .map(([key, ...rest]) => [key, rest.join('=')])
+  );
+}
+
+/** Honor a step `if` that reads a previous step output. Unknown conditions still run. */
+function stepSelected(
+  condition: string | undefined,
+  outputs: Record<string, Record<string, string>>
+) {
+  if (!condition) return true;
+  const match = condition.match(
+    /^steps\.([\w-]+)\.outputs\.([\w-]+) == '([^']*)'$/
+  );
+  if (!match) return true;
+  return outputs[match[1]]?.[match[2]] === match[3];
+}
+
+function runReady(jobId: string, scenario: Scenario = {}) {
+  const job = ci.jobs[jobId];
+  const outputDir = mkdtempSync(join(summaryDir, 'out-'));
+  const outputFile = join(outputDir, 'github_output');
+  const stepOutputs: Record<string, Record<string, string>> = {};
+  let last = spawnSync('true', { encoding: 'utf8' });
+  for (const step of job?.steps ?? []) {
+    if (!stepSelected(step.if, stepOutputs)) continue;
+    writeFileSync(outputFile, '');
+    const rendered = renderExpressions(step.run ?? '', scenario);
+    last = spawnSync('bash', ['-c', rendered], {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH ?? '',
+        GITHUB_STEP_SUMMARY: join(summaryDir, `${jobId}.md`),
+        GITHUB_OUTPUT: outputFile,
+        NODE_ENV: 'test',
+      },
+    });
+    if (step.id)
+      stepOutputs[step.id] = outputMap(readFileSync(outputFile, 'utf8'));
+    if (last.status !== 0) return last;
+  }
+  return last;
 }
 
 const referencedResults = (jobId: string) => [
@@ -228,6 +267,7 @@ describe('ci-merge-group-ready combined head', () => {
       results: { 'ci-fast': 'cancelled' },
     });
     expect(obsolete.status, obsolete.stdout).toBe(0);
+    expect(obsolete.stdout).not.toContain('Claimed merge suite scope');
     const undecided = runReady('ci-merge-group-ready', {
       outputs: {
         'ci-merge-group-admission.admitted': 'false',
@@ -235,5 +275,17 @@ describe('ci-merge-group-ready combined head', () => {
       },
     });
     expect(undecided.status).toBe(1);
+    expect(undecided.stdout).not.toContain('Claimed merge suite scope');
+  });
+
+  it('claims full_web_units only after the required checks pass', () => {
+    const green = runReady('ci-merge-group-ready');
+    expect(green.status, green.stdout + green.stderr).toBe(0);
+    expect(green.stdout).toContain('Claimed merge suite scope: full_web_units');
+    const failedUnits = runReady('ci-merge-group-ready', {
+      results: { 'ci-unit-tests': 'failure' },
+    });
+    expect(failedUnits.status).not.toBe(0);
+    expect(failedUnits.stdout).not.toContain('Claimed merge suite scope');
   });
 });

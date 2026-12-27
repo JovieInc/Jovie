@@ -16,13 +16,16 @@ import 'server-only';
  */
 import { LEGAL_ENTITY_NAME } from '@/constants/app';
 import { captureError } from '@/lib/error-tracking';
+import { hasConfirmedFanEmail } from '@/lib/notifications/audience-alert-state';
 import { isEmailSuppressed } from '@/lib/notifications/suppression';
 import { getSummerCard } from '@/lib/ovie/summer-cards.server';
 import { createRateLimiter, type RateLimiter } from '@/lib/rate-limit';
 import { getEmailSendBlockReason } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
 import type { EmailStream } from '../streams';
+import { cloudflareTransport } from './cloudflare-transport';
 import { type GatewayDeps, runGateway, type StreamSendResult } from './core';
+import { withBackup } from './fallback-transport';
 import { readStreamPause } from './pause.server';
 import type { StreamEmailRequest } from './policy';
 import { resendTransport } from './resend-transport';
@@ -55,7 +58,9 @@ function productionDeps(): GatewayDeps {
     env: process.env,
     mailingAddress: process.env.LEGAL_MAILING_ADDRESS?.trim() || null,
     entityName: LEGAL_ENTITY_NAME,
-    transport: resendTransport,
+    // Resend alone until the Cloudflare settings exist; then it is the backup.
+    transport: withBackup(cloudflareTransport, resendTransport),
+    checkFanConsent: hasConfirmedFanEmail,
     testRecipientBlock: getEmailSendBlockReason,
     async readPause(stream) {
       try {
@@ -87,6 +92,13 @@ function productionDeps(): GatewayDeps {
     },
     record(event) {
       logger.info('email_gateway_send', event);
+      if (event.primaryError) {
+        void captureError(
+          '[email-gateway] sent by the backup provider',
+          new Error(event.primaryError),
+          { stream: event.stream, purpose: event.purpose }
+        );
+      }
     },
     onViolation(error, context) {
       void captureError('[email-gateway] policy violation', error, context);
@@ -102,10 +114,14 @@ export async function sendStreamEmail(
   try {
     return await runGateway(request, deps);
   } catch (error) {
-    await captureError('[email-gateway] send failed', error, {
-      stream: request.stream,
-      purpose: request.purpose,
-    });
+    await captureError(
+      '[email-gateway] send failed',
+      request.purpose === 'auth-otp' ? new Error('OTP send failed') : error,
+      {
+        stream: request.stream,
+        purpose: request.purpose,
+      }
+    );
     return {
       status: 'error',
       stream: request.stream,

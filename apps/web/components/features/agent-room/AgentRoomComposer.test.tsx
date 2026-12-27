@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { setupMenuInteractions } from '@/tests/utils/menu-interactions';
 import {
   AgentRoomComposer,
   type AgentRoomComposerState,
@@ -10,8 +12,10 @@ const AGENTS = [
   { id: 'chloe', name: 'Chloe' },
 ];
 
+setupMenuInteractions();
 describe('AgentRoomComposer', () => {
   it('sends the chosen agent and text, then shows the result', async () => {
+    const user = userEvent.setup();
     const action = vi.fn(
       async (
         _previous: AgentRoomComposerState,
@@ -22,9 +26,8 @@ describe('AgentRoomComposer', () => {
       })
     );
     render(<AgentRoomComposer agents={AGENTS} action={action} maxChars={50} />);
-    fireEvent.change(screen.getByRole('combobox', { name: /^To/ }), {
-      target: { value: 'chloe' },
-    });
+    await user.click(screen.getByRole('combobox', { name: /^To/ }));
+    await user.click(screen.getByRole('option', { name: 'Chloe' }));
     const message = screen.getByLabelText('Message');
     expect(message).toHaveAttribute('maxLength', '50');
     fireEvent.change(message, { target: { value: 'status?' } });
@@ -39,6 +42,7 @@ describe('AgentRoomComposer', () => {
   });
 
   it('keeps text typed while a send is in flight', async () => {
+    const user = userEvent.setup();
     let finish: (state: AgentRoomComposerState) => void = () => undefined;
     const action = vi.fn(
       () =>
@@ -47,9 +51,8 @@ describe('AgentRoomComposer', () => {
         })
     );
     render(<AgentRoomComposer agents={AGENTS} action={action} />);
-    fireEvent.change(screen.getByRole('combobox', { name: /^To/ }), {
-      target: { value: 'chloe' },
-    });
+    await user.click(screen.getByRole('combobox', { name: /^To/ }));
+    await user.click(screen.getByRole('option', { name: 'Chloe' }));
     const message = screen.getByLabelText('Message');
     fireEvent.change(message, { target: { value: 'first' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
@@ -65,6 +68,7 @@ describe('AgentRoomComposer', () => {
   });
 
   it('keeps the unsent message and agent when the send fails', async () => {
+    const user = userEvent.setup();
     const action = vi.fn(
       async (): Promise<AgentRoomComposerState> => ({
         status: 'error',
@@ -73,7 +77,8 @@ describe('AgentRoomComposer', () => {
     );
     render(<AgentRoomComposer agents={AGENTS} action={action} />);
     const agent = screen.getByRole('combobox', { name: /^To/ });
-    fireEvent.change(agent, { target: { value: 'chloe' } });
+    await user.click(agent);
+    await user.click(screen.getByRole('option', { name: 'Chloe' }));
     fireEvent.change(screen.getByLabelText('Message'), {
       target: { value: 'status?' },
     });
@@ -84,18 +89,20 @@ describe('AgentRoomComposer', () => {
       )
     );
     expect(screen.getByLabelText('Message')).toHaveValue('status?');
-    expect(agent).toHaveValue('chloe');
+    expect(agent).toHaveTextContent('Chloe');
   });
 
-  it('lists only the agents it is given', () => {
+  it('lists only the agents it is given', async () => {
+    const user = userEvent.setup();
     render(
       <AgentRoomComposer
         agents={AGENTS}
         action={async () => ({ status: 'idle' })}
       />
     );
+    await user.click(screen.getByRole('combobox', { name: /^To/ }));
     expect(
       screen.getAllByRole('option').map(option => option.textContent)
-    ).toEqual(['Choose an agent', 'Summer', 'Chloe']);
+    ).toEqual(['Summer', 'Chloe']);
   });
 });

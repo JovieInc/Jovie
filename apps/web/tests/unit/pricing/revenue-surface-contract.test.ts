@@ -1,9 +1,9 @@
 /**
  * Revenue-surface contract guard (JOV-7809).
  *
- * The $199 Artist Presence upgrade screen shipped to founder dogfood as a
+ * The $199 Jovie Pro upgrade screen shipped to founder dogfood as a
  * generic SaaS paywall: placeholder preview chrome, divergent plan naming
- * ("Artist Presence" vs "Pro"), contradictory lifecycle copy
+ * ("Jovie Pro" vs "Pro"), contradictory lifecycle copy
  * ("Start free, upgrade anytime" on an already-live free profile), and
  * feature-noun copy instead of outcomes. Nothing failed because no gate
  * covered these invariants.
@@ -69,9 +69,9 @@ const REVENUE_SURFACE_CONTRACTS: readonly RevenueSurfaceContract[] = [
 
 /** Plan-name literals that must come from canonical truth, not JSX/copy. */
 const HARDCODED_PLAN_NAME_PATTERNS = [
-  /'Artist Presence'/,
-  /"Artist Presence"/,
-  />Artist Presence</,
+  /'Jovie Pro'/,
+  /"Jovie Pro"/,
+  />Jovie Pro</,
   /'Pro'/,
   /"Pro"/,
   />Pro</,
@@ -101,7 +101,7 @@ function readSurface(contract: RevenueSurfaceContract): string {
 
 describe('revenue-surface contract (JOV-7809)', () => {
   it('keeps one canonical plan name across offer truth and the entitlement registry', () => {
-    expect(ARTIST_VISIBILITY_OFFER.pro.displayName).toBe('Artist Presence');
+    expect(ARTIST_VISIBILITY_OFFER.pro.displayName).toBe('Jovie Pro');
     expect(ENTITLEMENT_REGISTRY.pro.marketing.displayName).toBe(
       ARTIST_VISIBILITY_OFFER.pro.displayName
     );

@@ -1,22 +1,19 @@
 import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import type { AudienceSourceType } from '@/lib/audience/activity-types';
+import { browserKey, returningFan } from '@/lib/audience/browser-key';
 import {
   resolveAudienceClickEventType,
   resolveAudienceClickObjectType,
   resolveAudienceClickVerb,
 } from '@/lib/audience/click-event-helpers';
+import {
+  anonymousVisitor,
+  audienceMemberInProfile,
+  visitorKey,
+} from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
-import {
-  COOKIE_BANNER_REQUIRED_COOKIE,
-  isCookieBannerRequired,
-} from '@/lib/cookies/consent-regions';
-import {
-  CONSENT_COOKIE_NAME,
-  hasServerMarketingConsent,
-  parseConsentCookieValue,
-  TRACKING_CONSENT_COOKIE_NAME,
-} from '@/lib/cookies/consent-state';
+import { permitsAudienceTracking } from '@/lib/audience/visit-consent';
 import { db } from '@/lib/db';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { socialLinks } from '@/lib/db/schema/links';
@@ -43,6 +40,7 @@ import {
   getActionWeight,
   mergeAudienceTags,
 } from '../audience/lib/audience-utils';
+import { recordSmartLinkTap } from './smart-link';
 import { validateTrackRequest } from './validation';
 
 /**
@@ -77,21 +75,17 @@ export const dynamic = 'force-dynamic';
 
 export const runtime = 'nodejs';
 
-/**
- * Check if a referrer URL is from the same origin as the request.
- * Used to filter out the HTTP Referer header on same-origin fetch() calls,
- * which would incorrectly record the app's own URL as the traffic source.
- */
-function isSameOriginReferrer(
-  referrerUrl: string,
-  requestUrl: string
-): boolean {
+function externalReferrer(request: NextRequest): string | undefined {
+  const raw = request.headers.get('referer');
+  if (!raw) return undefined;
   try {
-    const referrerHost = new URL(referrerUrl).hostname;
-    const requestHost = new URL(requestUrl).hostname;
-    return referrerHost === requestHost;
+    const url = new URL(raw);
+    if (url.hostname === new URL(request.url).hostname) return undefined;
+    url.searchParams.delete('key');
+    url.hash = '';
+    return url.href;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -136,7 +130,6 @@ const AUDIENCE_MEMBER_COLUMNS = {
   geoCity: audienceMembers.geoCity,
   geoCountry: audienceMembers.geoCountry,
   deviceType: audienceMembers.deviceType,
-  spotifyConnected: audienceMembers.spotifyConnected,
   attributionSource: audienceMembers.attributionSource,
   tags: audienceMembers.tags,
 } as const;
@@ -146,6 +139,7 @@ async function upsertAudienceMember(
   opts: {
     profileId: string;
     fingerprint: string;
+    browserHash: string | null;
     audienceDeviceType: 'mobile' | 'desktop' | 'tablet' | 'unknown';
     referrer: string | undefined;
     geoCity: string | undefined;
@@ -159,34 +153,45 @@ async function upsertAudienceMember(
   const attribution = deriveAttributionSource(opts.utmParams);
   const audienceTags = opts.isBot ? ['bot'] : [];
 
-  const [insertedMember] = await tx
-    .insert(audienceMembers)
-    .values({
-      creatorProfileId: opts.profileId,
-      fingerprint: opts.fingerprint,
-      type: 'anonymous',
-      displayName: 'Visitor',
-      firstSeenAt: new Date(),
-      lastSeenAt: new Date(),
-      visits: 0,
-      engagementScore: 0,
-      intentLevel: 'low',
-      deviceType: opts.audienceDeviceType,
-      referrerHistory: opts.referrer
-        ? [{ url: opts.referrer.trim(), timestamp: new Date().toISOString() }]
-        : [],
-      latestActions: [],
-      geoCity: opts.geoCity ?? null,
-      geoCountry: opts.geoCountry ?? null,
-      tags: audienceTags,
-      ...(attribution ? { attributionSource: attribution } : {}),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .onConflictDoNothing({
-      target: [audienceMembers.creatorProfileId, audienceMembers.fingerprint],
-    })
-    .returning(AUDIENCE_MEMBER_COLUMNS);
+  const fan = await returningFan(tx, opts.profileId, opts.browserHash);
+  const [insertedMember] = fan
+    ? []
+    : await tx
+        .insert(audienceMembers)
+        .values({
+          creatorProfileId: opts.profileId,
+          fingerprint: visitorKey(opts.profileId, opts.fingerprint),
+          type: 'anonymous',
+          displayName: 'Visitor',
+          firstSeenAt: new Date(),
+          lastSeenAt: new Date(),
+          visits: 0,
+          engagementScore: 0,
+          intentLevel: 'low',
+          deviceType: opts.audienceDeviceType,
+          referrerHistory: opts.referrer
+            ? [
+                {
+                  url: opts.referrer.trim(),
+                  timestamp: new Date().toISOString(),
+                },
+              ]
+            : [],
+          latestActions: [],
+          geoCity: opts.geoCity ?? null,
+          geoCountry: opts.geoCountry ?? null,
+          tags: audienceTags,
+          ...(attribution ? { attributionSource: attribution } : {}),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .onConflictDoNothing({
+          target: [
+            audienceMembers.creatorProfileId,
+            audienceMembers.fingerprint,
+          ],
+        })
+        .returning(AUDIENCE_MEMBER_COLUMNS);
 
   const resolvedMember =
     insertedMember ??
@@ -195,10 +200,9 @@ async function upsertAudienceMember(
         .select(AUDIENCE_MEMBER_COLUMNS)
         .from(audienceMembers)
         .where(
-          and(
-            eq(audienceMembers.creatorProfileId, opts.profileId),
-            eq(audienceMembers.fingerprint, opts.fingerprint)
-          )
+          fan
+            ? audienceMemberInProfile(fan, opts.profileId)
+            : anonymousVisitor(opts.profileId, opts.fingerprint)
         )
         .limit(1)
     )?.[0];
@@ -233,8 +237,6 @@ async function upsertAudienceMember(
       geoCity: opts.geoCity ?? resolvedMember.geoCity ?? null,
       geoCountry: opts.geoCountry ?? resolvedMember.geoCountry ?? null,
       tags,
-      spotifyConnected:
-        Boolean(resolvedMember.spotifyConnected) || opts.linkType === 'listen',
       ...(attribution && !resolvedMember.attributionSource
         ? { attributionSource: attribution }
         : {}),
@@ -267,6 +269,7 @@ function buildClickMetadata(
     ...(context?.contentType ? { contentType: context.contentType } : {}),
     ...(context?.contentId ? { contentId: context.contentId } : {}),
     ...(context?.provider ? { provider: context.provider } : {}),
+    ...(context?.smartLinkPath ? { smartLinkPath: context.smartLinkPath } : {}),
     ...(context?.smartLinkSlug ? { smartLinkSlug: context.smartLinkSlug } : {}),
   };
   if (utmParams) {
@@ -351,6 +354,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (body && typeof body === 'object' && 'smartLinkViewId' in body) {
+      const accepted = await recordSmartLinkTap(request, body);
+      // A claimed release may offer more services than the original link.
+      // A missing or stale view must never suppress the profile's own click.
+      if ('handle' in body && body.handle === null) {
+        return NextResponse.json(
+          accepted ? { success: true } : { success: true, dropped: true },
+          { headers: NO_STORE_HEADERS }
+        );
+      }
+    }
+
     // Validate request using extracted validation module
     const validationResult = validateTrackRequest(body);
     if ('error' in validationResult) {
@@ -375,34 +390,15 @@ export async function POST(request: NextRequest) {
     const botDetection = detectBot(request, '/api/track');
     // Filter out self-referrals: the HTTP Referer header on same-origin fetch()
     // is the current page URL, not the external traffic source.
-    const httpReferer = request.headers.get('referer') ?? undefined;
-    const referrer =
-      httpReferer && isSameOriginReferrer(httpReferer, request.url)
-        ? undefined
-        : httpReferer;
+    const referrer = externalReferrer(request);
     const rawGeoCity = request.headers.get('x-vercel-ip-city') ?? undefined;
     const geoCity = rawGeoCity ? decodeURIComponent(rawGeoCity) : undefined;
     const geoCountry =
       request.headers.get('x-vercel-ip-country') ??
       request.headers.get('cf-ipcountry') ??
       undefined;
-    const geoRegion =
-      request.headers.get('x-vercel-ip-country-region') ?? undefined;
     const audienceDeviceType = inferAudienceDeviceType(userAgent);
-
-    // Determine marketing consent from jv_cc cookie, region and Sec-GPC.
-    const requiresCookieConsent =
-      request.cookies?.get(COOKIE_BANNER_REQUIRED_COOKIE)?.value === '1' ||
-      isCookieBannerRequired(geoCountry ?? null, geoRegion ?? null);
-    const hasMarketingConsent = hasServerMarketingConsent({
-      consent: parseConsentCookieValue(
-        request.cookies?.get(CONSENT_COOKIE_NAME)?.value
-      ),
-      requiresCookieConsent,
-      secGpc: request.headers.get('sec-gpc'),
-      trackingConsent: request.cookies?.get(TRACKING_CONSENT_COOKIE_NAME)
-        ?.value,
-    });
+    const hasMarketingConsent = permitsAudienceTracking(request);
 
     // Without marketing consent: anonymize IP and use generic fingerprint.
     // With consent: full behavior (store real IP, create audience members).
@@ -457,6 +453,19 @@ export async function POST(request: NextRequest) {
       syntheticPassage
     );
 
+    // Monitoring probes keep their existing isBot rows for certification.
+    if (
+      linkType === 'listen' &&
+      clickClassification.isBot &&
+      !clickClassification.synthetic &&
+      clickClassification.reason !== 'self_declared_synthetic'
+    ) {
+      return NextResponse.json(
+        { success: true, dropped: true },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
     // Audience member enrichment is valuable, but it cannot be allowed to make
     // a public click-tracking request fail. Keep it outside the click insert
     // transaction so a DB-shape or conflict error does not poison the click write.
@@ -465,6 +474,9 @@ export async function POST(request: NextRequest) {
           upsertAudienceMember(tx, {
             profileId: profile.id,
             fingerprint,
+            browserHash: clickClassification.isBot
+              ? null
+              : browserKey(request, profile.id),
             audienceDeviceType,
             referrer,
             geoCity,

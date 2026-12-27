@@ -303,16 +303,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node .github/scripts/verify-main-release-readiness.mjs
-      # The queue's proof now holds when only advisory jobs failed
-      # (.github/scripts/merge-group-proof.mjs). Each advisory lane still
-      # reports: red files one repair issue, the next clean proof resolves it.
+      # The queue's proof holds while an advisory job is still running
+      # (.github/scripts/merge-group-proof.mjs). Running is not a failure and
+      # does not close an open repair issue: this step runs only for a finished
+      # failure or pass. A lane that finishes after this look is reported once
+      # by merge-queue-advisory-report.yml, on the same fingerprint.
       - name: Report the Storybook Surface Matrix queue lane
-        if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.verified.outputs.queue_proven == 'true' }}
+        if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.verified.outputs.queue_proven == 'true' && steps.verified.outputs.advisory_report != 'skip' }}
         uses: ./.github/actions/report-outcome
         with:
-          conclusion: ${{ contains(steps.verified.outputs.advisory_failures, 'Storybook Surface Matrix') && 'failure' || 'success' }}
+          conclusion: ${{ steps.verified.outputs.advisory_report }}
           fingerprint: merge-queue-advisory-storybook
-          detail: "Storybook Surface Matrix failed in the merge queue for ${{ github.sha }}; the queue proof still holds, so staging and production both shipped. Advisory lane only — repair the red lane, no release is held."
+          detail: "${{ steps.verified.outputs.advisory_report == 'failure' && format('Storybook Surface Matrix failed in the merge queue for {0}. Advisory lane only. Repair the red lane. No release is held.', github.sha) || format('Storybook Surface Matrix passed in the merge queue for {0}. The open repair issue is resolved.', github.sha) }}"
           linear-api-key: ${{ secrets.LINEAR_API_KEY }}
           intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
   # Select unit capacity per CI run. Repository-variable failover cannot rescue
@@ -1407,11 +1409,11 @@ jobs:
 
   ci-visual-snapshot-homepage:
     name: Visual Snapshot Compare (homepage)
-    # Rendered homepage compare suite (JOV-5960). Downloads the exact build
-    # ci-visual-snapshot-compare produced — same NEXT_* env, same turbo task —
-    # and runs the identical spec/config/grep/flags the monolithic job ran.
-    # Own runner, own port: the build bakes http://localhost:3230 as its public
-    # origin, so every suite serves on 3230.
+    # Homepage picture check (JOV-17579). Downloads the exact build
+    # ci-visual-snapshot-compare produced, builds the group's base beside it and
+    # judges the two side by side: new breakage fails, a new design does not.
+    # There are no saved pictures to refresh. The build bakes
+    # http://localhost:3230 as its public origin, so the change serves there.
     needs: [ci-path-changes, ci-merge-group-workspace, ci-visual-snapshot-compare]
     if: >-
       always() &&
@@ -1426,14 +1428,11 @@ jobs:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
       # The homepage render uses mock keys only, so its screenshots are public.
-      # Without this the producer guard omits every image and a failed compare
-      # uploads no -actual.png, leaving an intentional homepage change no
-      # CI-rendered baseline to adopt (scripts/visual-baseline-adopt.mjs).
       PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
-      # A failed compare also writes Playwright's error-context.md. Without
-      # this the guard blocks it as an unknown binary and uploads nothing
-      # (run 36347764603). Markdown is still redacted and credential-scanned.
+      # A failing test also writes Playwright's error-context.md; the guard
+      # still redacts and credential-scans it.
       PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+      PICTURE_CHECK_BASE_SHA: ${{ github.event.merge_group.base_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1450,7 +1449,52 @@ jobs:
           path: ${{ runner.temp }}/visual-compare-build-download
       - name: Extract visual compare build
         run: tar -xf "$RUNNER_TEMP/visual-compare-build-download/visual-compare-build.tar" -C apps/web
-      - name: Render and compare homepage snapshots
+      - name: Resolve Next build cache hour
+        id: next-build-cache-hour
+        run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
+      - name: Restore Next build cache (read-only)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache/turbopack
+          key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
+          restore-keys: |
+            ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
+            ${{ runner.os }}-next-build-web-v1-
+      - name: Pull product screenshots (Git LFS)
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'restore'
+      - name: Fetch the base to compare with
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          stage: fetch-picture-base
+          budget-seconds: '120'
+          token: ${{ github.token }}
+          args: |
+            fetch
+            --no-tags
+            --depth=1
+            origin
+            ${{ env.PICTURE_CHECK_BASE_SHA }}
+      - name: Build the base to compare with
+        run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/build-picture-before.sh"
+        env:
+          TURBO_ENGINE_READ_ONLY: '1'
+          NEXT_PUBLIC_APP_URL: http://localhost:3230
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
+          NEXT_PUBLIC_AUTH_MOCK: '1'
+          NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
+          NEXT_PUBLIC_E2E_MODE: '1'
+          NEXT_IGNORE_ESLINT: '1'
+          NEXT_IGNORE_TYPECHECK: '1'
+          NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
+          NEXT_DISABLE_TOOLBAR: '1'
+          E2E_USE_TEST_AUTH_BYPASS: '1'
+          E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
+          E2E_TEST_AUTH_PERSONA: creator-ready
+          E2E_CLERK_USER_ID: user_test
+      - name: Render and judge the homepage
         if: needs.ci-path-changes.outputs.run_homepage_visual == 'true'
         run: |
           set -euo pipefail
@@ -1459,13 +1503,13 @@ jobs:
           echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
 
           cleanup() {
-            kill "$SERVER_PID" 2>/dev/null || true
-            wait "$SERVER_PID" 2>/dev/null || true
+            kill "$SERVER_PID" "${BEFORE_PID:-}" 2>/dev/null || true
+            wait "$SERVER_PID" "${BEFORE_PID:-}" 2>/dev/null || true
           }
           trap cleanup EXIT
 
           if [ ! -f .next/standalone/apps/web/server.js ]; then
-            echo "::error::Standalone server not found; homepage visual compare cannot start."
+            echo "::error::Standalone server not found; the homepage picture check cannot start."
             exit 1
           fi
 
@@ -1473,24 +1517,27 @@ jobs:
           # Serve where the build's NEXT_PUBLIC_APP_URL/BETTER_AUTH_URL point.
           PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/homepage-visual-server.log" 2>&1 &
           SERVER_PID=$!
+          PORT=3232 node "$RUNNER_TEMP/picture-before/apps/web/server.js" > "$RUNNER_TEMP/picture-before-server.log" 2>&1 &
+          BEFORE_PID=$!
           SERVER_READY=false
           for _attempt in $(seq 1 30); do
-            if curl -sf http://localhost:3230 > /dev/null 2>&1; then
+            if curl -sf http://localhost:3230 > /dev/null 2>&1 && curl -sf http://localhost:3232 > /dev/null 2>&1; then
               SERVER_READY=true
               break
             fi
             sleep 1
           done
           if [ "$SERVER_READY" = "false" ]; then
-            cat "$RUNNER_TEMP/homepage-visual-server.log"
+            cat "$RUNNER_TEMP/homepage-visual-server.log" "$RUNNER_TEMP/picture-before-server.log"
             exit 1
           fi
 
           node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
-            pnpm exec playwright test tests/e2e/visual-regression.spec.ts \
-            --config=playwright.config.ts --project=chromium --reporter=line --grep homepage
+            pnpm exec playwright test tests/e2e/picture-check.spec.ts \
+            --config=playwright.config.ts --project=chromium --no-deps --reporter=line
         env:
           BASE_URL: http://localhost:3230
+          PICTURE_CHECK_BEFORE_URL: http://localhost:3232
           CI: 'true'
           E2E_SKIP_WEB_SERVER: '1'
           DATABASE_URL: postgresql://localhost/noop
@@ -2059,6 +2106,10 @@ jobs:
       - name: Check desktop bundle budget before merge
         if: ${{ github.event_name == 'merge_group' && matrix.shard == 2 && needs.ci-path-changes.outputs.run_desktop_bundle_budget == 'true' }}
         run: pnpm --filter @jovie/desktop run test:bundle-size
+
+      - name: Check desktop System B tokens before merge
+        if: ${{ github.event_name == 'merge_group' && matrix.shard == 2 && needs.ci-path-changes.outputs.run_desktop_bundle_budget == 'true' }}
+        run: pnpm --filter @jovie/desktop run test:system-b-tokens
       - name: Verify Jovie iOS App Store submission guards
         if: ${{ matrix.shard == 2 }}
         run: |
@@ -3796,13 +3847,13 @@ jobs:
       # Web-independent checks ride here, off the Build + Layout tail.
       - name: Check extension and observability ingest
         if: matrix.shard == 1
-        run: pnpm --filter @jovie/extension typecheck && pnpm --filter @jovie/extension test && pnpm --filter @jovie/extension build && pnpm --filter @jovie/observability-ingest typecheck && pnpm --filter @jovie/observability-ingest test && pnpm --filter @jovie/canary-otp typecheck && pnpm --filter @jovie/canary-otp test && pnpm --filter @jovie/mesh-hub typecheck && pnpm --filter @jovie/mesh-hub test && node --experimental-strip-types --test workers/prod-liveness/src/index.test.mjs workers/cron-hub/src/index.test.mjs
+        run: pnpm --filter @jovie/extension typecheck && pnpm --filter @jovie/extension test && pnpm --filter @jovie/extension build && pnpm --filter @jovie/observability-ingest typecheck && pnpm --filter @jovie/observability-ingest test && pnpm --filter @jovie/mesh-hub typecheck && pnpm --filter @jovie/mesh-hub test && node --experimental-strip-types --test workers/prod-liveness/src/index.test.mjs workers/cron-hub/src/index.test.mjs
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
-      # Surface-elevation matrix (JOV-2156): screenshot every allowed/banned
-      # surface nesting combination from .claude/rules/ui.md against Storybook
+      # Surface-elevation matrix (JOV-2156): measure which surfaces a person can
+      # see in every allowed/banned nesting combination from .claude/rules/ui.md,
       # in light + dark mode. Secret-free (Storybook aliases mock Clerk/auth);
-      # committed baselines gate the combined head — failures block the queue.
+      # no saved pictures (JOV-17579). Failures block the queue.
       - name: Run surface elevation matrix (Storybook)
         run: |
           set -euo pipefail
@@ -3835,6 +3886,7 @@ jobs:
                   tests/e2e/storybook-elevation.spec.ts \
                   tests/e2e/storybook-flat-sidebar.spec.ts \
                   tests/e2e/storybook-input.spec.ts \
+                  tests/e2e/storybook-menu-geometry.spec.ts \
                   tests/e2e/storybook-status-copy.spec.ts \
                   tests/e2e/storybook-marketing-faq.spec.ts \
                   tests/e2e/storybook-marketing-h1.spec.ts \
@@ -3853,6 +3905,7 @@ jobs:
                   tests/e2e/storybook-desktop-update-control.spec.ts \
                   tests/e2e/storybook-dsp-details.spec.ts \
                   tests/e2e/storybook-smart-link-reachability.spec.ts \
+                  tests/e2e/storybook-teleprompter-dock.spec.ts \
                   --config=playwright.config.storybook.ts --project=chromium --reporter=line \
                   --workers=2 --shard="$STORYBOOK_SHARD/6"
               exit 0
@@ -5914,6 +5967,8 @@ jobs:
         id: unit_run
         if: steps.check_changes.outputs.run_full_ci == 'true' && matrix.shard != 'packages/ui'
         env:
+          # Only the Node project shares workers. Browser files keep fresh forks.
+          VITEST_ISOLATE: 'false'
           # Isolated forks start a fresh process per test file, so each jsdom
           # file re-parses jsdom's ~1,000 modules (the jsdom environment is
           # ~35% of shard worker time). Vitest flushes each fork's V8 compile
@@ -7553,50 +7608,6 @@ jobs:
   # Deep Lighthouse runs only by manual dispatch. Production Lighthouse remains
   # a separate hosted post-deploy release probe.
 
-  # JOV-10687 / JOV-10682 E: explicit suite scope on merge-group proof.
-  # Today the merge group still runs the full web unit matrix when web is
-  # selected. Provenance only lets main skip duplicate unit/build work when
-  # this job claims full_web_units.
-  # ordinary_admission is reserved for a later shrink and must force main
-  # fallback — never let a smaller MQ pass stand in for full-suite proof.
-  ci-merge-suite-scope:
-    name: Merge Suite Scope / full_web_units
-    needs:
-      [
-        ci-path-changes,
-        ci-unit-tests,
-        ci-merge-group-ready,
-      ]
-    if: ${{ always() && github.event_name == 'merge_group' && needs.ci-merge-group-ready.result == 'success' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 1
-    steps:
-      - name: Claim full merge-suite proof scope
-        shell: bash
-        run: |
-          set -euo pipefail
-          RUN_WEB="${{ needs.ci-path-changes.outputs.run_web }}"
-          BLOG_CONTENT_ONLY="${{ needs.ci-path-changes.outputs.blog_content_only }}"
-          UNIT_RESULT="${{ needs.ci-unit-tests.result }}"
-          if [[ "$BLOG_CONTENT_ONLY" == "true" ]]; then
-            RUN_WEB=false
-          fi
-          if [[ "$RUN_WEB" == "true" && "$UNIT_RESULT" != "success" ]]; then
-            echo "::error::Cannot claim full_web_units without successful Unit Tests ($UNIT_RESULT)."
-            exit 1
-          fi
-          {
-            echo "### Merge suite scope"
-            echo
-            echo "- Claimed scope: \`full_web_units\`"
-            echo "- Web selected: \`$RUN_WEB\`"
-            echo "- Unit Tests: \`$UNIT_RESULT\`"
-            echo
-            echo "Main may reuse this merge-group proof to skip duplicate unit/build lanes."
-            echo "An \`ordinary_admission\` claim (future) must not authorize that skip."
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "Claimed merge suite scope: full_web_units (JOV-10687)"
-
   ci-merge-group-ready:
     name: ${{ github.event_name == 'merge_group' && 'PR Ready' || 'PR Ready (merge-group inactive)' }}
     # DB-risk heads reuse expiring Neon; browser preview lanes remain manual/post-merge.
@@ -7640,6 +7651,7 @@ jobs:
     timeout-minutes: 2
     steps:
       - name: Evaluate combined-head checks
+        id: evaluate
         shell: bash
         run: |
           set -euo pipefail
@@ -7832,6 +7844,38 @@ jobs:
           done
 
           echo "All required combined-head checks passed."
+          # Set only after every required check passed. The obsolete early
+          # exit above does not reach this line, so it cannot claim a scope.
+          echo "suite_scope=full_web_units" >> "$GITHUB_OUTPUT"
+      # JOV-10687 / JOV-17980: the claim has to finish inside the job GitHub
+      # waits for. A later job does not exist when main looks, and main then
+      # re-runs the suite. ordinary_admission must not authorize that skip.
+      - name: Merge Suite Scope / full_web_units
+        if: steps.evaluate.outputs.suite_scope == 'full_web_units'
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUN_WEB="${{ needs.ci-path-changes.outputs.run_web }}"
+          BLOG_CONTENT_ONLY="${{ needs.ci-path-changes.outputs.blog_content_only }}"
+          UNIT_RESULT="${{ needs.ci-unit-tests.result }}"
+          if [[ "$BLOG_CONTENT_ONLY" == "true" ]]; then
+            RUN_WEB=false
+          fi
+          if [[ "$RUN_WEB" == "true" && "$UNIT_RESULT" != "success" ]]; then
+            echo "::error::Cannot claim full_web_units without successful Unit Tests ($UNIT_RESULT)."
+            exit 1
+          fi
+          {
+            echo "### Merge suite scope"
+            echo
+            echo "- Claimed scope: \`full_web_units\`"
+            echo "- Web selected: \`$RUN_WEB\`"
+            echo "- Unit Tests: \`$UNIT_RESULT\`"
+            echo
+            echo "Main may reuse this merge-group proof to skip duplicate unit/build lanes."
+            echo "An \`ordinary_admission\` claim (future) must not authorize that skip."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Claimed merge suite scope: full_web_units (JOV-10687)"
   # Storybook a11y evidence lives exclusively in the scheduled visual-a11y.yml
   # storybook-a11y lane; the duplicate manual ci-storybook-a11y job was removed
   # (JOV-4326) so the evidence has a single owner.

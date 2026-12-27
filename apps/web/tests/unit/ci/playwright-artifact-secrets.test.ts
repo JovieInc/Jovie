@@ -42,7 +42,11 @@ import {
   validPlaywrightPng,
 } from '../../../../../scripts/lib/playwright-png.mjs';
 import { chromiumInstalled } from '../helpers/chromium-installed';
-import { allowanceEnabled } from './artifact-allowance';
+import {
+  allowanceEnabled,
+  paymentPictures,
+  producerStageRequired,
+} from './artifact-allowance';
 import productionSmokeProducers from './fixtures/production-smoke-producers.json';
 
 const webRoot = resolve(import.meta.dirname, '../../..');
@@ -70,7 +74,7 @@ function isPlaywrightConfigModule(
   );
 }
 const localTrace = Object.fromEntries(
-  'playwright.admin-page-shots.config.ts=off|playwright.config.chat-comparison.ts=off|playwright.config.docs-guides.ts=off|playwright.config.dropdown.ts=retain-on-failure|playwright.config.screenshots.ts=off|playwright.config.visual-qa.ts=off|playwright.synthetic.config.ts=retain-on-failure'
+  'playwright.admin-page-shots.config.ts=off|playwright.config.chat-comparison.ts=off|playwright.config.docs-guides.ts=off|playwright.config.dropdown.ts=retain-on-failure|playwright.config.inbox-delivery.ts=off|playwright.config.screenshots.ts=off|playwright.config.visual-qa.ts=off|playwright.synthetic.config.ts=retain-on-failure'
     .split('|')
     .map(value => value.split('='))
 );
@@ -122,33 +126,13 @@ const unguardedProducerCommands = new Map([
     },
   ],
 ]);
-// Producer jobs whose safe uploads predate the staged-producer receipt.
 const producerStageExempt = new Set([
   'ci.yml:ci-profile-admission-browser',
   'nightly-testing-agent.yml:mutation-hotspots',
   'screenshots.yml:generate',
 ]);
-// Jobs that must keep the receipt even if their uploads move elsewhere.
-const producerStageRequired = [
-  ...'ci-fast-remaining-shards ci-visual-snapshot-homepage ci-visual-marketing-dom ci-visual-marketing-routes ci-build-layout ci-storybook-surfaces ci-layout-guard ci-mobile-overflow ci-lighthouse-pr ci-lighthouse-dashboard-pr ci-a11y ci-a11y-authed ci-e2e-smoke ci-profile-viewport-sweep ci-admin-smoke ci-e2e-tests ci-smoke-required'
-    .split(' ')
-    .map(job => `ci.yml:${job}`),
-  'design-match.yml:homepage-snapshot',
-  'e2e-full-matrix.yml:e2e-full-matrix',
-  'golden-path.yml:ci-golden-path',
-  'nightly-tests.yml:e2e-tests',
-  'nightly-testing-agent.yml:deterministic',
-  'nightly-testing-agent.yml:report',
-  'postdeploy-probes.yml:auth-smoke',
-  'staging-checkout-certification.yml:preview-certification',
-  'staging-checkout-certification.yml:preview-certification-controls',
-  'production-controller.yml:ci-post-deploy-auth-smoke',
-  'production-release.yml:alias-staging',
-  'production-release.yml:production-oauth-gate',
-  'synthetic-monitoring.yml:synthetic-test',
-  'visual-regression.yml:visual-regression',
-];
 const imageAllowedJobs = new Set([
+  paymentPictures(workflowsRoot, safeUploadUses),
   'ci.yml:ci-fast-remaining-shards',
   'ci.yml:ci-lighthouse-pr',
   // Failing-width screenshots of the public profile fixture renders.
@@ -162,10 +146,12 @@ const imageAllowedJobs = new Set([
   // Manual public-profile CTA identity captures only (dispatch-gated flag).
   'e2e-full-matrix.yml:e2e-full-matrix',
   'golden-path.yml:ci-golden-path',
+  'golden-path.yml:live-artist-probes',
   // Signed-in /app crawl screenshots (COV-01): crawl run only, email-masked.
   'postdeploy-probes.yml:product-crawl',
   'product-crawl.yml:crawl',
   'screenshots.yml:generate',
+  'staging-release-pictures.yml:pictures',
   'synthetic-monitoring.yml:synthetic-test',
   'visual-regression.yml:visual-regression',
   // Founder-approved homepage-*.png only, same render as the compare job.
@@ -185,6 +171,7 @@ const markdownAllowedJobs = new Set([
   'ci.yml:ci-visual-marketing-routes',
   'e2e-full-matrix.yml:e2e-full-matrix',
   'golden-path.yml:ci-golden-path',
+  'golden-path.yml:live-artist-probes',
   'nightly-testing-agent.yml:report',
   'postdeploy-probes.yml:auth-smoke',
   'staging-checkout-certification.yml:preview-certification',

@@ -6,12 +6,20 @@ import { toast } from '@/components/feedback';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import { LibraryAssetSharePanel } from './LibraryAssetSharePanel';
 
+vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
+  useOptionalDashboardData: () => ({
+    selectedProfile: { id: 'profile-1', isPublic: true },
+  }),
+}));
+
 vi.mock('@/components/feedback', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 const asset = {
   id: 'release-1',
+  smartLinkPath: '/tim/take-me-over',
+  profileVisibility: 'hidden',
   title: 'Take Me Over',
 } as LibraryReleaseAsset;
 
@@ -75,15 +83,15 @@ describe('LibraryAssetSharePanel', () => {
 
     expect(
       screen.getByTestId('library-asset-share-url-release-1')
-    ).toHaveTextContent('jov.ie/p/token-1');
+    ).toHaveTextContent('jov.ie/tim/take-me-over');
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeVisible();
     expect(screen.queryByText('Public Link')).not.toBeInTheDocument();
     // Canonical copyable-link row: proportional type, not a monospace field.
-    expect(screen.getByText('jov.ie/p/token-1').className).not.toContain(
+    expect(screen.getByText('jov.ie/tim/take-me-over').className).not.toContain(
       'font-mono'
     );
     expect(
-      screen.queryByRole('button', { name: 'Disable Current Share Link' })
+      screen.queryByRole('button', { name: 'Reset Access' })
     ).not.toBeInTheDocument();
 
     await user.click(
@@ -93,13 +101,13 @@ describe('LibraryAssetSharePanel', () => {
     );
 
     expect(
-      screen.getByRole('menuitem', { name: 'Switch to Public Link' })
-    ).toBeInTheDocument();
+      screen.queryByRole('menuitem', { name: 'Switch to Public Link' })
+    ).toBeNull();
     // The header already opens the page; the link row carries no second Open.
     expect(screen.queryByRole('menuitem', { name: 'Open' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open link' })).toBeNull();
     expect(
-      screen.getByRole('menuitem', { name: 'Disable Current Share Link' })
+      screen.getByRole('menuitem', { name: 'Reset Access' })
     ).toBeInTheDocument();
   });
 
@@ -157,7 +165,7 @@ describe('LibraryAssetSharePanel', () => {
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeEnabled();
     expect(
       screen.getByTestId('library-asset-share-url-release-1')
-    ).toHaveTextContent('jov.ie/p/token-1');
+    ).toHaveTextContent('jov.ie/tim/take-me-over');
   });
 
   it('keeps file sharing reachable while link creation is pending', async () => {
@@ -189,9 +197,7 @@ describe('LibraryAssetSharePanel', () => {
     expect(
       screen.queryByRole('menuitem', { name: 'Switch to Public Link' })
     ).toBeNull();
-    expect(
-      screen.queryByRole('menuitem', { name: 'Disable Current Share Link' })
-    ).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Reset Access' })).toBeNull();
     await user.click(screen.getByRole('menuitem', { name: 'Share Files' }));
     expect(onSharePrivately).toHaveBeenCalledOnce();
   });
@@ -217,7 +223,7 @@ describe('LibraryAssetSharePanel', () => {
     await waitFor(() => {
       expect(
         screen.getByTestId('library-asset-share-url-release-1')
-      ).toHaveTextContent('jov.ie/p/token-1');
+      ).toHaveTextContent('jov.ie/tim/take-me-over');
     });
     expect(onShareChange).toHaveBeenCalledWith(asset.id, privateShare);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
@@ -242,7 +248,7 @@ describe('LibraryAssetSharePanel', () => {
       } satisfies LibraryAssetShareViewModel,
     },
     {
-      action: 'Disable Current Share Link',
+      action: 'Reset Access',
       endpoint: '/api/library/asset-share/revoke',
       method: 'POST',
       nextShare: {
@@ -263,7 +269,7 @@ describe('LibraryAssetSharePanel', () => {
 
       render(
         <LibraryAssetSharePanel
-          asset={asset}
+          asset={method === 'PATCH' ? { ...asset, itemKind: 'merch' } : asset}
           profileId='profile-1'
           artistHandle='tim'
           disabled={false}
@@ -278,11 +284,20 @@ describe('LibraryAssetSharePanel', () => {
         })
       );
       await user.click(await screen.findByRole('menuitem', { name: action }));
+      if (action === 'Reset Access') {
+        expect(await screen.findByText('Reset Access?')).toBeVisible();
+        expect(fetchMock).not.toHaveBeenCalled();
+        await user.click(screen.getByRole('button', { name: 'Reset Access' }));
+      }
 
       await waitFor(() => {
         expect(
           screen.getByTestId('library-asset-share-url-release-1')
-        ).toHaveTextContent(nextShare.shareUrl.replace('https://', ''));
+        ).toHaveTextContent(
+          method === 'PATCH'
+            ? nextShare.shareUrl.replace('https://', '')
+            : 'jov.ie/tim/take-me-over'
+        );
       });
       expect(onShareChange).toHaveBeenCalledExactlyOnceWith(
         asset.id,
@@ -310,7 +325,7 @@ describe('LibraryAssetSharePanel', () => {
 
     render(
       <LibraryAssetSharePanel
-        asset={asset}
+        asset={{ ...asset, itemKind: 'merch' }}
         profileId='profile-1'
         artistHandle='tim'
         disabled={false}
@@ -339,3 +354,83 @@ describe('LibraryAssetSharePanel', () => {
     expect(onShareChange).not.toHaveBeenCalled();
   });
 });
+
+it.each([
+  [{}, 'Anyone can open it.'],
+  [{ profileId: 'profile-1' }, "Anyone can open it. It's on your profile."],
+  [{ profileId: 'other' }, 'Anyone can open it.'],
+  [
+    {
+      profileId: 'profile-1',
+      status: 'scheduled',
+      releaseDate: '2999-01-22',
+      revealDate: '2000-01-22',
+    },
+    'Anyone can open it.',
+  ],
+  [{ profileVisibility: 'hidden' }, 'Only people you send it to can open it.'],
+  [
+    { status: 'scheduled', releaseDate: '2999-01-22' },
+    'Opens to everyone on January 22.',
+  ],
+  [
+    {
+      status: 'scheduled',
+      releaseDate: '2999-01-22',
+      revealDate: '2999-01-10',
+    },
+    'Opens to everyone on January 10.',
+  ],
+  [{ approvalStatus: 'draft' }, 'Approve the release to open it.'],
+  [{ providerCount: 0 }, 'Add a streaming link to open it.'],
+  [{ artworkUrl: null }, 'Add a cover to open it.'],
+  [{ releaseDate: null }, 'Set a release date to open it.'],
+  [{ status: 'draft' }, 'Publish the draft to open it.'],
+  [
+    { lifecycleStatus: 'archived' },
+    'Restore the release to allow public access.',
+  ],
+] satisfies [Partial<LibraryReleaseAsset>, string][])(
+  'keeps one visible address for %o and explains access',
+  async (overrides, description) => {
+    const user = userEvent.setup();
+    render(
+      <LibraryAssetSharePanel
+        asset={{
+          ...asset,
+          profileVisibility: 'visible',
+          status: 'released',
+          approvalStatus: 'approved',
+          releaseDate: '2001-01-22',
+          artworkUrl: 'https://example.com/art',
+          providerCount: 1,
+          ...overrides,
+        }}
+        profileId='profile-1'
+        artistHandle='artist'
+        disabled={false}
+        initialShare={privateShare}
+        onShareChange={vi.fn()}
+        access={{ disabled: false, onValueChange: vi.fn() }}
+      />
+    );
+    expect(screen.getByText(description)).toBeVisible();
+    if (
+      'lifecycleStatus' in overrides &&
+      overrides.lifecycleStatus === 'archived'
+    ) {
+      expect(screen.getByRole('radio', { name: 'Public' })).toBeDisabled();
+    }
+    const field = screen.getByTestId('library-asset-share-url-release-1');
+    expect(field).toHaveTextContent('jov.ie/tim/take-me-over');
+    expect(field).not.toHaveTextContent('token-1');
+    await user.click(screen.getByRole('button', { name: /copy link/i }));
+    const url = new URL(await navigator.clipboard.readText());
+    expect(url.pathname).toBe(asset.smartLinkPath);
+    expect(url.searchParams.get('key')).toBe(
+      description.startsWith('Anyone can open it.')
+        ? null
+        : privateShare.accessToken
+    );
+  }
+);

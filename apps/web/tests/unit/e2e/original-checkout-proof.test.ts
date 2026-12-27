@@ -25,7 +25,7 @@ function proof() {
     payment_status: 'paid',
     customer: expected.customerId,
     subscription: 'sub_original',
-    amount_total: 1200,
+    amount_total: 2000,
     currency: 'usd',
     metadata: { clerk_user_id: expected.appUserId, run_id: expected.runId },
   };
@@ -34,7 +34,7 @@ function proof() {
     livemode: false,
     customer: expected.customerId,
     status: 'paid',
-    amount_paid: 1200,
+    amount_paid: 2000,
     currency: 'usd',
   };
   return {

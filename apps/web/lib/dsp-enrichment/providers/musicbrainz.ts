@@ -125,6 +125,7 @@ export async function musicBrainzRequest<T>(
   }
   if (signal?.aborted) throw new CallerCancellationError();
   if (!limitResult.success) {
+    // A closed quota store stays 429. The ISRC cache must not catch this.
     throw new MusicBrainzError(
       limitResult.reason ?? 'Rate limit exceeded',
       429,

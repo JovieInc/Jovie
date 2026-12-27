@@ -32,6 +32,10 @@ describe('ProfileContactDrawerContent territory overflow', () => {
     const trigger = screen.getByRole('button', {
       name: '+1 more territories for Booking',
     });
+    expect(trigger.closest('.profile-drawer-contact')).toHaveClass(
+      'profile-drawer-row',
+      'justify-between'
+    );
     expect(trigger).toHaveTextContent('+1');
   });
 });
@@ -91,6 +95,7 @@ describe('ProfileContactDrawerContent PlainButton trigger', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(trigger);
+    expect(screen.getByTestId('popover-content')).toHaveClass('p-1');
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
   });

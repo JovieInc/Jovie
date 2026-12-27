@@ -105,7 +105,7 @@ export const REQUIRED_ELIGIBILITY_SOURCES: Partial<
     [`github:${CONE_WORKFLOWS.buyerEval}@main`]: DAILY_WORKFLOW_MAX_AGE_MS,
   },
   payment_entitlement: {
-    [`github:${CONE_WORKFLOWS.goldenPath}@main`]: DAILY_WORKFLOW_MAX_AGE_MS,
+    [`github:${CONE_WORKFLOWS.goldenPath}@live`]: DAILY_WORKFLOW_MAX_AGE_MS,
   },
   instrumentation: { 'founder-funnel:30d': LIVE_MAX_AGE_MS },
 };

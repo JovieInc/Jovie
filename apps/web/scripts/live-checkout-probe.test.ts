@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OFFER } from '@/lib/billing/offer';
+import { CURRENT_PRICE_VERSION_ID } from '@/lib/billing/price-versions';
 import {
   canonicalProPriceId,
   LIVE_CHECKOUT_CHECK_ID,
@@ -11,12 +12,15 @@ import {
   liveSessionProblems,
   liveStripe,
   main,
+  payableProPrice,
 } from './live-checkout-probe';
 
 const ORIGIN = 'https://jovie-abc123-jovie.vercel.app';
 const PRICE = 'price_live_pro';
 const SESSION = 'cs_live_a1b2c3d4e5f6';
 const PRO = OFFER.plans.pro;
+const LIST = { priceId: PRICE, amountCents: PRO.amountCents };
+const EARLIER = { priceId: 'price_live_earlier', amountCents: 1200 };
 
 function pricingBody(overrides: Record<string, unknown> = {}) {
   return {
@@ -30,6 +34,18 @@ function pricingBody(overrides: Record<string, unknown> = {}) {
         ...overrides,
       },
     ],
+  };
+}
+
+function lockBody(
+  price: { priceId: string; amountCents: number } = LIST,
+  priceVersionId: string = CURRENT_PRICE_VERSION_ID
+) {
+  return {
+    priceLock: {
+      priceVersionId,
+      month: { ...price, currency: OFFER.currency, interval: PRO.interval },
+    },
   };
 }
 
@@ -77,18 +93,26 @@ function fakeStripe(first: LiveCheckoutSession = openSession()) {
 }
 
 function fakeFetch(
-  checkout: { status?: number; body?: unknown } = {}
+  checkout: {
+    status?: number;
+    body?: unknown;
+    lock?: ReturnType<typeof lockBody>;
+  } = {}
 ): typeof fetch {
+  const lock = checkout.lock ?? lockBody();
   return (async (input: URL | string, init?: RequestInit) => {
     const url = new URL(String(input));
     if (url.pathname === '/api/stripe/pricing-options') {
       return Response.json(pricingBody());
     }
+    if (url.pathname === '/api/billing/price-lock') return Response.json(lock);
     if (url.pathname === '/api/stripe/checkout' && init?.method === 'POST') {
       const headers = init.headers as Record<string, string>;
       expect(headers.cookie).toBe('session=fixture');
       expect(headers.origin).toBe(ORIGIN);
-      expect(JSON.parse(String(init.body))).toEqual({ priceId: PRICE });
+      expect(JSON.parse(String(init.body))).toEqual({
+        priceId: lock.priceLock.month.priceId,
+      });
       return Response.json(
         checkout.body ?? {
           sessionId: SESSION,
@@ -137,14 +161,39 @@ describe('canonicalProPriceId', () => {
 
   it('rejects a Pro option off the canonical amount', () => {
     expect(() => canonicalProPriceId(pricingBody({ amount: 999 }))).toThrow(
-      /canonical is 1200/
+      new RegExp(`canonical is ${PRO.amountCents}`)
     );
+  });
+});
+
+describe('payableProPrice', () => {
+  it('returns the list price for someone locked at it', () => {
+    expect(payableProPrice(lockBody(), PRICE)).toEqual(LIST);
+  });
+
+  it('returns the earlier price for someone who signed up at it', () => {
+    expect(
+      payableProPrice(lockBody(EARLIER, 'pro-2026-10-20-m12'), PRICE)
+    ).toEqual(EARLIER);
+  });
+
+  it('rejects an unregistered version, an amount off its version and a stray list id', () => {
+    expect(() => payableProPrice(lockBody(LIST, 'pro-unknown'), PRICE)).toThrow(
+      /no registered monthly price/
+    );
+    expect(() => payableProPrice(lockBody(EARLIER), PRICE)).toThrow(
+      /price-lock lists 1200/
+    );
+    expect(() =>
+      payableProPrice(lockBody({ ...LIST, priceId: 'price_x' }), PRICE)
+    ).toThrow(/price-lock is on price_x/);
+    expect(() => payableProPrice({}, PRICE)).toThrow(/version missing/);
   });
 });
 
 describe('liveSessionProblems', () => {
   it('accepts an open live session on the canonical price', () => {
-    expect(liveSessionProblems(openSession(), PRICE)).toEqual([]);
+    expect(liveSessionProblems(openSession(), LIST)).toEqual([]);
   });
 
   it('flags test mode, a wrong price and a discount', () => {
@@ -154,13 +203,13 @@ describe('liveSessionProblems', () => {
         amount_subtotal: 900,
         total_details: { amount_discount: 300 },
       }),
-      'price_other'
+      { ...LIST, priceId: 'price_other' }
     );
     expect(problems).toEqual(
       expect.arrayContaining([
         'session is not live mode',
         'line item price price_live_pro is not price_other',
-        'subtotal 900 is not 1200',
+        `subtotal 900 is not ${PRO.amountCents}`,
         'session applies a discount the offer does not',
       ])
     );
@@ -193,6 +242,20 @@ describe('main', () => {
     expect(step.summary).not.toContain(SESSION);
   });
 
+  it('checks an identity locked at the earlier price against that price, not the list', async () => {
+    const { argv, env, steps } = setup();
+    const lock = lockBody(EARLIER, 'pro-2026-10-20-m12');
+    const wrong = fakeStripe();
+    expect(
+      await main(argv, env, {
+        stripe: wrong.stripe,
+        fetchImpl: fakeFetch({ lock }),
+      })
+    ).toBe(1);
+    expect(wrong.expire).toHaveBeenCalledWith(SESSION);
+    expect(steps()[1].summary).toContain('is not price_live_earlier');
+  });
+
   it('still expires a session that fails the price check', async () => {
     const { argv, env, steps } = setup();
     const { stripe, expire } = fakeStripe(
@@ -202,7 +265,9 @@ describe('main', () => {
     expect(code).toBe(1);
     expect(expire).toHaveBeenCalledWith(SESSION);
     expect(steps()[1]).toMatchObject({ status: 'failed' });
-    expect(steps()[1].summary).toContain('subtotal 2400 is not 1200');
+    expect(steps()[1].summary).toContain(
+      `subtotal 2400 is not ${PRO.amountCents}`
+    );
   });
 
   it('fails when the smoke identity is already subscribed, without touching Stripe', async () => {

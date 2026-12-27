@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  advisoryQueueFailures,
+  advisoryProofFields,
   hasExactSuccessfulMergeGroupProof,
   isExactQueueRun,
   isSuccessfulPrReady,
@@ -257,6 +257,7 @@ export async function resolveMainSha({
   );
 }
 
+/** @returns {Promise<{ proven: boolean, runId: number | null, runAttempt: number | null, advisoryReport?: 'failure' | 'success', advisoryFailures?: string[] }>} */
 export async function findExactQueueProof({
   repository,
   sha,
@@ -309,12 +310,11 @@ export async function findExactQueueProof({
         !isExactQueueRun(latest, sha)
       )
         continue;
-      const advisoryFailures = advisoryQueueFailures(jobs);
       return {
         proven: true,
         runId: run.id,
         runAttempt: run.run_attempt,
-        ...(advisoryFailures.length ? { advisoryFailures } : {}),
+        ...advisoryProofFields(jobs),
       };
     }
     if (read > 0 || exactRuns.length === 0 || now() + 2000 > deadlineMs) break;
@@ -391,6 +391,7 @@ function writeSummary(lines) {
  *   currentMainSha: string,
  *   disposition: string,
  *   advisoryFailures?: string[],
+ *   advisoryReport?: 'skip' | 'failure' | 'success',
  *   detail?: string,
  * }>}
  */
@@ -441,6 +442,7 @@ export async function checkMainQueueProvenance({
       queueProven: proof.proven,
       proofRunId: proof.runId,
       ...(proof.runAttempt ? { proofRunAttempt: proof.runAttempt } : {}),
+      ...(proof.advisoryReport ? { advisoryReport: proof.advisoryReport } : {}),
       ...(proof.advisoryFailures && {
         advisoryFailures: proof.advisoryFailures,
       }),
@@ -516,6 +518,7 @@ export async function runMainQueueProvenance() {
     current_main_sha: result.currentMainSha,
     provenance_disposition: result.disposition ?? '',
     advisory_failures: JSON.stringify(result.advisoryFailures ?? []),
+    advisory_report: result.advisoryReport ?? 'skip',
   });
   writeSummary([
     '### Main queue provenance',

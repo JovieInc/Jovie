@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   getSessionContext,
   isUnauthorizedSessionError,
+  UnauthorizedSessionError,
 } from '@/lib/auth/session';
 import { requireCreatorDocumentAccess } from '@/lib/creator-documents/access';
 import { saveRevisionInputSchema } from '@/lib/creator-documents/domain';
@@ -20,10 +21,11 @@ export async function PATCH(
   context: { readonly params: Promise<{ readonly id: string }> }
 ) {
   try {
-    const { profile, user } = await getSessionContext({ requireProfile: true });
+    const { profile, user } = await getSessionContext();
+    if (!profile) throw new UnauthorizedSessionError();
     await requireCreatorDocumentAccess({
       userId: user.id,
-      profileId: profile!.id,
+      profileId: profile.id,
     });
     const { id } = await context.params;
     const body = await request.json().catch(() => null);
@@ -48,7 +50,7 @@ export async function PATCH(
     const revision = await saveCreatorDocumentRevision({
       ...parsed.data,
       plainText,
-      creatorProfileId: profile!.id,
+      creatorProfileId: profile.id,
       userId: user!.id,
     });
     return NextResponse.json({ revision }, { headers: NO_STORE_HEADERS });

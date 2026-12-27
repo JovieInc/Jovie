@@ -39,6 +39,7 @@ export interface StaticArtistPageProps {
   /** Whether fan-capture actions are available for this profile. */
   readonly allowFanCapture?: boolean;
   readonly enableDynamicEngagement?: boolean;
+  readonly smsEnabled?: boolean;
   readonly latestRelease?: DiscogRelease | null;
   readonly photoDownloadSizes?: AvatarSize[];
   readonly allowPhotoDownloads?: boolean;
@@ -88,6 +89,7 @@ export function StaticArtistPage({
   allowFanCapture = true,
   latestRelease,
   enableDynamicEngagement = false,
+  smsEnabled = false,
   subscribeTwoStep = false,
   alertOptInVariant = 'button',
   profilePacAssignment,
@@ -160,6 +162,7 @@ export function StaticArtistPage({
       profileBanner={profileBanner}
       allowFanCapture={allowFanCapture}
       enableDynamicEngagement={viewModel.enableDynamicEngagement}
+      smsEnabled={smsEnabled}
       subscribeTwoStep={viewModel.subscribeTwoStep}
       alertOptInVariant={viewModel.alertOptInVariant}
       profilePacAssignment={viewModel.profilePacAssignment}

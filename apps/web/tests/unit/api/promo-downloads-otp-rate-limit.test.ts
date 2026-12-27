@@ -203,6 +203,7 @@ describe('promo download OTP routes are rate limited', () => {
       'artist-1',
       'fan@example.com',
       null,
+      null,
       null
     );
     expect(sendNotification).toHaveBeenCalledOnce();

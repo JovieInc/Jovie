@@ -6,7 +6,7 @@ describe('ReleaseArtworkImage', () => {
   it('contains the cover in the scale-aware artwork frame', () => {
     render(
       <ReleaseArtworkImage
-        src='/img/demo-artists/ivo-lindqvist/slow-weather.webp'
+        src='/img/demo-artists/ivo-lindqvist/rainy-window.webp'
         alt='Slow Weather cover art'
         size={48}
       />
@@ -23,5 +23,13 @@ describe('ReleaseArtworkImage', () => {
     expect(
       screen.getByRole('img', { name: 'Cover' }).closest('[data-artwork-frame]')
     ).toHaveAttribute('data-artwork-frame', 'hero');
+  });
+
+  it('ships a fixed-size 1x/2x image, not every breakpoint width', () => {
+    render(<ReleaseArtworkImage src='/a.webp' alt='Cover' size={40} />);
+    const image = screen.getByRole('img', { name: 'Cover' });
+    expect(image).toHaveAttribute('width', '40');
+    expect(image).toHaveAttribute('height', '40');
+    expect(image.getAttribute('srcset')?.split(',')).toHaveLength(2);
   });
 });

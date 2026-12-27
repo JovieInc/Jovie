@@ -15,6 +15,12 @@ vi.mock('next/image', () => ({
   ),
 }));
 
+function backdropSrc() {
+  return document
+    .querySelector('.marketing-feature-hero__backdrop img')
+    ?.getAttribute('src');
+}
+
 describe('SmartLinksLanding', () => {
   beforeEach(() => {
     // Reduced motion snaps the dial instantly, so these flows are deterministic.
@@ -52,6 +58,9 @@ describe('SmartLinksLanding', () => {
     expect(demo).not.toHaveClass('border', 'shadow-card-elevated');
     // The shared demo release leads: a procedural cover, no face, no text.
     const art = screen.getByRole('img', { name: 'Slow Weather cover art' });
+    expect(backdropSrc()).toBe(
+      '/img/demo-artists/ivo-lindqvist/backdrops/rainy-window.webp'
+    );
     expect(art.parentElement).toHaveClass(
       'relative',
       'aspect-square',
@@ -80,6 +89,10 @@ describe('SmartLinksLanding', () => {
     expect(
       screen.getByRole('img', { name: 'Night Ferry cover art' })
     ).toBeInTheDocument();
+    // The blurred picture behind the phone follows the release it shows.
+    expect(backdropSrc()).toBe(
+      '/img/demo-artists/ivo-lindqvist/backdrops/night-ferry.webp'
+    );
     expect(
       screen.getByRole('link', {
         name: 'Open live Smart Link with Apple Music',

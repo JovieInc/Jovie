@@ -56,7 +56,8 @@ ${COMPANY_IDENTITY.definition}
 
 ### Release workflows
 
-- Release smart links and pre-saves are generally available
+- Release smart links are generally available
+- A page for an upcoming release counts down to the date and lets people sign up for updates. ${APP_NAME} does not run native Spotify or Apple Music pre-saves
 - Audience notifications, advanced analytics, and release planning require enrolled access
 - AI-assistant capabilities are in limited testing with enrolled access
 

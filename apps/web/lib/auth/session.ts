@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { replaySessionRead } from '@/lib/auth/session-read-replay';
-import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
+import { isPublicationPending } from '@/lib/claim/claim-verification';
 import {
   applyRlsSessionUser,
   applyRlsTransactionUser,
@@ -17,20 +17,9 @@ import { logDbError, logDbInfo, withRetry } from '@/lib/db/client';
 import { runLegacyDbTransaction } from '@/lib/db/legacy-transaction';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { SESSION_ERRORS, UnauthorizedSessionError } from './session-errors';
 
-/** Shared error messages for auth/profile resolution. Used by route guards. */
-export const SESSION_ERRORS = {
-  USER_NOT_FOUND: 'User not found',
-  PROFILE_NOT_FOUND: 'Profile not found',
-  UNAUTHORIZED: 'Unauthorized',
-} as const;
-
-export class UnauthorizedSessionError extends Error {
-  constructor() {
-    super(SESSION_ERRORS.UNAUTHORIZED);
-    this.name = 'UnauthorizedSessionError';
-  }
-}
+export { SESSION_ERRORS, UnauthorizedSessionError };
 
 export function isUnauthorizedSessionError(error: unknown): boolean {
   return (
@@ -341,7 +330,7 @@ export async function getProfileByDbUserId(
   const { settings, ...profile } = row;
   return {
     ...profile,
-    proofPending: isProofBlockingPublication(settings),
+    proofPending: isPublicationPending(settings),
   };
 }
 
@@ -446,7 +435,7 @@ export async function getSessionContext(options?: {
         isPublic: result.profileIsPublic,
         isClaimed: true, // joined via activeProfileId = claimed
         onboardingCompletedAt: result.profileOnboardingCompletedAt,
-        proofPending: isProofBlockingPublication(result.profileSettings),
+        proofPending: isPublicationPending(result.profileSettings),
       }
     : null;
 

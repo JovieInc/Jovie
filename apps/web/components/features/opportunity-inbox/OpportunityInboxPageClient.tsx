@@ -25,6 +25,7 @@ import {
   type OpportunityInboxTourDateItem,
 } from '@/lib/connectors/opportunity-inbox-types';
 import type { AvailableDSP } from '@/lib/dsp';
+import { resolveInboxNavigationAvailability } from '@/lib/inbox/navigation-availability';
 import { useOpportunityInboxMutations } from '@/lib/queries/useOpportunityInboxMutations';
 import { useTourDateReviewMutations } from '@/lib/queries/useTourDateReviewMutations';
 import { cn } from '@/lib/utils';
@@ -400,7 +401,9 @@ export function OpportunityInboxPageClient({
     []
   );
 
-  const hasReviewableItems = cards.length > 0 || pendingTourDates.length > 0;
+  const hasReviewableItems =
+    resolveInboxNavigationAvailability(cards.length, pendingTourDates.length)
+      .state === 'available';
   const { setup, requestHomeFocus } = useHomeSetup({
     profileId,
     initialLinks,

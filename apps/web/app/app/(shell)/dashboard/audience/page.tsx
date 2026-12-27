@@ -1,6 +1,9 @@
 import { redirect } from 'next/navigation';
-import { APP_ROUTES } from '@/constants/routes';
+import type { SearchParams } from 'nuqs/server';
+import { buildAudienceContactsRedirectPath } from '../../audience/page';
 
-export default function LegacyDashboardAudiencePage() {
-  redirect(APP_ROUTES.AUDIENCE);
+export default async function LegacyDashboardAudiencePage({
+  searchParams,
+}: Readonly<{ searchParams: Promise<SearchParams> }>) {
+  redirect(buildAudienceContactsRedirectPath(await searchParams));
 }

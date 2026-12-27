@@ -543,7 +543,7 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
   }
 
   :where(.system-b-launch-feature-grid) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   :where(.system-b-launch-deeplink-grid) {
@@ -635,6 +635,10 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 :where(.system-b-launch-mini-feature) {
   background: var(--system-b-bg-surface-0);
   padding: var(--space-5);
+}
+
+:where(.system-b-launch-mini-feature:last-child:nth-child(odd)) {
+  grid-column: 1 / -1;
 }
 
 :where(.system-b-launch-mini-feature strong) {

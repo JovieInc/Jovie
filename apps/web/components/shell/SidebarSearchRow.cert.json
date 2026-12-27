@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "Shared shell search row with no gated action: the global trigger opens the command palette, which applies its own permissions, and a page passes a filter only after its own auth check."
+  }
+}

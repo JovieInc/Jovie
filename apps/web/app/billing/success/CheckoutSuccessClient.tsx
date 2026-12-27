@@ -2,8 +2,9 @@
 
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
+import { APP_ROUTES } from '@/constants/routes';
 import { page, track } from '@/lib/analytics';
 import type {
   UpgradeNextStep,
@@ -27,15 +28,7 @@ const UpgradeProfilePreview = dynamic(
     import('@/components/organisms/billing/UpgradeProfilePreview').then(
       module => module.UpgradeProfilePreview
     ),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className='min-h-96 w-full flex-1 rounded-t-3xl border border-b-0 border-subtle bg-page'
-        aria-hidden
-      />
-    ),
-  }
+  { ssr: false, loading: () => null }
 );
 
 export interface CheckoutSuccessClientProps {
@@ -49,6 +42,31 @@ function getVerificationButtonLabel(state: string): string {
   if (state === 'success') return 'Verification Requested';
   if (state === 'submitting') return 'Sending Request…';
   return 'Request Verified Badge';
+}
+
+const SUCCESS_REGION_IDS = [
+  'checkout-success-pending',
+  'checkout-success-recovery',
+  'checkout-success-paid',
+] as const;
+
+/**
+ * Next streams the success page into a hidden segment, then reveals it. If the
+ * live page paints first, that hidden segment stays in the document as a second
+ * recovery region. A buyer does not see it, and Playwright still counts it.
+ * Drop the leftover once the live region is in the document.
+ */
+function dropHiddenStreamedSuccessCopies(): void {
+  for (const testId of SUCCESS_REGION_IDS) {
+    const nodes = [
+      ...document.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`),
+    ];
+    const live = nodes.some(node => node.closest('[hidden]') === null);
+    if (!live) continue;
+    for (const node of nodes) {
+      node.closest('[hidden]')?.remove();
+    }
+  }
 }
 
 export function CheckoutSuccessClient({
@@ -83,6 +101,20 @@ export function CheckoutSuccessClient({
       }),
     [checkoutSessionId, isSessionPlanPending, receipt]
   );
+
+  useLayoutEffect(() => {
+    dropHiddenStreamedSuccessCopies();
+    // The streamed copy can land after the first paint, once the response
+    // finishes. Watch until this page leaves so that late copy is removed too.
+    const observer = new MutationObserver(() => {
+      dropHiddenStreamedSuccessCopies();
+    });
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, [view.kind]);
 
   useEffect(() => {
     if (!shouldCelebratePaidSuccess(view) || conversionTrackedRef.current) {
@@ -163,6 +195,7 @@ export function CheckoutSuccessClient({
     sessionStatus,
   });
 
+  const openJovie = { href: APP_ROUTES.DASHBOARD, label: 'Open Jovie' };
   const actions =
     view.kind === 'success'
       ? resolvePaidSuccessActions({
@@ -173,7 +206,11 @@ export function CheckoutSuccessClient({
           returnChatHref: receipt.returnChatHref,
           nextStep,
         })
-      : null;
+      : view.kind === 'recovery' && sessionStatus !== 'open'
+        ? view.reason !== 'activating'
+          ? { primary: null, secondary: openJovie }
+          : { primary: openJovie, secondary: null }
+        : null;
 
   return (
     <UpgradeConfirmation
@@ -190,7 +227,7 @@ export function CheckoutSuccessClient({
           : null
       }
       openCheckoutUrl={openCheckoutUrl}
-      onCheckAgain={checkoutSessionId ? retry : null}
+      onCheckAgain={checkoutSessionId && !isSessionPlanPending ? retry : null}
       verification={
         view.kind === 'success' &&
         billingData?.isPro &&
