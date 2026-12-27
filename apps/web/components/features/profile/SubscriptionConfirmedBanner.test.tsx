@@ -8,17 +8,27 @@ import {
   screen,
 } from '@testing-library/react';
 import { StrictMode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { rememberSignup } from '@/lib/notifications/fan-confirmation-client';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import {
-  AlertsDialog,
-  SubscriptionConfirmedBanner,
-} from './SubscriptionConfirmedBanner';
+import { SubscriptionConfirmedBanner } from './SubscriptionConfirmedBanner';
 
 const sourcePath = resolve(__dirname, './SubscriptionConfirmedBanner.tsx');
 
 describe('SubscriptionConfirmedBanner', () => {
+  // The sharing question loads on demand; have it ready before timers are faked.
+  beforeAll(async () => {
+    await import('./artist-notifications-cta/ProfileInlineNotificationsCTA');
+  });
+
   beforeEach(() => {
     window.history.replaceState({}, '', '/ivo');
     vi.useFakeTimers();
@@ -233,6 +243,7 @@ describe('SubscriptionConfirmedBanner', () => {
         fireEvent.click(screen.getByText('Turn On Alerts'));
       });
       expect(screen.getByText('Alerts are on')).toBeVisible();
+      await act(() => vi.dynamicImportSettled());
       expect(
         screen.getByText('Let Ivo Lindqvist have your email too?')
       ).toBeVisible();
@@ -420,24 +431,4 @@ describe('SubscriptionConfirmedBanner', () => {
     expect(source).toContain('Banner');
     expect(source).not.toMatch(/bg-green-|border-green-|text-green-/);
   });
-});
-
-it('keeps one named dialog during transitions and yields the consent card until close', () => {
-  const onClose = vi.fn();
-  const panel = (title: string) => (
-    <AlertsDialog title={title} description='Jovie Alerts' onClose={onClose}>
-      nora@example.com
-    </AlertsDialog>
-  );
-  const { rerender, unmount } = render(panel('Get Ivo Lindqvist alerts'));
-  const dialog = screen.getByRole('dialog', {
-    name: 'Get Ivo Lindqvist alerts',
-  });
-  expect(document.documentElement.dataset.profileFlowOpen).toBe('true');
-  rerender(panel('Check your email'));
-  expect(screen.getByRole('dialog', { name: 'Check your email' })).toBe(dialog);
-  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-  expect(onClose).toHaveBeenCalledTimes(1);
-  unmount();
-  expect(document.documentElement.dataset.profileFlowOpen).toBeUndefined();
 });

@@ -469,4 +469,7 @@ it('labels the viewport dialog and lets its owner handle Escape', () => {
   expect(dialog).toHaveClass('backdrop:bg-surface-page/65');
   fireEvent(dialog, new Event('cancel', { cancelable: true }));
   expect(onDismiss).toHaveBeenCalledTimes(1);
+  // Tapping the page behind the panel closes it too.
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  expect(onDismiss).toHaveBeenCalledTimes(2);
 });

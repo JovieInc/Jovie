@@ -41,7 +41,6 @@ import {
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
 import { PublicShareActionList } from '@/features/share/PublicShareMenu';
-import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 import type { ProviderKey } from '@/lib/discography/types';
 import {
   type StorefrontProvider as Provider,
@@ -65,9 +64,8 @@ import {
 } from '@/lib/utm';
 import type { Artist } from '@/types/db';
 import {
-  createReleaseShareContext,
-  getReleaseSharePathname,
   resolveReleaseUtmParams,
+  useReleaseShare,
 } from './release-landing-share';
 import './ReleaseLandingPage.surface.css';
 
@@ -309,35 +307,13 @@ export function ReleaseLandingPage({
   );
   const sizes = buildArtworkSizes(artworkSizes, release.artworkUrl);
   const hasCredits = credits?.some(group => group.entries.length > 0);
-  const artistByline =
-    formatReleaseArtistLine(
-      (primaryArtists ?? []).map(entry => entry.name),
-      artist.name
-    ) ?? artist.name;
-  const shareSlug = tracking?.smartLinkSlug ?? 'release';
-  const sharePathname = getReleaseSharePathname(artist.handle, shareSlug);
-  const reportAt = parentRelease
-    ? `${parentRelease.url}/${shareSlug}`
-    : sharePathname;
-  const shareContext = useMemo(
-    () =>
-      createReleaseShareContext({
-        artistHandle: artist.handle,
-        artistName: artistByline,
-        releaseTitle: release.title,
-        artworkUrl: release.artworkUrl,
-        shareSlug,
-        sharePathname,
-      }),
-    [
-      artist.handle,
-      artistByline,
-      release.artworkUrl,
-      release.title,
-      sharePathname,
-      shareSlug,
-    ]
-  );
+  const { reportAt, shareContext } = useReleaseShare({
+    release,
+    artist,
+    primaryArtists,
+    parentRelease,
+    smartLinkSlug: tracking?.smartLinkSlug,
+  });
   const handleProviderClick = useCallback(
     (providerKey: ProviderKey) => {
       rememberListen();

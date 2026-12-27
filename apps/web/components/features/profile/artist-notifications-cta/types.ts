@@ -53,6 +53,13 @@ export function resolveNotificationSource(
   return source ?? context?.ctaLocation ?? 'profile_inline';
 }
 
+export interface ShareEmailProps {
+  readonly artistName: string;
+  readonly artistId: string;
+  readonly email: string;
+  readonly dismiss: () => void;
+}
+
 export interface ArtistNotificationsCTAProps {
   readonly artist: Artist;
   readonly presentation?: 'overlay' | 'inline' | 'modal' | 'drawer';

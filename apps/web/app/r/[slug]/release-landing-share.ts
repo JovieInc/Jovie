@@ -1,3 +1,7 @@
+'use client';
+
+import { useMemo } from 'react';
+import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 import { buildReleaseShareContext } from '@/lib/share/context';
 import {
   type PartialUTMParams,
@@ -64,4 +68,45 @@ export function createReleaseShareContext({
           artworkUrl,
         },
   });
+}
+
+/** Where a release page is shared and reported from. */
+export function useReleaseShare({
+  release: { title, artworkUrl },
+  artist: { name, handle },
+  primaryArtists,
+  parentRelease,
+  smartLinkSlug,
+}: Readonly<{
+  release: { readonly title: string; readonly artworkUrl: string | null };
+  artist: { readonly name: string; readonly handle: string | null };
+  primaryArtists?: readonly { readonly name: string }[];
+  parentRelease: { readonly url: string } | null;
+  smartLinkSlug?: string | null;
+}>) {
+  const artistName =
+    formatReleaseArtistLine(
+      (primaryArtists ?? []).map(entry => entry.name),
+      name
+    ) ?? name;
+  const shareSlug = smartLinkSlug ?? 'release';
+  const sharePathname = getReleaseSharePathname(handle, shareSlug);
+  const shareContext = useMemo(
+    () =>
+      createReleaseShareContext({
+        artistHandle: handle,
+        artistName,
+        releaseTitle: title,
+        artworkUrl,
+        shareSlug,
+        sharePathname,
+      }),
+    [handle, artistName, artworkUrl, title, sharePathname, shareSlug]
+  );
+  return {
+    reportAt: parentRelease
+      ? `${parentRelease.url}/${shareSlug}`
+      : sharePathname,
+    shareContext,
+  };
 }
