@@ -1,8 +1,5 @@
 import 'server-only';
-import {
-  ENTITLEMENT_REGISTRY,
-  getEntitlements,
-} from '@/lib/entitlements/registry';
+import { getEntitlements } from '@/lib/entitlements/registry';
 import { stripe } from '@/lib/stripe/client';
 import { getBillingAuditLog } from '@/lib/stripe/customer-sync/audit-log';
 import { logger } from '@/lib/utils/logger';
@@ -46,7 +43,7 @@ export async function hasFailedCard(customer: string): Promise<boolean> {
       downgrade.previousState.stripeCustomerId !== customer ||
       typeof downgrade.previousState.plan !== 'string' ||
       getEntitlements(downgrade.previousState.plan) !==
-        ENTITLEMENT_REGISTRY.pro ||
+        getEntitlements('pro') ||
       !data.some(
         row =>
           row.eventType === 'payment_succeeded' &&
