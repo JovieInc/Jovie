@@ -1716,6 +1716,7 @@
   "tests/unit/lib/auth/dev-test-auth.server.test.ts",
   "tests/unit/lib/auth/final-response-baseline-csp.test.ts",
   "tests/unit/lib/auth/final-response-csp-memo.contract.test.ts",
+  "tests/unit/lib/auth/gate-pending-entry.test.ts",
   "tests/unit/lib/auth/gate.critical.test.ts",
   "tests/unit/lib/auth/gate.test.ts",
   "tests/unit/lib/auth/hud.test.ts",
